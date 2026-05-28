@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { MetricCard } from "@/components/journal/MetricCard";
 import { AddTradeForm } from "@/components/journal/AddTradeForm";
 import { TradesTable } from "@/components/journal/TradesTable";
+import { PerformanceScore } from "@/components/journal/PerformanceScore";
 import { computeMetrics, loadTrades, saveTrades, type Trade } from "@/lib/trades";
 import {
   Activity,
