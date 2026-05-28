@@ -1,6 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Activity, LayoutDashboard, Leaf, ListChecks, Replay, Trophy } from "lucide-react";
-import { History } from "lucide-react";
+import { Activity, History, LayoutDashboard, Leaf, ListChecks, Trophy } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
