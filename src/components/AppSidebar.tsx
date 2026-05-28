@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Activity, LayoutDashboard, Leaf, ListChecks } from "lucide-react";
+import { Activity, History, LayoutDashboard, Leaf, ListChecks, Trophy } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -17,6 +17,8 @@ const items = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard, desc: "Metrics & trade log" },
   { title: "Zen Zone", url: "/zen", icon: Leaf, desc: "Breathing & reset" },
   { title: "Pre-Market Rules", url: "/rules", icon: ListChecks, desc: "Daily checklist" },
+  { title: "Milestones", url: "/milestones", icon: Trophy, desc: "Level & achievements" },
+  { title: "Backtest", url: "/backtest", icon: History, desc: "Replay sessions" },
 ] as const;
 
 export function AppSidebar() {

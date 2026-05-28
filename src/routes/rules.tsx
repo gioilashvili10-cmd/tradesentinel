@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { ListChecks, RotateCcw } from "lucide-react";
+import { recordRulesCompletedToday } from "@/lib/stats";
 
 export const Route = createFileRoute("/rules")({
   head: () => ({
@@ -84,6 +85,12 @@ function RulesPage() {
     [state],
   );
   const pct = Math.round((completed / RULES.length) * 100);
+
+  useEffect(() => {
+    if (hydrated && completed === RULES.length) {
+      recordRulesCompletedToday();
+    }
+  }, [hydrated, completed]);
 
   function toggle(id: string) {
     setState((s) => ({

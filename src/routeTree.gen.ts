@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as ZenRouteImport } from './routes/zen'
 import { Route as RulesRouteImport } from './routes/rules'
+import { Route as MilestonesRouteImport } from './routes/milestones'
+import { Route as BacktestRouteImport } from './routes/backtest'
 import { Route as IndexRouteImport } from './routes/index'
 
 const ZenRoute = ZenRouteImport.update({
@@ -23,6 +25,16 @@ const RulesRoute = RulesRouteImport.update({
   path: '/rules',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MilestonesRoute = MilestonesRouteImport.update({
+  id: '/milestones',
+  path: '/milestones',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BacktestRoute = BacktestRouteImport.update({
+  id: '/backtest',
+  path: '/backtest',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -31,30 +43,38 @@ const IndexRoute = IndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/backtest': typeof BacktestRoute
+  '/milestones': typeof MilestonesRoute
   '/rules': typeof RulesRoute
   '/zen': typeof ZenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/backtest': typeof BacktestRoute
+  '/milestones': typeof MilestonesRoute
   '/rules': typeof RulesRoute
   '/zen': typeof ZenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/backtest': typeof BacktestRoute
+  '/milestones': typeof MilestonesRoute
   '/rules': typeof RulesRoute
   '/zen': typeof ZenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/rules' | '/zen'
+  fullPaths: '/' | '/backtest' | '/milestones' | '/rules' | '/zen'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/rules' | '/zen'
-  id: '__root__' | '/' | '/rules' | '/zen'
+  to: '/' | '/backtest' | '/milestones' | '/rules' | '/zen'
+  id: '__root__' | '/' | '/backtest' | '/milestones' | '/rules' | '/zen'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BacktestRoute: typeof BacktestRoute
+  MilestonesRoute: typeof MilestonesRoute
   RulesRoute: typeof RulesRoute
   ZenRoute: typeof ZenRoute
 }
@@ -75,6 +95,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RulesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/milestones': {
+      id: '/milestones'
+      path: '/milestones'
+      fullPath: '/milestones'
+      preLoaderRoute: typeof MilestonesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/backtest': {
+      id: '/backtest'
+      path: '/backtest'
+      fullPath: '/backtest'
+      preLoaderRoute: typeof BacktestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -87,6 +121,8 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BacktestRoute: BacktestRoute,
+  MilestonesRoute: MilestonesRoute,
   RulesRoute: RulesRoute,
   ZenRoute: ZenRoute,
 }
