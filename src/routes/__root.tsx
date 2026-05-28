@@ -9,6 +9,10 @@ import {
 } from "@tanstack/react-router";
 
 import appCss from "../styles.css?url";
+import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { AppSidebar } from "@/components/AppSidebar";
+import { TiltLockOverlay } from "@/components/TiltLockOverlay";
+import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
   return (
@@ -72,18 +76,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Trading journal" },
-      { name: "description", content: "only for Disciplined people." },
+      { title: "Trade Sentinel — Trading Journal" },
+      { name: "description", content: "Premium dark trading journal for disciplined traders." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Trading journal" },
-      { property: "og:description", content: "only for Disciplined people." },
+      { property: "og:title", content: "Trade Sentinel" },
+      { property: "og:description", content: "Premium dark trading journal for disciplined traders." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "twitter:site", content: "@Lovable" },
-      { name: "twitter:title", content: "Trading journal" },
-      { name: "twitter:description", content: "only for Disciplined people." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/afb5ee1a-8bd0-44bc-bc44-ebcb62bd4f18" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/afb5ee1a-8bd0-44bc-bc44-ebcb62bd4f18" },
+      { name: "twitter:title", content: "Trade Sentinel" },
+      { name: "twitter:description", content: "Premium dark trading journal for disciplined traders." },
     ],
     links: [
       {
@@ -117,8 +118,24 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <SidebarProvider>
+        <div className="flex min-h-screen w-full bg-background text-foreground">
+          <AppSidebar />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <header className="sticky top-0 z-30 flex h-12 items-center gap-2 border-b border-border/60 bg-background/70 px-3 backdrop-blur">
+              <SidebarTrigger className="text-muted-foreground hover:text-foreground" />
+              <div className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
+                Trade Sentinel
+              </div>
+            </header>
+            <main className="flex-1">
+              <Outlet />
+            </main>
+          </div>
+        </div>
+        <TiltLockOverlay />
+        <Toaster />
+      </SidebarProvider>
     </QueryClientProvider>
   );
 }
