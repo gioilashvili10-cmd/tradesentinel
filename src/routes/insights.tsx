@@ -147,18 +147,20 @@ function buildReport(trades: Trade[]) {
     else e.l++;
     byEmotion.set(t.emotion, e);
   }
-  let leak: { tag: string; wr: number; total: number } | null = null;
+  type Leak = { tag: string; wr: number; total: number };
+  let leak: Leak | null = null;
   byEmotion.forEach((v, k) => {
     const total = v.w + v.l;
     if (total < 2) return;
     const wr = (v.w / total) * 100;
-    if (!leak || wr < leak.wr) leak = { tag: k, wr, total };
+    if (!leak || wr < leak.wr) leak = { tag: k, wr, total } as Leak;
   });
+  const leakRef: Leak | null = leak;
   const baselineWR = m.winRate;
-  const topLeak = leak
+  const topLeak = leakRef
     ? {
-        title: `Trading on "${leak.tag}" drags performance`,
-        body: `Your Win Rate drops to ${leak.wr.toFixed(0)}% on ${leak.tag} entries (vs. ${baselineWR.toFixed(0)}% baseline) across ${leak.total} trades. Flag these setups and skip them.`,
+        title: `Trading on "${leakRef.tag}" drags performance`,
+        body: `Your Win Rate drops to ${leakRef.wr.toFixed(0)}% on ${leakRef.tag} entries (vs. ${baselineWR.toFixed(0)}% baseline) across ${leakRef.total} trades. Flag these setups and skip them.`,
       }
     : {
         title: "No dominant emotional leak detected",
@@ -173,16 +175,18 @@ function buildReport(trades: Trade[]) {
     if (t.risked > 0 && t.status !== "Break-Even") v.rr.push(Math.abs(t.returned) / t.risked);
     byTicker.set(t.ticker, v);
   }
-  let best: { ticker: string; avgRR: number; count: number } | null = null;
+  type Best = { ticker: string; avgRR: number; count: number };
+  let best: Best | null = null;
   byTicker.forEach((v, k) => {
     if (!v.rr.length) return;
     const avg = v.rr.reduce((a, b) => a + b, 0) / v.rr.length;
-    if (!best || avg > best.avgRR) best = { ticker: k, avgRR: avg, count: v.trades.length };
+    if (!best || avg > best.avgRR) best = { ticker: k, avgRR: avg, count: v.trades.length } as Best;
   });
-  const bestAsset = best
+  const bestRef: Best | null = best;
+  const bestAsset = bestRef
     ? {
-        title: `${best.ticker} captures your sharpest R:R`,
-        body: `Across ${best.count} executions, ${best.ticker} returns an average ${best.avgRR.toFixed(2)}R — your highest-conviction instrument. Lean into it.`,
+        title: `${bestRef.ticker} captures your sharpest R:R`,
+        body: `Across ${bestRef.count} executions, ${bestRef.ticker} returns an average ${bestRef.avgRR.toFixed(2)}R — your highest-conviction instrument. Lean into it.`,
       }
     : {
         title: "Insufficient ticker variety",
