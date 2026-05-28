@@ -92,10 +92,35 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/backtest' | '/calendar' | '/insights' | '/milestones' | '/risk' | '/rules' | '/zen'
+  fullPaths:
+    | '/'
+    | '/backtest'
+    | '/calendar'
+    | '/insights'
+    | '/milestones'
+    | '/risk'
+    | '/rules'
+    | '/zen'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/backtest' | '/calendar' | '/insights' | '/milestones' | '/risk' | '/rules' | '/zen'
-  id: '__root__' | '/' | '/backtest' | '/calendar' | '/insights' | '/milestones' | '/risk' | '/rules' | '/zen'
+  to:
+    | '/'
+    | '/backtest'
+    | '/calendar'
+    | '/insights'
+    | '/milestones'
+    | '/risk'
+    | '/rules'
+    | '/zen'
+  id:
+    | '__root__'
+    | '/'
+    | '/backtest'
+    | '/calendar'
+    | '/insights'
+    | '/milestones'
+    | '/risk'
+    | '/rules'
+    | '/zen'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
