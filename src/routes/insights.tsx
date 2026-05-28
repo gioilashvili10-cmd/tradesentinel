@@ -1,0 +1,231 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Brain, Flame, Sparkles, ShieldCheck, AlertTriangle } from "lucide-react";
+import { computeMetrics, loadTrades, type Trade } from "@/lib/trades";
+
+export const Route = createFileRoute("/insights")({
+  head: () => ({
+    meta: [
+      { title: "AI Insights — Trade Sentinel" },
+      { name: "description", content: "Weekly AI-style performance audit of your trades." },
+    ],
+  }),
+  component: Insights,
+});
+
+function Insights() {
+  const [trades, setTrades] = useState<Trade[]>([]);
+  useEffect(() => {
+    setTrades(loadTrades());
+    const onStorage = () => setTrades(loadTrades());
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  const report = useMemo(() => buildReport(trades), [trades]);
+
+  return (
+    <div className="relative mx-auto max-w-6xl px-6 py-8">
+      <div className="mb-6 flex items-center gap-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_oklch(0.85_0.22_145/0.25)]">
+          <Brain className="h-5 w-5" />
+        </div>
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">AI Insights</h1>
+          <p className="text-xs text-muted-foreground">
+            Weekly audit of your edge, leaks, and risk discipline.
+          </p>
+        </div>
+      </div>
+
+      {trades.length < 3 ? (
+        <Card className="border-border/60 bg-card/80 p-8 text-center backdrop-blur">
+          <Sparkles className="mx-auto h-8 w-8 text-primary" />
+          <h2 className="mt-3 text-lg font-semibold">Not enough data yet</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Log at least 3 trades to unlock your AI performance audit.
+          </p>
+        </Card>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          <InsightCard
+            icon={<Flame className="h-4 w-4" />}
+            kicker="Top Leak"
+            title={report.topLeak.title}
+            body={report.topLeak.body}
+            tone="warn"
+          />
+          <InsightCard
+            icon={<Sparkles className="h-4 w-4" />}
+            kicker="Best Asset"
+            title={report.bestAsset.title}
+            body={report.bestAsset.body}
+            tone="accent"
+          />
+          <InsightCard
+            icon={
+              report.risk.status === "EXCELLENT" ? (
+                <ShieldCheck className="h-4 w-4" />
+              ) : (
+                <AlertTriangle className="h-4 w-4" />
+              )
+            }
+            kicker="Risk Health Check"
+            title={
+              <span className="flex items-center gap-2">
+                <Badge
+                  className={
+                    report.risk.status === "EXCELLENT"
+                      ? "bg-primary/15 text-primary hover:bg-primary/15"
+                      : report.risk.status === "WARNING"
+                        ? "bg-destructive/15 text-destructive hover:bg-destructive/15"
+                        : "bg-muted text-foreground"
+                  }
+                >
+                  {report.risk.status}
+                </Badge>
+                <span className="text-base">{report.risk.title}</span>
+              </span>
+            }
+            body={report.risk.body}
+            tone={report.risk.status === "EXCELLENT" ? "accent" : "warn"}
+          />
+          <InsightCard
+            icon={<Brain className="h-4 w-4" />}
+            kicker="Coach Summary"
+            title={report.summary.title}
+            body={report.summary.body}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function InsightCard({
+  icon,
+  kicker,
+  title,
+  body,
+  tone = "default",
+}: {
+  icon: React.ReactNode;
+  kicker: string;
+  title: React.ReactNode;
+  body: React.ReactNode;
+  tone?: "default" | "accent" | "warn";
+}) {
+  const ring =
+    tone === "accent"
+      ? "border-primary/30"
+      : tone === "warn"
+        ? "border-destructive/30"
+        : "border-border/60";
+  return (
+    <Card className={`relative overflow-hidden ${ring} bg-card/80 p-6 backdrop-blur`}>
+      <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        <span className="text-primary">{icon}</span>
+        {kicker}
+      </div>
+      <div className="mt-2 text-base font-semibold tracking-tight">{title}</div>
+      <div className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</div>
+    </Card>
+  );
+}
+
+function buildReport(trades: Trade[]) {
+  const m = computeMetrics(trades);
+
+  // Top leak — emotion with worst WR
+  const byEmotion = new Map<string, { w: number; l: number }>();
+  for (const t of trades) {
+    if (!t.emotion || t.status === "Break-Even") continue;
+    const e = byEmotion.get(t.emotion) ?? { w: 0, l: 0 };
+    if (t.status === "Win") e.w++;
+    else e.l++;
+    byEmotion.set(t.emotion, e);
+  }
+  let leak: { tag: string; wr: number; total: number } | null = null;
+  byEmotion.forEach((v, k) => {
+    const total = v.w + v.l;
+    if (total < 2) return;
+    const wr = (v.w / total) * 100;
+    if (!leak || wr < leak.wr) leak = { tag: k, wr, total };
+  });
+  const baselineWR = m.winRate;
+  const topLeak = leak
+    ? {
+        title: `Trading on "${leak.tag}" drags performance`,
+        body: `Your Win Rate drops to ${leak.wr.toFixed(0)}% on ${leak.tag} entries (vs. ${baselineWR.toFixed(0)}% baseline) across ${leak.total} trades. Flag these setups and skip them.`,
+      }
+    : {
+        title: "No dominant emotional leak detected",
+        body: "Tag more trades with emotional state to surface behavioral patterns.",
+      };
+
+  // Best asset
+  const byTicker = new Map<string, { trades: Trade[]; rr: number[] }>();
+  for (const t of trades) {
+    const v = byTicker.get(t.ticker) ?? { trades: [], rr: [] };
+    v.trades.push(t);
+    if (t.risked > 0 && t.status !== "Break-Even") v.rr.push(Math.abs(t.returned) / t.risked);
+    byTicker.set(t.ticker, v);
+  }
+  let best: { ticker: string; avgRR: number; count: number } | null = null;
+  byTicker.forEach((v, k) => {
+    if (!v.rr.length) return;
+    const avg = v.rr.reduce((a, b) => a + b, 0) / v.rr.length;
+    if (!best || avg > best.avgRR) best = { ticker: k, avgRR: avg, count: v.trades.length };
+  });
+  const bestAsset = best
+    ? {
+        title: `${best.ticker} captures your sharpest R:R`,
+        body: `Across ${best.count} executions, ${best.ticker} returns an average ${best.avgRR.toFixed(2)}R — your highest-conviction instrument. Lean into it.`,
+      }
+    : {
+        title: "Insufficient ticker variety",
+        body: "Trade multiple instruments to surface your strongest playbook.",
+      };
+
+  // Risk health
+  const losses = trades.filter((t) => t.status === "Loss");
+  const avgLoss = losses.length
+    ? losses.reduce((s, t) => s + Math.abs(t.returned), 0) / losses.length
+    : 0;
+  const worstLoss = Math.abs(m.maxLoss);
+  const drift = avgLoss > 0 ? worstLoss / avgLoss : 1;
+  const overRisked = losses.filter((t) => Math.abs(t.returned) > t.risked * 1.05).length;
+
+  let status: "EXCELLENT" | "STABLE" | "WARNING" = "EXCELLENT";
+  if (overRisked > 0 || drift > 2.5) status = "WARNING";
+  else if (drift > 1.6) status = "STABLE";
+
+  const risk = {
+    status,
+    title:
+      status === "EXCELLENT"
+        ? "Losses are tight and consistent"
+        : status === "STABLE"
+          ? "Losses show mild expansion"
+          : "Losses are expanding beyond plan",
+    body:
+      status === "EXCELLENT"
+        ? `Worst loss ($${worstLoss.toFixed(2)}) is ${drift.toFixed(2)}× your average — within a healthy band. Keep enforcing stops.`
+        : status === "STABLE"
+          ? `Your worst loss is ${drift.toFixed(2)}× the average. Watch for creep; re-anchor stops to plan.`
+          : `${overRisked} loss${overRisked === 1 ? "" : "es"} exceeded the risk budget. Cut size and review stop placement immediately.`,
+  };
+
+  // Summary
+  const summary = {
+    title: `${baselineWR.toFixed(0)}% WR · ${m.avgRR.toFixed(2)}R avg · ${m.netPnL >= 0 ? "+" : ""}$${m.netPnL.toFixed(2)} net`,
+    body:
+      m.netPnL >= 0
+        ? "You're net positive. Protect the edge — sizing discipline compounds faster than new setups."
+        : "Net negative. Tighten setup criteria and pause discretionary entries until R:R stabilizes above 1.5R.",
+  };
+
+  return { topLeak, bestAsset, risk, summary };
+}
