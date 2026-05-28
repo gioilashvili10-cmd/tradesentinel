@@ -1,5 +1,15 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Activity, History, LayoutDashboard, Leaf, ListChecks, Trophy } from "lucide-react";
+import {
+  Activity,
+  Brain,
+  CalendarDays,
+  History,
+  LayoutDashboard,
+  Leaf,
+  ListChecks,
+  ShieldAlert,
+  Trophy,
+} from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -15,6 +25,9 @@ import {
 
 const items = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard, desc: "Metrics & trade log" },
+  { title: "Calendar", url: "/calendar", icon: CalendarDays, desc: "PnL calendar" },
+  { title: "Risk Desk", url: "/risk", icon: ShieldAlert, desc: "Risk & size calculator" },
+  { title: "AI Insights", url: "/insights", icon: Brain, desc: "Weekly audit" },
   { title: "Zen Zone", url: "/zen", icon: Leaf, desc: "Breathing & reset" },
   { title: "Pre-Market Rules", url: "/rules", icon: ListChecks, desc: "Daily checklist" },
   { title: "Milestones", url: "/milestones", icon: Trophy, desc: "Level & achievements" },
