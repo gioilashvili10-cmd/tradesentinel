@@ -130,6 +130,10 @@ function Index() {
           </div>
         </section>
 
+        <section className="mt-8">
+          <PerformanceScore trades={trades} />
+        </section>
+
         <section className="mt-10 grid gap-6 lg:grid-cols-[400px_1fr]">
           <Card className="h-fit border-border/60 bg-card/80 p-6 backdrop-blur">
             <div className="mb-5">
