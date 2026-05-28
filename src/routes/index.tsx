@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
-import { Toaster } from "@/components/ui/sonner";
 import { MetricCard } from "@/components/journal/MetricCard";
 import { AddTradeForm } from "@/components/journal/AddTradeForm";
 import { TradesTable } from "@/components/journal/TradesTable";
@@ -18,16 +17,11 @@ import {
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Trading Journal — Track, Measure, Improve" },
+      { title: "Dashboard — Trade Sentinel" },
       {
         name: "description",
         content:
-          "A premium dark-mode trading journal. Log trades manually and watch win rate, R:R, and PnL update instantly.",
-      },
-      { property: "og:title", content: "Trading Journal" },
-      {
-        property: "og:description",
-        content: "Premium dark-mode trading journal with live analytics.",
+          "Live trading dashboard. Log trades manually and watch win rate, R:R, and PnL update instantly.",
       },
     ],
   }),
@@ -60,8 +54,7 @@ function Index() {
   );
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <Toaster />
+    <div className="relative">
       <div
         className="pointer-events-none absolute inset-x-0 top-0 h-[420px] opacity-50"
         style={{
@@ -70,27 +63,22 @@ function Index() {
         }}
       />
 
-      <header className="relative border-b border-border/60 bg-background/60 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-md border border-primary/40 bg-primary/10 text-primary">
-              <Activity className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-lg font-semibold tracking-tight">Trading Journal</h1>
-              <p className="text-xs text-muted-foreground">
-                Discipline measured in numbers
-              </p>
-            </div>
+      <div className="relative mx-auto max-w-7xl px-6 py-8">
+        <div className="mb-6 flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+            <p className="text-xs text-muted-foreground">
+              Edge is built one entry at a time.
+            </p>
           </div>
-          <div className="hidden text-right text-xs text-muted-foreground sm:block">
+          <div className="text-right text-xs text-muted-foreground">
             <div className="font-medium text-foreground tabular-nums">{m.total} trades</div>
-            <div>{m.wins}W · {m.losses}L</div>
+            <div>
+              {m.wins}W · {m.losses}L
+            </div>
           </div>
         </div>
-      </header>
 
-      <main className="relative mx-auto max-w-7xl px-6 py-8">
         <section aria-label="Analytics">
           <div className="mb-3 flex items-baseline justify-between">
             <h2 className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
@@ -141,7 +129,7 @@ function Index() {
           </div>
         </section>
 
-        <section className="mt-10 grid gap-6 lg:grid-cols-[380px_1fr]">
+        <section className="mt-10 grid gap-6 lg:grid-cols-[400px_1fr]">
           <Card className="h-fit border-border/60 bg-card/80 p-6 backdrop-blur">
             <div className="mb-5">
               <h2 className="text-base font-semibold">Add New Trade</h2>
@@ -167,7 +155,7 @@ function Index() {
             />
           </div>
         </section>
-      </main>
+      </div>
     </div>
   );
 }

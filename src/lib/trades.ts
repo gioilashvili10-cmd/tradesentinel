@@ -12,6 +12,7 @@ export interface Trade {
   returned: number; // signed P/L in $
   notes?: string;
   emotion?: Emotion;
+  chartImage?: string; // base64 data URL
 }
 
 export interface Metrics {
@@ -63,5 +64,35 @@ export function loadTrades(): Trade[] {
 
 export function saveTrades(trades: Trade[]) {
   if (typeof window === "undefined") return;
-  localStorage.setItem(KEY, JSON.stringify(trades));
+  try {
+    localStorage.setItem(KEY, JSON.stringify(trades));
+  } catch (e) {
+    console.error("Failed to persist trades", e);
+  }
+}
+
+/** Compress an image File to a base64 JPEG data URL, max dimension 1400px. */
+export function fileToCompressedBase64(file: File, maxDim = 1400, quality = 0.78): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error);
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Invalid image"));
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const w = Math.round(img.width * scale);
+        const h = Math.round(img.height * scale);
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return reject(new Error("Canvas unsupported"));
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.src = reader.result as string;
+    };
+    reader.readAsDataURL(file);
+  });
 }

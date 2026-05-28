@@ -13,6 +13,7 @@ import {
 import { toast } from "sonner";
 import type { Direction, Emotion, Trade, TradeStatus } from "@/lib/trades";
 import { Plus } from "lucide-react";
+import { ChartUpload } from "./ChartUpload";
 
 interface Props {
   onAdd: (trade: Trade) => void;
@@ -29,6 +30,7 @@ export function AddTradeForm({ onAdd }: Props) {
   const [returned, setReturned] = useState("");
   const [notes, setNotes] = useState("");
   const [emotion, setEmotion] = useState<Emotion>("Disciplined");
+  const [chartImage, setChartImage] = useState<string | undefined>();
 
   function reset() {
     setTicker("");
@@ -38,6 +40,7 @@ export function AddTradeForm({ onAdd }: Props) {
     setStatus("Win");
     setDirection("Long");
     setEmotion("Disciplined");
+    setChartImage(undefined);
     setDatetime(new Date().toISOString().slice(0, 16));
   }
 
@@ -72,6 +75,7 @@ export function AddTradeForm({ onAdd }: Props) {
       returned: signed,
       notes: notes.trim() || undefined,
       emotion,
+      chartImage,
     });
     toast.success("Trade logged");
     reset();
@@ -143,6 +147,10 @@ export function AddTradeForm({ onAdd }: Props) {
             value={returned}
             onChange={(e) => setReturned(e.target.value)}
           />
+        </div>
+        <div className="space-y-2 sm:col-span-2">
+          <Label>Chart Screenshot</Label>
+          <ChartUpload value={chartImage} onChange={setChartImage} />
         </div>
         <div className="space-y-2 sm:col-span-2">
           <Label>Psychology / Emotion</Label>
