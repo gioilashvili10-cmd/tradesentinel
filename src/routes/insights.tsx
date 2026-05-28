@@ -148,14 +148,14 @@ function buildReport(trades: Trade[]) {
     byEmotion.set(t.emotion, e);
   }
   type Leak = { tag: string; wr: number; total: number };
-  let leak: Leak | null = null;
+  const leaks: Leak[] = [];
   byEmotion.forEach((v, k) => {
     const total = v.w + v.l;
     if (total < 2) return;
-    const wr = (v.w / total) * 100;
-    if (!leak || wr < leak.wr) leak = { tag: k, wr, total } as Leak;
+    leaks.push({ tag: k, wr: (v.w / total) * 100, total });
   });
-  const leakRef: Leak | null = leak;
+  const leakRef: Leak | null =
+    leaks.sort((a, b) => a.wr - b.wr)[0] ?? null;
   const baselineWR = m.winRate;
   const topLeak = leakRef
     ? {
@@ -176,13 +176,13 @@ function buildReport(trades: Trade[]) {
     byTicker.set(t.ticker, v);
   }
   type Best = { ticker: string; avgRR: number; count: number };
-  let best: Best | null = null;
+  const bests: Best[] = [];
   byTicker.forEach((v, k) => {
     if (!v.rr.length) return;
     const avg = v.rr.reduce((a, b) => a + b, 0) / v.rr.length;
-    if (!best || avg > best.avgRR) best = { ticker: k, avgRR: avg, count: v.trades.length } as Best;
+    bests.push({ ticker: k, avgRR: avg, count: v.trades.length });
   });
-  const bestRef: Best | null = best;
+  const bestRef: Best | null = bests.sort((a, b) => b.avgRR - a.avgRR)[0] ?? null;
   const bestAsset = bestRef
     ? {
         title: `${bestRef.ticker} captures your sharpest R:R`,
