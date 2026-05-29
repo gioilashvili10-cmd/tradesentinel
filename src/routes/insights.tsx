@@ -236,6 +236,62 @@ function buildReport(trades: Trade[]) {
           : `${overRisked} loss${overRisked === 1 ? "" : "es"} exceeded the risk budget. Cut size and review stop placement immediately.`,
   };
 
+  // Session analysis
+  const sessions = computeSessionStats(trades).filter((s) => s.count >= 2);
+  let session: { title: string; body: string };
+  if (sessions.length === 0) {
+    session = {
+      title: "Tag your trades with a Session",
+      body: "Set a Trading Session on each trade to unlock time-of-day edge analysis.",
+    };
+  } else {
+    const best = [...sessions].sort((a, b) => b.winRate - a.winRate)[0];
+    const worst = [...sessions].sort((a, b) => a.winRate - b.winRate)[0];
+    const delta = best.winRate - baselineWR;
+    session = {
+      title: `${best.session} session is your sharpest window`,
+      body:
+        sessions.length > 1
+          ? `Your WR climbs to ${best.winRate.toFixed(0)}% during ${best.session} (${delta >= 0 ? "+" : ""}${delta.toFixed(0)} pts vs. baseline) but drops to ${worst.winRate.toFixed(0)}% during ${worst.session}. Concentrate size in ${best.session}; trim or skip ${worst.session}.`
+          : `Across ${best.count} trades, ${best.session} runs at ${best.winRate.toFixed(0)}% WR (${best.netPnL >= 0 ? "+" : ""}$${best.netPnL.toFixed(2)} net). Diversify sessions to surface comparative edge.`,
+    };
+  }
+
+  // Psychology tag analysis
+  const tagStats = new Map<string, { w: number; l: number; pnl: number }>();
+  for (const t of trades) {
+    if (!t.psychTags || t.status === "Break-Even") continue;
+    for (const tag of t.psychTags) {
+      const v = tagStats.get(tag) ?? { w: 0, l: 0, pnl: 0 };
+      if (t.status === "Win") v.w++; else v.l++;
+      v.pnl += t.returned;
+      tagStats.set(tag, v);
+    }
+  }
+  type TagRow = { tag: string; wr: number; total: number; pnl: number };
+  const tagRows: TagRow[] = [];
+  tagStats.forEach((v, tag) => {
+    const total = v.w + v.l;
+    if (total >= 2) tagRows.push({ tag, wr: (v.w / total) * 100, total, pnl: v.pnl });
+  });
+  let psych: { title: string; body: string; tone: "default" | "accent" | "warn" };
+  if (tagRows.length === 0) {
+    psych = {
+      title: "Tag trades with psychology",
+      body: "Apply tags like #FOMO, #Greed, #RevengeTrade and #Disciplined on every trade to surface behavioral leaks.",
+      tone: "default",
+    };
+  } else {
+    const worst = [...tagRows].sort((a, b) => a.wr - b.wr)[0];
+    const bestTag = [...tagRows].sort((a, b) => b.wr - a.wr)[0];
+    const dropPct = baselineWR - worst.wr;
+    psych = {
+      title: `${worst.tag} trades bleed your edge`,
+      body: `Win rate collapses to ${worst.wr.toFixed(0)}% on ${worst.tag} entries (-${Math.max(0, dropPct).toFixed(0)} pts vs. baseline, ${worst.pnl >= 0 ? "+" : ""}$${worst.pnl.toFixed(2)} net). In contrast, ${bestTag.tag} runs at ${bestTag.wr.toFixed(0)}% WR. Filter out ${worst.tag} setups before clicking.`,
+      tone: worst.wr < baselineWR ? "warn" : "accent",
+    };
+  }
+
   // Summary
   const summary = {
     title: `${baselineWR.toFixed(0)}% WR · ${m.avgRR.toFixed(2)}R avg · ${m.netPnL >= 0 ? "+" : ""}$${m.netPnL.toFixed(2)} net`,
@@ -245,5 +301,5 @@ function buildReport(trades: Trade[]) {
         : "Net negative. Tighten setup criteria and pause discretionary entries until R:R stabilizes above 1.5R.",
   };
 
-  return { topLeak, bestAsset, risk, summary };
+  return { topLeak, bestAsset, risk, session, psych, summary };
 }
