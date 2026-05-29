@@ -10,8 +10,10 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as ZenRouteImport } from './routes/zen'
+import { Route as VisionRouteImport } from './routes/vision'
 import { Route as RulesRouteImport } from './routes/rules'
 import { Route as RiskRouteImport } from './routes/risk'
+import { Route as PlaybookRouteImport } from './routes/playbook'
 import { Route as MilestonesRouteImport } from './routes/milestones'
 import { Route as InsightsRouteImport } from './routes/insights'
 import { Route as CalendarRouteImport } from './routes/calendar'
@@ -23,6 +25,11 @@ const ZenRoute = ZenRouteImport.update({
   path: '/zen',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VisionRoute = VisionRouteImport.update({
+  id: '/vision',
+  path: '/vision',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RulesRoute = RulesRouteImport.update({
   id: '/rules',
   path: '/rules',
@@ -31,6 +38,11 @@ const RulesRoute = RulesRouteImport.update({
 const RiskRoute = RiskRouteImport.update({
   id: '/risk',
   path: '/risk',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlaybookRoute = PlaybookRouteImport.update({
+  id: '/playbook',
+  path: '/playbook',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MilestonesRoute = MilestonesRouteImport.update({
@@ -65,8 +77,10 @@ export interface FileRoutesByFullPath {
   '/calendar': typeof CalendarRoute
   '/insights': typeof InsightsRoute
   '/milestones': typeof MilestonesRoute
+  '/playbook': typeof PlaybookRoute
   '/risk': typeof RiskRoute
   '/rules': typeof RulesRoute
+  '/vision': typeof VisionRoute
   '/zen': typeof ZenRoute
 }
 export interface FileRoutesByTo {
@@ -75,8 +89,10 @@ export interface FileRoutesByTo {
   '/calendar': typeof CalendarRoute
   '/insights': typeof InsightsRoute
   '/milestones': typeof MilestonesRoute
+  '/playbook': typeof PlaybookRoute
   '/risk': typeof RiskRoute
   '/rules': typeof RulesRoute
+  '/vision': typeof VisionRoute
   '/zen': typeof ZenRoute
 }
 export interface FileRoutesById {
@@ -86,8 +102,10 @@ export interface FileRoutesById {
   '/calendar': typeof CalendarRoute
   '/insights': typeof InsightsRoute
   '/milestones': typeof MilestonesRoute
+  '/playbook': typeof PlaybookRoute
   '/risk': typeof RiskRoute
   '/rules': typeof RulesRoute
+  '/vision': typeof VisionRoute
   '/zen': typeof ZenRoute
 }
 export interface FileRouteTypes {
@@ -98,8 +116,10 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/insights'
     | '/milestones'
+    | '/playbook'
     | '/risk'
     | '/rules'
+    | '/vision'
     | '/zen'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -108,8 +128,10 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/insights'
     | '/milestones'
+    | '/playbook'
     | '/risk'
     | '/rules'
+    | '/vision'
     | '/zen'
   id:
     | '__root__'
@@ -118,8 +140,10 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/insights'
     | '/milestones'
+    | '/playbook'
     | '/risk'
     | '/rules'
+    | '/vision'
     | '/zen'
   fileRoutesById: FileRoutesById
 }
@@ -129,8 +153,10 @@ export interface RootRouteChildren {
   CalendarRoute: typeof CalendarRoute
   InsightsRoute: typeof InsightsRoute
   MilestonesRoute: typeof MilestonesRoute
+  PlaybookRoute: typeof PlaybookRoute
   RiskRoute: typeof RiskRoute
   RulesRoute: typeof RulesRoute
+  VisionRoute: typeof VisionRoute
   ZenRoute: typeof ZenRoute
 }
 
@@ -141,6 +167,13 @@ declare module '@tanstack/react-router' {
       path: '/zen'
       fullPath: '/zen'
       preLoaderRoute: typeof ZenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/vision': {
+      id: '/vision'
+      path: '/vision'
+      fullPath: '/vision'
+      preLoaderRoute: typeof VisionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/rules': {
@@ -155,6 +188,13 @@ declare module '@tanstack/react-router' {
       path: '/risk'
       fullPath: '/risk'
       preLoaderRoute: typeof RiskRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/playbook': {
+      id: '/playbook'
+      path: '/playbook'
+      fullPath: '/playbook'
+      preLoaderRoute: typeof PlaybookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/milestones': {
@@ -201,8 +241,10 @@ const rootRouteChildren: RootRouteChildren = {
   CalendarRoute: CalendarRoute,
   InsightsRoute: InsightsRoute,
   MilestonesRoute: MilestonesRoute,
+  PlaybookRoute: PlaybookRoute,
   RiskRoute: RiskRoute,
   RulesRoute: RulesRoute,
+  VisionRoute: VisionRoute,
   ZenRoute: ZenRoute,
 }
 export const routeTree = rootRouteImport
