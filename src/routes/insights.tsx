@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Brain, Flame, Sparkles, ShieldCheck, AlertTriangle } from "lucide-react";
-import { computeMetrics, loadTrades, type Trade } from "@/lib/trades";
+import { Brain, Flame, Sparkles, ShieldCheck, AlertTriangle, Clock, Tag } from "lucide-react";
+import { computeMetrics, computeSessionStats, loadTrades, type Trade } from "@/lib/trades";
 
 export const Route = createFileRoute("/insights")({
   head: () => ({
@@ -91,6 +91,20 @@ function Insights() {
             }
             body={report.risk.body}
             tone={report.risk.status === "EXCELLENT" ? "accent" : "warn"}
+          />
+          <InsightCard
+            icon={<Clock className="h-4 w-4" />}
+            kicker="Session Edge"
+            title={report.session.title}
+            body={report.session.body}
+            tone="accent"
+          />
+          <InsightCard
+            icon={<Tag className="h-4 w-4" />}
+            kicker="Psychology Pattern"
+            title={report.psych.title}
+            body={report.psych.body}
+            tone={report.psych.tone}
           />
           <InsightCard
             icon={<Brain className="h-4 w-4" />}
