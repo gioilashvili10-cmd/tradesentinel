@@ -1,6 +1,17 @@
 export type TradeStatus = "Win" | "Loss" | "Break-Even";
 export type Direction = "Long" | "Short";
 export type Emotion = "Patient" | "FOMO" | "Anxious" | "Disciplined" | "Confident" | "Greedy";
+export type Session = "London" | "New York" | "Asian" | "Overlap";
+
+export const SESSIONS: Session[] = ["London", "New York", "Asian", "Overlap"];
+export const PSYCH_TAGS = [
+  "#Disciplined",
+  "#FOMO",
+  "#Greed",
+  "#RevengeTrade",
+  "#Patience",
+] as const;
+export type PsychTag = (typeof PSYCH_TAGS)[number];
 
 export interface Trade {
   id: string;
@@ -13,6 +24,12 @@ export interface Trade {
   notes?: string;
   emotion?: Emotion;
   chartImage?: string; // base64 data URL
+  // New fields
+  entryTime?: string; // HH:MM
+  exitTime?: string; // HH:MM
+  session?: Session;
+  psychTags?: PsychTag[];
+  chartUrl?: string;
 }
 
 export interface Metrics {
@@ -48,6 +65,32 @@ export function computeMetrics(trades: Trade[]): Metrics {
     wins: wins.length,
     losses: losses.length,
   };
+}
+
+export interface SessionStat {
+  session: Session;
+  count: number;
+  wins: number;
+  losses: number;
+  winRate: number;
+  netPnL: number;
+}
+
+export function computeSessionStats(trades: Trade[]): SessionStat[] {
+  return SESSIONS.map((s) => {
+    const list = trades.filter((t) => t.session === s);
+    const closed = list.filter((t) => t.status !== "Break-Even");
+    const wins = list.filter((t) => t.status === "Win").length;
+    const losses = list.filter((t) => t.status === "Loss").length;
+    return {
+      session: s,
+      count: list.length,
+      wins,
+      losses,
+      winRate: closed.length ? (wins / closed.length) * 100 : 0,
+      netPnL: list.reduce((sum, t) => sum + t.returned, 0),
+    };
+  });
 }
 
 const KEY = "trading-journal-trades-v1";
@@ -95,4 +138,10 @@ export function fileToCompressedBase64(file: File, maxDim = 1400, quality = 0.78
     };
     reader.readAsDataURL(file);
   });
+}
+
+export function traderRank(total: number): { label: string; tier: "initiate" | "executor" | "invader" } {
+  if (total >= 51) return { label: "Natrix Invader Mode", tier: "invader" };
+  if (total >= 11) return { label: "Disciplined Executor", tier: "executor" };
+  return { label: "Initiate Rank", tier: "initiate" };
 }

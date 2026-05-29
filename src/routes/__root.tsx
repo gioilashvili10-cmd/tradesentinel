@@ -87,10 +87,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:description", content: "Premium dark trading journal for disciplined traders." },
     ],
     links: [
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: appCss,
+        href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap",
       },
+      { rel: "stylesheet", href: appCss },
     ],
   }),
   shellComponent: RootShell,
@@ -119,16 +122,20 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <SidebarProvider>
-        <div className="flex min-h-screen w-full bg-background text-foreground">
+        <div className="flex min-h-screen w-full overflow-x-hidden bg-background text-foreground">
           <AppSidebar />
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
             <header className="sticky top-0 z-30 flex h-12 items-center gap-2 border-b border-border/60 bg-background/70 px-3 backdrop-blur">
-              <SidebarTrigger className="text-muted-foreground hover:text-foreground" />
+              <SidebarTrigger className="text-foreground/70 hover:text-foreground" />
               <div className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
                 Trade Sentinel
               </div>
+              <div className="ml-auto hidden items-center gap-2 sm:flex">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Trader</span>
+                <span className="text-xs font-semibold text-foreground">Giorgi Ilashvili</span>
+              </div>
             </header>
-            <main className="flex-1">
+            <main className="min-w-0 flex-1">
               <Outlet />
             </main>
           </div>
