@@ -21,7 +21,7 @@ import {
 import { Trash2 } from "lucide-react";
 import type { Goal, GoalType, Timeframe } from "@/lib/goals";
 
-const TYPES: GoalType[] = ["P&L Target", "Win Rate", "Trade Count", "Profitable Days", "Risk/Reward", "Max Drawdown", "Custom"];
+const TYPES: GoalType[] = ["PnL Target", "Win Rate", "Trade Count", "Profitable Days", "Risk/Reward", "Max Drawdown", "Custom"];
 const TIMEFRAMES: Timeframe[] = ["Daily", "Weekly", "Monthly", "All-Time"];
 const ICONS = ["🎯", "💰", "🔥", "🏆", "⭐", "🚀", "💎", "🛡️"];
 
