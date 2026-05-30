@@ -1,0 +1,212 @@
+import { useEffect, useState } from "react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuLabel,
+} from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
+import {
+  ACCOUNT_TYPE_STYLES,
+  type Account,
+  type AccountType,
+  ensureDefaultAccount,
+  getActiveAccountId,
+  loadAccounts,
+  onAccountsChange,
+  saveAccounts,
+  setActiveAccountId,
+} from "@/lib/accounts";
+import { ChevronDown, Plus, Wallet } from "lucide-react";
+
+export function AccountSwitcher() {
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    ensureDefaultAccount();
+    const sync = () => {
+      setAccounts(loadAccounts());
+      setActiveId(getActiveAccountId());
+    };
+    sync();
+    return onAccountsChange(sync);
+  }, []);
+
+  const active = accounts.find((a) => a.id === activeId) ?? accounts[0];
+
+  if (!active) return null;
+
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button className="group flex items-center gap-2 rounded-md border border-border/60 bg-background/60 px-3 py-1.5 text-left transition-all hover:border-primary/40 hover:shadow-[0_0_16px_rgba(0,255,102,0.15)]">
+            <span className="text-base leading-none">{active.icon ?? "💼"}</span>
+            <div className="hidden min-w-0 flex-col leading-tight sm:flex">
+              <span className="truncate text-[11px] font-semibold text-foreground">{active.name}</span>
+              <span className="font-mono text-[10px] text-muted-foreground">${active.balance.toLocaleString()}</span>
+            </div>
+            <span className={`hidden rounded-full border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider md:inline ${ACCOUNT_TYPE_STYLES[active.type]}`}>
+              {active.type}
+            </span>
+            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-72 border-primary/20 bg-[#0B0B0F]">
+          <DropdownMenuLabel className="flex items-center justify-between text-xs uppercase tracking-widest text-muted-foreground">
+            Trading Accounts
+            <span className="rounded-full border border-border/60 bg-background/60 px-2 py-0.5 text-[10px] font-semibold text-foreground/80">
+              {accounts.length} Account{accounts.length === 1 ? "" : "s"}
+            </span>
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator className="bg-border/40" />
+          {accounts.map((a) => {
+            const isActive = a.id === activeId;
+            return (
+              <DropdownMenuItem
+                key={a.id}
+                onClick={() => setActiveAccountId(a.id)}
+                className="relative cursor-pointer focus:bg-primary/5"
+              >
+                {isActive && (
+                  <span className="absolute left-0 top-1/2 h-6 w-0.5 -translate-y-1/2 rounded-r-full bg-primary shadow-[0_0_8px_rgba(0,255,102,0.7)]" />
+                )}
+                <div className="flex w-full items-center gap-2 pl-1.5">
+                  <span className="text-lg">{a.icon ?? "💼"}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate text-sm font-semibold text-foreground">{a.name}</span>
+                      {isActive && (
+                        <span className="rounded-full bg-primary/20 px-1.5 py-0.5 text-[9px] font-bold text-primary">
+                          ACTIVE
+                        </span>
+                      )}
+                    </div>
+                    <span className="font-mono text-[10px] text-muted-foreground">
+                      ${a.balance.toLocaleString()}
+                    </span>
+                  </div>
+                  <span className={`rounded-full border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${ACCOUNT_TYPE_STYLES[a.type]}`}>
+                    {a.type}
+                  </span>
+                </div>
+              </DropdownMenuItem>
+            );
+          })}
+          <DropdownMenuSeparator className="bg-border/40" />
+          <DropdownMenuItem onClick={() => setOpen(true)} className="cursor-pointer focus:bg-primary/5">
+            <div className="flex w-full items-center gap-2">
+              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/15 text-primary">
+                <Plus className="h-4 w-4" />
+              </span>
+              <div>
+                <div className="text-sm font-semibold text-primary">Create New Account</div>
+                <div className="text-[10px] text-muted-foreground">Add another trading account</div>
+              </div>
+            </div>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <CreateAccountDialog open={open} onOpenChange={setOpen} />
+    </>
+  );
+}
+
+function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+  const [name, setName] = useState("");
+  const [balance, setBalance] = useState("10000");
+  const [type, setType] = useState<AccountType>("Demo");
+  const [icon, setIcon] = useState("💰");
+  const icons = ["💼", "💰", "🎯", "⚡", "🔥", "🛡️", "🚀"];
+
+  function submit() {
+    if (!name.trim()) return;
+    const list = loadAccounts();
+    const a: Account = {
+      id: crypto.randomUUID(),
+      name: name.trim(),
+      balance: Number(balance) || 0,
+      type,
+      icon,
+      createdAt: new Date().toISOString(),
+    };
+    list.push(a);
+    saveAccounts(list);
+    setActiveAccountId(a.id);
+    setName("");
+    setBalance("10000");
+    setType("Demo");
+    onOpenChange(false);
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="border-primary/20 bg-[#0B0B0F]">
+        <DialogHeader>
+          <DialogTitle>Create New Account</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <Label>Account Name</Label>
+            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="FTMO Challenge" />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label>Initial Balance ($)</Label>
+              <Input type="number" value={balance} onChange={(e) => setBalance(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Account Type</Label>
+              <Select value={type} onValueChange={(v) => setType(v as AccountType)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Live">Live</SelectItem>
+                  <SelectItem value="Funded">Funded</SelectItem>
+                  <SelectItem value="Evaluation">Evaluation</SelectItem>
+                  <SelectItem value="Demo">Demo</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label>Icon</Label>
+            <div className="flex gap-2">
+              {icons.map((e) => (
+                <button
+                  key={e}
+                  type="button"
+                  onClick={() => setIcon(e)}
+                  className={`flex h-9 w-9 items-center justify-center rounded-md border text-lg transition-all ${
+                    icon === e ? "border-primary bg-primary/15 shadow-[0_0_12px_rgba(0,255,102,0.3)]" : "border-border/60 bg-background/40"
+                  }`}
+                >
+                  {e}
+                </button>
+              ))}
+            </div>
+          </div>
+          <Button onClick={submit} className="w-full font-semibold">Create Account</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

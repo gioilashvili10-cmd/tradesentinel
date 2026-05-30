@@ -1,0 +1,17 @@
+export function WelcomeHeader({ fullName }: { fullName: string }) {
+  return (
+    <div className="mb-2">
+      <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+        Welcome back,{" "}
+        <span
+          className="font-extrabold text-primary"
+          style={{ textShadow: "0 0 14px rgba(0,255,102,0.45)" }}
+        >
+          {fullName}
+        </span>
+        .
+      </h1>
+      <p className="mt-1 text-sm text-muted-foreground">Maintain strict discipline today.</p>
+    </div>
+  );
+}

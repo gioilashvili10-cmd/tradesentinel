@@ -1,3 +1,6 @@
+import { nsGet, nsSet } from "./storage";
+import { getActiveAccountId } from "./accounts";
+
 export type TradeStatus = "Win" | "Loss" | "Break-Even";
 export type Direction = "Long" | "Short";
 export type Emotion = "Patient" | "FOMO" | "Anxious" | "Disciplined" | "Confident" | "Greedy";
@@ -13,6 +16,16 @@ export const PSYCH_TAGS = [
 ] as const;
 export type PsychTag = (typeof PSYCH_TAGS)[number];
 
+export const CONFLUENCES = [
+  "Order Block",
+  "FVG",
+  "Liquidity Sweep",
+  "Tape Reading",
+  "BOS",
+  "CHoCH",
+] as const;
+export type Confluence = (typeof CONFLUENCES)[number];
+
 export interface Trade {
   id: string;
   datetime: string;
@@ -20,16 +33,17 @@ export interface Trade {
   direction: Direction;
   status: TradeStatus;
   risked: number;
-  returned: number; // signed P/L in $
+  returned: number;
   notes?: string;
   emotion?: Emotion;
-  chartImage?: string; // base64 data URL
-  // New fields
-  entryTime?: string; // HH:MM
-  exitTime?: string; // HH:MM
+  chartImage?: string;
+  entryTime?: string;
+  exitTime?: string;
   session?: Session;
   psychTags?: PsychTag[];
   chartUrl?: string;
+  confluences?: Confluence[];
+  accountId?: string;
 }
 
 export interface Metrics {
@@ -95,11 +109,16 @@ export function computeSessionStats(trades: Trade[]): SessionStat[] {
 
 const KEY = "trading-journal-trades-v1";
 
-export function loadTrades(): Trade[] {
+/** Load all trades for the active user. If filterByActiveAccount=true, scoped to active account. */
+export function loadTrades(filterByActiveAccount = false): Trade[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as Trade[]) : [];
+    const raw = nsGet(KEY);
+    const all = raw ? (JSON.parse(raw) as Trade[]) : [];
+    if (!filterByActiveAccount) return all;
+    const active = getActiveAccountId();
+    if (!active) return all;
+    return all.filter((t) => !t.accountId || t.accountId === active);
   } catch {
     return [];
   }
@@ -108,13 +127,13 @@ export function loadTrades(): Trade[] {
 export function saveTrades(trades: Trade[]) {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(KEY, JSON.stringify(trades));
+    nsSet(KEY, JSON.stringify(trades));
+    window.dispatchEvent(new Event("ts-trades-change"));
   } catch (e) {
     console.error("Failed to persist trades", e);
   }
 }
 
-/** Compress an image File to a base64 JPEG data URL, max dimension 1400px. */
 export function fileToCompressedBase64(file: File, maxDim = 1400, quality = 0.78): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

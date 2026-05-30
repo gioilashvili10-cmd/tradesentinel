@@ -32,10 +32,10 @@ export function PerformanceScore({ trades }: { trades: Trade[] }) {
         <div className="h-[280px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <RadarChart data={data} outerRadius="72%">
-              <PolarGrid stroke="oklch(0.85 0.22 145 / 0.25)" />
+              <PolarGrid stroke="rgba(0,255,102,0.22)" />
               <PolarAngleAxis
                 dataKey="subject"
-                tick={{ fill: "hsl(var(--foreground))", fontSize: 11 }}
+                tick={{ fill: "#e2e8f0", fontSize: 11, fontWeight: 600 }}
               />
               <PolarRadiusAxis
                 angle={90}

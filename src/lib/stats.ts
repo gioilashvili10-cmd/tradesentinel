@@ -1,4 +1,5 @@
 import { loadTrades } from "./trades";
+import { nsGet, nsSet } from "./storage";
 
 /* ---------- Breathing sessions ---------- */
 const BREATH_KEY = "trading-journal-breath-count-v1";
@@ -6,20 +7,20 @@ const BREATH_KEY = "trading-journal-breath-count-v1";
 export function recordBreathingSession() {
   if (typeof window === "undefined") return;
   const n = getBreathingSessions() + 1;
-  localStorage.setItem(BREATH_KEY, String(n));
+  nsSet(BREATH_KEY, String(n));
   window.dispatchEvent(new Event("stats-change"));
 }
 
 export function getBreathingSessions(): number {
   if (typeof window === "undefined") return 0;
-  return Number(localStorage.getItem(BREATH_KEY) || 0);
+  return Number(nsGet(BREATH_KEY) || 0);
 }
 
 /* ---------- Pre-market checklist streak ---------- */
 const RULES_STREAK_KEY = "trading-journal-rules-streak-v1";
 interface StreakState {
   streak: number;
-  lastDate: string; // YYYY-M-D
+  lastDate: string;
 }
 
 function todayKey() {
@@ -35,10 +36,9 @@ function yesterdayKey() {
 export function getRulesStreak(): number {
   if (typeof window === "undefined") return 0;
   try {
-    const raw = localStorage.getItem(RULES_STREAK_KEY);
+    const raw = nsGet(RULES_STREAK_KEY);
     if (!raw) return 0;
     const s = JSON.parse(raw) as StreakState;
-    // If last completion was before yesterday, streak is broken
     if (s.lastDate !== todayKey() && s.lastDate !== yesterdayKey()) return 0;
     return s.streak;
   } catch {
@@ -52,14 +52,14 @@ export function recordRulesCompletedToday() {
   const yesterday = yesterdayKey();
   let prev: StreakState | null = null;
   try {
-    const raw = localStorage.getItem(RULES_STREAK_KEY);
+    const raw = nsGet(RULES_STREAK_KEY);
     if (raw) prev = JSON.parse(raw);
   } catch {
     /* ignore */
   }
-  if (prev?.lastDate === today) return; // already counted today
+  if (prev?.lastDate === today) return;
   const streak = prev?.lastDate === yesterday ? prev.streak + 1 : 1;
-  localStorage.setItem(RULES_STREAK_KEY, JSON.stringify({ streak, lastDate: today }));
+  nsSet(RULES_STREAK_KEY, JSON.stringify({ streak, lastDate: today }));
   window.dispatchEvent(new Event("stats-change"));
 }
 
@@ -69,7 +69,7 @@ export interface Achievement {
   title: string;
   description: string;
   unlocked: boolean;
-  progress: number; // 0..1
+  progress: number;
   current: number;
   target: number;
 }
@@ -79,7 +79,7 @@ export interface LevelInfo {
   title: string;
   xp: number;
   nextLevelAt: number;
-  progress: number; // 0..1 toward next level
+  progress: number;
 }
 
 const LEVEL_TITLES = [
@@ -97,7 +97,6 @@ export function computeStats() {
   const rulesStreak = getRulesStreak();
 
   const losses = trades.filter((t) => t.status === "Loss");
-  // Risk Manager: every loss respected its risk budget AND user has at least 5 trades
   const riskRespected =
     trades.length >= 5 && losses.every((t) => Math.abs(t.returned) <= t.risked + 0.0001);
 
@@ -140,7 +139,6 @@ export function computeStats() {
     },
   ];
 
-  // XP: 10 per trade, 5 per breath session, 20 per streak day, 50 per unlocked achievement
   const xp =
     trades.length * 10 +
     breathing * 5 +
