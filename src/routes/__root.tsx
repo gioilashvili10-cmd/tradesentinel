@@ -4,30 +4,31 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
+  useNavigate,
 } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 
 import appCss from "../styles.css?url";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
 import { TiltLockOverlay } from "@/components/TiltLockOverlay";
 import { Toaster } from "@/components/ui/sonner";
+import { AccountSwitcher } from "@/components/AccountSwitcher";
+import { getSession, logout, onAuthChange, type Session } from "@/lib/auth";
+import { Button } from "@/components/ui/button";
+import { LogOut } from "lucide-react";
 
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
+        <p className="mt-4 text-sm text-muted-foreground">This page doesn't exist.</p>
         <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
+          <Link to="/" className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
             Go home
           </Link>
         </div>
@@ -39,37 +40,27 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   console.error(error);
   const router = useRouter();
-
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Try again
-          </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Go home
-          </a>
-        </div>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">This page didn't load</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Try refreshing.</p>
+        <button
+          onClick={() => { router.invalidate(); reset(); }}
+          className="mt-6 inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+        >
+          Try again
+        </button>
       </div>
     </div>
   );
 }
+
+const FAVICON =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230a0a0c'/><path d='M16 6 L26 11 V18 C26 23 21 27 16 28 C11 27 6 23 6 18 V11 Z' fill='none' stroke='%2300ff66' stroke-width='2.4' stroke-linejoin='round'/><path d='M11 16 L15 20 L22 13' fill='none' stroke='%2300ff66' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/></svg>`,
+  );
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
@@ -78,17 +69,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Trade Sentinel — Trading Journal" },
       { name: "description", content: "Premium trading journal for disciplined traders." },
-      { name: "author", content: "Lovable" },
       { property: "og:title", content: "Trade Sentinel — Trading Journal" },
       { property: "og:description", content: "Premium trading journal for disciplined traders." },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "twitter:title", content: "Trade Sentinel — Trading Journal" },
-      { name: "twitter:description", content: "Premium trading journal for disciplined traders." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/ea9ca009-625f-4c78-874b-47e5b0616d96" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/ea9ca009-625f-4c78-874b-47e5b0616d96" },
     ],
     links: [
+      { rel: "icon", type: "image/svg+xml", href: FAVICON },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
@@ -106,10 +92,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
+    <html lang="en" className="dark">
+      <head><HeadContent /></head>
       <body>
         {children}
         <Scripts />
@@ -120,31 +104,59 @@ function RootShell({ children }: { children: React.ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const navigate = useNavigate();
+  const [session, setSession] = useState<Session | null>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    setSession(getSession());
+    setReady(true);
+    return onAuthChange(() => setSession(getSession()));
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    if (!session && pathname !== "/auth") navigate({ to: "/auth" });
+    if (session && pathname === "/auth") navigate({ to: "/" });
+  }, [session, pathname, ready, navigate]);
 
   return (
     <QueryClientProvider client={queryClient}>
-      <SidebarProvider>
-        <div className="flex min-h-screen w-full overflow-x-hidden bg-background text-foreground">
-          <AppSidebar />
-          <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
-            <header className="sticky top-0 z-30 flex h-12 items-center gap-2 border-b border-border/60 bg-background/70 px-3 backdrop-blur">
-              <SidebarTrigger className="text-foreground/70 hover:text-foreground" />
-              <div className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
-                Trade Sentinel
-              </div>
-              <div className="ml-auto hidden items-center gap-2 sm:flex">
-                <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Trader</span>
-                <span className="text-xs font-semibold text-foreground">Giorgi Ilashvili</span>
-              </div>
-            </header>
-            <main className="min-w-0 flex-1">
-              <Outlet />
-            </main>
-          </div>
+      {!session ? (
+        <div className="min-h-screen w-full bg-background text-foreground">
+          <Outlet />
         </div>
-        <TiltLockOverlay />
-        <Toaster />
-      </SidebarProvider>
+      ) : (
+        <SidebarProvider>
+          <div className="flex min-h-screen w-full overflow-x-hidden bg-background text-foreground">
+            <AppSidebar />
+            <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
+              <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border/60 bg-background/80 px-3 backdrop-blur">
+                <SidebarTrigger className="text-foreground/70 hover:text-foreground" />
+                <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Trade Sentinel</div>
+                <div className="ml-auto flex items-center gap-2">
+                  <AccountSwitcher />
+                  <div className="hidden flex-col items-end leading-tight sm:flex">
+                    <span className="text-xs font-semibold text-foreground">{session.fullName}</span>
+                    <span className="font-mono text-[10px] text-muted-foreground">{session.email}</span>
+                  </div>
+                  <Button size="icon" variant="ghost" onClick={logout} aria-label="Logout" className="h-8 w-8 text-muted-foreground hover:text-destructive">
+                    <LogOut className="h-4 w-4" />
+                  </Button>
+                </div>
+              </header>
+              <main className="min-w-0 flex-1">
+                <div key={pathname} className="animate-page-in">
+                  <Outlet />
+                </div>
+              </main>
+            </div>
+          </div>
+          <TiltLockOverlay />
+          <Toaster />
+        </SidebarProvider>
+      )}
     </QueryClientProvider>
   );
 }

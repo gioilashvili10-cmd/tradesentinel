@@ -8,6 +8,7 @@ import {
   Leaf,
   ListChecks,
   NotebookPen,
+  PencilLine,
   ShieldAlert,
   Sparkles,
   Trophy,
@@ -18,7 +19,6 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -27,6 +27,7 @@ import {
 
 const items = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
+  { title: "Log Trade", url: "/log", icon: PencilLine },
   { title: "Calendar", url: "/calendar", icon: CalendarDays },
   { title: "Risk Desk", url: "/risk", icon: ShieldAlert },
   { title: "AI Insights", url: "/insights", icon: Brain },
@@ -54,21 +55,22 @@ export function AppSidebar() {
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
       <SidebarHeader className="border-b border-sidebar-border">
         <div className="flex items-center gap-3 px-2 py-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_oklch(0.85_0.22_145/0.25)]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_rgba(0,255,102,0.3)]">
             <Activity className="h-5 w-5" />
           </div>
           <div className="min-w-0 group-data-[collapsible=icon]:hidden">
             <div className="truncate text-sm font-semibold tracking-tight text-foreground">Trade Sentinel</div>
-            <div className="truncate text-[11px] text-muted-foreground">Discipline. Measured.</div>
+            <div className="truncate text-[10px] font-semibold uppercase tracking-widest text-primary/80">
+              <span style={{ textShadow: "0 0 8px rgba(0,255,102,0.5)" }}>Lifetime Free Access</span>
+            </div>
           </div>
         </div>
       </SidebarHeader>
 
-      <SidebarContent>
+      <SidebarContent className="py-3">
         <SidebarGroup>
-          <SidebarGroupLabel>Navigation</SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>
+            <SidebarMenu className="space-y-1.5">
               {items.map((item) => {
                 const active = isActive(item.url);
                 return (
@@ -77,15 +79,19 @@ export function AppSidebar() {
                       asChild
                       isActive={active}
                       tooltip={item.title}
-                      className={
-                        active
-                          ? "bg-primary/10 text-primary data-[active=true]:bg-primary/15 data-[active=true]:text-primary"
-                          : "text-foreground/85"
-                      }
+                      className="relative h-10 data-[active=true]:bg-primary/8 data-[active=true]:text-primary"
                     >
                       <Link to={item.url} className="flex items-center gap-3">
-                        <item.icon className="h-4 w-4 shrink-0" />
-                        <span className="truncate">{item.title}</span>
+                        {active && (
+                          <span
+                            className="absolute left-0 top-1/2 h-6 w-[2px] -translate-y-1/2 rounded-r bg-primary"
+                            style={{ boxShadow: "0 0 10px rgba(0,255,102,0.8)" }}
+                          />
+                        )}
+                        <item.icon
+                          className={`h-4 w-4 shrink-0 ${active ? "text-primary drop-shadow-[0_0_6px_rgba(0,255,102,0.7)]" : ""}`}
+                        />
+                        <span className={`truncate ${active ? "font-semibold" : "text-foreground/85"}`}>{item.title}</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -96,21 +102,26 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-sidebar-border">
+      <SidebarFooter className="border-t border-sidebar-border p-3 group-data-[collapsible=icon]:p-2">
+        <div className="mb-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-1.5 text-center group-data-[collapsible=icon]:hidden">
+          <span
+            className="text-[10px] font-bold uppercase tracking-widest text-primary"
+            style={{ textShadow: "0 0 10px rgba(0,255,102,0.6)" }}
+          >
+            ✦ Lifetime Free Access
+          </span>
+        </div>
         <a
-          href="#"
+          href="https://discord.gg/3YEssphnj"
           target="_blank"
           rel="noreferrer"
-          className="group mx-2 my-2 flex items-center gap-3 rounded-md border border-border/60 bg-background/60 px-3 py-2 text-sm font-medium text-foreground transition-all hover:border-primary/60 hover:bg-primary/5 hover:shadow-[0_0_20px_oklch(0.85_0.22_145/0.35)]"
+          className="group flex items-center gap-2.5 rounded-md border border-border/60 bg-background/60 px-3 py-2 text-sm font-medium text-foreground transition-all hover:border-[#5865F2]/60 hover:bg-[#5865F2]/10"
         >
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#5865F2]/15 text-[#5865F2] transition-colors group-hover:bg-primary/15 group-hover:text-primary">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#5865F2] text-white">
             <DiscordIcon />
           </span>
-          <span className="truncate group-data-[collapsible=icon]:hidden">Join Community</span>
+          <span className="truncate group-data-[collapsible=icon]:hidden">Join Discord</span>
         </a>
-        <div className="px-3 pb-2 text-[10px] uppercase tracking-widest text-muted-foreground group-data-[collapsible=icon]:hidden">
-          Discord Server
-        </div>
       </SidebarFooter>
     </Sidebar>
   );

@@ -15,9 +15,11 @@ import { Route as RulesRouteImport } from './routes/rules'
 import { Route as RiskRouteImport } from './routes/risk'
 import { Route as PlaybookRouteImport } from './routes/playbook'
 import { Route as MilestonesRouteImport } from './routes/milestones'
+import { Route as LogRouteImport } from './routes/log'
 import { Route as InsightsRouteImport } from './routes/insights'
 import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as BacktestRouteImport } from './routes/backtest'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as IndexRouteImport } from './routes/index'
 
 const ZenRoute = ZenRouteImport.update({
@@ -50,6 +52,11 @@ const MilestonesRoute = MilestonesRouteImport.update({
   path: '/milestones',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LogRoute = LogRouteImport.update({
+  id: '/log',
+  path: '/log',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InsightsRoute = InsightsRouteImport.update({
   id: '/insights',
   path: '/insights',
@@ -65,6 +72,11 @@ const BacktestRoute = BacktestRouteImport.update({
   path: '/backtest',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -73,9 +85,11 @@ const IndexRoute = IndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/backtest': typeof BacktestRoute
   '/calendar': typeof CalendarRoute
   '/insights': typeof InsightsRoute
+  '/log': typeof LogRoute
   '/milestones': typeof MilestonesRoute
   '/playbook': typeof PlaybookRoute
   '/risk': typeof RiskRoute
@@ -85,9 +99,11 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/backtest': typeof BacktestRoute
   '/calendar': typeof CalendarRoute
   '/insights': typeof InsightsRoute
+  '/log': typeof LogRoute
   '/milestones': typeof MilestonesRoute
   '/playbook': typeof PlaybookRoute
   '/risk': typeof RiskRoute
@@ -98,9 +114,11 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/backtest': typeof BacktestRoute
   '/calendar': typeof CalendarRoute
   '/insights': typeof InsightsRoute
+  '/log': typeof LogRoute
   '/milestones': typeof MilestonesRoute
   '/playbook': typeof PlaybookRoute
   '/risk': typeof RiskRoute
@@ -112,9 +130,11 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/auth'
     | '/backtest'
     | '/calendar'
     | '/insights'
+    | '/log'
     | '/milestones'
     | '/playbook'
     | '/risk'
@@ -124,9 +144,11 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/auth'
     | '/backtest'
     | '/calendar'
     | '/insights'
+    | '/log'
     | '/milestones'
     | '/playbook'
     | '/risk'
@@ -136,9 +158,11 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/auth'
     | '/backtest'
     | '/calendar'
     | '/insights'
+    | '/log'
     | '/milestones'
     | '/playbook'
     | '/risk'
@@ -149,9 +173,11 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthRoute: typeof AuthRoute
   BacktestRoute: typeof BacktestRoute
   CalendarRoute: typeof CalendarRoute
   InsightsRoute: typeof InsightsRoute
+  LogRoute: typeof LogRoute
   MilestonesRoute: typeof MilestonesRoute
   PlaybookRoute: typeof PlaybookRoute
   RiskRoute: typeof RiskRoute
@@ -204,6 +230,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MilestonesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/log': {
+      id: '/log'
+      path: '/log'
+      fullPath: '/log'
+      preLoaderRoute: typeof LogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/insights': {
       id: '/insights'
       path: '/insights'
@@ -225,6 +258,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BacktestRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -237,9 +277,11 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthRoute: AuthRoute,
   BacktestRoute: BacktestRoute,
   CalendarRoute: CalendarRoute,
   InsightsRoute: InsightsRoute,
+  LogRoute: LogRoute,
   MilestonesRoute: MilestonesRoute,
   PlaybookRoute: PlaybookRoute,
   RiskRoute: RiskRoute,
@@ -250,3 +292,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

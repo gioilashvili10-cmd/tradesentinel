@@ -2,11 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { MetricCard } from "@/components/journal/MetricCard";
-import { AddTradeForm } from "@/components/journal/AddTradeForm";
 import { TradesTable } from "@/components/journal/TradesTable";
 import { PerformanceScore } from "@/components/journal/PerformanceScore";
 import { EquityCharts } from "@/components/journal/EquityCharts";
 import { TraderRank } from "@/components/TraderRank";
+import { GroupPnLCard } from "@/components/dashboard/GroupPnLCard";
+import { TradingGoalsCard } from "@/components/dashboard/TradingGoalsCard";
+import { WeekdayBreakdown } from "@/components/dashboard/WeekdayBreakdown";
+import { WelcomeHeader } from "@/components/dashboard/WelcomeHeader";
 import {
   computeMetrics,
   computeSessionStats,
@@ -14,20 +17,17 @@ import {
   saveTrades,
   type Trade,
 } from "@/lib/trades";
+import { avgHoldMinutes, formatHoldMinutes, rrRealizationScore } from "@/lib/performance";
+import { getSession } from "@/lib/auth";
 import {
-  Activity,
-  ArrowDownRight,
-  ArrowUpRight,
-  Percent,
-  Scale,
-  Wallet,
+  Activity, ArrowDownRight, ArrowUpRight, Clock, Percent, Scale, Target, Timer, Wallet,
 } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Dashboard — Trade Sentinel" },
-      { name: "description", content: "Live trading dashboard with equity curve, session and psychology analytics." },
+      { name: "description", content: "Institutional trading analytics dashboard." },
     ],
   }),
   component: Index,
@@ -41,23 +41,28 @@ function fmtMoney(n: number) {
 function Index() {
   const [trades, setTrades] = useState<Trade[]>([]);
   const [hydrated, setHydrated] = useState(false);
+  const [fullName, setFullName] = useState("Trader");
 
   useEffect(() => {
     setTrades(loadTrades());
     setHydrated(true);
+    setFullName(getSession()?.fullName ?? "Trader");
+    const sync = () => setTrades(loadTrades());
+    window.addEventListener("ts-trades-change", sync);
+    window.addEventListener("ts-accounts-change", sync);
+    return () => {
+      window.removeEventListener("ts-trades-change", sync);
+      window.removeEventListener("ts-accounts-change", sync);
+    };
   }, []);
 
-  useEffect(() => {
-    if (hydrated) saveTrades(trades);
-  }, [trades, hydrated]);
+  useEffect(() => { if (hydrated) saveTrades(trades); }, [trades, hydrated]);
 
   const m = useMemo(() => computeMetrics(trades), [trades]);
   const sessionStats = useMemo(() => computeSessionStats(trades), [trades]);
-  const bestSession = useMemo(() => {
-    const withData = sessionStats.filter((s) => s.count > 0);
-    if (!withData.length) return null;
-    return withData.reduce((a, b) => (b.winRate > a.winRate ? b : a));
-  }, [sessionStats]);
+  const avgWinHold = useMemo(() => avgHoldMinutes(trades, "Win"), [trades]);
+  const avgLossHold = useMemo(() => avgHoldMinutes(trades, "Loss"), [trades]);
+  const rrScore = useMemo(() => rrRealizationScore(trades), [trades]);
 
   const sorted = useMemo(
     () => [...trades].sort((a, b) => b.datetime.localeCompare(a.datetime)),
@@ -68,27 +73,23 @@ function Index() {
     <div className="relative w-full overflow-x-hidden">
       <div
         className="pointer-events-none absolute inset-x-0 top-0 h-[420px] opacity-50"
-        style={{
-          background:
-            "radial-gradient(ellipse 60% 60% at 50% 0%, oklch(0.85 0.22 145 / 0.10), transparent 70%)",
-        }}
+        style={{ background: "radial-gradient(ellipse 60% 60% at 50% 0%, rgba(0,255,102,0.10), transparent 70%)" }}
       />
 
       <div className="relative mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">Dashboard</h1>
-            <p className="text-xs text-muted-foreground">Edge is built one entry at a time.</p>
-          </div>
-          <TraderRank total={m.total} />
+        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <WelcomeHeader fullName={fullName} />
+          <TraderRank total={m.total} name={fullName} />
         </div>
 
+        <section className="mb-6">
+          <GroupPnLCard />
+        </section>
+
         <section aria-label="Analytics">
-          <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
-              Performance Overview
-            </h2>
-          </div>
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-widest text-muted-foreground">
+            Performance Overview
+          </h2>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
             <MetricCard label="Win Rate" value={`${m.winRate.toFixed(1)}%`} sub={`${m.wins}W · ${m.losses}L`} tone="accent" icon={<Percent className="h-4 w-4" />} />
             <MetricCard label="Net P/L" value={fmtMoney(m.netPnL)} sub="All-time" tone={m.netPnL >= 0 ? "positive" : "negative"} icon={<Wallet className="h-4 w-4" />} />
@@ -99,53 +100,74 @@ function Index() {
           </div>
         </section>
 
-        <section className="mt-8">
+        <section className="mt-6">
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-widest text-muted-foreground">
+            Institutional Analytics
+          </h2>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+            <MetricCard
+              label="Avg Win Hold Time"
+              value={formatHoldMinutes(avgWinHold)}
+              sub="Across winning trades"
+              tone="positive"
+              icon={<Clock className="h-4 w-4" />}
+            />
+            <MetricCard
+              label="Avg Loss Hold Time"
+              value={formatHoldMinutes(avgLossHold)}
+              sub="Across losing trades"
+              tone="negative"
+              icon={<Timer className="h-4 w-4" />}
+            />
+            <MetricCard
+              label="RR Realization Score"
+              value={`${rrScore.toFixed(0)}%`}
+              sub={rrScore >= 100 ? "Letting winners run" : "Cutting too early"}
+              tone={rrScore >= 100 ? "positive" : "accent"}
+              icon={<Target className="h-4 w-4" />}
+            />
+          </div>
+        </section>
+
+        <section className="mt-6">
+          <WeekdayBreakdown trades={trades} />
+        </section>
+
+        <section className="mt-6">
           <EquityCharts trades={trades} />
         </section>
 
-        <section className="mt-8 grid gap-4 lg:grid-cols-[1fr_360px]">
+        <section className="mt-6 grid gap-4 lg:grid-cols-[1fr_360px]">
           <PerformanceScore trades={trades} />
-          <Card className="border-border/60 bg-card/80 p-5 backdrop-blur">
-            <h3 className="text-sm font-semibold tracking-tight text-foreground">Session Breakdown</h3>
-            <p className="text-[11px] text-muted-foreground">Where your edge actually lives.</p>
-            <div className="mt-4 space-y-2">
-              {sessionStats.map((s) => (
-                <div key={s.session} className="flex items-center justify-between rounded-md border border-border/60 bg-background/40 px-3 py-2">
-                  <div>
-                    <div className="text-sm font-semibold text-foreground">{s.session}</div>
-                    <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{s.count} trades</div>
+          <div className="space-y-4">
+            <TradingGoalsCard />
+            <Card className="border-border/60 bg-card/80 p-5 backdrop-blur">
+              <h3 className="text-sm font-semibold tracking-tight text-foreground">Session Breakdown</h3>
+              <p className="text-[11px] text-muted-foreground">Where your edge actually lives.</p>
+              <div className="mt-4 space-y-2">
+                {sessionStats.map((s) => (
+                  <div key={s.session} className="flex items-center justify-between rounded-md border border-border/60 bg-background/40 px-3 py-2">
+                    <div>
+                      <div className="text-sm font-semibold text-foreground">{s.session}</div>
+                      <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{s.count} trades</div>
+                    </div>
+                    <div className="text-right">
+                      <div className={`font-mono text-sm font-semibold ${s.netPnL >= 0 ? "text-primary" : "text-destructive"}`}>{fmtMoney(s.netPnL)}</div>
+                      <div className="font-mono text-[10px] text-foreground/70">{s.winRate.toFixed(0)}% WR</div>
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <div className={`font-mono text-sm font-semibold ${s.netPnL >= 0 ? "text-primary" : "text-destructive"}`}>{fmtMoney(s.netPnL)}</div>
-                    <div className="font-mono text-[10px] text-foreground/70">{s.winRate.toFixed(0)}% WR</div>
-                  </div>
-                </div>
-              ))}
-              {bestSession && bestSession.count > 0 && (
-                <div className="mt-3 rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-xs text-primary">
-                  Strongest: <span className="font-semibold">{bestSession.session}</span> · {bestSession.winRate.toFixed(0)}% WR · {fmtMoney(bestSession.netPnL)}
-                </div>
-              )}
-            </div>
-          </Card>
+                ))}
+              </div>
+            </Card>
+          </div>
         </section>
 
-        <section className="mt-10 grid gap-6 lg:grid-cols-[400px_1fr]">
-          <Card className="h-fit border-border/60 bg-card/80 p-6 backdrop-blur">
-            <div className="mb-5">
-              <h2 className="text-base font-semibold text-foreground">Add New Trade</h2>
-              <p className="text-xs text-muted-foreground">Log every execution. Edge is built one entry at a time.</p>
-            </div>
-            <AddTradeForm onAdd={(t) => setTrades((prev) => [t, ...prev])} />
-          </Card>
-
-          <div className="min-w-0">
-            <div className="mb-3 flex items-baseline justify-between">
-              <h2 className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Trade Log</h2>
-              <span className="text-xs text-muted-foreground">{trades.length} entr{trades.length === 1 ? "y" : "ies"}</span>
-            </div>
-            <TradesTable trades={sorted} onDelete={(id) => setTrades((prev) => prev.filter((t) => t.id !== id))} />
+        <section className="mt-8">
+          <div className="mb-3 flex items-baseline justify-between">
+            <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">Trade Log</h2>
+            <span className="text-xs text-muted-foreground">{trades.length} entr{trades.length === 1 ? "y" : "ies"}</span>
           </div>
+          <TradesTable trades={sorted} onDelete={(id) => setTrades((prev) => prev.filter((t) => t.id !== id))} />
         </section>
       </div>
     </div>
