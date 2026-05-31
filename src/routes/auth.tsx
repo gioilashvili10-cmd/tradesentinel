@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
-import { Activity, Mail, Lock, User } from "lucide-react";
+import { Activity, Mail, Lock, User, Eye, EyeOff } from "lucide-react";
 import { login, register } from "@/lib/auth";
 import { toast } from "sonner";
 
@@ -23,6 +23,7 @@ function AuthPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPwd, setShowPwd] = useState(false);
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
 
@@ -54,7 +55,7 @@ function AuthPage() {
 
       <Card className="animate-auth-in relative w-full max-w-md border-primary/20 bg-[#0d0f0e]/90 p-8 backdrop-blur shadow-[0_0_60px_rgba(0,255,102,0.08)]">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_rgba(0,255,102,0.4)]">
+          <div className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_rgba(0,255,102,0.4)]">
             <Activity className="h-6 w-6" />
           </div>
           <div>
@@ -96,7 +97,7 @@ function AuthPage() {
               <Input
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="Giorgi Ilashvili"
+                placeholder="Enter your full name"
                 autoComplete="name"
                 className="border-border/60 bg-background/40 focus-visible:border-primary focus-visible:ring-primary/40"
                 required
@@ -115,16 +116,27 @@ function AuthPage() {
             />
           </Field>
           <Field icon={<Lock className="h-4 w-4" />} label="Password">
-            <Input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              autoComplete={mode === "signup" ? "new-password" : "current-password"}
-              className="border-border/60 bg-background/40 focus-visible:border-primary focus-visible:ring-primary/40"
-              required
-              minLength={6}
-            />
+            <div className="relative">
+              <Input
+                type={showPwd ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                className="border-border/60 bg-background/40 pr-10 focus-visible:border-primary focus-visible:ring-primary/40"
+                required
+                minLength={6}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPwd((v) => !v)}
+                className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted-foreground transition-colors hover:text-primary"
+                aria-label={showPwd ? "Hide password" : "Show password"}
+                tabIndex={-1}
+              >
+                {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </Field>
 
           <Button

@@ -17,10 +17,12 @@ import {
   saveTrades,
   type Trade,
 } from "@/lib/trades";
+import { fmtMoney } from "@/lib/format";
 import { avgHoldMinutes, formatHoldMinutes, rrRealizationScore } from "@/lib/performance";
 import { getSession } from "@/lib/auth";
+import { onAccountsChange } from "@/lib/accounts";
 import {
-  Activity, ArrowDownRight, ArrowUpRight, Clock, Percent, Scale, Target, Timer, Wallet,
+  Activity, ArrowDownRight, ArrowUpRight, Clock, Compass, Percent, Scale, Target, Timer, Wallet,
 } from "lucide-react";
 
 export const Route = createFileRoute("/")({
@@ -33,36 +35,50 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-function fmtMoney(n: number) {
-  const sign = n > 0 ? "+" : n < 0 ? "-" : "";
-  return `${sign}$${Math.abs(n).toFixed(2)}`;
-}
-
 function Index() {
   const [trades, setTrades] = useState<Trade[]>([]);
+  const [allTrades, setAllTrades] = useState<Trade[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [fullName, setFullName] = useState("Trader");
 
   useEffect(() => {
-    setTrades(loadTrades());
+    const sync = () => {
+      setTrades(loadTrades(true)); // active-account scoped
+      setAllTrades(loadTrades(false));
+    };
+    sync();
     setHydrated(true);
     setFullName(getSession()?.fullName ?? "Trader");
-    const sync = () => setTrades(loadTrades());
     window.addEventListener("ts-trades-change", sync);
-    window.addEventListener("ts-accounts-change", sync);
+    const offAcc = onAccountsChange(sync);
     return () => {
       window.removeEventListener("ts-trades-change", sync);
-      window.removeEventListener("ts-accounts-change", sync);
+      offAcc();
     };
   }, []);
 
-  useEffect(() => { if (hydrated) saveTrades(trades); }, [trades, hydrated]);
+  // Persist edits: any time `trades` (the scoped slice) changes via Edit/Delete,
+  // splice it back into the full list and save.
+  useEffect(() => {
+    if (!hydrated) return;
+    const ids = new Set(trades.map((t) => t.id));
+    const merged = [
+      ...trades,
+      ...allTrades.filter((t) => !ids.has(t.id)),
+    ];
+    // Only save if actually different to avoid loops
+    if (JSON.stringify(merged) !== JSON.stringify(allTrades)) {
+      saveTrades(merged);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trades, hydrated]);
 
   const m = useMemo(() => computeMetrics(trades), [trades]);
   const sessionStats = useMemo(() => computeSessionStats(trades), [trades]);
   const avgWinHold = useMemo(() => avgHoldMinutes(trades, "Win"), [trades]);
   const avgLossHold = useMemo(() => avgHoldMinutes(trades, "Loss"), [trades]);
   const rrScore = useMemo(() => rrRealizationScore(trades), [trades]);
+  const narrativeTagged = trades.filter((t) => typeof t.narrativeCorrect === "boolean").length;
 
   const sorted = useMemo(
     () => [...trades].sort((a, b) => b.datetime.localeCompare(a.datetime)),
@@ -90,8 +106,15 @@ function Index() {
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-widest text-muted-foreground">
             Performance Overview
           </h2>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
             <MetricCard label="Win Rate" value={`${m.winRate.toFixed(1)}%`} sub={`${m.wins}W · ${m.losses}L`} tone="accent" icon={<Percent className="h-4 w-4" />} />
+            <MetricCard
+              label="Narrative Success"
+              value={`${m.narrativeRate.toFixed(1)}%`}
+              sub={narrativeTagged ? "Direction vs. execution" : "Tag trades to track"}
+              tone="accent"
+              icon={<Compass className="h-4 w-4" />}
+            />
             <MetricCard label="Net P/L" value={fmtMoney(m.netPnL)} sub="All-time" tone={m.netPnL >= 0 ? "positive" : "negative"} icon={<Wallet className="h-4 w-4" />} />
             <MetricCard label="Max Win" value={fmtMoney(m.maxWin)} sub="Biggest gain" tone="positive" icon={<ArrowUpRight className="h-4 w-4" />} />
             <MetricCard label="Max Loss" value={fmtMoney(m.maxLoss)} sub="Biggest drawdown" tone="negative" icon={<ArrowDownRight className="h-4 w-4" />} />
@@ -167,7 +190,13 @@ function Index() {
             <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">Trade Log</h2>
             <span className="text-xs text-muted-foreground">{trades.length} entr{trades.length === 1 ? "y" : "ies"}</span>
           </div>
-          <TradesTable trades={sorted} onDelete={(id) => setTrades((prev) => prev.filter((t) => t.id !== id))} />
+          <TradesTable
+            trades={sorted}
+            onDelete={(id) => setTrades((prev) => prev.filter((t) => t.id !== id))}
+            onUpdate={(updated) =>
+              setTrades((prev) => prev.map((t) => (t.id === updated.id ? updated : t)))
+            }
+          />
         </section>
       </div>
     </div>

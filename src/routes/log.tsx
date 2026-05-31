@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { AddTradeForm } from "@/components/journal/AddTradeForm";
 import { loadTrades, saveTrades, type Trade } from "@/lib/trades";
-import { getActiveAccountId } from "@/lib/accounts";
 import { PencilLine } from "lucide-react";
 
 export const Route = createFileRoute("/log")({
@@ -26,7 +25,7 @@ function LogTradePage() {
   return (
     <div className="relative mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
       <div className="mb-6 flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_rgba(0,255,102,0.3)]">
+        <div className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_rgba(0,255,102,0.3)]">
           <PencilLine className="h-5 w-5" />
         </div>
         <div>
@@ -37,10 +36,8 @@ function LogTradePage() {
 
       <Card className="border-border/60 bg-card/80 p-6 backdrop-blur">
         <AddTradeForm
-          onAdd={(t) => {
-            const withAcc: Trade = { ...t, accountId: getActiveAccountId() ?? undefined };
-            setTrades((prev) => [withAcc, ...prev]);
-          }}
+          onAdd={(t) => setTrades((prev) => [t, ...prev])}
+          onAddMulti={(many) => setTrades((prev) => [...many, ...prev])}
         />
       </Card>
     </div>
