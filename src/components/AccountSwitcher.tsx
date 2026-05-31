@@ -27,6 +27,7 @@ import {
   ACCOUNT_TYPE_STYLES,
   type Account,
   type AccountType,
+  deleteAccount,
   ensureDefaultAccount,
   getActiveAccountId,
   loadAccounts,
@@ -34,7 +35,8 @@ import {
   saveAccounts,
   setActiveAccountId,
 } from "@/lib/accounts";
-import { ChevronDown, Plus, Wallet } from "lucide-react";
+import { ChevronDown, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 export function AccountSwitcher() {
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -55,6 +57,18 @@ export function AccountSwitcher() {
 
   if (!active) return null;
 
+  function handleDelete(e: React.MouseEvent, a: Account) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (accounts.length <= 1) {
+      toast.error("You must keep at least one account.");
+      return;
+    }
+    if (!confirm(`Delete "${a.name}"? This will not delete its trades.`)) return;
+    deleteAccount(a.id);
+    toast.success("Account successfully deleted");
+  }
+
   return (
     <>
       <DropdownMenu>
@@ -71,7 +85,7 @@ export function AccountSwitcher() {
             <ChevronDown className="h-3.5 w-3.5 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-72 border-primary/20 bg-[#0B0B0F]">
+        <DropdownMenuContent align="end" className="w-80 border-primary/20 bg-[#0B0B0F]">
           <DropdownMenuLabel className="flex items-center justify-between text-xs uppercase tracking-widest text-muted-foreground">
             Trading Accounts
             <span className="rounded-full border border-border/60 bg-background/60 px-2 py-0.5 text-[10px] font-semibold text-foreground/80">
@@ -84,7 +98,10 @@ export function AccountSwitcher() {
             return (
               <DropdownMenuItem
                 key={a.id}
-                onClick={() => setActiveAccountId(a.id)}
+                onSelect={(e) => {
+                  e.preventDefault();
+                  setActiveAccountId(a.id);
+                }}
                 className="relative cursor-pointer focus:bg-primary/5"
               >
                 {isActive && (
@@ -108,12 +125,21 @@ export function AccountSwitcher() {
                   <span className={`rounded-full border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${ACCOUNT_TYPE_STYLES[a.type]}`}>
                     {a.type}
                   </span>
+                  <button
+                    type="button"
+                    onClick={(e) => handleDelete(e, a)}
+                    disabled={accounts.length <= 1}
+                    className="ml-1 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-destructive/10 hover:text-destructive disabled:cursor-not-allowed disabled:opacity-30"
+                    aria-label={`Delete ${a.name}`}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
                 </div>
               </DropdownMenuItem>
             );
           })}
           <DropdownMenuSeparator className="bg-border/40" />
-          <DropdownMenuItem onClick={() => setOpen(true)} className="cursor-pointer focus:bg-primary/5">
+          <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setOpen(true); }} className="cursor-pointer focus:bg-primary/5">
             <div className="flex w-full items-center gap-2">
               <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/15 text-primary">
                 <Plus className="h-4 w-4" />

@@ -38,6 +38,14 @@ export function setActiveAccountId(id: string | null) {
   window.dispatchEvent(new Event(EVT));
 }
 
+export function deleteAccount(id: string) {
+  const list = loadAccounts().filter((a) => a.id !== id);
+  saveAccounts(list);
+  if (getActiveAccountId() === id) {
+    setActiveAccountId(list[0]?.id ?? null);
+  }
+}
+
 export function ensureDefaultAccount(): Account {
   let list = loadAccounts();
   if (list.length === 0) {

@@ -9,17 +9,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { Session, Trade } from "@/lib/trades";
-import { ExternalLink, ImageIcon, Trash2, TrendingDown, TrendingUp } from "lucide-react";
+import { ImageIcon, Pencil, Trash2, TrendingDown, TrendingUp } from "lucide-react";
 import { ChartModal } from "./ChartModal";
+import { EditTradeModal } from "./EditTradeModal";
+import { fmtMoney } from "@/lib/format";
 
 interface Props {
   trades: Trade[];
   onDelete: (id: string) => void;
-}
-
-function fmt(n: number) {
-  const sign = n > 0 ? "+" : "";
-  return `${sign}$${n.toFixed(2)}`;
+  onUpdate?: (trade: Trade) => void;
 }
 
 function dateFmt(s: string) {
@@ -38,8 +36,9 @@ const SESSION_COLORS: Record<Session, string> = {
   Overlap: "border-violet-400/40 bg-violet-400/10 text-violet-300",
 };
 
-export function TradesTable({ trades, onDelete }: Props) {
-  const [viewing, setViewing] = useState<Trade | null>(null);
+export function TradesTable({ trades, onDelete, onUpdate }: Props) {
+  const [viewing, setViewing] = useState<{ image: string; ticker: string } | null>(null);
+  const [editing, setEditing] = useState<Trade | null>(null);
 
   if (trades.length === 0) {
     return (
@@ -50,6 +49,14 @@ export function TradesTable({ trades, onDelete }: Props) {
         </div>
       </div>
     );
+  }
+
+  function openChart(t: Trade, e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    const src = t.chartImage || t.chartUrl;
+    if (!src) return;
+    setViewing({ image: src, ticker: t.ticker });
   }
 
   return (
@@ -78,28 +85,25 @@ export function TradesTable({ trades, onDelete }: Props) {
               const rr = t.risked > 0 ? Math.abs(t.returned) / t.risked : 0;
               const isWin = t.status === "Win";
               const isLoss = t.status === "Loss";
+              const chartSrc = t.chartImage || t.chartUrl;
               return (
                 <TableRow key={t.id} className="border-border/40">
                   <TableCell>
-                    {t.chartImage ? (
+                    {chartSrc ? (
                       <button
                         type="button"
-                        onClick={() => setViewing(t)}
-                        className="group relative block h-10 w-16 overflow-hidden rounded-md border border-border/60 bg-muted/40 transition-all hover:border-primary/50 hover:shadow-[0_0_16px_oklch(0.85_0.22_145/0.25)]"
+                        onClick={(e) => openChart(t, e)}
+                        className="group relative block h-10 w-16 overflow-hidden rounded-md border border-border/60 bg-muted/40 transition-all hover:border-primary/50 hover:shadow-[0_0_16px_rgba(0,255,102,0.25)]"
                         aria-label={`View chart for ${t.ticker}`}
                       >
-                        <img src={t.chartImage} alt="" className="h-full w-full object-cover transition-transform group-hover:scale-105" />
+                        {t.chartImage ? (
+                          <img src={t.chartImage} alt="" className="h-full w-full object-cover transition-transform group-hover:scale-105" />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-primary">
+                            <ImageIcon className="h-4 w-4" />
+                          </div>
+                        )}
                       </button>
-                    ) : t.chartUrl ? (
-                      <a
-                        href={t.chartUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex h-10 w-16 items-center justify-center rounded-md border border-border/60 bg-muted/40 text-primary transition-colors hover:border-primary/50 hover:shadow-[0_0_16px_oklch(0.85_0.22_145/0.25)]"
-                        aria-label="Open chart link"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </a>
                     ) : (
                       <div className="flex h-10 w-16 items-center justify-center rounded-md border border-dashed border-border/40 text-muted-foreground/50">
                         <ImageIcon className="h-3.5 w-3.5" />
@@ -150,10 +154,10 @@ export function TradesTable({ trades, onDelete }: Props) {
                     )}
                   </TableCell>
                   <TableCell className="text-right font-mono tabular-nums text-foreground/85">
-                    ${t.risked.toFixed(2)}
+                    {fmtMoney(t.risked, { signed: false })}
                   </TableCell>
                   <TableCell className={`text-right font-mono font-semibold tabular-nums ${t.returned > 0 ? "text-primary" : t.returned < 0 ? "text-destructive" : "text-foreground/70"}`}>
-                    {fmt(t.returned)}
+                    {fmtMoney(t.returned)}
                   </TableCell>
                   <TableCell className="text-right font-mono tabular-nums text-foreground/85">
                     {rr ? `${rr.toFixed(2)}R` : "—"}
@@ -174,15 +178,28 @@ export function TradesTable({ trades, onDelete }: Props) {
                     {t.notes || "—"}
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      onClick={() => onDelete(t.id)}
-                      className="h-8 w-8 text-foreground/60 hover:text-destructive"
-                      aria-label="Delete trade"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    <div className="flex justify-end gap-1">
+                      {onUpdate && (
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          onClick={() => setEditing(t)}
+                          className="h-8 w-8 text-foreground/60 hover:text-primary"
+                          aria-label="Edit trade"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                      )}
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => onDelete(t.id)}
+                        className="h-8 w-8 text-foreground/60 hover:text-destructive"
+                        aria-label="Delete trade"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               );
@@ -190,7 +207,18 @@ export function TradesTable({ trades, onDelete }: Props) {
           </TableBody>
         </Table>
       </div>
-      <ChartModal image={viewing?.chartImage} ticker={viewing?.ticker} onClose={() => setViewing(null)} />
+      <ChartModal
+        image={viewing?.image}
+        ticker={viewing?.ticker}
+        onClose={() => setViewing(null)}
+      />
+      {onUpdate && (
+        <EditTradeModal
+          trade={editing}
+          onClose={() => setEditing(null)}
+          onUpdate={onUpdate}
+        />
+      )}
     </>
   );
 }

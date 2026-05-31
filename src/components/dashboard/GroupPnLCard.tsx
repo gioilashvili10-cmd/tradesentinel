@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { loadAccounts, type Account } from "@/lib/accounts";
 import { loadTrades } from "@/lib/trades";
 import { getSession } from "@/lib/auth";
+import { fmtMoney } from "@/lib/format";
 
 function isToday(iso: string) {
   const d = new Date(iso);
@@ -23,14 +24,14 @@ export function GroupPnLCard() {
     const sync = () => {
       const accs = loadAccounts();
       setAccounts(accs);
-      const trades = loadTrades();
+      const trades = loadTrades(); // group view: all accounts
       const todays = trades.filter((t) => isToday(t.datetime));
       setTodayPnl(todays.reduce((s, t) => s + t.returned, 0));
       setTotalBalance(accs.reduce((s, a) => s + a.balance, 0));
       setPerAccount(
         accs.map((a) => ({
           id: a.id,
-          pnl: todays.filter((t) => !t.accountId || t.accountId === a.id).reduce((s, t) => s + t.returned, 0),
+          pnl: todays.filter((t) => t.accountId === a.id).reduce((s, t) => s + t.returned, 0),
         })),
       );
     };
@@ -47,8 +48,9 @@ export function GroupPnLCard() {
   }, []);
 
   const sess = getSession();
-  const username = sess?.fullName ?? "Trader";
-  const groupName = "ASTRADES";
+  const username = sess?.fullName || "Username";
+  const handle = username.toLowerCase().replace(/\s+/g, "");
+  const displayName = username.toUpperCase();
   const positive = todayPnl >= 0;
 
   return (
@@ -60,7 +62,6 @@ export function GroupPnLCard() {
           Group P&L Card
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <PillButton label="Detailed View" />
           <PillButton
             label={showBalance ? "Hide Balance" : "Show Balance"}
             icon={showBalance ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
@@ -79,15 +80,17 @@ export function GroupPnLCard() {
         {/* Left */}
         <div className="rounded-xl border border-border/40 bg-background/40 p-5">
           <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-md border border-border/60 bg-background/80 text-muted-foreground">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border/60 bg-background/80 text-muted-foreground">
                 <User className="h-5 w-5" />
               </div>
-              <div>
-                <div className="text-xl font-bold tracking-tight text-foreground">{groupName}</div>
-                <div className="text-[11px] font-medium text-primary">Copy Trading Group</div>
-                <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">
-                  @{showUsername ? username.toLowerCase().replace(/\s+/g, "") : "•••••••"}
+              <div className="min-w-0">
+                <div className="truncate text-xl font-bold tracking-tight text-foreground">
+                  {showUsername ? displayName : "•••••••"}
+                </div>
+                <div className="text-[11px] font-medium text-primary">Synced Portfolio</div>
+                <div className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground">
+                  @{showUsername ? handle : "•••••••"}
                 </div>
               </div>
             </div>
@@ -104,13 +107,13 @@ export function GroupPnLCard() {
               Today's Group P&amp;L
             </div>
             <div
-              className={`mt-2 flex items-center justify-center gap-2 font-mono text-4xl font-bold tabular-nums sm:text-5xl ${
+              className={`mt-2 flex items-center justify-center gap-2 font-mono text-3xl font-bold tabular-nums sm:text-4xl ${
                 positive ? "text-primary" : "text-destructive"
               }`}
               style={{ textShadow: positive ? "0 0 22px rgba(0,255,102,0.4)" : "0 0 22px rgba(255,51,68,0.35)" }}
             >
-              {positive ? "+" : "-"}${Math.abs(todayPnl).toFixed(2)}
-              <TrendingUp className={`h-7 w-7 ${positive ? "" : "rotate-180"}`} />
+              {fmtMoney(todayPnl)}
+              <TrendingUp className={`h-6 w-6 ${positive ? "" : "rotate-180"}`} />
             </div>
           </div>
         </div>
@@ -120,7 +123,7 @@ export function GroupPnLCard() {
           <div className="flex items-center justify-between">
             <div className="text-sm font-semibold text-foreground">Accounts</div>
             <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
-              {accounts.length} new
+              {accounts.length} total
             </span>
           </div>
           <div className="mt-2 max-h-44 space-y-1.5 overflow-y-auto pr-1">
@@ -143,7 +146,7 @@ export function GroupPnLCard() {
                   </div>
                   <div className="text-right">
                     <div className={`font-mono text-xs font-bold tabular-nums ${pos ? "text-primary" : "text-destructive"}`}>
-                      {pos ? "+" : "-"}${Math.abs(pnl).toFixed(2)}
+                      {fmtMoney(pnl)}
                     </div>
                     <div className="text-[9px] uppercase tracking-wider text-muted-foreground">Today P&L</div>
                   </div>

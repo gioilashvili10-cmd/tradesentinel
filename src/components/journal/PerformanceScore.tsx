@@ -6,11 +6,38 @@ import {
   Radar,
   RadarChart,
   ResponsiveContainer,
+  Tooltip,
 } from "recharts";
 import { Activity } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { computePerformanceScore } from "@/lib/performance";
 import type { Trade } from "@/lib/trades";
+
+interface TooltipPayload {
+  payload: { subject: string; value: number };
+}
+
+function RadarTooltip({ active, payload }: { active?: boolean; payload?: TooltipPayload[] }) {
+  if (!active || !payload?.length) return null;
+  const { subject, value } = payload[0].payload;
+  return (
+    <div
+      className="rounded-md border border-primary/30 bg-[#0d0f0e] px-3 py-2 shadow-[0_0_24px_rgba(0,255,102,0.15)] transition-opacity"
+      style={{ animation: "page-fade-in 150ms ease-out both" }}
+    >
+      <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+        {subject}
+      </div>
+      <div
+        className="mt-0.5 font-mono text-lg font-bold tabular-nums text-primary"
+        style={{ textShadow: "0 0 10px rgba(0,255,102,0.6)" }}
+      >
+        {value}
+        <span className="ml-0.5 text-xs text-primary/70">%</span>
+      </div>
+    </div>
+  );
+}
 
 export function PerformanceScore({ trades }: { trades: Trade[] }) {
   const { dimensions, score } = useMemo(() => computePerformanceScore(trades), [trades]);
@@ -19,7 +46,7 @@ export function PerformanceScore({ trades }: { trades: Trade[] }) {
   return (
     <Card className="relative overflow-hidden border-border/60 bg-card/80 p-6 backdrop-blur">
       <div className="mb-5 flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_oklch(0.85_0.22_145/0.25)]">
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_rgba(0,255,102,0.25)]">
           <Activity className="h-5 w-5" />
         </div>
         <div>
@@ -43,6 +70,7 @@ export function PerformanceScore({ trades }: { trades: Trade[] }) {
                 tick={false}
                 axisLine={false}
               />
+              <Tooltip content={<RadarTooltip />} cursor={{ stroke: "rgba(0,255,102,0.3)", strokeWidth: 1 }} />
               <Radar
                 name="Score"
                 dataKey="value"
@@ -51,6 +79,7 @@ export function PerformanceScore({ trades }: { trades: Trade[] }) {
                 fillOpacity={0.25}
                 strokeWidth={2}
                 dot={{ r: 3, fill: "oklch(0.85 0.22 145)" }}
+                activeDot={{ r: 5, fill: "#00ff66", stroke: "#fff", strokeWidth: 1.5 }}
               />
             </RadarChart>
           </ResponsiveContainer>
@@ -62,11 +91,11 @@ export function PerformanceScore({ trades }: { trades: Trade[] }) {
           Your Performance Score
         </div>
         <div className="mt-2 flex items-end justify-between gap-3">
-          <div className="text-5xl font-semibold tracking-tight tabular-nums text-primary drop-shadow-[0_0_18px_oklch(0.85_0.22_145/0.45)]">
+          <div className="text-5xl font-semibold tracking-tight tabular-nums text-primary drop-shadow-[0_0_18px_rgba(0,255,102,0.45)]">
             {score.toFixed(2)}
           </div>
           <div className="flex flex-col items-end gap-1">
-            <span className="h-3 w-6 rounded-full bg-primary shadow-[0_0_12px_oklch(0.85_0.22_145/0.6)]" />
+            <span className="h-3 w-6 rounded-full bg-primary shadow-[0_0_12px_rgba(0,255,102,0.6)]" />
             <span className="font-mono text-[10px] tracking-wider text-muted-foreground">
               0 · 25 · 50 · 75 · 100
             </span>

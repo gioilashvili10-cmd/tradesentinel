@@ -8,6 +8,7 @@ export type Session = "London" | "New York" | "Asian" | "Overlap";
 
 export const SESSIONS: Session[] = ["London", "New York", "Asian", "Overlap"];
 export const PSYCH_TAGS = [
+  "#ValidSetup",
   "#Disciplined",
   "#FOMO",
   "#Greed",
@@ -40,10 +41,15 @@ export interface Trade {
   entryTime?: string;
   exitTime?: string;
   session?: Session;
-  psychTags?: PsychTag[];
+  /** Free-form psychology tags (defaults + user-added). */
+  psychTags?: string[];
   chartUrl?: string;
   confluences?: Confluence[];
   accountId?: string;
+  /** True if the market eventually moved in the predicted direction. */
+  narrativeCorrect?: boolean;
+  /** When copy-trading, the source trade id this entry mirrors. */
+  copyOf?: string;
 }
 
 export interface Metrics {
@@ -55,6 +61,7 @@ export interface Metrics {
   total: number;
   wins: number;
   losses: number;
+  narrativeRate: number;
 }
 
 export function computeMetrics(trades: Trade[]): Metrics {
@@ -69,6 +76,10 @@ export function computeMetrics(trades: Trade[]): Metrics {
     .map((t) => Math.abs(t.returned) / t.risked);
   const avgRR = rrValues.length ? rrValues.reduce((a, b) => a + b, 0) / rrValues.length : 0;
   const netPnL = trades.reduce((s, t) => s + t.returned, 0);
+  const tagged = trades.filter((t) => typeof t.narrativeCorrect === "boolean");
+  const narrativeRate = tagged.length
+    ? (tagged.filter((t) => t.narrativeCorrect).length / tagged.length) * 100
+    : 0;
   return {
     winRate,
     maxWin,
@@ -78,6 +89,7 @@ export function computeMetrics(trades: Trade[]): Metrics {
     total: trades.length,
     wins: wins.length,
     losses: losses.length,
+    narrativeRate,
   };
 }
 
