@@ -17,7 +17,7 @@ import { AppSidebar } from "@/components/AppSidebar";
 import { TiltLockOverlay } from "@/components/TiltLockOverlay";
 import { Toaster } from "@/components/ui/sonner";
 import { AccountSwitcher } from "@/components/AccountSwitcher";
-import { getSession, logout, onAuthChange, type Session } from "@/lib/auth";
+import { getSession, logout, onAuthChange, startAuthSync, type Session } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { LogOut } from "lucide-react";
 
@@ -110,9 +110,11 @@ function RootComponent() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    const stop = startAuthSync();
     setSession(getSession());
     setReady(true);
-    return onAuthChange(() => setSession(getSession()));
+    const off = onAuthChange(() => setSession(getSession()));
+    return () => { off(); stop(); };
   }, []);
 
   useEffect(() => {
