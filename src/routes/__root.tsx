@@ -110,9 +110,11 @@ function RootComponent() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    const stop = startAuthSync();
     setSession(getSession());
     setReady(true);
-    return onAuthChange(() => setSession(getSession()));
+    const off = onAuthChange(() => setSession(getSession()));
+    return () => { off(); stop(); };
   }, []);
 
   useEffect(() => {
