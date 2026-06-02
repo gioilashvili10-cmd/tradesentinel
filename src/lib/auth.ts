@@ -128,19 +128,40 @@ export function onAuthChange(handler: () => void): () => void {
 /** Bootstraps the cached session from Supabase on app load and on any auth event. */
 export function startAuthSync() {
   if (typeof window === "undefined") return () => {};
-  supabase.auth.getSession().then(({ data }) => {
-    const u = data.session?.user;
-    const cached = readCachedSession();
-    if (u) {
-      const next = sessionFromSupabaseUser(u);
-      if (!cached || cached.userId !== next.userId) writeCachedSession(next);
-    } else if (cached) {
+  supabase.auth
+    .getSession()
+    .then(({ data, error }) => {
+      if (error) {
+        // Corrupt token — clear and recover
+        try { supabase.auth.signOut(); } catch {}
+        writeCachedSession(null);
+        return;
+      }
+      const u = data.session?.user;
+      const cached = readCachedSession();
+      if (u) {
+        const next = sessionFromSupabaseUser(u);
+        if (!cached || cached.userId !== next.userId) writeCachedSession(next);
+      } else if (cached) {
+        writeCachedSession(null);
+      }
+    })
+    .catch(() => {
+      try { supabase.auth.signOut(); } catch {}
       writeCachedSession(null);
-    }
-  });
-  const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-    const u = session?.user;
-    writeCachedSession(u ? sessionFromSupabaseUser(u) : null);
-  });
-  return () => sub.subscription.unsubscribe();
+    });
+
+  let sub: { subscription: { unsubscribe: () => void } } | null = null;
+  try {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT" || event === "TOKEN_REFRESHED" || event === "SIGNED_IN" || event === "INITIAL_SESSION" || event === "USER_UPDATED") {
+        const u = session?.user;
+        writeCachedSession(u ? sessionFromSupabaseUser(u) : null);
+      }
+    });
+    sub = data;
+  } catch (e) {
+    console.error("auth listener failed", e);
+  }
+  return () => { try { sub?.subscription.unsubscribe(); } catch {} };
 }
