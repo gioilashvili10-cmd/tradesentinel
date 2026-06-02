@@ -71,10 +71,19 @@ export async function register(fullName: string, email: string, password: string
 
   if (error) {
     const msg = error.message.toLowerCase();
-    if (msg.includes("already") || msg.includes("registered") || msg.includes("exists")) {
-      throw new Error("This email address is already in use. Please log in instead or use another email.");
+    if (msg.includes("already") || msg.includes("registered") || msg.includes("exists") || msg.includes("user_already")) {
+      throw new Error("This email address is already in use. Please log in instead.");
     }
-    throw new Error(error.message);
+    if (msg.includes("weak") || msg.includes("pwned") || msg.includes("leaked")) {
+      throw new Error("Password is too weak or has appeared in a known breach. Try a stronger one.");
+    }
+    if (msg.includes("rate") || msg.includes("limit")) {
+      throw new Error("Too many sign-up attempts. Please wait a minute and try again.");
+    }
+    if (msg.includes("invalid") && msg.includes("email")) {
+      throw new Error("That email address looks invalid. Please check and try again.");
+    }
+    throw new Error(error.message || "Sign-up failed. Please try again.");
   }
 
   if (!data.user) throw new Error("Sign-up failed. Try again.");
