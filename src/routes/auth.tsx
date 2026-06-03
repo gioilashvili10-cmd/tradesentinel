@@ -183,7 +183,23 @@ function AuthPage() {
               required
             />
           </Field>
-          <Field icon={<Lock className="h-4 w-4" />} label="Password">
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <Label className="flex items-center gap-1.5 text-[11px] uppercase tracking-widest text-muted-foreground">
+                <span className="text-primary"><Lock className="h-4 w-4" /></span>
+                Password
+              </Label>
+              {mode === "login" && (
+                <button
+                  type="button"
+                  onClick={() => { setForgotEmail(email); setForgotMsg(null); setForgotOpen(true); }}
+                  className="text-[10px] font-semibold uppercase tracking-widest text-primary/80 transition-colors hover:text-primary"
+                  style={{ textShadow: "0 0 10px rgba(0,255,102,0.4)" }}
+                >
+                  Forgot Password?
+                </button>
+              )}
+            </div>
             <div className="relative">
               <Input
                 type={showPwd ? "text" : "password"}
@@ -205,7 +221,7 @@ function AuthPage() {
                 {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
-          </Field>
+          </div>
 
           <Button
             type="submit"
