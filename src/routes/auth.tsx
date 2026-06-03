@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Activity, Mail, Lock, User, Eye, EyeOff } from "lucide-react";
-import { login, register, loginWithGoogle } from "@/lib/auth";
+import { login, register, loginWithGoogle, sendPasswordReset } from "@/lib/auth";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/auth")({
