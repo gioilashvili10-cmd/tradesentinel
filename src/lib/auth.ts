@@ -130,6 +130,31 @@ export async function loginWithGoogle(): Promise<void> {
   // On success, the auth state listener below will populate the cached session.
 }
 
+/** Sends a password recovery email via Supabase. Throws a friendly error on failure. */
+export async function sendPasswordReset(email: string): Promise<void> {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    throw new Error("Please enter a valid email address.");
+  }
+  const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+    redirectTo: `${window.location.origin}/reset-password`,
+  });
+  if (error) {
+    const msg = error.message.toLowerCase();
+    if (msg.includes("rate") || msg.includes("limit")) {
+      throw new Error("Too many reset attempts. Please wait a minute and try again.");
+    }
+    throw new Error("Could not send reset email. Please try again.");
+  }
+}
+
+/** Updates the signed-in user's password (used by /reset-password after the recovery link). */
+export async function updatePassword(newPassword: string): Promise<void> {
+  if (newPassword.length < 6) throw new Error("Password must be at least 6 characters.");
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) throw new Error(error.message || "Could not update password.");
+}
+
 export async function logout() {
   await supabase.auth.signOut();
   writeCachedSession(null);
