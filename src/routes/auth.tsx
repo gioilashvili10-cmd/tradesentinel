@@ -37,16 +37,18 @@ function AuthPage() {
   const [showPwd, setShowPwd] = useState(false);
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const navigate = useNavigate();
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    setErrorMsg(null);
     if (!email.trim() || !password) {
-      toast.error("Please fill in all required fields.");
+      setErrorMsg("Please fill in all required fields.");
       return;
     }
     if (mode === "signup" && !fullName.trim()) {
-      toast.error("Full name is required.");
+      setErrorMsg("Full name is required.");
       return;
     }
     setBusy(true);
@@ -60,18 +62,19 @@ function AuthPage() {
       }
       navigate({ to: "/" });
     } catch (err) {
-      toast.error((err as Error).message);
+      setErrorMsg((err as Error).message);
     } finally {
       setBusy(false);
     }
   }
 
   async function google() {
+    setErrorMsg(null);
     setGoogleBusy(true);
     try {
       await loginWithGoogle();
     } catch (err) {
-      toast.error((err as Error).message);
+      setErrorMsg((err as Error).message);
       setGoogleBusy(false);
     }
   }
