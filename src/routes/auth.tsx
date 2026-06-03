@@ -37,16 +37,18 @@ function AuthPage() {
   const [showPwd, setShowPwd] = useState(false);
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const navigate = useNavigate();
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    setErrorMsg(null);
     if (!email.trim() || !password) {
-      toast.error("Please fill in all required fields.");
+      setErrorMsg("Please fill in all required fields.");
       return;
     }
     if (mode === "signup" && !fullName.trim()) {
-      toast.error("Full name is required.");
+      setErrorMsg("Full name is required.");
       return;
     }
     setBusy(true);
@@ -60,18 +62,19 @@ function AuthPage() {
       }
       navigate({ to: "/" });
     } catch (err) {
-      toast.error((err as Error).message);
+      setErrorMsg((err as Error).message);
     } finally {
       setBusy(false);
     }
   }
 
   async function google() {
+    setErrorMsg(null);
     setGoogleBusy(true);
     try {
       await loginWithGoogle();
     } catch (err) {
-      toast.error((err as Error).message);
+      setErrorMsg((err as Error).message);
       setGoogleBusy(false);
     }
   }
@@ -142,6 +145,15 @@ function AuthPage() {
           <span className="text-[10px] uppercase tracking-widest text-muted-foreground">or</span>
           <div className="h-px flex-1 bg-border/60" />
         </div>
+
+        {errorMsg && (
+          <div
+            role="alert"
+            className="mb-4 rounded-md border border-red-500/50 bg-red-500/10 px-3 py-2 text-sm text-red-300 shadow-[0_0_18px_rgba(239,68,68,0.18)]"
+          >
+            {errorMsg}
+          </div>
+        )}
 
         <form onSubmit={submit} className="space-y-4">
           {mode === "signup" && (

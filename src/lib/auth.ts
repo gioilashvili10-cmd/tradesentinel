@@ -58,6 +58,7 @@ export async function register(fullName: string, email: string, password: string
   const cleanName = fullName.trim();
   const cleanEmail = email.trim().toLowerCase();
   if (!cleanName) throw new Error("Full name is required.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) throw new Error("Please enter a valid email address.");
   if (password.length < 6) throw new Error("Password must be at least 6 characters.");
 
   const { data, error } = await supabase.auth.signUp({
@@ -72,25 +73,25 @@ export async function register(fullName: string, email: string, password: string
   if (error) {
     const msg = error.message.toLowerCase();
     if (msg.includes("already") || msg.includes("registered") || msg.includes("exists") || msg.includes("user_already")) {
-      throw new Error("This email address is already in use. Please log in instead.");
-    }
-    if (msg.includes("weak") || msg.includes("pwned") || msg.includes("leaked")) {
-      throw new Error("Password is too weak or has appeared in a known breach. Try a stronger one.");
+      // Auto-fallback: try logging in with the provided credentials
+      try { return await login(cleanEmail, password); }
+      catch { throw new Error("This email is already in use. Please log in instead."); }
     }
     if (msg.includes("rate") || msg.includes("limit")) {
       throw new Error("Too many sign-up attempts. Please wait a minute and try again.");
     }
     if (msg.includes("invalid") && msg.includes("email")) {
-      throw new Error("That email address looks invalid. Please check and try again.");
+      throw new Error("Please enter a valid email address.");
     }
     throw new Error(error.message || "Sign-up failed. Please try again.");
   }
 
   if (!data.user) throw new Error("Sign-up failed. Try again.");
 
-  // If email confirmation is required, there's no active session yet.
+  // Email confirmation is DISABLED — session should be present immediately.
+  // If for any reason it isn't, sign in explicitly. Never block the user on "check your inbox".
   if (!data.session) {
-    throw new Error("Check your inbox to verify your email, then log in.");
+    return await login(cleanEmail, password);
   }
 
   const s = sessionFromSupabaseUser(data.user);
@@ -99,12 +100,21 @@ export async function register(fullName: string, email: string, password: string
 }
 
 export async function login(email: string, password: string): Promise<Session> {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    throw new Error("Please enter a valid email address.");
+  }
   const { data, error } = await supabase.auth.signInWithPassword({
-    email: email.trim().toLowerCase(),
+    email: cleanEmail,
     password,
   });
   if (error) {
-    throw new Error("Invalid credentials: Incorrect email or password.");
+    const msg = error.message.toLowerCase();
+    if (msg.includes("not found") || msg.includes("no user")) {
+      throw new Error("No account found with this email.");
+    }
+    // Supabase intentionally returns a generic "invalid credentials" — surface it as wrong password.
+    throw new Error("Incorrect password. Please try again.");
   }
   if (!data.user) throw new Error("Login failed.");
   const s = sessionFromSupabaseUser(data.user);
@@ -114,9 +124,9 @@ export async function login(email: string, password: string): Promise<Session> {
 
 export async function loginWithGoogle(): Promise<void> {
   const result = await lovable.auth.signInWithOAuth("google", {
-    redirect_uri: window.location.origin,
+    redirect_uri: `${window.location.origin}/`,
   });
-  if (result.error) throw new Error(result.error.message || "Google sign-in failed.");
+  if (result.error) throw new Error("Google sign-in failed. Please try again.");
   // On success, the auth state listener below will populate the cached session.
 }
 
