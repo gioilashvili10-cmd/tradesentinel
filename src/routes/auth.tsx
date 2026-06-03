@@ -231,6 +231,69 @@ function AuthPage() {
             {busy ? "..." : mode === "signup" ? "Create Account" : "Sign In"}
           </Button>
         </form>
+
+        {forgotOpen && (
+          <div className="absolute inset-0 z-20 flex items-center justify-center rounded-[inherit] bg-[#0d0f0e]/95 p-8 backdrop-blur-sm animate-auth-in">
+            <div className="w-full">
+              <div className="mb-4">
+                <div className="text-lg font-bold tracking-tight text-foreground">Reset your password</div>
+                <p className="mt-1 text-xs text-muted-foreground">Enter your email and we'll send a secure reset link.</p>
+              </div>
+              {forgotMsg && (
+                <div
+                  role="alert"
+                  className={`mb-3 rounded-md border px-3 py-2 text-sm ${
+                    forgotMsg.startsWith("✓")
+                      ? "border-primary/50 bg-primary/10 text-primary shadow-[0_0_18px_rgba(0,255,102,0.18)]"
+                      : "border-red-500/50 bg-red-500/10 text-red-300 shadow-[0_0_18px_rgba(239,68,68,0.18)]"
+                  }`}
+                >
+                  {forgotMsg}
+                </div>
+              )}
+              <Field icon={<Mail className="h-4 w-4" />} label="Email">
+                <Input
+                  type="email"
+                  value={forgotEmail}
+                  onChange={(e) => setForgotEmail(e.target.value)}
+                  placeholder="you@trader.com"
+                  autoComplete="email"
+                  className="border-border/60 bg-background/40 focus-visible:border-primary focus-visible:ring-primary/40"
+                />
+              </Field>
+              <div className="mt-4 flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => { setForgotOpen(false); setForgotMsg(null); }}
+                  disabled={forgotBusy}
+                  className="flex-1 border-border/60 bg-background/40 hover:border-primary/40 hover:bg-primary/5"
+                >
+                  Back
+                </Button>
+                <Button
+                  type="button"
+                  disabled={forgotBusy}
+                  onClick={async () => {
+                    setForgotMsg(null);
+                    setForgotBusy(true);
+                    try {
+                      await sendPasswordReset(forgotEmail);
+                      setForgotMsg("✓ Check your inbox for the reset link.");
+                    } catch (err) {
+                      setForgotMsg((err as Error).message);
+                    } finally {
+                      setForgotBusy(false);
+                    }
+                  }}
+                  className="flex-1 bg-primary text-primary-foreground shadow-[0_0_28px_rgba(0,255,102,0.4)] hover:bg-primary/90"
+                >
+                  {forgotBusy ? "Sending…" : "Send Reset Link"}
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
       </Card>
     </div>
   );
