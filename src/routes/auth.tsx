@@ -146,6 +146,15 @@ function AuthPage() {
           <div className="h-px flex-1 bg-border/60" />
         </div>
 
+        {errorMsg && (
+          <div
+            role="alert"
+            className="mb-4 rounded-md border border-red-500/50 bg-red-500/10 px-3 py-2 text-sm text-red-300 shadow-[0_0_18px_rgba(239,68,68,0.18)]"
+          >
+            {errorMsg}
+          </div>
+        )}
+
         <form onSubmit={submit} className="space-y-4">
           {mode === "signup" && (
             <Field icon={<User className="h-4 w-4" />} label="Full Name">
