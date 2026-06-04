@@ -89,10 +89,11 @@ function ResetPasswordPage() {
         </div>
 
         {!ready && (
-          <div className="mb-4 rounded-md border border-border/60 bg-background/40 px-3 py-2 text-sm text-muted-foreground">
-            Validating recovery link…
+          <div className="mb-4 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs text-muted-foreground">
+            Validating your recovery link… you can start typing your new password now.
           </div>
         )}
+
 
         {errorMsg && (
           <div role="alert" className="mb-4 rounded-md border border-red-500/50 bg-red-500/10 px-3 py-2 text-sm text-red-300 shadow-[0_0_18px_rgba(239,68,68,0.18)]">
