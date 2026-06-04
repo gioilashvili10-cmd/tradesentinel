@@ -124,3 +124,15 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 .animate-auth-in { animation: auth-card-in 380ms cubic-bezier(.16,.84,.44,1) both; }
+
+@keyframes radar-pulse {
+  0%, 100% { fill-opacity: 0.22; stroke-opacity: 0.85; }
+  50% { fill-opacity: 0.42; stroke-opacity: 1; }
+}
+.radar-pulse path.recharts-radar-polygon { animation: radar-pulse 2.6s ease-in-out infinite; transform-origin: center; }
+
+@keyframes radar-dot-pulse {
+  0%, 100% { r: 3; opacity: 0.9; }
+  50% { r: 4.5; opacity: 1; }
+}
+.radar-pulse .recharts-radar-dots circle { animation: radar-dot-pulse 2.6s ease-in-out infinite; transform-box: fill-box; }
