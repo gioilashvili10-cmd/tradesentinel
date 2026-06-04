@@ -30,10 +30,11 @@ function ResetPasswordPage() {
 
   // Supabase parses the recovery token from the URL hash on load and fires PASSWORD_RECOVERY.
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY" || event === "SIGNED_IN") setReady(true);
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY" || (event === "SIGNED_IN" && session)) {
+        setReady(true);
+      }
     });
-    // Also check current session (covers refresh after recovery)
     supabase.auth.getSession().then(({ data }) => {
       if (data.session) setReady(true);
     });
@@ -43,6 +44,14 @@ function ResetPasswordPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg(null);
+    if (!ready) {
+      setErrorMsg("Recovery link is still validating. Please wait a moment and try again.");
+      return;
+    }
+    if (password.length < 6) {
+      setErrorMsg("Password must be at least 6 characters.");
+      return;
+    }
     if (password !== confirm) {
       setErrorMsg("Passwords do not match.");
       return;
@@ -50,11 +59,11 @@ function ResetPasswordPage() {
     setBusy(true);
     try {
       await updatePassword(password);
-      toast.success("Password updated. Please sign in.");
+      toast.success("Password updated successfully. Please sign in with your new password.");
       await supabase.auth.signOut();
       navigate({ to: "/auth" });
     } catch (err) {
-      setErrorMsg((err as Error).message);
+      setErrorMsg((err as Error).message || "Failed to update password.");
     } finally {
       setBusy(false);
     }
@@ -80,10 +89,11 @@ function ResetPasswordPage() {
         </div>
 
         {!ready && (
-          <div className="mb-4 rounded-md border border-border/60 bg-background/40 px-3 py-2 text-sm text-muted-foreground">
-            Validating recovery link…
+          <div className="mb-4 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs text-muted-foreground">
+            Validating your recovery link… you can start typing your new password now.
           </div>
         )}
+
 
         {errorMsg && (
           <div role="alert" className="mb-4 rounded-md border border-red-500/50 bg-red-500/10 px-3 py-2 text-sm text-red-300 shadow-[0_0_18px_rgba(239,68,68,0.18)]">
