@@ -171,7 +171,7 @@ export function EquityCharts({ trades }: { trades: Trade[] }) {
                 <CartesianGrid stroke="oklch(0.28 0.005 240)" strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="date" tick={{ fill: "oklch(0.72 0.01 240)", fontSize: 11 }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fill: "oklch(0.72 0.01 240)", fontSize: 11 }} axisLine={false} tickLine={false} />
-                <Tooltip content={<DarkTooltip suffix="$" />} />
+                <Tooltip content={<DarkTooltip suffix="$" />} cursor={{ fill: "rgba(0,255,102,0.06)" }} />
                 <Bar dataKey="pnl" radius={[3, 3, 0, 0]}>
                   {dailyData.map((d, i) => (
                     <Cell key={i} fill={d.pnl >= 0 ? PRIMARY : DESTRUCTIVE} />
