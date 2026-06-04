@@ -197,10 +197,22 @@ function shortDate(s: string) {
 function DarkTooltip({ active, payload, label, suffix }: any) {
   if (!active || !payload?.length) return null;
   const v = payload[0].value;
+  const pos = suffix === "$" ? v >= 0 : true;
   return (
-    <div className="rounded-md border border-border/60 bg-popover px-3 py-2 shadow-lg">
+    <div
+      className="rounded-md border px-3 py-2 shadow-lg backdrop-blur-sm"
+      style={{
+        background: "rgba(13,15,14,0.92)",
+        borderColor: pos ? "rgba(0,255,102,0.35)" : "rgba(255,51,68,0.35)",
+        boxShadow: pos ? "0 0 24px rgba(0,255,102,0.15)" : "0 0 24px rgba(255,51,68,0.15)",
+        animation: "page-fade-in 150ms ease-out both",
+      }}
+    >
       <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
-      <div className={`font-mono text-sm font-semibold ${suffix === "$" ? (v >= 0 ? "text-primary" : "text-destructive") : "text-primary"}`}>
+      <div
+        className={`mt-0.5 font-mono text-sm font-bold tabular-nums ${pos ? "text-primary" : "text-destructive"}`}
+        style={{ textShadow: pos ? "0 0 10px rgba(0,255,102,0.6)" : "0 0 10px rgba(255,51,68,0.55)" }}
+      >
         {suffix === "$" ? `${v >= 0 ? "+" : ""}$${Number(v).toFixed(2)}` : `${v}%`}
       </div>
     </div>
