@@ -113,7 +113,11 @@ export function GroupPnLCard() {
               style={{ textShadow: positive ? "0 0 22px rgba(0,255,102,0.4)" : "0 0 22px rgba(255,51,68,0.35)" }}
             >
               {fmtMoney(todayPnl)}
-              <TrendingUp className={`h-6 w-6 ${positive ? "" : "rotate-180"}`} />
+              {positive ? (
+                <ArrowUpRight className="h-6 w-6 animate-pulse" />
+              ) : (
+                <ArrowDownRight className="h-6 w-6 animate-pulse" />
+              )}
             </div>
           </div>
         </div>
