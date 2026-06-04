@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Eye, EyeOff, TrendingUp, User } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Eye, EyeOff, User } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { loadAccounts, type Account } from "@/lib/accounts";
 import { loadTrades } from "@/lib/trades";
