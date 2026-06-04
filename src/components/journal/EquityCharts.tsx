@@ -132,22 +132,38 @@ export function EquityCharts({ trades }: { trades: Trade[] }) {
               <AreaChart data={equityData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="eqGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={PRIMARY} stopOpacity={0.6} />
-                    <stop offset="100%" stopColor={PRIMARY} stopOpacity={0.02} />
+                    <stop offset="0%" stopColor={equityData[equityData.length - 1]?.equity >= 0 ? PRIMARY : DESTRUCTIVE} stopOpacity={0.75} />
+                    <stop offset="45%" stopColor={equityData[equityData.length - 1]?.equity >= 0 ? PRIMARY : DESTRUCTIVE} stopOpacity={0.28} />
+                    <stop offset="100%" stopColor={equityData[equityData.length - 1]?.equity >= 0 ? PRIMARY : DESTRUCTIVE} stopOpacity={0} />
                   </linearGradient>
+                  <filter id="eqGlow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="3" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
                 </defs>
                 <CartesianGrid stroke="oklch(0.28 0.005 240)" strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="date" tick={{ fill: "oklch(0.72 0.01 240)", fontSize: 11 }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fill: "oklch(0.72 0.01 240)", fontSize: 11 }} axisLine={false} tickLine={false} />
-                <Tooltip content={<DarkTooltip suffix="$" />} />
-                <Area type="monotone" dataKey="equity" stroke={PRIMARY} strokeWidth={2.5} fill="url(#eqGrad)" />
+                <Tooltip content={<DarkTooltip suffix="$" />} cursor={{ stroke: "rgba(0,255,102,0.25)", strokeWidth: 1 }} />
+                <Area
+                  type="monotone"
+                  dataKey="equity"
+                  stroke={equityData[equityData.length - 1]?.equity >= 0 ? PRIMARY : DESTRUCTIVE}
+                  strokeWidth={2.5}
+                  fill="url(#eqGrad)"
+                  filter="url(#eqGlow)"
+                  activeDot={{ r: 5, fill: equityData[equityData.length - 1]?.equity >= 0 ? "#00ff66" : "#ff3344", stroke: "#fff", strokeWidth: 1.5 }}
+                />
               </AreaChart>
             ) : tab === "winrate" ? (
               <LineChart data={winRateData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke="oklch(0.28 0.005 240)" strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="date" tick={{ fill: "oklch(0.72 0.01 240)", fontSize: 11 }} axisLine={false} tickLine={false} />
                 <YAxis domain={[0, 100]} tick={{ fill: "oklch(0.72 0.01 240)", fontSize: 11 }} axisLine={false} tickLine={false} unit="%" />
-                <Tooltip content={<DarkTooltip suffix="%" />} />
+                <Tooltip content={<DarkTooltip suffix="%" />} cursor={{ stroke: "rgba(0,255,102,0.25)", strokeWidth: 1 }} />
                 <Line type="monotone" dataKey="wr" stroke={PRIMARY} strokeWidth={2.5} dot={{ r: 2, fill: PRIMARY }} />
               </LineChart>
             ) : (
@@ -155,7 +171,7 @@ export function EquityCharts({ trades }: { trades: Trade[] }) {
                 <CartesianGrid stroke="oklch(0.28 0.005 240)" strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="date" tick={{ fill: "oklch(0.72 0.01 240)", fontSize: 11 }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fill: "oklch(0.72 0.01 240)", fontSize: 11 }} axisLine={false} tickLine={false} />
-                <Tooltip content={<DarkTooltip suffix="$" />} />
+                <Tooltip content={<DarkTooltip suffix="$" />} cursor={{ fill: "rgba(0,255,102,0.06)" }} />
                 <Bar dataKey="pnl" radius={[3, 3, 0, 0]}>
                   {dailyData.map((d, i) => (
                     <Cell key={i} fill={d.pnl >= 0 ? PRIMARY : DESTRUCTIVE} />
@@ -181,10 +197,22 @@ function shortDate(s: string) {
 function DarkTooltip({ active, payload, label, suffix }: any) {
   if (!active || !payload?.length) return null;
   const v = payload[0].value;
+  const pos = suffix === "$" ? v >= 0 : true;
   return (
-    <div className="rounded-md border border-border/60 bg-popover px-3 py-2 shadow-lg">
+    <div
+      className="rounded-md border px-3 py-2 shadow-lg backdrop-blur-sm"
+      style={{
+        background: "rgba(13,15,14,0.92)",
+        borderColor: pos ? "rgba(0,255,102,0.35)" : "rgba(255,51,68,0.35)",
+        boxShadow: pos ? "0 0 24px rgba(0,255,102,0.15)" : "0 0 24px rgba(255,51,68,0.15)",
+        animation: "page-fade-in 150ms ease-out both",
+      }}
+    >
       <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
-      <div className={`font-mono text-sm font-semibold ${suffix === "$" ? (v >= 0 ? "text-primary" : "text-destructive") : "text-primary"}`}>
+      <div
+        className={`mt-0.5 font-mono text-sm font-bold tabular-nums ${pos ? "text-primary" : "text-destructive"}`}
+        style={{ textShadow: pos ? "0 0 10px rgba(0,255,102,0.6)" : "0 0 10px rgba(255,51,68,0.55)" }}
+      >
         {suffix === "$" ? `${v >= 0 ? "+" : ""}$${Number(v).toFixed(2)}` : `${v}%`}
       </div>
     </div>

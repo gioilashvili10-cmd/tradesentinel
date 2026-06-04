@@ -56,9 +56,15 @@ export function PerformanceScore({ trades }: { trades: Trade[] }) {
       </div>
 
       <div className="rounded-lg border border-border/60 bg-background/40 p-3">
-        <div className="h-[280px] w-full">
+        <div className="radar-pulse h-[280px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <RadarChart data={data} outerRadius="72%">
+              <defs>
+                <radialGradient id="radarFill" cx="50%" cy="50%" r="65%">
+                  <stop offset="0%" stopColor="oklch(0.85 0.22 145)" stopOpacity={0.55} />
+                  <stop offset="100%" stopColor="oklch(0.85 0.22 145)" stopOpacity={0.12} />
+                </radialGradient>
+              </defs>
               <PolarGrid stroke="rgba(0,255,102,0.22)" />
               <PolarAngleAxis
                 dataKey="subject"
@@ -75,11 +81,12 @@ export function PerformanceScore({ trades }: { trades: Trade[] }) {
                 name="Score"
                 dataKey="value"
                 stroke="oklch(0.85 0.22 145)"
-                fill="oklch(0.85 0.22 145)"
-                fillOpacity={0.25}
+                fill="url(#radarFill)"
+                fillOpacity={1}
                 strokeWidth={2}
                 dot={{ r: 3, fill: "oklch(0.85 0.22 145)" }}
-                activeDot={{ r: 5, fill: "#00ff66", stroke: "#fff", strokeWidth: 1.5 }}
+                activeDot={{ r: 6, fill: "#00ff66", stroke: "#fff", strokeWidth: 1.5 }}
+                isAnimationActive
               />
             </RadarChart>
           </ResponsiveContainer>
