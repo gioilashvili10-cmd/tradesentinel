@@ -163,7 +163,7 @@ export function EquityCharts({ trades }: { trades: Trade[] }) {
                 <CartesianGrid stroke="oklch(0.28 0.005 240)" strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="date" tick={{ fill: "oklch(0.72 0.01 240)", fontSize: 11 }} axisLine={false} tickLine={false} />
                 <YAxis domain={[0, 100]} tick={{ fill: "oklch(0.72 0.01 240)", fontSize: 11 }} axisLine={false} tickLine={false} unit="%" />
-                <Tooltip content={<DarkTooltip suffix="%" />} />
+                <Tooltip content={<DarkTooltip suffix="%" />} cursor={{ stroke: "rgba(0,255,102,0.25)", strokeWidth: 1 }} />
                 <Line type="monotone" dataKey="wr" stroke={PRIMARY} strokeWidth={2.5} dot={{ r: 2, fill: PRIMARY }} />
               </LineChart>
             ) : (
