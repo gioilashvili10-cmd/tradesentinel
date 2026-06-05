@@ -165,7 +165,7 @@ function TimeSpinner({
 }: {
   label: string;
   value: string;
-  inputRef: React.RefObject<HTMLInputElement>;
+  inputRef: React.RefObject<HTMLInputElement | null>;
   onChange: (v: string) => void;
   onBlur: () => void;
   onStep: (delta: number) => void;
