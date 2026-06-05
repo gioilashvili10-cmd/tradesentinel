@@ -107,7 +107,7 @@ export function GroupPnLCard() {
               Today's Group P&amp;L
             </div>
             <div
-              className={`mt-2 flex items-center justify-center gap-2 font-mono text-3xl font-bold tabular-nums sm:text-4xl ${
+              className={`metric-num mt-2 flex items-center justify-center gap-2 font-mono text-3xl font-bold tabular-nums sm:text-4xl ${
                 positive ? "text-primary" : "text-destructive"
               }`}
               style={{ textShadow: positive ? "0 0 22px rgba(0,255,102,0.4)" : "0 0 22px rgba(255,51,68,0.35)" }}
@@ -119,6 +119,7 @@ export function GroupPnLCard() {
                 <ArrowDownRight className="h-6 w-6 animate-pulse" />
               )}
             </div>
+
           </div>
         </div>
 
