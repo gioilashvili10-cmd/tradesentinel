@@ -94,10 +94,13 @@
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
     scrollbar-width: none;
+    /* Clean, hollow zeros everywhere — no slashes, no center dots. */
+    font-variant-numeric: lining-nums proportional-nums;
+    font-feature-settings: "zero" 0, "ss01" 0, "ss02" 0;
   }
   html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display: none; width: 0; height: 0; }
-  .font-mono { font-family: var(--font-mono); }
-  .tabular-nums, .font-mono, [class*="tabular-nums"] { font-feature-settings: "tnum" 1; }
+  .font-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 0, "tnum" 1; }
+  .tabular-nums, [class*="tabular-nums"] { font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 0, "tnum" 1; }
 
   input, select, textarea { color: var(--color-foreground); color-scheme: dark; }
   input::placeholder, textarea::placeholder { color: oklch(0.55 0.01 240); }
