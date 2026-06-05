@@ -99,8 +99,12 @@
     font-feature-settings: "zero" 0, "ss01" 0, "ss02" 0;
   }
   html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display: none; width: 0; height: 0; }
-  .font-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 0, "tnum" 1; }
-  .tabular-nums, [class*="tabular-nums"] { font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 0, "tnum" 1; }
+  .font-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 0, "tnum" 1, "lnum" 1, "kern" 1, "calt" 1, "ss01" 1; letter-spacing: -0.01em; }
+  .tabular-nums, [class*="tabular-nums"] { font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 0, "tnum" 1, "lnum" 1, "kern" 1, "calt" 1; font-feature-settings: "tnum" 1; font-variant-ligatures: none; }
+  /* Premium digit treatment for any element marked as a metric value. */
+  .metric-num, [data-metric] { font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 0, "tnum" 1, "lnum" 1, "kern" 1; letter-spacing: -0.015em; }
+
+
 
   input, select, textarea { color: var(--color-foreground); color-scheme: dark; }
   input::placeholder, textarea::placeholder { color: oklch(0.55 0.01 240); }

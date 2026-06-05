@@ -96,9 +96,10 @@ export function GroupPnLCard() {
             </div>
             <div className="text-right">
               <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Total Balance</div>
-              <div className="mt-1 font-mono text-sm font-bold text-amber-300">
+              <div className="metric-num mt-1 font-mono text-sm font-bold text-amber-300">
                 {showBalance ? `$${totalBalance.toLocaleString()}` : "$" + "•".repeat(6)}
               </div>
+
             </div>
           </div>
 
@@ -107,7 +108,7 @@ export function GroupPnLCard() {
               Today's Group P&amp;L
             </div>
             <div
-              className={`mt-2 flex items-center justify-center gap-2 font-mono text-3xl font-bold tabular-nums sm:text-4xl ${
+              className={`metric-num mt-2 flex items-center justify-center gap-2 font-mono text-3xl font-bold tabular-nums sm:text-4xl ${
                 positive ? "text-primary" : "text-destructive"
               }`}
               style={{ textShadow: positive ? "0 0 22px rgba(0,255,102,0.4)" : "0 0 22px rgba(255,51,68,0.35)" }}
@@ -119,6 +120,7 @@ export function GroupPnLCard() {
                 <ArrowDownRight className="h-6 w-6 animate-pulse" />
               )}
             </div>
+
           </div>
         </div>
 
@@ -149,11 +151,12 @@ export function GroupPnLCard() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className={`font-mono text-xs font-bold tabular-nums ${pos ? "text-primary" : "text-destructive"}`}>
+                    <div className={`metric-num font-mono text-xs font-bold tabular-nums ${pos ? "text-primary" : "text-destructive"}`}>
                       {fmtMoney(pnl)}
                     </div>
                     <div className="text-[9px] uppercase tracking-wider text-muted-foreground">Today P&L</div>
                   </div>
+
                 </div>
               );
             })}
