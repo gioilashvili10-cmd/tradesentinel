@@ -96,9 +96,10 @@ export function GroupPnLCard() {
             </div>
             <div className="text-right">
               <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Total Balance</div>
-              <div className="mt-1 font-mono text-sm font-bold text-amber-300">
+              <div className="metric-num mt-1 font-mono text-sm font-bold text-amber-300">
                 {showBalance ? `$${totalBalance.toLocaleString()}` : "$" + "•".repeat(6)}
               </div>
+
             </div>
           </div>
 
