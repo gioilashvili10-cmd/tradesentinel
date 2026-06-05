@@ -151,11 +151,12 @@ export function GroupPnLCard() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className={`font-mono text-xs font-bold tabular-nums ${pos ? "text-primary" : "text-destructive"}`}>
+                    <div className={`metric-num font-mono text-xs font-bold tabular-nums ${pos ? "text-primary" : "text-destructive"}`}>
                       {fmtMoney(pnl)}
                     </div>
                     <div className="text-[9px] uppercase tracking-wider text-muted-foreground">Today P&L</div>
                   </div>
+
                 </div>
               );
             })}
