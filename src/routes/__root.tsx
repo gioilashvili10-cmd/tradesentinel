@@ -148,7 +148,7 @@ function RootComponent() {
                   <AccountSwitcher />
                   <div className="hidden flex-col items-end leading-tight sm:flex">
                     <span className="text-xs font-semibold text-foreground">{session.fullName}</span>
-                    <span className="font-mono text-[10px] text-muted-foreground">{session.email}</span>
+                    <span className="text-[10px] text-muted-foreground">{session.email}</span>
                   </div>
                   <Button size="icon" variant="ghost" onClick={logout} aria-label="Logout" className="h-8 w-8 text-muted-foreground hover:text-destructive">
                     <LogOut className="h-4 w-4" />
