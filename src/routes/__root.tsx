@@ -17,6 +17,7 @@ import { AppSidebar } from "@/components/AppSidebar";
 import { TiltLockOverlay } from "@/components/TiltLockOverlay";
 import { Toaster } from "@/components/ui/sonner";
 import { AccountSwitcher } from "@/components/AccountSwitcher";
+import { AvatarUploader } from "@/components/AvatarUploader";
 import { getSession, logout, onAuthChange, startAuthSync, type Session } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { LogOut } from "lucide-react";
@@ -146,6 +147,7 @@ function RootComponent() {
                 <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Trade Sentinel</div>
                 <div className="ml-auto flex items-center gap-2">
                   <AccountSwitcher />
+                  <AvatarUploader session={session} />
                   <div className="hidden flex-col items-end leading-tight sm:flex">
                     <span className="text-xs font-semibold text-foreground">{session.fullName}</span>
                     <span className="text-[10px] text-muted-foreground">{session.email}</span>
