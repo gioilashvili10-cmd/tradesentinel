@@ -43,7 +43,11 @@ const items = [
 
 export function AppSidebar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { isAdmin } = useIsAdmin();
   const isActive = (url: string) => (url === "/" ? pathname === "/" : pathname.startsWith(url));
+  const visibleItems = isAdmin
+    ? [...items, { title: "Admin", url: "/admin", icon: ShieldCheck } as const]
+    : items;
 
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
