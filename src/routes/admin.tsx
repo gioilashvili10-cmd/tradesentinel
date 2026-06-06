@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { createFileRoute, useNavigate, useServerFn } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ShieldCheck, Loader2, Search, Trash2, ShieldAlert, ShieldOff, Users, UserCheck, CalendarPlus, Activity } from "lucide-react";
 import { adminListUsers, adminSetRole, adminDeleteUser, adminStats } from "@/lib/admin.functions";
