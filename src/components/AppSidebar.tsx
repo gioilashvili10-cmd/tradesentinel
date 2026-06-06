@@ -10,9 +10,11 @@ import {
   NotebookPen,
   PencilLine,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
   Trophy,
 } from "lucide-react";
+import { useIsAdmin } from "@/hooks/use-is-admin";
 import {
   Sidebar,
   SidebarContent,
