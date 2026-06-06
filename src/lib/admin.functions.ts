@@ -1,0 +1,123 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+async function assertAdmin(userId: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", userId)
+    .eq("role", "admin")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("Forbidden: admin role required");
+  return supabaseAdmin;
+}
+
+export const adminListUsers = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const admin = await assertAdmin(context.userId);
+
+    // Fetch up to 1000 auth users
+    const { data: authData, error: authErr } = await admin.auth.admin.listUsers({
+      page: 1,
+      perPage: 1000,
+    });
+    if (authErr) throw new Error(authErr.message);
+
+    const userIds = authData.users.map((u) => u.id);
+
+    const [{ data: profiles }, { data: roles }] = await Promise.all([
+      admin.from("profiles").select("id, full_name, avatar_url").in("id", userIds),
+      admin.from("user_roles").select("user_id, role").in("user_id", userIds),
+    ]);
+
+    const profileMap = new Map((profiles ?? []).map((p) => [p.id, p]));
+    const rolesByUser = new Map<string, string[]>();
+    for (const r of roles ?? []) {
+      const arr = rolesByUser.get(r.user_id) ?? [];
+      arr.push(r.role);
+      rolesByUser.set(r.user_id, arr);
+    }
+
+    return {
+      users: authData.users.map((u) => {
+        const p = profileMap.get(u.id);
+        return {
+          id: u.id,
+          email: u.email ?? "",
+          fullName: p?.full_name ?? (u.user_metadata?.full_name as string | undefined) ?? null,
+          avatarUrl: p?.avatar_url ?? null,
+          createdAt: u.created_at,
+          lastSignInAt: u.last_sign_in_at ?? null,
+          emailConfirmed: Boolean(u.email_confirmed_at),
+          banned: Boolean((u as { banned_until?: string | null }).banned_until),
+          roles: rolesByUser.get(u.id) ?? [],
+        };
+      }),
+    };
+  });
+
+export const adminSetRole = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    z.object({
+      userId: z.string().uuid(),
+      role: z.enum(["admin", "user"]),
+      grant: z.boolean(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const admin = await assertAdmin(context.userId);
+    if (data.userId === context.userId && data.role === "admin" && !data.grant) {
+      throw new Error("You cannot remove your own admin role.");
+    }
+    if (data.grant) {
+      const { error } = await admin
+        .from("user_roles")
+        .upsert({ user_id: data.userId, role: data.role }, { onConflict: "user_id,role" });
+      if (error) throw new Error(error.message);
+    } else {
+      const { error } = await admin
+        .from("user_roles")
+        .delete()
+        .eq("user_id", data.userId)
+        .eq("role", data.role);
+      if (error) throw new Error(error.message);
+    }
+    return { ok: true };
+  });
+
+export const adminDeleteUser = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ userId: z.string().uuid() }))
+  .handler(async ({ data, context }) => {
+    const admin = await assertAdmin(context.userId);
+    if (data.userId === context.userId) {
+      throw new Error("You cannot delete your own account from here.");
+    }
+    const { error } = await admin.auth.admin.deleteUser(data.userId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const adminStats = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const admin = await assertAdmin(context.userId);
+    const { data: authData, error } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    if (error) throw new Error(error.message);
+    const now = Date.now();
+    const day = 24 * 60 * 60 * 1000;
+    const total = authData.users.length;
+    const verified = authData.users.filter((u) => u.email_confirmed_at).length;
+    const last7 = authData.users.filter(
+      (u) => u.created_at && now - new Date(u.created_at).getTime() < 7 * day,
+    ).length;
+    const active7 = authData.users.filter(
+      (u) => u.last_sign_in_at && now - new Date(u.last_sign_in_at).getTime() < 7 * day,
+    ).length;
+    return { total, verified, signupsLast7d: last7, activeLast7d: active7 };
+  });

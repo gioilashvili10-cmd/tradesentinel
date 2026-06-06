@@ -10,9 +10,11 @@ import {
   NotebookPen,
   PencilLine,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
   Trophy,
 } from "lucide-react";
+import { useIsAdmin } from "@/hooks/use-is-admin";
 import {
   Sidebar,
   SidebarContent,
@@ -41,7 +43,11 @@ const items = [
 
 export function AppSidebar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { isAdmin } = useIsAdmin();
   const isActive = (url: string) => (url === "/" ? pathname === "/" : pathname.startsWith(url));
+  const visibleItems = isAdmin
+    ? [...items, { title: "Admin", url: "/admin", icon: ShieldCheck } as const]
+    : items;
 
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
@@ -73,7 +79,7 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu className="space-y-1.5">
-              {items.map((item) => {
+              {visibleItems.map((item) => {
                 const active = isActive(item.url);
                 return (
                   <SidebarMenuItem key={item.url}>
