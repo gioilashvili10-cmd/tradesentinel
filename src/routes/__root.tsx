@@ -17,10 +17,10 @@ import { AppSidebar } from "@/components/AppSidebar";
 import { TiltLockOverlay } from "@/components/TiltLockOverlay";
 import { Toaster } from "@/components/ui/sonner";
 import { AccountSwitcher } from "@/components/AccountSwitcher";
-import { AvatarUploader } from "@/components/AvatarUploader";
-import { getSession, logout, onAuthChange, startAuthSync, type Session } from "@/lib/auth";
-import { Button } from "@/components/ui/button";
-import { LogOut } from "lucide-react";
+import { UserMenu } from "@/components/UserMenu";
+import { SuspendedScreen } from "@/components/SuspendedScreen";
+import { useIsBanned } from "@/hooks/use-is-banned";
+import { getSession, onAuthChange, startAuthSync, type Session } from "@/lib/auth";
 
 function NotFoundComponent() {
   return (
@@ -136,38 +136,53 @@ function RootComponent() {
       {!session ? (
         <div className="min-h-screen w-full bg-background text-foreground">
           <Outlet />
+          <Toaster />
         </div>
       ) : (
-        <SidebarProvider>
-          <div className="flex min-h-screen w-full overflow-x-hidden bg-background text-foreground">
-            <AppSidebar />
-            <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
-              <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border/60 bg-background/80 px-3 backdrop-blur">
-                <SidebarTrigger className="text-foreground/70 hover:text-foreground" />
-                <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Trade Sentinel</div>
-                <div className="ml-auto flex items-center gap-2">
-                  <AccountSwitcher />
-                  <AvatarUploader session={session} />
-                  <div className="hidden flex-col items-end leading-tight sm:flex">
-                    <span className="text-xs font-semibold text-foreground">{session.fullName}</span>
-                    <span className="text-[10px] text-muted-foreground">{session.email}</span>
-                  </div>
-                  <Button size="icon" variant="ghost" onClick={logout} aria-label="Logout" className="h-8 w-8 text-muted-foreground hover:text-destructive">
-                    <LogOut className="h-4 w-4" />
-                  </Button>
-                </div>
-              </header>
-              <main className="min-w-0 flex-1">
-                <div key={pathname} className="animate-page-in">
-                  <Outlet />
-                </div>
-              </main>
-            </div>
-          </div>
-          <TiltLockOverlay />
-          <Toaster />
-        </SidebarProvider>
+        <AuthedShell session={session} pathname={pathname} />
       )}
     </QueryClientProvider>
+  );
+}
+
+function AuthedShell({ session, pathname }: { session: Session; pathname: string }) {
+  const ban = useIsBanned();
+
+  // Render the suspension overlay as soon as we know the user is banned.
+  // We still mount Toaster so the sign-out button can surface errors.
+  if (ban.ready && ban.banned) {
+    return (
+      <>
+        <SuspendedScreen email={session.email} reason={ban.reason} />
+        <Toaster />
+      </>
+    );
+  }
+
+  return (
+    <SidebarProvider>
+      <div className="flex min-h-screen w-full overflow-x-hidden bg-background text-foreground">
+        <AppSidebar />
+        <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
+          <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border/60 bg-background/80 px-3 backdrop-blur">
+            <SidebarTrigger className="text-foreground/70 hover:text-foreground" />
+            <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+              Trade Sentinel
+            </div>
+            <div className="ml-auto flex items-center gap-2">
+              <AccountSwitcher />
+              <UserMenu session={session} />
+            </div>
+          </header>
+          <main className="min-w-0 flex-1">
+            <div key={pathname} className="animate-page-in">
+              <Outlet />
+            </div>
+          </main>
+        </div>
+      </div>
+      <TiltLockOverlay />
+      <Toaster />
+    </SidebarProvider>
   );
 }
