@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ShieldCheck, Loader2, Search, Trash2, ShieldAlert, ShieldOff, Users, UserCheck, CalendarPlus, Activity } from "lucide-react";
-import { adminListUsers, adminSetRole, adminDeleteUser, adminStats } from "@/lib/admin.functions";
+import { ShieldCheck, Loader2, Search, Trash2, ShieldAlert, ShieldOff, Users, UserCheck, CalendarPlus, Activity, Ban, RotateCcw } from "lucide-react";
+import { adminListUsers, adminSetRole, adminDeleteUser, adminStats, adminSetBan } from "@/lib/admin.functions";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 import { getSession } from "@/lib/auth";
 import { Card } from "@/components/ui/card";
@@ -73,6 +73,7 @@ function AdminPage() {
   const statsFn = useServerFn(adminStats);
   const setRoleFn = useServerFn(adminSetRole);
   const deleteFn = useServerFn(adminDeleteUser);
+  const setBanFn = useServerFn(adminSetBan);
   const qc = useQueryClient();
 
   const usersQ = useQuery({
@@ -88,6 +89,7 @@ function AdminPage() {
 
   const [search, setSearch] = useState("");
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; label: string } | null>(null);
+  const [confirmBan, setConfirmBan] = useState<{ id: string; label: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
@@ -123,6 +125,22 @@ function AdminPage() {
       setConfirmDelete(null);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Delete failed.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function toggleBan(userId: string, currentlyBanned: boolean, label: string) {
+    setBusyId(userId);
+    try {
+      await setBanFn({ data: { userId, banned: !currentlyBanned } });
+      await qc.invalidateQueries({ queryKey: ["admin-users"] });
+      toast.success(
+        currentlyBanned ? `Reinstated ${label}.` : `Suspended ${label}.`,
+      );
+      setConfirmBan(null);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Update failed.");
     } finally {
       setBusyId(null);
     }
