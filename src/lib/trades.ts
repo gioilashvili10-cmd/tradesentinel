@@ -126,7 +126,16 @@ export function loadTrades(filterByActiveAccount = false): Trade[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = nsGet(KEY);
-    const all = raw ? (JSON.parse(raw) as Trade[]) : [];
+    const parsed = raw ? (JSON.parse(raw) as Trade[]) : [];
+    // Defensive de-dupe: if the same trade id appears twice (partial-close
+    // sync bug, storage race, imports, etc.) the calendar and metric
+    // aggregations would double-count. Keep the last-written copy.
+    const byId = new Map<string, Trade>();
+    for (const t of parsed) {
+      if (!t || !t.id) continue;
+      byId.set(t.id, t);
+    }
+    const all = Array.from(byId.values());
     if (!filterByActiveAccount) return all;
     const active = getActiveAccountId();
     if (!active) return all;
