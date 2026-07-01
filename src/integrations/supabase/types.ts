@@ -17,26 +17,35 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          banned_at: string | null
+          banned_reason: string | null
           created_at: string
           email: string | null
           full_name: string | null
           id: string
+          is_banned: boolean
           updated_at: string
         }
         Insert: {
           avatar_url?: string | null
+          banned_at?: string | null
+          banned_reason?: string | null
           created_at?: string
           email?: string | null
           full_name?: string | null
           id: string
+          is_banned?: boolean
           updated_at?: string
         }
         Update: {
           avatar_url?: string | null
+          banned_at?: string | null
+          banned_reason?: string | null
           created_at?: string
           email?: string | null
           full_name?: string | null
           id?: string
+          is_banned?: boolean
           updated_at?: string
         }
         Relationships: []

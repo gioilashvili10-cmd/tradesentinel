@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ShieldCheck, Loader2, Search, Trash2, ShieldAlert, ShieldOff, Users, UserCheck, CalendarPlus, Activity } from "lucide-react";
-import { adminListUsers, adminSetRole, adminDeleteUser, adminStats } from "@/lib/admin.functions";
+import { ShieldCheck, Loader2, Search, Trash2, ShieldAlert, ShieldOff, Users, UserCheck, CalendarPlus, Activity, Ban, RotateCcw } from "lucide-react";
+import { adminListUsers, adminSetRole, adminDeleteUser, adminStats, adminSetBan } from "@/lib/admin.functions";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 import { getSession } from "@/lib/auth";
 import { Card } from "@/components/ui/card";
@@ -73,6 +73,7 @@ function AdminPage() {
   const statsFn = useServerFn(adminStats);
   const setRoleFn = useServerFn(adminSetRole);
   const deleteFn = useServerFn(adminDeleteUser);
+  const setBanFn = useServerFn(adminSetBan);
   const qc = useQueryClient();
 
   const usersQ = useQuery({
@@ -88,6 +89,7 @@ function AdminPage() {
 
   const [search, setSearch] = useState("");
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; label: string } | null>(null);
+  const [confirmBan, setConfirmBan] = useState<{ id: string; label: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
@@ -123,6 +125,22 @@ function AdminPage() {
       setConfirmDelete(null);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Delete failed.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function toggleBan(userId: string, currentlyBanned: boolean, label: string) {
+    setBusyId(userId);
+    try {
+      await setBanFn({ data: { userId, banned: !currentlyBanned } });
+      await qc.invalidateQueries({ queryKey: ["admin-users"] });
+      toast.success(
+        currentlyBanned ? `Reinstated ${label}.` : `Suspended ${label}.`,
+      );
+      setConfirmBan(null);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Update failed.");
     } finally {
       setBusyId(null);
     }
@@ -236,7 +254,9 @@ function AdminPage() {
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        {u.emailConfirmed ? (
+                        {u.isBanned ? (
+                          <Badge className="border-red-500/40 bg-red-500/15 text-red-400">Suspended</Badge>
+                        ) : u.emailConfirmed ? (
                           <span className="text-xs text-primary">Verified</span>
                         ) : (
                           <span className="text-xs text-amber-400">Unverified</span>
@@ -263,6 +283,31 @@ function AdminPage() {
                             )}
                             {userIsAdmin ? "Revoke admin" : "Make admin"}
                           </Button>
+                          {u.isBanned ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={busyId === u.id}
+                              onClick={() => void toggleBan(u.id, true, u.email)}
+                              className="h-8 border-amber-500/40 bg-amber-500/5 text-amber-400 hover:bg-amber-500/10"
+                              title="Reinstate user"
+                            >
+                              <RotateCcw className="mr-1.5 h-3 w-3" />
+                              Reinstate
+                            </Button>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={busyId === u.id || isMe}
+                              onClick={() => setConfirmBan({ id: u.id, label: u.email })}
+                              className="h-8 border-red-500/30 text-red-400 hover:bg-red-500/10"
+                              title={isMe ? "You cannot ban yourself" : "Suspend user"}
+                            >
+                              <Ban className="mr-1.5 h-3 w-3" />
+                              Ban
+                            </Button>
+                          )}
                           <Button
                             size="icon"
                             variant="ghost"
@@ -275,6 +320,7 @@ function AdminPage() {
                           </Button>
                         </div>
                       </td>
+
                     </tr>
                   );
                 })}
@@ -307,6 +353,28 @@ function AdminPage() {
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Delete user
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={!!confirmBan} onOpenChange={(o) => !o && setConfirmBan(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Suspend this user?</AlertDialogTitle>
+            <AlertDialogDescription>
+              <span className="font-semibold text-foreground">{confirmBan?.label}</span> will be
+              instantly kicked out of the app and locked behind an "Account Suspended" screen the
+              next time they load any page. You can reinstate them from this panel at any time.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => confirmBan && void toggleBan(confirmBan.id, false, confirmBan.label)}
+              className="bg-red-500 text-white hover:bg-red-500/90"
+            >
+              Suspend user
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

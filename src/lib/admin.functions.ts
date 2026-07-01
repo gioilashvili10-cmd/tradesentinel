@@ -30,7 +30,10 @@ export const adminListUsers = createServerFn({ method: "GET" })
     const userIds = authData.users.map((u) => u.id);
 
     const [{ data: profiles }, { data: roles }] = await Promise.all([
-      admin.from("profiles").select("id, full_name, avatar_url").in("id", userIds),
+      admin
+        .from("profiles")
+        .select("id, full_name, avatar_url, is_banned, banned_at, banned_reason")
+        .in("id", userIds),
       admin.from("user_roles").select("user_id, role").in("user_id", userIds),
     ]);
 
@@ -53,7 +56,9 @@ export const adminListUsers = createServerFn({ method: "GET" })
           createdAt: u.created_at,
           lastSignInAt: u.last_sign_in_at ?? null,
           emailConfirmed: Boolean(u.email_confirmed_at),
-          banned: Boolean((u as { banned_until?: string | null }).banned_until),
+          isBanned: Boolean(p?.is_banned),
+          bannedAt: p?.banned_at ?? null,
+          bannedReason: p?.banned_reason ?? null,
           roles: rolesByUser.get(u.id) ?? [],
         };
       }),
@@ -86,6 +91,51 @@ export const adminSetRole = createServerFn({ method: "POST" })
         .eq("user_id", data.userId)
         .eq("role", data.role);
       if (error) throw new Error(error.message);
+    }
+    return { ok: true };
+  });
+
+export const adminSetBan = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    z.object({
+      userId: z.string().uuid(),
+      banned: z.boolean(),
+      reason: z.string().max(500).optional(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const admin = await assertAdmin(context.userId);
+    if (data.userId === context.userId) {
+      throw new Error("You cannot ban your own account.");
+    }
+    // Flip the profile flag — the client polls / listens for changes and
+    // immediately renders the suspension overlay.
+    const { error: profErr } = await admin
+      .from("profiles")
+      .update({
+        is_banned: data.banned,
+        banned_at: data.banned ? new Date().toISOString() : null,
+        banned_reason: data.banned ? (data.reason ?? "Policy violation") : null,
+      })
+      .eq("id", data.userId);
+    if (profErr) throw new Error(profErr.message);
+
+    // Also ban/unban at the auth layer so any new token issuance is blocked
+    // and existing sessions are invalidated on refresh.
+    try {
+      await admin.auth.admin.updateUserById(data.userId, {
+        ban_duration: data.banned ? "876000h" : "none",
+      });
+      if (data.banned) {
+        // Best-effort: revoke all refresh tokens so their tab loses access
+        // on the next refresh cycle (in addition to the client-side kick).
+        await admin.auth.admin.signOut(data.userId, "global").catch(() => {});
+      }
+    } catch (e) {
+      // Don't fail the request if the auth-side update misbehaves; the
+      // profile flag already blocks the UI.
+      console.warn("[adminSetBan] auth update warning:", e);
     }
     return { ok: true };
   });
