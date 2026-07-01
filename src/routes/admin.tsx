@@ -254,7 +254,9 @@ function AdminPage() {
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        {u.emailConfirmed ? (
+                        {u.isBanned ? (
+                          <Badge className="border-red-500/40 bg-red-500/15 text-red-400">Suspended</Badge>
+                        ) : u.emailConfirmed ? (
                           <span className="text-xs text-primary">Verified</span>
                         ) : (
                           <span className="text-xs text-amber-400">Unverified</span>
@@ -281,6 +283,31 @@ function AdminPage() {
                             )}
                             {userIsAdmin ? "Revoke admin" : "Make admin"}
                           </Button>
+                          {u.isBanned ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={busyId === u.id}
+                              onClick={() => void toggleBan(u.id, true, u.email)}
+                              className="h-8 border-amber-500/40 bg-amber-500/5 text-amber-400 hover:bg-amber-500/10"
+                              title="Reinstate user"
+                            >
+                              <RotateCcw className="mr-1.5 h-3 w-3" />
+                              Reinstate
+                            </Button>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={busyId === u.id || isMe}
+                              onClick={() => setConfirmBan({ id: u.id, label: u.email })}
+                              className="h-8 border-red-500/30 text-red-400 hover:bg-red-500/10"
+                              title={isMe ? "You cannot ban yourself" : "Suspend user"}
+                            >
+                              <Ban className="mr-1.5 h-3 w-3" />
+                              Ban
+                            </Button>
+                          )}
                           <Button
                             size="icon"
                             variant="ghost"
@@ -293,6 +320,7 @@ function AdminPage() {
                           </Button>
                         </div>
                       </td>
+
                     </tr>
                   );
                 })}
@@ -325,6 +353,28 @@ function AdminPage() {
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Delete user
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={!!confirmBan} onOpenChange={(o) => !o && setConfirmBan(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Suspend this user?</AlertDialogTitle>
+            <AlertDialogDescription>
+              <span className="font-semibold text-foreground">{confirmBan?.label}</span> will be
+              instantly kicked out of the app and locked behind an "Account Suspended" screen the
+              next time they load any page. You can reinstate them from this panel at any time.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => confirmBan && void toggleBan(confirmBan.id, false, confirmBan.label)}
+              className="bg-red-500 text-white hover:bg-red-500/90"
+            >
+              Suspend user
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
