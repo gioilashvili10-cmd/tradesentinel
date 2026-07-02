@@ -30,7 +30,7 @@ export function MetricCard({ label, value, sub, tone = "default", icon }: Props)
       </div>
       <div
         className={cn(
-          "metric-num mt-2 min-w-0 truncate font-semibold tracking-tight tabular-nums",
+          "metric-num mt-2 min-w-0 truncate font-mono font-bold tracking-tight tabular-nums",
           "text-xl sm:text-2xl",
           toneClass,
         )}
@@ -38,6 +38,7 @@ export function MetricCard({ label, value, sub, tone = "default", icon }: Props)
       >
         {value}
       </div>
+
 
       {sub && <div className="mt-1 truncate text-[11px] text-muted-foreground">{sub}</div>}
     </Card>

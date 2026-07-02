@@ -20,7 +20,7 @@ import {
 import { fmtMoney } from "@/lib/format";
 import { avgHoldMinutes, formatHoldMinutes, rrRealizationScore } from "@/lib/performance";
 import { getSession } from "@/lib/auth";
-import { onAccountsChange } from "@/lib/accounts";
+import { getActiveAccountId, onAccountsChange } from "@/lib/accounts";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Clock, Compass, Percent, Scale, Target, Timer, Wallet,
 } from "lucide-react";
@@ -58,20 +58,25 @@ function Index() {
   }, []);
 
   // Persist edits: any time `trades` (the scoped slice) changes via Edit/Delete,
-  // splice it back into the full list and save.
+  // rebuild the full list by keeping trades from OTHER accounts unchanged and
+  // replacing everything in the active scope with the current slice. This makes
+  // deletions permanent — the previous merge re-added the deleted trade because
+  // it was still present in `allTrades`.
   useEffect(() => {
     if (!hydrated) return;
-    const ids = new Set(trades.map((t) => t.id));
-    const merged = [
-      ...trades,
-      ...allTrades.filter((t) => !ids.has(t.id)),
-    ];
-    // Only save if actually different to avoid loops
+    const activeId = getActiveAccountId();
+    const inActiveScope = (t: Trade) =>
+      activeId ? !t.accountId || t.accountId === activeId : true;
+    const otherAccountTrades = allTrades.filter((t) => !inActiveScope(t));
+    const merged = [...trades, ...otherAccountTrades];
     if (JSON.stringify(merged) !== JSON.stringify(allTrades)) {
       saveTrades(merged);
+      setAllTrades(merged);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trades, hydrated]);
+
+
 
   const m = useMemo(() => computeMetrics(trades), [trades]);
   const sessionStats = useMemo(() => computeSessionStats(trades), [trades]);
