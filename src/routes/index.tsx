@@ -20,7 +20,7 @@ import {
 import { fmtMoney } from "@/lib/format";
 import { avgHoldMinutes, formatHoldMinutes, rrRealizationScore } from "@/lib/performance";
 import { getSession } from "@/lib/auth";
-import { onAccountsChange } from "@/lib/accounts";
+import { getActiveAccountId, onAccountsChange } from "@/lib/accounts";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Clock, Compass, Percent, Scale, Target, Timer, Wallet,
 } from "lucide-react";
