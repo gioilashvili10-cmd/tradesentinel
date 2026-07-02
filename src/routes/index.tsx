@@ -58,19 +58,16 @@ function Index() {
   }, []);
 
   // Persist edits: any time `trades` (the scoped slice) changes via Edit/Delete,
-  // rebuild the full list by taking trades from OTHER accounts unchanged and
-  // replacing everything for the active account with the current scoped slice.
-  // This ensures deletions are permanent — the previous merge kept the deleted
-  // trade because it was still present in `allTrades`.
+  // rebuild the full list by keeping trades from OTHER accounts unchanged and
+  // replacing everything in the active scope with the current slice. This makes
+  // deletions permanent — the previous merge re-added the deleted trade because
+  // it was still present in `allTrades`.
   useEffect(() => {
     if (!hydrated) return;
-    const scopedIds = new Set(trades.map((t) => t.id));
-    // Any trade that was in the scoped slice but is now missing was deleted.
-    const scopedBefore = allTrades.filter((t) => scopedIds.has(t.id) || isInScope(t, allTrades, trades));
-    void scopedBefore; // reserved for future scope diff logging
-    const otherAccountTrades = allTrades.filter(
-      (t) => !belongsToActiveScope(t, allTrades, trades),
-    );
+    const activeId = getActiveAccountId();
+    const inActiveScope = (t: Trade) =>
+      activeId ? !t.accountId || t.accountId === activeId : true;
+    const otherAccountTrades = allTrades.filter((t) => !inActiveScope(t));
     const merged = [...trades, ...otherAccountTrades];
     if (JSON.stringify(merged) !== JSON.stringify(allTrades)) {
       saveTrades(merged);
@@ -78,6 +75,7 @@ function Index() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trades, hydrated]);
+
 
 
   const m = useMemo(() => computeMetrics(trades), [trades]);
