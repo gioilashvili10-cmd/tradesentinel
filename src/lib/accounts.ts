@@ -17,11 +17,30 @@ const EVT = "ts-accounts-change";
 
 export function loadAccounts(): Account[] {
   try {
-    return JSON.parse(nsGet(KEY) || "[]") as Account[];
+    const raw = JSON.parse(nsGet(KEY) || "[]") as Account[];
+    // De-dupe defensively by id, then by normalized name (last write wins) so
+    // legacy state that accidentally stored the same account twice doesn't
+    // render duplicate rows in the Accounts list.
+    const byId = new Map<string, Account>();
+    for (const a of raw) {
+      if (!a || !a.id) continue;
+      byId.set(a.id, a);
+    }
+    const byName = new Map<string, Account>();
+    for (const a of byId.values()) {
+      const key = (a.name || "").trim().toLowerCase();
+      if (!key) {
+        byName.set(a.id, a);
+        continue;
+      }
+      byName.set(key, a);
+    }
+    return Array.from(byName.values());
   } catch {
     return [];
   }
 }
+
 
 export function saveAccounts(list: Account[]) {
   nsSet(KEY, JSON.stringify(list));
