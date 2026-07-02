@@ -43,11 +43,11 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
   --font-sans: "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  /* `font-mono` is intentionally aliased to the sans family so legacy usages
-     render as clean tabular sans rather than slashed-zero monospace. Use the
-     `.font-terminal` class for true terminal/code aesthetic. */
-  --font-mono: "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  /* Real monospace for all numeric metrics (P&L, balances, %, currency).
+     Matches the premium trading-terminal aesthetic. */
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-terminal: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
 }
 
 :root {
