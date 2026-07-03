@@ -43,9 +43,9 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
   --font-sans: "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  /* Real monospace for all numeric metrics (P&L, balances, %, currency).
-     Matches the premium trading-terminal aesthetic. */
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Numbers use Inter with tabular figures — clean, geometric, premium.
+     Real monospace is reserved for .font-terminal (system logs, tags only). */
+  --font-mono: "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-terminal: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
 }
@@ -103,11 +103,11 @@
     font-feature-settings: "zero" 0, "ss01" 0, "ss02" 0;
   }
   html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display: none; width: 0; height: 0; }
-  .font-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 1, "tnum" 1, "lnum" 1, "kern" 1; letter-spacing: -0.02em; }
+  .font-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 0, "tnum" 1, "lnum" 1, "kern" 1; letter-spacing: -0.01em; }
   .font-terminal { font-family: var(--font-terminal); font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 1, "tnum" 1, "lnum" 1; }
   .tabular-nums, [class*="tabular-nums"] { font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum" 1, "lnum" 1, "kern" 1, "calt" 1; font-variant-ligatures: none; }
   /* Premium digit treatment for any element marked as a metric value. */
-  .metric-num, [data-metric] { font-family: var(--font-mono); font-weight: 700; font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 1, "tnum" 1, "lnum" 1, "kern" 1; letter-spacing: -0.025em; }
+  .metric-num, [data-metric] { font-family: var(--font-mono); font-weight: 600; font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 0, "tnum" 1, "lnum" 1, "kern" 1; letter-spacing: -0.02em; }
 
 
 
