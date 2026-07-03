@@ -142,13 +142,16 @@ export function GroupPnLCard() {
           </div>
           <div className="mt-2 max-h-44 space-y-1.5 overflow-y-auto pr-1">
             {accounts.map((a) => {
-              const pnl = perAccount.find((p) => p.id === a.id)?.pnl ?? 0;
+              const entry = perAccount.find((p) => p.id === a.id);
+              const pnl = entry?.pnl ?? 0;
+              const equity = entry?.equity ?? a.balance;
               const pos = pnl >= 0;
               return (
                 <div
                   key={a.id}
                   className="flex items-center justify-between rounded-md border border-border/40 bg-background/60 px-3 py-2"
                 >
+
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="text-base">{a.icon ?? "💼"}</span>
                     <div className="min-w-0">
