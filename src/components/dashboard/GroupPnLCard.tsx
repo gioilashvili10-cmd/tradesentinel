@@ -157,7 +157,7 @@ export function GroupPnLCard() {
                     <div className="min-w-0">
                       <div className="truncate text-xs font-semibold uppercase tracking-wider text-foreground">{a.name}</div>
                       <div className="font-mono text-[10px] text-muted-foreground">
-                        {showBalance ? `$${a.balance.toLocaleString()}` : "•••••"}
+                        {showBalance ? `$${equity.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : "•••••"}
                       </div>
                     </div>
                   </div>
