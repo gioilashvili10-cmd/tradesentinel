@@ -16,7 +16,9 @@ export function GroupPnLCard() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [todayPnl, setTodayPnl] = useState(0);
   const [totalBalance, setTotalBalance] = useState(0);
-  const [perAccount, setPerAccount] = useState<{ id: string; pnl: number }[]>([]);
+  const [perAccount, setPerAccount] = useState<
+    { id: string; pnl: number; equity: number }[]
+  >([]);
   const [showBalance, setShowBalance] = useState(true);
   const [showUsername, setShowUsername] = useState(true);
 
@@ -27,13 +29,18 @@ export function GroupPnLCard() {
       const trades = loadTrades(); // group view: all accounts
       const todays = trades.filter((t) => isToday(t.datetime));
       setTodayPnl(todays.reduce((s, t) => s + t.returned, 0));
-      setTotalBalance(accs.reduce((s, a) => s + a.balance, 0));
-      setPerAccount(
-        accs.map((a) => ({
-          id: a.id,
-          pnl: todays.filter((t) => t.accountId === a.id).reduce((s, t) => s + t.returned, 0),
-        })),
-      );
+      // Equity per account = starting balance + net P&L of every logged trade
+      // on that account. Total balance = sum of equities across accounts.
+      const per = accs.map((a) => {
+        const accTrades = trades.filter((t) => t.accountId === a.id);
+        const netPnl = accTrades.reduce((s, t) => s + t.returned, 0);
+        const todayForAcc = todays
+          .filter((t) => t.accountId === a.id)
+          .reduce((s, t) => s + t.returned, 0);
+        return { id: a.id, pnl: todayForAcc, equity: a.balance + netPnl };
+      });
+      setPerAccount(per);
+      setTotalBalance(per.reduce((s, p) => s + p.equity, 0));
     };
     sync();
     const evt = () => sync();
@@ -46,6 +53,7 @@ export function GroupPnLCard() {
       window.removeEventListener("storage", evt);
     };
   }, []);
+
 
   const sess = getSession();
   const username = sess?.fullName || "Username";
@@ -134,19 +142,22 @@ export function GroupPnLCard() {
           </div>
           <div className="mt-2 max-h-44 space-y-1.5 overflow-y-auto pr-1">
             {accounts.map((a) => {
-              const pnl = perAccount.find((p) => p.id === a.id)?.pnl ?? 0;
+              const entry = perAccount.find((p) => p.id === a.id);
+              const pnl = entry?.pnl ?? 0;
+              const equity = entry?.equity ?? a.balance;
               const pos = pnl >= 0;
               return (
                 <div
                   key={a.id}
                   className="flex items-center justify-between rounded-md border border-border/40 bg-background/60 px-3 py-2"
                 >
+
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="text-base">{a.icon ?? "💼"}</span>
                     <div className="min-w-0">
                       <div className="truncate text-xs font-semibold uppercase tracking-wider text-foreground">{a.name}</div>
                       <div className="font-mono text-[10px] text-muted-foreground">
-                        {showBalance ? `$${a.balance.toLocaleString()}` : "•••••"}
+                        {showBalance ? `$${equity.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : "•••••"}
                       </div>
                     </div>
                   </div>
