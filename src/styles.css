@@ -43,9 +43,9 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
   --font-sans: "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  /* Numbers use Inter with tabular figures — clean, geometric, premium.
+  /* Space Grotesk — clean, geometric, high-tech; used for all numeric metrics.
      Real monospace is reserved for .font-terminal (system logs, tags only). */
-  --font-mono: "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-terminal: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
 }
