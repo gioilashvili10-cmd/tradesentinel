@@ -93,13 +93,14 @@ export function TradeDetailsModal({ trade, onClose }: Props) {
               Net Realized P&amp;L
             </div>
             <div
-              className={`mt-1 font-mono text-4xl font-bold tracking-tight ${
+              className={`metric-num mt-1 text-4xl font-extrabold tracking-tight ${
                 t.returned > 0
                   ? "text-primary"
                   : t.returned < 0
                     ? "text-destructive"
                     : "text-foreground"
               }`}
+              style={{ fontWeight: 800 }}
             >
               {fmtMoney(t.returned)}
             </div>
