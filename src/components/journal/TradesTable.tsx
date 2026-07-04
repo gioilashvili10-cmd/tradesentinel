@@ -41,6 +41,7 @@ const SESSION_COLORS: Record<Session, string> = {
 export function TradesTable({ trades, onDelete, onUpdate }: Props) {
   const [viewing, setViewing] = useState<{ image: string; ticker: string } | null>(null);
   const [editing, setEditing] = useState<Trade | null>(null);
+  const [details, setDetails] = useState<Trade | null>(null);
 
   if (trades.length === 0) {
     return (
