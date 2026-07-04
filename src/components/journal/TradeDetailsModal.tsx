@@ -130,11 +130,23 @@ export function TradeDetailsModal({ trade, onClose }: Props) {
               <MetaTile icon={<Timer className="h-3.5 w-3.5" />} label="Exit">
                 {t.exitTime ? `${fmtDate(t.datetime).split(",")[0]}, ${t.exitTime}` : "—"}
               </MetaTile>
-              <MetaTile icon={<Hash className="h-3.5 w-3.5" />} label="Risked">
-                <span className="font-mono">{fmtMoney(t.risked, { signed: false })}</span>
+              <MetaTile icon={<Hash className="h-3.5 w-3.5" />} label="Risk">
+                <span className="metric-num text-lg" style={{ fontWeight: 700 }}>
+                  {fmtMoney(t.risked, { signed: false })}
+                </span>
               </MetaTile>
-              <MetaTile icon={<Target className="h-3.5 w-3.5" />} label="R:R Realized">
-                <span className="font-mono">{rr ? `${rr.toFixed(2)}:1` : "—"}</span>
+              <MetaTile icon={<Target className="h-3.5 w-3.5" />} label="Risk/Reward Ratio">
+                <span className="metric-num text-lg" style={{ fontWeight: 700 }}>
+                  {rr ? `${rr.toFixed(2)}:1` : "—"}
+                </span>
+              </MetaTile>
+              <MetaTile icon={<Hash className="h-3.5 w-3.5" />} label="Realized P&L">
+                <span
+                  className={`metric-num text-lg ${t.returned > 0 ? "text-primary" : t.returned < 0 ? "text-destructive" : "text-foreground"}`}
+                  style={{ fontWeight: 700 }}
+                >
+                  {fmtMoney(t.returned)}
+                </span>
               </MetaTile>
             </div>
           </div>
