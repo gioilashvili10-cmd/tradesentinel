@@ -116,7 +116,15 @@ export function TradesTable({ trades, onDelete, onUpdate }: Props) {
                   <TableCell className="whitespace-nowrap text-foreground/85 font-mono text-xs">
                     {dateFmt(t.datetime)}
                   </TableCell>
-                  <TableCell className="font-semibold tracking-wide text-foreground">{t.ticker}</TableCell>
+                  <TableCell>
+                    <button
+                      type="button"
+                      onClick={() => setDetails(t)}
+                      className="font-semibold tracking-wide text-foreground hover:text-primary hover:underline underline-offset-4 transition-colors"
+                    >
+                      {t.ticker}
+                    </button>
+                  </TableCell>
                   <TableCell>
                     <span className={`inline-flex items-center gap-1 text-xs font-medium ${t.direction === "Long" ? "text-primary" : "text-destructive"}`}>
                       {t.direction === "Long" ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
