@@ -9,10 +9,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { Session, Trade } from "@/lib/trades";
-import { ImageIcon, Pencil, Trash2, TrendingDown, TrendingUp } from "lucide-react";
+import { ImageIcon, Pencil, Share2, Trash2, TrendingDown, TrendingUp } from "lucide-react";
 import { ChartModal } from "./ChartModal";
 import { EditTradeModal } from "./EditTradeModal";
+import { TradeDetailsModal } from "./TradeDetailsModal";
 import { fmtMoney } from "@/lib/format";
+import { shareTradeToDiscord } from "@/lib/share-trade";
 
 interface Props {
   trades: Trade[];
