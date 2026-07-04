@@ -9,10 +9,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { Session, Trade } from "@/lib/trades";
-import { ImageIcon, Pencil, Trash2, TrendingDown, TrendingUp } from "lucide-react";
+import { ImageIcon, Pencil, Share2, Trash2, TrendingDown, TrendingUp } from "lucide-react";
 import { ChartModal } from "./ChartModal";
 import { EditTradeModal } from "./EditTradeModal";
+import { TradeDetailsModal } from "./TradeDetailsModal";
 import { fmtMoney } from "@/lib/format";
+import { shareTradeToDiscord } from "@/lib/share-trade";
 
 interface Props {
   trades: Trade[];
@@ -39,6 +41,7 @@ const SESSION_COLORS: Record<Session, string> = {
 export function TradesTable({ trades, onDelete, onUpdate }: Props) {
   const [viewing, setViewing] = useState<{ image: string; ticker: string } | null>(null);
   const [editing, setEditing] = useState<Trade | null>(null);
+  const [details, setDetails] = useState<Trade | null>(null);
 
   if (trades.length === 0) {
     return (
@@ -113,7 +116,15 @@ export function TradesTable({ trades, onDelete, onUpdate }: Props) {
                   <TableCell className="whitespace-nowrap text-foreground/85 font-mono text-xs">
                     {dateFmt(t.datetime)}
                   </TableCell>
-                  <TableCell className="font-semibold tracking-wide text-foreground">{t.ticker}</TableCell>
+                  <TableCell>
+                    <button
+                      type="button"
+                      onClick={() => setDetails(t)}
+                      className="font-semibold tracking-wide text-foreground hover:text-primary hover:underline underline-offset-4 transition-colors"
+                    >
+                      {t.ticker}
+                    </button>
+                  </TableCell>
                   <TableCell>
                     <span className={`inline-flex items-center gap-1 text-xs font-medium ${t.direction === "Long" ? "text-primary" : "text-destructive"}`}>
                       {t.direction === "Long" ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
@@ -179,6 +190,16 @@ export function TradesTable({ trades, onDelete, onUpdate }: Props) {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-1">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => void shareTradeToDiscord(t)}
+                        className="h-8 w-8 text-foreground/60 hover:text-primary"
+                        aria-label="Share setup"
+                        title="Share setup — copies a privacy-safe snippet"
+                      >
+                        <Share2 className="h-4 w-4" />
+                      </Button>
                       {onUpdate && (
                         <Button
                           size="icon"
@@ -219,6 +240,7 @@ export function TradesTable({ trades, onDelete, onUpdate }: Props) {
           onUpdate={onUpdate}
         />
       )}
+      <TradeDetailsModal trade={details} onClose={() => setDetails(null)} />
     </>
   );
 }
