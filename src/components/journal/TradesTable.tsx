@@ -190,6 +190,16 @@ export function TradesTable({ trades, onDelete, onUpdate }: Props) {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-1">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => void shareTradeToDiscord(t)}
+                        className="h-8 w-8 text-foreground/60 hover:text-primary"
+                        aria-label="Share setup"
+                        title="Share setup — copies a privacy-safe snippet"
+                      >
+                        <Share2 className="h-4 w-4" />
+                      </Button>
                       {onUpdate && (
                         <Button
                           size="icon"
