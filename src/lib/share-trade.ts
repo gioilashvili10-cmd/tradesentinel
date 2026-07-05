@@ -15,7 +15,7 @@ export function buildShareText(t: Trade): string {
     `Direction: ${dirLabel} [${setup}]`,
     `Result: ${t.status.toUpperCase()} ${resultEmoji}`,
     t.session ? `Session: ${t.session}` : null,
-    rr ? `R:R Realized: ${rr.toFixed(2)}:1` : null,
+    rr ? `R Multiple: ${rr > 0 ? "+" : ""}${rr.toFixed(2)}R` : null,
     `Net Return: ${fmtMoney(t.returned)}`,
   ].filter(Boolean);
   return lines.join("\n");
