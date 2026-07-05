@@ -34,7 +34,7 @@ function fmtDate(iso?: string) {
 export function TradeDetailsModal({ trade, onClose }: Props) {
   if (!trade) return null;
   const t = trade;
-  const rr = t.risked > 0 ? Math.abs(t.returned) / t.risked : 0;
+  const rr = t.risked > 0 && t.status !== "Break-Even" ? t.returned / t.risked : 0;
   const isWin = t.status === "Win";
   const isLoss = t.status === "Loss";
   const chartSrc = t.chartImage || t.chartUrl;
