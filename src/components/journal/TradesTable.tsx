@@ -85,7 +85,8 @@ export function TradesTable({ trades, onDelete, onUpdate }: Props) {
           </TableHeader>
           <TableBody>
             {trades.map((t) => {
-              const rr = t.risked > 0 ? Math.abs(t.returned) / t.risked : 0;
+              // Signed R multiple: negative for losses, positive for wins, 0 for break-even.
+              const rr = t.risked > 0 && t.status !== "Break-Even" ? t.returned / t.risked : 0;
               const isWin = t.status === "Win";
               const isLoss = t.status === "Loss";
               const chartSrc = t.chartImage || t.chartUrl;
