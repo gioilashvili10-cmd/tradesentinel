@@ -71,9 +71,11 @@ export function computeMetrics(trades: Trade[]): Metrics {
   const winRate = closed.length ? (wins.length / closed.length) * 100 : 0;
   const maxWin = trades.reduce((m, t) => Math.max(m, t.returned), 0);
   const maxLoss = trades.reduce((m, t) => Math.min(m, t.returned), 0);
+  // Signed R multiples: wins contribute positive R, losses contribute negative R,
+  // so average R:R is not artificially inflated by losing trades.
   const rrValues = closed
     .filter((t) => t.risked > 0)
-    .map((t) => Math.abs(t.returned) / t.risked);
+    .map((t) => t.returned / t.risked);
   const avgRR = rrValues.length ? rrValues.reduce((a, b) => a + b, 0) / rrValues.length : 0;
   const netPnL = trades.reduce((s, t) => s + t.returned, 0);
   const tagged = trades.filter((t) => typeof t.narrativeCorrect === "boolean");
