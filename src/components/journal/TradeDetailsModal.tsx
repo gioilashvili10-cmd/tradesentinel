@@ -1,235 +1,379 @@
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { useMemo } from "react";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { Trade } from "@/lib/trades";
+import { loadAccounts } from "@/lib/accounts";
 import { fmtMoney } from "@/lib/format";
-import { shareTradeToDiscord, shareTradeToTwitter } from "@/lib/share-trade";
+import { shareTradeToDiscord } from "@/lib/share-trade";
 import {
-  ArrowDownRight,
-  ArrowUpRight,
-  Clock,
-  Hash,
-  Layers,
-  Share2,
+  ArrowLeft,
+  BarChart3,
+  Calendar,
+  Download,
+  MapPin,
+  Pencil,
+  Tag,
   Target,
-  Timer,
-  Twitter,
+  TrendingUp,
+  Trash2,
+  AlertTriangle,
+  DollarSign,
+  Info,
 } from "lucide-react";
 
 interface Props {
   trade: Trade | null;
   onClose: () => void;
+  onEdit?: (trade: Trade) => void;
+  onDelete?: (id: string) => void;
 }
 
-function fmtDate(iso?: string) {
+function fmtDateLong(iso?: string) {
   if (!iso) return "—";
-  return new Date(iso).toLocaleString(undefined, {
-    month: "short",
+  return new Date(iso).toLocaleDateString(undefined, {
+    month: "long",
     day: "2-digit",
     year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
   });
 }
 
-export function TradeDetailsModal({ trade, onClose }: Props) {
+function fmtDateShort(iso?: string) {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleDateString(undefined, {
+    month: "short",
+    day: "2-digit",
+    year: "numeric",
+  });
+}
+
+function combineDateAndTime(iso?: string, time?: string) {
+  if (!iso) return "—";
+  const day = new Date(iso).toLocaleDateString(undefined, {
+    month: "long",
+    day: "2-digit",
+    year: "numeric",
+  });
+  return time ? `${day}, ${time}` : day;
+}
+
+export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
+  const accountName = useMemo(() => {
+    if (!trade?.accountId) return null;
+    return loadAccounts().find((a) => a.id === trade.accountId)?.name ?? null;
+  }, [trade]);
+
   if (!trade) return null;
   const t = trade;
   const rr = t.risked > 0 && t.status !== "Break-Even" ? t.returned / t.risked : 0;
-  const isWin = t.status === "Win";
-  const isLoss = t.status === "Loss";
-  const chartSrc = t.chartImage || t.chartUrl;
+  const isWin = t.returned > 0;
+  const isLoss = t.returned < 0;
+  const dirLabel = t.direction === "Long" ? "BUY" : "SELL";
+  const dirBadgeClass =
+    t.direction === "Long"
+      ? "border-primary/40 bg-primary/15 text-primary"
+      : "border-destructive/40 bg-destructive/15 text-destructive";
+  const strategy = t.confluences?.[0] || "—";
+  const tags = [
+    ...(t.psychTags ?? []),
+    `result:${t.status.toLowerCase().replace(/[^a-z]/g, "")}`,
+  ];
 
   return (
-    <Sheet open={!!trade} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent
-        side="right"
-        className="w-full max-w-lg overflow-y-auto border-l-primary/20 bg-[#0B0B0F] p-0 sm:max-w-lg"
-      >
+    <Dialog open={!!trade} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[95vh] w-[96vw] max-w-6xl overflow-y-auto border-border/60 bg-[#0B0B0F] p-0">
+        {/* Top bar */}
         <div className="sticky top-0 z-10 border-b border-border/60 bg-[#0B0B0F]/95 px-6 py-4 backdrop-blur">
-          <SheetHeader>
-            <SheetTitle className="flex items-center gap-2 text-base">
-              <span className="font-bold tracking-tight">{t.ticker}</span>
-              <span
-                className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
-                  t.direction === "Long"
-                    ? "border-primary/40 bg-primary/10 text-primary"
-                    : "border-destructive/40 bg-destructive/10 text-destructive"
-                }`}
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex items-center gap-2 text-sm font-medium text-foreground/80 hover:text-primary"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back
+            </button>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void shareTradeToDiscord(t)}
+                className="border-border/60"
               >
-                {t.direction === "Long" ? (
-                  <ArrowUpRight className="h-3 w-3" />
-                ) : (
-                  <ArrowDownRight className="h-3 w-3" />
-                )}
-                {t.direction === "Long" ? "BUY" : "SELL"}
-              </span>
-              <span
-                className={`ml-auto inline-flex rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
-                  isWin
-                    ? "border-primary/40 bg-primary/15 text-primary"
-                    : isLoss
-                      ? "border-destructive/40 bg-destructive/15 text-destructive"
-                      : "border-border bg-muted/40 text-foreground/70"
-                }`}
-              >
-                {t.status}
-              </span>
-            </SheetTitle>
-          </SheetHeader>
+                <Download className="h-4 w-4" />
+                Export
+              </Button>
+              {onEdit && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    onEdit(t);
+                    onClose();
+                  }}
+                  className="border-border/60"
+                >
+                  <Pencil className="h-4 w-4" />
+                  Edit
+                </Button>
+              )}
+              {onDelete && (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    onDelete(t.id);
+                    onClose();
+                  }}
+                  className="bg-destructive/90 text-destructive-foreground hover:bg-destructive"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Delete
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {/* Ticker header */}
+          <div className="mt-4 flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-violet-400/40 bg-violet-500/15 text-[11px] font-bold tracking-wide text-violet-300">
+              {t.ticker.slice(0, 3).toUpperCase()}
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h2 className="text-xl font-bold tracking-tight">{t.ticker}</h2>
+                <span
+                  className={`inline-flex rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${dirBadgeClass}`}
+                >
+                  {dirLabel}
+                </span>
+              </div>
+              <div className="text-xs text-muted-foreground">
+                {t.session ? `${t.session} session` : "—"} • {fmtDateShort(t.datetime)}
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div className="space-y-5 px-6 py-5">
-          {/* Hero P&L */}
-          <div
-            className={`rounded-xl border p-5 ${
-              t.returned > 0
-                ? "border-primary/30 bg-primary/5 shadow-[0_0_32px_-8px_rgba(0,255,102,0.35)]"
-                : t.returned < 0
-                  ? "border-destructive/30 bg-destructive/5"
-                  : "border-border/60 bg-card/60"
-            }`}
-          >
-            <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-              Net Realized P&amp;L
-            </div>
+        {/* Body */}
+        <div className="grid gap-5 px-6 py-6 lg:grid-cols-[1fr_320px]">
+          {/* LEFT column */}
+          <div className="space-y-5">
+            {/* Hero P&L */}
             <div
-              className={`metric-num mt-1 text-4xl font-extrabold tracking-tight ${
-                t.returned > 0
-                  ? "text-primary"
-                  : t.returned < 0
-                    ? "text-destructive"
-                    : "text-foreground"
+              className={`rounded-xl border p-5 ${
+                isWin
+                  ? "border-primary/30 bg-primary/5 shadow-[0_0_32px_-8px_rgba(0,255,102,0.35)]"
+                  : isLoss
+                    ? "border-destructive/30 bg-destructive/5"
+                    : "border-border/60 bg-card/60"
               }`}
-              style={{ fontWeight: 800 }}
             >
-              {fmtMoney(t.returned)}
-            </div>
-          </div>
-
-          {chartSrc && (
-            <div className="overflow-hidden rounded-xl border border-border/60 bg-black">
-              <img src={chartSrc} alt="chart" className="max-h-72 w-full object-contain" />
-            </div>
-          )}
-
-          {/* Metadata grid */}
-          <div>
-            <div className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-              Trade Metadata
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <MetaTile icon={<Layers className="h-3.5 w-3.5" />} label="Setup">
-                {t.confluences?.[0] || "—"}
-              </MetaTile>
-              <MetaTile icon={<Target className="h-3.5 w-3.5" />} label="Session">
-                {t.session || "—"}
-              </MetaTile>
-              <MetaTile icon={<Clock className="h-3.5 w-3.5" />} label="Entry">
-                {t.entryTime ? `${fmtDate(t.datetime).split(",")[0]}, ${t.entryTime}` : fmtDate(t.datetime)}
-              </MetaTile>
-              <MetaTile icon={<Timer className="h-3.5 w-3.5" />} label="Exit">
-                {t.exitTime ? `${fmtDate(t.datetime).split(",")[0]}, ${t.exitTime}` : "—"}
-              </MetaTile>
-              <MetaTile icon={<Hash className="h-3.5 w-3.5" />} label="Risk">
-                <span className="metric-num text-lg" style={{ fontWeight: 700 }}>
-                  {fmtMoney(t.risked, { signed: false })}
-                </span>
-              </MetaTile>
-              <MetaTile icon={<Target className="h-3.5 w-3.5" />} label="Risk/Reward Ratio">
-                <span className="metric-num text-lg" style={{ fontWeight: 700 }}>
-                  {rr ? `${rr > 0 ? "+" : ""}${rr.toFixed(2)}R` : "—"}
-                </span>
-              </MetaTile>
-              <MetaTile icon={<Hash className="h-3.5 w-3.5" />} label="Realized P&L">
-                <span
-                  className={`metric-num text-lg ${t.returned > 0 ? "text-primary" : t.returned < 0 ? "text-destructive" : "text-foreground"}`}
-                  style={{ fontWeight: 700 }}
+              <div className="text-xs font-medium text-muted-foreground">Total P&amp;L</div>
+              <div className="mt-1 flex items-center gap-3">
+                <TrendingUp
+                  className={`h-6 w-6 ${
+                    isWin ? "text-primary" : isLoss ? "text-destructive" : "text-foreground/60"
+                  }`}
+                />
+                <div
+                  className={`metric-num text-4xl tracking-tight ${
+                    isWin ? "text-primary" : isLoss ? "text-destructive" : "text-foreground"
+                  }`}
+                  style={{ fontWeight: 800 }}
                 >
                   {fmtMoney(t.returned)}
-                </span>
-              </MetaTile>
+                </div>
+              </div>
             </div>
+
+            {/* Trade Metadata card */}
+            <div className="rounded-xl border border-border/60 bg-card/60 p-5">
+              <div className="mb-4 flex items-center gap-2">
+                <BarChart3 className="h-4 w-4 text-primary" />
+                <h3 className="text-base font-semibold">Trade Metadata</h3>
+              </div>
+
+              <div className="grid grid-cols-2 gap-x-6 gap-y-4">
+                <MetaField
+                  icon={<BarChart3 className="h-3.5 w-3.5 text-primary" />}
+                  label="Setup"
+                  value={strategy}
+                />
+                <MetaField
+                  icon={<MapPin className="h-3.5 w-3.5 text-primary" />}
+                  label="Session"
+                  value={
+                    t.session ? (
+                      <span className="inline-flex rounded-full border border-border/60 bg-background/60 px-2.5 py-0.5 text-[11px] font-medium">
+                        {t.session}
+                      </span>
+                    ) : (
+                      "—"
+                    )
+                  }
+                />
+              </div>
+
+              <div className="my-4 h-px bg-border/60" />
+
+              <div className="grid grid-cols-2 gap-x-6 gap-y-4">
+                <MetaField
+                  icon={<Calendar className="h-3.5 w-3.5 text-primary" />}
+                  label="Entry Date"
+                  value={
+                    <span className="metric-num" style={{ fontWeight: 700 }}>
+                      {combineDateAndTime(t.datetime, t.entryTime)}
+                    </span>
+                  }
+                />
+                <MetaField
+                  icon={<Calendar className="h-3.5 w-3.5 text-primary" />}
+                  label="Exit Date"
+                  value={
+                    <span className="metric-num" style={{ fontWeight: 700 }}>
+                      {t.exitTime ? combineDateAndTime(t.datetime, t.exitTime) : "—"}
+                    </span>
+                  }
+                />
+              </div>
+
+              <div className="my-4 h-px bg-border/60" />
+
+              <div className="grid grid-cols-3 gap-x-6 gap-y-4">
+                <MetaField
+                  icon={<AlertTriangle className="h-3.5 w-3.5 text-amber-400" />}
+                  label="Risk"
+                  value={
+                    <span className="metric-num text-lg" style={{ fontWeight: 700 }}>
+                      {fmtMoney(t.risked, { signed: false })}
+                    </span>
+                  }
+                />
+                <MetaField
+                  icon={<Target className="h-3.5 w-3.5 text-primary" />}
+                  label="Risk/Reward Ratio"
+                  value={
+                    <span className="metric-num text-lg" style={{ fontWeight: 700 }}>
+                      {rr ? `${rr > 0 ? "+" : ""}${rr.toFixed(2)}R` : "—"}
+                    </span>
+                  }
+                />
+                <MetaField
+                  icon={<DollarSign className="h-3.5 w-3.5 text-primary" />}
+                  label="Realized P&L"
+                  value={
+                    <span
+                      className={`metric-num text-lg ${
+                        isWin ? "text-primary" : isLoss ? "text-destructive" : "text-foreground"
+                      }`}
+                      style={{ fontWeight: 700 }}
+                    >
+                      {fmtMoney(t.returned)}
+                    </span>
+                  }
+                />
+              </div>
+            </div>
+
+            {(t.chartImage || t.chartUrl) && (
+              <div className="overflow-hidden rounded-xl border border-border/60 bg-black">
+                <img
+                  src={t.chartImage || t.chartUrl}
+                  alt="chart"
+                  className="max-h-96 w-full object-contain"
+                />
+              </div>
+            )}
+
+            {t.notes && (
+              <div className="rounded-xl border border-border/60 bg-card/60 p-5">
+                <div className="mb-2 text-xs font-medium text-muted-foreground">Notes</div>
+                <div className="text-sm leading-relaxed text-foreground/90">{t.notes}</div>
+              </div>
+            )}
           </div>
 
-          {/* Psych tags */}
-          {(t.psychTags?.length || t.emotion) && (
-            <div>
-              <div className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-                Psychology
+          {/* RIGHT sidebar */}
+          <div className="space-y-5">
+            <div className="rounded-xl border border-border/60 bg-card/60 p-5">
+              <div className="mb-4 flex items-center gap-2">
+                <Info className="h-4 w-4 text-primary" />
+                <h3 className="text-base font-semibold">Trade Info</h3>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <div className="mb-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Target className="h-3.5 w-3.5 text-primary" />
+                    Strategy
+                  </div>
+                  <span className="inline-flex rounded-full border border-border/60 bg-background/60 px-3 py-1 text-xs font-medium">
+                    {strategy}
+                  </span>
+                </div>
+
+                <div>
+                  <div className="mb-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <MapPin className="h-3.5 w-3.5 text-primary" />
+                    Account
+                  </div>
+                  <div className="text-sm font-medium text-foreground/90">
+                    {accountName || "—"}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="mb-1.5 text-xs text-muted-foreground">Trade Type</div>
+                  <span
+                    className={`inline-flex rounded-md border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider ${dirBadgeClass}`}
+                  >
+                    {dirLabel}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-border/60 bg-card/60 p-5">
+              <div className="mb-4 flex items-center gap-2">
+                <Tag className="h-4 w-4 text-primary" />
+                <h3 className="text-base font-semibold">Tags</h3>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {t.psychTags?.map((tag) => (
+                {tags.length === 0 && (
+                  <span className="text-xs text-muted-foreground">No tags</span>
+                )}
+                {tags.map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-full border border-border/60 bg-background/60 px-2.5 py-1 text-[11px] text-foreground/85"
+                    className="rounded-full border border-border/60 bg-background/60 px-2.5 py-1 font-mono text-[11px] text-foreground/85"
                   >
                     {tag}
                   </span>
                 ))}
-                {t.emotion && !t.psychTags?.length && (
-                  <span className="rounded-full border border-border/60 bg-background/60 px-2.5 py-1 text-[11px] text-foreground/85">
-                    {t.emotion}
-                  </span>
-                )}
               </div>
-            </div>
-          )}
-
-          {t.notes && (
-            <div>
-              <div className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-                Notes
-              </div>
-              <div className="rounded-lg border border-border/60 bg-card/60 p-3 text-sm text-foreground/85">
-                {t.notes}
-              </div>
-            </div>
-          )}
-
-          {/* Share row */}
-          <div className="sticky bottom-0 -mx-6 border-t border-border/60 bg-[#0B0B0F]/95 px-6 py-4 backdrop-blur">
-            <div className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-              Share Setup — balance &amp; identity hidden
-            </div>
-            <div className="flex gap-2">
-              <Button
-                onClick={() => shareTradeToDiscord(t)}
-                className="flex-1 bg-[#5865F2] text-white hover:bg-[#4752c4]"
-              >
-                <Share2 className="h-4 w-4" />
-                Share to Discord
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => shareTradeToTwitter(t)}
-                className="border-border/60"
-              >
-                <Twitter className="h-4 w-4" />
-              </Button>
             </div>
           </div>
         </div>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   );
 }
 
-function MetaTile({
+function MetaField({
   icon,
   label,
-  children,
+  value,
 }: {
   icon: React.ReactNode;
   label: string;
-  children: React.ReactNode;
+  value: React.ReactNode;
 }) {
   return (
-    <div className="rounded-lg border border-border/60 bg-card/60 p-3">
-      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+    <div>
+      <div className="mb-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
         {icon}
         {label}
       </div>
-      <div className="mt-1 text-sm font-medium text-foreground/90">{children}</div>
+      <div className="text-sm font-medium text-foreground/90">{value}</div>
     </div>
   );
 }
