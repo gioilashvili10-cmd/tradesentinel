@@ -4,7 +4,7 @@ import { fmtMoney } from "./format";
 
 /** Build a privacy-safe, Discord-ready markdown block for a single trade. */
 export function buildShareText(t: Trade): string {
-  const rr = t.risked > 0 ? Math.abs(t.returned) / t.risked : 0;
+  const rr = t.risked > 0 && t.status !== "Break-Even" ? t.returned / t.risked : 0;
   const resultEmoji = t.status === "Win" ? "🟢" : t.status === "Loss" ? "🔴" : "⚪";
   const dirLabel = t.direction === "Long" ? "BUY" : "SELL";
   const setup = t.confluences?.[0] || "Setup";
