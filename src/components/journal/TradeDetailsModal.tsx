@@ -137,7 +137,7 @@ export function TradeDetailsModal({ trade, onClose }: Props) {
               </MetaTile>
               <MetaTile icon={<Target className="h-3.5 w-3.5" />} label="Risk/Reward Ratio">
                 <span className="metric-num text-lg" style={{ fontWeight: 700 }}>
-                  {rr ? `${rr.toFixed(2)}:1` : "—"}
+                  {rr ? `${rr > 0 ? "+" : ""}${rr.toFixed(2)}R` : "—"}
                 </span>
               </MetaTile>
               <MetaTile icon={<Hash className="h-3.5 w-3.5" />} label="Realized P&L">
