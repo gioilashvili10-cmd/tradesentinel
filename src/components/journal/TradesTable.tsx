@@ -241,7 +241,12 @@ export function TradesTable({ trades, onDelete, onUpdate }: Props) {
           onUpdate={onUpdate}
         />
       )}
-      <TradeDetailsModal trade={details} onClose={() => setDetails(null)} />
+      <TradeDetailsModal
+        trade={details}
+        onClose={() => setDetails(null)}
+        onEdit={onUpdate ? (t) => setEditing(t) : undefined}
+        onDelete={onDelete}
+      />
     </>
   );
 }
