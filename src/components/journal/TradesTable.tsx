@@ -171,8 +171,8 @@ export function TradesTable({ trades, onDelete, onUpdate }: Props) {
                   <TableCell className={`text-right font-mono font-semibold tabular-nums ${t.returned > 0 ? "text-primary" : t.returned < 0 ? "text-destructive" : "text-foreground/70"}`}>
                     {fmtMoney(t.returned)}
                   </TableCell>
-                  <TableCell className="text-right font-mono tabular-nums text-foreground/85">
-                    {rr ? `${rr.toFixed(2)}R` : "—"}
+                  <TableCell className={`text-right font-mono tabular-nums ${rr > 0 ? "text-primary" : rr < 0 ? "text-destructive" : "text-foreground/70"}`}>
+                    {rr ? `${rr > 0 ? "+" : ""}${rr.toFixed(2)}R` : "—"}
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-wrap gap-1">
