@@ -85,7 +85,8 @@ export function TradesTable({ trades, onDelete, onUpdate }: Props) {
           </TableHeader>
           <TableBody>
             {trades.map((t) => {
-              const rr = t.risked > 0 ? Math.abs(t.returned) / t.risked : 0;
+              // Signed R multiple: negative for losses, positive for wins, 0 for break-even.
+              const rr = t.risked > 0 && t.status !== "Break-Even" ? t.returned / t.risked : 0;
               const isWin = t.status === "Win";
               const isLoss = t.status === "Loss";
               const chartSrc = t.chartImage || t.chartUrl;
@@ -170,8 +171,8 @@ export function TradesTable({ trades, onDelete, onUpdate }: Props) {
                   <TableCell className={`text-right font-mono font-semibold tabular-nums ${t.returned > 0 ? "text-primary" : t.returned < 0 ? "text-destructive" : "text-foreground/70"}`}>
                     {fmtMoney(t.returned)}
                   </TableCell>
-                  <TableCell className="text-right font-mono tabular-nums text-foreground/85">
-                    {rr ? `${rr.toFixed(2)}R` : "—"}
+                  <TableCell className={`text-right font-mono tabular-nums ${rr > 0 ? "text-primary" : rr < 0 ? "text-destructive" : "text-foreground/70"}`}>
+                    {rr ? `${rr > 0 ? "+" : ""}${rr.toFixed(2)}R` : "—"}
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-wrap gap-1">

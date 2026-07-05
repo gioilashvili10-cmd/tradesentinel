@@ -186,7 +186,7 @@ function buildReport(trades: Trade[]) {
   for (const t of trades) {
     const v = byTicker.get(t.ticker) ?? { trades: [], rr: [] };
     v.trades.push(t);
-    if (t.risked > 0 && t.status !== "Break-Even") v.rr.push(Math.abs(t.returned) / t.risked);
+    if (t.risked > 0 && t.status !== "Break-Even") v.rr.push(t.returned / t.risked);
     byTicker.set(t.ticker, v);
   }
   type Best = { ticker: string; avgRR: number; count: number };
