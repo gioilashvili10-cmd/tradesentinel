@@ -118,7 +118,7 @@ export function AccountSwitcher() {
                         </span>
                       )}
                     </div>
-                    <span className="font-mono text-[10px] text-muted-foreground">
+                    <span className="font-mono text-xs font-semibold text-amber-300">
                       ${a.balance.toLocaleString()}
                     </span>
                   </div>
