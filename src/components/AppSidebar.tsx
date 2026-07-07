@@ -6,7 +6,6 @@ import {
   History,
   LayoutDashboard,
   Leaf,
-  NotebookPen,
   PencilLine,
   ShieldCheck,
   Sparkles,
