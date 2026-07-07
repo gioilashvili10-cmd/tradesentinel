@@ -26,11 +26,12 @@ export function GroupPnLCard() {
     const sync = () => {
       const accs = loadAccounts();
       setAccounts(accs);
-      const trades = loadTrades(); // group view: all accounts
+      const validIds = new Set(accs.map((a) => a.id));
+      // Only count trades that belong to accounts that still exist. Otherwise
+      // deleting an account leaves its trades inflating Today's P&L.
+      const trades = loadTrades().filter((t) => validIds.has(t.accountId));
       const todays = trades.filter((t) => isToday(t.datetime));
       setTodayPnl(todays.reduce((s, t) => s + t.returned, 0));
-      // Equity per account = starting balance + net P&L of every logged trade
-      // on that account. Total balance = sum of equities across accounts.
       const per = accs.map((a) => {
         const accTrades = trades.filter((t) => t.accountId === a.id);
         const netPnl = accTrades.reduce((s, t) => s + t.returned, 0);
