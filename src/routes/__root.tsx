@@ -155,9 +155,11 @@ function RootComponent() {
     navigate({ to: "/choose-username" });
   }, [session, needsUsername, pathname, navigate]);
 
+  const bare = !session || pathname === "/choose-username";
+
   return (
     <QueryClientProvider client={queryClient}>
-      {!session ? (
+      {bare ? (
         <div className="min-h-screen w-full bg-background text-foreground">
           <Outlet />
           <Toaster />
