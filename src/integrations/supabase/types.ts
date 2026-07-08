@@ -25,6 +25,7 @@ export type Database = {
           id: string
           is_banned: boolean
           updated_at: string
+          username: string | null
         }
         Insert: {
           avatar_url?: string | null
@@ -36,6 +37,7 @@ export type Database = {
           id: string
           is_banned?: boolean
           updated_at?: string
+          username?: string | null
         }
         Update: {
           avatar_url?: string | null
@@ -47,6 +49,7 @@ export type Database = {
           id?: string
           is_banned?: boolean
           updated_at?: string
+          username?: string | null
         }
         Relationships: []
       }
