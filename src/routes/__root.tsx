@@ -21,6 +21,7 @@ import { UserMenu } from "@/components/UserMenu";
 import { SuspendedScreen } from "@/components/SuspendedScreen";
 import { useIsBanned } from "@/hooks/use-is-banned";
 import { getSession, onAuthChange, startAuthSync, type Session } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
 
 function NotFoundComponent() {
   return (
@@ -120,6 +121,7 @@ function RootComponent() {
 
   // Routes that anyone can access without a session (auth flows).
   const PUBLIC_PATHS = ["/auth", "/reset-password"];
+  const [needsUsername, setNeedsUsername] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (!ready) return;
@@ -131,9 +133,33 @@ function RootComponent() {
     if (session && pathname === "/auth") navigate({ to: "/" });
   }, [session, pathname, ready, navigate]);
 
+  // Check whether the signed-in user has chosen a username yet.
+  useEffect(() => {
+    if (!ready || !session) { setNeedsUsername(null); return; }
+    let cancelled = false;
+    supabase
+      .from("profiles")
+      .select("username")
+      .eq("id", session.userId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (cancelled) return;
+        setNeedsUsername(!data?.username);
+      });
+    return () => { cancelled = true; };
+  }, [session, ready]);
+
+  useEffect(() => {
+    if (!session || needsUsername !== true) return;
+    if (pathname === "/choose-username" || pathname === "/reset-password") return;
+    navigate({ to: "/choose-username" });
+  }, [session, needsUsername, pathname, navigate]);
+
+  const bare = !session || pathname === "/choose-username";
+
   return (
     <QueryClientProvider client={queryClient}>
-      {!session ? (
+      {bare ? (
         <div className="min-h-screen w-full bg-background text-foreground">
           <Outlet />
           <Toaster />
