@@ -30,6 +30,7 @@ function AuthPage() {
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotBusy, setForgotBusy] = useState(false);
   const [forgotMsg, setForgotMsg] = useState<string | null>(null);
+  const [hoveredTab, setHoveredTab] = useState<"signup" | "login" | null>(null);
   const navigate = useNavigate();
   const glowRef = useRef<HTMLDivElement>(null);
 
@@ -124,14 +125,20 @@ function AuthPage() {
           <button
             type="button"
             onClick={() => setMode("login")}
-            className={`relative z-10 rounded-md py-2 text-xs font-extrabold uppercase tracking-wider transition-colors duration-200 ${mode === "login" ? "text-[#061309]" : "text-zinc-400 hover:text-white"}`}
+            onMouseEnter={() => setHoveredTab("login")}
+            onMouseLeave={() => setHoveredTab(null)}
+            className="relative z-10 rounded-md py-2 text-xs font-extrabold uppercase tracking-wider transition-colors duration-200"
+            style={{ color: mode === "login" ? "#061309" : hoveredTab === "login" ? "#ffffff" : "#a1a1aa" }}
           >
             Login
           </button>
           <button
             type="button"
             onClick={() => setMode("signup")}
-            className={`relative z-10 rounded-md py-2 text-xs font-extrabold uppercase tracking-wider transition-colors duration-200 ${mode === "signup" ? "text-[#061309]" : "text-zinc-400 hover:text-white"}`}
+            onMouseEnter={() => setHoveredTab("signup")}
+            onMouseLeave={() => setHoveredTab(null)}
+            className="relative z-10 rounded-md py-2 text-xs font-extrabold uppercase tracking-wider transition-colors duration-200"
+            style={{ color: mode === "signup" ? "#061309" : hoveredTab === "signup" ? "#ffffff" : "#a1a1aa" }}
           >
             Sign Up
           </button>
