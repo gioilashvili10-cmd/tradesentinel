@@ -84,17 +84,28 @@ function AuthPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#0a0a0c] px-4 py-10">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#07090c] px-4 py-10">
+      {/* Ambient neon aura */}
       <div
-        className="pointer-events-none absolute inset-0 opacity-60"
-        style={{ background: "radial-gradient(ellipse 600px 400px at 50% 0%, rgba(0,255,102,0.12), transparent 70%)" }}
+        className="auth-aura pointer-events-none absolute left-1/2 top-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
+        style={{ background: "radial-gradient(circle, rgba(0,255,102,0.28), rgba(0,255,102,0.05) 55%, transparent 72%)" }}
       />
       <div
-        className="pointer-events-none absolute inset-0 opacity-30"
-        style={{ background: "radial-gradient(ellipse 800px 500px at 50% 100%, rgba(0,255,102,0.06), transparent 70%)" }}
+        className="pointer-events-none absolute inset-0 opacity-40"
+        style={{ background: "radial-gradient(ellipse 800px 500px at 50% 100%, rgba(0,255,102,0.08), transparent 70%)" }}
+      />
+      {/* Faint grid */}
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.06]"
+        style={{
+          backgroundImage:
+            "linear-gradient(rgba(0,255,102,0.6) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,102,0.6) 1px, transparent 1px)",
+          backgroundSize: "44px 44px",
+          maskImage: "radial-gradient(ellipse 600px 400px at 50% 50%, black, transparent 75%)",
+        }}
       />
 
-      <Card className="animate-auth-in relative w-full max-w-md border-primary/20 bg-[#0d0f0e]/90 p-8 backdrop-blur shadow-[0_0_60px_rgba(0,255,102,0.08)]">
+      <Card className="auth-card animate-auth-in relative w-full max-w-md rounded-2xl p-8">
         <div className="mb-6 flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_rgba(0,255,102,0.4)]">
             <Activity className="h-6 w-6" />
@@ -111,9 +122,9 @@ function AuthPage() {
         </div>
 
         {/* Mode toggle */}
-        <div className="relative mb-6 grid grid-cols-2 rounded-md border border-border/60 bg-background/40 p-1">
+        <div className="relative mb-6 grid grid-cols-2 rounded-lg border border-border/60 bg-background/40 p-1">
           <div
-            className="absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-md bg-primary/15 shadow-[0_0_18px_rgba(0,255,102,0.25)] transition-transform duration-300"
+            className="auth-tab-slider absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-md bg-primary/20 shadow-[0_0_22px_rgba(0,255,102,0.35)]"
             style={{ transform: `translateX(${mode === "login" ? "0" : "100%"})` }}
           />
           <button
@@ -138,9 +149,9 @@ function AuthPage() {
           variant="outline"
           onClick={google}
           disabled={googleBusy || busy}
-          className="mb-4 w-full justify-center gap-2 border-border/60 bg-background/40 hover:border-primary/40 hover:bg-primary/5"
+          className="mb-4 w-full justify-center gap-2 border-border/60 bg-background/40 transition-all duration-200 hover:border-primary/50 hover:bg-primary/5 hover:shadow-[0_0_22px_rgba(0,255,102,0.18)]"
         >
-          <GoogleIcon className="h-4 w-4" />
+          {googleBusy ? <span className="auth-spinner" style={{ borderTopColor: "rgb(0,255,102)", borderColor: "rgba(0,255,102,0.25)" }} /> : <GoogleIcon className="h-4 w-4" />}
           {googleBusy ? "Redirecting…" : "Continue with Google"}
         </Button>
 
@@ -153,13 +164,13 @@ function AuthPage() {
         {errorMsg && (
           <div
             role="alert"
-            className="mb-4 rounded-md border border-red-500/50 bg-red-500/10 px-3 py-2 text-sm text-red-300 shadow-[0_0_18px_rgba(239,68,68,0.18)]"
+            className="mb-4 rounded-md border border-red-500/50 bg-red-500/10 px-3 py-2 text-sm text-red-300 shadow-[0_0_18px_rgba(239,68,68,0.18)] animate-slide-in-right"
           >
             {errorMsg}
           </div>
         )}
 
-        <form onSubmit={submit} className="space-y-4">
+        <form key={mode} onSubmit={submit} className="space-y-4 animate-slide-in-right">
           {mode === "signup" && (
             <Field icon={<User className="h-4 w-4" />} label="Full Name">
               <Input
@@ -167,7 +178,7 @@ function AuthPage() {
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Enter your full name"
                 autoComplete="name"
-                className="border-border/60 bg-background/40 focus-visible:border-primary focus-visible:ring-primary/40"
+                className="auth-input border-border/60 bg-background/40"
                 required
               />
             </Field>
@@ -179,14 +190,14 @@ function AuthPage() {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@trader.com"
               autoComplete="email"
-              className="border-border/60 bg-background/40 focus-visible:border-primary focus-visible:ring-primary/40"
+              className="auth-input border-border/60 bg-background/40"
               required
             />
           </Field>
-          <div className="space-y-1.5">
+          <div className="auth-field space-y-1.5">
             <div className="flex items-center justify-between">
               <Label className="flex items-center gap-1.5 text-[11px] uppercase tracking-widest text-muted-foreground">
-                <span className="text-primary"><Lock className="h-4 w-4" /></span>
+                <span className="auth-field-icon text-primary"><Lock className="h-4 w-4" /></span>
                 Password
               </Label>
               {mode === "login" && (
@@ -207,7 +218,7 @@ function AuthPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
                 autoComplete={mode === "signup" ? "new-password" : "current-password"}
-                className="border-border/60 bg-background/40 pr-10 focus-visible:border-primary focus-visible:ring-primary/40"
+                className="auth-input border-border/60 bg-background/40 pr-10"
                 required
                 minLength={6}
               />
@@ -226,9 +237,10 @@ function AuthPage() {
           <Button
             type="submit"
             disabled={busy}
-            className="mt-2 w-full bg-primary text-primary-foreground shadow-[0_0_28px_rgba(0,255,102,0.4)] hover:bg-primary/90"
+            className="auth-cta mt-2 w-full gap-2"
           >
-            {busy ? "..." : mode === "signup" ? "Create Account" : "Sign In"}
+            {busy && <span className="auth-spinner" />}
+            {busy ? "Please wait…" : mode === "signup" ? "Create Account" : "Sign In"}
           </Button>
         </form>
 
@@ -258,7 +270,7 @@ function AuthPage() {
                   onChange={(e) => setForgotEmail(e.target.value)}
                   placeholder="you@trader.com"
                   autoComplete="email"
-                  className="border-border/60 bg-background/40 focus-visible:border-primary focus-visible:ring-primary/40"
+                  className="auth-input border-border/60 bg-background/40"
                 />
               </Field>
               <div className="mt-4 flex gap-2">
@@ -286,8 +298,9 @@ function AuthPage() {
                       setForgotBusy(false);
                     }
                   }}
-                  className="flex-1 bg-primary text-primary-foreground shadow-[0_0_28px_rgba(0,255,102,0.4)] hover:bg-primary/90"
+                  className="auth-cta flex-1 gap-2"
                 >
+                  {forgotBusy && <span className="auth-spinner" />}
                   {forgotBusy ? "Sending…" : "Send Reset Link"}
                 </Button>
               </div>
@@ -301,9 +314,9 @@ function AuthPage() {
 
 function Field({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-1.5">
+    <div className="auth-field space-y-1.5">
       <Label className="flex items-center gap-1.5 text-[11px] uppercase tracking-widest text-muted-foreground">
-        <span className="text-primary">{icon}</span>
+        <span className="auth-field-icon text-primary">{icon}</span>
         {label}
       </Label>
       {children}
