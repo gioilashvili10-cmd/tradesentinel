@@ -1,9 +1,11 @@
 // Cloud sync layer for accounts + trades.
-// The rest of the app keeps its synchronous loadAccounts/loadTrades API backed
-// by localStorage. This module pulls from Supabase on sign-in into that cache
-// and pushes deltas on every save.
+// Supabase is the source of truth. localStorage is only a synchronous cache
+// so existing loadAccounts/loadTrades APIs stay sync. Every save awaits a
+// Supabase upsert/delete; failures are surfaced to the user via toast.
+// A realtime channel + window-focus refetch keep every browser in sync.
 
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import { nsGet, nsSet } from "./storage";
 import type { Account, AccountType } from "./accounts";
 import type { Trade, Direction, TradeStatus, Session as TradeSession } from "./trades";
@@ -14,7 +16,8 @@ const TRADES_KEY = "trading-journal-trades-v1";
 let currentUserId: string | null = null;
 let prevAccountIds = new Set<string>();
 let prevTradeIds = new Set<string>();
-let pulling = false;
+let realtimeChannel: ReturnType<typeof supabase.channel> | null = null;
+let focusListener: (() => void) | null = null;
 
 type AccountRow = {
   id: string;
@@ -126,17 +129,44 @@ function tradeToRow(t: Trade, userId: string): Omit<TradeRow, "created_at"> {
   };
 }
 
-/** Pull all cloud data for the user into the local cache. Called on sign-in. */
+async function resolveUserId(): Promise<string | null> {
+  if (currentUserId) return currentUserId;
+  try {
+    const { data } = await supabase.auth.getUser();
+    if (data.user?.id) {
+      currentUserId = data.user.id;
+      return currentUserId;
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+/** Pull all cloud data for the user into the local cache. Cloud is authoritative. */
 export async function pullFromCloud(userId: string) {
   if (typeof window === "undefined") return;
   currentUserId = userId;
-  pulling = true;
   try {
     const [accRes, trRes] = await Promise.all([
       supabase.from("accounts").select("*").eq("user_id", userId),
       supabase.from("trades").select("*").eq("user_id", userId),
     ]);
 
+    if (accRes.error) {
+      console.error("pull accounts", accRes.error);
+      toast.error("Couldn't load accounts from cloud");
+    }
+    if (trRes.error) {
+      console.error("pull trades", trRes.error);
+      toast.error("Couldn't load trades from cloud");
+    }
+
+    const cloudAccounts = (accRes.data ?? []) as AccountRow[];
+    const cloudTrades = (trRes.data ?? []) as TradeRow[];
+
+    // One-time backfill: if cloud is empty but local has data (legacy user),
+    // push local up so nothing is lost.
     const localAccounts: Account[] = (() => {
       try { return JSON.parse(nsGet(ACC_KEY) || "[]"); } catch { return []; }
     })();
@@ -144,15 +174,9 @@ export async function pullFromCloud(userId: string) {
       try { return JSON.parse(nsGet(TRADES_KEY) || "[]"); } catch { return []; }
     })();
 
-    if (accRes.error) console.error("pull accounts", accRes.error);
-    if (trRes.error) console.error("pull trades", trRes.error);
-
-    const cloudAccounts = (accRes.data ?? []) as AccountRow[];
-    const cloudTrades = (trRes.data ?? []) as TradeRow[];
-
-    // First-time migration: if cloud is empty but we have local data, push it up.
     if (cloudAccounts.length === 0 && localAccounts.length > 0) {
-      await supabase.from("accounts").upsert(localAccounts.map((a) => accountToRow(a, userId)));
+      const { error } = await supabase.from("accounts").upsert(localAccounts.map((a) => accountToRow(a, userId)));
+      if (error) console.error("backfill accounts", error);
       prevAccountIds = new Set(localAccounts.map((a) => a.id));
       nsSet(ACC_KEY, JSON.stringify(localAccounts));
     } else {
@@ -162,7 +186,8 @@ export async function pullFromCloud(userId: string) {
     }
 
     if (cloudTrades.length === 0 && localTrades.length > 0) {
-      await supabase.from("trades").upsert(localTrades.map((t) => tradeToRow(t, userId)));
+      const { error } = await supabase.from("trades").upsert(localTrades.map((t) => tradeToRow(t, userId)));
+      if (error) console.error("backfill trades", error);
       prevTradeIds = new Set(localTrades.map((t) => t.id));
       nsSet(TRADES_KEY, JSON.stringify(localTrades));
     } else {
@@ -170,65 +195,118 @@ export async function pullFromCloud(userId: string) {
       prevTradeIds = new Set(trades.map((t) => t.id));
       nsSet(TRADES_KEY, JSON.stringify(trades));
     }
+
+    setupRealtime(userId);
+    setupFocusRefetch();
   } finally {
-    pulling = false;
     window.dispatchEvent(new Event("ts-trades-change"));
     window.dispatchEvent(new Event("ts-accounts-change"));
   }
+}
+
+/** Silent re-pull (no toasts on empty, no backfill). Used by realtime + focus. */
+async function refetchSilent(userId: string) {
+  try {
+    const [accRes, trRes] = await Promise.all([
+      supabase.from("accounts").select("*").eq("user_id", userId),
+      supabase.from("trades").select("*").eq("user_id", userId),
+    ]);
+    if (!accRes.error) {
+      const accts = ((accRes.data ?? []) as AccountRow[]).map(rowToAccount);
+      prevAccountIds = new Set(accts.map((a) => a.id));
+      nsSet(ACC_KEY, JSON.stringify(accts));
+    }
+    if (!trRes.error) {
+      const trades = ((trRes.data ?? []) as TradeRow[]).map(rowToTrade);
+      prevTradeIds = new Set(trades.map((t) => t.id));
+      nsSet(TRADES_KEY, JSON.stringify(trades));
+    }
+    window.dispatchEvent(new Event("ts-trades-change"));
+    window.dispatchEvent(new Event("ts-accounts-change"));
+  } catch (e) {
+    console.error("refetch failed", e);
+  }
+}
+
+function setupRealtime(userId: string) {
+  try { realtimeChannel?.unsubscribe(); } catch { /* ignore */ }
+  realtimeChannel = supabase
+    .channel(`ts-sync-${userId}`)
+    .on("postgres_changes", { event: "*", schema: "public", table: "trades", filter: `user_id=eq.${userId}` },
+      () => { void refetchSilent(userId); })
+    .on("postgres_changes", { event: "*", schema: "public", table: "accounts", filter: `user_id=eq.${userId}` },
+      () => { void refetchSilent(userId); })
+    .subscribe();
+}
+
+function setupFocusRefetch() {
+  if (focusListener) return;
+  focusListener = () => {
+    if (document.visibilityState === "visible" && currentUserId) {
+      void refetchSilent(currentUserId);
+    }
+  };
+  document.addEventListener("visibilitychange", focusListener);
+  window.addEventListener("focus", focusListener);
 }
 
 export function clearCloudState() {
   currentUserId = null;
   prevAccountIds = new Set();
   prevTradeIds = new Set();
+  try { realtimeChannel?.unsubscribe(); } catch { /* ignore */ }
+  realtimeChannel = null;
+  if (focusListener) {
+    document.removeEventListener("visibilitychange", focusListener);
+    window.removeEventListener("focus", focusListener);
+    focusListener = null;
+  }
 }
 
-/** Push accounts to cloud after local save. Diffs against previous snapshot. */
-export function pushAccounts(list: Account[]) {
-  if (pulling || !currentUserId) return;
-  const userId = currentUserId;
+/** Push accounts to cloud. Diffs against previous snapshot. Awaits + toasts on error. */
+export async function pushAccounts(list: Account[]) {
+  const userId = await resolveUserId();
+  if (!userId) return;
   const nextIds = new Set(list.map((a) => a.id));
   const toDelete = [...prevAccountIds].filter((id) => !nextIds.has(id));
   prevAccountIds = nextIds;
-  void (async () => {
-    try {
-      if (list.length > 0) {
-        const { error } = await supabase
-          .from("accounts")
-          .upsert(list.map((a) => accountToRow(a, userId)));
-        if (error) console.error("push accounts upsert", error);
-      }
-      if (toDelete.length > 0) {
-        const { error } = await supabase.from("accounts").delete().in("id", toDelete);
-        if (error) console.error("push accounts delete", error);
-      }
-    } catch (e) {
-      console.error("push accounts failed", e);
+  try {
+    if (list.length > 0) {
+      const { error } = await supabase
+        .from("accounts")
+        .upsert(list.map((a) => accountToRow(a, userId)));
+      if (error) { console.error("push accounts upsert", error); toast.error(`Cloud save failed: ${error.message}`); }
     }
-  })();
+    if (toDelete.length > 0) {
+      const { error } = await supabase.from("accounts").delete().in("id", toDelete);
+      if (error) { console.error("push accounts delete", error); toast.error(`Cloud delete failed: ${error.message}`); }
+    }
+  } catch (e) {
+    console.error("push accounts failed", e);
+    toast.error("Couldn't sync accounts to cloud");
+  }
 }
 
-/** Push trades to cloud after local save. Diffs against previous snapshot. */
-export function pushTrades(list: Trade[]) {
-  if (pulling || !currentUserId) return;
-  const userId = currentUserId;
+/** Push trades to cloud. Diffs against previous snapshot. Awaits + toasts on error. */
+export async function pushTrades(list: Trade[]) {
+  const userId = await resolveUserId();
+  if (!userId) return;
   const nextIds = new Set(list.map((t) => t.id));
   const toDelete = [...prevTradeIds].filter((id) => !nextIds.has(id));
   prevTradeIds = nextIds;
-  void (async () => {
-    try {
-      if (list.length > 0) {
-        const { error } = await supabase
-          .from("trades")
-          .upsert(list.map((t) => tradeToRow(t, userId)));
-        if (error) console.error("push trades upsert", error);
-      }
-      if (toDelete.length > 0) {
-        const { error } = await supabase.from("trades").delete().in("id", toDelete);
-        if (error) console.error("push trades delete", error);
-      }
-    } catch (e) {
-      console.error("push trades failed", e);
+  try {
+    if (list.length > 0) {
+      const { error } = await supabase
+        .from("trades")
+        .upsert(list.map((t) => tradeToRow(t, userId)));
+      if (error) { console.error("push trades upsert", error); toast.error(`Cloud save failed: ${error.message}`); }
     }
-  })();
+    if (toDelete.length > 0) {
+      const { error } = await supabase.from("trades").delete().in("id", toDelete);
+      if (error) { console.error("push trades delete", error); toast.error(`Cloud delete failed: ${error.message}`); }
+    }
+  } catch (e) {
+    console.error("push trades failed", e);
+    toast.error("Couldn't sync trades to cloud");
+  }
 }
