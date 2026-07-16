@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Activity, Mail, Lock, User, Eye, EyeOff } from "lucide-react";
-import { login, register, loginWithGoogle, sendPasswordReset } from "@/lib/auth";
+import { login, register, sendPasswordReset } from "@/lib/auth";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/auth")({
@@ -18,17 +18,6 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-function GoogleIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
-      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.4 29.3 35.5 24 35.5c-6.4 0-11.5-5.1-11.5-11.5S17.6 12.5 24 12.5c2.9 0 5.6 1.1 7.6 2.9l5.7-5.7C33.6 6.4 29 4.5 24 4.5 13.2 4.5 4.5 13.2 4.5 24S13.2 43.5 24 43.5c10.8 0 19.5-8.7 19.5-19.5 0-1.2-.1-2.3-.4-3.5z"/>
-      <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 16.1 19 13 24 13c2.9 0 5.6 1.1 7.6 2.9l5.7-5.7C33.6 6.4 29 4.5 24 4.5c-7.4 0-13.8 4.1-17.7 10.2z"/>
-      <path fill="#4CAF50" d="M24 43.5c5 0 9.5-1.8 12.9-4.9l-6-5.1c-2 1.5-4.5 2.5-6.9 2.5-5.3 0-9.7-3.1-11.3-7.5l-6.6 5.1C9.9 39.4 16.4 43.5 24 43.5z"/>
-      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.4 4.3-4.4 5.5l6 5.1c-.4.4 6.6-4.8 6.6-14.6 0-1.2-.1-2.3-.4-3.5z"/>
-    </svg>
-  );
-}
-
 function AuthPage() {
   const [mode, setMode] = useState<"signup" | "login">("login");
   const [fullName, setFullName] = useState("");
@@ -36,7 +25,6 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [showPwd, setShowPwd] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [googleBusy, setGoogleBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [forgotOpen, setForgotOpen] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
@@ -78,17 +66,6 @@ function AuthPage() {
       setErrorMsg((err as Error).message);
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function google() {
-    setErrorMsg(null);
-    setGoogleBusy(true);
-    try {
-      await loginWithGoogle();
-    } catch (err) {
-      setErrorMsg((err as Error).message);
-      setGoogleBusy(false);
     }
   }
 
@@ -139,43 +116,25 @@ function AuthPage() {
         </div>
 
         {/* Mode toggle */}
-        <div className="relative mb-6 grid grid-cols-2 rounded-lg border border-border/60 bg-background/40 p-1">
+        <div className="relative isolate mb-6 grid grid-cols-2 rounded-lg border border-border/60 bg-background/40 p-1">
           <div
-            className="auth-tab-slider absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-md bg-primary/20 shadow-[0_0_22px_rgba(0,255,102,0.35)]"
+            className="auth-tab-slider pointer-events-none absolute top-1 bottom-1 z-0 w-[calc(50%-4px)] rounded-md"
             style={{ transform: `translateX(${mode === "login" ? "0" : "100%"})` }}
           />
           <button
             type="button"
             onClick={() => setMode("login")}
-            className={`relative z-10 rounded-md py-2 text-xs font-bold uppercase tracking-wider transition-colors duration-200 ${mode === "login" ? "text-black" : "text-zinc-400 hover:text-white"}`}
+            className={`relative z-10 rounded-md py-2 text-xs font-extrabold uppercase tracking-wider transition-colors duration-200 ${mode === "login" ? "text-[#061309]" : "text-zinc-400 hover:text-white"}`}
           >
             Login
           </button>
           <button
             type="button"
             onClick={() => setMode("signup")}
-            className={`relative z-10 rounded-md py-2 text-xs font-bold uppercase tracking-wider transition-colors duration-200 ${mode === "signup" ? "text-black" : "text-zinc-400 hover:text-white"}`}
+            className={`relative z-10 rounded-md py-2 text-xs font-extrabold uppercase tracking-wider transition-colors duration-200 ${mode === "signup" ? "text-[#061309]" : "text-zinc-400 hover:text-white"}`}
           >
             Sign Up
           </button>
-        </div>
-
-        {/* Google */}
-        <Button
-          type="button"
-          variant="outline"
-          onClick={google}
-          disabled={googleBusy || busy}
-          className="mb-4 w-full justify-center gap-2 border-border/60 bg-background/40 transition-all duration-200 hover:border-primary/50 hover:bg-primary/5 hover:shadow-[0_0_22px_rgba(0,255,102,0.18)]"
-        >
-          {googleBusy ? <span className="auth-spinner" style={{ borderTopColor: "rgb(0,255,102)", borderColor: "rgba(0,255,102,0.25)" }} /> : <GoogleIcon className="h-4 w-4" />}
-          {googleBusy ? "Redirecting…" : "Continue with Google"}
-        </Button>
-
-        <div className="mb-4 flex items-center gap-3">
-          <div className="h-px flex-1 bg-border/60" />
-          <span className="text-[10px] uppercase tracking-widest text-muted-foreground">or</span>
-          <div className="h-px flex-1 bg-border/60" />
         </div>
 
         {errorMsg && (
