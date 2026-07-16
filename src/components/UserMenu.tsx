@@ -260,12 +260,13 @@ export function UserMenu({ session }: Props) {
             onSelect={(e) => {
               e.preventDefault();
               setOpen(false);
-              toast.info("Settings panel coming soon.");
+              navigate({ to: "/settings" });
             }}
           >
             <Settings className="h-4 w-4" />
             <span>Settings</span>
           </DropdownMenuItem>
+
           <DropdownMenuItem
             className="gap-2 focus:bg-primary/10 focus:text-primary"
             onSelect={(e) => {
