@@ -154,19 +154,20 @@ function RootComponent() {
     if (!ready || !sessionUserId) { setNeedsUsername(null); return; }
     let cancelled = false;
     const controller = new AbortController();
-    supabase
-      .from("profiles")
-      .select("username")
-      .eq("id", sessionUserId)
-      .abortSignal(controller.signal)
-      .maybeSingle()
-      .then(({ data }) => {
+    void (async () => {
+      try {
+        const { data } = await supabase
+          .from("profiles")
+          .select("username")
+          .eq("id", sessionUserId)
+          .abortSignal(controller.signal)
+          .maybeSingle();
         if (cancelled) return;
         setNeedsUsername(!data?.username);
-      })
-      .catch(() => {
+      } catch {
         if (!cancelled) setNeedsUsername(false);
-      });
+      }
+    })();
     return () => { cancelled = true; controller.abort(); };
   }, [sessionUserId, ready]);
 
