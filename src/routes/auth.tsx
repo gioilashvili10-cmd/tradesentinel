@@ -122,7 +122,7 @@ function AuthPage() {
         }}
       />
 
-      <Card className="auth-card animate-auth-in relative w-full max-w-md rounded-2xl p-8">
+      <Card className="auth-card animate-auth-in relative z-10 w-full max-w-md rounded-2xl p-8">
         <div className="mb-6 flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_rgba(0,255,102,0.4)]">
             <Activity className="h-6 w-6" />
