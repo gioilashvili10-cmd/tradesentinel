@@ -59,6 +59,10 @@ function LogTradePage() {
   const [hydrated, setHydrated] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [sortBy, setSortBy] = useState<"date" | "pnl" | "rr">("date");
+  const [view, setView] = useState<"grid" | "list">("grid");
+
 
   useEffect(() => {
     const sync = () => {
