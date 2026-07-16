@@ -299,7 +299,7 @@ export function UserMenu({ session }: Props) {
             onSelect={(e) => {
               e.preventDefault();
               setOpen(false);
-              window.open("https://discord.gg/Fhxf3Y6pR", "_blank", "noopener,noreferrer");
+              window.open("https://discord.gg/pmMZvKJ7vY", "_blank", "noopener,noreferrer");
             }}
           >
             <DiscordIcon className="h-4 w-4 text-[#8b93ff]" />
