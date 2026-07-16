@@ -313,9 +313,9 @@ function AuthPage() {
 
 function Field({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-1.5">
+    <div className="auth-field space-y-1.5">
       <Label className="flex items-center gap-1.5 text-[11px] uppercase tracking-widest text-muted-foreground">
-        <span className="text-primary">{icon}</span>
+        <span className="auth-field-icon text-primary">{icon}</span>
         {label}
       </Label>
       {children}
