@@ -39,10 +39,13 @@ export const Route = createFileRoute("/dashboard")({
 });
 
 function Index() {
+  const navigate = useNavigate();
   const [trades, setTrades] = useState<Trade[]>([]);
   const [allTrades, setAllTrades] = useState<Trade[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [fullName, setFullName] = useState("Trader");
+  const [addOpen, setAddOpen] = useState(false);
+
 
   useEffect(() => {
     const sync = () => {
