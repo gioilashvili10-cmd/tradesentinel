@@ -238,6 +238,17 @@
 .auth-tab-slider {
   transition: transform 460ms cubic-bezier(.34,1.56,.64,1), box-shadow 300ms ease;
 }
+.auth-tab {
+  color: rgba(161, 161, 170, 0.85);
+}
+.auth-tab:hover {
+  color: #ffffff;
+  text-shadow: 0 0 12px rgba(0, 255, 102, 0.55);
+}
+.auth-tab-active {
+  color: #ffffff;
+  text-shadow: 0 0 14px rgba(0, 255, 102, 0.65);
+}
 
 /* Button spinner */
 .auth-spinner {

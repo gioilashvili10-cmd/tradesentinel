@@ -147,16 +147,14 @@ function AuthPage() {
           <button
             type="button"
             onClick={() => setMode("login")}
-            style={{ color: mode === "login" ? "#ffffff" : "#e4e4e7" }}
-            className="relative z-10 rounded-md py-2 text-xs font-semibold uppercase tracking-wider transition-colors duration-200 hover:!text-white"
+            className={`auth-tab relative z-10 rounded-md py-2 text-xs font-semibold uppercase tracking-wider transition-all duration-200 ${mode === "login" ? "auth-tab-active" : ""}`}
           >
             Login
           </button>
           <button
             type="button"
             onClick={() => setMode("signup")}
-            style={{ color: mode === "signup" ? "#ffffff" : "#e4e4e7" }}
-            className="relative z-10 rounded-md py-2 text-xs font-semibold uppercase tracking-wider transition-colors duration-200 hover:!text-white"
+            className={`auth-tab relative z-10 rounded-md py-2 text-xs font-semibold uppercase tracking-wider transition-all duration-200 ${mode === "signup" ? "auth-tab-active" : ""}`}
           >
             Sign Up
           </button>
