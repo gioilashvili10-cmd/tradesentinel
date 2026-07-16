@@ -147,14 +147,14 @@ function AuthPage() {
           <button
             type="button"
             onClick={() => setMode("login")}
-            className={`relative z-10 rounded-md py-2 text-xs font-semibold uppercase tracking-wider transition-colors ${mode === "login" ? "text-primary" : "text-muted-foreground"}`}
+            className={`relative z-10 rounded-md py-2 text-xs font-semibold uppercase tracking-wider transition-colors duration-200 ${mode === "login" ? "text-white" : "text-zinc-400 hover:text-white"}`}
           >
             Login
           </button>
           <button
             type="button"
             onClick={() => setMode("signup")}
-            className={`relative z-10 rounded-md py-2 text-xs font-semibold uppercase tracking-wider transition-colors ${mode === "signup" ? "text-primary" : "text-muted-foreground"}`}
+            className={`relative z-10 rounded-md py-2 text-xs font-semibold uppercase tracking-wider transition-colors duration-200 ${mode === "signup" ? "text-white" : "text-zinc-400 hover:text-white"}`}
           >
             Sign Up
           </button>
