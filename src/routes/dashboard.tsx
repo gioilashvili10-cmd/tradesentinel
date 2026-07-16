@@ -9,7 +9,6 @@ import { TraderRank } from "@/components/TraderRank";
 import { GroupPnLCard } from "@/components/dashboard/GroupPnLCard";
 import { TradingGoalsCard } from "@/components/dashboard/TradingGoalsCard";
 import { WeekdayBreakdown } from "@/components/dashboard/WeekdayBreakdown";
-import { WelcomeHeader } from "@/components/dashboard/WelcomeHeader";
 import {
   computeMetrics,
   computeSessionStats,
