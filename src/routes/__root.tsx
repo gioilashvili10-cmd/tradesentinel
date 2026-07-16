@@ -22,6 +22,7 @@ import { SuspendedScreen } from "@/components/SuspendedScreen";
 import { useIsBanned } from "@/hooks/use-is-banned";
 import { getSession, onAuthChange, startAuthSync, type Session } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
+import { pullFromCloud, clearCloudState } from "@/lib/cloudSync";
 
 function NotFoundComponent() {
   return (
@@ -118,6 +119,17 @@ function RootComponent() {
     const off = onAuthChange(() => setSession(getSession()));
     return () => { off(); stop(); };
   }, []);
+
+  // Pull cloud data (accounts + trades) into local cache whenever the signed-in
+  // user changes. Local writes push back to Supabase via saveAccounts/saveTrades.
+  useEffect(() => {
+    if (!ready) return;
+    if (session) {
+      void pullFromCloud(session.userId);
+    } else {
+      clearCloudState();
+    }
+  }, [session?.userId, ready]);
 
   // Routes that anyone can access without a session (auth flows).
   const PUBLIC_PATHS = ["/auth", "/reset-password"];

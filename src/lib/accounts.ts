@@ -1,4 +1,5 @@
 import { nsGet, nsSet } from "./storage";
+import { pushAccounts } from "./cloudSync";
 
 export type AccountType = "Live" | "Funded" | "Evaluation" | "Demo";
 
@@ -34,6 +35,7 @@ export function loadAccounts(): Account[] {
 
 export function saveAccounts(list: Account[]) {
   nsSet(KEY, JSON.stringify(list));
+  pushAccounts(list);
   window.dispatchEvent(new Event(EVT));
 }
 

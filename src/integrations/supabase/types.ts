@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      accounts: {
+        Row: {
+          balance: number
+          created_at: string
+          icon: string | null
+          id: string
+          name: string
+          status: string | null
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          balance?: number
+          created_at?: string
+          icon?: string | null
+          id?: string
+          name: string
+          status?: string | null
+          type?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          created_at?: string
+          icon?: string | null
+          id?: string
+          name?: string
+          status?: string | null
+          type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -52,6 +88,95 @@ export type Database = {
           username?: string | null
         }
         Relationships: []
+      }
+      trades: {
+        Row: {
+          account_id: string | null
+          chart_image: string | null
+          chart_url: string | null
+          confluences: string[] | null
+          copy_of: string | null
+          created_at: string
+          datetime: string
+          direction: string
+          emotion: string | null
+          entry_time: string | null
+          exit_time: string | null
+          id: string
+          narrative_correct: boolean | null
+          notes: string | null
+          psych_tags: string[] | null
+          quantity: number | null
+          returned: number
+          risked: number
+          rr: number | null
+          session: string | null
+          status: string
+          ticker: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          account_id?: string | null
+          chart_image?: string | null
+          chart_url?: string | null
+          confluences?: string[] | null
+          copy_of?: string | null
+          created_at?: string
+          datetime?: string
+          direction: string
+          emotion?: string | null
+          entry_time?: string | null
+          exit_time?: string | null
+          id?: string
+          narrative_correct?: boolean | null
+          notes?: string | null
+          psych_tags?: string[] | null
+          quantity?: number | null
+          returned?: number
+          risked?: number
+          rr?: number | null
+          session?: string | null
+          status: string
+          ticker: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_id?: string | null
+          chart_image?: string | null
+          chart_url?: string | null
+          confluences?: string[] | null
+          copy_of?: string | null
+          created_at?: string
+          datetime?: string
+          direction?: string
+          emotion?: string | null
+          entry_time?: string | null
+          exit_time?: string | null
+          id?: string
+          narrative_correct?: boolean | null
+          notes?: string | null
+          psych_tags?: string[] | null
+          quantity?: number | null
+          returned?: number
+          risked?: number
+          rr?: number | null
+          session?: string | null
+          status?: string
+          ticker?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trades_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
