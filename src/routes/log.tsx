@@ -34,8 +34,9 @@ function LogTradePage() {
     setExiting(true);
     // brief fade-out before route transition
     window.setTimeout(() => {
-      navigate({ to: "/trade/$id", params: { id: first.id } });
+      navigate({ to: "/trade/$id", params: { id: first.id }, replace: true });
     }, 220);
+
   }
 
   return (

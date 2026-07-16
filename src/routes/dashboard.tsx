@@ -1,10 +1,13 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MetricCard } from "@/components/journal/MetricCard";
 import { TradesTable } from "@/components/journal/TradesTable";
 import { PerformanceScore } from "@/components/journal/PerformanceScore";
 import { EquityCharts } from "@/components/journal/EquityCharts";
+import { AddTradeForm } from "@/components/journal/AddTradeForm";
 import { TraderRank } from "@/components/TraderRank";
 import { GroupPnLCard } from "@/components/dashboard/GroupPnLCard";
 import { TradingGoalsCard } from "@/components/dashboard/TradingGoalsCard";
@@ -21,8 +24,9 @@ import { avgHoldMinutes, formatHoldMinutes, rrRealizationScore } from "@/lib/per
 import { getSession } from "@/lib/auth";
 import { getActiveAccountId, onAccountsChange } from "@/lib/accounts";
 import {
-  Activity, ArrowDownRight, ArrowUpRight, Clock, Compass, Percent, Scale, Target, Timer, Wallet,
+  Activity, ArrowDownRight, ArrowUpRight, Clock, Compass, Percent, Plus, Scale, Target, Timer, Wallet,
 } from "lucide-react";
+
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
@@ -35,10 +39,13 @@ export const Route = createFileRoute("/dashboard")({
 });
 
 function Index() {
+  const navigate = useNavigate();
   const [trades, setTrades] = useState<Trade[]>([]);
   const [allTrades, setAllTrades] = useState<Trade[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [fullName, setFullName] = useState("Trader");
+  const [addOpen, setAddOpen] = useState(false);
+
 
   useEffect(() => {
     const sync = () => {
@@ -104,8 +111,17 @@ function Index() {
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">Maintain strict discipline today.</p>
           </div>
-          <TraderRank total={m.total} name={fullName} />
+          <div className="flex items-center gap-3">
+            <TraderRank total={m.total} name={fullName} />
+            <Button
+              onClick={() => setAddOpen(true)}
+              className="bg-primary text-primary-foreground shadow-[0_0_20px_-4px_rgba(0,255,102,0.5)] hover:bg-primary/90"
+            >
+              <Plus className="h-4 w-4" /> Add Trade
+            </Button>
+          </div>
         </div>
+
 
         <section className="mb-6">
           <GroupPnLCard />
@@ -208,6 +224,32 @@ function Index() {
           />
         </section>
       </div>
+
+      <Dialog open={addOpen} onOpenChange={setAddOpen}>
+        <DialogContent className="max-h-[92vh] w-[min(96vw,760px)] max-w-none overflow-y-auto border-border/60 bg-card/95 p-6 backdrop-blur-xl sm:rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold tracking-tight">Log Trade</DialogTitle>
+          </DialogHeader>
+          <AddTradeForm
+            onAdd={(t) => {
+              const next = [t, ...allTrades];
+              saveTrades(next);
+              setAllTrades(next);
+              setAddOpen(false);
+              setTimeout(() => navigate({ to: "/trade/$id", params: { id: t.id } }), 120);
+            }}
+            onAddMulti={(many) => {
+              if (!many.length) return;
+              const next = [...many, ...allTrades];
+              saveTrades(next);
+              setAllTrades(next);
+              setAddOpen(false);
+              setTimeout(() => navigate({ to: "/trade/$id", params: { id: many[0].id } }), 120);
+            }}
+          />
+        </DialogContent>
+      </Dialog>
     </div>
   );
+
 }

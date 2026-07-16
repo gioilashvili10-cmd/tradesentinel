@@ -6,7 +6,7 @@ import {
   History,
   LayoutDashboard,
   Leaf,
-  PencilLine,
+  
   ShieldCheck,
   Sparkles,
   Trophy,
@@ -26,7 +26,6 @@ import {
 
 const items = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
-  { title: "Log Trade", url: "/log", icon: PencilLine },
   { title: "Calendar", url: "/calendar", icon: CalendarDays },
   { title: "AI Insights", url: "/insights", icon: Brain },
   { title: "Vision Board", url: "/vision", icon: Sparkles },
@@ -34,6 +33,7 @@ const items = [
   { title: "Milestones", url: "/milestones", icon: Trophy },
   { title: "Backtest", url: "/backtest", icon: History },
 ] as const;
+
 
 export function AppSidebar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
