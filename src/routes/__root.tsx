@@ -141,8 +141,6 @@ function RootComponent() {
     }
   }, [session?.userId, ready]);
 
-  const [needsUsername, setNeedsUsername] = useState<boolean | null>(null);
-
   useEffect(() => {
     if (!ready) return;
     const isPublic = PUBLIC_PATHS.has(pathname);
@@ -155,39 +153,6 @@ function RootComponent() {
     }
   }, [sessionUserId, pathname, ready, navigate]);
 
-  // Check whether the signed-in user has chosen a username yet.
-  const [usernameCheckKey, setUsernameCheckKey] = useState(0);
-  useEffect(() => {
-    const bump = () => setUsernameCheckKey((k) => k + 1);
-    window.addEventListener("username:updated", bump);
-    return () => window.removeEventListener("username:updated", bump);
-  }, []);
-  useEffect(() => {
-    if (!ready || !sessionUserId) { setNeedsUsername(null); return; }
-    let cancelled = false;
-    const controller = new AbortController();
-    void (async () => {
-      try {
-        const { data } = await supabase
-          .from("profiles")
-          .select("username")
-          .eq("id", sessionUserId)
-          .abortSignal(controller.signal)
-          .maybeSingle();
-        if (cancelled) return;
-        setNeedsUsername(!data?.username);
-      } catch {
-        if (!cancelled) setNeedsUsername(false);
-      }
-    })();
-    return () => { cancelled = true; controller.abort(); };
-  }, [sessionUserId, ready, usernameCheckKey]);
-
-  useEffect(() => {
-    if (!sessionUserId || needsUsername !== true) return;
-    if (pathname === "/choose-username" || pathname === "/reset-password") return;
-    navigate({ to: "/choose-username", replace: true });
-  }, [sessionUserId, needsUsername, pathname, navigate]);
 
   const bare = !session || pathname === "/choose-username" || pathname === "/";
 
