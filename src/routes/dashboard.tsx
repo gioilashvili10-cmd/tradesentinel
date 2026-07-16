@@ -111,8 +111,17 @@ function Index() {
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">Maintain strict discipline today.</p>
           </div>
-          <TraderRank total={m.total} name={fullName} />
+          <div className="flex items-center gap-3">
+            <TraderRank total={m.total} name={fullName} />
+            <Button
+              onClick={() => setAddOpen(true)}
+              className="bg-primary text-primary-foreground shadow-[0_0_20px_-4px_rgba(0,255,102,0.5)] hover:bg-primary/90"
+            >
+              <Plus className="h-4 w-4" /> Add Trade
+            </Button>
+          </div>
         </div>
+
 
         <section className="mb-6">
           <GroupPnLCard />
