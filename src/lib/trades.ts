@@ -152,6 +152,7 @@ export function saveTrades(trades: Trade[]) {
   if (typeof window === "undefined") return;
   try {
     nsSet(KEY, JSON.stringify(trades));
+    pushTrades(trades);
     window.dispatchEvent(new Event("ts-trades-change"));
   } catch (e) {
     console.error("Failed to persist trades", e);
