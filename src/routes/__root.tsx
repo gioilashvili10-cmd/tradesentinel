@@ -117,9 +117,15 @@ function RootComponent() {
   const sessionUserId = session?.userId ?? null;
 
   useEffect(() => {
-    const stop = startAuthSync();
+    // Only mark ready after Supabase's initial getSession() resolves, so we
+    // never paint the landing page before the auth state is known.
+    const stop = startAuthSync(() => {
+      setSession(getSession());
+      setReady(true);
+    });
+    // Seed cached session immediately for the redirect check, but do NOT mark
+    // ready yet — we still wait for Supabase to confirm.
     setSession(getSession());
-    setReady(true);
     const off = onAuthChange(() => setSession(getSession()));
     return () => { off(); stop(); };
   }, []);

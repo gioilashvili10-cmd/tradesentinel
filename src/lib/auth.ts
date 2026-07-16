@@ -160,14 +160,21 @@ export function onAuthChange(handler: () => void): () => void {
   };
 }
 
-/** Bootstraps the cached session from Supabase on app load and on any auth event. */
-export function startAuthSync() {
+/** Bootstraps the cached session from Supabase on app load and on any auth event.
+ *  `onInitialResolved` fires exactly once after Supabase's first getSession() completes. */
+export function startAuthSync(onInitialResolved?: () => void) {
   if (typeof window === "undefined") return () => {};
+  let resolved = false;
+  const markResolved = () => {
+    if (resolved) return;
+    resolved = true;
+    try { onInitialResolved?.(); } catch {}
+  };
+
   supabase.auth
     .getSession()
     .then(({ data, error }) => {
       if (error) {
-        // Corrupt token — clear and recover
         try { supabase.auth.signOut(); } catch {}
         writeCachedSession(null);
         return;
@@ -184,7 +191,8 @@ export function startAuthSync() {
     .catch(() => {
       try { supabase.auth.signOut(); } catch {}
       writeCachedSession(null);
-    });
+    })
+    .finally(markResolved);
 
   let sub: { subscription: { unsubscribe: () => void } } | null = null;
   try {
@@ -192,6 +200,7 @@ export function startAuthSync() {
       if (event === "SIGNED_OUT" || event === "TOKEN_REFRESHED" || event === "SIGNED_IN" || event === "INITIAL_SESSION" || event === "USER_UPDATED") {
         const u = session?.user;
         writeCachedSession(u ? sessionFromSupabaseUser(u) : null);
+        if (event === "INITIAL_SESSION") markResolved();
       }
     });
     sub = data;
