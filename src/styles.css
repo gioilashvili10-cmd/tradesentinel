@@ -141,10 +141,114 @@
 }
 
 @keyframes auth-card-in {
-  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  from { opacity: 0; transform: translateY(14px) scale(0.95); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
-.animate-auth-in { animation: auth-card-in 380ms cubic-bezier(.16,.84,.44,1) both; }
+.animate-auth-in { animation: auth-card-in 520ms cubic-bezier(.16,.9,.36,1.08) both; }
+
+@keyframes auth-slide-in-right {
+  from { opacity: 0; transform: translateX(28px) scale(0.98); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+.animate-slide-in-right { animation: auth-slide-in-right 460ms cubic-bezier(.16,.9,.36,1.08) both; }
+
+/* Ambient neon blob behind the auth card */
+@keyframes auth-aura {
+  0%, 100% { transform: translate3d(0,0,0) scale(1); opacity: 0.55; }
+  50% { transform: translate3d(0,-14px,0) scale(1.06); opacity: 0.8; }
+}
+.auth-aura { animation: auth-aura 7s ease-in-out infinite; }
+
+/* Glassmorphism card */
+.auth-card {
+  background: linear-gradient(180deg, rgba(13,15,14,0.82) 0%, rgba(10,12,11,0.9) 100%);
+  backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(0,255,102,0.14);
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.02) inset,
+    0 20px 60px -20px rgba(0,0,0,0.9),
+    0 0 80px -20px rgba(0,255,102,0.28);
+  position: relative;
+}
+.auth-card::before {
+  content: "";
+  position: absolute; inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(140deg, rgba(0,255,102,0.35), rgba(0,255,102,0) 40%, rgba(0,255,102,0) 60%, rgba(0,255,102,0.25));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+/* Premium input focus glow */
+.auth-input {
+  transition: border-color 200ms ease, box-shadow 260ms ease, background-color 200ms ease;
+}
+.auth-input:focus-visible,
+.auth-input:focus {
+  border-color: rgba(0,255,102,0.85) !important;
+  box-shadow:
+    0 0 0 1px rgba(0,255,102,0.5),
+    0 0 22px rgba(0,255,102,0.28),
+    0 0 42px rgba(0,255,102,0.14) !important;
+  outline: none !important;
+}
+.auth-field:focus-within .auth-field-icon {
+  color: rgb(0,255,102);
+  text-shadow: 0 0 10px rgba(0,255,102,0.65);
+  transform: scale(1.08);
+}
+.auth-field-icon { transition: color 200ms ease, transform 200ms ease, text-shadow 200ms ease; }
+
+/* Killer CTA */
+.auth-cta {
+  position: relative;
+  background: linear-gradient(135deg, #00e05a 0%, #22ff88 50%, #00e05a 100%);
+  background-size: 200% 100%;
+  color: #061309;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  border: 0;
+  box-shadow:
+    0 10px 30px -10px rgba(0,255,102,0.55),
+    0 0 24px rgba(0,255,102,0.35);
+  transition: transform 180ms ease, box-shadow 260ms ease, background-position 500ms ease, filter 200ms ease;
+}
+.auth-cta:hover:not(:disabled) {
+  background-position: 100% 0;
+  box-shadow:
+    0 14px 36px -8px rgba(0,255,102,0.7),
+    0 0 42px rgba(0,255,102,0.55),
+    0 0 90px rgba(0,255,102,0.35);
+  transform: translateY(-1px);
+  animation: auth-cta-pulse 1.6s ease-in-out infinite;
+}
+.auth-cta:active:not(:disabled) { transform: translateY(0); }
+.auth-cta:disabled { opacity: 0.75; cursor: not-allowed; filter: saturate(0.85); }
+@keyframes auth-cta-pulse {
+  0%, 100% { box-shadow: 0 14px 36px -8px rgba(0,255,102,0.6), 0 0 34px rgba(0,255,102,0.42), 0 0 70px rgba(0,255,102,0.25); }
+  50% { box-shadow: 0 14px 36px -8px rgba(0,255,102,0.85), 0 0 54px rgba(0,255,102,0.65), 0 0 110px rgba(0,255,102,0.4); }
+}
+
+/* Spring-eased tab slider */
+.auth-tab-slider {
+  transition: transform 460ms cubic-bezier(.34,1.56,.64,1), box-shadow 300ms ease;
+}
+
+/* Button spinner */
+.auth-spinner {
+  width: 16px; height: 16px;
+  border-radius: 999px;
+  border: 2px solid rgba(6,19,9,0.35);
+  border-top-color: #061309;
+  animation: auth-spin 700ms linear infinite;
+  display: inline-block;
+}
+@keyframes auth-spin { to { transform: rotate(360deg); } }
 
 @keyframes radar-pulse {
   0%, 100% { fill-opacity: 0.22; stroke-opacity: 0.85; }
