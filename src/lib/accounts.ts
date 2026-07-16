@@ -35,6 +35,7 @@ export function loadAccounts(): Account[] {
 
 export function saveAccounts(list: Account[]) {
   nsSet(KEY, JSON.stringify(list));
+  pushAccounts(list);
   window.dispatchEvent(new Event(EVT));
 }
 
