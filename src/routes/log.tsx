@@ -101,10 +101,28 @@ function LogTradePage() {
     () => (trades.length ? m.netPnL / trades.length : 0),
     [m, trades.length],
   );
-  const sorted = useMemo(
-    () => [...trades].sort((a, b) => b.datetime.localeCompare(a.datetime)),
-    [trades],
-  );
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    let list = trades;
+    if (q) {
+      list = list.filter((t) =>
+        [t.ticker, t.notes, t.emotion, t.session, ...(t.confluences || []), ...(t.psychTags || [])]
+          .filter(Boolean)
+          .some((v) => String(v).toLowerCase().includes(q)),
+      );
+    }
+    const sortFn = {
+      date: (a: Trade, b: Trade) => b.datetime.localeCompare(a.datetime),
+      pnl: (a: Trade, b: Trade) => b.returned - a.returned,
+      rr: (a: Trade, b: Trade) => {
+        const ra = a.risked > 0 ? a.returned / a.risked : 0;
+        const rb = b.risked > 0 ? b.returned / b.risked : 0;
+        return rb - ra;
+      },
+    }[sortBy];
+    return [...list].sort(sortFn);
+  }, [trades, query, sortBy]);
+
 
   function handleCreated(created: Trade[]) {
     if (!created.length) return;
