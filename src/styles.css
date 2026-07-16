@@ -157,3 +157,15 @@
   50% { r: 4.5; opacity: 1; }
 }
 .radar-pulse .recharts-radar-dots circle { animation: radar-dot-pulse 2.6s ease-in-out infinite; transform-box: fill-box; }
+
+/* Hide the Lovable "Edit with Lovable" badge/helper in production and preview. */
+#lovable-badge,
+.lovable-badge,
+[data-lovable-badge],
+[href*="lovable.app"][target="_blank"],
+iframe[src*="lovable.app"] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
