@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -43,6 +43,15 @@ function AuthPage() {
   const [forgotBusy, setForgotBusy] = useState(false);
   const [forgotMsg, setForgotMsg] = useState<string | null>(null);
   const navigate = useNavigate();
+  const glowRef = useRef<HTMLDivElement>(null);
+
+  function handleMouseMove(e: React.MouseEvent<HTMLDivElement>) {
+    const el = glowRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty("--mouse-x", `${e.clientX - rect.left}px`);
+    el.style.setProperty("--mouse-y", `${e.clientY - rect.top}px`);
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -84,7 +93,15 @@ function AuthPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#07090c] px-4 py-10">
+    <div
+      ref={glowRef}
+      onMouseMove={handleMouseMove}
+      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#07090c] px-4 py-10"
+    >
+      {/* Cyberpunk grid */}
+      <div className="auth-grid-bg" />
+      {/* Mouse-tracking neon glow */}
+      <div className="auth-mouse-glow" />
       {/* Ambient neon aura */}
       <div
         className="auth-aura pointer-events-none absolute left-1/2 top-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
@@ -94,7 +111,7 @@ function AuthPage() {
         className="pointer-events-none absolute inset-0 opacity-40"
         style={{ background: "radial-gradient(ellipse 800px 500px at 50% 100%, rgba(0,255,102,0.08), transparent 70%)" }}
       />
-      {/* Faint grid */}
+      {/* Faint neon grid (radial-masked, on top of base grid) */}
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.06]"
         style={{
@@ -105,7 +122,7 @@ function AuthPage() {
         }}
       />
 
-      <Card className="auth-card animate-auth-in relative w-full max-w-md rounded-2xl p-8">
+      <Card className="auth-card animate-auth-in relative z-10 w-full max-w-md rounded-2xl p-8">
         <div className="mb-6 flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_rgba(0,255,102,0.4)]">
             <Activity className="h-6 w-6" />
@@ -170,7 +187,7 @@ function AuthPage() {
           </div>
         )}
 
-        <form key={mode} onSubmit={submit} className="space-y-4 animate-slide-in-right">
+        <form key={mode} onSubmit={submit} className="auth-cascade space-y-4">
           {mode === "signup" && (
             <Field icon={<User className="h-4 w-4" />} label="Full Name">
               <Input
