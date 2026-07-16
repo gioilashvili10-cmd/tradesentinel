@@ -72,19 +72,32 @@ function ChooseUsernamePage() {
     try {
       const { error } = await supabase
         .from("profiles")
-        .update({ username: clean, full_name: session.fullName || clean })
-        .eq("id", session.userId);
+        .upsert(
+          {
+            id: session.userId,
+            username: clean,
+            email: session.email ?? null,
+            full_name: session.fullName || clean,
+            avatar_url: session.avatarUrl ?? null,
+          },
+          { onConflict: "id" },
+        );
       if (error) {
+        console.error("Failed to save username:", error);
         const msg = error.message.toLowerCase();
         if (msg.includes("duplicate") || msg.includes("unique")) {
           throw new Error("That username is already taken.");
         }
-        throw new Error(error.message);
+        throw new Error(error.message || "Database error. Please try again.");
       }
       toast.success(`Welcome, @${clean}`);
-      navigate({ to: "/dashboard" });
+      window.dispatchEvent(new CustomEvent("username:updated"));
+      navigate({ to: "/dashboard", replace: true });
     } catch (err) {
-      setErrorMsg((err as Error).message);
+      const message = (err as Error).message;
+      console.error("Failed to save username:", err);
+      toast.error(message);
+      setErrorMsg(message);
     } finally {
       setBusy(false);
     }
