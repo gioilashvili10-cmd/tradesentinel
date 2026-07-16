@@ -150,6 +150,12 @@ function RootComponent() {
   }, [sessionUserId, pathname, ready, navigate]);
 
   // Check whether the signed-in user has chosen a username yet.
+  const [usernameCheckKey, setUsernameCheckKey] = useState(0);
+  useEffect(() => {
+    const bump = () => setUsernameCheckKey((k) => k + 1);
+    window.addEventListener("username:updated", bump);
+    return () => window.removeEventListener("username:updated", bump);
+  }, []);
   useEffect(() => {
     if (!ready || !sessionUserId) { setNeedsUsername(null); return; }
     let cancelled = false;
@@ -169,7 +175,7 @@ function RootComponent() {
       }
     })();
     return () => { cancelled = true; controller.abort(); };
-  }, [sessionUserId, ready]);
+  }, [sessionUserId, ready, usernameCheckKey]);
 
   useEffect(() => {
     if (!sessionUserId || needsUsername !== true) return;
