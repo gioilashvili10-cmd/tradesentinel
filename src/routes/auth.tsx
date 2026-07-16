@@ -187,7 +187,7 @@ function AuthPage() {
           </div>
         )}
 
-        <form key={mode} onSubmit={submit} className="space-y-4 animate-slide-in-right">
+        <form key={mode} onSubmit={submit} className="auth-cascade space-y-4">
           {mode === "signup" && (
             <Field icon={<User className="h-4 w-4" />} label="Full Name">
               <Input
