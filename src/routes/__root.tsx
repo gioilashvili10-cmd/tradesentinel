@@ -22,6 +22,7 @@ import { SuspendedScreen } from "@/components/SuspendedScreen";
 import { useIsBanned } from "@/hooks/use-is-banned";
 import { getSession, onAuthChange, startAuthSync, type Session } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
+import { pullFromCloud, clearCloudState } from "@/lib/cloudSync";
 
 function NotFoundComponent() {
   return (
