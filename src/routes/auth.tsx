@@ -270,7 +270,7 @@ function AuthPage() {
                   onChange={(e) => setForgotEmail(e.target.value)}
                   placeholder="you@trader.com"
                   autoComplete="email"
-                  className="border-border/60 bg-background/40 focus-visible:border-primary focus-visible:ring-primary/40"
+                  className="auth-input border-border/60 bg-background/40"
                 />
               </Field>
               <div className="mt-4 flex gap-2">
@@ -298,8 +298,9 @@ function AuthPage() {
                       setForgotBusy(false);
                     }
                   }}
-                  className="flex-1 bg-primary text-primary-foreground shadow-[0_0_28px_rgba(0,255,102,0.4)] hover:bg-primary/90"
+                  className="auth-cta flex-1 gap-2"
                 >
+                  {forgotBusy && <span className="auth-spinner" />}
                   {forgotBusy ? "Sending…" : "Send Reset Link"}
                 </Button>
               </div>
