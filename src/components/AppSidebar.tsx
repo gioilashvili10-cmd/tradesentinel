@@ -1,4 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
+import { memo, useMemo } from "react";
 import {
   Activity,
   Brain,
@@ -36,13 +37,16 @@ const items = [
 ] as const;
 
 
-export function AppSidebar() {
+function AppSidebarComponent() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { isAdmin } = useIsAdmin();
   const isActive = (url: string) => (url === "/" ? pathname === "/" : pathname.startsWith(url));
-  const visibleItems = isAdmin
-    ? [...items, { title: "Admin", url: "/admin", icon: ShieldCheck } as const]
-    : items;
+  const visibleItems = useMemo(
+    () => isAdmin
+      ? [...items, { title: "Admin", url: "/admin", icon: ShieldCheck } as const]
+      : items,
+    [isAdmin],
+  );
 
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
@@ -116,3 +120,5 @@ export function AppSidebar() {
     </Sidebar>
   );
 }
+
+export const AppSidebar = memo(AppSidebarComponent);

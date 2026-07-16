@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -62,6 +62,7 @@ function LogTradePage() {
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState<"date" | "pnl" | "rr">("date");
   const [view, setView] = useState<"grid" | "list">("grid");
+  const redirectTimer = useRef<number | null>(null);
 
 
   useEffect(() => {
@@ -78,23 +79,28 @@ function LogTradePage() {
       cancelAnimationFrame(raf);
       window.removeEventListener("ts-trades-change", sync);
       offAcc();
+      if (redirectTimer.current) window.clearTimeout(redirectTimer.current);
     };
   }, []);
 
-  // Persist local edits/deletes from the scoped slice back into full storage.
-  useEffect(() => {
-    if (!hydrated) return;
+  const persistScopedTrades = useCallback((nextScopedTrades: Trade[]) => {
     const activeId = getActiveAccountId();
     const inActiveScope = (t: Trade) =>
       activeId ? !t.accountId || t.accountId === activeId : true;
     const otherAccountTrades = allTrades.filter((t) => !inActiveScope(t));
-    const merged = [...trades, ...otherAccountTrades];
-    if (JSON.stringify(merged) !== JSON.stringify(allTrades)) {
-      saveTrades(merged);
-      setAllTrades(merged);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trades, hydrated]);
+    const merged = [...nextScopedTrades, ...otherAccountTrades];
+    setTrades(nextScopedTrades);
+    setAllTrades(merged);
+    if (hydrated) saveTrades(merged);
+  }, [allTrades, hydrated]);
+
+  const handleDeleteTrade = useCallback((id: string) => {
+    persistScopedTrades(trades.filter((t) => t.id !== id));
+  }, [persistScopedTrades, trades]);
+
+  const handleUpdateTrade = useCallback((updated: Trade) => {
+    persistScopedTrades(trades.map((t) => (t.id === updated.id ? updated : t)));
+  }, [persistScopedTrades, trades]);
 
   const m = useMemo(() => computeMetrics(trades), [trades]);
   const avgPnL = useMemo(
@@ -130,7 +136,8 @@ function LogTradePage() {
     saveTrades(next);
     setAllTrades(next);
     setAddOpen(false);
-    window.setTimeout(() => {
+    if (redirectTimer.current) window.clearTimeout(redirectTimer.current);
+    redirectTimer.current = window.setTimeout(() => {
       navigate({
         to: "/trade/$id",
         params: { id: created[0].id },
@@ -286,26 +293,14 @@ function LogTradePage() {
           {view === "grid" ? (
             <TradesGrid
               trades={filtered}
-              onDelete={(id) =>
-                setTrades((prev) => prev.filter((t) => t.id !== id))
-              }
-              onUpdate={(updated) =>
-                setTrades((prev) =>
-                  prev.map((t) => (t.id === updated.id ? updated : t)),
-                )
-              }
+              onDelete={handleDeleteTrade}
+              onUpdate={handleUpdateTrade}
             />
           ) : (
             <TradesTable
               trades={filtered}
-              onDelete={(id) =>
-                setTrades((prev) => prev.filter((t) => t.id !== id))
-              }
-              onUpdate={(updated) =>
-                setTrades((prev) =>
-                  prev.map((t) => (t.id === updated.id ? updated : t)),
-                )
-              }
+              onDelete={handleDeleteTrade}
+              onUpdate={handleUpdateTrade}
             />
           )}
         </section>

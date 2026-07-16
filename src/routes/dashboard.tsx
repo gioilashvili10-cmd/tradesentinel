@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -45,6 +45,7 @@ function Index() {
   const [hydrated, setHydrated] = useState(false);
   const [fullName, setFullName] = useState("Trader");
   const [addOpen, setAddOpen] = useState(false);
+  const redirectTimer = useRef<number | null>(null);
 
 
   useEffect(() => {
@@ -60,27 +61,28 @@ function Index() {
     return () => {
       window.removeEventListener("ts-trades-change", sync);
       offAcc();
+      if (redirectTimer.current) window.clearTimeout(redirectTimer.current);
     };
   }, []);
 
-  // Persist edits: any time `trades` (the scoped slice) changes via Edit/Delete,
-  // rebuild the full list by keeping trades from OTHER accounts unchanged and
-  // replacing everything in the active scope with the current slice. This makes
-  // deletions permanent — the previous merge re-added the deleted trade because
-  // it was still present in `allTrades`.
-  useEffect(() => {
-    if (!hydrated) return;
+  const persistScopedTrades = useCallback((nextScopedTrades: Trade[]) => {
     const activeId = getActiveAccountId();
     const inActiveScope = (t: Trade) =>
       activeId ? !t.accountId || t.accountId === activeId : true;
     const otherAccountTrades = allTrades.filter((t) => !inActiveScope(t));
-    const merged = [...trades, ...otherAccountTrades];
-    if (JSON.stringify(merged) !== JSON.stringify(allTrades)) {
-      saveTrades(merged);
-      setAllTrades(merged);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trades, hydrated]);
+    const merged = [...nextScopedTrades, ...otherAccountTrades];
+    setTrades(nextScopedTrades);
+    setAllTrades(merged);
+    if (hydrated) saveTrades(merged);
+  }, [allTrades, hydrated]);
+
+  const handleDeleteTrade = useCallback((id: string) => {
+    persistScopedTrades(trades.filter((t) => t.id !== id));
+  }, [persistScopedTrades, trades]);
+
+  const handleUpdateTrade = useCallback((updated: Trade) => {
+    persistScopedTrades(trades.map((t) => (t.id === updated.id ? updated : t)));
+  }, [persistScopedTrades, trades]);
 
 
 
@@ -217,10 +219,8 @@ function Index() {
           </div>
           <TradesTable
             trades={sorted}
-            onDelete={(id) => setTrades((prev) => prev.filter((t) => t.id !== id))}
-            onUpdate={(updated) =>
-              setTrades((prev) => prev.map((t) => (t.id === updated.id ? updated : t)))
-            }
+            onDelete={handleDeleteTrade}
+            onUpdate={handleUpdateTrade}
           />
         </section>
       </div>
@@ -236,7 +236,8 @@ function Index() {
               saveTrades(next);
               setAllTrades(next);
               setAddOpen(false);
-              setTimeout(() => navigate({ to: "/trade/$id", params: { id: t.id } }), 120);
+              if (redirectTimer.current) window.clearTimeout(redirectTimer.current);
+              redirectTimer.current = window.setTimeout(() => navigate({ to: "/trade/$id", params: { id: t.id }, replace: true }), 120);
             }}
             onAddMulti={(many) => {
               if (!many.length) return;
@@ -244,7 +245,8 @@ function Index() {
               saveTrades(next);
               setAllTrades(next);
               setAddOpen(false);
-              setTimeout(() => navigate({ to: "/trade/$id", params: { id: many[0].id } }), 120);
+              if (redirectTimer.current) window.clearTimeout(redirectTimer.current);
+              redirectTimer.current = window.setTimeout(() => navigate({ to: "/trade/$id", params: { id: many[0].id }, replace: true }), 120);
             }}
           />
         </DialogContent>

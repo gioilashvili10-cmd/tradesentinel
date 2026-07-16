@@ -128,10 +128,17 @@
 .animate-neon-pulse { animation: neon-pulse 2.4s ease-in-out infinite; }
 
 @keyframes page-fade-in {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.animate-page-in { animation: page-fade-in 280ms cubic-bezier(.16,.84,.44,1) both; }
+.animate-page-in, .route-transition { animation: page-fade-in 180ms cubic-bezier(.16,.84,.44,1) both; }
+.route-transition { will-change: opacity, transform; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-in, .route-transition, .animate-auth-in, .radar-pulse path.recharts-radar-polygon, .radar-pulse .recharts-radar-dots circle {
+    animation: none !important;
+  }
+}
 
 @keyframes auth-card-in {
   from { opacity: 0; transform: translateY(14px) scale(0.98); }

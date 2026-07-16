@@ -9,7 +9,7 @@ import {
   Scripts,
   useNavigate,
 } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 
 import appCss from "../styles.css?url";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -18,6 +18,7 @@ import { TiltLockOverlay } from "@/components/TiltLockOverlay";
 import { Toaster } from "@/components/ui/sonner";
 import { AccountSwitcher } from "@/components/AccountSwitcher";
 import { UserMenu } from "@/components/UserMenu";
+import { ScrollToTop } from "@/components/ScrollToTop";
 import { SuspendedScreen } from "@/components/SuspendedScreen";
 import { useIsBanned } from "@/hooks/use-is-banned";
 import { getSession, onAuthChange, startAuthSync, type Session } from "@/lib/auth";
@@ -65,6 +66,8 @@ const FAVICON =
     `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230a0a0c'/><path d='M16 6 L26 11 V18 C26 23 21 27 16 28 C11 27 6 23 6 18 V11 Z' fill='none' stroke='%2300ff66' stroke-width='2.4' stroke-linejoin='round'/><path d='M11 16 L15 20 L22 13' fill='none' stroke='%2300ff66' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/></svg>`,
   );
 
+const PUBLIC_PATHS = new Set(["/", "/auth", "/reset-password"]);
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
@@ -111,6 +114,7 @@ function RootComponent() {
   const navigate = useNavigate();
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
+  const sessionUserId = session?.userId ?? null;
 
   useEffect(() => {
     const stop = startAuthSync();
@@ -131,44 +135,53 @@ function RootComponent() {
     }
   }, [session?.userId, ready]);
 
-  // Routes that anyone can access without a session (auth flows + landing).
-  const PUBLIC_PATHS = ["/", "/auth", "/reset-password"];
   const [needsUsername, setNeedsUsername] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (!ready) return;
-    const isPublic = PUBLIC_PATHS.includes(pathname);
-    if (!session && !isPublic) navigate({ to: "/auth" });
-    if (session && pathname === "/auth") navigate({ to: "/dashboard" });
-    if (session && pathname === "/") navigate({ to: "/dashboard" });
-  }, [session, pathname, ready, navigate]);
+    const isPublic = PUBLIC_PATHS.has(pathname);
+    if (!sessionUserId && !isPublic) {
+      navigate({ to: "/auth", replace: true });
+      return;
+    }
+    if (sessionUserId && (pathname === "/auth" || pathname === "/")) {
+      navigate({ to: "/dashboard", replace: true });
+    }
+  }, [sessionUserId, pathname, ready, navigate]);
 
   // Check whether the signed-in user has chosen a username yet.
   useEffect(() => {
-    if (!ready || !session) { setNeedsUsername(null); return; }
+    if (!ready || !sessionUserId) { setNeedsUsername(null); return; }
     let cancelled = false;
-    supabase
-      .from("profiles")
-      .select("username")
-      .eq("id", session.userId)
-      .maybeSingle()
-      .then(({ data }) => {
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const { data } = await supabase
+          .from("profiles")
+          .select("username")
+          .eq("id", sessionUserId)
+          .abortSignal(controller.signal)
+          .maybeSingle();
         if (cancelled) return;
         setNeedsUsername(!data?.username);
-      });
-    return () => { cancelled = true; };
-  }, [session, ready]);
+      } catch {
+        if (!cancelled) setNeedsUsername(false);
+      }
+    })();
+    return () => { cancelled = true; controller.abort(); };
+  }, [sessionUserId, ready]);
 
   useEffect(() => {
-    if (!session || needsUsername !== true) return;
+    if (!sessionUserId || needsUsername !== true) return;
     if (pathname === "/choose-username" || pathname === "/reset-password") return;
-    navigate({ to: "/choose-username" });
-  }, [session, needsUsername, pathname, navigate]);
+    navigate({ to: "/choose-username", replace: true });
+  }, [sessionUserId, needsUsername, pathname, navigate]);
 
   const bare = !session || pathname === "/choose-username" || pathname === "/";
 
   return (
     <QueryClientProvider client={queryClient}>
+      <ScrollToTop />
       {bare ? (
         <div className="min-h-screen w-full bg-background text-foreground">
           <Outlet />
@@ -181,7 +194,7 @@ function RootComponent() {
   );
 }
 
-function AuthedShell({ session, pathname }: { session: Session; pathname: string }) {
+const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: Session; pathname: string }) {
   const ban = useIsBanned();
 
   // Render the suspension overlay as soon as we know the user is banned.
@@ -210,8 +223,8 @@ function AuthedShell({ session, pathname }: { session: Session; pathname: string
               <UserMenu session={session} />
             </div>
           </header>
-          <main className="min-w-0 flex-1">
-            <div key={pathname} className="animate-page-in">
+          <main className="min-w-0 flex-1" data-route-scroll-container>
+            <div key={pathname} className="route-transition">
               <Outlet />
             </div>
           </main>
@@ -221,4 +234,4 @@ function AuthedShell({ session, pathname }: { session: Session; pathname: string
       <Toaster />
     </SidebarProvider>
   );
-}
+});
