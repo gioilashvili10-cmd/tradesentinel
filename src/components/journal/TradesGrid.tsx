@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Trade } from "@/lib/trades";
 import { fmtMoney } from "@/lib/format";
-import { ArrowUpRight, ArrowDownRight, ImageIcon } from "lucide-react";
+import { ArrowUpRight, ArrowDownRight, ImageIcon, Pencil, Trash2 } from "lucide-react";
 import { TradeDetailsModal } from "./TradeDetailsModal";
 import { EditTradeModal } from "./EditTradeModal";
 
@@ -28,21 +28,28 @@ export function TradesGrid({ trades, onDelete, onUpdate }: Props) {
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {trades.map((t) => {
-          const isWin = t.status === "Win";
-          const isLoss = t.status === "Loss";
           const chartSrc = t.chartImage || t.chartUrl;
           const setup = t.confluences?.[0];
+          const pnlTone =
+            t.returned > 0
+              ? "text-primary"
+              : t.returned < 0
+                ? "text-destructive"
+                : "text-amber-400";
           return (
-            <button
+            <div
               key={t.id}
-              type="button"
-              onClick={() => setDetails(t)}
-              className="group relative flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-card/60 text-left backdrop-blur transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_0_28px_-8px_rgba(0,255,102,0.35)]"
+              className="group relative flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-card/60 backdrop-blur transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_0_32px_-10px_rgba(0,255,102,0.4)]"
             >
-              {/* Chart */}
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted/30">
+              {/* Chart (clickable → details) */}
+              <button
+                type="button"
+                onClick={() => setDetails(t)}
+                className="relative block aspect-[16/9] w-full overflow-hidden bg-muted/30"
+                aria-label={`Open ${t.ticker} trade details`}
+              >
                 {chartSrc ? (
                   <img
                     src={chartSrc}
@@ -54,64 +61,81 @@ export function TradesGrid({ trades, onDelete, onUpdate }: Props) {
                     <ImageIcon className="h-8 w-8" />
                   </div>
                 )}
-              </div>
+              </button>
 
               {/* Meta */}
-              <div className="flex flex-col gap-2 border-t border-border/60 p-4">
+              <div className="flex flex-col gap-3 border-t border-border/60 p-5">
+                {/* Ticker + side */}
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center rounded-md border border-violet-400/40 bg-violet-400/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-violet-300">
+                  <span className="inline-flex h-7 items-center rounded-full border border-violet-400/40 bg-violet-500/20 px-3 text-[11px] font-bold uppercase tracking-wider text-violet-200">
                     {t.ticker}
                   </span>
                   <span
-                    className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                    className={`inline-flex h-7 items-center rounded-full px-3 text-[11px] font-bold uppercase tracking-wider ${
                       t.direction === "Long"
-                        ? "border-primary/40 bg-primary/10 text-primary"
-                        : "border-destructive/40 bg-destructive/10 text-destructive"
+                        ? "bg-primary/15 text-primary"
+                        : "bg-white/5 text-foreground/85"
                     }`}
                   >
                     {t.direction === "Long" ? "BUY" : "SELL"}
                   </span>
-                  {isWin && (
-                    <span className="ml-auto h-2 w-2 rounded-full bg-primary shadow-[0_0_8px_rgba(0,255,102,0.8)]" />
-                  )}
-                  {isLoss && (
-                    <span className="ml-auto h-2 w-2 rounded-full bg-destructive shadow-[0_0_8px_rgba(255,80,80,0.8)]" />
-                  )}
                 </div>
 
-                <div className="text-xs text-muted-foreground">
+                <div className="text-sm text-muted-foreground">
                   {dateFmt(t.datetime)}
                 </div>
 
-                <div className="text-sm font-semibold text-foreground/90">
-                  {setup || "—"}
+                {setup && (
+                  <div>
+                    <span className="inline-flex items-center rounded-full border border-border/60 bg-background/50 px-3 py-1 text-xs font-medium text-foreground/90">
+                      {setup}
+                    </span>
+                  </div>
+                )}
+
+                <div
+                  className={`flex items-center gap-2 text-2xl font-extrabold tracking-tight ${pnlTone}`}
+                >
+                  {t.returned >= 0 ? (
+                    <ArrowUpRight className="h-5 w-5" />
+                  ) : (
+                    <ArrowDownRight className="h-5 w-5" />
+                  )}
+                  {fmtMoney(t.returned)}
                 </div>
 
-                <div className="flex items-center justify-between">
-                  <span
-                    className={`flex items-center gap-1 text-lg font-extrabold tracking-tight ${
-                      t.returned > 0
-                        ? "text-primary"
-                        : t.returned < 0
-                          ? "text-destructive"
-                          : "text-foreground/70"
-                    }`}
-                  >
-                    {t.returned >= 0 ? (
-                      <ArrowUpRight className="h-4 w-4" />
-                    ) : (
-                      <ArrowDownRight className="h-4 w-4" />
+                {/* Bottom row */}
+                <div className="mt-1 flex items-center justify-between border-t border-border/50 pt-3">
+                  <span className="text-xs text-muted-foreground">1 contract</span>
+                  <div className="flex items-center gap-1">
+                    {onUpdate && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditing(t);
+                        }}
+                        aria-label="Edit trade"
+                        className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
                     )}
-                    {fmtMoney(t.returned)}
-                  </span>
-                  {t.session && (
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      {t.session}
-                    </span>
-                  )}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDelete(t.id);
+                      }}
+                      aria-label="Delete trade"
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               </div>
-            </button>
+            </div>
           );
         })}
       </div>
