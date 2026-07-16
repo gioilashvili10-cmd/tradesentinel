@@ -3,7 +3,6 @@
 // the `ts-session-v1` localStorage key whose `userId` keys all per-user data.
 
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
 
 export interface Session {
   userId: string;
@@ -120,14 +119,6 @@ export async function login(email: string, password: string): Promise<Session> {
   const s = sessionFromSupabaseUser(data.user);
   writeCachedSession(s);
   return s;
-}
-
-export async function loginWithGoogle(): Promise<void> {
-  const result = await lovable.auth.signInWithOAuth("google", {
-    redirect_uri: `${window.location.origin}/`,
-  });
-  if (result.error) throw new Error("Google sign-in failed. Please try again.");
-  // On success, the auth state listener below will populate the cached session.
 }
 
 /** Sends a password recovery email via Supabase. Throws a friendly error on failure. */
