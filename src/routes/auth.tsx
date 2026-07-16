@@ -64,7 +64,7 @@ function AuthPage() {
         await login(email, password);
         toast.success("Welcome back.");
       }
-      navigate({ to: "/" });
+      navigate({ to: "/dashboard" });
     } catch (err) {
       setErrorMsg((err as Error).message);
     } finally {
