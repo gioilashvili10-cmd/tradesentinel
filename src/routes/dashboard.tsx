@@ -224,6 +224,32 @@ function Index() {
           />
         </section>
       </div>
+
+      <Dialog open={addOpen} onOpenChange={setAddOpen}>
+        <DialogContent className="max-h-[92vh] w-[min(96vw,760px)] max-w-none overflow-y-auto border-border/60 bg-card/95 p-6 backdrop-blur-xl sm:rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold tracking-tight">Log Trade</DialogTitle>
+          </DialogHeader>
+          <AddTradeForm
+            onAdd={(t) => {
+              const next = [t, ...allTrades];
+              saveTrades(next);
+              setAllTrades(next);
+              setAddOpen(false);
+              setTimeout(() => navigate({ to: "/trade/$id", params: { id: t.id } }), 120);
+            }}
+            onAddMulti={(many) => {
+              if (!many.length) return;
+              const next = [...many, ...allTrades];
+              saveTrades(next);
+              setAllTrades(next);
+              setAddOpen(false);
+              setTimeout(() => navigate({ to: "/trade/$id", params: { id: many[0].id } }), 120);
+            }}
+          />
+        </DialogContent>
+      </Dialog>
     </div>
   );
+
 }
