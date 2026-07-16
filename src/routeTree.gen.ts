@@ -17,7 +17,6 @@ import { Route as MilestonesRouteImport } from './routes/milestones'
 import { Route as LogRouteImport } from './routes/log'
 import { Route as InsightsRouteImport } from './routes/insights'
 import { Route as DashboardRouteImport } from './routes/dashboard'
-import { Route as ChooseUsernameRouteImport } from './routes/choose-username'
 import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as BacktestRouteImport } from './routes/backtest'
 import { Route as AuthRouteImport } from './routes/auth'
@@ -65,11 +64,6 @@ const DashboardRoute = DashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ChooseUsernameRoute = ChooseUsernameRouteImport.update({
-  id: '/choose-username',
-  path: '/choose-username',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const CalendarRoute = CalendarRouteImport.update({
   id: '/calendar',
   path: '/calendar',
@@ -107,7 +101,6 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/backtest': typeof BacktestRoute
   '/calendar': typeof CalendarRoute
-  '/choose-username': typeof ChooseUsernameRoute
   '/dashboard': typeof DashboardRoute
   '/insights': typeof InsightsRoute
   '/log': typeof LogRoute
@@ -124,7 +117,6 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/backtest': typeof BacktestRoute
   '/calendar': typeof CalendarRoute
-  '/choose-username': typeof ChooseUsernameRoute
   '/dashboard': typeof DashboardRoute
   '/insights': typeof InsightsRoute
   '/log': typeof LogRoute
@@ -142,7 +134,6 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/backtest': typeof BacktestRoute
   '/calendar': typeof CalendarRoute
-  '/choose-username': typeof ChooseUsernameRoute
   '/dashboard': typeof DashboardRoute
   '/insights': typeof InsightsRoute
   '/log': typeof LogRoute
@@ -161,7 +152,6 @@ export interface FileRouteTypes {
     | '/auth'
     | '/backtest'
     | '/calendar'
-    | '/choose-username'
     | '/dashboard'
     | '/insights'
     | '/log'
@@ -178,7 +168,6 @@ export interface FileRouteTypes {
     | '/auth'
     | '/backtest'
     | '/calendar'
-    | '/choose-username'
     | '/dashboard'
     | '/insights'
     | '/log'
@@ -195,7 +184,6 @@ export interface FileRouteTypes {
     | '/auth'
     | '/backtest'
     | '/calendar'
-    | '/choose-username'
     | '/dashboard'
     | '/insights'
     | '/log'
@@ -213,7 +201,6 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   BacktestRoute: typeof BacktestRoute
   CalendarRoute: typeof CalendarRoute
-  ChooseUsernameRoute: typeof ChooseUsernameRoute
   DashboardRoute: typeof DashboardRoute
   InsightsRoute: typeof InsightsRoute
   LogRoute: typeof LogRoute
@@ -283,13 +270,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/choose-username': {
-      id: '/choose-username'
-      path: '/choose-username'
-      fullPath: '/choose-username'
-      preLoaderRoute: typeof ChooseUsernameRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/calendar': {
       id: '/calendar'
       path: '/calendar'
@@ -341,7 +321,6 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   BacktestRoute: BacktestRoute,
   CalendarRoute: CalendarRoute,
-  ChooseUsernameRoute: ChooseUsernameRoute,
   DashboardRoute: DashboardRoute,
   InsightsRoute: InsightsRoute,
   LogRoute: LogRoute,

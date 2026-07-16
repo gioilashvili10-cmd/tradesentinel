@@ -125,8 +125,10 @@ function SettingsPage() {
       if (metaErr) throw metaErr;
       const { error: profErr } = await supabase
         .from("profiles")
-        .update({ username: trimmed, full_name: trimmed })
-        .eq("id", session!.userId);
+        .upsert(
+          { id: session!.userId, username: trimmed, full_name: trimmed, email: session!.email },
+          { onConflict: "id" },
+        );
       if (profErr) throw profErr;
       toast.success("Username saved.");
     } catch (e) {
@@ -135,6 +137,7 @@ function SettingsPage() {
       setNameBusy(false);
     }
   }
+
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 lg:py-12">
