@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as ZenRouteImport } from './routes/zen'
 import { Route as VisionRouteImport } from './routes/vision'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as MilestonesRouteImport } from './routes/milestones'
 import { Route as LogRouteImport } from './routes/log'
@@ -32,6 +33,11 @@ const ZenRoute = ZenRouteImport.update({
 const VisionRoute = VisionRouteImport.update({
   id: '/vision',
   path: '/vision',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -107,6 +113,7 @@ export interface FileRoutesByFullPath {
   '/log': typeof LogRoute
   '/milestones': typeof MilestonesRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/settings': typeof SettingsRoute
   '/vision': typeof VisionRoute
   '/zen': typeof ZenRoute
   '/trade/$id': typeof TradeIdRoute
@@ -123,6 +130,7 @@ export interface FileRoutesByTo {
   '/log': typeof LogRoute
   '/milestones': typeof MilestonesRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/settings': typeof SettingsRoute
   '/vision': typeof VisionRoute
   '/zen': typeof ZenRoute
   '/trade/$id': typeof TradeIdRoute
@@ -140,6 +148,7 @@ export interface FileRoutesById {
   '/log': typeof LogRoute
   '/milestones': typeof MilestonesRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/settings': typeof SettingsRoute
   '/vision': typeof VisionRoute
   '/zen': typeof ZenRoute
   '/trade/$id': typeof TradeIdRoute
@@ -158,6 +167,7 @@ export interface FileRouteTypes {
     | '/log'
     | '/milestones'
     | '/reset-password'
+    | '/settings'
     | '/vision'
     | '/zen'
     | '/trade/$id'
@@ -174,6 +184,7 @@ export interface FileRouteTypes {
     | '/log'
     | '/milestones'
     | '/reset-password'
+    | '/settings'
     | '/vision'
     | '/zen'
     | '/trade/$id'
@@ -190,6 +201,7 @@ export interface FileRouteTypes {
     | '/log'
     | '/milestones'
     | '/reset-password'
+    | '/settings'
     | '/vision'
     | '/zen'
     | '/trade/$id'
@@ -207,6 +219,7 @@ export interface RootRouteChildren {
   LogRoute: typeof LogRoute
   MilestonesRoute: typeof MilestonesRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  SettingsRoute: typeof SettingsRoute
   VisionRoute: typeof VisionRoute
   ZenRoute: typeof ZenRoute
   TradeIdRoute: typeof TradeIdRoute
@@ -226,6 +239,13 @@ declare module '@tanstack/react-router' {
       path: '/vision'
       fullPath: '/vision'
       preLoaderRoute: typeof VisionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -327,6 +347,7 @@ const rootRouteChildren: RootRouteChildren = {
   LogRoute: LogRoute,
   MilestonesRoute: MilestonesRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  SettingsRoute: SettingsRoute,
   VisionRoute: VisionRoute,
   ZenRoute: ZenRoute,
   TradeIdRoute: TradeIdRoute,
