@@ -219,28 +219,97 @@ function LogTradePage() {
           </div>
         </section>
 
-        {/* Trade grid */}
+        {/* Controls */}
+        <section className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative w-full sm:max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search trades, symbols, strategies…"
+              className="h-10 rounded-xl border-border/60 bg-card/60 pl-9 backdrop-blur"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs uppercase tracking-widest text-muted-foreground">
+              Sort by
+            </span>
+            <Select value={sortBy} onValueChange={(v) => setSortBy(v as typeof sortBy)}>
+              <SelectTrigger className="h-9 w-[130px] rounded-lg border-border/60 bg-card/60 backdrop-blur">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="date">Date</SelectItem>
+                <SelectItem value="pnl">P&L</SelectItem>
+                <SelectItem value="rr">R:R</SelectItem>
+              </SelectContent>
+            </Select>
+            <div className="ml-2 inline-flex overflow-hidden rounded-lg border border-border/60 bg-card/60 backdrop-blur">
+              <button
+                type="button"
+                onClick={() => setView("grid")}
+                aria-label="Grid view"
+                className={`flex h-9 w-9 items-center justify-center transition-colors ${
+                  view === "grid"
+                    ? "bg-primary/15 text-primary"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <LayoutGrid className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setView("list")}
+                aria-label="List view"
+                className={`flex h-9 w-9 items-center justify-center transition-colors ${
+                  view === "list"
+                    ? "bg-primary/15 text-primary"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <List className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* Trades */}
         <section className="mt-2">
           <div className="mb-3 flex items-baseline justify-between">
             <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
               Trade Log
             </h2>
             <span className="text-xs text-muted-foreground">
-              {trades.length} entr{trades.length === 1 ? "y" : "ies"}
+              {filtered.length} entr{filtered.length === 1 ? "y" : "ies"}
             </span>
           </div>
-          <TradesTable
-            trades={sorted}
-            onDelete={(id) =>
-              setTrades((prev) => prev.filter((t) => t.id !== id))
-            }
-            onUpdate={(updated) =>
-              setTrades((prev) =>
-                prev.map((t) => (t.id === updated.id ? updated : t)),
-              )
-            }
-          />
+          {view === "grid" ? (
+            <TradesGrid
+              trades={filtered}
+              onDelete={(id) =>
+                setTrades((prev) => prev.filter((t) => t.id !== id))
+              }
+              onUpdate={(updated) =>
+                setTrades((prev) =>
+                  prev.map((t) => (t.id === updated.id ? updated : t)),
+                )
+              }
+            />
+          ) : (
+            <TradesTable
+              trades={filtered}
+              onDelete={(id) =>
+                setTrades((prev) => prev.filter((t) => t.id !== id))
+              }
+              onUpdate={(updated) =>
+                setTrades((prev) =>
+                  prev.map((t) => (t.id === updated.id ? updated : t)),
+                )
+              }
+            />
+          )}
         </section>
+
 
         {trades.length === 0 && (
           <Card className="mt-6 border-dashed border-border/60 bg-card/40 p-10 text-center backdrop-blur">
