@@ -98,8 +98,13 @@ function Index() {
       />
 
       <div className="relative mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
-        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-          <WelcomeHeader fullName={fullName} />
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              Welcome back<span className="text-primary">.</span>
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">Maintain strict discipline today.</p>
+          </div>
           <TraderRank total={m.total} name={fullName} />
         </div>
 
