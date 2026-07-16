@@ -1,4 +1,5 @@
 import { nsGet, nsSet } from "./storage";
+import { pushAccounts } from "./cloudSync";
 
 export type AccountType = "Live" | "Funded" | "Evaluation" | "Demo";
 
