@@ -10,7 +10,16 @@ import {
 } from "@/components/ui/dialog";
 import { MetricCard } from "@/components/journal/MetricCard";
 import { TradesTable } from "@/components/journal/TradesTable";
+import { TradesGrid } from "@/components/journal/TradesGrid";
 import { AddTradeForm } from "@/components/journal/AddTradeForm";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   computeMetrics,
   loadTrades,
@@ -23,11 +32,15 @@ import {
   Activity,
   ArrowUpRight,
   BarChart3,
+  LayoutGrid,
+  List,
   Percent,
   Plus,
   Scale,
+  Search,
   Wallet,
 } from "lucide-react";
+
 
 export const Route = createFileRoute("/log")({
   head: () => ({
