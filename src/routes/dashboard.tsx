@@ -1,10 +1,13 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MetricCard } from "@/components/journal/MetricCard";
 import { TradesTable } from "@/components/journal/TradesTable";
 import { PerformanceScore } from "@/components/journal/PerformanceScore";
 import { EquityCharts } from "@/components/journal/EquityCharts";
+import { AddTradeForm } from "@/components/journal/AddTradeForm";
 import { TraderRank } from "@/components/TraderRank";
 import { GroupPnLCard } from "@/components/dashboard/GroupPnLCard";
 import { TradingGoalsCard } from "@/components/dashboard/TradingGoalsCard";
@@ -21,8 +24,9 @@ import { avgHoldMinutes, formatHoldMinutes, rrRealizationScore } from "@/lib/per
 import { getSession } from "@/lib/auth";
 import { getActiveAccountId, onAccountsChange } from "@/lib/accounts";
 import {
-  Activity, ArrowDownRight, ArrowUpRight, Clock, Compass, Percent, Scale, Target, Timer, Wallet,
+  Activity, ArrowDownRight, ArrowUpRight, Clock, Compass, Percent, Plus, Scale, Target, Timer, Wallet,
 } from "lucide-react";
+
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
