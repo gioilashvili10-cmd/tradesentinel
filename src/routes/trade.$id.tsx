@@ -83,7 +83,7 @@ function TradeDetailsPage() {
       <div className="mx-auto max-w-6xl px-6 py-16 text-center animate-fade-in">
         <h2 className="text-2xl font-bold">Trade not found</h2>
         <p className="mt-2 text-sm text-muted-foreground">This trade may have been deleted.</p>
-        <Button className="mt-6" onClick={() => navigate({ to: "/dashboard" })}>
+        <Button className="mt-6" onClick={() => navigate({ to: "/log" })}>
           <ArrowLeft className="h-4 w-4" /> Back to Journal
         </Button>
       </div>
@@ -106,7 +106,7 @@ function TradeDetailsPage() {
     setTrades(next);
     saveTrades(next);
     toast.success("Trade deleted");
-    navigate({ to: "/dashboard" });
+    navigate({ to: "/log" });
   }
 
   function handleUpdate(updated: Trade) {
@@ -133,7 +133,7 @@ function TradeDetailsPage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
           <button
             type="button"
-            onClick={() => navigate({ to: "/dashboard" })}
+            onClick={() => navigate({ to: "/log" })}
             className="inline-flex items-center gap-2 text-sm font-medium text-foreground/80 transition-colors hover:text-primary"
           >
             <ArrowLeft className="h-4 w-4" />
