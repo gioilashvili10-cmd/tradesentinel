@@ -1,15 +1,39 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { MetricCard } from "@/components/journal/MetricCard";
+import { TradesTable } from "@/components/journal/TradesTable";
 import { AddTradeForm } from "@/components/journal/AddTradeForm";
-import { loadTrades, saveTrades, type Trade } from "@/lib/trades";
-import { PencilLine } from "lucide-react";
+import {
+  computeMetrics,
+  loadTrades,
+  saveTrades,
+  type Trade,
+} from "@/lib/trades";
+import { fmtMoney } from "@/lib/format";
+import { getActiveAccountId, onAccountsChange } from "@/lib/accounts";
+import {
+  Activity,
+  ArrowUpRight,
+  BarChart3,
+  Percent,
+  Plus,
+  Scale,
+  Wallet,
+} from "lucide-react";
 
 export const Route = createFileRoute("/log")({
   head: () => ({
     meta: [
       { title: "Log Trade — Trade Sentinel" },
-      { name: "description", content: "Log a new trade." },
+      { name: "description", content: "Log, review, and analyze every trade." },
     ],
   }),
   component: LogTradePage,
@@ -18,47 +42,73 @@ export const Route = createFileRoute("/log")({
 function LogTradePage() {
   const navigate = useNavigate();
   const [trades, setTrades] = useState<Trade[]>([]);
+  const [allTrades, setAllTrades] = useState<Trade[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [exiting, setExiting] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
 
   useEffect(() => {
-    setTrades(loadTrades());
+    const sync = () => {
+      setTrades(loadTrades(true));
+      setAllTrades(loadTrades(false));
+    };
+    sync();
     setHydrated(true);
-    // trigger entry animation on next frame
     const raf = requestAnimationFrame(() => setMounted(true));
-    return () => cancelAnimationFrame(raf);
+    window.addEventListener("ts-trades-change", sync);
+    const offAcc = onAccountsChange(sync);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("ts-trades-change", sync);
+      offAcc();
+    };
   }, []);
 
+  // Persist local edits/deletes from the scoped slice back into full storage.
   useEffect(() => {
-    if (hydrated) saveTrades(trades);
+    if (!hydrated) return;
+    const activeId = getActiveAccountId();
+    const inActiveScope = (t: Trade) =>
+      activeId ? !t.accountId || t.accountId === activeId : true;
+    const otherAccountTrades = allTrades.filter((t) => !inActiveScope(t));
+    const merged = [...trades, ...otherAccountTrades];
+    if (JSON.stringify(merged) !== JSON.stringify(allTrades)) {
+      saveTrades(merged);
+      setAllTrades(merged);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trades, hydrated]);
 
+  const m = useMemo(() => computeMetrics(trades), [trades]);
+  const avgPnL = useMemo(
+    () => (trades.length ? m.netPnL / trades.length : 0),
+    [m, trades.length],
+  );
+  const sorted = useMemo(
+    () => [...trades].sort((a, b) => b.datetime.localeCompare(a.datetime)),
+    [trades],
+  );
+
   function handleCreated(created: Trade[]) {
-    const next = [...created, ...trades];
-    setTrades(next);
+    if (!created.length) return;
+    const next = [...created, ...allTrades];
     saveTrades(next);
-    const first = created[0];
-    if (!first) return;
-    setExiting(true);
-    // brief fade-out, then replace so Back never returns to the form
+    setAllTrades(next);
+    setAddOpen(false);
     window.setTimeout(() => {
-      navigate({ to: "/trade/$id", params: { id: first.id }, replace: true });
-    }, 260);
+      navigate({
+        to: "/trade/$id",
+        params: { id: created[0].id },
+        replace: true,
+      });
+    }, 160);
   }
 
-  const stateClasses = exiting
-    ? "opacity-0 -translate-y-3 scale-[0.985]"
-    : mounted
-    ? "opacity-100 translate-y-0 scale-100"
-    : "opacity-0 translate-y-4 scale-[0.985]";
-
   return (
-    <div className="relative min-h-screen">
-      {/* Ambient neon glow backdrop */}
+    <div className="relative w-full overflow-x-hidden">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] opacity-70"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[420px] opacity-60"
         style={{
           background:
             "radial-gradient(60% 60% at 50% 0%, rgba(0,255,102,0.10) 0%, rgba(0,255,102,0.03) 40%, transparent 70%)",
@@ -66,43 +116,122 @@ function LogTradePage() {
       />
 
       <div
-        className={`relative mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 transition-all duration-500 ease-out ${stateClasses}`}
+        className={`relative mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 transition-all duration-500 ease-out ${
+          mounted
+            ? "opacity-100 translate-y-0"
+            : "opacity-0 translate-y-4"
+        }`}
       >
-        <div className="mb-8 flex items-center gap-3">
-          <div className="relative flex h-12 w-12 items-center justify-center rounded-[14px] border border-primary/40 bg-primary/10 text-primary shadow-[0_0_28px_rgba(0,255,102,0.35)]">
-            <span
-              aria-hidden
-              className="absolute inset-0 rounded-[14px] bg-primary/10 blur-md"
-            />
-            <PencilLine className="relative h-5 w-5 drop-shadow-[0_0_6px_rgba(0,255,102,0.7)]" />
+        {/* Header */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="relative flex h-12 w-12 items-center justify-center rounded-[14px] border border-primary/40 bg-primary/10 text-primary shadow-[0_0_28px_rgba(0,255,102,0.35)]">
+              <BarChart3 className="h-5 w-5 drop-shadow-[0_0_6px_rgba(0,255,102,0.7)]" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                Trading Journal
+              </h1>
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                Track, review, and analyze every trade.
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-foreground">
-              Log Trade
-            </h1>
-            <p className="text-xs text-muted-foreground">
-              Every entry sharpens your edge.
-            </p>
-          </div>
+          <Button
+            onClick={() => setAddOpen(true)}
+            className="bg-primary text-primary-foreground shadow-[0_0_20px_-4px_rgba(0,255,102,0.5)] hover:bg-primary/90"
+          >
+            <Plus className="h-4 w-4" /> Add Trade
+          </Button>
         </div>
 
-        <Card
-          className="relative overflow-hidden border-border/60 bg-card/70 p-6 backdrop-blur-xl sm:p-8"
-          style={{
-            boxShadow:
-              "0 20px 60px -20px rgba(0,0,0,0.6), 0 0 40px -20px rgba(0,255,102,0.25)",
-          }}
-        >
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent"
+        {/* Top stats */}
+        <section aria-label="Performance" className="mb-6">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+            <MetricCard
+              label="Total Trades"
+              value={m.total}
+              sub="All logged"
+              icon={<Activity className="h-4 w-4" />}
+            />
+            <MetricCard
+              label="Win Rate"
+              value={`${m.winRate.toFixed(1)}%`}
+              sub={`${m.wins}W · ${m.losses}L`}
+              tone="accent"
+              icon={<Percent className="h-4 w-4" />}
+            />
+            <MetricCard
+              label="Avg P&L"
+              value={fmtMoney(avgPnL)}
+              sub="Per trade"
+              tone={avgPnL >= 0 ? "positive" : "negative"}
+              icon={<ArrowUpRight className="h-4 w-4" />}
+            />
+            <MetricCard
+              label="Avg R:R"
+              value={`${m.avgRR.toFixed(2)}R`}
+              sub="Realized"
+              icon={<Scale className="h-4 w-4" />}
+            />
+            <MetricCard
+              label="Total P&L"
+              value={fmtMoney(m.netPnL)}
+              sub="Net"
+              tone={m.netPnL >= 0 ? "positive" : "negative"}
+              icon={<Wallet className="h-4 w-4" />}
+            />
+          </div>
+        </section>
+
+        {/* Trade grid */}
+        <section className="mt-2">
+          <div className="mb-3 flex items-baseline justify-between">
+            <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
+              Trade Log
+            </h2>
+            <span className="text-xs text-muted-foreground">
+              {trades.length} entr{trades.length === 1 ? "y" : "ies"}
+            </span>
+          </div>
+          <TradesTable
+            trades={sorted}
+            onDelete={(id) =>
+              setTrades((prev) => prev.filter((t) => t.id !== id))
+            }
+            onUpdate={(updated) =>
+              setTrades((prev) =>
+                prev.map((t) => (t.id === updated.id ? updated : t)),
+              )
+            }
           />
+        </section>
+
+        {trades.length === 0 && (
+          <Card className="mt-6 border-dashed border-border/60 bg-card/40 p-10 text-center backdrop-blur">
+            <p className="text-sm text-muted-foreground">
+              No trades logged yet. Click{" "}
+              <span className="font-semibold text-primary">+ Add Trade</span> to
+              log your first entry.
+            </p>
+          </Card>
+        )}
+      </div>
+
+      {/* Add Trade modal */}
+      <Dialog open={addOpen} onOpenChange={setAddOpen}>
+        <DialogContent className="max-h-[92vh] w-[min(96vw,760px)] max-w-none overflow-y-auto border-border/60 bg-card/95 p-6 backdrop-blur-xl sm:rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold tracking-tight">
+              Log Trade
+            </DialogTitle>
+          </DialogHeader>
           <AddTradeForm
             onAdd={(t) => handleCreated([t])}
             onAddMulti={(many) => handleCreated(many)}
           />
-        </Card>
-      </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
