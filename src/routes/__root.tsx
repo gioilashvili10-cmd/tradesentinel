@@ -120,6 +120,17 @@ function RootComponent() {
     return () => { off(); stop(); };
   }, []);
 
+  // Pull cloud data (accounts + trades) into local cache whenever the signed-in
+  // user changes. Local writes push back to Supabase via saveAccounts/saveTrades.
+  useEffect(() => {
+    if (!ready) return;
+    if (session) {
+      void pullFromCloud(session.userId);
+    } else {
+      clearCloudState();
+    }
+  }, [session?.userId, ready]);
+
   // Routes that anyone can access without a session (auth flows).
   const PUBLIC_PATHS = ["/auth", "/reset-password"];
   const [needsUsername, setNeedsUsername] = useState<boolean | null>(null);
