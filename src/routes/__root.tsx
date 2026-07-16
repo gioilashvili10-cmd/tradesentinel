@@ -179,10 +179,18 @@ function RootComponent() {
 
   const bare = !session || pathname === "/choose-username" || pathname === "/";
 
+  // Hold the paint until auth resolves, and while a signed-in user is being
+  // redirected off a public route. Prevents the landing page from flashing
+  // before the redirect to /dashboard kicks in.
+  const redirecting = ready && !!sessionUserId && (pathname === "/" || pathname === "/auth");
+  const showLoader = !ready || redirecting;
+
   return (
     <QueryClientProvider client={queryClient}>
       <ScrollToTop />
-      {bare ? (
+      {showLoader ? (
+        <AuthLoadingScreen />
+      ) : bare ? (
         <div className="min-h-screen w-full bg-background text-foreground">
           <Outlet />
           <Toaster />
@@ -191,6 +199,26 @@ function RootComponent() {
         <AuthedShell session={session} pathname={pathname} />
       )}
     </QueryClientProvider>
+  );
+}
+
+function AuthLoadingScreen() {
+  return (
+    <div
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#07090c]"
+      aria-live="polite"
+      aria-busy="true"
+    >
+      <div className="flex flex-col items-center gap-5">
+        <div
+          className="h-12 w-12 animate-spin rounded-full border-[3px] border-emerald-500/20 border-t-emerald-400"
+          style={{ boxShadow: "0 0 24px rgba(16,185,129,0.35)" }}
+        />
+        <div className="text-xs font-semibold uppercase tracking-[0.35em] text-emerald-400/80 animate-pulse">
+          Trade Sentinel
+        </div>
+      </div>
+    </div>
   );
 }
 
