@@ -1,209 +1,179 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
-import { Card } from "@/components/ui/card";
-import { MetricCard } from "@/components/journal/MetricCard";
-import { TradesTable } from "@/components/journal/TradesTable";
-import { PerformanceScore } from "@/components/journal/PerformanceScore";
-import { EquityCharts } from "@/components/journal/EquityCharts";
-import { TraderRank } from "@/components/TraderRank";
-import { GroupPnLCard } from "@/components/dashboard/GroupPnLCard";
-import { TradingGoalsCard } from "@/components/dashboard/TradingGoalsCard";
-import { WeekdayBreakdown } from "@/components/dashboard/WeekdayBreakdown";
-import { WelcomeHeader } from "@/components/dashboard/WelcomeHeader";
-import {
-  computeMetrics,
-  computeSessionStats,
-  loadTrades,
-  saveTrades,
-  type Trade,
-} from "@/lib/trades";
-import { fmtMoney } from "@/lib/format";
-import { avgHoldMinutes, formatHoldMinutes, rrRealizationScore } from "@/lib/performance";
-import { getSession } from "@/lib/auth";
-import { getActiveAccountId, onAccountsChange } from "@/lib/accounts";
-import {
-  Activity, ArrowDownRight, ArrowUpRight, Clock, Compass, Percent, Scale, Target, Timer, Wallet,
-} from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
+import { ArrowRight, Play, Zap, TrendingUp, Shield, BarChart3, Sparkles, Globe } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Dashboard — Trade Sentinel" },
-      { name: "description", content: "Institutional trading analytics dashboard." },
+      { title: "Sydview — Trade Smarter, Not Harder" },
+      { name: "description", content: "The all-in-one trading journal that tracks your psychology, reveals your edge, and helps you become a consistently profitable trader." },
+      { property: "og:title", content: "Sydview — Trade Smarter, Not Harder" },
+      { property: "og:description", content: "Premium trading journal & analytics for disciplined traders." },
     ],
   }),
-  component: Index,
+  component: Landing,
 });
 
-function Index() {
-  const [trades, setTrades] = useState<Trade[]>([]);
-  const [allTrades, setAllTrades] = useState<Trade[]>([]);
-  const [hydrated, setHydrated] = useState(false);
-  const [fullName, setFullName] = useState("Trader");
-
-  useEffect(() => {
-    const sync = () => {
-      setTrades(loadTrades(true)); // active-account scoped
-      setAllTrades(loadTrades(false));
-    };
-    sync();
-    setHydrated(true);
-    setFullName(getSession()?.fullName ?? "Trader");
-    window.addEventListener("ts-trades-change", sync);
-    const offAcc = onAccountsChange(sync);
-    return () => {
-      window.removeEventListener("ts-trades-change", sync);
-      offAcc();
-    };
-  }, []);
-
-  // Persist edits: any time `trades` (the scoped slice) changes via Edit/Delete,
-  // rebuild the full list by keeping trades from OTHER accounts unchanged and
-  // replacing everything in the active scope with the current slice. This makes
-  // deletions permanent — the previous merge re-added the deleted trade because
-  // it was still present in `allTrades`.
-  useEffect(() => {
-    if (!hydrated) return;
-    const activeId = getActiveAccountId();
-    const inActiveScope = (t: Trade) =>
-      activeId ? !t.accountId || t.accountId === activeId : true;
-    const otherAccountTrades = allTrades.filter((t) => !inActiveScope(t));
-    const merged = [...trades, ...otherAccountTrades];
-    if (JSON.stringify(merged) !== JSON.stringify(allTrades)) {
-      saveTrades(merged);
-      setAllTrades(merged);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trades, hydrated]);
-
-
-
-  const m = useMemo(() => computeMetrics(trades), [trades]);
-  const sessionStats = useMemo(() => computeSessionStats(trades), [trades]);
-  const avgWinHold = useMemo(() => avgHoldMinutes(trades, "Win"), [trades]);
-  const avgLossHold = useMemo(() => avgHoldMinutes(trades, "Loss"), [trades]);
-  const rrScore = useMemo(() => rrRealizationScore(trades), [trades]);
-  const narrativeTagged = trades.filter((t) => typeof t.narrativeCorrect === "boolean").length;
-
-  const sorted = useMemo(
-    () => [...trades].sort((a, b) => b.datetime.localeCompare(a.datetime)),
-    [trades],
-  );
-
+function Landing() {
   return (
-    <div className="relative w-full overflow-x-hidden">
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-[420px] opacity-50"
-        style={{ background: "radial-gradient(ellipse 60% 60% at 50% 0%, rgba(0,255,102,0.10), transparent 70%)" }}
-      />
+    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#07070a] text-foreground">
+      {/* ambient glows */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -top-40 left-1/2 h-[600px] w-[900px] -translate-x-1/2 rounded-full opacity-40 blur-3xl"
+          style={{ background: "radial-gradient(closest-side, rgba(120,80,255,0.35), transparent 70%)" }} />
+        <div className="absolute top-1/3 -right-40 h-[500px] w-[500px] rounded-full opacity-30 blur-3xl"
+          style={{ background: "radial-gradient(closest-side, rgba(0,255,180,0.35), transparent 70%)" }} />
+        <div className="absolute bottom-0 -left-40 h-[500px] w-[500px] rounded-full opacity-20 blur-3xl"
+          style={{ background: "radial-gradient(closest-side, rgba(80,140,255,0.35), transparent 70%)" }} />
+      </div>
 
-      <div className="relative mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
-        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-          <WelcomeHeader fullName={fullName} />
-          <TraderRank total={m.total} name={fullName} />
+      {/* Nav */}
+      <header className="relative z-20 mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-5">
+        <div className="flex items-center gap-2">
+          <div className="grid h-8 w-8 place-items-center rounded-md bg-gradient-to-br from-fuchsia-500 to-indigo-500 shadow-[0_0_20px_rgba(180,80,255,0.6)]">
+            <Zap className="h-4 w-4 text-white" />
+          </div>
+          <span className="text-lg font-extrabold tracking-tight text-white">Sydview</span>
+        </div>
+        <nav className="hidden items-center gap-8 md:flex">
+          {["Features", "How It Works", "Pricing", "FAQ"].map((l) => (
+            <a key={l} href={`#${l.toLowerCase().replace(/\s+/g, "-")}`} className="text-sm text-white/70 transition hover:text-white">{l}</a>
+          ))}
+        </nav>
+        <div className="flex items-center gap-3">
+          <button className="hidden items-center gap-1 text-sm text-white/60 hover:text-white sm:flex">
+            <Globe className="h-4 w-4" /> EN
+          </button>
+          <Link to="/auth" className="text-sm font-medium text-white/80 hover:text-white">Log In</Link>
+          <Link to="/auth">
+            <Button className="rounded-full bg-gradient-to-r from-fuchsia-500 to-indigo-500 px-5 font-semibold text-white shadow-[0_0_25px_rgba(180,80,255,0.5)] hover:opacity-95">
+              Get Started
+            </Button>
+          </Link>
+        </div>
+      </header>
+
+      {/* Hero */}
+      <section className="relative z-10 mx-auto grid w-full max-w-7xl gap-12 px-6 pb-24 pt-16 lg:grid-cols-2 lg:items-center">
+        <div>
+          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-white/70 backdrop-blur">
+            <Sparkles className="h-3.5 w-3.5 text-fuchsia-400" /> Built for serious traders
+          </div>
+          <h1 className="text-5xl font-black leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-7xl">
+            Trade Smarter,
+            <br />
+            <span className="bg-gradient-to-r from-indigo-400 via-fuchsia-400 to-emerald-300 bg-clip-text text-transparent">
+              Not Harder
+            </span>
+          </h1>
+          <p className="mt-6 max-w-xl text-base leading-relaxed text-white/60 sm:text-lg">
+            The all-in-one trading journal that tracks your psychology, reveals your edge with powerful insights, and helps you become a consistently profitable trader.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Link to="/auth">
+              <Button size="lg" className="group rounded-full bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-6 font-semibold text-white shadow-[0_0_35px_rgba(140,90,255,0.55)] hover:opacity-95">
+                Start Free Trial <ArrowRight className="ml-1 h-4 w-4 transition group-hover:translate-x-0.5" />
+              </Button>
+            </Link>
+            <button className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-6 py-2.5 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/10">
+              <Play className="h-4 w-4" /> Watch Demo
+            </button>
+          </div>
         </div>
 
-        <section className="mb-6">
-          <GroupPnLCard />
-        </section>
-
-        <section aria-label="Analytics">
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-widest text-muted-foreground">
-            Performance Overview
-          </h2>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
-            <MetricCard label="Win Rate" value={`${m.winRate.toFixed(1)}%`} sub={`${m.wins}W · ${m.losses}L`} tone="accent" icon={<Percent className="h-4 w-4" />} />
-            <MetricCard
-              label="Narrative Success"
-              value={`${m.narrativeRate.toFixed(1)}%`}
-              sub={narrativeTagged ? "Direction vs. execution" : "Tag trades to track"}
-              tone="accent"
-              icon={<Compass className="h-4 w-4" />}
-            />
-            <MetricCard label="Net P/L" value={fmtMoney(m.netPnL)} sub="All-time" tone={m.netPnL >= 0 ? "positive" : "negative"} icon={<Wallet className="h-4 w-4" />} />
-            <MetricCard label="Max Win" value={fmtMoney(m.maxWin)} sub="Biggest gain" tone="positive" icon={<ArrowUpRight className="h-4 w-4" />} />
-            <MetricCard label="Max Loss" value={fmtMoney(m.maxLoss)} sub="Biggest drawdown" tone="negative" icon={<ArrowDownRight className="h-4 w-4" />} />
-            <MetricCard label="Avg R:R" value={`${m.avgRR.toFixed(2)}R`} sub="Closed trades" icon={<Scale className="h-4 w-4" />} />
-            <MetricCard label="Executed" value={m.total} sub="Total trades" icon={<Activity className="h-4 w-4" />} />
-          </div>
-        </section>
-
-        <section className="mt-6">
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-widest text-muted-foreground">
-            Institutional Analytics
-          </h2>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-            <MetricCard
-              label="Avg Win Hold Time"
-              value={formatHoldMinutes(avgWinHold)}
-              sub="Across winning trades"
-              tone="positive"
-              icon={<Clock className="h-4 w-4" />}
-            />
-            <MetricCard
-              label="Avg Loss Hold Time"
-              value={formatHoldMinutes(avgLossHold)}
-              sub="Across losing trades"
-              tone="negative"
-              icon={<Timer className="h-4 w-4" />}
-            />
-            <MetricCard
-              label="RR Realization Score"
-              value={`${rrScore.toFixed(0)}%`}
-              sub={rrScore >= 100 ? "Letting winners run" : "Cutting too early"}
-              tone={rrScore >= 100 ? "positive" : "accent"}
-              icon={<Target className="h-4 w-4" />}
-            />
-          </div>
-        </section>
-
-        <section className="mt-6">
-          <WeekdayBreakdown trades={trades} />
-        </section>
-
-        <section className="mt-6">
-          <EquityCharts trades={trades} />
-        </section>
-
-        <section className="mt-6 grid gap-4 lg:grid-cols-[1fr_360px]">
-          <PerformanceScore trades={trades} />
-          <div className="space-y-4">
-            <TradingGoalsCard />
-            <Card className="border-border/60 bg-card/80 p-5 backdrop-blur">
-              <h3 className="text-sm font-semibold tracking-tight text-foreground">Session Breakdown</h3>
-              <p className="text-[11px] text-muted-foreground">Where your edge actually lives.</p>
-              <div className="mt-4 space-y-2">
-                {sessionStats.map((s) => (
-                  <div key={s.session} className="flex items-center justify-between rounded-md border border-border/60 bg-background/40 px-3 py-2">
-                    <div>
-                      <div className="text-sm font-semibold text-foreground">{s.session}</div>
-                      <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{s.count} trades</div>
-                    </div>
-                    <div className="text-right">
-                      <div className={`font-mono text-sm font-semibold ${s.netPnL >= 0 ? "text-primary" : "text-destructive"}`}>{fmtMoney(s.netPnL)}</div>
-                      <div className="font-mono text-[10px] text-foreground/70">{s.winRate.toFixed(0)}% WR</div>
-                    </div>
-                  </div>
-                ))}
+        {/* Visual card */}
+        <div className="relative">
+          <div className="absolute inset-0 -m-6 rounded-3xl bg-gradient-to-br from-indigo-500/20 via-fuchsia-500/10 to-emerald-400/20 blur-2xl" />
+          <div className="relative rounded-2xl border border-white/10 bg-[#0b0b12]/90 p-6 shadow-[0_0_60px_rgba(120,80,255,0.25)] backdrop-blur">
+            {/* window dots */}
+            <div className="mb-5 flex items-center justify-between">
+              <div className="flex gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-red-500/80" />
+                <span className="h-2.5 w-2.5 rounded-full bg-yellow-400/80" />
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
               </div>
-            </Card>
-          </div>
-        </section>
+              <span className="text-[11px] font-semibold uppercase tracking-widest text-white/40">Sydview Pro</span>
+            </div>
 
-        <section className="mt-8">
-          <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">Trade Log</h2>
-            <span className="text-xs text-muted-foreground">{trades.length} entr{trades.length === 1 ? "y" : "ies"}</span>
+            <div className="flex items-baseline justify-between">
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-widest text-white/40">Portfolio Value</div>
+                <div className="mt-1 text-4xl font-black tracking-tight text-white">$247,890</div>
+              </div>
+            </div>
+
+            {/* fake chart */}
+            <div className="mt-5 h-24 w-full overflow-hidden rounded-lg border border-white/5 bg-black/30">
+              <svg viewBox="0 0 400 100" className="h-full w-full" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="lg" x1="0" x2="1">
+                    <stop offset="0%" stopColor="#22d3ee" />
+                    <stop offset="100%" stopColor="#a78bfa" />
+                  </linearGradient>
+                  <linearGradient id="lgf" x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="0%" stopColor="#a78bfa" stopOpacity="0.35" />
+                    <stop offset="100%" stopColor="#a78bfa" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                <path d="M0,70 C40,60 70,80 110,55 C150,30 180,60 220,40 C260,20 300,45 340,25 C370,12 390,20 400,15 L400,100 L0,100 Z" fill="url(#lgf)" />
+                <path d="M0,70 C40,60 70,80 110,55 C150,30 180,60 220,40 C260,20 300,45 340,25 C370,12 390,20 400,15" fill="none" stroke="url(#lg)" strokeWidth="2.5" />
+              </svg>
+            </div>
+
+            <div className="mt-5 grid grid-cols-3 gap-4">
+              {[
+                { l: "Win Rate", v: "78.3%", c: "text-emerald-300" },
+                { l: "Sharpe", v: "2.87", c: "text-indigo-300" },
+                { l: "Risk", v: "1.2%", c: "text-fuchsia-300" },
+              ].map((s) => (
+                <div key={s.l}>
+                  <div className="text-[11px] font-semibold uppercase tracking-widest text-white/40">{s.l}</div>
+                  <div className={`mt-1 text-2xl font-extrabold tracking-tight ${s.c}`}>{s.v}</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-5 flex items-center gap-2 rounded-lg border border-emerald-400/20 bg-emerald-400/5 px-3 py-2 text-xs text-emerald-200">
+              <Zap className="h-3.5 w-3.5" /> Trading on Track: Strong Momentum
+            </div>
           </div>
-          <TradesTable
-            trades={sorted}
-            onDelete={(id) => setTrades((prev) => prev.filter((t) => t.id !== id))}
-            onUpdate={(updated) =>
-              setTrades((prev) => prev.map((t) => (t.id === updated.id ? updated : t)))
-            }
-          />
-        </section>
-      </div>
+
+          {/* floating chips */}
+          <div className="absolute -left-4 top-6 hidden rounded-xl border border-emerald-400/30 bg-black/70 px-3 py-2 shadow-[0_0_25px_rgba(0,255,180,0.25)] backdrop-blur sm:block">
+            <div className="text-[10px] font-semibold uppercase tracking-widest text-white/40">Today's P&amp;L</div>
+            <div className="text-lg font-black text-emerald-300">+$4,280</div>
+          </div>
+          <div className="absolute -right-3 top-1/3 hidden rounded-xl border border-fuchsia-400/30 bg-black/70 px-3 py-2 shadow-[0_0_25px_rgba(200,80,255,0.25)] backdrop-blur sm:block">
+            <div className="text-[10px] font-semibold uppercase tracking-widest text-white/40">Streak</div>
+            <div className="text-lg font-black text-fuchsia-300">12W</div>
+          </div>
+          <div className="absolute -bottom-3 right-6 hidden rounded-xl border border-indigo-400/30 bg-black/70 px-3 py-2 shadow-[0_0_25px_rgba(120,120,255,0.25)] backdrop-blur sm:block">
+            <div className="text-[10px] font-semibold uppercase tracking-widest text-white/40">Max DD</div>
+            <div className="text-lg font-black text-indigo-300">3.2%</div>
+          </div>
+        </div>
+      </section>
+
+      {/* Features strip */}
+      <section id="features" className="relative z-10 mx-auto grid w-full max-w-6xl gap-4 px-6 pb-24 sm:grid-cols-3">
+        {[
+          { i: TrendingUp, t: "Edge Analytics", d: "Uncover which setups and sessions actually make you money." },
+          { i: Shield, t: "Risk Discipline", d: "Enforce your rules with tilt lock, R:R tracking, and journaling." },
+          { i: BarChart3, t: "Deep Insights", d: "Psychology tags, equity curves, and calendar-based performance." },
+        ].map((f) => (
+          <div key={f.t} className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur">
+            <div className="grid h-10 w-10 place-items-center rounded-lg bg-gradient-to-br from-indigo-500/30 to-fuchsia-500/30">
+              <f.i className="h-5 w-5 text-white" />
+            </div>
+            <h3 className="mt-4 text-lg font-bold text-white">{f.t}</h3>
+            <p className="mt-2 text-sm text-white/60">{f.d}</p>
+          </div>
+        ))}
+      </section>
+
+      <footer className="relative z-10 border-t border-white/5 py-8 text-center text-xs text-white/40">
+        © {new Date().getFullYear()} Sydview. Trade with an edge.
+      </footer>
     </div>
   );
 }

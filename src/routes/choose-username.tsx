@@ -82,7 +82,7 @@ function ChooseUsernamePage() {
         throw new Error(error.message);
       }
       toast.success(`Welcome, @${clean}`);
-      navigate({ to: "/" });
+      navigate({ to: "/dashboard" });
     } catch (err) {
       setErrorMsg((err as Error).message);
     } finally {

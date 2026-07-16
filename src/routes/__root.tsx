@@ -131,18 +131,16 @@ function RootComponent() {
     }
   }, [session?.userId, ready]);
 
-  // Routes that anyone can access without a session (auth flows).
-  const PUBLIC_PATHS = ["/auth", "/reset-password"];
+  // Routes that anyone can access without a session (auth flows + landing).
+  const PUBLIC_PATHS = ["/", "/auth", "/reset-password"];
   const [needsUsername, setNeedsUsername] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (!ready) return;
     const isPublic = PUBLIC_PATHS.includes(pathname);
     if (!session && !isPublic) navigate({ to: "/auth" });
-    // Never bounce a user off the reset-password screen — Supabase fires
-    // SIGNED_IN as soon as it parses the recovery token from the URL hash,
-    // and we want them to stay on the form to set their new password.
-    if (session && pathname === "/auth") navigate({ to: "/" });
+    if (session && pathname === "/auth") navigate({ to: "/dashboard" });
+    if (session && pathname === "/") navigate({ to: "/dashboard" });
   }, [session, pathname, ready, navigate]);
 
   // Check whether the signed-in user has chosen a username yet.
@@ -167,7 +165,7 @@ function RootComponent() {
     navigate({ to: "/choose-username" });
   }, [session, needsUsername, pathname, navigate]);
 
-  const bare = !session || pathname === "/choose-username";
+  const bare = !session || pathname === "/choose-username" || pathname === "/";
 
   return (
     <QueryClientProvider client={queryClient}>
