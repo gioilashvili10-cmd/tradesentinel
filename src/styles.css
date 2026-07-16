@@ -42,13 +42,13 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --font-sans: "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  /* Space Grotesk — clean, geometric, high-tech; used for all numeric metrics.
-     Real monospace is reserved for .font-terminal (system logs, tags only). */
-  --font-mono: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* All numeric metrics now use the same clean sans-serif — no monospace look. */
+  --font-mono: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-terminal: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
 }
+
 
 :root {
   --radius: 0.625rem;
@@ -103,11 +103,12 @@
     font-feature-settings: "zero" 0, "ss01" 0, "ss02" 0;
   }
   html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display: none; width: 0; height: 0; }
-  .font-mono { font-family: var(--font-mono); font-weight: 700; font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 0, "tnum" 1, "lnum" 1, "kern" 1; letter-spacing: -0.025em; }
+  .font-mono { font-family: var(--font-sans); font-weight: 800; font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 0, "tnum" 1, "lnum" 1, "kern" 1; letter-spacing: -0.03em; }
   .font-terminal { font-family: var(--font-terminal); font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 1, "tnum" 1, "lnum" 1; }
-  .tabular-nums, [class*="tabular-nums"] { font-family: var(--font-mono); font-weight: 700; font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 0, "tnum" 1, "lnum" 1, "kern" 1, "calt" 1; font-variant-ligatures: none; letter-spacing: -0.025em; }
+  .tabular-nums, [class*="tabular-nums"] { font-family: var(--font-sans); font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 0, "tnum" 1, "lnum" 1, "kern" 1; font-variant-ligatures: none; letter-spacing: -0.02em; }
   /* Premium digit treatment for any element marked as a metric value. */
-  .metric-num, [data-metric] { font-family: var(--font-mono); font-weight: 700; font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 0, "tnum" 1, "lnum" 1, "kern" 1; letter-spacing: -0.025em; }
+  .metric-num, [data-metric] { font-family: var(--font-sans); font-weight: 800; font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 0, "tnum" 1, "lnum" 1, "kern" 1; letter-spacing: -0.03em; }
+
 
 
 
