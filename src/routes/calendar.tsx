@@ -2,7 +2,19 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { CalendarDays, ChevronLeft, ChevronRight, LineChart } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  TrendingUp,
+  Clock,
+  Flame,
+  Tag as TagIcon,
+  FileText,
+  Filter,
+} from "lucide-react";
 import { computeMetrics, loadTrades, type Trade } from "@/lib/trades";
 
 export const Route = createFileRoute("/calendar")({
@@ -23,12 +35,19 @@ function CalendarPage() {
     const d = new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
+  const [openDay, setOpenDay] = useState<Date | null>(null);
 
   useEffect(() => {
-    setTrades(loadTrades());
-    const sync = () => setTrades(loadTrades());
-    window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
+    const load = () => setTrades(loadTrades(true));
+    load();
+    window.addEventListener("storage", load);
+    window.addEventListener("ts-trades-change", load);
+    window.addEventListener("ts-account-change", load);
+    return () => {
+      window.removeEventListener("storage", load);
+      window.removeEventListener("ts-trades-change", load);
+      window.removeEventListener("ts-account-change", load);
+    };
   }, []);
 
   const monthLabel = cursor.toLocaleString(undefined, { month: "long", year: "numeric" });
@@ -43,13 +62,14 @@ function CalendarPage() {
   const monthMetrics = useMemo(() => computeMetrics(monthTrades), [monthTrades]);
 
   const byDay = useMemo(() => {
-    const map = new Map<string, { pnl: number; count: number }>();
+    const map = new Map<string, { pnl: number; count: number; trades: Trade[] }>();
     for (const t of monthTrades) {
       const d = new Date(t.datetime);
-      const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-      const v = map.get(key) ?? { pnl: 0, count: 0 };
+      const key = dayKey(d);
+      const v = map.get(key) ?? { pnl: 0, count: 0, trades: [] };
       v.pnl += t.returned;
       v.count += 1;
+      v.trades.push(t);
       map.set(key, v);
     }
     return map;
@@ -57,16 +77,16 @@ function CalendarPage() {
 
   const cells = useMemo(() => buildCells(cursor), [cursor]);
 
+  const openInfo = openDay ? byDay.get(dayKey(openDay)) : null;
+
   return (
-    <div className="relative mx-auto max-w-7xl px-6 py-8">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div className="relative mx-auto flex h-[calc(100vh-2rem)] max-w-7xl flex-col px-6 py-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Button
             variant="outline"
             size="icon"
-            onClick={() =>
-              setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))
-            }
+            onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}
             className="border-border/60"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -78,9 +98,7 @@ function CalendarPage() {
           <Button
             variant="outline"
             size="icon"
-            onClick={() =>
-              setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))
-            }
+            onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}
             className="border-border/60"
           >
             <ChevronRight className="h-4 w-4" />
@@ -111,21 +129,21 @@ function CalendarPage() {
         </div>
       </div>
 
-      <Card className="overflow-hidden border-border/60 bg-card/80 p-4 backdrop-blur">
-        <div className="mb-2 grid grid-cols-7 gap-2 px-1">
+      <Card className="flex min-h-0 flex-1 flex-col overflow-hidden border-border/60 bg-card/80 p-3 backdrop-blur">
+        <div className="mb-2 grid grid-cols-7 gap-1.5 px-1">
           {DAYS.map((d) => (
             <div
               key={d}
-              className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground"
+              className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground"
             >
               {d}
             </div>
           ))}
         </div>
 
-        <div className="grid grid-cols-7 gap-2">
+        <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-6 gap-1.5">
           {cells.map((c, i) => {
-            const key = `${c.date.getFullYear()}-${c.date.getMonth()}-${c.date.getDate()}`;
+            const key = dayKey(c.date);
             const info = byDay.get(key);
             const inMonth = c.inMonth;
             const isToday = sameDay(c.date, new Date());
@@ -137,52 +155,275 @@ function CalendarPage() {
                 : "bg-destructive/10 border-destructive/30";
 
             return (
-              <div
+              <button
                 key={i}
-                className={`relative aspect-square rounded-lg border border-border/60 p-2 transition-colors ${bg} ${
+                type="button"
+                onClick={() => info && setOpenDay(c.date)}
+                disabled={!info}
+                className={`relative flex min-h-0 flex-col rounded-lg border border-border/60 p-1.5 text-left transition-all ${bg} ${
                   inMonth ? "" : "opacity-35"
-                } ${isToday ? "ring-1 ring-primary/60" : ""}`}
+                } ${isToday ? "ring-1 ring-primary/60" : ""} ${
+                  info ? "cursor-pointer hover:scale-[1.02] hover:border-primary/60" : "cursor-default"
+                }`}
               >
                 <div className="flex items-start justify-between">
                   <span
-                    className={`text-sm font-semibold tabular-nums ${
+                    className={`text-xs font-semibold tabular-nums ${
                       isToday ? "text-primary" : "text-foreground"
                     }`}
                   >
                     {c.date.getDate()}
                   </span>
                   {info && (
-                    <LineChart
-                      className={`h-3.5 w-3.5 ${
-                        positive ? "text-primary" : "text-destructive"
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        positive ? "bg-primary shadow-[0_0_6px_currentColor]" : "bg-destructive shadow-[0_0_6px_currentColor]"
                       }`}
                     />
                   )}
                 </div>
                 {info ? (
-                  <div className="absolute inset-x-2 bottom-2">
+                  <div className="mt-auto space-y-0.5">
                     <div
-                      className={`truncate text-sm font-semibold tabular-nums ${
+                      className={`truncate text-[11px] font-bold tabular-nums leading-tight ${
                         positive ? "text-primary" : "text-destructive"
                       }`}
                     >
                       {fmtMoney(info.pnl)}
                     </div>
-                    <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <div className="text-[9px] uppercase tracking-wider text-muted-foreground">
                       {info.count} trade{info.count === 1 ? "" : "s"}
                     </div>
                   </div>
                 ) : (
-                  <div className="absolute inset-x-2 bottom-2 text-xs text-muted-foreground/40">
-                    —
-                  </div>
+                  <div className="mt-auto text-[10px] text-muted-foreground/40">—</div>
                 )}
-              </div>
+              </button>
             );
           })}
         </div>
       </Card>
+
+      <DayModal
+        date={openDay}
+        info={openInfo ?? null}
+        onClose={() => setOpenDay(null)}
+      />
     </div>
+  );
+}
+
+function DayModal({
+  date,
+  info,
+  onClose,
+}: {
+  date: Date | null;
+  info: { pnl: number; count: number; trades: Trade[] } | null;
+  onClose: () => void;
+}) {
+  const open = !!(date && info);
+  if (!date || !info) {
+    return (
+      <Dialog open={false} onOpenChange={(o) => !o && onClose()}>
+        <DialogContent />
+      </Dialog>
+    );
+  }
+
+  const wins = info.trades.filter((t) => t.status === "Win").length;
+  const losses = info.trades.filter((t) => t.status === "Loss").length;
+  const closed = wins + losses;
+  const winRate = closed ? (wins / closed) * 100 : 0;
+  const positive = info.pnl >= 0;
+  const performer =
+    info.pnl > 0 && winRate >= 70
+      ? { label: "High Performer", tone: "amber" as const }
+      : winRate >= 50
+        ? { label: "Disciplined", tone: "primary" as const }
+        : info.pnl < 0
+          ? { label: "Needs Review", tone: "destructive" as const }
+          : null;
+
+  const dateLabel = date.toLocaleDateString(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-2xl border-border/60 bg-card/95 p-0 backdrop-blur">
+        <DialogHeader className="border-b border-border/60 px-6 py-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-primary/40 bg-primary/15 text-primary font-bold tabular-nums shadow-[0_0_20px_oklch(0.85_0.22_145/0.3)]">
+              {date.getDate()}
+            </div>
+            <div className="flex-1">
+              <DialogTitle className="text-lg font-semibold tracking-tight">{dateLabel}</DialogTitle>
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <span className="tabular-nums">
+                  {info.count} trade{info.count === 1 ? "" : "s"}
+                </span>
+                <span>•</span>
+                <span className="tabular-nums">{winRate.toFixed(1)}% win</span>
+                {performer && (
+                  <Badge
+                    variant="outline"
+                    className={`gap-1 border-0 px-2 py-0.5 text-[10px] uppercase tracking-wider ${
+                      performer.tone === "amber"
+                        ? "bg-amber-500/15 text-amber-400"
+                        : performer.tone === "primary"
+                          ? "bg-primary/15 text-primary"
+                          : "bg-destructive/15 text-destructive"
+                    }`}
+                  >
+                    <Flame className="h-3 w-3" />
+                    {performer.label}
+                  </Badge>
+                )}
+              </div>
+            </div>
+          </div>
+        </DialogHeader>
+
+        <div className="max-h-[70vh] space-y-4 overflow-y-auto px-6 py-4">
+          {/* Stats banner */}
+          <Card
+            className={`border p-4 ${
+              positive ? "border-primary/30 bg-primary/5" : "border-destructive/30 bg-destructive/5"
+            }`}
+          >
+            <div className="grid grid-cols-3 items-center gap-4">
+              <div>
+                <div className="text-2xl font-bold tabular-nums text-primary">{wins}</div>
+                <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Wins</div>
+              </div>
+              <div>
+                <div className="text-2xl font-bold tabular-nums text-destructive">{losses}</div>
+                <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Losses</div>
+              </div>
+              <div className="text-right">
+                <div
+                  className={`flex items-center justify-end gap-1 text-xl font-bold tabular-nums ${
+                    positive ? "text-primary" : "text-destructive"
+                  }`}
+                >
+                  <TrendingUp className={`h-4 w-4 ${positive ? "" : "rotate-180"}`} />
+                  {fmtMoney(info.pnl)}
+                </div>
+                <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Total P&L</div>
+              </div>
+            </div>
+            <div className="mt-3 space-y-1">
+              <div className="flex items-center justify-between text-[10px] uppercase tracking-widest text-muted-foreground">
+                <span>Win Rate</span>
+                <span className="tabular-nums text-foreground">{winRate.toFixed(1)}%</span>
+              </div>
+              <div className="h-1.5 overflow-hidden rounded-full bg-background/60">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-primary to-primary/60 shadow-[0_0_10px_oklch(0.85_0.22_145/0.6)]"
+                  style={{ width: `${Math.max(2, winRate)}%` }}
+                />
+              </div>
+            </div>
+          </Card>
+
+          {/* Filter row (visual only) */}
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Filter className="h-3.5 w-3.5" />
+            <span className="rounded-md border border-primary/40 bg-primary/10 px-2 py-1 text-primary">
+              All Trades
+            </span>
+            <span className="rounded-md border border-border/60 bg-background/60 px-2 py-1">By Time</span>
+          </div>
+
+          {/* Trades list */}
+          <div className="space-y-2">
+            {[...info.trades]
+              .sort((a, b) => new Date(a.datetime).getTime() - new Date(b.datetime).getTime())
+              .map((t) => (
+                <TradeRow key={t.id} trade={t} />
+              ))}
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function TradeRow({ trade }: { trade: Trade }) {
+  const positive = trade.returned >= 0;
+  const side = trade.direction === "Long" ? "BUY" : "SELL";
+  const sideColor = trade.direction === "Long" ? "bg-primary/15 text-primary" : "bg-destructive/15 text-destructive";
+  const time = new Date(trade.datetime).toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
+  return (
+    <Card
+      className={`border p-3 ${
+        positive ? "border-l-4 border-l-primary border-y-border/60 border-r-border/60" : "border-l-4 border-l-destructive border-y-border/60 border-r-border/60"
+      } bg-background/40`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${sideColor}`}>
+            {side} {trade.ticker}
+          </span>
+          {trade.confluences?.[0] && (
+            <span className="rounded-md border border-border/60 bg-background/60 px-2 py-0.5 text-[10px] text-muted-foreground">
+              {trade.confluences[0]}
+            </span>
+          )}
+          {trade.session && (
+            <span className="rounded-md border border-border/60 bg-background/60 px-2 py-0.5 text-[10px] text-muted-foreground">
+              {trade.session}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+            <Clock className="h-3 w-3" />
+            <span className="tabular-nums">{time}</span>
+          </span>
+          <span
+            className={`text-sm font-bold tabular-nums ${
+              positive ? "text-primary" : "text-destructive"
+            }`}
+          >
+            {fmtMoney(trade.returned)}
+          </span>
+        </div>
+      </div>
+
+      {trade.psychTags && trade.psychTags.length > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <TagIcon className="h-3 w-3 text-muted-foreground" />
+          {trade.psychTags.map((tag) => (
+            <span
+              key={tag}
+              className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary"
+            >
+              {tag.startsWith("#") ? tag.toLowerCase() : `#${tag.toLowerCase()}`}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {trade.notes && (
+        <div
+          className={`mt-2 flex gap-2 rounded-md border-l-2 p-2 text-xs text-muted-foreground ${
+            positive ? "border-l-primary/60 bg-primary/5" : "border-l-destructive/60 bg-destructive/5"
+          }`}
+        >
+          <FileText className="mt-0.5 h-3 w-3 flex-shrink-0" />
+          <p className="leading-relaxed">{trade.notes}</p>
+        </div>
+      )}
+    </Card>
   );
 }
 
@@ -227,6 +468,10 @@ function buildCells(cursor: Date) {
     cells.push({ date: d, inMonth: d.getMonth() === cursor.getMonth() });
   }
   return cells;
+}
+
+function dayKey(d: Date) {
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
 
 function sameDay(a: Date, b: Date) {
