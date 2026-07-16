@@ -65,7 +65,7 @@ function AdminPage() {
   useEffect(() => {
     if (ready && !isAdmin) {
       toast.error("Admin access required.");
-      navigate({ to: "/" });
+      navigate({ to: "/dashboard" });
     }
   }, [ready, isAdmin, navigate]);
 
