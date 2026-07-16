@@ -25,7 +25,7 @@ import {
   Activity, ArrowDownRight, ArrowUpRight, Clock, Compass, Percent, Scale, Target, Timer, Wallet,
 } from "lucide-react";
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/dashboard")({
   head: () => ({
     meta: [
       { title: "Dashboard — Trade Sentinel" },
