@@ -93,7 +93,15 @@ function AuthPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#07090c] px-4 py-10">
+    <div
+      ref={glowRef}
+      onMouseMove={handleMouseMove}
+      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#07090c] px-4 py-10"
+    >
+      {/* Cyberpunk grid */}
+      <div className="auth-grid-bg" />
+      {/* Mouse-tracking neon glow */}
+      <div className="auth-mouse-glow" />
       {/* Ambient neon aura */}
       <div
         className="auth-aura pointer-events-none absolute left-1/2 top-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
@@ -103,7 +111,7 @@ function AuthPage() {
         className="pointer-events-none absolute inset-0 opacity-40"
         style={{ background: "radial-gradient(ellipse 800px 500px at 50% 100%, rgba(0,255,102,0.08), transparent 70%)" }}
       />
-      {/* Faint grid */}
+      {/* Faint neon grid (radial-masked, on top of base grid) */}
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.06]"
         style={{
