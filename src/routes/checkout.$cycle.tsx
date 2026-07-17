@@ -58,6 +58,13 @@ function CheckoutPage() {
     openedRef.current = true;
     setStatus("opening");
     setError("");
+    clearOpenTimeout();
+    openTimeoutRef.current = setTimeout(() => {
+      if (statusRef.current !== "opening") return;
+      openedRef.current = false;
+      setError("Checkout didn't appear. Tap the button below to open it again.");
+      setStatus("idle");
+    }, 12000);
 
     const priceKey = cycle === "yearly" ? "pro_yearly" : "pro_monthly";
 
@@ -72,13 +79,6 @@ function CheckoutPage() {
     try {
       await initializePaddle(handleCheckoutEvent);
       const paddlePriceId = await getPaddlePriceId(priceKey);
-      clearOpenTimeout();
-      openTimeoutRef.current = setTimeout(() => {
-        if (statusRef.current !== "opening") return;
-        openedRef.current = false;
-        setError("Checkout didn't appear. Tap the button below to open it again.");
-        setStatus("idle");
-      }, 6000);
       window.Paddle.Checkout.open({
         items: [{ priceId: paddlePriceId, quantity: 1 }],
         customer: { email: session.email },
