@@ -530,3 +530,30 @@ iframe[src*="lovable.app"] {
   pointer-events: none !important;
 }
 
+
+/* Springy pop animations for all Radix popables (Dialog, Sheet, Popover,
+   DropdownMenu, HoverCard, AlertDialog, Tooltip, Select, ContextMenu). */
+[data-state="open"].animate-in {
+  animation-duration: 340ms !important;
+  animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+[data-state="closed"].animate-out {
+  animation-duration: 180ms !important;
+  animation-timing-function: cubic-bezier(0.4, 0, 1, 1) !important;
+}
+/* Punchier entry scale */
+[data-state="open"].zoom-in-95 { --tw-enter-scale: 0.86; }
+[data-state="closed"].zoom-out-95 { --tw-exit-scale: 0.92; }
+
+/* Stagger child entrance inside dialog content */
+@keyframes pop-child-in {
+  0% { opacity: 0; transform: translateY(8px) scale(0.98); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+[role="dialog"][data-state="open"] > * {
+  animation: pop-child-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+[role="dialog"][data-state="open"] > *:nth-child(1) { animation-delay: 60ms; }
+[role="dialog"][data-state="open"] > *:nth-child(2) { animation-delay: 130ms; }
+[role="dialog"][data-state="open"] > *:nth-child(3) { animation-delay: 200ms; }
+[role="dialog"][data-state="open"] > *:nth-child(n+4) { animation-delay: 260ms; }
