@@ -4,7 +4,6 @@ import { ArrowRight, Zap, TrendingUp, Shield, BarChart3, Sparkles, Globe, Shield
 import { useEffect, useRef, useState } from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { getSession } from "@/lib/auth";
-import { usePaddleCheckout } from "@/hooks/usePaddleCheckout";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -102,30 +101,19 @@ function Landing() {
   ];
 
   const navigate = useNavigate();
-  const { openCheckout, loading: checkoutLoading } = usePaddleCheckout();
   const [pendingPlan, setPendingPlan] = useState<"pro_monthly" | "pro_yearly" | null>(null);
+  const checkoutLoading = pendingPlan !== null;
 
   const startTrial = async (priceId: "pro_monthly" | "pro_yearly") => {
     const session = getSession();
     if (!session) {
-      // Not logged in — send to auth and remember intent to resume checkout post-login
       try { sessionStorage.setItem("ts:postAuthCheckout", priceId); } catch {}
       navigate({ to: "/auth" });
       return;
     }
     setPendingPlan(priceId);
-    try {
-      await openCheckout({
-        priceId,
-        customerEmail: session.email,
-        customData: { userId: session.userId },
-      });
-    } catch (e) {
-      console.error(e);
-      toast.error("Could not open checkout. Please try again.");
-    } finally {
-      setPendingPlan(null);
-    }
+    const cycle = priceId === "pro_yearly" ? "yearly" : "monthly";
+    navigate({ to: "/checkout/$cycle", params: { cycle } });
   };
 
   const goStart = () => {
