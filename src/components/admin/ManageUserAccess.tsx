@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { z } from "zod";
+import { grantLifetimePro } from "@/lib/admin-access.functions";
 
 const emailSchema = z.string().trim().toLowerCase().email("Enter a valid email").max(255);
 
@@ -31,9 +32,7 @@ export function ManageUserAccess() {
     mutationFn: async (rawEmail: string) => {
       const parsed = emailSchema.safeParse(rawEmail);
       if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Invalid email");
-      const { data, error } = await supabase.rpc("admin_grant_lifetime_pro", { _email: parsed.data });
-      if (error) throw error;
-      return data as { status: "granted" | "whitelisted"; email: string };
+      return await grantLifetimePro({ data: { email: parsed.data } });
     },
     onSuccess: (res) => {
       if (res.status === "granted") {
