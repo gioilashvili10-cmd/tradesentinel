@@ -60,6 +60,7 @@ export type Database = {
           full_name: string | null
           id: string
           is_banned: boolean
+          subscription_tier: string
           updated_at: string
           username: string | null
         }
@@ -72,6 +73,7 @@ export type Database = {
           full_name?: string | null
           id: string
           is_banned?: boolean
+          subscription_tier?: string
           updated_at?: string
           username?: string | null
         }
@@ -84,6 +86,7 @@ export type Database = {
           full_name?: string | null
           id?: string
           is_banned?: boolean
+          subscription_tier?: string
           updated_at?: string
           username?: string | null
         }
@@ -202,11 +205,39 @@ export type Database = {
         }
         Relationships: []
       }
+      whitelist_allowed_pro: {
+        Row: {
+          created_at: string
+          email: string
+          granted_by: string | null
+          id: string
+          redeemed_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          granted_by?: string | null
+          id?: string
+          redeemed_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          granted_by?: string | null
+          id?: string
+          redeemed_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      admin_grant_lifetime_pro: { Args: { _email: string }; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
