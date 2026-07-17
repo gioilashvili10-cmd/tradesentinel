@@ -4,7 +4,6 @@ import { ArrowRight, Zap, TrendingUp, Shield, BarChart3, Sparkles, Globe, Shield
 import { useEffect, useRef, useState } from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { getSession } from "@/lib/auth";
-import { usePaddleCheckout } from "@/hooks/usePaddleCheckout";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
