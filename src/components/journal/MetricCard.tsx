@@ -38,7 +38,6 @@ export function MetricCard({ label, value, sub, tone = "default", icon }: Props)
           "text-2xl sm:text-[26px]",
           valueClass,
         )}
-        title={typeof value === "string" || typeof value === "number" ? String(value) : undefined}
       >
         {value}
       </div>
