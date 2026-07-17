@@ -53,7 +53,9 @@ export function AddTradeForm({ initial, onAdd, onUpdate, onAddMulti, submitLabel
   const [returned, setReturned] = useState(initial ? String(Math.abs(initial.returned)) : "");
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [emotion, setEmotion] = useState<Emotion>(initial?.emotion ?? "Disciplined");
-  const [chartImage, setChartImage] = useState<string | undefined>(initial?.chartImage);
+  const [chartImages, setChartImages] = useState<string[]>(
+    initial?.chartImages ?? (initial?.chartImage ? [initial.chartImage] : []),
+  );
   const [entryTime, setEntryTime] = useState(initial?.entryTime ?? "");
   const [exitTime, setExitTime] = useState(initial?.exitTime ?? "");
   const [session, setSession] = useState<Session>(initial?.session ?? "London");
