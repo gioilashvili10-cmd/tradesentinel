@@ -236,25 +236,47 @@ function AdminPage() {
                   return (
                     <tr key={u.id} className="border-b border-zinc-800/40 hover:bg-zinc-900/40">
                       <td className="px-4 py-3">
-                        <div className="flex items-center gap-3">
-                          <Avatar className="h-8 w-8 ring-1 ring-zinc-800">
+                        <button
+                          type="button"
+                          onClick={() => setDetailUserId(u.id)}
+                          className="flex w-full items-center gap-3 text-left transition-transform hover:translate-x-0.5"
+                        >
+                          <Avatar
+                            className={`h-8 w-8 ring-1 ${u.isLifetime ? "ring-amber-400/60" : u.isPaid ? "ring-primary/50" : "ring-zinc-800"}`}
+                          >
                             {u.avatarUrl && <AvatarImage src={u.avatarUrl} alt="" />}
                             <AvatarFallback className="bg-primary/10 text-[10px] font-semibold text-primary">
                               {initials(u.fullName, u.email)}
                             </AvatarFallback>
                           </Avatar>
                           <div className="min-w-0">
-                            <div className="truncate font-semibold tracking-tight text-foreground">
-                              {u.fullName || "—"}
+                            <div className="flex items-center gap-1.5 truncate font-semibold tracking-tight text-foreground">
+                              <span className="truncate">{u.fullName || u.username || "—"}</span>
+                              {u.isLifetime && <Crown className="h-3 w-3 shrink-0 text-amber-400" />}
                               {isMe && (
-                                <span className="ml-2 rounded-full border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-primary">
+                                <span className="ml-1 rounded-full border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-primary">
                                   you
                                 </span>
                               )}
                             </div>
                             <div className="truncate text-xs text-muted-foreground">{u.email}</div>
                           </div>
-                        </div>
+                        </button>
+                      </td>
+                      <td className="px-4 py-3">
+                        {u.isLifetime ? (
+                          <Badge className="border-amber-400/40 bg-amber-400/15 text-amber-300">
+                            <Crown className="mr-1 h-3 w-3" /> Lifetime
+                          </Badge>
+                        ) : u.isPaid ? (
+                          <Badge className="border-primary/40 bg-primary/15 text-primary">
+                            <Sparkles className="mr-1 h-3 w-3" /> Pro
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="border-zinc-700/60 text-zinc-400">
+                            Free
+                          </Badge>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         {userIsAdmin ? (
