@@ -11,6 +11,9 @@ export type SubscriptionState = {
   priceId?: string | null;
   isPro: boolean;
   isLifetime: boolean;
+  isAdmin: boolean;
+  /** True if user should bypass all paywalls (admin OR lifetime OR active pro). */
+  hasAccess: boolean;
   isTrialing: boolean;
   isPastDue: boolean;
   /** User previously had a paid subscription but access has now lapsed. */
@@ -27,6 +30,8 @@ export function useSubscription(): SubscriptionState {
     tier: "free",
     isPro: false,
     isLifetime: false,
+    isAdmin: false,
+    hasAccess: false,
     isTrialing: false,
     isPastDue: false,
     isExpired: false,
