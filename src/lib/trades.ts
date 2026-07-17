@@ -66,17 +66,16 @@ export interface Metrics {
 }
 
 export function computeMetrics(trades: Trade[]): Metrics {
-  const closed = trades.filter((t) => t.status !== "Break-Even");
-  const wins = trades.filter((t) => t.status === "Win");
+  const wins = trades.filter((t) => t.status === "Win" && t.returned > 0);
   const losses = trades.filter((t) => t.status === "Loss");
-  const winRate = closed.length ? (wins.length / closed.length) * 100 : 0;
+  // Win Rate: winning trades / total closed trades (wins + losses + break-evens count as executed,
+  // but break-evens are neither wins nor losses — they dilute WR naturally).
+  const winRate = trades.length ? (wins.length / trades.length) * 100 : 0;
   const maxWin = trades.reduce((m, t) => Math.max(m, t.returned), 0);
   const maxLoss = trades.reduce((m, t) => Math.min(m, t.returned), 0);
-  // Signed R multiples: wins contribute positive R, losses contribute negative R,
-  // so average R:R is not artificially inflated by losing trades.
-  const rrValues = closed
-    .filter((t) => t.risked > 0)
-    .map((t) => t.returned / t.risked);
+  // Average R:R: ONLY winning trades contribute. Losses (-1R) and break-evens (0R)
+  // are excluded so the metric reflects the true reward multiple on winning setups.
+  const rrValues = wins.filter((t) => t.risked > 0).map((t) => t.returned / t.risked);
   const avgRR = rrValues.length ? rrValues.reduce((a, b) => a + b, 0) / rrValues.length : 0;
   const netPnL = trades.reduce((s, t) => s + t.returned, 0);
   const tagged = trades.filter((t) => typeof t.narrativeCorrect === "boolean");
@@ -95,6 +94,7 @@ export function computeMetrics(trades: Trade[]): Metrics {
     narrativeRate,
   };
 }
+
 
 export interface SessionStat {
   session: Session;
