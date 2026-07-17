@@ -1,10 +1,14 @@
-import { useEffect, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, Eye, EyeOff, User } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowDownRight, ArrowUpRight, Eye, EyeOff, Share2, User } from "lucide-react";
+import { toPng } from "html-to-image";
+import { toast } from "sonner";
 
 import { loadAccounts, type Account } from "@/lib/accounts";
 import { loadTrades } from "@/lib/trades";
 import { getSession } from "@/lib/auth";
 import { fmtMoney } from "@/lib/format";
+import { ShareablePnLCard } from "./ShareablePnLCard";
+
 
 function isToday(iso: string) {
   const d = new Date(iso);
@@ -61,9 +65,55 @@ export function GroupPnLCard() {
   const handle = username.toLowerCase().replace(/\s+/g, "");
   const displayName = username.toUpperCase();
   const positive = todayPnl >= 0;
+  const shareRef = useRef<HTMLDivElement>(null);
+  const [sharing, setSharing] = useState(false);
+
+  const handleShare = async () => {
+    if (!shareRef.current || sharing) return;
+    setSharing(true);
+    try {
+      const dataUrl = await toPng(shareRef.current, {
+        pixelRatio: 2,
+        cacheBust: true,
+        backgroundColor: "#050708",
+      });
+      const blob = await (await fetch(dataUrl)).blob();
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+        toast.success("Copied to clipboard!", { description: "Paste it anywhere to share." });
+      } catch {
+        // Fallback: download
+        const a = document.createElement("a");
+        a.href = dataUrl;
+        a.download = `trade-sentinel-pnl-${Date.now()}.png`;
+        a.click();
+        toast.success("Downloaded share card");
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error("Couldn't generate image");
+    } finally {
+      setSharing(false);
+    }
+  };
 
   return (
     <div className="premium-card overflow-hidden p-0">
+      {/* Off-screen shareable card */}
+      <div
+        aria-hidden
+        style={{ position: "fixed", left: -99999, top: 0, pointerEvents: "none", opacity: 0 }}
+      >
+        <ShareablePnLCard
+          ref={shareRef}
+          displayName={displayName}
+          handle={handle}
+          todayPnl={todayPnl}
+          totalBalance={totalBalance}
+          showBalance={showBalance}
+        />
+      </div>
+
       {/* Header */}
       <div className="flex items-center justify-between border-b border-white/5 px-5 py-3">
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
@@ -71,6 +121,12 @@ export function GroupPnLCard() {
           Group P&L Card
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
+          <PillButton
+            label={sharing ? "Generating…" : "Share Card"}
+            icon={<Share2 className="h-3 w-3" />}
+            onClick={handleShare}
+            highlight
+          />
           <PillButton
             label={showBalance ? "Hide Balance" : "Show Balance"}
             icon={showBalance ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
@@ -83,6 +139,7 @@ export function GroupPnLCard() {
           />
         </div>
       </div>
+
 
       {/* Body */}
       <div className="grid items-stretch gap-6 p-6 lg:grid-cols-5 lg:p-8">
@@ -190,15 +247,20 @@ export function GroupPnLCard() {
   );
 }
 
-function PillButton({ label, icon, onClick }: { label: string; icon?: React.ReactNode; onClick?: () => void }) {
+function PillButton({ label, icon, onClick, highlight }: { label: string; icon?: React.ReactNode; onClick?: () => void; highlight?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-foreground/80 transition-all hover:border-primary/50 hover:bg-primary/10 hover:text-primary hover:shadow-[0_0_16px_-4px_rgba(0,255,102,0.5)]"
+      className={
+        highlight
+          ? "inline-flex items-center gap-1 rounded-md border border-primary/40 bg-primary/15 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-primary transition-all hover:border-primary hover:bg-primary/25 hover:shadow-[0_0_20px_-2px_rgba(0,255,102,0.7)]"
+          : "inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-foreground/80 transition-all hover:border-primary/50 hover:bg-primary/10 hover:text-primary hover:shadow-[0_0_16px_-4px_rgba(0,255,102,0.5)]"
+      }
     >
       {icon}
       {label}
     </button>
   );
+
 }
