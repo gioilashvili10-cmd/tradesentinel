@@ -46,13 +46,12 @@ async function handleSubscriptionCreated(data: any, env: PaddleEnv) {
   );
 
   // Reflect Pro on profile (unless already lifetime_pro)
-  await getSupabase().rpc as unknown;
   const { data: profile } = await getSupabase()
     .from("profiles")
     .select("subscription_tier")
     .eq("id", userId)
     .maybeSingle();
-  if ((profile as any)?.subscription_tier !== "lifetime_pro") {
+  if (profile?.subscription_tier !== "lifetime_pro") {
     await getSupabase().from("profiles").update({ subscription_tier: "pro" }).eq("id", userId);
   }
 }
