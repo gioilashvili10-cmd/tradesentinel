@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Lock, ShieldCheck, Loader2, CreditCard, Sparkles } from "lucide-react";
+import { useRouterState } from "@tanstack/react-router";
 import {
   Dialog,
   DialogContent,
@@ -27,8 +28,16 @@ export function SubscriptionGate() {
   const sub = useSubscription();
   const [pricingOpen, setPricingOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
 
-  const forcedPaywall = !sub.loading && !sub.hasAccess;
+  // Don't block the checkout flow itself, or the auth/reset routes — otherwise
+  // the paywall covers the very page the user needs to complete payment on.
+  const isCheckoutFlow =
+    pathname.startsWith("/checkout") ||
+    pathname.startsWith("/auth") ||
+    pathname.startsWith("/reset-password");
+
+  const forcedPaywall = !sub.loading && !sub.hasAccess && !isCheckoutFlow;
 
   // Listen for external renew triggers (used by other components)
   useEffect(() => {
