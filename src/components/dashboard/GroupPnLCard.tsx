@@ -115,10 +115,10 @@ export function GroupPnLCard() {
       </div>
 
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-white/5 px-5 py-3">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-          <span className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_10px_rgba(0,255,102,0.9)]" />
-          Group P&L Card
+      <div className="flex flex-col gap-2 border-b border-white/5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground sm:text-xs">
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary shadow-[0_0_10px_rgba(0,255,102,0.9)]" />
+          <span className="truncate">Group P&amp;L Card</span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <PillButton
@@ -141,21 +141,22 @@ export function GroupPnLCard() {
       </div>
 
 
+
       {/* Body */}
-      <div className="grid items-stretch gap-6 p-6 lg:grid-cols-5 lg:p-8">
+      <div className="grid items-stretch gap-4 p-4 sm:gap-6 sm:p-6 lg:grid-cols-5 lg:p-8">
         {/* Left */}
-        <div className="relative flex h-full min-h-[320px] flex-col overflow-hidden rounded-xl border border-white/5 bg-black/40 p-6 lg:col-span-3">
+        <div className="relative flex h-full min-h-[280px] flex-col overflow-hidden rounded-xl border border-white/5 bg-black/40 p-4 sm:p-6 lg:col-span-3">
           <div
             className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full opacity-60"
             style={{ background: "radial-gradient(closest-side, rgba(0,255,102,0.18), transparent 70%)" }}
           />
-          <div className="relative flex items-start justify-between gap-3">
+          <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex min-w-0 items-center gap-3">
               <div className="icon-halo h-11 w-11 shrink-0">
                 <User className="h-5 w-5" />
               </div>
-              <div className="min-w-0">
-                <div className="truncate text-xl font-bold tracking-tight text-foreground">
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-base font-bold tracking-tight text-foreground sm:text-xl">
                   {showUsername ? displayName : "•••••••"}
                 </div>
                 <div className="text-[11px] font-medium text-primary">Synced Portfolio</div>
@@ -164,35 +165,36 @@ export function GroupPnLCard() {
                 </div>
               </div>
             </div>
-            <div className="text-right">
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2 sm:block sm:border-0 sm:bg-transparent sm:p-0 sm:text-right">
               <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Total Balance</div>
-              <div className="metric-num mt-1 font-mono text-base font-extrabold neon-pos">
+              <div className="metric-num font-mono text-base font-extrabold neon-pos sm:mt-1">
                 {showBalance ? `$${totalBalance.toLocaleString()}` : "$" + "•".repeat(6)}
               </div>
             </div>
           </div>
 
-          <div className="relative mt-auto flex flex-1 flex-col items-center justify-center pt-6 text-center">
+          <div className="relative mt-6 flex flex-1 flex-col items-center justify-center pt-2 text-center sm:mt-auto sm:pt-6">
             <div className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
               Today's Group P&amp;L
             </div>
             <div
-              className={`metric-num mt-2 flex items-center justify-center gap-2 font-mono text-3xl font-extrabold tabular-nums sm:text-[42px] ${
+              className={`metric-num mt-2 flex items-center justify-center gap-2 font-mono text-[28px] font-extrabold tabular-nums sm:text-[42px] ${
                 positive ? "neon-pos" : "neon-neg"
               }`}
             >
               {fmtMoney(todayPnl)}
               {positive ? (
-                <ArrowUpRight className="h-6 w-6 animate-pulse" />
+                <ArrowUpRight className="h-5 w-5 shrink-0 animate-pulse sm:h-6 sm:w-6" />
               ) : (
-                <ArrowDownRight className="h-6 w-6 animate-pulse" />
+                <ArrowDownRight className="h-5 w-5 shrink-0 animate-pulse sm:h-6 sm:w-6" />
               )}
             </div>
           </div>
         </div>
 
+
         {/* Right */}
-        <div className="flex h-full min-h-[320px] flex-col rounded-xl border border-white/5 bg-black/40 p-5 lg:col-span-2">
+        <div className="flex h-full min-h-[240px] flex-col rounded-xl border border-white/5 bg-black/40 p-4 sm:min-h-[320px] sm:p-5 lg:col-span-2">
           <div className="flex items-center justify-between">
             <div className="text-sm font-semibold text-foreground">Accounts</div>
             <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
@@ -237,12 +239,13 @@ export function GroupPnLCard() {
 
 
       {/* Footer */}
-      <div className="flex items-center justify-between border-t border-white/5 px-5 py-2 text-[10px] text-muted-foreground">
-        <span>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/5 px-4 py-2 text-[10px] text-muted-foreground sm:px-5">
+        <span className="truncate">
           Powered by <span className="font-semibold text-foreground">Trade Sentinel</span>
         </span>
         <span className="font-mono">{new Date().toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>
       </div>
+
     </div>
   );
 }

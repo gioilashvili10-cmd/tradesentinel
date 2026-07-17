@@ -80,32 +80,32 @@ function CalendarPage() {
   const openInfo = openDay ? byDay.get(dayKey(openDay)) : null;
 
   return (
-    <div className="relative mx-auto flex h-[calc(100vh-3.5rem)] max-w-7xl flex-col px-6 py-6 rise-in">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+    <div className="relative mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-7xl flex-col px-4 py-5 sm:h-[calc(100vh-3.5rem)] sm:px-6 sm:py-6 rise-in">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2 sm:gap-3">
           <Button
             variant="outline"
             size="icon"
             onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}
-            className="glass-card border-0 bg-transparent hover:text-primary"
+            className="glass-card h-9 w-9 shrink-0 border-0 bg-transparent hover:text-primary"
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_rgba(0,255,102,0.35)]">
-            <CalendarDays className="h-5 w-5" />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_rgba(0,255,102,0.35)] sm:h-10 sm:w-10">
+            <CalendarDays className="h-4 w-4 sm:h-5 sm:w-5" />
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight">{monthLabel}</h1>
+          <h1 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">{monthLabel}</h1>
           <Button
             variant="outline"
             size="icon"
             onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}
-            className="glass-card border-0 bg-transparent hover:text-primary"
+            className="glass-card h-9 w-9 shrink-0 border-0 bg-transparent hover:text-primary"
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <SummaryPill label="Trades" value={String(monthMetrics.total)} />
           <SummaryPill
             label="P&L"
@@ -129,19 +129,21 @@ function CalendarPage() {
         </div>
       </div>
 
-      <div className="glass-card flex min-h-0 flex-1 flex-col overflow-hidden p-3">
-        <div className="mb-2 grid grid-cols-7 gap-1.5 px-1">
+
+      <div className="glass-card flex min-h-0 flex-1 flex-col overflow-hidden p-2 sm:p-3">
+        <div className="mb-1.5 grid grid-cols-7 gap-1 px-0.5 sm:mb-2 sm:gap-1.5 sm:px-1">
           {DAYS.map((d) => (
             <div
               key={d}
-              className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground"
+              className="text-center text-[9px] font-semibold uppercase tracking-widest text-muted-foreground sm:text-left sm:text-[10px]"
             >
-              {d}
+              <span className="sm:hidden">{d.charAt(0)}</span>
+              <span className="hidden sm:inline">{d}</span>
             </div>
           ))}
         </div>
 
-        <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-6 gap-1.5">
+        <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-6 gap-1 sm:gap-1.5">
           {cells.map((c, i) => {
             const key = dayKey(c.date);
             const info = byDay.get(key);
@@ -156,15 +158,15 @@ function CalendarPage() {
                 type="button"
                 onClick={() => info && setOpenDay(c.date)}
                 disabled={!info}
-                className={`cal-cell relative flex min-h-0 flex-col p-1.5 text-left ${tone} ${
+                className={`cal-cell relative flex aspect-square min-h-0 flex-col p-1 text-left sm:aspect-auto sm:p-1.5 ${tone} ${
                   inMonth ? "" : "opacity-35"
                 } ${isToday ? "ring-1 ring-primary/60" : ""} ${
                   info ? "cursor-pointer" : "cursor-default"
                 }`}
               >
-                <div className="flex items-start justify-between">
+                <div className="flex items-start justify-between gap-1">
                   <span
-                    className={`text-xs font-semibold tabular-nums ${
+                    className={`text-[11px] font-semibold tabular-nums sm:text-xs ${
                       isToday ? "text-primary" : "text-foreground"
                     }`}
                   >
@@ -172,7 +174,7 @@ function CalendarPage() {
                   </span>
                   {info && (
                     <span
-                      className={`h-1.5 w-1.5 rounded-full ${
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${
                         positive ? "bg-primary shadow-[0_0_8px_currentColor]" : "bg-destructive shadow-[0_0_8px_currentColor]"
                       }`}
                     />
@@ -180,15 +182,21 @@ function CalendarPage() {
                 </div>
                 {info ? (
                   <div className="mt-auto space-y-0.5">
+                    {/* Mobile: compact count only; Desktop: money + count */}
                     <div
-                      className={`truncate text-[11px] font-bold tabular-nums leading-tight ${
+                      className={`hidden truncate text-[11px] font-bold tabular-nums leading-tight sm:block ${
                         positive ? "text-primary" : "text-destructive"
                       }`}
                     >
                       {fmtMoney(info.pnl)}
                     </div>
-                    <div className="text-[9px] uppercase tracking-wider text-muted-foreground">
-                      {info.count} trade{info.count === 1 ? "" : "s"}
+                    <div
+                      className={`text-[9px] font-bold uppercase tracking-wider sm:text-[9px] sm:font-normal sm:tracking-wider ${
+                        positive ? "text-primary sm:text-muted-foreground" : "text-destructive sm:text-muted-foreground"
+                      }`}
+                    >
+                      {info.count}
+                      <span className="hidden sm:inline"> trade{info.count === 1 ? "" : "s"}</span>
                     </div>
                   </div>
                 ) : (
@@ -199,6 +207,7 @@ function CalendarPage() {
           })}
         </div>
       </div>
+
 
       <DayModal
         date={openDay}

@@ -73,18 +73,19 @@ export function AccountSwitcher() {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="group flex items-center gap-2 rounded-md border border-border/60 bg-background/60 px-3 py-1.5 text-left transition-all hover:border-primary/40 hover:shadow-[0_0_16px_rgba(0,255,102,0.15)]">
+          <button className="group flex max-w-[52vw] items-center gap-2 rounded-md border border-border/60 bg-background/60 px-2.5 py-1.5 text-left transition-all hover:border-primary/40 hover:shadow-[0_0_16px_rgba(0,255,102,0.15)] sm:max-w-none sm:px-3">
             <span className="text-base leading-none">{active.icon ?? "💼"}</span>
-            <div className="hidden min-w-0 flex-col leading-tight sm:flex">
+            <div className="flex min-w-0 flex-col leading-tight">
               <span className="truncate text-[11px] font-semibold text-foreground">{active.name}</span>
-              <span className="font-mono text-[10px] text-muted-foreground">${active.balance.toLocaleString()}</span>
+              <span className="hidden font-mono text-[10px] text-muted-foreground sm:inline">${active.balance.toLocaleString()}</span>
             </div>
             <span className={`hidden rounded-full border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider md:inline ${ACCOUNT_TYPE_STYLES[active.type]}`}>
               {active.type}
             </span>
-            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
           </button>
         </DropdownMenuTrigger>
+
         <DropdownMenuContent align="end" className="w-80 border-primary/20 bg-[#0B0B0F]">
           <DropdownMenuLabel className="flex items-center justify-between text-xs uppercase tracking-widest text-muted-foreground">
             Trading Accounts

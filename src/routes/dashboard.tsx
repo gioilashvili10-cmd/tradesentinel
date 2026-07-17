@@ -102,24 +102,25 @@ function Index() {
     <div className="relative w-full overflow-x-hidden">
 
 
-      <div className="relative mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rise-in">
-          <div>
+      <div className="relative mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mb-6 grid grid-cols-1 gap-4 rise-in sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+          <div className="min-w-0">
             <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               Welcome back<span className="text-primary">.</span>
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">Maintain strict discipline today.</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <TraderRank total={m.total} name={fullName} />
             <Button
               onClick={() => setAddOpen(true)}
-              className="bg-primary text-primary-foreground shadow-[0_0_20px_-4px_rgba(0,255,102,0.5)] hover:bg-primary/90"
+              className="shrink-0 bg-primary text-primary-foreground shadow-[0_0_20px_-4px_rgba(0,255,102,0.5)] hover:bg-primary/90"
             >
               <Plus className="h-4 w-4" /> Add Trade
             </Button>
           </div>
         </div>
+
 
 
         <section className="mb-6 rise-in" style={{ animationDelay: "60ms" }}>
