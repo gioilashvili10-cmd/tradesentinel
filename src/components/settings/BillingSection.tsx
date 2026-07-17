@@ -7,15 +7,28 @@ import {
   Calendar,
   ShieldCheck,
   AlertTriangle,
+  XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useSubscription } from "@/hooks/useSubscription";
 import { openBillingPortal } from "@/lib/billing-portal.functions";
+import { cancelSubscription } from "@/lib/cancel-subscription.functions";
 import { getPaddleEnvironment } from "@/lib/paddle";
 import { triggerRenewFlow } from "@/components/SubscriptionGate";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+
 
 function planLabel(priceId?: string | null) {
   if (priceId === "pro_yearly") return "Pro — Yearly";
@@ -56,20 +69,50 @@ function formatDate(iso?: string | null) {
 export function BillingSection() {
   const sub = useSubscription();
   const [busy, setBusy] = useState(false);
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
 
   const handleManage = async () => {
+    // Pre-open a blank tab synchronously to avoid popup blockers after await.
+    const win = window.open("about:blank", "_blank", "noopener,noreferrer");
     setBusy(true);
     try {
       const { url } = await openBillingPortal({
         data: { environment: getPaddleEnvironment() },
       });
-      window.open(url, "_blank", "noopener,noreferrer");
+      if (win) {
+        win.location.href = url;
+      } else {
+        window.location.href = url;
+      }
     } catch (err: any) {
+      if (win) win.close();
       toast.error(err?.message || "Could not open billing portal");
     } finally {
       setBusy(false);
     }
   };
+
+  const handleCancel = async () => {
+    setCancelBusy(true);
+    try {
+      const res = await cancelSubscription({
+        data: { environment: getPaddleEnvironment() },
+      });
+      if (res.alreadyCanceled) {
+        toast.info("Subscription is already canceled.");
+      } else {
+        toast.success("Subscription canceled. You keep access until the period ends.");
+      }
+      setConfirmCancel(false);
+      sub.refresh();
+    } catch (err: any) {
+      toast.error(err?.message || "Could not cancel subscription");
+    } finally {
+      setCancelBusy(false);
+    }
+  };
+
 
   const plan = planLabel(sub.priceId);
   const displayPlan =
@@ -204,16 +247,57 @@ export function BillingSection() {
                 View invoices
               </Button>
             )}
+            {sub.paddleSubscriptionId && !sub.cancelAtPeriodEnd && sub.status !== "canceled" && (
+              <Button
+                onClick={() => setConfirmCancel(true)}
+                disabled={cancelBusy}
+                variant="outline"
+                className="gap-2 border-red-500/30 bg-red-500/5 text-red-200 hover:bg-red-500/10 hover:text-red-100"
+              >
+                <XCircle className="h-4 w-4" />
+                Cancel Subscription
+              </Button>
+            )}
           </div>
 
           <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground">
             Manage Subscription opens Paddle's secure customer portal in a new tab where you can
-            update your payment method, download invoices, or cancel. Cancellations take effect
-            at the end of your current billing period — you keep access until then and none of
-            your logged trades are ever deleted.
+            update your payment method or download invoices. Canceling takes effect at the end of
+            your current billing period — you keep access until then and none of your logged
+            trades are ever deleted.
           </p>
+
+          <AlertDialog open={confirmCancel} onOpenChange={setConfirmCancel}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Cancel your subscription?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Your Pro access will remain active until{" "}
+                  <strong>{formatDate(sub.currentPeriodEnd)}</strong>. After that, premium
+                  features will lock. Your trades and accounts are never deleted.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={cancelBusy}>Keep Pro</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleCancel();
+                  }}
+                  disabled={cancelBusy}
+                  className="bg-red-500 text-white hover:bg-red-400"
+                >
+                  {cancelBusy ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : null}
+                  Confirm cancel
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </>
       )}
     </section>
+
   );
 }
