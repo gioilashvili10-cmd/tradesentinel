@@ -221,6 +221,7 @@ function AdminPage() {
               <thead>
                 <tr className="border-b border-zinc-800/60 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   <th className="px-4 py-3">User</th>
+                  <th className="px-4 py-3">Plan</th>
                   <th className="px-4 py-3">Role</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Joined</th>
