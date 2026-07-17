@@ -60,10 +60,12 @@ function combineDateAndTime(iso?: string, time?: string) {
 }
 
 export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
+  const [shareOpen, setShareOpen] = useState(false);
   const accountName = useMemo(() => {
     if (!trade?.accountId) return null;
     return loadAccounts().find((a) => a.id === trade.accountId)?.name ?? null;
   }, [trade]);
+
 
   if (!trade) return null;
   const t = trade;
