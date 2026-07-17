@@ -131,6 +131,17 @@ function cleanAccountId(id: string | undefined): string | null {
   return typeof id === "string" && id.trim().length > 0 ? id : null;
 }
 
+function ensureActiveAccount(accounts: Account[]) {
+  const current = nsGet("ts-accounts-active-v1");
+  if (accounts.length === 0) {
+    nsSet("ts-accounts-active-v1", "");
+    return;
+  }
+  if (!current || !accounts.some((a) => a.id === current)) {
+    nsSet("ts-accounts-active-v1", accounts[0].id);
+  }
+}
+
 function tradeToRow(t: Trade, userId: string): Omit<TradeRow, "created_at"> {
   const datetimeIso = (() => {
     const d = new Date(t.datetime);
@@ -212,10 +223,12 @@ export async function pullFromCloud(userId: string) {
       if (error) console.error("backfill accounts", error);
       prevAccountIds = new Set(localAccounts.map((a) => a.id));
       nsSet(ACC_KEY, JSON.stringify(localAccounts));
+      ensureActiveAccount(localAccounts);
     } else {
       const accts = cloudAccounts.map(rowToAccount);
       prevAccountIds = new Set(accts.map((a) => a.id));
       nsSet(ACC_KEY, JSON.stringify(accts));
+      ensureActiveAccount(accts);
     }
 
     if (cloudTrades.length === 0 && localTrades.length > 0) {
@@ -248,6 +261,7 @@ async function refetchSilent(userId: string) {
       const accts = ((accRes.data ?? []) as AccountRow[]).map(rowToAccount);
       prevAccountIds = new Set(accts.map((a) => a.id));
       nsSet(ACC_KEY, JSON.stringify(accts));
+      ensureActiveAccount(accts);
     }
     if (!trRes.error) {
       const trades = ((trRes.data ?? []) as TradeRow[]).map(rowToTrade);

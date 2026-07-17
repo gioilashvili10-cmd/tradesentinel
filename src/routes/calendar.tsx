@@ -42,11 +42,11 @@ function CalendarPage() {
     load();
     window.addEventListener("storage", load);
     window.addEventListener("ts-trades-change", load);
-    window.addEventListener("ts-account-change", load);
+    window.addEventListener("ts-accounts-change", load);
     return () => {
       window.removeEventListener("storage", load);
       window.removeEventListener("ts-trades-change", load);
-      window.removeEventListener("ts-account-change", load);
+      window.removeEventListener("ts-accounts-change", load);
     };
   }, []);
 
