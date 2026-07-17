@@ -69,20 +69,50 @@ function formatDate(iso?: string | null) {
 export function BillingSection() {
   const sub = useSubscription();
   const [busy, setBusy] = useState(false);
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
 
   const handleManage = async () => {
+    // Pre-open a blank tab synchronously to avoid popup blockers after await.
+    const win = window.open("about:blank", "_blank", "noopener,noreferrer");
     setBusy(true);
     try {
       const { url } = await openBillingPortal({
         data: { environment: getPaddleEnvironment() },
       });
-      window.open(url, "_blank", "noopener,noreferrer");
+      if (win) {
+        win.location.href = url;
+      } else {
+        window.location.href = url;
+      }
     } catch (err: any) {
+      if (win) win.close();
       toast.error(err?.message || "Could not open billing portal");
     } finally {
       setBusy(false);
     }
   };
+
+  const handleCancel = async () => {
+    setCancelBusy(true);
+    try {
+      const res = await cancelSubscription({
+        data: { environment: getPaddleEnvironment() },
+      });
+      if (res.alreadyCanceled) {
+        toast.info("Subscription is already canceled.");
+      } else {
+        toast.success("Subscription canceled. You keep access until the period ends.");
+      }
+      setConfirmCancel(false);
+      sub.refresh();
+    } catch (err: any) {
+      toast.error(err?.message || "Could not cancel subscription");
+    } finally {
+      setCancelBusy(false);
+    }
+  };
+
 
   const plan = planLabel(sub.priceId);
   const displayPlan =
