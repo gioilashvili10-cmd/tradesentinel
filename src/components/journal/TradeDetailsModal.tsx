@@ -408,6 +408,34 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
         </DialogContent>
       </Dialog>
       <TradeShareDialog trade={t} open={shareOpen} onClose={() => setShareOpen(false)} />
+
+      {lightboxOpen && (t.chartImage || t.chartUrl) && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-4 backdrop-blur-sm animate-in fade-in duration-200"
+          onClick={() => setLightboxOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Chart screenshot fullscreen preview"
+        >
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setLightboxOpen(false);
+            }}
+            className="absolute right-4 top-4 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full border border-border/60 bg-background/70 text-foreground/90 backdrop-blur transition-colors hover:border-primary/50 hover:text-primary"
+            aria-label="Close preview"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <img
+            src={t.chartImage || t.chartUrl}
+            alt="Trade chart full preview"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[92vh] max-w-[95vw] rounded-xl border border-zinc-800 object-contain shadow-[0_0_60px_-10px_rgba(0,255,102,0.35)]"
+          />
+        </div>
+      )}
     </>
   );
 }
