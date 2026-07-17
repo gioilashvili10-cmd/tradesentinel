@@ -7,15 +7,28 @@ import {
   Calendar,
   ShieldCheck,
   AlertTriangle,
+  XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useSubscription } from "@/hooks/useSubscription";
 import { openBillingPortal } from "@/lib/billing-portal.functions";
+import { cancelSubscription } from "@/lib/cancel-subscription.functions";
 import { getPaddleEnvironment } from "@/lib/paddle";
 import { triggerRenewFlow } from "@/components/SubscriptionGate";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+
 
 function planLabel(priceId?: string | null) {
   if (priceId === "pro_yearly") return "Pro — Yearly";
