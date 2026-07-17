@@ -100,6 +100,7 @@ function rowToTrade(r: TradeRow): Trade {
     notes: r.notes ?? undefined,
     emotion: (r.emotion as Trade["emotion"]) ?? undefined,
     chartImage: r.chart_image ?? undefined,
+    chartImages: r.chart_images && r.chart_images.length > 0 ? r.chart_images : undefined,
     chartUrl: r.chart_url ?? undefined,
     entryTime: isoToTimeInput(r.entry_time),
     exitTime: isoToTimeInput(r.exit_time),
