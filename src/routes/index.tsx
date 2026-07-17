@@ -230,11 +230,9 @@ function Landing() {
             Trade Sentinel is the all-in-one trading journal that tracks your psychology, reveals your edge with powerful insights, and helps you become a consistently profitable trader.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link to="/auth">
-              <Button size="lg" className="group rounded-full bg-emerald-400 px-6 font-semibold text-black shadow-[0_0_35px_rgba(34,197,94,0.55)] hover:bg-emerald-300">
-                Start For Free <ArrowRight className="ml-1 h-4 w-4 transition group-hover:translate-x-0.5" />
-              </Button>
-            </Link>
+            <Button onClick={goStart} size="lg" className="group rounded-full bg-emerald-400 px-6 font-semibold text-black shadow-[0_0_35px_rgba(34,197,94,0.55)] hover:bg-emerald-300">
+              Start For Free <ArrowRight className="ml-1 h-4 w-4 transition group-hover:translate-x-0.5" />
+            </Button>
           </div>
         </div>
 
