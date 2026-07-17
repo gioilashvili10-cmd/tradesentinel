@@ -84,7 +84,9 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
   ];
 
   return (
-    <Dialog open={!!trade} onOpenChange={(o) => !o && onClose()}>
+    <>
+      <Dialog open={!!trade} onOpenChange={(o) => !o && onClose()}>
+
       <DialogContent className="max-h-[95vh] w-[96vw] max-w-6xl overflow-y-auto border-border/60 bg-[#0B0B0F] p-0">
         {/* Top bar */}
         <div className="sticky top-0 z-10 border-b border-border/60 bg-[#0B0B0F]/95 px-6 py-4 backdrop-blur">
