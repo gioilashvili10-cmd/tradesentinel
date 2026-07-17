@@ -93,6 +93,7 @@ export type Database = {
         Row: {
           account_id: string | null
           chart_image: string | null
+          chart_images: string[]
           chart_url: string | null
           confluences: string[] | null
           copy_of: string | null
@@ -119,6 +120,7 @@ export type Database = {
         Insert: {
           account_id?: string | null
           chart_image?: string | null
+          chart_images?: string[]
           chart_url?: string | null
           confluences?: string[] | null
           copy_of?: string | null
@@ -145,6 +147,7 @@ export type Database = {
         Update: {
           account_id?: string | null
           chart_image?: string | null
+          chart_images?: string[]
           chart_url?: string | null
           confluences?: string[] | null
           copy_of?: string | null
