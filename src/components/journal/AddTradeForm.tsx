@@ -83,7 +83,7 @@ export function AddTradeForm({ initial, onAdd, onUpdate, onAddMulti, submitLabel
     setStatus("Win");
     setDirection("Long");
     setEmotion("Disciplined");
-    setChartImage(undefined);
+    setChartImages([]);
     setEntryTime("");
     setExitTime("");
     setSession("London");
