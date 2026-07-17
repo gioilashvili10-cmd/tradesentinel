@@ -21,7 +21,7 @@ import {
   type Trade,
   type TradeStatus,
 } from "@/lib/trades";
-import { loadAccounts, getActiveAccountId, type Account } from "@/lib/accounts";
+import { ensureDefaultAccount, loadAccounts, getActiveAccountId, type Account } from "@/lib/accounts";
 import { Check, Plus, X } from "lucide-react";
 import { ChartUpload } from "./ChartUpload";
 import { DateTimePickerField } from "./DateTimePickerField";
@@ -169,10 +169,11 @@ export function AddTradeForm({ initial, onAdd, onUpdate, onAddMulti, submitLabel
     }
 
     if (onAdd) {
+      const activeAccountId = getActiveAccountId() ?? ensureDefaultAccount().id;
       onAdd({
         ...base,
         id: crypto.randomUUID(),
-        accountId: getActiveAccountId() ?? undefined,
+        accountId: activeAccountId,
       });
       toast.success("Trade logged");
       reset();

@@ -131,6 +131,17 @@ function cleanAccountId(id: string | undefined): string | null {
   return typeof id === "string" && id.trim().length > 0 ? id : null;
 }
 
+function ensureActiveAccount(accounts: Account[]) {
+  const current = nsGet("ts-accounts-active-v1");
+  if (accounts.length === 0) {
+    nsSet("ts-accounts-active-v1", "");
+    return;
+  }
+  if (!current || !accounts.some((a) => a.id === current)) {
+    nsSet("ts-accounts-active-v1", accounts[0].id);
+  }
+}
+
 function tradeToRow(t: Trade, userId: string): Omit<TradeRow, "created_at"> {
   const datetimeIso = (() => {
     const d = new Date(t.datetime);
@@ -207,27 +218,41 @@ export async function pullFromCloud(userId: string) {
       try { return JSON.parse(nsGet(TRADES_KEY) || "[]"); } catch { return []; }
     })();
 
-    if (cloudAccounts.length === 0 && localAccounts.length > 0) {
-      const { error } = await supabase.from("accounts").upsert(localAccounts.map((a) => accountToRow(a, userId)));
+    const cloudAccountModels = cloudAccounts.map(rowToAccount);
+    const cloudAccountIds = new Set(cloudAccountModels.map((a) => a.id));
+    const localOnlyAccounts = localAccounts.filter((a) => a?.id && !cloudAccountIds.has(a.id));
+    if (localOnlyAccounts.length > 0) {
+      const { error } = await supabase
+        .from("accounts")
+        .upsert(localOnlyAccounts.map((a) => accountToRow(a, userId)));
       if (error) console.error("backfill accounts", error);
-      prevAccountIds = new Set(localAccounts.map((a) => a.id));
-      nsSet(ACC_KEY, JSON.stringify(localAccounts));
-    } else {
-      const accts = cloudAccounts.map(rowToAccount);
-      prevAccountIds = new Set(accts.map((a) => a.id));
-      nsSet(ACC_KEY, JSON.stringify(accts));
     }
+    const accounts = [...localOnlyAccounts, ...cloudAccountModels];
+    prevAccountIds = new Set(accounts.map((a) => a.id));
+    nsSet(ACC_KEY, JSON.stringify(accounts));
+    ensureActiveAccount(accounts);
 
-    if (cloudTrades.length === 0 && localTrades.length > 0) {
-      const { error } = await supabase.from("trades").upsert(localTrades.map((t) => tradeToRow(t, userId)));
+    const cloudTradeModels = cloudTrades.map(rowToTrade);
+    const cloudTradeIds = new Set(cloudTradeModels.map((t) => t.id));
+    const validAccountIds = new Set(accounts.map((a) => a.id));
+    const fallbackAccountId = nsGet("ts-accounts-active-v1") || accounts[0]?.id;
+    const localOnlyTrades = localTrades
+      .filter((t) => t?.id && !cloudTradeIds.has(t.id))
+      .map((t) => {
+        const accountId = t.accountId && validAccountIds.has(t.accountId)
+          ? t.accountId
+          : fallbackAccountId;
+        return accountId ? { ...t, accountId } : t;
+      });
+    if (localOnlyTrades.length > 0) {
+      const { error } = await supabase
+        .from("trades")
+        .upsert(localOnlyTrades.map((t) => tradeToRow(t, userId)));
       if (error) console.error("backfill trades", error);
-      prevTradeIds = new Set(localTrades.map((t) => t.id));
-      nsSet(TRADES_KEY, JSON.stringify(localTrades));
-    } else {
-      const trades = cloudTrades.map(rowToTrade);
-      prevTradeIds = new Set(trades.map((t) => t.id));
-      nsSet(TRADES_KEY, JSON.stringify(trades));
     }
+    const trades = [...localOnlyTrades, ...cloudTradeModels];
+    prevTradeIds = new Set(trades.map((t) => t.id));
+    nsSet(TRADES_KEY, JSON.stringify(trades));
 
     setupRealtime(userId);
     setupFocusRefetch();
@@ -248,6 +273,7 @@ async function refetchSilent(userId: string) {
       const accts = ((accRes.data ?? []) as AccountRow[]).map(rowToAccount);
       prevAccountIds = new Set(accts.map((a) => a.id));
       nsSet(ACC_KEY, JSON.stringify(accts));
+      ensureActiveAccount(accts);
     }
     if (!trRes.error) {
       const trades = ((trRes.data ?? []) as TradeRow[]).map(rowToTrade);
