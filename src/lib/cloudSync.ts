@@ -391,6 +391,7 @@ export async function pushTrades(list: Trade[]) {
   if (!userId) return;
   const nextIds = new Set(list.map((t) => t.id));
   const toDelete = [...prevTradeIds].filter((id) => !nextIds.has(id));
+  if (toDelete.length > 0) markDeleted(deletedTradeIds, toDelete);
   prevTradeIds = nextIds;
   try {
     const localAccounts: Account[] = (() => {
