@@ -257,6 +257,7 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
         <AppSidebar />
         <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-x-hidden">
           <PaymentTestModeBanner />
+          <SubscriptionGate />
           <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border/60 bg-background/60 px-3 backdrop-blur-md">
             <SidebarTrigger className="text-foreground/70 hover:text-foreground" />
             <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
