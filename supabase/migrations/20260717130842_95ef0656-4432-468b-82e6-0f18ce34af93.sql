@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.admin_grant_lifetime_pro(text) FROM authenticated, anon, public;
