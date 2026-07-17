@@ -4,9 +4,9 @@ export const Route = createFileRoute("/terms")({
   head: () => ({
     meta: [
       { title: "Terms of Service — Trade Sentinel" },
-      { name: "description", content: "Terms of Service for Trade Sentinel by Sentinel." },
+      { name: "description", content: "Terms of Service for Trade Sentinel by Sentinel Ltd." },
       { property: "og:title", content: "Terms of Service — Trade Sentinel" },
-      { property: "og:description", content: "Terms of Service for Trade Sentinel by Sentinel." },
+      { property: "og:description", content: "Terms of Service for Trade Sentinel by Sentinel Ltd." },
       { name: "robots", content: "index,follow" },
     ],
   }),
@@ -23,25 +23,32 @@ function TermsPage() {
 
         <div className="prose prose-invert mt-10 space-y-6 text-white/75 leading-relaxed">
           <p>
-            This page is maintained by Sentinel to describe the terms that govern your use of the
+            This page is maintained by Sentinel Ltd. to describe the terms that govern your use of the
             Trade Sentinel service ("Service"). By creating an account or continuing to use the
             Service you agree to these Terms. If you do not agree, do not use the Service.
           </p>
 
           <h2 className="text-xl font-semibold text-white">1. Who we are</h2>
           <p>
-            The Service is provided by <strong>Sentinel</strong> ("Sentinel", "we", "us"). When you use
-            Trade Sentinel you are contracting with Sentinel.
+            The Service is provided by <strong>Sentinel Ltd.</strong> ("Sentinel Ltd.", "we", "us"). When you use
+            Trade Sentinel you are contracting with Sentinel Ltd.
           </p>
 
           <h2 className="text-xl font-semibold text-white">2. The Service</h2>
           <p>
             Trade Sentinel is a trading journal and analytics tool that lets individual traders log
             trades, review performance, and visualize their results. The Service is provided for
-            personal analysis and educational purposes only and does not constitute financial,
-            investment, legal, or tax advice, and is not a recommendation to buy or sell any
-            instrument. All trading decisions are your own responsibility.
+            personal analysis and educational purposes only.
           </p>
+
+          <div className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-5 shadow-[0_0_25px_rgba(34,197,94,0.15)]">
+            <p className="font-bold text-emerald-200">
+              Disclaimer: Trade Sentinel is an analytical trading journal and educational software
+              tool. We do not provide financial advice, investment advice, trading signals, or broker
+              services. Trading financial markets involves high risk, and users are solely
+              responsible for their trading decisions.
+            </p>
+          </div>
 
           <h2 className="text-xl font-semibold text-white">3. Eligibility & accounts</h2>
           <p>
@@ -71,9 +78,9 @@ function TermsPage() {
           <h2 className="text-xl font-semibold text-white">6. Payments & subscriptions</h2>
           <p>
             Our order process is conducted by our online reseller <strong>Paddle.com</strong>.
-            Paddle.com is the Merchant of Record for all our orders. Paddle provides all customer
-            service inquiries and handles returns. Payment, billing, tax, cancellation, and refund
-            mechanics are governed by Paddle's{" "}
+            Paddle.com is the Merchant of Record for all our orders. They handle payments, tax, and
+            returns. Paddle provides all customer service inquiries and handles returns. Payment,
+            billing, tax, cancellation, and refund mechanics are governed by Paddle's{" "}
             <a
               href="https://www.paddle.com/legal/checkout-buyer-terms"
               target="_blank"
@@ -103,11 +110,11 @@ function TermsPage() {
 
           <h2 className="text-xl font-semibold text-white">9. Limitation of liability</h2>
           <p>
-            To the maximum extent permitted by law, Sentinel's aggregate liability arising from your
-            use of the Service is capped at the fees you paid us in the twelve (12) months preceding
-            the claim. We are not liable for indirect, consequential, or special damages, including
-            loss of profits, trading losses, data, or goodwill. Nothing in these Terms excludes
-            liability for fraud, death, or personal injury where required by law.
+            To the maximum extent permitted by law, Sentinel Ltd.'s aggregate liability arising from
+            your use of the Service is capped at the fees you paid us in the twelve (12) months
+            preceding the claim. We are not liable for indirect, consequential, or special damages,
+            including loss of profits, trading losses, data, or goodwill. Nothing in these Terms
+            excludes liability for fraud, death, or personal injury where required by law.
           </p>
 
           <h2 className="text-xl font-semibold text-white">10. Suspension & termination</h2>
@@ -127,16 +134,23 @@ function TermsPage() {
 
           <h2 className="text-xl font-semibold text-white">12. Governing law</h2>
           <p>
-            These Terms are governed by the laws of Sentinel's principal place of business, without
-            regard to conflict-of-laws principles. Disputes will be resolved in the competent courts
-            of that jurisdiction, unless mandatory local law provides otherwise.
+            These Terms are governed by the laws of Sentinel Ltd.'s principal place of business,
+            without regard to conflict-of-laws principles. Disputes will be resolved in the
+            competent courts of that jurisdiction, unless mandatory local law provides otherwise.
           </p>
 
           <h2 className="text-xl font-semibold text-white">13. Contact</h2>
           <p>
-            Questions about these Terms? Contact Sentinel via the support form or account settings
-            inside the app.
+            Questions about these Terms? Contact Sentinel Ltd. via the support form or account
+            settings inside the app.
           </p>
+          <address className="not-italic text-sm text-white/50">
+            <strong className="text-white/75">Sentinel Ltd.</strong>
+            <br />
+            123 Business Street, Suite 100
+            <br />
+            London, EC1A 1BB, United Kingdom
+          </address>
         </div>
       </div>
     </div>

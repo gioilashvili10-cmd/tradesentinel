@@ -4,9 +4,9 @@ export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
       { title: "Privacy Notice — Trade Sentinel" },
-      { name: "description", content: "How Sentinel collects and processes personal data in Trade Sentinel." },
+      { name: "description", content: "How Sentinel Ltd. collects and processes personal data in Trade Sentinel." },
       { property: "og:title", content: "Privacy Notice — Trade Sentinel" },
-      { property: "og:description", content: "How Sentinel collects and processes personal data in Trade Sentinel." },
+      { property: "og:description", content: "How Sentinel Ltd. collects and processes personal data in Trade Sentinel." },
       { name: "robots", content: "index,follow" },
     ],
   }),
@@ -23,15 +23,15 @@ function PrivacyPage() {
 
         <div className="prose prose-invert mt-10 space-y-6 text-white/75 leading-relaxed">
           <p>
-            This page is maintained by Sentinel to explain how personal data is collected and used
-            in the Trade Sentinel service ("Service").
+            This page is maintained by Sentinel Ltd. to explain how personal data is collected and
+            used in the Trade Sentinel service ("Service").
           </p>
 
           <h2 className="text-xl font-semibold text-white">1. Who we are</h2>
           <p>
-            <strong>Sentinel</strong> is the data controller for personal data processed through
-            Trade Sentinel. When you use the Service, Sentinel determines the purposes and means of
-            the processing described below.
+            <strong>Sentinel Ltd.</strong> is the data controller for personal data processed through
+            Trade Sentinel. When you use the Service, Sentinel Ltd. determines the purposes and
+            means of the processing described below.
           </p>
 
           <h2 className="text-xl font-semibold text-white">2. Data we collect</h2>
@@ -43,7 +43,7 @@ function PrivacyPage() {
           </ul>
           <p>
             Payment-card details are collected directly by Paddle, our Merchant of Record, and are
-            not stored by Sentinel.
+            not stored by Sentinel Ltd.
           </p>
 
           <h2 className="text-xl font-semibold text-white">3. Why we use it</h2>
@@ -109,9 +109,16 @@ function PrivacyPage() {
 
           <h2 className="text-xl font-semibold text-white">10. Contact</h2>
           <p>
-            To exercise a privacy right or ask a question, contact Sentinel through the support
-            form or account settings inside the app.
+            To exercise a privacy right or ask a question, contact Sentinel Ltd. through the
+            support form or account settings inside the app.
           </p>
+          <address className="not-italic text-sm text-white/50">
+            <strong className="text-white/75">Sentinel Ltd.</strong>
+            <br />
+            123 Business Street, Suite 100
+            <br />
+            London, EC1A 1BB, United Kingdom
+          </address>
         </div>
       </div>
     </div>

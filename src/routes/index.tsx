@@ -486,15 +486,23 @@ function Landing() {
         </Accordion>
       </section>
 
-      <footer className="relative z-10 border-t border-emerald-400/10 py-8 text-center text-xs text-white/40 space-y-2">
+      <footer className="relative z-10 border-t border-emerald-400/10 py-8 text-center text-xs text-white/40 space-y-3">
         <div className="flex flex-wrap justify-center gap-x-5 gap-y-2">
           <Link to="/terms" className="hover:text-emerald-400 transition-colors">Terms of Service</Link>
           <Link to="/privacy" className="hover:text-emerald-400 transition-colors">Privacy Notice</Link>
           <Link to="/refunds" className="hover:text-emerald-400 transition-colors">Refund Policy</Link>
         </div>
-        <div>© {new Date().getFullYear()} Sentinel. Trade Sentinel — trade with an edge.</div>
+        <div className="mx-auto max-w-2xl rounded-xl border border-emerald-400/20 bg-emerald-400/5 px-4 py-3 text-emerald-100/90">
+          <strong>Disclaimer:</strong> Trade Sentinel is an analytical trading journal and educational
+          software tool. We do not provide financial advice, investment advice, trading signals, or
+          broker services. Trading financial markets involves high risk, and users are solely
+          responsible for their trading decisions.
+        </div>
+        <div>© {new Date().getFullYear()} Sentinel Ltd. Trade Sentinel — trade with an edge.</div>
         <div className="text-[10px] text-white/30">
-          Our order process is conducted by our online reseller Paddle.com, the Merchant of Record for all our orders.
+          Sentinel Ltd., 123 Business Street, Suite 100, London, EC1A 1BB, United Kingdom. Our order
+          process is conducted by our online reseller Paddle.com, the Merchant of Record for all our
+          orders.
         </div>
       </footer>
     </div>

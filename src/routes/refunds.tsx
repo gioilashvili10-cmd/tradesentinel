@@ -4,9 +4,9 @@ export const Route = createFileRoute("/refunds")({
   head: () => ({
     meta: [
       { title: "Refund Policy — Trade Sentinel" },
-      { name: "description", content: "Refund policy for Trade Sentinel subscriptions by Sentinel." },
+      { name: "description", content: "Refund policy for Trade Sentinel subscriptions by Sentinel Ltd." },
       { property: "og:title", content: "Refund Policy — Trade Sentinel" },
-      { property: "og:description", content: "Refund policy for Trade Sentinel subscriptions by Sentinel." },
+      { property: "og:description", content: "Refund policy for Trade Sentinel subscriptions by Sentinel Ltd." },
       { name: "robots", content: "index,follow" },
     ],
   }),
@@ -23,8 +23,8 @@ function RefundsPage() {
 
         <div className="prose prose-invert mt-10 space-y-6 text-white/75 leading-relaxed">
           <p>
-            This page is maintained by <strong>Sentinel</strong> and describes the refund policy for
-            Trade Sentinel subscriptions.
+            This page is maintained by <strong>Sentinel Ltd.</strong> and describes the refund
+            policy for Trade Sentinel subscriptions.
           </p>
 
           <h2 className="text-xl font-semibold text-white">30-day money-back guarantee</h2>
@@ -60,8 +60,8 @@ function RefundsPage() {
               and look up your order using the email address you used at checkout, or
             </li>
             <li>
-              Contact Sentinel support from inside the app and we will forward the request to Paddle
-              on your behalf.
+              Contact Sentinel Ltd. support from inside the app and we will forward the request to
+              Paddle on your behalf.
             </li>
           </ol>
           <p>
@@ -78,8 +78,8 @@ function RefundsPage() {
 
           <h2 className="text-xl font-semibold text-white">Contact</h2>
           <p>
-            Questions about a refund? Contact Sentinel through the support form or account settings
-            inside the app, or reach Paddle directly at{" "}
+            Questions about a refund? Contact Sentinel Ltd. through the support form or account
+            settings inside the app, or reach Paddle directly at{" "}
             <a
               href="https://paddle.net"
               target="_blank"
@@ -90,6 +90,13 @@ function RefundsPage() {
             </a>
             .
           </p>
+          <address className="not-italic text-sm text-white/50">
+            <strong className="text-white/75">Sentinel Ltd.</strong>
+            <br />
+            123 Business Street, Suite 100
+            <br />
+            London, EC1A 1BB, United Kingdom
+          </address>
         </div>
       </div>
     </div>
