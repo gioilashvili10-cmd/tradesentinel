@@ -44,7 +44,6 @@ export function AccountSwitcher() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    ensureDefaultAccount();
     const sync = () => {
       setAccounts(loadAccounts());
       setActiveId(getActiveAccountId());
@@ -52,6 +51,7 @@ export function AccountSwitcher() {
     sync();
     return onAccountsChange(sync);
   }, []);
+
 
   const active = accounts.find((a) => a.id === activeId) ?? accounts[0];
 
