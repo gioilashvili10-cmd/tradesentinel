@@ -1,5 +1,6 @@
 import { nsGet, nsSet } from "./storage";
-import { pushAccounts } from "./cloudSync";
+import { pushAccounts, pushTrades } from "./cloudSync";
+import type { Trade } from "./trades";
 
 export type AccountType = "Live" | "Funded" | "Evaluation" | "Demo";
 
@@ -14,7 +15,9 @@ export interface Account {
 
 const KEY = "ts-accounts-v1";
 const ACTIVE_KEY = "ts-accounts-active-v1";
+const TRADES_KEY = "trading-journal-trades-v1";
 const EVT = "ts-accounts-change";
+const TRADES_EVT = "ts-trades-change";
 
 export function loadAccounts(): Account[] {
   try {
@@ -51,6 +54,19 @@ export function setActiveAccountId(id: string | null) {
 
 export function deleteAccount(id: string) {
   const list = loadAccounts().filter((a) => a.id !== id);
+
+  // Detach, don't delete, trades that belonged to this account. This prevents
+  // stale account_id values from breaking cloud saves after an account removal.
+  try {
+    const trades = JSON.parse(nsGet(TRADES_KEY) || "[]") as Trade[];
+    const cleaned = trades.map((t) => (t.accountId === id ? { ...t, accountId: undefined } : t));
+    nsSet(TRADES_KEY, JSON.stringify(cleaned));
+    pushTrades(cleaned);
+    window.dispatchEvent(new Event(TRADES_EVT));
+  } catch {
+    /* ignore malformed legacy cache */
+  }
+
   saveAccounts(list);
   if (getActiveAccountId() === id) {
     setActiveAccountId(list[0]?.id ?? null);
