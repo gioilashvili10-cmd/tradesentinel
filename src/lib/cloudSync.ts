@@ -127,6 +127,10 @@ function combineDateAndTime(baseIso: string, timeStr?: string): string | null {
   return base.toISOString();
 }
 
+function cleanAccountId(id: string | undefined): string | null {
+  return typeof id === "string" && id.trim().length > 0 ? id : null;
+}
+
 function tradeToRow(t: Trade, userId: string): Omit<TradeRow, "created_at"> {
   const datetimeIso = (() => {
     const d = new Date(t.datetime);
@@ -135,7 +139,7 @@ function tradeToRow(t: Trade, userId: string): Omit<TradeRow, "created_at"> {
   return {
     id: t.id,
     user_id: userId,
-    account_id: t.accountId ?? null,
+    account_id: cleanAccountId(t.accountId),
     ticker: t.ticker,
     direction: t.direction,
     status: t.status,

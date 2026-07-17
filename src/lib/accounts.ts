@@ -43,7 +43,8 @@ export function saveAccounts(list: Account[]) {
 }
 
 export function getActiveAccountId(): string | null {
-  return nsGet(ACTIVE_KEY);
+  const id = nsGet(ACTIVE_KEY);
+  return id && id.trim() ? id : null;
 }
 
 export function setActiveAccountId(id: string | null) {
