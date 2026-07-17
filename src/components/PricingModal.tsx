@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useSubscription } from "@/hooks/useSubscription";
 import { getSession } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
 import { getPaddleEnvironment } from "@/lib/paddle";
 import { simulateProUpgrade } from "@/lib/simulate-pro.functions";
 import { cn } from "@/lib/utils";
