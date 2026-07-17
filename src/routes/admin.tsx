@@ -93,6 +93,7 @@ function AdminPage() {
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; label: string } | null>(null);
   const [confirmBan, setConfirmBan] = useState<{ id: string; label: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [detailUserId, setDetailUserId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const list = usersQ.data?.users ?? [];
