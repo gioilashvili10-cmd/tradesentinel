@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import {
   Camera,
   ChevronDown,
-  CreditCard,
+  Crown,
   Loader2,
   LogOut,
   Settings,
   ShieldCheck,
+  Sparkles,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -24,6 +25,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useIsAdmin } from "@/hooks/use-is-admin";
+import { useSubscription } from "@/hooks/useSubscription";
+import { PricingModal } from "@/components/PricingModal";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
