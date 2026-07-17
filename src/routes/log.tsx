@@ -40,6 +40,9 @@ import {
   Search,
   Wallet,
 } from "lucide-react";
+import { useSubscription } from "@/hooks/useSubscription";
+import { triggerRenewFlow } from "@/components/SubscriptionGate";
+import { toast } from "sonner";
 
 
 export const Route = createFileRoute("/log")({
@@ -63,6 +66,16 @@ function LogTradePage() {
   const [sortBy, setSortBy] = useState<"date" | "pnl" | "rr">("date");
   const [view, setView] = useState<"grid" | "list">("grid");
   const redirectTimer = useRef<number | null>(null);
+  const sub = useSubscription();
+
+  const handleAddClick = () => {
+    if (!sub.loading && !sub.isPro) {
+      toast.info("Renew your Pro subscription to log new trades. Your data is safe.");
+      triggerRenewFlow();
+      return;
+    }
+    setAddOpen(true);
+  };
 
 
   useEffect(() => {
@@ -180,7 +193,7 @@ function LogTradePage() {
             </div>
           </div>
           <Button
-            onClick={() => setAddOpen(true)}
+            onClick={handleAddClick}
             className="bg-primary text-primary-foreground shadow-[0_0_20px_-4px_rgba(0,255,102,0.5)] hover:bg-primary/90"
           >
             <Plus className="h-4 w-4" /> Add Trade
