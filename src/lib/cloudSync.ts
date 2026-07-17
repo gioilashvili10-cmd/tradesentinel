@@ -344,7 +344,7 @@ export async function pushTrades(list: Trade[]) {
     const referencedAccountIds = new Set(
       list
         .map((t) => t.accountId)
-        .filter((v): v is string => Boolean(v) && localAccountIds.has(v)),
+        .filter((v): v is string => typeof v === "string" && v.length > 0 && localAccountIds.has(v)),
     );
     if (referencedAccountIds.size > 0) {
       try {
