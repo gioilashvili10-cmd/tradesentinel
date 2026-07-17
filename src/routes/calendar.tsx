@@ -130,19 +130,20 @@ function CalendarPage() {
       </div>
 
 
-      <div className="glass-card flex min-h-0 flex-1 flex-col overflow-hidden p-3">
-        <div className="mb-2 grid grid-cols-7 gap-1.5 px-1">
+      <div className="glass-card flex min-h-0 flex-1 flex-col overflow-hidden p-2 sm:p-3">
+        <div className="mb-1.5 grid grid-cols-7 gap-1 px-0.5 sm:mb-2 sm:gap-1.5 sm:px-1">
           {DAYS.map((d) => (
             <div
               key={d}
-              className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground"
+              className="text-center text-[9px] font-semibold uppercase tracking-widest text-muted-foreground sm:text-left sm:text-[10px]"
             >
-              {d}
+              <span className="sm:hidden">{d.charAt(0)}</span>
+              <span className="hidden sm:inline">{d}</span>
             </div>
           ))}
         </div>
 
-        <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-6 gap-1.5">
+        <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-6 gap-1 sm:gap-1.5">
           {cells.map((c, i) => {
             const key = dayKey(c.date);
             const info = byDay.get(key);
@@ -157,15 +158,15 @@ function CalendarPage() {
                 type="button"
                 onClick={() => info && setOpenDay(c.date)}
                 disabled={!info}
-                className={`cal-cell relative flex min-h-0 flex-col p-1.5 text-left ${tone} ${
+                className={`cal-cell relative flex aspect-square min-h-0 flex-col p-1 text-left sm:aspect-auto sm:p-1.5 ${tone} ${
                   inMonth ? "" : "opacity-35"
                 } ${isToday ? "ring-1 ring-primary/60" : ""} ${
                   info ? "cursor-pointer" : "cursor-default"
                 }`}
               >
-                <div className="flex items-start justify-between">
+                <div className="flex items-start justify-between gap-1">
                   <span
-                    className={`text-xs font-semibold tabular-nums ${
+                    className={`text-[11px] font-semibold tabular-nums sm:text-xs ${
                       isToday ? "text-primary" : "text-foreground"
                     }`}
                   >
@@ -173,7 +174,7 @@ function CalendarPage() {
                   </span>
                   {info && (
                     <span
-                      className={`h-1.5 w-1.5 rounded-full ${
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${
                         positive ? "bg-primary shadow-[0_0_8px_currentColor]" : "bg-destructive shadow-[0_0_8px_currentColor]"
                       }`}
                     />
@@ -181,15 +182,21 @@ function CalendarPage() {
                 </div>
                 {info ? (
                   <div className="mt-auto space-y-0.5">
+                    {/* Mobile: compact count only; Desktop: money + count */}
                     <div
-                      className={`truncate text-[11px] font-bold tabular-nums leading-tight ${
+                      className={`hidden truncate text-[11px] font-bold tabular-nums leading-tight sm:block ${
                         positive ? "text-primary" : "text-destructive"
                       }`}
                     >
                       {fmtMoney(info.pnl)}
                     </div>
-                    <div className="text-[9px] uppercase tracking-wider text-muted-foreground">
-                      {info.count} trade{info.count === 1 ? "" : "s"}
+                    <div
+                      className={`text-[9px] font-bold uppercase tracking-wider sm:text-[9px] sm:font-normal sm:tracking-wider ${
+                        positive ? "text-primary sm:text-muted-foreground" : "text-destructive sm:text-muted-foreground"
+                      }`}
+                    >
+                      {info.count}
+                      <span className="hidden sm:inline"> trade{info.count === 1 ? "" : "s"}</span>
                     </div>
                   </div>
                 ) : (
@@ -200,6 +207,7 @@ function CalendarPage() {
           })}
         </div>
       </div>
+
 
       <DayModal
         date={openDay}
