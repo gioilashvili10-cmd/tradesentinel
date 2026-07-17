@@ -100,6 +100,14 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
             <div className="flex items-center gap-2">
               <Button
                 size="sm"
+                onClick={() => setShareOpen(true)}
+                className="gap-1 bg-primary/15 text-primary border border-primary/40 hover:bg-primary/25 hover:text-primary shadow-[0_0_18px_-6px_rgba(0,255,102,0.55)]"
+              >
+                <Share2 className="h-4 w-4" />
+                Share Card
+              </Button>
+              <Button
+                size="sm"
                 variant="outline"
                 onClick={() => void shareTradeToDiscord(t)}
                 className="border-border/60"
@@ -107,6 +115,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                 <Download className="h-4 w-4" />
                 Export
               </Button>
+
               {onEdit && (
                 <Button
                   size="sm"
