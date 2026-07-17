@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Loader2, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Loader2, ShieldCheck, Sparkles } from "lucide-react";
 import { initializePaddle, getPaddlePriceId } from "@/lib/paddle";
 import { getSession } from "@/lib/auth";
 import { toast } from "sonner";
@@ -12,13 +12,15 @@ export const Route = createFileRoute("/checkout/$cycle")({
 function CheckoutPage() {
   const { cycle } = Route.useParams();
   const navigate = useNavigate();
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [status, setStatus] = useState<"idle" | "opening" | "open" | "error">("idle");
   const [error, setError] = useState<string>("");
-  const startedRef = useRef(false);
+  const openedRef = useRef(false);
 
-  useEffect(() => {
-    if (startedRef.current) return;
-    startedRef.current = true;
+  const openCheckout = async () => {
+    if (openedRef.current) return;
+    openedRef.current = true;
+    setStatus("opening");
+    setError("");
 
     const session = getSession();
     if (!session) {
@@ -29,37 +31,48 @@ function CheckoutPage() {
 
     const priceKey = cycle === "yearly" ? "pro_yearly" : "pro_monthly";
 
-    (async () => {
-      try {
-        await initializePaddle();
-        const paddlePriceId = await getPaddlePriceId(priceKey);
-        window.Paddle.Checkout.open({
-          items: [{ priceId: paddlePriceId, quantity: 1 }],
-          customer: { email: session.email },
-          customData: { userId: session.userId },
-          settings: {
-            displayMode: "inline",
-            theme: "dark",
-            frameTarget: "paddle-checkout-frame",
-            frameStyle:
-              "width: 100%; min-width: 320px; min-height: 720px; background-color: transparent; border: none;",
-            frameInitialHeight: 720,
-            successUrl: `${window.location.origin}/dashboard?checkout=success`,
-            allowLogout: false,
-          },
-          eventCallback: (ev: any) => {
-            if (ev?.name === "checkout.loaded") setStatus("ready");
-          },
-        });
-        // Fallback in case eventCallback doesn't fire
-        setTimeout(() => setStatus((s) => (s === "loading" ? "ready" : s)), 2500);
-      } catch (e: any) {
-        console.error("Paddle checkout error:", e);
-        setError(e?.message || "Could not load checkout.");
-        setStatus("error");
-      }
-    })();
-  }, [cycle, navigate]);
+    try {
+      await initializePaddle();
+      const paddlePriceId = await getPaddlePriceId(priceKey);
+      window.Paddle.Checkout.open({
+        items: [{ priceId: paddlePriceId, quantity: 1 }],
+        customer: { email: session.email },
+        customData: { userId: session.userId },
+        settings: {
+          displayMode: "overlay",
+          theme: "dark",
+          variant: "one-page",
+          successUrl: `${window.location.origin}/dashboard?checkout=success`,
+          allowLogout: false,
+        },
+        eventCallback: (ev: any) => {
+          if (ev?.name === "checkout.loaded") setStatus("open");
+          if (ev?.name === "checkout.closed") {
+            openedRef.current = false;
+            setStatus("idle");
+          }
+          if (ev?.name === "checkout.error") {
+            openedRef.current = false;
+            setError("Checkout failed to load. Please try again.");
+            setStatus("error");
+          }
+        },
+      });
+    } catch (e: any) {
+      console.error("Paddle checkout error:", e);
+      openedRef.current = false;
+      setError(e?.message || "Could not load checkout.");
+      setStatus("error");
+    }
+  };
+
+  useEffect(() => {
+    openCheckout();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cycle]);
+
+  const priceLabel =
+    cycle === "yearly" ? "Pro Yearly · $90/year after trial" : "Pro Monthly · $10/month after trial";
 
   return (
     <div className="min-h-screen bg-black text-white">
@@ -77,39 +90,47 @@ function CheckoutPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
-        <div className="mb-6 text-center">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+      <main className="mx-auto max-w-xl px-4 py-10 sm:px-6 sm:py-16">
+        <div className="text-center">
+          <div className="mx-auto mb-5 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10 shadow-[0_0_40px_-10px_rgba(16,185,129,0.6)]">
+            <Sparkles className="h-6 w-6 text-emerald-400" />
+          </div>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
             Start your <span className="text-emerald-400">7-day free trial</span>
           </h1>
-          <p className="mt-2 text-sm text-zinc-400">
-            {cycle === "yearly" ? "Pro Yearly · $90/year after trial" : "Pro Monthly · $10/month after trial"}
-            . Cancel anytime.
-          </p>
+          <p className="mt-3 text-sm text-zinc-400">{priceLabel}. Cancel anytime.</p>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-zinc-950/60 p-3 sm:p-5 shadow-[0_0_60px_-20px_rgba(16,185,129,0.4)]">
-          {status === "loading" && (
-            <div className="flex min-h-[480px] flex-col items-center justify-center gap-3 text-zinc-400">
-              <Loader2 className="h-6 w-6 animate-spin text-emerald-400" />
-              <div className="text-sm">Loading secure checkout…</div>
-            </div>
-          )}
-          {status === "error" && (
-            <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 text-center">
+        <div className="mt-8 rounded-2xl border border-white/10 bg-zinc-950/60 p-6 shadow-[0_0_60px_-20px_rgba(16,185,129,0.4)]">
+          {status === "error" ? (
+            <div className="flex flex-col items-center gap-3 text-center">
               <div className="text-sm text-red-400">{error}</div>
               <button
-                onClick={() => window.location.reload()}
-                className="rounded-lg bg-white/10 px-4 py-2 text-sm hover:bg-white/15"
+                onClick={openCheckout}
+                className="rounded-lg bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-black hover:bg-emerald-400"
               >
                 Try again
               </button>
             </div>
+          ) : status === "open" ? (
+            <div className="flex flex-col items-center gap-3 text-center text-zinc-300">
+              <div className="text-sm">Checkout is open in a secure window.</div>
+              <button
+                onClick={() => {
+                  openedRef.current = false;
+                  openCheckout();
+                }}
+                className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm hover:bg-white/10"
+              >
+                Reopen checkout
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-3 text-center text-zinc-400">
+              <Loader2 className="h-6 w-6 animate-spin text-emerald-400" />
+              <div className="text-sm">Opening secure checkout…</div>
+            </div>
           )}
-          <div
-            className="paddle-checkout-frame"
-            style={{ display: status === "error" ? "none" : "block" }}
-          />
         </div>
 
         <p className="mt-6 text-center text-xs text-zinc-500">
