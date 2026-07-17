@@ -19,6 +19,24 @@ let prevTradeIds = new Set<string>();
 let realtimeChannel: ReturnType<typeof supabase.channel> | null = null;
 let focusListener: (() => void) | null = null;
 
+// Tombstones: ids the user just deleted locally. Cloud DELETE + realtime can
+// briefly return the stale row before propagation, which used to make deleted
+// accounts/trades "reappear" in the UI. We ignore these ids in any cloud read
+// for a short window.
+const deletedAccountIds = new Map<string, number>();
+const deletedTradeIds = new Map<string, number>();
+const TOMBSTONE_MS = 20_000;
+function markDeleted(map: Map<string, number>, ids: string[]) {
+  const now = Date.now();
+  for (const id of ids) map.set(id, now);
+}
+function filterTombstoned<T extends { id: string }>(rows: T[], map: Map<string, number>): T[] {
+  const now = Date.now();
+  for (const [id, ts] of map) if (now - ts > TOMBSTONE_MS) map.delete(id);
+  if (map.size === 0) return rows;
+  return rows.filter((r) => !map.has(r.id));
+}
+
 type AccountRow = {
   id: string;
   user_id: string;
@@ -209,11 +227,9 @@ export async function pullFromCloud(userId: string) {
       toast.error("Couldn't load trades from cloud");
     }
 
-    const cloudAccounts = (accRes.data ?? []) as AccountRow[];
-    const cloudTrades = (trRes.data ?? []) as TradeRow[];
+    const cloudAccounts = filterTombstoned(((accRes.data ?? []) as AccountRow[]), deletedAccountIds);
+    const cloudTrades = filterTombstoned(((trRes.data ?? []) as TradeRow[]), deletedTradeIds);
 
-    // One-time backfill: if cloud is empty but local has data (legacy user),
-    // push local up so nothing is lost.
     const localAccounts: Account[] = (() => {
       try { return JSON.parse(nsGet(ACC_KEY) || "[]"); } catch { return []; }
     })();
@@ -223,7 +239,14 @@ export async function pullFromCloud(userId: string) {
 
     const cloudAccountModels = cloudAccounts.map(rowToAccount);
     const cloudAccountIds = new Set(cloudAccountModels.map((a) => a.id));
-    const localOnlyAccounts = localAccounts.filter((a) => a?.id && !cloudAccountIds.has(a.id));
+
+    // One-time backfill only when the cloud is COMPLETELY empty. Otherwise a
+    // stale local cache (from another device or a previous delete) would push
+    // ghost accounts back into the cloud and duplicate rows forever.
+    const shouldBackfill = cloudAccountModels.length === 0 && localAccounts.length > 0;
+    const localOnlyAccounts = shouldBackfill
+      ? localAccounts.filter((a) => a?.id && !cloudAccountIds.has(a.id))
+      : [];
     if (localOnlyAccounts.length > 0) {
       const { error } = await supabase
         .from("accounts")
@@ -239,14 +262,17 @@ export async function pullFromCloud(userId: string) {
     const cloudTradeIds = new Set(cloudTradeModels.map((t) => t.id));
     const validAccountIds = new Set(accounts.map((a) => a.id));
     const fallbackAccountId = nsGet("ts-accounts-active-v1") || accounts[0]?.id;
-    const localOnlyTrades = localTrades
-      .filter((t) => t?.id && !cloudTradeIds.has(t.id))
-      .map((t) => {
-        const accountId = t.accountId && validAccountIds.has(t.accountId)
-          ? t.accountId
-          : fallbackAccountId;
-        return accountId ? { ...t, accountId } : t;
-      });
+    const shouldBackfillTrades = cloudTradeModels.length === 0 && localTrades.length > 0;
+    const localOnlyTrades = shouldBackfillTrades
+      ? localTrades
+          .filter((t) => t?.id && !cloudTradeIds.has(t.id))
+          .map((t) => {
+            const accountId = t.accountId && validAccountIds.has(t.accountId)
+              ? t.accountId
+              : fallbackAccountId;
+            return accountId ? { ...t, accountId } : t;
+          })
+      : [];
     if (localOnlyTrades.length > 0) {
       const { error } = await supabase
         .from("trades")
@@ -273,13 +299,13 @@ async function refetchSilent(userId: string) {
       supabase.from("trades").select("*").eq("user_id", userId),
     ]);
     if (!accRes.error) {
-      const accts = ((accRes.data ?? []) as AccountRow[]).map(rowToAccount);
+      const accts = filterTombstoned(((accRes.data ?? []) as AccountRow[]), deletedAccountIds).map(rowToAccount);
       prevAccountIds = new Set(accts.map((a) => a.id));
       nsSet(ACC_KEY, JSON.stringify(accts));
       ensureActiveAccount(accts);
     }
     if (!trRes.error) {
-      const trades = ((trRes.data ?? []) as TradeRow[]).map(rowToTrade);
+      const trades = filterTombstoned(((trRes.data ?? []) as TradeRow[]), deletedTradeIds).map(rowToTrade);
       prevTradeIds = new Set(trades.map((t) => t.id));
       nsSet(TRADES_KEY, JSON.stringify(trades));
     }
@@ -331,6 +357,7 @@ export async function pushAccounts(list: Account[]) {
   if (!userId) return;
   const nextIds = new Set(list.map((a) => a.id));
   const toDelete = [...prevAccountIds].filter((id) => !nextIds.has(id));
+  if (toDelete.length > 0) markDeleted(deletedAccountIds, toDelete);
   prevAccountIds = nextIds;
   try {
     if (list.length > 0) {
@@ -364,6 +391,7 @@ export async function pushTrades(list: Trade[]) {
   if (!userId) return;
   const nextIds = new Set(list.map((t) => t.id));
   const toDelete = [...prevTradeIds].filter((id) => !nextIds.has(id));
+  if (toDelete.length > 0) markDeleted(deletedTradeIds, toDelete);
   prevTradeIds = nextIds;
   try {
     const localAccounts: Account[] = (() => {
