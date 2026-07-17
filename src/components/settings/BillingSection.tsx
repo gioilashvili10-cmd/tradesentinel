@@ -247,16 +247,57 @@ export function BillingSection() {
                 View invoices
               </Button>
             )}
+            {sub.paddleSubscriptionId && !sub.cancelAtPeriodEnd && sub.status !== "canceled" && (
+              <Button
+                onClick={() => setConfirmCancel(true)}
+                disabled={cancelBusy}
+                variant="outline"
+                className="gap-2 border-red-500/30 bg-red-500/5 text-red-200 hover:bg-red-500/10 hover:text-red-100"
+              >
+                <XCircle className="h-4 w-4" />
+                Cancel Subscription
+              </Button>
+            )}
           </div>
 
           <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground">
             Manage Subscription opens Paddle's secure customer portal in a new tab where you can
-            update your payment method, download invoices, or cancel. Cancellations take effect
-            at the end of your current billing period — you keep access until then and none of
-            your logged trades are ever deleted.
+            update your payment method or download invoices. Canceling takes effect at the end of
+            your current billing period — you keep access until then and none of your logged
+            trades are ever deleted.
           </p>
+
+          <AlertDialog open={confirmCancel} onOpenChange={setConfirmCancel}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Cancel your subscription?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Your Pro access will remain active until{" "}
+                  <strong>{formatDate(sub.currentPeriodEnd)}</strong>. After that, premium
+                  features will lock. Your trades and accounts are never deleted.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={cancelBusy}>Keep Pro</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleCancel();
+                  }}
+                  disabled={cancelBusy}
+                  className="bg-red-500 text-white hover:bg-red-400"
+                >
+                  {cancelBusy ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : null}
+                  Confirm cancel
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </>
       )}
     </section>
+
   );
 }
