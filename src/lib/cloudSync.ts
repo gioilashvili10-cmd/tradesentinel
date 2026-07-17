@@ -169,7 +169,8 @@ function tradeToRow(t: Trade, userId: string): Omit<TradeRow, "created_at"> {
     confluences: (t.confluences as string[] | undefined) ?? null,
     notes: t.notes ?? null,
     chart_url: t.chartUrl ?? null,
-    chart_image: t.chartImage ?? null,
+    chart_image: t.chartImage ?? (t.chartImages?.[0] ?? null),
+    chart_images: t.chartImages ?? (t.chartImage ? [t.chartImage] : []),
     narrative_correct: t.narrativeCorrect ?? null,
     copy_of: t.copyOf ?? null,
   };
