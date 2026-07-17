@@ -218,10 +218,43 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
 
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen w-full overflow-x-hidden bg-background text-foreground">
+      <div
+        className="relative flex min-h-screen w-full overflow-x-hidden bg-background text-foreground"
+        onMouseMove={(e) => {
+          const t = e.currentTarget as HTMLDivElement;
+          const r = t.getBoundingClientRect();
+          t.style.setProperty("--mouse-x", `${((e.clientX - r.left) / r.width) * 100}%`);
+          t.style.setProperty("--mouse-y", `${((e.clientY - r.top) / r.height) * 100}%`);
+        }}
+      >
+        {/* Global ambient atmosphere: grid + moving neon-green aura, behind everything */}
+        <div className="app-atmosphere" aria-hidden>
+          <div
+            className="app-atmosphere-blob"
+            style={{
+              left: "50%", top: "-140px", height: "520px", width: "900px", transform: "translateX(-50%)",
+              background: "radial-gradient(closest-side, rgba(0,255,102,0.18), rgba(0,255,102,0.04) 55%, transparent 75%)",
+            }}
+          />
+          <div
+            className="app-atmosphere-blob"
+            style={{
+              right: "-160px", top: "280px", height: "420px", width: "520px", animationDelay: "-4s",
+              background: "radial-gradient(closest-side, rgba(0,255,102,0.10), transparent 70%)",
+            }}
+          />
+          <div
+            className="app-atmosphere-blob"
+            style={{
+              left: "-140px", top: "760px", height: "380px", width: "520px", animationDelay: "-8s",
+              background: "radial-gradient(closest-side, rgba(0,180,140,0.09), transparent 70%)",
+            }}
+          />
+        </div>
+
         <AppSidebar />
-        <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
-          <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border/60 bg-background/80 px-3 backdrop-blur">
+        <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-x-hidden">
+          <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border/60 bg-background/60 px-3 backdrop-blur-md">
             <SidebarTrigger className="text-foreground/70 hover:text-foreground" />
             <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
               Trade Sentinel
@@ -257,4 +290,5 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
     </SidebarProvider>
   );
 });
+
 
