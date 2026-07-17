@@ -15,25 +15,70 @@ function CheckoutPage() {
   const [status, setStatus] = useState<"idle" | "opening" | "open" | "error">("idle");
   const [error, setError] = useState<string>("");
   const openedRef = useRef(false);
+  const statusRef = useRef(status);
+  const openTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    statusRef.current = status;
+  }, [status]);
+
+  useEffect(() => {
+    return () => {
+      if (openTimeoutRef.current) clearTimeout(openTimeoutRef.current);
+    };
+  }, []);
+
+  const clearOpenTimeout = () => {
+    if (openTimeoutRef.current) {
+      clearTimeout(openTimeoutRef.current);
+      openTimeoutRef.current = null;
+    }
+  };
+
+  const handleCheckoutEvent = (ev: any) => {
+    if (ev?.name === "checkout.loaded") {
+      clearOpenTimeout();
+      setStatus("open");
+    }
+    if (ev?.name === "checkout.closed") {
+      clearOpenTimeout();
+      openedRef.current = false;
+      setStatus("idle");
+    }
+    if (ev?.name === "checkout.error") {
+      clearOpenTimeout();
+      openedRef.current = false;
+      setError("Checkout failed to load. Please try again.");
+      setStatus("error");
+    }
+  };
 
   const openCheckout = async () => {
-    if (openedRef.current) return;
+    if (openedRef.current || statusRef.current === "opening") return;
     openedRef.current = true;
     setStatus("opening");
     setError("");
 
+    const priceKey = cycle === "yearly" ? "pro_yearly" : "pro_monthly";
+
     const session = getSession();
     if (!session) {
+      try { sessionStorage.setItem("ts:postAuthCheckout", priceKey); } catch {}
       toast.error("Please sign in first.");
       navigate({ to: "/auth" });
       return;
     }
 
-    const priceKey = cycle === "yearly" ? "pro_yearly" : "pro_monthly";
-
     try {
-      await initializePaddle();
+      await initializePaddle(handleCheckoutEvent);
       const paddlePriceId = await getPaddlePriceId(priceKey);
+      clearOpenTimeout();
+      openTimeoutRef.current = setTimeout(() => {
+        if (statusRef.current !== "opening") return;
+        openedRef.current = false;
+        setError("Checkout didn't appear. Tap the button below to open it again.");
+        setStatus("idle");
+      }, 6000);
       window.Paddle.Checkout.open({
         items: [{ priceId: paddlePriceId, quantity: 1 }],
         customer: { email: session.email },
@@ -45,31 +90,15 @@ function CheckoutPage() {
           successUrl: `${window.location.origin}/dashboard?checkout=success`,
           allowLogout: false,
         },
-        eventCallback: (ev: any) => {
-          if (ev?.name === "checkout.loaded") setStatus("open");
-          if (ev?.name === "checkout.closed") {
-            openedRef.current = false;
-            setStatus("idle");
-          }
-          if (ev?.name === "checkout.error") {
-            openedRef.current = false;
-            setError("Checkout failed to load. Please try again.");
-            setStatus("error");
-          }
-        },
       });
     } catch (e: any) {
       console.error("Paddle checkout error:", e);
+      clearOpenTimeout();
       openedRef.current = false;
       setError(e?.message || "Could not load checkout.");
       setStatus("error");
     }
   };
-
-  useEffect(() => {
-    openCheckout();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cycle]);
 
   const priceLabel =
     cycle === "yearly" ? "Pro Yearly · $90/year after trial" : "Pro Monthly · $10/month after trial";
@@ -85,7 +114,7 @@ function CheckoutPage() {
             <ArrowLeft className="h-4 w-4" /> Back
           </Link>
           <div className="text-xs text-zinc-400">
-            Secured by Paddle · <ShieldCheck className="ml-1 inline h-3.5 w-3.5 text-emerald-400" />
+            Secure checkout · <ShieldCheck className="ml-1 inline h-3.5 w-3.5 text-emerald-400" />
           </div>
         </div>
       </header>
@@ -125,10 +154,22 @@ function CheckoutPage() {
                 Reopen checkout
               </button>
             </div>
-          ) : (
+          ) : status === "opening" ? (
             <div className="flex flex-col items-center gap-3 text-center text-zinc-400">
               <Loader2 className="h-6 w-6 animate-spin text-emerald-400" />
               <div className="text-sm">Opening secure checkout…</div>
+              <div className="max-w-xs text-xs text-zinc-500">If your browser blocks the window, the button will reappear automatically.</div>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-4 text-center text-zinc-400">
+              {error && <div className="text-sm text-amber-300">{error}</div>}
+              <button
+                onClick={openCheckout}
+                className="w-full rounded-xl bg-emerald-400 px-5 py-3 text-sm font-extrabold uppercase tracking-wider text-black shadow-[0_0_34px_rgba(52,211,153,0.35)] transition hover:bg-emerald-300"
+              >
+                Open secure checkout
+              </button>
+              <div className="max-w-sm text-xs text-zinc-500">Tap once to open the secure payment window. This works reliably on mobile browsers.</div>
             </div>
           )}
         </div>

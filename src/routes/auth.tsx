@@ -62,7 +62,19 @@ function AuthPage() {
         await login(email, password);
         toast.success("Welcome back.");
       }
-      navigate({ to: "/dashboard" });
+      let pendingCheckout: string | null = null;
+      try {
+        pendingCheckout = sessionStorage.getItem("ts:postAuthCheckout");
+        if (pendingCheckout) sessionStorage.removeItem("ts:postAuthCheckout");
+      } catch {}
+      if (pendingCheckout === "pro_monthly" || pendingCheckout === "pro_yearly") {
+        navigate({
+          to: "/checkout/$cycle",
+          params: { cycle: pendingCheckout === "pro_yearly" ? "yearly" : "monthly" },
+        });
+      } else {
+        navigate({ to: "/dashboard" });
+      }
     } catch (err) {
       setErrorMsg((err as Error).message);
     } finally {
