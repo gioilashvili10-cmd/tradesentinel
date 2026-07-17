@@ -142,7 +142,7 @@ export function loadTrades(filterByActiveAccount = false): Trade[] {
     if (!filterByActiveAccount) return all;
     const active = getActiveAccountId();
     if (!active) return all;
-    return all.filter((t) => !t.accountId || t.accountId === active);
+    return all.filter((t) => t.accountId === active);
   } catch {
     return [];
   }
