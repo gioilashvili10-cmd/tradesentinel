@@ -25,31 +25,17 @@ import { toast } from "sonner";
  */
 export function SubscriptionGate() {
   const sub = useSubscription();
-  const [lockOpen, setLockOpen] = useState(false);
   const [pricingOpen, setPricingOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  // Auto-show lock once per session for expired/past_due users
-  useEffect(() => {
-    if (sub.loading) return;
-    if ((sub.isExpired || sub.isPastDue) && !sub.isPro) {
-      const seen = sessionStorage.getItem("ts-expired-seen");
-      if (!seen) {
-        setLockOpen(true);
-        sessionStorage.setItem("ts-expired-seen", "1");
-      }
-    }
-  }, [sub.loading, sub.isExpired, sub.isPastDue, sub.isPro]);
+  const forcedPaywall = !sub.loading && !sub.hasAccess;
 
-  // Listen for external renew triggers
+  // Listen for external renew triggers (used by other components)
   useEffect(() => {
-    const openRenew = () => {
-      if (sub.isExpired || sub.isPastDue) setLockOpen(true);
-      else setPricingOpen(true);
-    };
+    const openRenew = () => setPricingOpen(true);
     window.addEventListener("ts:open-renew", openRenew);
     return () => window.removeEventListener("ts:open-renew", openRenew);
-  }, [sub.isExpired, sub.isPastDue]);
+  }, []);
 
   const handleManage = async () => {
     setBusy(true);
@@ -63,81 +49,25 @@ export function SubscriptionGate() {
     }
   };
 
-  const isPastDue = sub.isPastDue;
-  const title = isPastDue ? "Payment Failed" : "Subscription Expired";
-  const body = isPastDue
-    ? "We couldn't process your last payment. Update your billing method to keep your Pro access — your historical trades are safe."
-    : "Your Pro subscription has ended. Your logged trades and analytics history are all safe — renew to unlock daily journaling, AI insights, and advanced metrics.";
+  // Silence unused warnings while keeping imports (billing manage available via portal on expired UI)
+  void handleManage;
+  void busy;
+  void Lock;
+  void ShieldCheck;
+  void Loader2;
+  void CreditCard;
+  void Sparkles;
 
   return (
     <>
-      <RenewalBanner onRenew={() => setPricingOpen(true)} />
+      {!forcedPaywall && <RenewalBanner onRenew={() => setPricingOpen(true)} />}
 
-      <Dialog open={lockOpen} onOpenChange={setLockOpen}>
-        <DialogContent className="max-w-md overflow-hidden border-white/10 bg-zinc-950/85 p-0 backdrop-blur-2xl">
-          <div className="relative">
-            <div
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background:
-                  "radial-gradient(ellipse at top, rgba(16,185,129,0.18), transparent 60%)",
-              }}
-            />
-            <div className="relative p-6 sm:p-7">
-              <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/40 bg-emerald-500/10 shadow-[0_0_28px_-4px_rgba(16,185,129,0.6)]">
-                <Lock className="h-5 w-5 text-emerald-300" />
-              </div>
-              <DialogTitle className="text-xl font-bold tracking-tight text-foreground">
-                {title}
-              </DialogTitle>
-              <DialogDescription className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {body}
-              </DialogDescription>
-
-              <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-400/20 bg-emerald-500/[0.06] p-3 text-xs text-emerald-100/90">
-                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
-                <span>
-                  All your trades, accounts, and stats remain intact. Renewing instantly restores
-                  full access.
-                </span>
-              </div>
-
-              <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-                <Button
-                  onClick={() => {
-                    setLockOpen(false);
-                    setPricingOpen(true);
-                  }}
-                  className="flex-1 bg-emerald-500 text-emerald-950 hover:bg-emerald-400 shadow-[0_0_22px_-4px_rgba(16,185,129,0.7)]"
-                >
-                  <Sparkles className="mr-1 h-4 w-4" /> Renew Pro
-                </Button>
-                <Button
-                  onClick={handleManage}
-                  disabled={busy}
-                  variant="outline"
-                  className="flex-1 border-white/15 bg-white/5 hover:bg-white/10"
-                >
-                  {busy ? (
-                    <Loader2 className="mr-1 h-4 w-4 animate-spin" />
-                  ) : (
-                    <CreditCard className="mr-1 h-4 w-4" />
-                  )}
-                  Manage Billing
-                </Button>
-              </div>
-              <button
-                onClick={() => setLockOpen(false)}
-                className="mt-3 w-full text-center text-[11px] uppercase tracking-widest text-muted-foreground/70 hover:text-foreground"
-              >
-                View my historical data
-              </button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      <PricingModal open={pricingOpen} onOpenChange={setPricingOpen} />
+      {/* Forced paywall: blocks entire app for non-admin free/expired users */}
+      <PricingModal
+        open={forcedPaywall || pricingOpen}
+        onOpenChange={setPricingOpen}
+        forced={forcedPaywall}
+      />
     </>
   );
 }

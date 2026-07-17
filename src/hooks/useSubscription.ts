@@ -11,6 +11,9 @@ export type SubscriptionState = {
   priceId?: string | null;
   isPro: boolean;
   isLifetime: boolean;
+  isAdmin: boolean;
+  /** True if user should bypass all paywalls (admin OR lifetime OR active pro). */
+  hasAccess: boolean;
   isTrialing: boolean;
   isPastDue: boolean;
   /** User previously had a paid subscription but access has now lapsed. */
@@ -27,6 +30,8 @@ export function useSubscription(): SubscriptionState {
     tier: "free",
     isPro: false,
     isLifetime: false,
+    isAdmin: false,
+    hasAccess: false,
     isTrialing: false,
     isPastDue: false,
     isExpired: false,
@@ -46,6 +51,8 @@ export function useSubscription(): SubscriptionState {
             tier: "free",
             isPro: false,
             isLifetime: false,
+            isAdmin: false,
+            hasAccess: false,
             isTrialing: false,
             isPastDue: false,
             isExpired: false,
@@ -55,20 +62,22 @@ export function useSubscription(): SubscriptionState {
         return;
       }
 
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("subscription_tier")
-        .eq("id", user.id)
-        .maybeSingle();
+      const [{ data: profile }, { data: adminFlag }] = await Promise.all([
+        supabase.from("profiles").select("subscription_tier").eq("id", user.id).maybeSingle(),
+        supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }),
+      ]);
 
+      const isAdmin = Boolean(adminFlag);
       const tier = ((profile?.subscription_tier as string) || "free") as SubscriptionState["tier"];
 
-      if (tier === "lifetime_pro") {
+      if (tier === "lifetime_pro" || isAdmin) {
         if (!cancelled)
           setState({
             tier,
             isPro: true,
-            isLifetime: true,
+            isLifetime: tier === "lifetime_pro",
+            isAdmin,
+            hasAccess: true,
             isTrialing: false,
             isPastDue: false,
             isExpired: false,
@@ -113,6 +122,8 @@ export function useSubscription(): SubscriptionState {
           priceId: (sub?.price_id as string) ?? null,
           isPro,
           isLifetime: false,
+          isAdmin: false,
+          hasAccess: isPro,
           isTrialing: status === "trialing" && Boolean(activeAccess),
           isPastDue: status === "past_due",
           isExpired,

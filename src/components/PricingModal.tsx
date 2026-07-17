@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useSubscription } from "@/hooks/useSubscription";
 import { getSession } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
 import { getPaddleEnvironment } from "@/lib/paddle";
 import { simulateProUpgrade } from "@/lib/simulate-pro.functions";
 import { cn } from "@/lib/utils";
@@ -110,9 +111,12 @@ function PlanCard({ cycle, featured, loading, onCheckout }: PlanProps) {
 export function PricingModal({
   open,
   onOpenChange,
+  forced = false,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
+  /** When true, dialog cannot be dismissed (no close button, escape/outside-click disabled). */
+  forced?: boolean;
 }) {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
@@ -127,7 +131,7 @@ export function PricingModal({
       return;
     }
     setLoading(true);
-    onOpenChange(false);
+    if (!forced) onOpenChange(false);
     navigate({ to: "/checkout/$cycle", params: { cycle } });
   };
 
@@ -143,7 +147,7 @@ export function PricingModal({
     }
   };
 
-  if (sub.isPro) {
+  if (sub.isPro && !forced) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-md border-emerald-500/30 bg-zinc-950/90 backdrop-blur-xl">
@@ -163,18 +167,36 @@ export function PricingModal({
     );
   }
 
+  const forcedProps = forced
+    ? {
+        onEscapeKeyDown: (e: Event) => e.preventDefault(),
+        onPointerDownOutside: (e: Event) => e.preventDefault(),
+        onInteractOutside: (e: Event) => e.preventDefault(),
+        hideClose: true as const,
+      }
+    : {};
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl w-full mx-auto overflow-hidden border border-zinc-800 bg-zinc-950/80 p-6 rounded-2xl backdrop-blur-xl sm:p-8">
+    <Dialog open={open} onOpenChange={forced ? () => {} : onOpenChange}>
+      <DialogContent
+        {...forcedProps}
+        className="max-w-2xl w-full mx-auto overflow-hidden border border-zinc-800 bg-zinc-950/80 p-6 rounded-2xl backdrop-blur-xl sm:p-8"
+      >
         <DialogHeader className="text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/40 bg-emerald-500/10 shadow-[0_0_40px_rgba(16,185,129,0.35)]">
             <Sparkles className="h-6 w-6 text-emerald-300" />
           </div>
           <DialogTitle className="text-3xl font-bold tracking-tight">
-            Unlock Trade Sentinel <span className="text-emerald-400">Pro</span>
+            {forced ? (
+              <>Choose Your <span className="text-emerald-400">Plan</span></>
+            ) : (
+              <>Unlock Trade Sentinel <span className="text-emerald-400">Pro</span></>
+            )}
           </DialogTitle>
           <DialogDescription className="text-base">
-            7 Days Free Trial — Cancel Anytime.
+            {forced
+              ? "A Pro plan is required to access your journal. Start with a 7-day free trial — cancel anytime."
+              : "7 Days Free Trial — Cancel Anytime."}
           </DialogDescription>
         </DialogHeader>
 
@@ -196,6 +218,22 @@ export function PricingModal({
               className="text-xs text-zinc-500 underline decoration-dotted underline-offset-4 hover:text-emerald-300 disabled:opacity-50"
             >
               {simulating ? "Unlocking…" : "Simulate Success (Test Mode)"}
+            </button>
+          </div>
+        )}
+
+        {forced && (
+          <div className="mt-3 text-center text-[11px] uppercase tracking-widest text-muted-foreground/60">
+            Signed in as guest?{" "}
+            <button
+              type="button"
+              onClick={async () => {
+                await supabase.auth.signOut();
+                window.location.href = "/auth";
+              }}
+              className="text-emerald-300 hover:text-emerald-200 underline decoration-dotted"
+            >
+              Sign out
             </button>
           </div>
         )}
