@@ -8,6 +8,7 @@ export type SubscriptionState = {
   currentPeriodEnd?: string | null;
   cancelAtPeriodEnd?: boolean;
   paddleSubscriptionId?: string | null;
+  priceId?: string | null;
   isPro: boolean;
   isLifetime: boolean;
   isTrialing: boolean;
