@@ -1,10 +1,11 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { Trade } from "@/lib/trades";
 import { loadAccounts } from "@/lib/accounts";
 import { fmtMoney } from "@/lib/format";
 import { shareTradeToDiscord } from "@/lib/share-trade";
+import { TradeShareDialog } from "./TradeShareDialog";
 import {
   ArrowLeft,
   BarChart3,
@@ -12,6 +13,7 @@ import {
   Download,
   MapPin,
   Pencil,
+  Share2,
   Tag,
   Target,
   TrendingUp,
@@ -27,6 +29,7 @@ interface Props {
   onEdit?: (trade: Trade) => void;
   onDelete?: (id: string) => void;
 }
+
 
 function fmtDateLong(iso?: string) {
   if (!iso) return "—";
@@ -57,10 +60,12 @@ function combineDateAndTime(iso?: string, time?: string) {
 }
 
 export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
+  const [shareOpen, setShareOpen] = useState(false);
   const accountName = useMemo(() => {
     if (!trade?.accountId) return null;
     return loadAccounts().find((a) => a.id === trade.accountId)?.name ?? null;
   }, [trade]);
+
 
   if (!trade) return null;
   const t = trade;
@@ -79,7 +84,9 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
   ];
 
   return (
-    <Dialog open={!!trade} onOpenChange={(o) => !o && onClose()}>
+    <>
+      <Dialog open={!!trade} onOpenChange={(o) => !o && onClose()}>
+
       <DialogContent className="max-h-[95vh] w-[96vw] max-w-6xl overflow-y-auto border-border/60 bg-[#0B0B0F] p-0">
         {/* Top bar */}
         <div className="sticky top-0 z-10 border-b border-border/60 bg-[#0B0B0F]/95 px-6 py-4 backdrop-blur">
@@ -95,6 +102,14 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
             <div className="flex items-center gap-2">
               <Button
                 size="sm"
+                onClick={() => setShareOpen(true)}
+                className="gap-1 bg-primary/15 text-primary border border-primary/40 hover:bg-primary/25 hover:text-primary shadow-[0_0_18px_-6px_rgba(0,255,102,0.55)]"
+              >
+                <Share2 className="h-4 w-4" />
+                Share Card
+              </Button>
+              <Button
+                size="sm"
                 variant="outline"
                 onClick={() => void shareTradeToDiscord(t)}
                 className="border-border/60"
@@ -102,6 +117,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                 <Download className="h-4 w-4" />
                 Export
               </Button>
+
               {onEdit && (
                 <Button
                   size="sm"
@@ -353,10 +369,13 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
             </div>
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+        </DialogContent>
+      </Dialog>
+      <TradeShareDialog trade={t} open={shareOpen} onClose={() => setShareOpen(false)} />
+    </>
   );
 }
+
 
 function MetaField({
   icon,
