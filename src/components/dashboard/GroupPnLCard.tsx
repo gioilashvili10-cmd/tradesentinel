@@ -239,12 +239,13 @@ export function GroupPnLCard() {
 
 
       {/* Footer */}
-      <div className="flex items-center justify-between border-t border-white/5 px-5 py-2 text-[10px] text-muted-foreground">
-        <span>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/5 px-4 py-2 text-[10px] text-muted-foreground sm:px-5">
+        <span className="truncate">
           Powered by <span className="font-semibold text-foreground">Trade Sentinel</span>
         </span>
         <span className="font-mono">{new Date().toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>
       </div>
+
     </div>
   );
 }
