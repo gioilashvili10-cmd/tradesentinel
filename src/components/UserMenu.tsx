@@ -71,9 +71,11 @@ interface Props {
 export function UserMenu({ session }: Props) {
   const navigate = useNavigate();
   const { isAdmin } = useIsAdmin();
+  const { isPro, tier } = useSubscription();
   const [displayUrl, setDisplayUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
+  const [pricingOpen, setPricingOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
