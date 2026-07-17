@@ -28,7 +28,7 @@ import {
   type Account,
   type AccountType,
   deleteAccount,
-  ensureDefaultAccount,
+  
   getActiveAccountId,
   loadAccounts,
   onAccountsChange,
