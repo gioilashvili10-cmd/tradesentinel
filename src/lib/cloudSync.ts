@@ -324,10 +324,44 @@ export async function pushTrades(list: Trade[]) {
   const toDelete = [...prevTradeIds].filter((id) => !nextIds.has(id));
   prevTradeIds = nextIds;
   try {
-    if (list.length > 0) {
-      const { error } = await supabase
-        .from("trades")
-        .upsert(list.map((t) => tradeToRow(t, userId)));
+    // Ensure every referenced account exists in the cloud first; otherwise the
+    // FK constraint (trades_account_id_fkey) blows up on insert.
+    const referencedAccountIds = new Set(
+      list.map((t) => t.accountId).filter((v): v is string => Boolean(v)),
+    );
+    if (referencedAccountIds.size > 0) {
+      try {
+        const localAccounts: Account[] = JSON.parse(nsGet(ACC_KEY) || "[]");
+        const missing = localAccounts.filter((a) => referencedAccountIds.has(a.id));
+        if (missing.length > 0) {
+          const { error: accErr } = await supabase
+            .from("accounts")
+            .upsert(missing.map((a) => accountToRow(a, userId)));
+          if (accErr) console.error("pre-push accounts upsert", accErr);
+          else missing.forEach((a) => prevAccountIds.add(a.id));
+        }
+      } catch (e) {
+        console.error("pre-push accounts failed", e);
+      }
+    }
+
+    // Drop account_id references that still don't exist in the cloud so the
+    // trade insert doesn't fail on the FK.
+    const { data: existingAccts } = await supabase
+      .from("accounts")
+      .select("id")
+      .eq("user_id", userId);
+    const validAccountIds = new Set((existingAccts ?? []).map((r) => r.id as string));
+    const rows = list.map((t) => {
+      const row = tradeToRow(t, userId);
+      if (row.account_id && !validAccountIds.has(row.account_id)) {
+        row.account_id = null;
+      }
+      return row;
+    });
+
+    if (rows.length > 0) {
+      const { error } = await supabase.from("trades").upsert(rows);
       if (error) { console.error("push trades upsert", error); toast.error(`Cloud save failed: ${error.message}`); }
     }
     if (toDelete.length > 0) {
@@ -338,4 +372,5 @@ export async function pushTrades(list: Trade[]) {
     console.error("push trades failed", e);
     toast.error("Couldn't sync trades to cloud");
   }
+
 }
