@@ -182,9 +182,11 @@ function AdminPage() {
       <ManageUserAccess />
 
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <StatTile icon={Users} label="Total users" value={stats?.total ?? "—"} />
         <StatTile icon={UserCheck} label="Verified" value={stats?.verified ?? "—"} />
+        <StatTile icon={Crown} label="Lifetime Pro" value={lifetimeCount} />
+        <StatTile icon={Sparkles} label="Paid subs" value={paidCount} />
         <StatTile icon={CalendarPlus} label="New (7d)" value={stats?.signupsLast7d ?? "—"} />
         <StatTile icon={Activity} label="Active (7d)" value={stats?.activeLast7d ?? "—"} />
       </div>
