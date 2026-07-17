@@ -63,11 +63,11 @@ export function GroupPnLCard() {
   const positive = todayPnl >= 0;
 
   return (
-    <Card className="relative overflow-hidden border-border/60 bg-[#0a0a0c]/90 p-0 backdrop-blur">
+    <div className="premium-card overflow-hidden p-0">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-border/40 px-5 py-3">
+      <div className="flex items-center justify-between border-b border-white/5 px-5 py-3">
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-          <span className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_8px_rgba(0,255,102,0.8)]" />
+          <span className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_10px_rgba(0,255,102,0.9)]" />
           Group P&L Card
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -87,10 +87,14 @@ export function GroupPnLCard() {
       {/* Body */}
       <div className="grid gap-4 p-5 lg:grid-cols-[1.4fr_1fr]">
         {/* Left */}
-        <div className="rounded-xl border border-border/40 bg-background/40 p-5">
-          <div className="flex items-start justify-between gap-3">
+        <div className="relative overflow-hidden rounded-xl border border-white/5 bg-black/40 p-5">
+          <div
+            className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full opacity-60"
+            style={{ background: "radial-gradient(closest-side, rgba(0,255,102,0.18), transparent 70%)" }}
+          />
+          <div className="relative flex items-start justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border/60 bg-background/80 text-muted-foreground">
+              <div className="icon-halo h-11 w-11 shrink-0">
                 <User className="h-5 w-5" />
               </div>
               <div className="min-w-0">
@@ -105,22 +109,20 @@ export function GroupPnLCard() {
             </div>
             <div className="text-right">
               <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Total Balance</div>
-              <div className="metric-num mt-1 font-mono text-sm font-bold text-amber-300">
+              <div className="metric-num mt-1 font-mono text-base font-extrabold neon-pos">
                 {showBalance ? `$${totalBalance.toLocaleString()}` : "$" + "•".repeat(6)}
               </div>
-
             </div>
           </div>
 
-          <div className="mt-8 text-center">
+          <div className="relative mt-8 text-center">
             <div className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
               Today's Group P&amp;L
             </div>
             <div
-              className={`metric-num mt-2 flex items-center justify-center gap-2 font-mono text-3xl font-bold tabular-nums sm:text-4xl ${
-                positive ? "text-primary" : "text-destructive"
+              className={`metric-num mt-2 flex items-center justify-center gap-2 font-mono text-3xl font-extrabold tabular-nums sm:text-[42px] ${
+                positive ? "neon-pos" : "neon-neg"
               }`}
-              style={{ textShadow: positive ? "0 0 22px rgba(0,255,102,0.4)" : "0 0 22px rgba(255,51,68,0.35)" }}
             >
               {fmtMoney(todayPnl)}
               {positive ? (
@@ -129,15 +131,14 @@ export function GroupPnLCard() {
                 <ArrowDownRight className="h-6 w-6 animate-pulse" />
               )}
             </div>
-
           </div>
         </div>
 
         {/* Right */}
-        <div className="rounded-xl border border-border/40 bg-background/40 p-4">
+        <div className="rounded-xl border border-white/5 bg-black/40 p-4">
           <div className="flex items-center justify-between">
             <div className="text-sm font-semibold text-foreground">Accounts</div>
-            <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+            <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
               {accounts.length} total
             </span>
           </div>
@@ -150,9 +151,8 @@ export function GroupPnLCard() {
               return (
                 <div
                   key={a.id}
-                  className="flex items-center justify-between rounded-md border border-border/40 bg-background/60 px-3 py-2"
+                  className="group flex items-center justify-between rounded-md border border-white/5 bg-white/[0.02] px-3 py-2 transition-colors hover:border-primary/30 hover:bg-primary/[0.04]"
                 >
-
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="text-base">{a.icon ?? "💼"}</span>
                     <div className="min-w-0">
@@ -163,12 +163,11 @@ export function GroupPnLCard() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className={`metric-num font-mono text-xs font-bold tabular-nums ${pos ? "text-primary" : "text-destructive"}`}>
+                    <div className={`metric-num font-mono text-xs font-extrabold tabular-nums ${pos ? "neon-pos" : "neon-neg"}`}>
                       {fmtMoney(pnl)}
                     </div>
                     <div className="text-[9px] uppercase tracking-wider text-muted-foreground">Today P&L</div>
                   </div>
-
                 </div>
               );
             })}
@@ -180,13 +179,13 @@ export function GroupPnLCard() {
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between border-t border-border/40 px-5 py-2 text-[10px] text-muted-foreground">
+      <div className="flex items-center justify-between border-t border-white/5 px-5 py-2 text-[10px] text-muted-foreground">
         <span>
           Powered by <span className="font-semibold text-foreground">Trade Sentinel</span>
         </span>
         <span className="font-mono">{new Date().toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -195,7 +194,7 @@ function PillButton({ label, icon, onClick }: { label: string; icon?: React.Reac
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-background/60 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-foreground/80 transition-colors hover:border-primary/40 hover:text-primary"
+      className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-foreground/80 transition-all hover:border-primary/50 hover:bg-primary/10 hover:text-primary hover:shadow-[0_0_16px_-4px_rgba(0,255,102,0.5)]"
     >
       {icon}
       {label}
