@@ -1,10 +1,14 @@
-import { useEffect, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, Eye, EyeOff, User } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowDownRight, ArrowUpRight, Eye, EyeOff, Share2, User } from "lucide-react";
+import { toPng } from "html-to-image";
+import { toast } from "sonner";
 
 import { loadAccounts, type Account } from "@/lib/accounts";
 import { loadTrades } from "@/lib/trades";
 import { getSession } from "@/lib/auth";
 import { fmtMoney } from "@/lib/format";
+import { ShareablePnLCard } from "./ShareablePnLCard";
+
 
 function isToday(iso: string) {
   const d = new Date(iso);
