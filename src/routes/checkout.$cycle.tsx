@@ -159,13 +159,12 @@ function CheckoutPage() {
                   Try again
                 </button>
                 {isLiveCheckout ? (
-                  <Link
-                    to="/settings"
-                    search={{ tab: "billing" } as never}
+                  <button
+                    onClick={() => navigate({ to: "/settings", search: { tab: "billing" } as never })}
                     className="rounded-lg border border-white/10 bg-white/5 px-5 py-2.5 text-sm font-semibold text-zinc-200 hover:bg-white/10"
                   >
                     Back to billing
-                  </Link>
+                  </button>
                 ) : null}
               </div>
             </div>
