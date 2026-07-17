@@ -299,13 +299,13 @@ async function refetchSilent(userId: string) {
       supabase.from("trades").select("*").eq("user_id", userId),
     ]);
     if (!accRes.error) {
-      const accts = ((accRes.data ?? []) as AccountRow[]).map(rowToAccount);
+      const accts = filterTombstoned(((accRes.data ?? []) as AccountRow[]), deletedAccountIds).map(rowToAccount);
       prevAccountIds = new Set(accts.map((a) => a.id));
       nsSet(ACC_KEY, JSON.stringify(accts));
       ensureActiveAccount(accts);
     }
     if (!trRes.error) {
-      const trades = ((trRes.data ?? []) as TradeRow[]).map(rowToTrade);
+      const trades = filterTombstoned(((trRes.data ?? []) as TradeRow[]), deletedTradeIds).map(rowToTrade);
       prevTradeIds = new Set(trades.map((t) => t.id));
       nsSet(TRADES_KEY, JSON.stringify(trades));
     }
