@@ -20,6 +20,7 @@ import { AccountSwitcher } from "@/components/AccountSwitcher";
 import { UserMenu } from "@/components/UserMenu";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { SuspendedScreen } from "@/components/SuspendedScreen";
+import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 import { useIsBanned } from "@/hooks/use-is-banned";
 import { getSession, onAuthChange, startAuthSync, type Session } from "@/lib/auth";
 
