@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { Trade } from "@/lib/trades";
@@ -11,7 +11,9 @@ import {
   BarChart3,
   Calendar,
   Download,
+  ImageIcon,
   MapPin,
+  Maximize2,
   Pencil,
   Share2,
   Tag,
@@ -21,6 +23,7 @@ import {
   AlertTriangle,
   DollarSign,
   Info,
+  X,
 } from "lucide-react";
 
 interface Props {
