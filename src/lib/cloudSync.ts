@@ -357,6 +357,7 @@ export async function pushAccounts(list: Account[]) {
   if (!userId) return;
   const nextIds = new Set(list.map((a) => a.id));
   const toDelete = [...prevAccountIds].filter((id) => !nextIds.has(id));
+  if (toDelete.length > 0) markDeleted(deletedAccountIds, toDelete);
   prevAccountIds = nextIds;
   try {
     if (list.length > 0) {
