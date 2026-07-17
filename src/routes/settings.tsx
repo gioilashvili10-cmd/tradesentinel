@@ -42,6 +42,7 @@ async function signedUrlFor(path: string): Promise<string | null> {
 
 function SettingsPage() {
   const navigate = useNavigate();
+  const { tab } = Route.useSearch();
   const [session, setSession] = useState<Session | null>(getSession());
   const [displayUrl, setDisplayUrl] = useState<string | null>(null);
   const [avatarBusy, setAvatarBusy] = useState(false);
