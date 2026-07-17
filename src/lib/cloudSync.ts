@@ -19,6 +19,24 @@ let prevTradeIds = new Set<string>();
 let realtimeChannel: ReturnType<typeof supabase.channel> | null = null;
 let focusListener: (() => void) | null = null;
 
+// Tombstones: ids the user just deleted locally. Cloud DELETE + realtime can
+// briefly return the stale row before propagation, which used to make deleted
+// accounts/trades "reappear" in the UI. We ignore these ids in any cloud read
+// for a short window.
+const deletedAccountIds = new Map<string, number>();
+const deletedTradeIds = new Map<string, number>();
+const TOMBSTONE_MS = 20_000;
+function markDeleted(map: Map<string, number>, ids: string[]) {
+  const now = Date.now();
+  for (const id of ids) map.set(id, now);
+}
+function filterTombstoned<T extends { id: string }>(rows: T[], map: Map<string, number>): T[] {
+  const now = Date.now();
+  for (const [id, ts] of map) if (now - ts > TOMBSTONE_MS) map.delete(id);
+  if (map.size === 0) return rows;
+  return rows.filter((r) => !map.has(r.id));
+}
+
 type AccountRow = {
   id: string;
   user_id: string;
