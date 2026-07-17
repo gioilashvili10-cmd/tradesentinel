@@ -66,6 +66,16 @@ function LogTradePage() {
   const [sortBy, setSortBy] = useState<"date" | "pnl" | "rr">("date");
   const [view, setView] = useState<"grid" | "list">("grid");
   const redirectTimer = useRef<number | null>(null);
+  const sub = useSubscription();
+
+  const handleAddClick = () => {
+    if (!sub.loading && !sub.isPro) {
+      toast.info("Renew your Pro subscription to log new trades. Your data is safe.");
+      triggerRenewFlow();
+      return;
+    }
+    setAddOpen(true);
+  };
 
 
   useEffect(() => {
