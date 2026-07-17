@@ -97,8 +97,45 @@ function Landing() {
   const navLinks: { label: string; id: string }[] = [
     { label: "Features", id: "features" },
     { label: "How It Works", id: "how-it-works" },
+    { label: "Pricing", id: "pricing" },
     { label: "FAQ", id: "faq" },
   ];
+
+  const navigate = useNavigate();
+  const { openCheckout, loading: checkoutLoading } = usePaddleCheckout();
+  const [pendingPlan, setPendingPlan] = useState<"pro_monthly" | "pro_yearly" | null>(null);
+
+  const startTrial = async (priceId: "pro_monthly" | "pro_yearly") => {
+    const session = getSession();
+    if (!session) {
+      // Not logged in — send to auth and remember intent to resume checkout post-login
+      try { sessionStorage.setItem("ts:postAuthCheckout", priceId); } catch {}
+      navigate({ to: "/auth" });
+      return;
+    }
+    setPendingPlan(priceId);
+    try {
+      await openCheckout({
+        priceId,
+        customerEmail: session.email,
+        customData: { userId: session.userId },
+      });
+    } catch (e) {
+      console.error(e);
+      toast.error("Could not open checkout. Please try again.");
+    } finally {
+      setPendingPlan(null);
+    }
+  };
+
+  const goStart = () => {
+    const session = getSession();
+    if (session) {
+      smoothTo("pricing");
+    } else {
+      navigate({ to: "/auth" });
+    }
+  };
 
   return (
     <div
