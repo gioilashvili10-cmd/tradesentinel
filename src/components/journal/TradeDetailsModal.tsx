@@ -64,20 +64,34 @@ function combineDateAndTime(iso?: string, time?: string) {
 
 export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
   const [shareOpen, setShareOpen] = useState(false);
-  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const accountName = useMemo(() => {
     if (!trade?.accountId) return null;
     return loadAccounts().find((a) => a.id === trade.accountId)?.name ?? null;
   }, [trade]);
 
+  const images = useMemo<string[]>(() => {
+    if (!trade) return [];
+    const arr = trade.chartImages && trade.chartImages.length > 0 ? trade.chartImages.slice() : [];
+    if (arr.length === 0 && trade.chartImage) arr.push(trade.chartImage);
+    if (arr.length === 0 && trade.chartUrl) arr.push(trade.chartUrl);
+    return arr;
+  }, [trade]);
+
   useEffect(() => {
-    if (!lightboxOpen) return;
+    if (lightboxIndex === null) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setLightboxOpen(false);
+      if (e.key === "Escape") setLightboxIndex(null);
+      if (e.key === "ArrowRight")
+        setLightboxIndex((i) => (i === null ? null : (i + 1) % Math.max(images.length, 1)));
+      if (e.key === "ArrowLeft")
+        setLightboxIndex((i) =>
+          i === null ? null : (i - 1 + Math.max(images.length, 1)) % Math.max(images.length, 1),
+        );
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [lightboxOpen]);
+  }, [lightboxIndex, images.length]);
 
   if (!trade) return null;
   const t = trade;
