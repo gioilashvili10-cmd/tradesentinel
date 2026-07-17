@@ -273,15 +273,26 @@ export function UserMenu({ session }: Props) {
           </DropdownMenuItem>
 
           <DropdownMenuItem
-            className="gap-2 focus:bg-primary/10 focus:text-primary"
+            className={cn(
+              "gap-2",
+              isPro
+                ? "focus:bg-primary/10 focus:text-primary"
+                : "focus:bg-emerald-500/10 focus:text-emerald-300",
+            )}
             onSelect={(e) => {
               e.preventDefault();
               setOpen(false);
-              toast.info("Billing opens soon — you're on the free tier.");
+              if (isPro) {
+                toast.success(
+                  tier === "lifetime_pro" ? "Lifetime Pro — enjoy!" : "You're on Pro.",
+                );
+              } else {
+                setPricingOpen(true);
+              }
             }}
           >
-            <CreditCard className="h-4 w-4" />
-            <span>Billing</span>
+            {isPro ? <Crown className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
+            <span>{isPro ? "Manage Pro" : "Upgrade to Pro"}</span>
           </DropdownMenuItem>
           {isAdmin && (
             <DropdownMenuItem
