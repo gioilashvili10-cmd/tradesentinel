@@ -92,8 +92,9 @@ function rowToTrade(r: TradeRow): Trade {
     emotion: (r.emotion as Trade["emotion"]) ?? undefined,
     chartImage: r.chart_image ?? undefined,
     chartUrl: r.chart_url ?? undefined,
-    entryTime: r.entry_time ?? undefined,
-    exitTime: r.exit_time ?? undefined,
+    entryTime: isoToTimeInput(r.entry_time),
+    exitTime: isoToTimeInput(r.exit_time),
+
     session: (r.session as TradeSession) ?? undefined,
     psychTags: r.psych_tags ?? undefined,
     confluences: (r.confluences as Trade["confluences"]) ?? undefined,
