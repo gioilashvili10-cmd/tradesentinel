@@ -342,12 +342,6 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
               </div>
             )}
 
-            {t.notes && (
-              <div className="rounded-xl border border-border/60 bg-card/60 p-5">
-                <div className="mb-2 text-xs font-medium text-muted-foreground">Notes</div>
-                <div className="text-sm leading-relaxed text-foreground/90">{t.notes}</div>
-              </div>
-            )}
           </div>
 
           {/* RIGHT sidebar */}
