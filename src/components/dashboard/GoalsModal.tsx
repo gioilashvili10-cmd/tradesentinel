@@ -18,7 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Trash2 } from "lucide-react";
+import { Trash2, Target, Sparkles, Plus, Zap } from "lucide-react";
 import type { Goal, GoalType, Timeframe } from "@/lib/goals";
 
 const TYPES: GoalType[] = ["PnL Target", "Win Rate", "Trade Count", "Profitable Days", "Risk/Reward", "Max Drawdown", "Custom"];
@@ -77,39 +77,70 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto border-primary/20 bg-[#0B0B0F] sm:max-w-3xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <span className="text-2xl">🎯</span>
-            Manage Goals
-          </DialogTitle>
-          <DialogDescription>
-            Create and track your trading and personal development goals. Mix auto-tracked trading goals with custom manual goals.
-          </DialogDescription>
+      <DialogContent className="relative max-h-[90vh] overflow-y-auto overflow-x-hidden border-primary/30 bg-[#07080B] sm:max-w-3xl shadow-[0_0_60px_rgba(0,255,102,0.25)]">
+        {/* Ambient auras */}
+        <div className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-primary/20 blur-3xl goals-aura" />
+        <div className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-emerald-500/10 blur-3xl goals-aura-2" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/70 to-transparent goals-scan" />
+        {/* subtle grid */}
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.04]"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(0,255,102,0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,102,0.4) 1px, transparent 1px)",
+            backgroundSize: "28px 28px",
+            maskImage: "radial-gradient(ellipse at center, black 40%, transparent 80%)",
+          }}
+        />
+
+        <DialogHeader className="relative">
+          <div className="flex items-center gap-3">
+            <div className="relative flex h-12 w-12 items-center justify-center rounded-xl border border-primary/50 bg-primary/10 text-primary shadow-[0_0_30px_rgba(0,255,102,0.5)] goals-icon-halo">
+              <Target className="h-6 w-6 goals-target-spin" />
+              <span className="absolute inset-0 rounded-xl ring-1 ring-primary/40 goals-icon-pulse" />
+            </div>
+            <div>
+              <DialogTitle className="text-xl font-bold tracking-tight bg-gradient-to-r from-white via-primary/90 to-white bg-clip-text text-transparent">
+                Manage Goals
+              </DialogTitle>
+              <DialogDescription className="text-xs flex items-center gap-1 mt-0.5">
+                <Sparkles className="h-3 w-3 text-primary/70" />
+                Set targets. Track discipline. Build your edge.
+              </DialogDescription>
+            </div>
+          </div>
         </DialogHeader>
 
-        <div className="space-y-5">
+        <div className="relative space-y-5">
           {/* Current goals */}
           <section>
-            <div className="mb-2 text-sm font-semibold text-foreground">
-              Current Goals <span className="ml-1 text-muted-foreground">({goals.length})</span>
+            <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
+              <span className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_8px_rgba(0,255,102,0.8)] animate-pulse" />
+              Current Goals
+              <span className="text-muted-foreground">({goals.length})</span>
             </div>
             {goals.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-border/60 bg-background/40 py-6 text-center text-xs text-muted-foreground">
-                <span className="mb-1 block text-2xl">🎯</span>
-                No goals set yet. Create your first goal below!
+              <div className="relative overflow-hidden rounded-xl border border-dashed border-primary/30 bg-gradient-to-b from-background/40 to-primary/[0.04] py-7 text-center text-xs text-muted-foreground">
+                <div className="pointer-events-none absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-2xl goals-empty-glow" />
+                <span className="relative mb-1 block text-3xl goals-target-spin inline-block">🎯</span>
+                <div className="relative">No goals set yet. Create your first goal below!</div>
               </div>
             ) : (
               <div className="space-y-1.5">
-                {goals.map((g) => (
-                  <div key={g.id} className="flex items-center justify-between rounded-md border border-border/60 bg-background/40 px-3 py-2 text-xs">
-                    <div className="flex items-center gap-2">
+                {goals.map((g, i) => (
+                  <div
+                    key={g.id}
+                    className="group relative flex items-center justify-between overflow-hidden rounded-md border border-border/60 bg-background/40 px-3 py-2 text-xs transition-all hover:border-primary/40 hover:bg-background/60 hover:shadow-[0_0_18px_rgba(0,255,102,0.15)] goals-row"
+                    style={{ animationDelay: `${i * 50}ms` }}
+                  >
+                    <div className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 skew-x-12 bg-gradient-to-r from-transparent via-primary/10 to-transparent opacity-0 group-hover:opacity-100 group-hover:animate-[goalShine_1s_ease-out]" />
+                    <div className="relative flex items-center gap-2">
                       <span className="text-base">{g.icon}</span>
                       <span className="font-semibold text-foreground">{g.title}</span>
                       <span className="rounded-full border border-border/60 px-2 py-0.5 text-[10px] text-muted-foreground">{g.type}</span>
-                      <span className="rounded-full border border-border/60 px-2 py-0.5 text-[10px] text-muted-foreground">{g.timeframe}</span>
+                      <span className="rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-[10px] text-primary/80">{g.timeframe}</span>
                     </div>
-                    <Button size="icon" variant="ghost" onClick={() => remove(g.id)} className="h-7 w-7 text-muted-foreground hover:text-destructive">
+                    <Button size="icon" variant="ghost" onClick={() => remove(g.id)} className="relative h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 hover:shadow-[0_0_14px_rgba(239,68,68,0.4)] transition-all">
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>
@@ -119,23 +150,30 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
           </section>
 
           {/* Create new */}
-          <section className="rounded-lg border border-border/60 bg-background/30 p-4">
-            <div className="mb-3 text-sm font-semibold text-foreground">Create New Goal</div>
-            <div className="grid gap-4 sm:grid-cols-2">
+          <section className="relative overflow-hidden rounded-xl border border-primary/20 bg-gradient-to-b from-background/40 to-primary/[0.03] p-5 shadow-[inset_0_0_30px_rgba(0,255,102,0.05)]">
+            <div className="pointer-events-none absolute -top-16 -right-16 h-40 w-40 rounded-full bg-primary/10 blur-3xl goals-aura" />
+            <div className="relative mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+              <Plus className="h-4 w-4 text-primary" />
+              Create New Goal
+            </div>
+            <div className="relative grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>Goal Type</Label>
                 <Select value={type} onValueChange={(v) => setType(v as GoalType)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="border-border/60 bg-background/60 hover:border-primary/40 transition-colors"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                   </SelectContent>
                 </Select>
-                <div className="text-[10px] text-muted-foreground">Create your own custom goal</div>
+                <div className="text-[10px] text-muted-foreground">Choose what to measure</div>
               </div>
               <div className="space-y-1.5">
                 <Label>Tracking Method</Label>
-                <div className="flex items-center justify-between rounded-md border border-border/60 bg-background/40 px-3 py-2">
-                  <span className="text-xs">Auto-track from trades</span>
+                <div className="flex items-center justify-between rounded-md border border-border/60 bg-background/60 px-3 py-2 hover:border-primary/40 transition-colors">
+                  <span className="flex items-center gap-1.5 text-xs">
+                    <Zap className={`h-3.5 w-3.5 transition-colors ${autoTrack ? "text-primary" : "text-muted-foreground"}`} />
+                    Auto-track from trades
+                  </span>
                   <Switch checked={autoTrack} onCheckedChange={setAutoTrack} />
                 </div>
                 <div className="text-[10px] text-muted-foreground">
@@ -144,31 +182,43 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
               </div>
               <div className="space-y-1.5 sm:col-span-2">
                 <Label>Goal Title</Label>
-                <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Watch 10 trading videos" />
+                <Input
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Watch 10 trading videos"
+                  className="border-border/60 bg-background/60 focus-visible:border-primary/50 focus-visible:shadow-[0_0_18px_rgba(0,255,102,0.25)] transition-all"
+                />
               </div>
               <div className="space-y-1.5">
                 <Label>Target Value</Label>
-                <Input type="number" value={target} onChange={(e) => setTarget(e.target.value)} />
+                <Input
+                  type="number"
+                  value={target}
+                  onChange={(e) => setTarget(e.target.value)}
+                  className="border-border/60 bg-background/60 focus-visible:border-primary/50 focus-visible:shadow-[0_0_18px_rgba(0,255,102,0.25)] font-mono transition-all"
+                />
               </div>
               <div className="space-y-1.5">
                 <Label>Timeframe</Label>
                 <Select value={timeframe} onValueChange={(v) => setTimeframe(v as Timeframe)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="border-border/60 bg-background/60 hover:border-primary/40 transition-colors"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {TIMEFRAMES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5 sm:col-span-2">
-                <Label>Icon (Optional)</Label>
+                <Label>Icon</Label>
                 <div className="flex flex-wrap gap-1.5">
                   {ICONS.map((e) => (
                     <button
                       key={e}
                       type="button"
                       onClick={() => setIcon(e)}
-                      className={`flex h-9 w-9 items-center justify-center rounded-md border text-lg ${
-                        icon === e ? "border-primary bg-primary/15 shadow-[0_0_12px_rgba(0,255,102,0.3)]" : "border-border/60 bg-background/40"
+                      className={`flex h-10 w-10 items-center justify-center rounded-lg border text-lg transition-all duration-200 hover:scale-110 ${
+                        icon === e
+                          ? "border-primary bg-primary/15 shadow-[0_0_18px_rgba(0,255,102,0.5)] scale-110"
+                          : "border-border/60 bg-background/40 hover:border-primary/40 hover:bg-primary/5"
                       }`}
                     >
                       {e}
@@ -183,16 +233,29 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
                   onChange={(e) => setDescription(e.target.value)}
                   rows={3}
                   placeholder="e.g. Manually log each YouTube video watched"
+                  className="border-border/60 bg-background/60 focus-visible:border-primary/50 focus-visible:shadow-[0_0_18px_rgba(0,255,102,0.25)] transition-all"
                 />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
                 <Label>Category</Label>
-                <Input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Custom" />
+                <Input
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  placeholder="Custom"
+                  className="border-border/60 bg-background/60 focus-visible:border-primary/50 focus-visible:shadow-[0_0_18px_rgba(0,255,102,0.25)] transition-all"
+                />
               </div>
             </div>
-            <div className="mt-4 flex justify-end gap-2">
-              <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-              <Button onClick={create} className="bg-primary text-primary-foreground shadow-[0_0_22px_rgba(0,255,102,0.35)] hover:bg-primary/90">
+            <div className="relative mt-5 flex justify-end gap-2">
+              <Button variant="outline" onClick={() => onOpenChange(false)} className="border-border/60 hover:bg-background/60">
+                Cancel
+              </Button>
+              <Button
+                onClick={create}
+                className="relative overflow-hidden gap-2 bg-primary text-primary-foreground shadow-[0_0_28px_rgba(0,255,102,0.5)] hover:shadow-[0_0_44px_rgba(0,255,102,0.75)] hover:bg-primary transition-all goals-cta"
+              >
+                <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent goals-cta-shine" />
+                <Plus className="h-4 w-4" />
                 Create Goal
               </Button>
             </div>
