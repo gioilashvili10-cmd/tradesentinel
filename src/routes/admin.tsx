@@ -158,6 +158,9 @@ function AdminPage() {
   }
 
   const stats = statsQ.data;
+  const users = usersQ.data?.users ?? [];
+  const lifetimeCount = users.filter((u) => u.isLifetime).length;
+  const paidCount = users.filter((u) => u.isPaid && !u.isLifetime).length;
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6">
