@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Lock, ShieldCheck, Loader2, CreditCard, Sparkles } from "lucide-react";
+import { useRouterState } from "@tanstack/react-router";
 import {
   Dialog,
   DialogContent,
