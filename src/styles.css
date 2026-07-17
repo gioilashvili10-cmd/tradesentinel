@@ -323,6 +323,40 @@
 }
 .dash-aura { animation: dash-aura-drift 14s ease-in-out infinite; will-change: transform, opacity; }
 
+/* Animated green radial signal dot (live / active indicator) */
+@keyframes signal-ring {
+  0% { transform: scale(0.6); opacity: 0.55; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+@keyframes signal-core {
+  0%, 100% { transform: scale(1); opacity: 1; box-shadow: 0 0 8px rgba(0,255,102,0.9), 0 0 18px rgba(0,255,102,0.5); }
+  50% { transform: scale(1.15); opacity: 0.92; box-shadow: 0 0 14px rgba(0,255,102,1), 0 0 28px rgba(0,255,102,0.65); }
+}
+.signal-dot {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+.signal-dot::before,
+.signal-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--color-primary);
+  pointer-events: none;
+  animation: signal-ring 2s cubic-bezier(0.25, 0.46, 0.45, 0.94) infinite;
+}
+.signal-dot::after { animation-delay: 1s; }
+.signal-dot > .signal-core {
+  position: relative;
+  z-index: 1;
+  border-radius: 9999px;
+  background: var(--color-primary);
+  animation: signal-core 2s ease-in-out infinite;
+}
+
+
 .dash-grid-bg {
   position: absolute; inset: 0;
   pointer-events: none;

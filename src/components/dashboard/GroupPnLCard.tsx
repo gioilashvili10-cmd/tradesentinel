@@ -117,9 +117,12 @@ export function GroupPnLCard() {
       {/* Header */}
       <div className="flex flex-col gap-2 border-b border-white/5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground sm:text-xs">
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary shadow-[0_0_10px_rgba(0,255,102,0.9)]" />
+          <span className="signal-dot h-3 w-3 shrink-0">
+            <span className="signal-core h-1.5 w-1.5" />
+          </span>
           <span className="truncate">Group P&amp;L Card</span>
         </div>
+
         <div className="flex flex-wrap items-center gap-1.5">
           <PillButton
             label={sharing ? "Generating…" : "Share Card"}
