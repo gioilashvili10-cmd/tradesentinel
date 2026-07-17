@@ -8,8 +8,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { BillingSection } from "@/components/settings/BillingSection";
 
 export const Route = createFileRoute("/settings")({
+  validateSearch: (s: Record<string, unknown>) => ({
+    tab: (s.tab as string) === "billing" ? "billing" : "profile",
+  }),
   component: SettingsPage,
 });
 
@@ -37,6 +42,7 @@ async function signedUrlFor(path: string): Promise<string | null> {
 
 function SettingsPage() {
   const navigate = useNavigate();
+  const { tab } = Route.useSearch();
   const [session, setSession] = useState<Session | null>(getSession());
   const [displayUrl, setDisplayUrl] = useState<string | null>(null);
   const [avatarBusy, setAvatarBusy] = useState(false);
@@ -144,10 +150,23 @@ function SettingsPage() {
       <div className="mb-8">
         <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Settings</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Manage your profile. Changes sync everywhere instantly.
+          Manage your profile and subscription. Changes sync everywhere instantly.
         </p>
       </div>
 
+      <Tabs
+        defaultValue={tab}
+        onValueChange={(v) =>
+          navigate({ to: "/settings", search: { tab: v as "profile" | "billing" }, replace: true })
+        }
+        className="w-full"
+      >
+        <TabsList className="mb-6 grid w-full grid-cols-2 bg-white/[0.03] p-1">
+          <TabsTrigger value="profile">Profile</TabsTrigger>
+          <TabsTrigger value="billing">Billing & Subscription</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="profile" className="mt-0">
       {/* Profile card */}
       <section className="rounded-2xl border border-border/60 bg-card/60 p-6 shadow-[0_0_0_1px_rgba(255,255,255,0.02)] backdrop-blur">
         <div className="mb-5 flex items-center gap-2">
@@ -270,6 +289,12 @@ function SettingsPage() {
           <Input value={session.email} readOnly className="mt-3 bg-background/40 text-muted-foreground" />
         </div>
       </section>
+        </TabsContent>
+
+        <TabsContent value="billing" className="mt-0">
+          <BillingSection />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

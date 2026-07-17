@@ -8,6 +8,7 @@ export type SubscriptionState = {
   currentPeriodEnd?: string | null;
   cancelAtPeriodEnd?: boolean;
   paddleSubscriptionId?: string | null;
+  priceId?: string | null;
   isPro: boolean;
   isLifetime: boolean;
   isTrialing: boolean;
@@ -79,7 +80,7 @@ export function useSubscription(): SubscriptionState {
 
       const { data: sub } = await supabase
         .from("subscriptions")
-        .select("status,current_period_end,cancel_at_period_end,paddle_subscription_id")
+        .select("status,current_period_end,cancel_at_period_end,paddle_subscription_id,price_id")
         .eq("user_id", user.id)
         .eq("environment", getPaddleEnvironment())
         .order("created_at", { ascending: false })
@@ -109,6 +110,7 @@ export function useSubscription(): SubscriptionState {
           currentPeriodEnd: sub?.current_period_end ?? null,
           cancelAtPeriodEnd: Boolean(sub?.cancel_at_period_end),
           paddleSubscriptionId: sub?.paddle_subscription_id ?? null,
+          priceId: (sub?.price_id as string) ?? null,
           isPro,
           isLifetime: false,
           isTrialing: status === "trialing" && Boolean(activeAccess),
