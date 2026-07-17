@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fileToCompressedBase64 } from "@/lib/trades";
-import { ImagePlus, Loader2, X } from "lucide-react";
+import { ClipboardPaste, ImagePlus, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 
 interface Props {
@@ -10,6 +10,7 @@ interface Props {
 
 export function ChartUpload({ value, onChange }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const zoneRef = useRef<HTMLLabelElement>(null);
   const [drag, setDrag] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -22,12 +23,35 @@ export function ChartUpload({ value, onChange }: Props) {
     try {
       const data = await fileToCompressedBase64(file);
       onChange(data);
+      toast.success("Screenshot attached");
     } catch {
       toast.error("Could not read image");
     } finally {
       setLoading(false);
     }
   }
+
+  // Global paste listener — Ctrl/Cmd+V anywhere on the form pastes here.
+  useEffect(() => {
+    if (value) return;
+    function onPaste(e: ClipboardEvent) {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith("image/")) {
+          const f = item.getAsFile();
+          if (f) {
+            e.preventDefault();
+            handleFile(f);
+            return;
+          }
+        }
+      }
+    }
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
 
   if (value) {
     return (
@@ -47,6 +71,8 @@ export function ChartUpload({ value, onChange }: Props) {
 
   return (
     <label
+      ref={zoneRef}
+      tabIndex={0}
       onDragOver={(e) => {
         e.preventDefault();
         setDrag(true);
@@ -58,7 +84,21 @@ export function ChartUpload({ value, onChange }: Props) {
         const f = e.dataTransfer.files?.[0];
         if (f) handleFile(f);
       }}
-      className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-6 text-center transition-colors ${
+      onPaste={(e) => {
+        const items = e.clipboardData?.items;
+        if (!items) return;
+        for (const item of items) {
+          if (item.type.startsWith("image/")) {
+            const f = item.getAsFile();
+            if (f) {
+              e.preventDefault();
+              handleFile(f);
+              return;
+            }
+          }
+        }
+      }}
+      className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-6 text-center outline-none transition-colors focus:border-primary/60 focus:bg-primary/5 ${
         drag
           ? "border-primary/60 bg-primary/5"
           : "border-border/70 bg-muted/20 hover:border-primary/40 hover:bg-muted/30"
@@ -83,8 +123,9 @@ export function ChartUpload({ value, onChange }: Props) {
       <div className="text-xs font-medium text-foreground">
         {loading ? "Processing image…" : "Upload chart screenshot"}
       </div>
-      <div className="text-[11px] text-muted-foreground">
-        Drag &amp; drop or click — auto compressed
+      <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <ClipboardPaste className="h-3 w-3" />
+        Paste (Ctrl/Cmd+V), drag &amp; drop, or click
       </div>
     </label>
   );

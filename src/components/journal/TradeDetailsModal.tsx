@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { Trade } from "@/lib/trades";
@@ -11,7 +11,9 @@ import {
   BarChart3,
   Calendar,
   Download,
+  ImageIcon,
   MapPin,
+  Maximize2,
   Pencil,
   Share2,
   Tag,
@@ -21,6 +23,7 @@ import {
   AlertTriangle,
   DollarSign,
   Info,
+  X,
 } from "lucide-react";
 
 interface Props {
@@ -61,11 +64,20 @@ function combineDateAndTime(iso?: string, time?: string) {
 
 export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
   const [shareOpen, setShareOpen] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const accountName = useMemo(() => {
     if (!trade?.accountId) return null;
     return loadAccounts().find((a) => a.id === trade.accountId)?.name ?? null;
   }, [trade]);
 
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setLightboxOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lightboxOpen]);
 
   if (!trade) return null;
   const t = trade;
@@ -290,15 +302,38 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
               </div>
             </div>
 
-            {(t.chartImage || t.chartUrl) && (
-              <div className="overflow-hidden rounded-xl border border-border/60 bg-black">
-                <img
-                  src={t.chartImage || t.chartUrl}
-                  alt="chart"
-                  className="max-h-96 w-full object-contain"
-                />
+            {/* Chart Screenshot section */}
+            <div className="rounded-xl border border-border/60 bg-card/60 p-5">
+              <div className="mb-4 flex items-center gap-2">
+                <ImageIcon className="h-4 w-4 text-primary" />
+                <h3 className="text-base font-semibold">Chart Screenshot</h3>
               </div>
-            )}
+              {t.chartImage || t.chartUrl ? (
+                <button
+                  type="button"
+                  onClick={() => setLightboxOpen(true)}
+                  className="group relative block w-full overflow-hidden rounded-xl border border-zinc-800 bg-black transition-all hover:border-primary/50 hover:shadow-[0_0_28px_-8px_rgba(0,255,102,0.45)]"
+                  aria-label="Expand chart screenshot"
+                >
+                  <img
+                    src={t.chartImage || t.chartUrl}
+                    alt="Trade chart screenshot"
+                    className="max-h-[28rem] w-full max-w-full object-contain transition-transform duration-300 group-hover:scale-[1.01]"
+                  />
+                  <span className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-background/70 px-2 py-1 text-[11px] font-medium text-foreground/85 opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">
+                    <Maximize2 className="h-3 w-3" />
+                    Click to expand
+                  </span>
+                </button>
+              ) : (
+                <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border/60 bg-background/40 px-4 py-10 text-center">
+                  <ImageIcon className="h-5 w-5 text-muted-foreground/70" />
+                  <p className="text-xs text-muted-foreground">
+                    No screenshot attached to this trade.
+                  </p>
+                </div>
+              )}
+            </div>
 
             {t.notes && (
               <div className="rounded-xl border border-border/60 bg-card/60 p-5">
@@ -306,6 +341,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                 <div className="text-sm leading-relaxed text-foreground/90">{t.notes}</div>
               </div>
             )}
+
           </div>
 
           {/* RIGHT sidebar */}
@@ -372,6 +408,34 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
         </DialogContent>
       </Dialog>
       <TradeShareDialog trade={t} open={shareOpen} onClose={() => setShareOpen(false)} />
+
+      {lightboxOpen && (t.chartImage || t.chartUrl) && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-4 backdrop-blur-sm animate-in fade-in duration-200"
+          onClick={() => setLightboxOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Chart screenshot fullscreen preview"
+        >
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setLightboxOpen(false);
+            }}
+            className="absolute right-4 top-4 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full border border-border/60 bg-background/70 text-foreground/90 backdrop-blur transition-colors hover:border-primary/50 hover:text-primary"
+            aria-label="Close preview"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <img
+            src={t.chartImage || t.chartUrl}
+            alt="Trade chart full preview"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[92vh] max-w-[95vw] rounded-xl border border-zinc-800 object-contain shadow-[0_0_60px_-10px_rgba(0,255,102,0.35)]"
+          />
+        </div>
+      )}
     </>
   );
 }
