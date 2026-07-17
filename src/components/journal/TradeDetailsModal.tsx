@@ -316,29 +316,44 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
               </div>
             </div>
 
-            {/* Chart Screenshot section */}
+            {/* Chart Screenshots section */}
             <div className="rounded-xl border border-border/60 bg-card/60 p-5">
-              <div className="mb-4 flex items-center gap-2">
-                <ImageIcon className="h-4 w-4 text-primary" />
-                <h3 className="text-base font-semibold">Chart Screenshot</h3>
-              </div>
-              {t.chartImage || t.chartUrl ? (
-                <button
-                  type="button"
-                  onClick={() => setLightboxOpen(true)}
-                  className="group relative block w-full overflow-hidden rounded-xl border border-zinc-800 bg-black transition-all hover:border-primary/50 hover:shadow-[0_0_28px_-8px_rgba(0,255,102,0.45)]"
-                  aria-label="Expand chart screenshot"
-                >
-                  <img
-                    src={t.chartImage || t.chartUrl}
-                    alt="Trade chart screenshot"
-                    className="max-h-[28rem] w-full max-w-full object-contain transition-transform duration-300 group-hover:scale-[1.01]"
-                  />
-                  <span className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-background/70 px-2 py-1 text-[11px] font-medium text-foreground/85 opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">
-                    <Maximize2 className="h-3 w-3" />
-                    Click to expand
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <ImageIcon className="h-4 w-4 text-primary" />
+                  <h3 className="text-base font-semibold">Chart Screenshots</h3>
+                </div>
+                {images.length > 0 && (
+                  <span className="rounded-full border border-border/60 bg-background/60 px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
+                    {images.length}
                   </span>
-                </button>
+                )}
+              </div>
+              {images.length > 0 ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {images.map((src, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => setLightboxIndex(i)}
+                      className="group relative block w-full overflow-hidden rounded-xl border border-zinc-800 bg-black transition-all hover:border-primary/50 hover:shadow-[0_0_28px_-8px_rgba(0,255,102,0.45)]"
+                      aria-label={`Expand chart screenshot ${i + 1}`}
+                    >
+                      <img
+                        src={src}
+                        alt={`Trade chart screenshot ${i + 1}`}
+                        className="max-h-[22rem] w-full object-contain transition-transform duration-300 group-hover:scale-[1.01]"
+                      />
+                      <span className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-background/70 px-2 py-1 text-[11px] font-medium text-foreground/85 opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">
+                        <Maximize2 className="h-3 w-3" />
+                        Expand
+                      </span>
+                      <span className="absolute bottom-2 left-2 rounded bg-black/60 px-1.5 py-0.5 font-mono text-[10px] text-white/90">
+                        #{i + 1}
+                      </span>
+                    </button>
+                  ))}
+                </div>
               ) : (
                 <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border/60 bg-background/40 px-4 py-10 text-center">
                   <ImageIcon className="h-5 w-5 text-muted-foreground/70" />
