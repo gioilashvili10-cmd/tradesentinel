@@ -247,15 +247,20 @@ export function GroupPnLCard() {
   );
 }
 
-function PillButton({ label, icon, onClick }: { label: string; icon?: React.ReactNode; onClick?: () => void }) {
+function PillButton({ label, icon, onClick, highlight }: { label: string; icon?: React.ReactNode; onClick?: () => void; highlight?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-foreground/80 transition-all hover:border-primary/50 hover:bg-primary/10 hover:text-primary hover:shadow-[0_0_16px_-4px_rgba(0,255,102,0.5)]"
+      className={
+        highlight
+          ? "inline-flex items-center gap-1 rounded-md border border-primary/40 bg-primary/15 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-primary transition-all hover:border-primary hover:bg-primary/25 hover:shadow-[0_0_20px_-2px_rgba(0,255,102,0.7)]"
+          : "inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-foreground/80 transition-all hover:border-primary/50 hover:bg-primary/10 hover:text-primary hover:shadow-[0_0_16px_-4px_rgba(0,255,102,0.5)]"
+      }
     >
       {icon}
       {label}
     </button>
   );
+
 }
