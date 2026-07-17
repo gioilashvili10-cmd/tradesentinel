@@ -14,6 +14,7 @@ import { Route as VisionRouteImport } from './routes/vision'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as RefundsRouteImport } from './routes/refunds'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as MilestonesRouteImport } from './routes/milestones'
 import { Route as LogRouteImport } from './routes/log'
@@ -51,6 +52,11 @@ const SettingsRoute = SettingsRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RefundsRoute = RefundsRouteImport.update({
+  id: '/refunds',
+  path: '/refunds',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -131,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/log': typeof LogRoute
   '/milestones': typeof MilestonesRoute
   '/privacy': typeof PrivacyRoute
+  '/refunds': typeof RefundsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
@@ -151,6 +158,7 @@ export interface FileRoutesByTo {
   '/log': typeof LogRoute
   '/milestones': typeof MilestonesRoute
   '/privacy': typeof PrivacyRoute
+  '/refunds': typeof RefundsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
@@ -172,6 +180,7 @@ export interface FileRoutesById {
   '/log': typeof LogRoute
   '/milestones': typeof MilestonesRoute
   '/privacy': typeof PrivacyRoute
+  '/refunds': typeof RefundsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
@@ -194,6 +203,7 @@ export interface FileRouteTypes {
     | '/log'
     | '/milestones'
     | '/privacy'
+    | '/refunds'
     | '/reset-password'
     | '/settings'
     | '/terms'
@@ -214,6 +224,7 @@ export interface FileRouteTypes {
     | '/log'
     | '/milestones'
     | '/privacy'
+    | '/refunds'
     | '/reset-password'
     | '/settings'
     | '/terms'
@@ -234,6 +245,7 @@ export interface FileRouteTypes {
     | '/log'
     | '/milestones'
     | '/privacy'
+    | '/refunds'
     | '/reset-password'
     | '/settings'
     | '/terms'
@@ -255,6 +267,7 @@ export interface RootRouteChildren {
   LogRoute: typeof LogRoute
   MilestonesRoute: typeof MilestonesRoute
   PrivacyRoute: typeof PrivacyRoute
+  RefundsRoute: typeof RefundsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SettingsRoute: typeof SettingsRoute
   TermsRoute: typeof TermsRoute
@@ -300,6 +313,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/refunds': {
+      id: '/refunds'
+      path: '/refunds'
+      fullPath: '/refunds'
+      preLoaderRoute: typeof RefundsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -407,6 +427,7 @@ const rootRouteChildren: RootRouteChildren = {
   LogRoute: LogRoute,
   MilestonesRoute: MilestonesRoute,
   PrivacyRoute: PrivacyRoute,
+  RefundsRoute: RefundsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SettingsRoute: SettingsRoute,
   TermsRoute: TermsRoute,
