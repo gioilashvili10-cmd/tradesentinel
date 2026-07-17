@@ -367,10 +367,13 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
             </div>
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+        </DialogContent>
+      </Dialog>
+      <TradeShareDialog trade={t} open={shareOpen} onClose={() => setShareOpen(false)} />
+    </>
   );
 }
+
 
 function MetaField({
   icon,
