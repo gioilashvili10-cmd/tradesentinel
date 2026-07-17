@@ -302,13 +302,43 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
               </div>
             </div>
 
-            {(t.chartImage || t.chartUrl) && (
-              <div className="overflow-hidden rounded-xl border border-border/60 bg-black">
-                <img
-                  src={t.chartImage || t.chartUrl}
-                  alt="chart"
-                  className="max-h-96 w-full object-contain"
-                />
+            {/* Chart Screenshot section */}
+            <div className="rounded-xl border border-border/60 bg-card/60 p-5">
+              <div className="mb-4 flex items-center gap-2">
+                <ImageIcon className="h-4 w-4 text-primary" />
+                <h3 className="text-base font-semibold">Chart Screenshot</h3>
+              </div>
+              {t.chartImage || t.chartUrl ? (
+                <button
+                  type="button"
+                  onClick={() => setLightboxOpen(true)}
+                  className="group relative block w-full overflow-hidden rounded-xl border border-zinc-800 bg-black transition-all hover:border-primary/50 hover:shadow-[0_0_28px_-8px_rgba(0,255,102,0.45)]"
+                  aria-label="Expand chart screenshot"
+                >
+                  <img
+                    src={t.chartImage || t.chartUrl}
+                    alt="Trade chart screenshot"
+                    className="max-h-[28rem] w-full max-w-full object-contain transition-transform duration-300 group-hover:scale-[1.01]"
+                  />
+                  <span className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-background/70 px-2 py-1 text-[11px] font-medium text-foreground/85 opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">
+                    <Maximize2 className="h-3 w-3" />
+                    Click to expand
+                  </span>
+                </button>
+              ) : (
+                <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border/60 bg-background/40 px-4 py-10 text-center">
+                  <ImageIcon className="h-5 w-5 text-muted-foreground/70" />
+                  <p className="text-xs text-muted-foreground">
+                    No screenshot attached to this trade.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {t.notes && (
+              <div className="rounded-xl border border-border/60 bg-card/60 p-5">
+                <div className="mb-2 text-xs font-medium text-muted-foreground">Notes</div>
+                <div className="text-sm leading-relaxed text-foreground/90">{t.notes}</div>
               </div>
             )}
 
