@@ -1,0 +1,144 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+
+export const Route = createFileRoute("/terms")({
+  head: () => ({
+    meta: [
+      { title: "Terms of Service — Trade Sentinel" },
+      { name: "description", content: "Terms of Service for Trade Sentinel by Sentinel." },
+      { property: "og:title", content: "Terms of Service — Trade Sentinel" },
+      { property: "og:description", content: "Terms of Service for Trade Sentinel by Sentinel." },
+      { name: "robots", content: "index,follow" },
+    ],
+  }),
+  component: TermsPage,
+});
+
+function TermsPage() {
+  return (
+    <div className="min-h-screen bg-black text-white/85">
+      <div className="mx-auto max-w-3xl px-6 py-16">
+        <Link to="/" className="text-emerald-400 text-sm hover:underline">← Back to home</Link>
+        <h1 className="mt-6 text-4xl font-bold text-white">Terms of Service</h1>
+        <p className="mt-2 text-sm text-white/50">Last updated: July 17, 2026</p>
+
+        <div className="prose prose-invert mt-10 space-y-6 text-white/75 leading-relaxed">
+          <p>
+            This page is maintained by Sentinel to describe the terms that govern your use of the
+            Trade Sentinel service ("Service"). By creating an account or continuing to use the
+            Service you agree to these Terms. If you do not agree, do not use the Service.
+          </p>
+
+          <h2 className="text-xl font-semibold text-white">1. Who we are</h2>
+          <p>
+            The Service is provided by <strong>Sentinel</strong> ("Sentinel", "we", "us"). When you use
+            Trade Sentinel you are contracting with Sentinel.
+          </p>
+
+          <h2 className="text-xl font-semibold text-white">2. The Service</h2>
+          <p>
+            Trade Sentinel is a trading journal and analytics tool that lets individual traders log
+            trades, review performance, and visualize their results. The Service is provided for
+            personal analysis and educational purposes only and does not constitute financial,
+            investment, legal, or tax advice, and is not a recommendation to buy or sell any
+            instrument. All trading decisions are your own responsibility.
+          </p>
+
+          <h2 className="text-xl font-semibold text-white">3. Eligibility & accounts</h2>
+          <p>
+            You must be of legal age in your jurisdiction to use the Service. You are responsible for
+            keeping your credentials confidential and for all activity that happens under your
+            account, and you agree to provide accurate information and keep it up to date.
+          </p>
+
+          <h2 className="text-xl font-semibold text-white">4. Acceptable use</h2>
+          <p>You agree not to misuse the Service. In particular, you must not:</p>
+          <ul className="list-disc pl-6 space-y-1">
+            <li>use the Service for unlawful, fraudulent, or abusive purposes;</li>
+            <li>infringe intellectual-property or privacy rights of others;</li>
+            <li>upload malware or attempt to probe, scan, or breach the security of the Service;</li>
+            <li>scrape, crawl, or extract data at scale, or resell or redistribute the Service.</li>
+          </ul>
+
+          <h2 className="text-xl font-semibold text-white">5. Intellectual property</h2>
+          <p>
+            Sentinel retains all rights, title, and interest in the Service, including its software,
+            design, and branding. We grant you a limited, non-exclusive, non-transferable right to
+            use the Service in accordance with your selected plan. Trade data you enter remains
+            yours; you grant us a limited license to host and process it solely to provide the
+            Service.
+          </p>
+
+          <h2 className="text-xl font-semibold text-white">6. Payments & subscriptions</h2>
+          <p>
+            Our order process is conducted by our online reseller <strong>Paddle.com</strong>.
+            Paddle.com is the Merchant of Record for all our orders. Paddle provides all customer
+            service inquiries and handles returns. Payment, billing, tax, cancellation, and refund
+            mechanics are governed by Paddle's{" "}
+            <a
+              href="https://www.paddle.com/legal/checkout-buyer-terms"
+              target="_blank"
+              rel="noreferrer"
+              className="text-emerald-400 hover:underline"
+            >
+              Buyer Terms
+            </a>
+            . Subscriptions renew automatically at the end of each billing period until cancelled.
+            You can cancel at any time via the billing portal in your account settings; cancellation
+            takes effect at the end of the current period.
+          </p>
+
+          <h2 className="text-xl font-semibold text-white">7. Refunds</h2>
+          <p>
+            See our <Link to="/refunds" className="text-emerald-400 hover:underline">Refund Policy</Link>{" "}
+            for details on how and when refunds are processed.
+          </p>
+
+          <h2 className="text-xl font-semibold text-white">8. Service availability & warranties</h2>
+          <p>
+            The Service is provided "as is". We do not guarantee that it will be uninterrupted,
+            error-free, or that any specific results will be achieved. To the fullest extent
+            permitted by law we disclaim all implied warranties, including merchantability and
+            fitness for a particular purpose.
+          </p>
+
+          <h2 className="text-xl font-semibold text-white">9. Limitation of liability</h2>
+          <p>
+            To the maximum extent permitted by law, Sentinel's aggregate liability arising from your
+            use of the Service is capped at the fees you paid us in the twelve (12) months preceding
+            the claim. We are not liable for indirect, consequential, or special damages, including
+            loss of profits, trading losses, data, or goodwill. Nothing in these Terms excludes
+            liability for fraud, death, or personal injury where required by law.
+          </p>
+
+          <h2 className="text-xl font-semibold text-white">10. Suspension & termination</h2>
+          <p>
+            We may suspend or terminate your access to the Service if you materially breach these
+            Terms, fail to pay applicable fees, create a security or fraud risk, or repeatedly
+            violate our policies. You may cancel your subscription at any time. On termination we
+            will keep your logged trades available for a reasonable export window before deletion.
+          </p>
+
+          <h2 className="text-xl font-semibold text-white">11. Changes to the Service and these Terms</h2>
+          <p>
+            We may update the Service and these Terms from time to time. Material changes will be
+            communicated in-product or by email. Continued use of the Service after changes take
+            effect constitutes acceptance of the updated Terms.
+          </p>
+
+          <h2 className="text-xl font-semibold text-white">12. Governing law</h2>
+          <p>
+            These Terms are governed by the laws of Sentinel's principal place of business, without
+            regard to conflict-of-laws principles. Disputes will be resolved in the competent courts
+            of that jurisdiction, unless mandatory local law provides otherwise.
+          </p>
+
+          <h2 className="text-xl font-semibold text-white">13. Contact</h2>
+          <p>
+            Questions about these Terms? Contact Sentinel via the support form or account settings
+            inside the app.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
