@@ -100,13 +100,25 @@ function Index() {
 
   return (
     <div className="relative w-full overflow-x-hidden">
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-[420px] opacity-50"
-        style={{ background: "radial-gradient(ellipse 60% 60% at 50% 0%, rgba(0,255,102,0.10), transparent 70%)" }}
-      />
+      {/* Ambient atmosphere layers */}
+      <div className="pointer-events-none absolute inset-0 -z-10">
+        <div className="dash-grid-bg" />
+        <div
+          className="dash-aura pointer-events-none absolute left-1/2 top-[-120px] h-[520px] w-[900px] -translate-x-1/2 rounded-full"
+          style={{ background: "radial-gradient(closest-side, rgba(0,255,102,0.20), rgba(0,255,102,0.05) 55%, transparent 75%)", filter: "blur(20px)" }}
+        />
+        <div
+          className="dash-aura pointer-events-none absolute right-[-160px] top-[280px] h-[420px] w-[520px] rounded-full"
+          style={{ background: "radial-gradient(closest-side, rgba(0,255,102,0.12), transparent 70%)", filter: "blur(30px)", animationDelay: "-4s" }}
+        />
+        <div
+          className="dash-aura pointer-events-none absolute left-[-140px] top-[720px] h-[380px] w-[520px] rounded-full"
+          style={{ background: "radial-gradient(closest-side, rgba(0,180,140,0.10), transparent 70%)", filter: "blur(32px)", animationDelay: "-8s" }}
+        />
+      </div>
 
       <div className="relative mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rise-in">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               Welcome back<span className="text-primary">.</span>
@@ -125,15 +137,15 @@ function Index() {
         </div>
 
 
-        <section className="mb-6">
+        <section className="mb-6 rise-in" style={{ animationDelay: "60ms" }}>
           <GroupPnLCard />
         </section>
 
-        <section aria-label="Analytics">
+        <section aria-label="Analytics" className="rise-in" style={{ animationDelay: "120ms" }}>
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-widest text-muted-foreground">
             Performance Overview
           </h2>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
+          <div className="stagger grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
             <MetricCard label="Win Rate" value={`${m.winRate.toFixed(1)}%`} sub={`${m.wins}W · ${m.losses}L`} tone="accent" icon={<Percent className="h-4 w-4" />} />
             <MetricCard
               label="Narrative Success"
@@ -150,11 +162,11 @@ function Index() {
           </div>
         </section>
 
-        <section className="mt-6">
+        <section className="mt-6 rise-in" style={{ animationDelay: "180ms" }}>
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-widest text-muted-foreground">
             Institutional Analytics
           </h2>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          <div className="stagger grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <MetricCard
               label="Avg Win Hold Time"
               value={formatHoldMinutes(avgWinHold)}
@@ -178,6 +190,7 @@ function Index() {
             />
           </div>
         </section>
+
 
         <section className="mt-6">
           <WeekdayBreakdown trades={trades} />
