@@ -86,7 +86,7 @@ async function handleSubscriptionCanceled(data: any, env: PaddleEnv) {
       .select("subscription_tier")
       .eq("id", userId)
       .maybeSingle();
-    if ((profile as any)?.subscription_tier === "pro") {
+    if (profile?.subscription_tier === "pro") {
       await getSupabase().from("profiles").update({ subscription_tier: "free" }).eq("id", userId);
     }
   }
