@@ -289,6 +289,12 @@ function SettingsPage() {
           <Input value={session.email} readOnly className="mt-3 bg-background/40 text-muted-foreground" />
         </div>
       </section>
+        </TabsContent>
+
+        <TabsContent value="billing" className="mt-0">
+          <BillingSection />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
