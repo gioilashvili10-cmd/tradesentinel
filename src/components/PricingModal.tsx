@@ -114,7 +114,8 @@ export function PricingModal({
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }) {
-  const { openCheckout, loading } = usePaddleCheckout();
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
   const [simulating, setSimulating] = useState(false);
   const sub = useSubscription();
   const session = getSession();
@@ -125,16 +126,9 @@ export function PricingModal({
       toast.error("Please sign in to start your trial.");
       return;
     }
-    try {
-      await openCheckout({
-        priceId: cycle === "monthly" ? "pro_monthly" : "pro_yearly",
-        customerEmail: session.email,
-        customData: { userId: session.userId },
-      });
-    } catch (e) {
-      console.error(e);
-      toast.error("Could not open checkout. Please try again.");
-    }
+    setLoading(true);
+    onOpenChange(false);
+    navigate({ to: "/checkout/$cycle", params: { cycle } });
   };
 
   const handleSimulate = async () => {
