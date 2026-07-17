@@ -45,6 +45,7 @@ export const cancelSubscription = createServerFn({ method: "POST" })
     return {
       ok: true as const,
       alreadyCanceled: false,
-      scheduledChange: updated?.scheduledChange ?? null,
+      effectiveAt: updated?.scheduledChange?.effectiveAt ?? null,
     };
+
   });
