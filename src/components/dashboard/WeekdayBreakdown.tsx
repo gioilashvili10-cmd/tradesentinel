@@ -31,8 +31,20 @@ export function WeekdayBreakdown({ trades }: { trades: Trade[] }) {
     : null;
 
   return (
-    <Card className="border-border/60 bg-card/80 p-5 backdrop-blur">
-      <div className="flex items-start justify-between gap-3">
+    <Card className="relative overflow-hidden border-border/60 bg-card/80 p-5 backdrop-blur">
+      {/* ambient glow */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-24 left-1/3 h-64 w-64 rounded-full opacity-40 blur-3xl"
+        style={{ background: "radial-gradient(circle, rgba(0,255,102,0.35), transparent 70%)" }}
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -bottom-32 -right-16 h-64 w-64 rounded-full opacity-30 blur-3xl"
+        style={{ background: "radial-gradient(circle, rgba(0,255,102,0.25), transparent 70%)" }}
+      />
+
+      <div className="relative flex items-start justify-between gap-3">
         <div>
           <h3 className="text-base font-semibold tracking-tight">Weekday Breakdown</h3>
           <p className="text-[11px] text-muted-foreground">Net P/L and win rate by day</p>
@@ -53,39 +65,85 @@ export function WeekdayBreakdown({ trades }: { trades: Trade[] }) {
         </div>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_280px]">
-        <div className="h-[220px] rounded-lg border border-border/60 bg-background/40 p-2">
+      <div className="relative mt-4 grid gap-4 lg:grid-cols-[1fr_280px]">
+        <div className="h-[220px] rounded-lg border border-primary/20 bg-background/50 p-2 shadow-[inset_0_0_40px_rgba(0,255,102,0.05)] transition-shadow duration-300 hover:shadow-[inset_0_0_60px_rgba(0,255,102,0.12)]">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} margin={{ top: 10, right: 8, left: -8, bottom: 4 }}>
+              <defs>
+                <linearGradient id="wbGreen" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#00ff66" stopOpacity={1} />
+                  <stop offset="100%" stopColor="#00ff66" stopOpacity={0.35} />
+                </linearGradient>
+                <linearGradient id="wbRed" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#ff3344" stopOpacity={1} />
+                  <stop offset="100%" stopColor="#ff3344" stopOpacity={0.35} />
+                </linearGradient>
+                <filter id="wbGlow" x="-50%" y="-50%" width="200%" height="200%">
+                  <feGaussianBlur stdDeviation="3" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
               <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
               <XAxis dataKey="day" tick={{ fill: "#e2e8f0", fontSize: 11 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: "#94a3b8", fontSize: 10 }} axisLine={false} tickLine={false} width={42} />
               <Tooltip
-                contentStyle={{ background: "#0B0B0F", border: "1px solid rgba(0,255,102,0.3)", borderRadius: 8, fontSize: 12 }}
-                cursor={{ fill: "rgba(0,255,102,0.06)" }}
-                formatter={(v: number) => `$${v.toFixed(2)}`}
+                contentStyle={{ background: "rgba(11,11,15,0.95)", border: "1px solid rgba(0,255,102,0.4)", borderRadius: 8, fontSize: 12, boxShadow: "0 0 24px rgba(0,255,102,0.25)", color: "#e2e8f0" }}
+                labelStyle={{ color: "#00ff66", fontWeight: 600 }}
+                itemStyle={{ color: "#e2e8f0" }}
+                cursor={{ fill: "rgba(0,255,102,0.08)" }}
+                formatter={(v: number) => [`$${v.toFixed(2)}`, "Net P/L"]}
               />
-              <Bar dataKey="netPnL" radius={[6, 6, 0, 0]}>
+              <Bar dataKey="netPnL" radius={[6, 6, 0, 0]} filter="url(#wbGlow)" animationDuration={900} animationEasing="ease-out">
                 {data.map((d, i) => (
-                  <Cell key={i} fill={d.netPnL >= 0 ? "#00ff66" : "#ff3344"} />
+                  <Cell key={i} fill={d.netPnL >= 0 ? "url(#wbGreen)" : "url(#wbRed)"} />
                 ))}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>
-        <div className="rounded-lg border border-border/60 bg-background/40 p-3">
+        <div className="rounded-lg border border-primary/20 bg-background/50 p-3 shadow-[inset_0_0_40px_rgba(0,255,102,0.05)] transition-shadow duration-300 hover:shadow-[inset_0_0_60px_rgba(0,255,102,0.12)]">
           <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Win Rate %</div>
           <div className="h-[180px]">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data} margin={{ top: 12, right: 8, left: -16, bottom: 4 }}>
+                <defs>
+                  <linearGradient id="wbLine" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor="#00ff66" stopOpacity={0.6} />
+                    <stop offset="50%" stopColor="#00ff66" stopOpacity={1} />
+                    <stop offset="100%" stopColor="#00ff66" stopOpacity={0.6} />
+                  </linearGradient>
+                  <filter id="wbLineGlow" x="-50%" y="-50%" width="200%" height="200%">
+                    <feGaussianBlur stdDeviation="2.5" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
                 <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
                 <XAxis dataKey="day" tick={{ fill: "#e2e8f0", fontSize: 10 }} axisLine={false} tickLine={false} />
                 <YAxis domain={[0, 100]} tick={{ fill: "#94a3b8", fontSize: 9 }} axisLine={false} tickLine={false} width={28} />
                 <Tooltip
-                  contentStyle={{ background: "#0B0B0F", border: "1px solid rgba(0,255,102,0.3)", borderRadius: 8, fontSize: 11 }}
-                  formatter={(v: number) => `${v.toFixed(0)}%`}
+                  contentStyle={{ background: "rgba(11,11,15,0.95)", border: "1px solid rgba(0,255,102,0.4)", borderRadius: 8, fontSize: 11, boxShadow: "0 0 24px rgba(0,255,102,0.25)", color: "#e2e8f0" }}
+                  labelStyle={{ color: "#00ff66", fontWeight: 600 }}
+                  itemStyle={{ color: "#e2e8f0" }}
+                  cursor={{ stroke: "rgba(0,255,102,0.3)", strokeWidth: 1 }}
+                  formatter={(v: number) => [`${v.toFixed(0)}%`, "Win Rate"]}
                 />
-                <Line type="monotone" dataKey="winRate" stroke="#00ff66" strokeWidth={2} dot={{ r: 3, fill: "#00ff66" }} />
+                <Line
+                  type="monotone"
+                  dataKey="winRate"
+                  stroke="url(#wbLine)"
+                  strokeWidth={2.5}
+                  filter="url(#wbLineGlow)"
+                  dot={{ r: 3.5, fill: "#00ff66", stroke: "#00ff66", strokeWidth: 1 }}
+                  activeDot={{ r: 6, fill: "#00ff66", stroke: "rgba(0,255,102,0.4)", strokeWidth: 4 }}
+                  animationDuration={1100}
+                  animationEasing="ease-out"
+                />
               </LineChart>
             </ResponsiveContainer>
           </div>
