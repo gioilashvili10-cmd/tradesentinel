@@ -337,6 +337,7 @@ export function UserMenu({ session }: Props) {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <PricingModal open={pricingOpen} onOpenChange={setPricingOpen} />
     </>
   );
 }
