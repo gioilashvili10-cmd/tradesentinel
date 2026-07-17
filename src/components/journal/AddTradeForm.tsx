@@ -262,7 +262,7 @@ export function AddTradeForm({ initial, onAdd, onUpdate, onAddMulti, submitLabel
         </div>
         <div className="space-y-2 sm:col-span-2">
           <Label>Chart Screenshot Upload</Label>
-          <ChartUpload value={chartImage} onChange={setChartImage} />
+          <ChartUpload value={chartImages} onChange={setChartImages} />
         </div>
 
         {/* Dynamic Psychology Tags */}
