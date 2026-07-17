@@ -40,6 +40,9 @@ import {
   Search,
   Wallet,
 } from "lucide-react";
+import { useSubscription } from "@/hooks/useSubscription";
+import { triggerRenewFlow } from "@/components/SubscriptionGate";
+import { toast } from "sonner";
 
 
 export const Route = createFileRoute("/log")({
