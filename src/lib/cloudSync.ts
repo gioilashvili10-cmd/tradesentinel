@@ -79,6 +79,14 @@ function accountToRow(a: Account, userId: string): AccountRow {
   };
 }
 
+function isoToTimeInput(v: string | null | undefined): string | undefined {
+  if (!v) return undefined;
+  if (/^\d{1,2}:\d{2}$/.test(v)) return v;
+  const d = new Date(v);
+  if (isNaN(d.getTime())) return undefined;
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
 function rowToTrade(r: TradeRow): Trade {
   return {
     id: r.id,
