@@ -591,3 +591,93 @@ iframe[src*="lovable.app"] {
 [role="dialog"][data-state="open"] > *:nth-child(2) { animation-delay: 130ms; }
 [role="dialog"][data-state="open"] > *:nth-child(3) { animation-delay: 200ms; }
 [role="dialog"][data-state="open"] > *:nth-child(n+4) { animation-delay: 260ms; }
+
+/* ========= Trading Goals Card ========= */
+@keyframes goalsAura {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 0.9; transform: scale(1.15); }
+}
+.goals-aura { animation: goalsAura 6s ease-in-out infinite; }
+.goals-aura-2 { animation: goalsAura 8s ease-in-out infinite reverse; }
+
+@keyframes goalsScan {
+  0% { transform: translateX(-100%); opacity: 0; }
+  40% { opacity: 1; }
+  100% { transform: translateX(100%); opacity: 0; }
+}
+.goals-scan { animation: goalsScan 4s ease-in-out infinite; }
+
+@keyframes goalsIconPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(0,255,102,0.55); opacity: 1; }
+  70% { box-shadow: 0 0 0 14px rgba(0,255,102,0); opacity: 0.4; }
+  100% { opacity: 0; }
+}
+.goals-icon-pulse { animation: goalsIconPulse 2.4s ease-out infinite; }
+
+@keyframes goalsHaloBreath {
+  0%, 100% { box-shadow: 0 0 20px rgba(0,255,102,0.35), inset 0 0 8px rgba(0,255,102,0.15); }
+  50% { box-shadow: 0 0 38px rgba(0,255,102,0.7), inset 0 0 14px rgba(0,255,102,0.3); }
+}
+.goals-icon-halo { animation: goalsHaloBreath 3s ease-in-out infinite; }
+
+@keyframes goalsTargetSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+.goals-target-spin { animation: goalsTargetSpin 18s linear infinite; }
+
+@keyframes goalsConic {
+  0% { transform: translateX(-50%) rotate(0deg); }
+  100% { transform: translateX(-50%) rotate(360deg); }
+}
+.goals-conic {
+  background: conic-gradient(from 0deg, rgba(0,255,102,0), rgba(0,255,102,0.6), rgba(0,255,102,0));
+  animation: goalsConic 6s linear infinite;
+}
+
+@keyframes goalsEmptyGlow {
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.25); }
+}
+.goals-empty-glow { animation: goalsEmptyGlow 2.5s ease-in-out infinite; }
+
+@keyframes goalsOrbit {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+.goals-orbit { animation: goalsOrbit 4s linear infinite; }
+
+@keyframes goalsCtaShine {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+.goals-cta-shine { animation: goalsCtaShine 2.6s ease-in-out infinite; }
+.goals-cta { position: relative; }
+.goals-cta::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  background: linear-gradient(120deg, rgba(0,255,102,0.6), rgba(52,211,153,0.4), rgba(0,255,102,0.6));
+  filter: blur(10px);
+  opacity: 0.6;
+  z-index: -1;
+  animation: goalsHaloBreath 2.4s ease-in-out infinite;
+}
+
+@keyframes goalRowIn {
+  0% { opacity: 0; transform: translateY(6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.goals-row { animation: goalRowIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes goalShine {
+  0% { transform: translateX(-100%) skewX(12deg); }
+  100% { transform: translateX(500%) skewX(12deg); }
+}
+
+@keyframes goalsBarShine {
+  0% { transform: translateX(-50%); }
+  100% { transform: translateX(600%); }
+}
+.goals-bar-shine { animation: goalsBarShine 2s ease-in-out infinite; }
