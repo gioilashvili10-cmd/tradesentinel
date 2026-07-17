@@ -45,6 +45,10 @@ function AuthPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg(null);
+    let pendingCheckout: string | null = null;
+    try {
+      pendingCheckout = sessionStorage.getItem("ts:postAuthCheckout");
+    } catch {}
     if (!email.trim() || !password) {
       setErrorMsg("Please fill in all required fields.");
       return;
@@ -62,7 +66,17 @@ function AuthPage() {
         await login(email, password);
         toast.success("Welcome back.");
       }
-      navigate({ to: "/dashboard" });
+      if (pendingCheckout === "pro_monthly" || pendingCheckout === "pro_yearly") {
+        navigate({
+          to: "/checkout/$cycle",
+          params: { cycle: pendingCheckout === "pro_yearly" ? "yearly" : "monthly" },
+        });
+        window.setTimeout(() => {
+          try { sessionStorage.removeItem("ts:postAuthCheckout"); } catch {}
+        }, 1000);
+      } else {
+        navigate({ to: "/dashboard" });
+      }
     } catch (err) {
       setErrorMsg((err as Error).message);
     } finally {

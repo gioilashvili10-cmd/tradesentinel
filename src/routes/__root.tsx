@@ -70,6 +70,16 @@ const FAVICON =
 
 const PUBLIC_PATHS = new Set(["/", "/auth", "/reset-password"]);
 
+function getPendingCheckoutCycle(): "monthly" | "yearly" | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const pending = sessionStorage.getItem("ts:postAuthCheckout");
+    if (pending === "pro_yearly") return "yearly";
+    if (pending === "pro_monthly") return "monthly";
+  } catch {}
+  return null;
+}
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
@@ -150,7 +160,16 @@ function RootComponent() {
       navigate({ to: "/auth", replace: true });
       return;
     }
-    if (sessionUserId && (pathname === "/auth" || pathname === "/")) {
+    if (sessionUserId && pathname === "/auth") {
+      const pendingCycle = getPendingCheckoutCycle();
+      if (pendingCycle) {
+        navigate({ to: "/checkout/$cycle", params: { cycle: pendingCycle }, replace: true });
+        return;
+      }
+      navigate({ to: "/dashboard", replace: true });
+      return;
+    }
+    if (sessionUserId && pathname === "/") {
       navigate({ to: "/dashboard", replace: true });
     }
   }, [sessionUserId, pathname, ready, navigate]);
