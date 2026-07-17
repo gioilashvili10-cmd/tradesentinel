@@ -50,7 +50,7 @@ type TradeRow = {
   notes: string | null;
   chart_url: string | null;
   chart_image: string | null;
-  chart_images: string[] | null;
+  chart_images?: string[];
   narrative_correct: boolean | null;
   copy_of: string | null;
   created_at: string;
