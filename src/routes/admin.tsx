@@ -289,7 +289,7 @@ function AdminPage() {
                               variant="outline"
                               disabled={busyId === u.id}
                               onClick={() => void toggleBan(u.id, true, u.email)}
-                              className="h-8 border-amber-500/40 bg-amber-500/5 text-amber-400 hover:bg-amber-500/10"
+                              className="h-8 border-amber-500/40 bg-amber-500/5 text-amber-400 hover:bg-amber-500/10 hover:text-amber-300"
                               title="Reinstate user"
                             >
                               <RotateCcw className="mr-1.5 h-3 w-3" />
@@ -301,7 +301,7 @@ function AdminPage() {
                               variant="outline"
                               disabled={busyId === u.id || isMe}
                               onClick={() => setConfirmBan({ id: u.id, label: u.email })}
-                              className="h-8 border-red-500/30 text-red-400 hover:bg-red-500/10"
+                              className="h-8 border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300"
                               title={isMe ? "You cannot ban yourself" : "Suspend user"}
                             >
                               <Ban className="mr-1.5 h-3 w-3" />
