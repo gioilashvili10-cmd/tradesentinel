@@ -50,6 +50,7 @@ type TradeRow = {
   notes: string | null;
   chart_url: string | null;
   chart_image: string | null;
+  chart_images?: string[];
   narrative_correct: boolean | null;
   copy_of: string | null;
   created_at: string;
@@ -99,6 +100,7 @@ function rowToTrade(r: TradeRow): Trade {
     notes: r.notes ?? undefined,
     emotion: (r.emotion as Trade["emotion"]) ?? undefined,
     chartImage: r.chart_image ?? undefined,
+    chartImages: r.chart_images && r.chart_images.length > 0 ? r.chart_images : undefined,
     chartUrl: r.chart_url ?? undefined,
     entryTime: isoToTimeInput(r.entry_time),
     exitTime: isoToTimeInput(r.exit_time),
@@ -167,7 +169,8 @@ function tradeToRow(t: Trade, userId: string): Omit<TradeRow, "created_at"> {
     confluences: (t.confluences as string[] | undefined) ?? null,
     notes: t.notes ?? null,
     chart_url: t.chartUrl ?? null,
-    chart_image: t.chartImage ?? null,
+    chart_image: t.chartImage ?? (t.chartImages?.[0] ?? null),
+    chart_images: t.chartImages ?? (t.chartImage ? [t.chartImage] : []),
     narrative_correct: t.narrativeCorrect ?? null,
     copy_of: t.copyOf ?? null,
   };

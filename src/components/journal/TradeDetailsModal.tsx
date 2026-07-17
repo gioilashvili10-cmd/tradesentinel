@@ -64,20 +64,34 @@ function combineDateAndTime(iso?: string, time?: string) {
 
 export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
   const [shareOpen, setShareOpen] = useState(false);
-  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const accountName = useMemo(() => {
     if (!trade?.accountId) return null;
     return loadAccounts().find((a) => a.id === trade.accountId)?.name ?? null;
   }, [trade]);
 
+  const images = useMemo<string[]>(() => {
+    if (!trade) return [];
+    const arr = trade.chartImages && trade.chartImages.length > 0 ? trade.chartImages.slice() : [];
+    if (arr.length === 0 && trade.chartImage) arr.push(trade.chartImage);
+    if (arr.length === 0 && trade.chartUrl) arr.push(trade.chartUrl);
+    return arr;
+  }, [trade]);
+
   useEffect(() => {
-    if (!lightboxOpen) return;
+    if (lightboxIndex === null) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setLightboxOpen(false);
+      if (e.key === "Escape") setLightboxIndex(null);
+      if (e.key === "ArrowRight")
+        setLightboxIndex((i) => (i === null ? null : (i + 1) % Math.max(images.length, 1)));
+      if (e.key === "ArrowLeft")
+        setLightboxIndex((i) =>
+          i === null ? null : (i - 1 + Math.max(images.length, 1)) % Math.max(images.length, 1),
+        );
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [lightboxOpen]);
+  }, [lightboxIndex, images.length]);
 
   if (!trade) return null;
   const t = trade;
@@ -302,29 +316,44 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
               </div>
             </div>
 
-            {/* Chart Screenshot section */}
+            {/* Chart Screenshots section */}
             <div className="rounded-xl border border-border/60 bg-card/60 p-5">
-              <div className="mb-4 flex items-center gap-2">
-                <ImageIcon className="h-4 w-4 text-primary" />
-                <h3 className="text-base font-semibold">Chart Screenshot</h3>
-              </div>
-              {t.chartImage || t.chartUrl ? (
-                <button
-                  type="button"
-                  onClick={() => setLightboxOpen(true)}
-                  className="group relative block w-full overflow-hidden rounded-xl border border-zinc-800 bg-black transition-all hover:border-primary/50 hover:shadow-[0_0_28px_-8px_rgba(0,255,102,0.45)]"
-                  aria-label="Expand chart screenshot"
-                >
-                  <img
-                    src={t.chartImage || t.chartUrl}
-                    alt="Trade chart screenshot"
-                    className="max-h-[28rem] w-full max-w-full object-contain transition-transform duration-300 group-hover:scale-[1.01]"
-                  />
-                  <span className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-background/70 px-2 py-1 text-[11px] font-medium text-foreground/85 opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">
-                    <Maximize2 className="h-3 w-3" />
-                    Click to expand
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <ImageIcon className="h-4 w-4 text-primary" />
+                  <h3 className="text-base font-semibold">Chart Screenshots</h3>
+                </div>
+                {images.length > 0 && (
+                  <span className="rounded-full border border-border/60 bg-background/60 px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
+                    {images.length}
                   </span>
-                </button>
+                )}
+              </div>
+              {images.length > 0 ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {images.map((src, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => setLightboxIndex(i)}
+                      className="group relative block w-full overflow-hidden rounded-xl border border-zinc-800 bg-black transition-all hover:border-primary/50 hover:shadow-[0_0_28px_-8px_rgba(0,255,102,0.45)]"
+                      aria-label={`Expand chart screenshot ${i + 1}`}
+                    >
+                      <img
+                        src={src}
+                        alt={`Trade chart screenshot ${i + 1}`}
+                        className="max-h-[22rem] w-full object-contain transition-transform duration-300 group-hover:scale-[1.01]"
+                      />
+                      <span className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-background/70 px-2 py-1 text-[11px] font-medium text-foreground/85 opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">
+                        <Maximize2 className="h-3 w-3" />
+                        Expand
+                      </span>
+                      <span className="absolute bottom-2 left-2 rounded bg-black/60 px-1.5 py-0.5 font-mono text-[10px] text-white/90">
+                        #{i + 1}
+                      </span>
+                    </button>
+                  ))}
+                </div>
               ) : (
                 <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border/60 bg-background/40 px-4 py-10 text-center">
                   <ImageIcon className="h-5 w-5 text-muted-foreground/70" />
@@ -409,10 +438,10 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
       </Dialog>
       <TradeShareDialog trade={t} open={shareOpen} onClose={() => setShareOpen(false)} />
 
-      {lightboxOpen && (t.chartImage || t.chartUrl) && (
+      {lightboxIndex !== null && images[lightboxIndex] && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-4 backdrop-blur-sm animate-in fade-in duration-200"
-          onClick={() => setLightboxOpen(false)}
+          onClick={() => setLightboxIndex(null)}
           role="dialog"
           aria-modal="true"
           aria-label="Chart screenshot fullscreen preview"
@@ -421,15 +450,46 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              setLightboxOpen(false);
+              setLightboxIndex(null);
             }}
             className="absolute right-4 top-4 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full border border-border/60 bg-background/70 text-foreground/90 backdrop-blur transition-colors hover:border-primary/50 hover:text-primary"
             aria-label="Close preview"
           >
             <X className="h-5 w-5" />
           </button>
+          {images.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxIndex((i) =>
+                    i === null ? null : (i - 1 + images.length) % images.length,
+                  );
+                }}
+                className="absolute left-4 top-1/2 z-10 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-border/60 bg-background/70 text-foreground/90 backdrop-blur hover:border-primary/50 hover:text-primary"
+                aria-label="Previous image"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxIndex((i) => (i === null ? null : (i + 1) % images.length));
+                }}
+                className="absolute right-4 top-1/2 z-10 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-border/60 bg-background/70 text-foreground/90 backdrop-blur hover:border-primary/50 hover:text-primary"
+                aria-label="Next image"
+              >
+                ›
+              </button>
+              <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full border border-border/60 bg-background/70 px-3 py-1 font-mono text-xs text-foreground/85 backdrop-blur">
+                {lightboxIndex + 1} / {images.length}
+              </span>
+            </>
+          )}
           <img
-            src={t.chartImage || t.chartUrl}
+            src={images[lightboxIndex]}
             alt="Trade chart full preview"
             onClick={(e) => e.stopPropagation()}
             className="max-h-[92vh] max-w-[95vw] rounded-xl border border-zinc-800 object-contain shadow-[0_0_60px_-10px_rgba(0,255,102,0.35)]"

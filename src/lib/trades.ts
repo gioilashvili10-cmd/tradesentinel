@@ -39,6 +39,8 @@ export interface Trade {
   notes?: string;
   emotion?: Emotion;
   chartImage?: string;
+  /** Multiple attached chart screenshots (base64 data URLs). Preferred over chartImage. */
+  chartImages?: string[];
   entryTime?: string;
   exitTime?: string;
   session?: Session;

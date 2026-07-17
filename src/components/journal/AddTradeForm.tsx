@@ -53,7 +53,9 @@ export function AddTradeForm({ initial, onAdd, onUpdate, onAddMulti, submitLabel
   const [returned, setReturned] = useState(initial ? String(Math.abs(initial.returned)) : "");
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [emotion, setEmotion] = useState<Emotion>(initial?.emotion ?? "Disciplined");
-  const [chartImage, setChartImage] = useState<string | undefined>(initial?.chartImage);
+  const [chartImages, setChartImages] = useState<string[]>(
+    initial?.chartImages ?? (initial?.chartImage ? [initial.chartImage] : []),
+  );
   const [entryTime, setEntryTime] = useState(initial?.entryTime ?? "");
   const [exitTime, setExitTime] = useState(initial?.exitTime ?? "");
   const [session, setSession] = useState<Session>(initial?.session ?? "London");
@@ -81,7 +83,7 @@ export function AddTradeForm({ initial, onAdd, onUpdate, onAddMulti, submitLabel
     setStatus("Win");
     setDirection("Long");
     setEmotion("Disciplined");
-    setChartImage(undefined);
+    setChartImages([]);
     setEntryTime("");
     setExitTime("");
     setSession("London");
@@ -139,7 +141,8 @@ export function AddTradeForm({ initial, onAdd, onUpdate, onAddMulti, submitLabel
       returned: signed,
       notes: notes.trim() || undefined,
       emotion,
-      chartImage,
+      chartImage: chartImages[0],
+      chartImages: chartImages.length ? chartImages : undefined,
       entryTime: entryTime || undefined,
       exitTime: exitTime || undefined,
       session,
@@ -259,7 +262,7 @@ export function AddTradeForm({ initial, onAdd, onUpdate, onAddMulti, submitLabel
         </div>
         <div className="space-y-2 sm:col-span-2">
           <Label>Chart Screenshot Upload</Label>
-          <ChartUpload value={chartImage} onChange={setChartImage} />
+          <ChartUpload value={chartImages} onChange={setChartImages} />
         </div>
 
         {/* Dynamic Psychology Tags */}
