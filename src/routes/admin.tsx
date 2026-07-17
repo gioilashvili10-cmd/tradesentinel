@@ -22,6 +22,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
+import { ManageUserAccess } from "@/components/admin/ManageUserAccess";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
