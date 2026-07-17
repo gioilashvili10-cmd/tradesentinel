@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ShieldCheck, Loader2, Search, Trash2, ShieldAlert, ShieldOff, Users, UserCheck, CalendarPlus, Activity, Ban, RotateCcw } from "lucide-react";
+import { ShieldCheck, Loader2, Search, Trash2, ShieldAlert, ShieldOff, Users, UserCheck, CalendarPlus, Activity, Ban, RotateCcw, Crown, Sparkles } from "lucide-react";
 import { adminListUsers, adminSetRole, adminDeleteUser, adminStats, adminSetBan } from "@/lib/admin.functions";
+import { UserDetailSheet } from "@/components/admin/UserDetailSheet";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 import { getSession } from "@/lib/auth";
 import { Card } from "@/components/ui/card";
@@ -92,6 +93,7 @@ function AdminPage() {
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; label: string } | null>(null);
   const [confirmBan, setConfirmBan] = useState<{ id: string; label: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [detailUserId, setDetailUserId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const list = usersQ.data?.users ?? [];
@@ -156,6 +158,9 @@ function AdminPage() {
   }
 
   const stats = statsQ.data;
+  const users = usersQ.data?.users ?? [];
+  const lifetimeCount = users.filter((u) => u.isLifetime).length;
+  const paidCount = users.filter((u) => u.isPaid && !u.isLifetime).length;
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6">
@@ -177,9 +182,11 @@ function AdminPage() {
       <ManageUserAccess />
 
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <StatTile icon={Users} label="Total users" value={stats?.total ?? "—"} />
         <StatTile icon={UserCheck} label="Verified" value={stats?.verified ?? "—"} />
+        <StatTile icon={Crown} label="Lifetime Pro" value={lifetimeCount} />
+        <StatTile icon={Sparkles} label="Paid subs" value={paidCount} />
         <StatTile icon={CalendarPlus} label="New (7d)" value={stats?.signupsLast7d ?? "—"} />
         <StatTile icon={Activity} label="Active (7d)" value={stats?.activeLast7d ?? "—"} />
       </div>
@@ -214,6 +221,7 @@ function AdminPage() {
               <thead>
                 <tr className="border-b border-zinc-800/60 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   <th className="px-4 py-3">User</th>
+                  <th className="px-4 py-3">Plan</th>
                   <th className="px-4 py-3">Role</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Joined</th>
@@ -228,25 +236,47 @@ function AdminPage() {
                   return (
                     <tr key={u.id} className="border-b border-zinc-800/40 hover:bg-zinc-900/40">
                       <td className="px-4 py-3">
-                        <div className="flex items-center gap-3">
-                          <Avatar className="h-8 w-8 ring-1 ring-zinc-800">
+                        <button
+                          type="button"
+                          onClick={() => setDetailUserId(u.id)}
+                          className="flex w-full items-center gap-3 text-left transition-transform hover:translate-x-0.5"
+                        >
+                          <Avatar
+                            className={`h-8 w-8 ring-1 ${u.isLifetime ? "ring-amber-400/60" : u.isPaid ? "ring-primary/50" : "ring-zinc-800"}`}
+                          >
                             {u.avatarUrl && <AvatarImage src={u.avatarUrl} alt="" />}
                             <AvatarFallback className="bg-primary/10 text-[10px] font-semibold text-primary">
                               {initials(u.fullName, u.email)}
                             </AvatarFallback>
                           </Avatar>
                           <div className="min-w-0">
-                            <div className="truncate font-semibold tracking-tight text-foreground">
-                              {u.fullName || "—"}
+                            <div className="flex items-center gap-1.5 truncate font-semibold tracking-tight text-foreground">
+                              <span className="truncate">{u.fullName || u.username || "—"}</span>
+                              {u.isLifetime && <Crown className="h-3 w-3 shrink-0 text-amber-400" />}
                               {isMe && (
-                                <span className="ml-2 rounded-full border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-primary">
+                                <span className="ml-1 rounded-full border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-primary">
                                   you
                                 </span>
                               )}
                             </div>
                             <div className="truncate text-xs text-muted-foreground">{u.email}</div>
                           </div>
-                        </div>
+                        </button>
+                      </td>
+                      <td className="px-4 py-3">
+                        {u.isLifetime ? (
+                          <Badge className="border-amber-400/40 bg-amber-400/15 text-amber-300">
+                            <Crown className="mr-1 h-3 w-3" /> Lifetime
+                          </Badge>
+                        ) : u.isPaid ? (
+                          <Badge className="border-primary/40 bg-primary/15 text-primary">
+                            <Sparkles className="mr-1 h-3 w-3" /> Pro
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="border-zinc-700/60 text-zinc-400">
+                            Free
+                          </Badge>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         {userIsAdmin ? (
@@ -330,7 +360,7 @@ function AdminPage() {
                 })}
                 {filtered.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="px-4 py-10 text-center text-sm text-muted-foreground">
+                    <td colSpan={7} className="px-4 py-10 text-center text-sm text-muted-foreground">
                       No users match your search.
                     </td>
                   </tr>
@@ -383,6 +413,12 @@ function AdminPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <UserDetailSheet
+        userId={detailUserId}
+        open={!!detailUserId}
+        onOpenChange={(o) => !o && setDetailUserId(null)}
+      />
     </div>
   );
 }

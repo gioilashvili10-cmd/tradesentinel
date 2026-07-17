@@ -29,12 +29,16 @@ export const adminListUsers = createServerFn({ method: "GET" })
 
     const userIds = authData.users.map((u) => u.id);
 
-    const [{ data: profiles }, { data: roles }] = await Promise.all([
+    const [{ data: profiles }, { data: roles }, { data: subs }] = await Promise.all([
       admin
         .from("profiles")
-        .select("id, full_name, avatar_url, is_banned, banned_at, banned_reason")
+        .select("id, full_name, avatar_url, username, subscription_tier, is_banned, banned_at, banned_reason")
         .in("id", userIds),
       admin.from("user_roles").select("user_id, role").in("user_id", userIds),
+      admin
+        .from("subscriptions")
+        .select("user_id, status, cancel_at_period_end, current_period_end, environment")
+        .in("user_id", userIds),
     ]);
 
     const profileMap = new Map((profiles ?? []).map((p) => [p.id, p]));
@@ -44,14 +48,27 @@ export const adminListUsers = createServerFn({ method: "GET" })
       arr.push(r.role);
       rolesByUser.set(r.user_id, arr);
     }
+    type SubRow = NonNullable<typeof subs>[number];
+    const subByUser = new Map<string, SubRow>();
+    for (const s of subs ?? []) {
+      const prev = subByUser.get(s.user_id);
+      if (!prev || (s.status === "active" && prev.status !== "active")) {
+        subByUser.set(s.user_id, s);
+      }
+    }
 
     return {
       users: authData.users.map((u) => {
         const p = profileMap.get(u.id);
+        const s = subByUser.get(u.id);
+        const tier = p?.subscription_tier ?? "free";
+        const isLifetime = tier === "lifetime_pro";
+        const isPaid = isLifetime || s?.status === "active" || s?.status === "trialing";
         return {
           id: u.id,
           email: u.email ?? "",
           fullName: p?.full_name ?? (u.user_metadata?.full_name as string | undefined) ?? null,
+          username: p?.username ?? null,
           avatarUrl: p?.avatar_url ?? null,
           createdAt: u.created_at,
           lastSignInAt: u.last_sign_in_at ?? null,
@@ -60,8 +77,67 @@ export const adminListUsers = createServerFn({ method: "GET" })
           bannedAt: p?.banned_at ?? null,
           bannedReason: p?.banned_reason ?? null,
           roles: rolesByUser.get(u.id) ?? [],
+          tier,
+          isLifetime,
+          isPaid,
+          subStatus: s?.status ?? null,
+          subCancelAtPeriodEnd: s?.cancel_at_period_end ?? null,
+          subCurrentPeriodEnd: s?.current_period_end ?? null,
+          subEnvironment: s?.environment ?? null,
         };
       }),
+    };
+  });
+
+export const adminGetUserDetail = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ userId: z.string().uuid() }))
+  .handler(async ({ data, context }) => {
+    const admin = await assertAdmin(context.userId);
+    const { data: authUser, error: authErr } = await admin.auth.admin.getUserById(data.userId);
+    if (authErr) throw new Error(authErr.message);
+
+    const [
+      { data: profile },
+      { data: roles },
+      { data: subs },
+      { data: accounts },
+      { count: tradeCount },
+      { data: recentTrades },
+      { data: firstTrade },
+      { data: lastTrade },
+    ] = await Promise.all([
+      admin.from("profiles").select("*").eq("id", data.userId).maybeSingle(),
+      admin.from("user_roles").select("role").eq("user_id", data.userId),
+      admin.from("subscriptions").select("*").eq("user_id", data.userId).order("updated_at", { ascending: false }),
+      admin.from("accounts").select("id, name, balance, type, status, created_at").eq("user_id", data.userId),
+      admin.from("trades").select("id", { count: "exact", head: true }).eq("user_id", data.userId),
+      admin
+        .from("trades")
+        .select("id, ticker, direction, status, datetime, risked, returned, rr")
+        .eq("user_id", data.userId)
+        .order("datetime", { ascending: false })
+        .limit(10),
+      admin.from("trades").select("datetime").eq("user_id", data.userId).order("datetime", { ascending: true }).limit(1).maybeSingle(),
+      admin.from("trades").select("datetime, updated_at").eq("user_id", data.userId).order("updated_at", { ascending: false }).limit(1).maybeSingle(),
+    ]);
+
+    const u = authUser.user;
+    return {
+      id: u.id,
+      email: u.email ?? "",
+      createdAt: u.created_at,
+      lastSignInAt: u.last_sign_in_at ?? null,
+      emailConfirmed: Boolean(u.email_confirmed_at),
+      provider: (u.app_metadata?.provider as string | undefined) ?? "email",
+      profile,
+      roles: (roles ?? []).map((r) => r.role),
+      subscriptions: subs ?? [],
+      accounts: accounts ?? [],
+      tradeCount: tradeCount ?? 0,
+      recentTrades: recentTrades ?? [],
+      firstTradeAt: firstTrade?.datetime ?? null,
+      lastActivityAt: lastTrade?.updated_at ?? lastTrade?.datetime ?? null,
     };
   });
 
