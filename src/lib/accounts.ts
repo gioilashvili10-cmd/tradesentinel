@@ -56,6 +56,13 @@ export function setActiveAccountId(id: string | null) {
 export function deleteAccount(id: string) {
   const list = loadAccounts().filter((a) => a.id !== id);
 
+  // Remove the account locally first so trade sync cannot resurrect it while
+  // cleaning stale account references.
+  nsSet(KEY, JSON.stringify(list));
+  if (getActiveAccountId() === id) {
+    setActiveAccountId(list[0]?.id ?? null);
+  }
+
   // Detach, don't delete, trades that belonged to this account. This prevents
   // stale account_id values from breaking cloud saves after an account removal.
   try {
@@ -68,10 +75,8 @@ export function deleteAccount(id: string) {
     /* ignore malformed legacy cache */
   }
 
-  saveAccounts(list);
-  if (getActiveAccountId() === id) {
-    setActiveAccountId(list[0]?.id ?? null);
-  }
+  pushAccounts(list);
+  window.dispatchEvent(new Event(EVT));
 }
 
 export function ensureDefaultAccount(): Account {
