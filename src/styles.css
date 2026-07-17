@@ -314,6 +314,120 @@
 }
 .radar-pulse .recharts-radar-dots circle { animation: radar-dot-pulse 2.6s ease-in-out infinite; transform-box: fill-box; }
 
+/* ==================== PREMIUM DASHBOARD ATMOSPHERE ==================== */
+
+/* Ambient neon aura behind dashboard content */
+@keyframes dash-aura-drift {
+  0%, 100% { transform: translate3d(0,0,0) scale(1); opacity: 0.55; }
+  50% { transform: translate3d(20px,-24px,0) scale(1.08); opacity: 0.85; }
+}
+.dash-aura { animation: dash-aura-drift 14s ease-in-out infinite; will-change: transform, opacity; }
+
+.dash-grid-bg {
+  position: absolute; inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(0,255,102,0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0,255,102,0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 1100px 700px at 50% 20%, black 30%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse 1100px 700px at 50% 20%, black 30%, transparent 80%);
+}
+
+/* Glassmorphic premium card with neon-green micro-border and lift-on-hover */
+.premium-card {
+  position: relative;
+  background: linear-gradient(180deg, rgba(15,17,16,0.72) 0%, rgba(10,12,11,0.86) 100%);
+  backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgba(63,63,70,0.5);
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.02) inset,
+    0 10px 30px -18px rgba(0,0,0,0.9),
+    0 0 0 rgba(0,255,102,0);
+  transition: transform 260ms cubic-bezier(.16,.84,.44,1),
+              box-shadow 260ms ease,
+              border-color 260ms ease;
+}
+.premium-card::before {
+  content: "";
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(140deg, rgba(0,255,102,0.28), rgba(0,255,102,0) 45%, rgba(0,255,102,0) 60%, rgba(0,255,102,0.18));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.7;
+  transition: opacity 260ms ease;
+}
+.premium-card:hover {
+  transform: translateY(-2px) scale(1.015);
+  border-color: rgba(0,255,102,0.35);
+  box-shadow:
+    0 0 0 1px rgba(0,255,102,0.15) inset,
+    0 20px 44px -20px rgba(0,0,0,0.95),
+    0 0 28px -6px rgba(0,255,102,0.28),
+    0 0 60px -20px rgba(0,255,102,0.35);
+}
+.premium-card:hover::before { opacity: 1; }
+
+/* Neon icon halo */
+.icon-halo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px; height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(0,255,102,0.14), rgba(0,255,102,0.04));
+  border: 1px solid rgba(0,255,102,0.22);
+  color: rgb(134,239,172);
+  box-shadow: 0 0 18px -6px rgba(0,255,102,0.55), inset 0 0 12px -6px rgba(0,255,102,0.4);
+  transition: box-shadow 260ms ease, transform 260ms ease;
+}
+.premium-card:hover .icon-halo {
+  box-shadow: 0 0 26px -4px rgba(0,255,102,0.85), inset 0 0 16px -4px rgba(0,255,102,0.55);
+  transform: scale(1.06);
+}
+.icon-halo.tone-negative {
+  background: linear-gradient(135deg, rgba(239,68,68,0.14), rgba(239,68,68,0.04));
+  border-color: rgba(239,68,68,0.28);
+  color: rgb(252,165,165);
+  box-shadow: 0 0 18px -6px rgba(239,68,68,0.55), inset 0 0 12px -6px rgba(239,68,68,0.4);
+}
+.icon-halo.tone-neutral {
+  background: linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+  border-color: rgba(255,255,255,0.10);
+  color: rgb(212,212,216);
+  box-shadow: none;
+}
+
+/* Vibrant neon number glow */
+.neon-pos { color: #22C55E; text-shadow: 0 0 18px rgba(34,197,94,0.45); }
+.neon-neg { color: #EF4444; text-shadow: 0 0 18px rgba(239,68,68,0.45); }
+
+/* Stagger fade-in-up on load */
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.rise-in { animation: rise-in 520ms cubic-bezier(.16,.9,.36,1.06) both; }
+.stagger > * { animation: rise-in 520ms cubic-bezier(.16,.9,.36,1.06) both; }
+.stagger > *:nth-child(1) { animation-delay: 40ms; }
+.stagger > *:nth-child(2) { animation-delay: 90ms; }
+.stagger > *:nth-child(3) { animation-delay: 140ms; }
+.stagger > *:nth-child(4) { animation-delay: 190ms; }
+.stagger > *:nth-child(5) { animation-delay: 240ms; }
+.stagger > *:nth-child(6) { animation-delay: 290ms; }
+.stagger > *:nth-child(7) { animation-delay: 340ms; }
+.stagger > *:nth-child(8) { animation-delay: 390ms; }
+@media (prefers-reduced-motion: reduce) {
+  .rise-in, .stagger > *, .dash-aura { animation: none !important; }
+  .premium-card { transition: none !important; }
+}
+
 /* Hide the Lovable "Edit with Lovable" badge/helper in production and preview. */
 #lovable-badge,
 .lovable-badge,
