@@ -1,10 +1,11 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { Trade } from "@/lib/trades";
 import { loadAccounts } from "@/lib/accounts";
 import { fmtMoney } from "@/lib/format";
 import { shareTradeToDiscord } from "@/lib/share-trade";
+import { TradeShareDialog } from "./TradeShareDialog";
 import {
   ArrowLeft,
   BarChart3,
@@ -12,6 +13,7 @@ import {
   Download,
   MapPin,
   Pencil,
+  Share2,
   Tag,
   Target,
   TrendingUp,
@@ -27,6 +29,7 @@ interface Props {
   onEdit?: (trade: Trade) => void;
   onDelete?: (id: string) => void;
 }
+
 
 function fmtDateLong(iso?: string) {
   if (!iso) return "—";
