@@ -12,6 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { usePaddleCheckout } from "@/hooks/usePaddleCheckout";
 import { useSubscription } from "@/hooks/useSubscription";
 import { getSession } from "@/lib/auth";
+import { getPaddleEnvironment } from "@/lib/paddle";
+import { simulateProUpgrade } from "@/lib/simulate-pro.functions";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -21,10 +23,89 @@ const FEATURES = [
   "Calendar heatmap & session breakdown",
   "Premium share cards for Discord / X",
   "Priority support",
-  "Everything in Free, forever",
 ];
 
 type Cycle = "monthly" | "yearly";
+
+type PlanProps = {
+  cycle: Cycle;
+  featured?: boolean;
+  loading: boolean;
+  onCheckout: (c: Cycle) => void;
+};
+
+function PlanCard({ cycle, featured, loading, onCheckout }: PlanProps) {
+  const isYearly = cycle === "yearly";
+  const price = isYearly ? "90" : "10";
+  const period = isYearly ? "year" : "month";
+
+  return (
+    <div
+      className={cn(
+        "relative flex flex-col rounded-2xl border p-5 sm:p-6 transition",
+        featured
+          ? "border-emerald-400/50 bg-gradient-to-b from-emerald-500/10 to-transparent shadow-[0_0_40px_-10px_rgba(16,185,129,0.55)]"
+          : "border-white/10 bg-white/[0.02]",
+      )}
+    >
+      {featured && (
+        <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 border-emerald-400/50 bg-emerald-500/20 text-emerald-100">
+          <Zap className="mr-1 h-3 w-3" /> Save 25%
+        </Badge>
+      )}
+
+      <div className="mb-4 flex items-center justify-between">
+        <div>
+          <div className="text-xs uppercase tracking-wider text-muted-foreground">
+            {isYearly ? "Yearly" : "Monthly"}
+          </div>
+          <div className="mt-1 text-lg font-semibold text-white">Pro Plan</div>
+        </div>
+        {featured && <Crown className="h-5 w-5 text-emerald-300" />}
+      </div>
+
+      <div className="flex items-end gap-2">
+        {isYearly && (
+          <span className="metric-num pb-1.5 text-base text-muted-foreground line-through decoration-red-500/60">
+            $120
+          </span>
+        )}
+        <span className="metric-num text-5xl font-extrabold tracking-tight text-white">
+          ${price}
+        </span>
+        <span className="pb-2 text-sm text-muted-foreground">/{period}</span>
+      </div>
+
+      <div className="mt-2">
+        <Badge variant="outline" className="border-emerald-500/30 text-emerald-200">
+          7 Days Free Trial · Cancel Anytime
+        </Badge>
+      </div>
+
+      <ul className="mt-5 space-y-2 text-sm">
+        {FEATURES.map((f) => (
+          <li key={f} className="flex items-start gap-2">
+            <Check className="mt-0.5 h-4 w-4 flex-none text-emerald-400" />
+            <span className="text-zinc-200">{f}</span>
+          </li>
+        ))}
+      </ul>
+
+      <Button
+        onClick={() => onCheckout(cycle)}
+        disabled={loading}
+        className={cn(
+          "mt-6 h-11 w-full font-semibold",
+          featured
+            ? "bg-emerald-500 text-black hover:bg-emerald-400 shadow-[0_0_30px_rgba(16,185,129,0.45)]"
+            : "bg-white/10 text-white hover:bg-white/15",
+        )}
+      >
+        {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Start 7-Day Free Trial"}
+      </Button>
+    </div>
+  );
+}
 
 export function PricingModal({
   open,
@@ -33,12 +114,13 @@ export function PricingModal({
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }) {
-  const [cycle, setCycle] = useState<Cycle>("yearly");
   const { openCheckout, loading } = usePaddleCheckout();
+  const [simulating, setSimulating] = useState(false);
   const sub = useSubscription();
   const session = getSession();
+  const isSandbox = getPaddleEnvironment() === "sandbox";
 
-  const handleCheckout = async () => {
+  const handleCheckout = async (cycle: Cycle) => {
     if (!session) {
       toast.error("Please sign in to start your trial.");
       return;
@@ -55,10 +137,22 @@ export function PricingModal({
     }
   };
 
+  const handleSimulate = async () => {
+    setSimulating(true);
+    try {
+      await simulateProUpgrade();
+      toast.success("Pro unlocked (test mode). Reloading…");
+      setTimeout(() => window.location.reload(), 600);
+    } catch (e: any) {
+      toast.error(e?.message || "Simulation failed");
+      setSimulating(false);
+    }
+  };
+
   if (sub.isPro) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="glass-card max-w-md border-emerald-500/30">
+        <DialogContent className="max-w-md border-emerald-500/30 bg-zinc-950/90 backdrop-blur-xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-2xl">
               <Crown className="h-6 w-6 text-emerald-400" />
@@ -77,97 +171,40 @@ export function PricingModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="glass-card max-w-2xl overflow-hidden border-emerald-500/20 p-0">
-        <div className="relative bg-gradient-to-b from-emerald-500/10 via-transparent to-transparent p-6 sm:p-8">
-          <DialogHeader className="text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/40 bg-emerald-500/10 shadow-[0_0_40px_rgba(16,185,129,0.35)]">
-              <Sparkles className="h-6 w-6 text-emerald-300" />
-            </div>
-            <DialogTitle className="text-3xl font-bold tracking-tight">
-              Unlock Trade Sentinel <span className="text-emerald-400">Pro</span>
-            </DialogTitle>
-            <DialogDescription className="text-base">
-              7 Days Free Trial — Cancel Anytime.
-            </DialogDescription>
-          </DialogHeader>
-
-          {/* Cycle toggle */}
-          <div className="mx-auto mt-6 inline-flex w-full max-w-xs items-center rounded-full border border-white/10 bg-black/40 p-1">
-            <button
-              onClick={() => setCycle("monthly")}
-              className={cn(
-                "flex-1 rounded-full px-4 py-1.5 text-sm font-semibold transition",
-                cycle === "monthly" ? "bg-white/10 text-white" : "text-muted-foreground",
-              )}
-            >
-              Monthly
-            </button>
-            <button
-              onClick={() => setCycle("yearly")}
-              className={cn(
-                "flex-1 rounded-full px-4 py-1.5 text-sm font-semibold transition",
-                cycle === "yearly"
-                  ? "bg-emerald-500/20 text-emerald-200 shadow-[0_0_20px_rgba(16,185,129,0.35)]"
-                  : "text-muted-foreground",
-              )}
-            >
-              Yearly
-              <span className="ml-1.5 rounded-full bg-emerald-500/30 px-1.5 py-0.5 text-[10px] text-emerald-100">
-                -25%
-              </span>
-            </button>
+      <DialogContent className="max-w-2xl w-full mx-auto overflow-hidden border border-zinc-800 bg-zinc-950/80 p-6 rounded-2xl backdrop-blur-xl sm:p-8">
+        <DialogHeader className="text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/40 bg-emerald-500/10 shadow-[0_0_40px_rgba(16,185,129,0.35)]">
+            <Sparkles className="h-6 w-6 text-emerald-300" />
           </div>
+          <DialogTitle className="text-3xl font-bold tracking-tight">
+            Unlock Trade Sentinel <span className="text-emerald-400">Pro</span>
+          </DialogTitle>
+          <DialogDescription className="text-base">
+            7 Days Free Trial — Cancel Anytime.
+          </DialogDescription>
+        </DialogHeader>
 
-          {/* Price */}
-          <div className="mt-8 flex items-end justify-center gap-3">
-            {cycle === "yearly" && (
-              <span className="metric-num pb-2 text-xl text-muted-foreground line-through decoration-red-500/60">
-                $120
-              </span>
-            )}
-            <span className="metric-num text-6xl font-extrabold tracking-tight text-white">
-              ${cycle === "monthly" ? "10" : "90"}
-            </span>
-            <span className="pb-2 text-sm text-muted-foreground">
-              /{cycle === "monthly" ? "month" : "year"}
-            </span>
-          </div>
-          <div className="mt-2 flex items-center justify-center gap-2">
-            {cycle === "yearly" && (
-              <Badge className="border-emerald-400/40 bg-emerald-500/15 text-emerald-200">
-                <Zap className="mr-1 h-3 w-3" /> Save 25% · $30 off
-              </Badge>
-            )}
-            <Badge variant="outline" className="border-emerald-500/30 text-emerald-200">
-              7-day free trial
-            </Badge>
-          </div>
-
-          {/* Features */}
-          <ul className="mx-auto mt-8 grid max-w-md gap-2.5 text-sm">
-            {FEATURES.map((f) => (
-              <li key={f} className="flex items-start gap-2.5">
-                <Check className="mt-0.5 h-4 w-4 flex-none text-emerald-400" />
-                <span>{f}</span>
-              </li>
-            ))}
-          </ul>
-
-          <Button
-            onClick={handleCheckout}
-            disabled={loading}
-            className="mt-8 h-12 w-full bg-emerald-500 text-base font-semibold text-black hover:bg-emerald-400 shadow-[0_0_30px_rgba(16,185,129,0.45)]"
-          >
-            {loading ? (
-              <Loader2 className="h-5 w-5 animate-spin" />
-            ) : (
-              <>Start 7-Day Free Trial</>
-            )}
-          </Button>
-          <p className="mt-3 text-center text-xs text-muted-foreground">
-            No charge until day 7. Cancel anytime in your account settings.
-          </p>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <PlanCard cycle="monthly" loading={loading} onCheckout={handleCheckout} />
+          <PlanCard cycle="yearly" featured loading={loading} onCheckout={handleCheckout} />
         </div>
+
+        <p className="mt-4 text-center text-xs text-muted-foreground">
+          No charge until day 7. Cancel anytime in your account settings.
+        </p>
+
+        {isSandbox && (
+          <div className="mt-3 text-center">
+            <button
+              type="button"
+              onClick={handleSimulate}
+              disabled={simulating}
+              className="text-xs text-zinc-500 underline decoration-dotted underline-offset-4 hover:text-emerald-300 disabled:opacity-50"
+            >
+              {simulating ? "Unlocking…" : "Simulate Success (Test Mode)"}
+            </button>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );
