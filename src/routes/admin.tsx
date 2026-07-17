@@ -174,6 +174,9 @@ function AdminPage() {
         </Badge>
       </header>
 
+      <ManageUserAccess />
+
+
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatTile icon={Users} label="Total users" value={stats?.total ?? "—"} />
         <StatTile icon={UserCheck} label="Verified" value={stats?.verified ?? "—"} />
