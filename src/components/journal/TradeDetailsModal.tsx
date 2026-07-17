@@ -64,11 +64,20 @@ function combineDateAndTime(iso?: string, time?: string) {
 
 export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
   const [shareOpen, setShareOpen] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const accountName = useMemo(() => {
     if (!trade?.accountId) return null;
     return loadAccounts().find((a) => a.id === trade.accountId)?.name ?? null;
   }, [trade]);
 
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setLightboxOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lightboxOpen]);
 
   if (!trade) return null;
   const t = trade;
