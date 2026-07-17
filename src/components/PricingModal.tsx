@@ -180,7 +180,7 @@ export function PricingModal({
     <Dialog open={open} onOpenChange={forced ? () => {} : onOpenChange}>
       <DialogContent
         {...forcedProps}
-        className="max-w-2xl w-full mx-auto overflow-hidden border border-zinc-800 bg-zinc-950/80 p-6 rounded-2xl backdrop-blur-xl sm:p-8"
+        className="max-w-2xl w-full mx-auto max-h-[90vh] overflow-y-auto overscroll-contain border border-zinc-800 bg-zinc-950/80 p-6 rounded-2xl backdrop-blur-xl sm:p-8"
       >
         <DialogHeader className="text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/40 bg-emerald-500/10 shadow-[0_0_40px_rgba(16,185,129,0.35)]">
