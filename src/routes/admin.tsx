@@ -22,6 +22,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
+import { ManageUserAccess } from "@/components/admin/ManageUserAccess";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -172,6 +173,9 @@ function AdminPage() {
           Signed in as {me?.email}
         </Badge>
       </header>
+
+      <ManageUserAccess />
+
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatTile icon={Users} label="Total users" value={stats?.total ?? "—"} />

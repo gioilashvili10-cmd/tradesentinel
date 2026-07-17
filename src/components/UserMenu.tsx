@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import {
   Camera,
   ChevronDown,
-  CreditCard,
+  Crown,
   Loader2,
   LogOut,
   Settings,
   ShieldCheck,
+  Sparkles,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -24,6 +25,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useIsAdmin } from "@/hooks/use-is-admin";
+import { useSubscription } from "@/hooks/useSubscription";
+import { PricingModal } from "@/components/PricingModal";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -68,9 +71,11 @@ interface Props {
 export function UserMenu({ session }: Props) {
   const navigate = useNavigate();
   const { isAdmin } = useIsAdmin();
+  const { isPro, tier } = useSubscription();
   const [displayUrl, setDisplayUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
+  const [pricingOpen, setPricingOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -268,15 +273,26 @@ export function UserMenu({ session }: Props) {
           </DropdownMenuItem>
 
           <DropdownMenuItem
-            className="gap-2 focus:bg-primary/10 focus:text-primary"
+            className={cn(
+              "gap-2",
+              isPro
+                ? "focus:bg-primary/10 focus:text-primary"
+                : "focus:bg-emerald-500/10 focus:text-emerald-300",
+            )}
             onSelect={(e) => {
               e.preventDefault();
               setOpen(false);
-              toast.info("Billing opens soon — you're on the free tier.");
+              if (isPro) {
+                toast.success(
+                  tier === "lifetime_pro" ? "Lifetime Pro — enjoy!" : "You're on Pro.",
+                );
+              } else {
+                setPricingOpen(true);
+              }
             }}
           >
-            <CreditCard className="h-4 w-4" />
-            <span>Billing</span>
+            {isPro ? <Crown className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
+            <span>{isPro ? "Manage Pro" : "Upgrade to Pro"}</span>
           </DropdownMenuItem>
           {isAdmin && (
             <DropdownMenuItem
@@ -321,6 +337,7 @@ export function UserMenu({ session }: Props) {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <PricingModal open={pricingOpen} onOpenChange={setPricingOpen} />
     </>
   );
 }
