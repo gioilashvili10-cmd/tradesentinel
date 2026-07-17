@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Loader2, ShieldCheck, Sparkles } from "lucide-react";
-import { initializePaddle, getPaddlePriceId } from "@/lib/paddle";
+import { AlertTriangle, ArrowLeft, Loader2, ShieldCheck, Sparkles } from "lucide-react";
+import { initializePaddle, getPaddlePriceId, getPaddleEnvironment } from "@/lib/paddle";
 import { getSession } from "@/lib/auth";
 import { toast } from "sonner";
 
@@ -14,6 +14,8 @@ function CheckoutPage() {
   const navigate = useNavigate();
   const [status, setStatus] = useState<"idle" | "opening" | "open" | "error">("idle");
   const [error, setError] = useState<string>("");
+  const paymentEnvironment = getPaddleEnvironment();
+  const isLiveCheckout = paymentEnvironment === "live";
   const openedRef = useRef(false);
   const statusRef = useRef(status);
   const openTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -48,7 +50,11 @@ function CheckoutPage() {
     if (ev?.name === "checkout.error") {
       clearOpenTimeout();
       openedRef.current = false;
-      setError("Checkout failed to load. Please try again.");
+      setError(
+        isLiveCheckout
+          ? "Live checkout is waiting for payment approval. Your data is safe — please try again after approval is complete."
+          : "Checkout failed to load. Please try again.",
+      );
       setStatus("error");
     }
   };
@@ -95,7 +101,11 @@ function CheckoutPage() {
       console.error("Paddle checkout error:", e);
       clearOpenTimeout();
       openedRef.current = false;
-      setError(e?.message || "Could not load checkout.");
+      setError(
+        isLiveCheckout
+          ? "Live checkout is waiting for payment approval. Your data is safe — please try again after approval is complete."
+          : e?.message || "Could not load checkout.",
+      );
       setStatus("error");
     }
   };
@@ -133,13 +143,31 @@ function CheckoutPage() {
         <div className="mt-8 rounded-2xl border border-white/10 bg-zinc-950/60 p-6 shadow-[0_0_60px_-20px_rgba(16,185,129,0.4)]">
           {status === "error" ? (
             <div className="flex flex-col items-center gap-3 text-center">
-              <div className="text-sm text-red-400">{error}</div>
-              <button
-                onClick={openCheckout}
-                className="rounded-lg bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-black hover:bg-emerald-400"
-              >
-                Try again
-              </button>
+              {isLiveCheckout ? (
+                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-amber-400/25 bg-amber-500/10 text-amber-300">
+                  <AlertTriangle className="h-5 w-5" />
+                </div>
+              ) : null}
+              <div className={isLiveCheckout ? "max-w-sm text-sm text-amber-200" : "text-sm text-red-400"}>
+                {error}
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <button
+                  onClick={openCheckout}
+                  className="rounded-lg bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-black hover:bg-emerald-400"
+                >
+                  Try again
+                </button>
+                {isLiveCheckout ? (
+                  <Link
+                    to="/settings"
+                    search={{ tab: "billing" } as never}
+                    className="rounded-lg border border-white/10 bg-white/5 px-5 py-2.5 text-sm font-semibold text-zinc-200 hover:bg-white/10"
+                  >
+                    Back to billing
+                  </Link>
+                ) : null}
+              </div>
             </div>
           ) : status === "open" ? (
             <div className="flex flex-col items-center gap-3 text-center text-zinc-300">
