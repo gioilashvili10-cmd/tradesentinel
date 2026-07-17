@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Camera, Loader2, Save, Trash2, Upload, User as UserIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -8,8 +8,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { BillingSection } from "@/components/settings/BillingSection";
 
 export const Route = createFileRoute("/settings")({
+  validateSearch: (s: Record<string, unknown>) => ({
+    tab: (s.tab as string) === "billing" ? "billing" : "profile",
+  }),
   component: SettingsPage,
 });
 
