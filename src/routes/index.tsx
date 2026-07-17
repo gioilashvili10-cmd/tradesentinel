@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Zap, TrendingUp, Shield, BarChart3, Sparkles, Globe, ShieldCheck, PencilLine, LineChart, Brain, Check, Crown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -486,8 +486,16 @@ function Landing() {
         </Accordion>
       </section>
 
-      <footer className="relative z-10 border-t border-emerald-400/10 py-8 text-center text-xs text-white/40">
-        © {new Date().getFullYear()} Trade Sentinel. Trade with an edge.
+      <footer className="relative z-10 border-t border-emerald-400/10 py-8 text-center text-xs text-white/40 space-y-2">
+        <div className="flex flex-wrap justify-center gap-x-5 gap-y-2">
+          <Link to="/terms" className="hover:text-emerald-400 transition-colors">Terms of Service</Link>
+          <Link to="/privacy" className="hover:text-emerald-400 transition-colors">Privacy Notice</Link>
+          <Link to="/refunds" className="hover:text-emerald-400 transition-colors">Refund Policy</Link>
+        </div>
+        <div>© {new Date().getFullYear()} Sentinel. Trade Sentinel — trade with an edge.</div>
+        <div className="text-[10px] text-white/30">
+          Our order process is conducted by our online reseller Paddle.com, the Merchant of Record for all our orders.
+        </div>
       </footer>
     </div>
   );
