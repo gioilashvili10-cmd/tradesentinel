@@ -71,9 +71,7 @@ export function BillingSection() {
     }
   };
 
-  const plan = planLabel(sub.paddleSubscriptionId ? (sub as any).priceId : null);
-  // priceId isn't exposed on state; derive from subscription hook via extra query
-  // Simpler: infer from tier + status.
+  const plan = planLabel(sub.priceId);
   const displayPlan =
     sub.isLifetime
       ? "Pro — Lifetime"
