@@ -39,16 +39,15 @@ export function PricingModal({
   const session = getSession();
 
   const handleCheckout = async () => {
-    const user = session;
-    if (!user) {
+    if (!session) {
       toast.error("Please sign in to start your trial.");
       return;
     }
     try {
       await openCheckout({
         priceId: cycle === "monthly" ? "pro_monthly" : "pro_yearly",
-        customerEmail: user.email ?? undefined,
-        customData: { userId: user.id },
+        customerEmail: session.email,
+        customData: { userId: session.userId },
       });
     } catch (e) {
       console.error(e);
