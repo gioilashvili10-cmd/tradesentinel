@@ -150,10 +150,23 @@ function SettingsPage() {
       <div className="mb-8">
         <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Settings</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Manage your profile. Changes sync everywhere instantly.
+          Manage your profile and subscription. Changes sync everywhere instantly.
         </p>
       </div>
 
+      <Tabs
+        defaultValue={tab}
+        onValueChange={(v) =>
+          navigate({ to: "/settings", search: { tab: v as "profile" | "billing" }, replace: true })
+        }
+        className="w-full"
+      >
+        <TabsList className="mb-6 grid w-full grid-cols-2 bg-white/[0.03] p-1">
+          <TabsTrigger value="profile">Profile</TabsTrigger>
+          <TabsTrigger value="billing">Billing & Subscription</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="profile" className="mt-0">
       {/* Profile card */}
       <section className="rounded-2xl border border-border/60 bg-card/60 p-6 shadow-[0_0_0_1px_rgba(255,255,255,0.02)] backdrop-blur">
         <div className="mb-5 flex items-center gap-2">
