@@ -201,6 +201,9 @@ function AuthLoadingScreen() {
 
 const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: Session; pathname: string }) {
   const ban = useIsBanned();
+  const isRouting = useRouterState({
+    select: (s) => s.isLoading || s.isTransitioning || s.status === "pending",
+  });
 
   // Render the suspension overlay as soon as we know the user is banned.
   // We still mount Toaster so the sign-out button can surface errors.
@@ -229,9 +232,23 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
             </div>
           </header>
           <main className="min-w-0 flex-1" data-route-scroll-container>
-            <div key={pathname} className="route-transition">
-              <Outlet />
-            </div>
+            {isRouting ? (
+              <div className="flex min-h-[calc(100vh-3.5rem)] items-center justify-center">
+                <div className="flex flex-col items-center gap-4">
+                  <div
+                    className="h-10 w-10 animate-spin rounded-full border-[3px] border-emerald-500/20 border-t-emerald-400"
+                    style={{ boxShadow: "0 0 24px rgba(16,185,129,0.35)" }}
+                  />
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.35em] text-emerald-400/80">
+                    Loading
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div key={pathname} className="route-transition">
+                <Outlet />
+              </div>
+            )}
           </main>
         </div>
       </div>
@@ -240,3 +257,4 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
     </SidebarProvider>
   );
 });
+
