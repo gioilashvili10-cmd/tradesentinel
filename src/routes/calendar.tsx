@@ -439,13 +439,13 @@ function SummaryPill({
     tone === "positive" ? "text-primary" : tone === "negative" ? "text-destructive" : "text-foreground";
   const wrap = filled
     ? tone === "positive"
-      ? "border-primary/40 bg-primary/15"
+      ? "border-primary/40 bg-primary/10 shadow-[0_0_18px_-6px_rgba(0,255,102,0.45)]"
       : tone === "negative"
-        ? "border-destructive/40 bg-destructive/15"
-        : "border-border/60 bg-background/60"
-    : "border-border/60 bg-background/60";
+        ? "border-destructive/40 bg-destructive/10 shadow-[0_0_18px_-6px_rgba(239,68,68,0.45)]"
+        : "glass-card border-0"
+    : "glass-card border-0";
   return (
-    <div className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm ${wrap}`}>
+    <div className={`flex items-center gap-2 rounded-md ${filled ? "border" : ""} px-3 py-2 text-sm ${wrap}`}>
       <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
         {label}:
       </span>
@@ -453,6 +453,7 @@ function SummaryPill({
     </div>
   );
 }
+
 
 function buildCells(cursor: Date) {
   const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
