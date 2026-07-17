@@ -1,4 +1,3 @@
-import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 
@@ -11,36 +10,39 @@ interface Props {
 }
 
 export function MetricCard({ label, value, sub, tone = "default", icon }: Props) {
-  const toneClass =
-    tone === "positive"
-      ? "text-primary"
+  const valueClass =
+    tone === "positive" || tone === "accent"
+      ? "neon-pos"
       : tone === "negative"
-        ? "text-destructive"
-        : tone === "accent"
-          ? "text-primary"
-          : "text-foreground";
+        ? "neon-neg"
+        : "text-foreground";
+
+  const haloTone =
+    tone === "negative"
+      ? "tone-negative"
+      : tone === "positive" || tone === "accent"
+        ? ""
+        : "tone-neutral";
 
   return (
-    <Card className="relative flex min-w-0 flex-col overflow-hidden border-zinc-800/60 bg-[#121214] p-4 transition-colors hover:border-zinc-700/80 sm:p-5">
+    <div className="premium-card flex min-w-0 flex-col p-4 sm:p-5">
       <div className="flex min-w-0 items-center justify-between gap-2">
-        <span className="truncate text-[10px] font-semibold uppercase tracking-wider text-muted-foreground sm:text-xs">
+        <span className="truncate text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground sm:text-[11px]">
           {label}
         </span>
-        {icon && <span className="shrink-0 text-muted-foreground">{icon}</span>}
+        {icon && <span className={cn("icon-halo shrink-0", haloTone)}>{icon}</span>}
       </div>
       <div
         className={cn(
-          "metric-num mt-2 min-w-0 truncate font-mono font-bold tracking-tight tabular-nums",
-          "text-xl sm:text-2xl",
-          toneClass,
+          "metric-num mt-3 min-w-0 truncate font-mono font-extrabold tracking-tight tabular-nums",
+          "text-2xl sm:text-[26px]",
+          valueClass,
         )}
         title={typeof value === "string" || typeof value === "number" ? String(value) : undefined}
       >
         {value}
       </div>
-
-
-      {sub && <div className="mt-1 truncate text-[11px] text-muted-foreground">{sub}</div>}
-    </Card>
+      {sub && <div className="mt-1.5 truncate text-[11px] text-muted-foreground">{sub}</div>}
+    </div>
   );
 }
