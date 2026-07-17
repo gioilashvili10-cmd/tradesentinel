@@ -1,8 +1,12 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Zap, TrendingUp, Shield, BarChart3, Sparkles, Globe, ShieldCheck, PencilLine, LineChart, Brain } from "lucide-react";
+import { ArrowRight, Zap, TrendingUp, Shield, BarChart3, Sparkles, Globe, ShieldCheck, PencilLine, LineChart, Brain, Check, Crown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { getSession } from "@/lib/auth";
+import { usePaddleCheckout } from "@/hooks/usePaddleCheckout";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -93,8 +97,45 @@ function Landing() {
   const navLinks: { label: string; id: string }[] = [
     { label: "Features", id: "features" },
     { label: "How It Works", id: "how-it-works" },
+    { label: "Pricing", id: "pricing" },
     { label: "FAQ", id: "faq" },
   ];
+
+  const navigate = useNavigate();
+  const { openCheckout, loading: checkoutLoading } = usePaddleCheckout();
+  const [pendingPlan, setPendingPlan] = useState<"pro_monthly" | "pro_yearly" | null>(null);
+
+  const startTrial = async (priceId: "pro_monthly" | "pro_yearly") => {
+    const session = getSession();
+    if (!session) {
+      // Not logged in — send to auth and remember intent to resume checkout post-login
+      try { sessionStorage.setItem("ts:postAuthCheckout", priceId); } catch {}
+      navigate({ to: "/auth" });
+      return;
+    }
+    setPendingPlan(priceId);
+    try {
+      await openCheckout({
+        priceId,
+        customerEmail: session.email,
+        customData: { userId: session.userId },
+      });
+    } catch (e) {
+      console.error(e);
+      toast.error("Could not open checkout. Please try again.");
+    } finally {
+      setPendingPlan(null);
+    }
+  };
+
+  const goStart = () => {
+    const session = getSession();
+    if (session) {
+      smoothTo("pricing");
+    } else {
+      navigate({ to: "/auth" });
+    }
+  };
 
   return (
     <div
@@ -158,12 +199,10 @@ function Landing() {
           <button className="hidden items-center gap-1 text-sm text-white/60 hover:text-white sm:flex">
             <Globe className="h-4 w-4" /> EN
           </button>
-          <Link to="/auth" className="text-sm font-medium text-white/80 hover:text-white">Log In</Link>
-          <Link to="/auth">
-            <Button className="rounded-full bg-emerald-400 px-5 font-semibold text-black shadow-[0_0_25px_rgba(34,197,94,0.55)] hover:bg-emerald-300">
-              Get Started
-            </Button>
-          </Link>
+          <button onClick={() => navigate({ to: "/auth" })} className="text-sm font-medium text-white/80 hover:text-white">Log In</button>
+          <Button onClick={goStart} className="rounded-full bg-emerald-400 px-5 font-semibold text-black shadow-[0_0_25px_rgba(34,197,94,0.55)] hover:bg-emerald-300">
+            Get Started
+          </Button>
         </div>
       </header>
 
@@ -191,11 +230,9 @@ function Landing() {
             Trade Sentinel is the all-in-one trading journal that tracks your psychology, reveals your edge with powerful insights, and helps you become a consistently profitable trader.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link to="/auth">
-              <Button size="lg" className="group rounded-full bg-emerald-400 px-6 font-semibold text-black shadow-[0_0_35px_rgba(34,197,94,0.55)] hover:bg-emerald-300">
-                Start For Free <ArrowRight className="ml-1 h-4 w-4 transition group-hover:translate-x-0.5" />
-              </Button>
-            </Link>
+            <Button onClick={goStart} size="lg" className="group rounded-full bg-emerald-400 px-6 font-semibold text-black shadow-[0_0_35px_rgba(34,197,94,0.55)] hover:bg-emerald-300">
+              Start For Free <ArrowRight className="ml-1 h-4 w-4 transition group-hover:translate-x-0.5" />
+            </Button>
           </div>
         </div>
 
@@ -321,6 +358,118 @@ function Landing() {
             </div>
           ))}
         </div>
+      </section>
+
+      {/* Pricing */}
+      <section id="pricing" className="relative z-10 mx-auto w-full max-w-6xl scroll-mt-24 px-6 pb-24">
+        <div className="mb-12 text-center">
+          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/5 px-3 py-1 text-xs text-emerald-200">
+            Pricing
+          </div>
+          <h2 className="mt-4 text-4xl font-black tracking-tight text-white sm:text-5xl">
+            Simple, <span className="bg-gradient-to-r from-emerald-300 to-green-500 bg-clip-text text-transparent">Transparent</span> Pricing
+          </h2>
+          <p className="mt-3 text-white/60">Start with a 7-day free trial. Cancel anytime.</p>
+        </div>
+
+        <div className="mx-auto grid max-w-4xl gap-6 sm:grid-cols-2">
+          {[
+            {
+              id: "pro_monthly" as const,
+              title: "Pro Monthly",
+              price: "10",
+              period: "mo",
+              subtext: "Then $10/month. Cancel anytime.",
+              features: [
+                "Unlimited Trade Logs",
+                "Advanced AI Analytics",
+                "Risk Desk Calculator",
+                "Custom Tagging",
+              ],
+              featured: false,
+            },
+            {
+              id: "pro_yearly" as const,
+              title: "Pro Yearly",
+              price: "90",
+              period: "yr",
+              subtext: "Equivalent to $7.50/month, billed annually after trial.",
+              features: [
+                "Everything in Pro Monthly",
+                "Priority Cloud Sync",
+                "Early access to beta features",
+                "Save $30 vs monthly",
+              ],
+              featured: true,
+            },
+          ].map((plan) => {
+            const isLoading = checkoutLoading && pendingPlan === plan.id;
+            return (
+              <div
+                key={plan.id}
+                className={cn(
+                  "relative flex flex-col rounded-2xl border p-6 backdrop-blur transition sm:p-7",
+                  plan.featured
+                    ? "border-emerald-400/60 bg-gradient-to-b from-emerald-500/10 via-[#0b0f13]/80 to-[#0b0f13]/80 shadow-[0_0_50px_-10px_rgba(34,197,94,0.55)]"
+                    : "border-emerald-400/15 bg-[#0b0f13]/70 hover:border-emerald-400/40 hover:shadow-[0_0_30px_rgba(34,197,94,0.18)]",
+                )}
+              >
+                {plan.featured && (
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full border border-emerald-400/60 bg-emerald-500/20 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-emerald-100 shadow-[0_0_20px_rgba(34,197,94,0.55)]">
+                    <span className="inline-flex items-center gap-1"><Crown className="h-3 w-3" /> Most Popular</span>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between">
+                  <div className="text-xs font-bold uppercase tracking-widest text-emerald-300/80">{plan.title}</div>
+                  {plan.featured && (
+                    <span className="rounded-full border border-emerald-400/50 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
+                      Save 25%
+                    </span>
+                  )}
+                </div>
+
+                <div className="mt-4 flex items-end gap-2">
+                  {plan.featured && (
+                    <span className="pb-2 text-lg font-semibold text-white/40 line-through decoration-red-500/60 tabular-nums">$120</span>
+                  )}
+                  <span className="text-5xl font-black tracking-tight text-white tabular-nums sm:text-6xl">
+                    ${plan.price}
+                  </span>
+                  <span className="pb-2 text-sm text-white/50">/{plan.period}</span>
+                </div>
+                <p className="mt-1 text-xs text-white/50">{plan.subtext}</p>
+
+                <ul className="mt-6 space-y-2.5 text-sm">
+                  {plan.features.map((f) => (
+                    <li key={f} className="flex items-start gap-2.5 text-white/80">
+                      <Check className="mt-0.5 h-4 w-4 flex-none text-emerald-400 drop-shadow-[0_0_6px_rgba(34,197,94,0.6)]" />
+                      <span>{f}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <Button
+                  onClick={() => startTrial(plan.id)}
+                  disabled={isLoading}
+                  size="lg"
+                  className={cn(
+                    "mt-7 h-12 w-full rounded-full font-semibold",
+                    plan.featured
+                      ? "bg-emerald-400 text-black shadow-[0_0_30px_rgba(34,197,94,0.55)] hover:bg-emerald-300"
+                      : "bg-white/10 text-white hover:bg-white/15",
+                  )}
+                >
+                  {isLoading ? "Opening checkout…" : "Start 7-Day Free Trial"}
+                </Button>
+              </div>
+            );
+          })}
+        </div>
+
+        <p className="mt-6 text-center text-xs text-white/40">
+          No charge until day 7. Secure checkout powered by Paddle.
+        </p>
       </section>
 
       {/* FAQ */}
