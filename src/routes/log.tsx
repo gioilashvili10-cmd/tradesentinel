@@ -86,7 +86,7 @@ function LogTradePage() {
   const persistScopedTrades = useCallback((nextScopedTrades: Trade[]) => {
     const activeId = getActiveAccountId();
     const inActiveScope = (t: Trade) =>
-      activeId ? !t.accountId || t.accountId === activeId : true;
+      activeId ? t.accountId === activeId : true;
     const otherAccountTrades = allTrades.filter((t) => !inActiveScope(t));
     const merged = [...nextScopedTrades, ...otherAccountTrades];
     setTrades(nextScopedTrades);

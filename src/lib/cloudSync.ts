@@ -127,6 +127,10 @@ function combineDateAndTime(baseIso: string, timeStr?: string): string | null {
   return base.toISOString();
 }
 
+function cleanAccountId(id: string | undefined): string | null {
+  return typeof id === "string" && id.trim().length > 0 ? id : null;
+}
+
 function tradeToRow(t: Trade, userId: string): Omit<TradeRow, "created_at"> {
   const datetimeIso = (() => {
     const d = new Date(t.datetime);
@@ -135,7 +139,7 @@ function tradeToRow(t: Trade, userId: string): Omit<TradeRow, "created_at"> {
   return {
     id: t.id,
     user_id: userId,
-    account_id: t.accountId ?? null,
+    account_id: cleanAccountId(t.accountId),
     ticker: t.ticker,
     direction: t.direction,
     status: t.status,
@@ -307,6 +311,15 @@ export async function pushAccounts(list: Account[]) {
       if (error) { console.error("push accounts upsert", error); toast.error(`Cloud save failed: ${error.message}`); }
     }
     if (toDelete.length > 0) {
+      // Detach trades first so deleting an account cannot leave broken foreign
+      // keys or race with a later trade save.
+      const { error: detachErr } = await supabase
+        .from("trades")
+        .update({ account_id: null })
+        .eq("user_id", userId)
+        .in("account_id", toDelete);
+      if (detachErr) console.error("detach trades from deleted accounts", detachErr);
+
       const { error } = await supabase.from("accounts").delete().in("id", toDelete);
       if (error) { console.error("push accounts delete", error); toast.error(`Cloud delete failed: ${error.message}`); }
     }
@@ -324,14 +337,21 @@ export async function pushTrades(list: Trade[]) {
   const toDelete = [...prevTradeIds].filter((id) => !nextIds.has(id));
   prevTradeIds = nextIds;
   try {
-    // Ensure every referenced account exists in the cloud first; otherwise the
-    // FK constraint (trades_account_id_fkey) blows up on insert.
+    const localAccounts: Account[] = (() => {
+      try { return JSON.parse(nsGet(ACC_KEY) || "[]"); } catch { return []; }
+    })();
+    const localAccountIds = new Set(localAccounts.map((a) => a.id));
+
+    // Ensure every still-local referenced account exists in the cloud first;
+    // otherwise the FK constraint (trades_account_id_fkey) blows up on insert.
+    // Deleted local accounts are intentionally not resurrected.
     const referencedAccountIds = new Set(
-      list.map((t) => t.accountId).filter((v): v is string => Boolean(v)),
+      list
+        .map((t) => t.accountId)
+        .filter((v): v is string => typeof v === "string" && v.length > 0 && localAccountIds.has(v)),
     );
     if (referencedAccountIds.size > 0) {
       try {
-        const localAccounts: Account[] = JSON.parse(nsGet(ACC_KEY) || "[]");
         const missing = localAccounts.filter((a) => referencedAccountIds.has(a.id));
         if (missing.length > 0) {
           const { error: accErr } = await supabase
@@ -351,7 +371,14 @@ export async function pushTrades(list: Trade[]) {
       .from("accounts")
       .select("id")
       .eq("user_id", userId);
-    const validAccountIds = new Set((existingAccts ?? []).map((r) => r.id as string));
+    // A valid trade account must exist BOTH locally and in the cloud. This
+    // kills the account-delete race where a just-deleted account is still
+    // visible for a moment in the cloud and then causes an FK failure.
+    const validAccountIds = new Set(
+      (existingAccts ?? [])
+        .map((r) => r.id as string)
+        .filter((id) => localAccountIds.has(id)),
+    );
     const rows = list.map((t) => {
       const row = tradeToRow(t, userId);
       if (row.account_id && !validAccountIds.has(row.account_id)) {
