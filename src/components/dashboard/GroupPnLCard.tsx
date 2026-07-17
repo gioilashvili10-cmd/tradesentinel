@@ -194,7 +194,7 @@ export function GroupPnLCard() {
 
 
         {/* Right */}
-        <div className="flex h-full min-h-[320px] flex-col rounded-xl border border-white/5 bg-black/40 p-5 lg:col-span-2">
+        <div className="flex h-full min-h-[240px] flex-col rounded-xl border border-white/5 bg-black/40 p-4 sm:min-h-[320px] sm:p-5 lg:col-span-2">
           <div className="flex items-center justify-between">
             <div className="text-sm font-semibold text-foreground">Accounts</div>
             <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
