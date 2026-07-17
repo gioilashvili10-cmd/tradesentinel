@@ -199,12 +199,10 @@ function Landing() {
           <button className="hidden items-center gap-1 text-sm text-white/60 hover:text-white sm:flex">
             <Globe className="h-4 w-4" /> EN
           </button>
-          <Link to="/auth" className="text-sm font-medium text-white/80 hover:text-white">Log In</Link>
-          <Link to="/auth">
-            <Button className="rounded-full bg-emerald-400 px-5 font-semibold text-black shadow-[0_0_25px_rgba(34,197,94,0.55)] hover:bg-emerald-300">
-              Get Started
-            </Button>
-          </Link>
+          <button onClick={() => navigate({ to: "/auth" })} className="text-sm font-medium text-white/80 hover:text-white">Log In</button>
+          <Button onClick={goStart} className="rounded-full bg-emerald-400 px-5 font-semibold text-black shadow-[0_0_25px_rgba(34,197,94,0.55)] hover:bg-emerald-300">
+            Get Started
+          </Button>
         </div>
       </header>
 
