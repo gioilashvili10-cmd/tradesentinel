@@ -227,11 +227,9 @@ export async function pullFromCloud(userId: string) {
       toast.error("Couldn't load trades from cloud");
     }
 
-    const cloudAccounts = (accRes.data ?? []) as AccountRow[];
-    const cloudTrades = (trRes.data ?? []) as TradeRow[];
+    const cloudAccounts = filterTombstoned(((accRes.data ?? []) as AccountRow[]), deletedAccountIds);
+    const cloudTrades = filterTombstoned(((trRes.data ?? []) as TradeRow[]), deletedTradeIds);
 
-    // One-time backfill: if cloud is empty but local has data (legacy user),
-    // push local up so nothing is lost.
     const localAccounts: Account[] = (() => {
       try { return JSON.parse(nsGet(ACC_KEY) || "[]"); } catch { return []; }
     })();
@@ -241,7 +239,14 @@ export async function pullFromCloud(userId: string) {
 
     const cloudAccountModels = cloudAccounts.map(rowToAccount);
     const cloudAccountIds = new Set(cloudAccountModels.map((a) => a.id));
-    const localOnlyAccounts = localAccounts.filter((a) => a?.id && !cloudAccountIds.has(a.id));
+
+    // One-time backfill only when the cloud is COMPLETELY empty. Otherwise a
+    // stale local cache (from another device or a previous delete) would push
+    // ghost accounts back into the cloud and duplicate rows forever.
+    const shouldBackfill = cloudAccountModels.length === 0 && localAccounts.length > 0;
+    const localOnlyAccounts = shouldBackfill
+      ? localAccounts.filter((a) => a?.id && !cloudAccountIds.has(a.id))
+      : [];
     if (localOnlyAccounts.length > 0) {
       const { error } = await supabase
         .from("accounts")
@@ -257,14 +262,17 @@ export async function pullFromCloud(userId: string) {
     const cloudTradeIds = new Set(cloudTradeModels.map((t) => t.id));
     const validAccountIds = new Set(accounts.map((a) => a.id));
     const fallbackAccountId = nsGet("ts-accounts-active-v1") || accounts[0]?.id;
-    const localOnlyTrades = localTrades
-      .filter((t) => t?.id && !cloudTradeIds.has(t.id))
-      .map((t) => {
-        const accountId = t.accountId && validAccountIds.has(t.accountId)
-          ? t.accountId
-          : fallbackAccountId;
-        return accountId ? { ...t, accountId } : t;
-      });
+    const shouldBackfillTrades = cloudTradeModels.length === 0 && localTrades.length > 0;
+    const localOnlyTrades = shouldBackfillTrades
+      ? localTrades
+          .filter((t) => t?.id && !cloudTradeIds.has(t.id))
+          .map((t) => {
+            const accountId = t.accountId && validAccountIds.has(t.accountId)
+              ? t.accountId
+              : fallbackAccountId;
+            return accountId ? { ...t, accountId } : t;
+          })
+      : [];
     if (localOnlyTrades.length > 0) {
       const { error } = await supabase
         .from("trades")
