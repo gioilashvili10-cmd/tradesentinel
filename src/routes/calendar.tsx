@@ -80,18 +80,18 @@ function CalendarPage() {
   const openInfo = openDay ? byDay.get(dayKey(openDay)) : null;
 
   return (
-    <div className="relative mx-auto flex h-[calc(100vh-2rem)] max-w-7xl flex-col px-6 py-6">
+    <div className="relative mx-auto flex h-[calc(100vh-3.5rem)] max-w-7xl flex-col px-6 py-6 rise-in">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Button
             variant="outline"
             size="icon"
             onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}
-            className="border-border/60"
+            className="glass-card border-0 bg-transparent hover:text-primary"
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_oklch(0.85_0.22_145/0.25)]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_rgba(0,255,102,0.35)]">
             <CalendarDays className="h-5 w-5" />
           </div>
           <h1 className="text-2xl font-semibold tracking-tight">{monthLabel}</h1>
@@ -99,7 +99,7 @@ function CalendarPage() {
             variant="outline"
             size="icon"
             onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}
-            className="border-border/60"
+            className="glass-card border-0 bg-transparent hover:text-primary"
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
@@ -121,7 +121,7 @@ function CalendarPage() {
               const d = new Date();
               setCursor(new Date(d.getFullYear(), d.getMonth(), 1));
             }}
-            className="gap-2 border-border/60"
+            className="glass-card gap-2 border-0 bg-transparent hover:text-primary"
           >
             <CalendarDays className="h-4 w-4" />
             Today
@@ -129,7 +129,7 @@ function CalendarPage() {
         </div>
       </div>
 
-      <Card className="flex min-h-0 flex-1 flex-col overflow-hidden border-border/60 bg-card/80 p-3 backdrop-blur">
+      <div className="glass-card flex min-h-0 flex-1 flex-col overflow-hidden p-3">
         <div className="mb-2 grid grid-cols-7 gap-1.5 px-1">
           {DAYS.map((d) => (
             <div
@@ -148,11 +148,7 @@ function CalendarPage() {
             const inMonth = c.inMonth;
             const isToday = sameDay(c.date, new Date());
             const positive = info && info.pnl >= 0;
-            const bg = !info
-              ? "bg-background/40"
-              : positive
-                ? "bg-primary/10 border-primary/30"
-                : "bg-destructive/10 border-destructive/30";
+            const tone = !info ? "" : positive ? "has-pos" : "has-neg";
 
             return (
               <button
@@ -160,10 +156,10 @@ function CalendarPage() {
                 type="button"
                 onClick={() => info && setOpenDay(c.date)}
                 disabled={!info}
-                className={`relative flex min-h-0 flex-col rounded-lg border border-border/60 p-1.5 text-left transition-all ${bg} ${
+                className={`cal-cell relative flex min-h-0 flex-col p-1.5 text-left ${tone} ${
                   inMonth ? "" : "opacity-35"
                 } ${isToday ? "ring-1 ring-primary/60" : ""} ${
-                  info ? "cursor-pointer hover:scale-[1.02] hover:border-primary/60" : "cursor-default"
+                  info ? "cursor-pointer" : "cursor-default"
                 }`}
               >
                 <div className="flex items-start justify-between">
@@ -177,7 +173,7 @@ function CalendarPage() {
                   {info && (
                     <span
                       className={`h-1.5 w-1.5 rounded-full ${
-                        positive ? "bg-primary shadow-[0_0_6px_currentColor]" : "bg-destructive shadow-[0_0_6px_currentColor]"
+                        positive ? "bg-primary shadow-[0_0_8px_currentColor]" : "bg-destructive shadow-[0_0_8px_currentColor]"
                       }`}
                     />
                   )}
@@ -202,7 +198,7 @@ function CalendarPage() {
             );
           })}
         </div>
-      </Card>
+      </div>
 
       <DayModal
         date={openDay}
@@ -212,6 +208,7 @@ function CalendarPage() {
     </div>
   );
 }
+
 
 function DayModal({
   date,
@@ -442,13 +439,13 @@ function SummaryPill({
     tone === "positive" ? "text-primary" : tone === "negative" ? "text-destructive" : "text-foreground";
   const wrap = filled
     ? tone === "positive"
-      ? "border-primary/40 bg-primary/15"
+      ? "border-primary/40 bg-primary/10 shadow-[0_0_18px_-6px_rgba(0,255,102,0.45)]"
       : tone === "negative"
-        ? "border-destructive/40 bg-destructive/15"
-        : "border-border/60 bg-background/60"
-    : "border-border/60 bg-background/60";
+        ? "border-destructive/40 bg-destructive/10 shadow-[0_0_18px_-6px_rgba(239,68,68,0.45)]"
+        : "glass-card border-0"
+    : "glass-card border-0";
   return (
-    <div className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm ${wrap}`}>
+    <div className={`flex items-center gap-2 rounded-md ${filled ? "border" : ""} px-3 py-2 text-sm ${wrap}`}>
       <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
         {label}:
       </span>
@@ -456,6 +453,7 @@ function SummaryPill({
     </div>
   );
 }
+
 
 function buildCells(cursor: Date) {
   const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);

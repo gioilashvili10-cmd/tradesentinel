@@ -428,6 +428,96 @@
   .premium-card { transition: none !important; }
 }
 
+/* ==================== GLOBAL APP ATMOSPHERE ==================== */
+
+/* Fixed-position ambient background layer that sits behind every authed page. */
+.app-atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.app-atmosphere::before {
+  /* Subtle grid */
+  content: "";
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse 1200px 800px at 50% 20%, black 30%, transparent 85%);
+  -webkit-mask-image: radial-gradient(ellipse 1200px 800px at 50% 20%, black 30%, transparent 85%);
+}
+.app-atmosphere::after {
+  /* Mouse-tracking neon-green aura */
+  content: "";
+  position: absolute; inset: 0;
+  background: radial-gradient(
+    600px circle at var(--mouse-x, 50%) var(--mouse-y, 30%),
+    rgba(0,255,102,0.10),
+    transparent 45%
+  );
+  transition: background 200ms linear;
+}
+.app-atmosphere-blob {
+  position: absolute; border-radius: 9999px;
+  filter: blur(28px);
+  animation: dash-aura-drift 14s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Reusable glassmorphic surface + neon utility */
+.glass-card {
+  position: relative;
+  background: linear-gradient(180deg, rgba(15,17,16,0.55) 0%, rgba(10,12,11,0.72) 100%);
+  backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgba(63,63,70,0.55);
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.02) inset,
+    0 10px 30px -18px rgba(0,0,0,0.9);
+  transition: border-color 220ms ease, box-shadow 260ms ease, transform 220ms ease;
+}
+.glass-card:hover {
+  border-color: rgba(0,255,102,0.30);
+  box-shadow:
+    0 0 0 1px rgba(0,255,102,0.12) inset,
+    0 16px 40px -20px rgba(0,0,0,0.95),
+    0 0 22px -8px rgba(0,255,102,0.28);
+}
+.neon-glow { box-shadow: 0 0 22px -4px rgba(0,255,102,0.55), 0 0 46px -14px rgba(0,255,102,0.35); }
+.neon-border { border: 1px solid rgba(0,255,102,0.45); box-shadow: 0 0 0 1px rgba(0,255,102,0.18) inset, 0 0 22px -6px rgba(0,255,102,0.45); }
+
+/* Calendar day cell — glassmorphic */
+.cal-cell {
+  position: relative;
+  background: rgba(9,10,11,0.45);
+  backdrop-filter: blur(8px) saturate(130%);
+  border: 1px solid rgba(63,63,70,0.55);
+  border-radius: 12px;
+  transition: border-color 220ms ease, box-shadow 260ms ease, transform 220ms ease, background-color 220ms ease;
+}
+.cal-cell:hover:not(:disabled) {
+  border-color: rgba(0,255,102,0.30);
+  box-shadow: 0 0 22px -6px rgba(0,255,102,0.28);
+  transform: translateY(-1px);
+}
+.cal-cell.has-pos {
+  background: linear-gradient(180deg, rgba(0,255,102,0.06), rgba(0,255,102,0.02));
+  border-color: rgba(0,255,102,0.45);
+  box-shadow: 0 0 0 1px rgba(0,255,102,0.14) inset, 0 0 20px -8px rgba(0,255,102,0.35);
+}
+.cal-cell.has-pos:hover:not(:disabled) {
+  border-color: rgba(0,255,102,0.70);
+  box-shadow: 0 0 0 1px rgba(0,255,102,0.22) inset, 0 0 28px -6px rgba(0,255,102,0.55);
+}
+.cal-cell.has-neg {
+  background: linear-gradient(180deg, rgba(239,68,68,0.06), rgba(239,68,68,0.02));
+  border-color: rgba(239,68,68,0.40);
+  box-shadow: 0 0 0 1px rgba(239,68,68,0.10) inset, 0 0 20px -10px rgba(239,68,68,0.35);
+}
+
 /* Hide the Lovable "Edit with Lovable" badge/helper in production and preview. */
 #lovable-badge,
 .lovable-badge,
@@ -439,3 +529,4 @@ iframe[src*="lovable.app"] {
   opacity: 0 !important;
   pointer-events: none !important;
 }
+

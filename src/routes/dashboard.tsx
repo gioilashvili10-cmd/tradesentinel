@@ -100,22 +100,7 @@ function Index() {
 
   return (
     <div className="relative w-full overflow-x-hidden">
-      {/* Ambient atmosphere layers */}
-      <div className="pointer-events-none absolute inset-0 -z-10">
-        <div className="dash-grid-bg" />
-        <div
-          className="dash-aura pointer-events-none absolute left-1/2 top-[-120px] h-[520px] w-[900px] -translate-x-1/2 rounded-full"
-          style={{ background: "radial-gradient(closest-side, rgba(0,255,102,0.20), rgba(0,255,102,0.05) 55%, transparent 75%)", filter: "blur(20px)" }}
-        />
-        <div
-          className="dash-aura pointer-events-none absolute right-[-160px] top-[280px] h-[420px] w-[520px] rounded-full"
-          style={{ background: "radial-gradient(closest-side, rgba(0,255,102,0.12), transparent 70%)", filter: "blur(30px)", animationDelay: "-4s" }}
-        />
-        <div
-          className="dash-aura pointer-events-none absolute left-[-140px] top-[720px] h-[380px] w-[520px] rounded-full"
-          style={{ background: "radial-gradient(closest-side, rgba(0,180,140,0.10), transparent 70%)", filter: "blur(32px)", animationDelay: "-8s" }}
-        />
-      </div>
+
 
       <div className="relative mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rise-in">
