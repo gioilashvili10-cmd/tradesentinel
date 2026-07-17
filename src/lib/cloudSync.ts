@@ -103,7 +103,26 @@ function rowToTrade(r: TradeRow): Trade {
   };
 }
 
+function combineDateAndTime(baseIso: string, timeStr?: string): string | null {
+  if (!timeStr) return null;
+  // Already a full ISO/timestamp — pass through.
+  if (/\d{4}-\d{2}-\d{2}T/.test(timeStr)) {
+    const d = new Date(timeStr);
+    return isNaN(d.getTime()) ? null : d.toISOString();
+  }
+  const m = /^(\d{1,2}):(\d{2})/.exec(timeStr);
+  if (!m) return null;
+  const base = new Date(baseIso);
+  if (isNaN(base.getTime())) return null;
+  base.setHours(parseInt(m[1], 10), parseInt(m[2], 10), 0, 0);
+  return base.toISOString();
+}
+
 function tradeToRow(t: Trade, userId: string): Omit<TradeRow, "created_at"> {
+  const datetimeIso = (() => {
+    const d = new Date(t.datetime);
+    return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+  })();
   return {
     id: t.id,
     user_id: userId,
@@ -112,9 +131,10 @@ function tradeToRow(t: Trade, userId: string): Omit<TradeRow, "created_at"> {
     direction: t.direction,
     status: t.status,
     session: t.session ?? null,
-    datetime: t.datetime,
-    entry_time: t.entryTime ?? null,
-    exit_time: t.exitTime ?? null,
+    datetime: datetimeIso,
+    entry_time: combineDateAndTime(datetimeIso, t.entryTime),
+    exit_time: combineDateAndTime(datetimeIso, t.exitTime),
+
     quantity: null,
     risked: t.risked,
     returned: t.returned,
