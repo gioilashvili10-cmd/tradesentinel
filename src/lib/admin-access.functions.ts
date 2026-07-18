@@ -3,20 +3,34 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const emailSchema = z.string().trim().toLowerCase().email().max(255);
+const durationSchema = z.enum(["1m", "6m", "1y", "lifetime"]);
 
-export const grantLifetimePro = createServerFn({ method: "POST" })
+function computeExpiry(duration: z.infer<typeof durationSchema>): string | null {
+  if (duration === "lifetime") return null;
+  const d = new Date();
+  if (duration === "1m") d.setMonth(d.getMonth() + 1);
+  else if (duration === "6m") d.setMonth(d.getMonth() + 6);
+  else if (duration === "1y") d.setFullYear(d.getFullYear() + 1);
+  return d.toISOString();
+}
+
+async function assertAdmin(supabase: any, userId: string) {
+  const { data, error } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("Forbidden: admin role required");
+}
+
+export const grantProAccess = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => z.object({ email: emailSchema }).parse(data))
+  .inputValidator((data: unknown) =>
+    z.object({ email: emailSchema, duration: durationSchema.default("lifetime") }).parse(data),
+  )
   .handler(async ({ data, context }) => {
-    // Verify caller is admin using the authenticated (RLS-respecting) client
-    const { data: isAdmin, error: roleErr } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-    if (roleErr) throw new Error(roleErr.message);
-    if (!isAdmin) throw new Error("Forbidden: admin role required");
-
+    await assertAdmin(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const expiresAt = computeExpiry(data.duration);
+    const tier = data.duration === "lifetime" ? "lifetime_pro" : "pro";
 
     const { data: profile } = await supabaseAdmin
       .from("profiles")
@@ -27,12 +41,20 @@ export const grantLifetimePro = createServerFn({ method: "POST" })
     if (profile?.id) {
       const { error } = await supabaseAdmin
         .from("profiles")
-        .update({ subscription_tier: "lifetime_pro", updated_at: new Date().toISOString() })
+        .update({
+          subscription_tier: tier,
+          pro_access_until: expiresAt,
+          updated_at: new Date().toISOString(),
+        })
         .eq("id", profile.id);
       if (error) throw new Error(error.message);
-      return { status: "granted" as const, email: data.email };
+      return { status: "granted" as const, email: data.email, duration: data.duration, expiresAt };
     }
 
+    // Whitelist for signup (lifetime only — temporary grants require an existing account)
+    if (data.duration !== "lifetime") {
+      throw new Error("Temporary access can only be granted to existing users.");
+    }
     const { error } = await supabaseAdmin
       .from("whitelist_allowed_pro")
       .upsert(
@@ -40,5 +62,60 @@ export const grantLifetimePro = createServerFn({ method: "POST" })
         { onConflict: "email" },
       );
     if (error) throw new Error(error.message);
-    return { status: "whitelisted" as const, email: data.email };
+    return { status: "whitelisted" as const, email: data.email, duration: data.duration, expiresAt };
+  });
+
+// Backwards-compat alias
+export const grantLifetimePro = grantProAccess;
+
+export const revokeUserAccess = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => z.object({ userId: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // 1) Reset profile tier + clear temporary expiry
+    const { error: profErr } = await supabaseAdmin
+      .from("profiles")
+      .update({
+        subscription_tier: "free",
+        pro_access_until: null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", data.userId);
+    if (profErr) throw new Error(profErr.message);
+
+    // 2) Cancel any active Paddle subscription rows (locally + upstream best-effort)
+    const { data: subs } = await supabaseAdmin
+      .from("subscriptions")
+      .select("id, paddle_subscription_id, environment, status")
+      .eq("user_id", data.userId);
+
+    let paddleCanceled = 0;
+    for (const sub of subs ?? []) {
+      if (sub.status === "canceled") continue;
+      // Local: mark canceled with immediate expiry so hook drops access now
+      await supabaseAdmin
+        .from("subscriptions")
+        .update({
+          status: "canceled",
+          cancel_at_period_end: false,
+          current_period_end: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", sub.id);
+
+      // Upstream: cancel via Paddle (best-effort; skip on error)
+      try {
+        const { getPaddleClient } = await import("@/lib/paddle.server");
+        const paddle = getPaddleClient(sub.environment as "sandbox" | "live");
+        await paddle.subscriptions.cancel(sub.paddle_subscription_id, { effectiveFrom: "immediately" });
+        paddleCanceled++;
+      } catch (e) {
+        console.warn("[revokeUserAccess] paddle cancel failed:", (e as Error).message);
+      }
+    }
+
+    return { ok: true, subscriptionsCanceled: subs?.length ?? 0, paddleCanceled };
   });

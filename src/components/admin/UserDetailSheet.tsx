@@ -1,11 +1,16 @@
+import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminGetUserDetail } from "@/lib/admin.functions";
+import { grantProAccess, revokeUserAccess } from "@/lib/admin-access.functions";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Loader2, Crown, Sparkles, Mail, Calendar, LogIn, ShieldCheck, Wallet, TrendingUp, Ban, KeyRound, Activity } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Loader2, Crown, Sparkles, Mail, Calendar, LogIn, ShieldCheck, Wallet, TrendingUp, Ban, KeyRound, Activity, XCircle, Gift } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 function fmt(s?: string | null) {
@@ -53,6 +58,11 @@ function Row({ icon: Icon, label, value, delay = 0 }: { icon: typeof Mail; label
 
 export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string | null; open: boolean; onOpenChange: (o: boolean) => void }) {
   const detailFn = useServerFn(adminGetUserDetail);
+  const grantFn = useServerFn(grantProAccess);
+  const revokeFn = useServerFn(revokeUserAccess);
+  const qc = useQueryClient();
+  const [grantDuration, setGrantDuration] = useState<"1m" | "6m" | "1y" | "lifetime">("1m");
+
   const q = useQuery({
     queryKey: ["admin-user-detail", userId],
     queryFn: () => detailFn({ data: { userId: userId! } }),
@@ -63,8 +73,35 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
   const activeSub = d?.subscriptions.find((s) => s.status === "active" || s.status === "trialing");
   const tier = d?.profile?.subscription_tier ?? "free";
   const isLifetime = tier === "lifetime_pro";
+  const proUntil = (d?.profile as { pro_access_until?: string | null } | undefined)?.pro_access_until ?? null;
+  const hasTempPro = tier === "pro" && proUntil && new Date(proUntil).getTime() > Date.now();
   const isAdmin = d?.roles.includes("admin");
-  const isPaid = isLifetime || !!activeSub;
+  const isPaid = isLifetime || !!activeSub || Boolean(hasTempPro);
+
+  const grantMut = useMutation({
+    mutationFn: async () => grantFn({ data: { email: d!.email, duration: grantDuration } }),
+    onSuccess: () => {
+      toast.success(`Access granted (${grantDuration})`);
+      qc.invalidateQueries({ queryKey: ["admin-user-detail", userId] });
+      qc.invalidateQueries({ queryKey: ["admin-users"] });
+    },
+    onError: (e: Error) => toast.error(e.message || "Failed to grant"),
+  });
+
+  const revokeMut = useMutation({
+    mutationFn: async () => revokeFn({ data: { userId: userId! } }),
+    onSuccess: (res) => {
+      toast.success(
+        res.subscriptionsCanceled > 0
+          ? `Revoked — ${res.subscriptionsCanceled} subscription(s) canceled`
+          : "Access revoked",
+      );
+      qc.invalidateQueries({ queryKey: ["admin-user-detail", userId] });
+      qc.invalidateQueries({ queryKey: ["admin-users"] });
+    },
+    onError: (e: Error) => toast.error(e.message || "Failed to revoke"),
+  });
+
 
   const netPnl = (d?.recentTrades ?? []).reduce((sum, t) => sum + (Number(t.returned ?? 0) - Number(t.risked ?? 0) * (t.status === "loss" ? 1 : t.status === "win" ? 0 : 0)), 0);
 
@@ -186,7 +223,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                 >
                   <div className="flex items-center justify-between">
                     <div className="text-sm font-semibold uppercase tracking-wider">
-                      {isLifetime ? "Lifetime Pro" : activeSub ? "Pro (paid)" : "Free plan"}
+                      {isLifetime ? "Lifetime Pro" : hasTempPro ? "Pro (granted)" : activeSub ? "Pro (paid)" : "Free plan"}
                     </div>
                     {isLifetime ? (
                       <Crown className="h-5 w-5 text-amber-400" />
@@ -194,6 +231,12 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                       <Sparkles className="h-5 w-5 text-primary" />
                     ) : null}
                   </div>
+                  {hasTempPro && (
+                    <div className="mt-3 rounded-md border border-primary/30 bg-primary/5 p-2 text-xs">
+                      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Access expires</div>
+                      <div className="text-primary">{fmt(proUntil)}</div>
+                    </div>
+                  )}
                   {activeSub && (
                     <div className="mt-3 grid grid-cols-2 gap-3 text-xs text-muted-foreground">
                       <div>
@@ -214,11 +257,55 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                       </div>
                     </div>
                   )}
-                  {!activeSub && !isLifetime && (
+                  {!activeSub && !isLifetime && !hasTempPro && (
                     <div className="mt-2 text-xs text-muted-foreground">No active subscription.</div>
                   )}
+
+                  {/* Admin controls */}
+                  <div className="mt-4 space-y-2 border-t border-white/5 pt-3">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Grant Pro access
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Select value={grantDuration} onValueChange={(v) => setGrantDuration(v as typeof grantDuration)}>
+                        <SelectTrigger className="h-9 w-[140px]">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="1m">1 Month</SelectItem>
+                          <SelectItem value="6m">6 Months</SelectItem>
+                          <SelectItem value="1y">1 Year</SelectItem>
+                          <SelectItem value="lifetime">Lifetime</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Button
+                        size="sm"
+                        onClick={() => grantMut.mutate()}
+                        disabled={grantMut.isPending}
+                        className="bg-emerald-500 text-black hover:bg-emerald-400"
+                      >
+                        {grantMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Gift className="mr-1 h-4 w-4" /> Grant</>}
+                      </Button>
+                      {(isPaid || hasTempPro || isLifetime) && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            if (confirm("Revoke this user's Pro access? Any active paid subscription will be canceled immediately.")) {
+                              revokeMut.mutate();
+                            }
+                          }}
+                          disabled={revokeMut.isPending}
+                          className="border-red-500/40 text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                        >
+                          {revokeMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <><XCircle className="mr-1 h-4 w-4" /> Revoke</>}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
                 </Card>
               </section>
+
 
               <section className="space-y-2">
                 <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Activity</h3>
