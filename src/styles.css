@@ -682,38 +682,20 @@ iframe[src*="lovable.app"] {
 }
 .goals-bar-shine { animation: goalsBarShine 2s ease-in-out infinite; }
 
-/* ==================== THEME CUSTOMIZATION ==================== */
-/* Accent color presets — override --primary and expose an --accent-rgb
-   triplet so hardcoded rgba(0,255,102,...) glow classes can be neutralized
-   or re-tinted via .no-glow / [data-glow]. */
-:root { --accent-rgb: 0, 255, 102; }
-
-html.theme-emerald {
-  --primary: oklch(0.88 0.27 145);
-  --primary-foreground: oklch(0.12 0.005 240);
-  --ring: oklch(0.88 0.27 145);
-  --sidebar-primary: oklch(0.88 0.27 145);
-  --sidebar-ring: oklch(0.88 0.27 145);
-  --accent-rgb: 0, 255, 102;
-}
-html.theme-sapphire {
-  --primary: oklch(0.72 0.22 240);
-  --primary-foreground: oklch(0.98 0 0);
-  --ring: oklch(0.72 0.22 240);
-  --sidebar-primary: oklch(0.72 0.22 240);
-  --sidebar-ring: oklch(0.72 0.22 240);
-  --accent-rgb: 56, 165, 255;
-}
-html.theme-amethyst {
-  --primary: oklch(0.70 0.24 305);
-  --primary-foreground: oklch(0.98 0 0);
-  --ring: oklch(0.70 0.24 305);
-  --sidebar-primary: oklch(0.70 0.24 305);
-  --sidebar-ring: oklch(0.70 0.24 305);
-  --accent-rgb: 180, 110, 255;
+/* ==================== DUAL-COLOR THEME SYSTEM ==================== */
+/* Two independent accent axes drive the whole UI:
+   --theme-ui-accent      → borders, chart lines, nav icons, grids, primary
+   --theme-metric-accent  → numeric metrics, percentages, stats typography
+   Both fall back to signature neon green. */
+:root {
+  --theme-ui-accent: #00ff66;
+  --theme-ui-rgb: 0, 255, 102;
+  --theme-metric-accent: #00ff66;
+  --theme-metric-rgb: 0, 255, 102;
+  --accent-rgb: 0, 255, 102; /* legacy alias — mirrors ui accent at runtime */
 }
 
-/* Canvas / background presets */
+/* Canvas / background presets (dark shell) */
 html.canvas-matrix {
   --background: oklch(0.13 0.005 240);
   --sidebar: oklch(0.14 0.005 240);
@@ -725,18 +707,35 @@ html.canvas-obsidian {
   --card: oklch(0.235 0.008 250);
 }
 
-/* Retint the hardcoded emerald signal-dot ripples & core to current accent */
+/* Metric typography — global recolor for every logged number/stat */
+html .metric-num,
+html [data-metric] {
+  color: var(--theme-metric-accent);
+  text-shadow:
+    0 0 10px rgba(var(--theme-metric-rgb), 0.45),
+    0 0 22px rgba(var(--theme-metric-rgb), 0.22);
+}
+/* Explicit semantic classes (win/loss) still win over the accent color */
+html .metric-num.neon-pos,
+html .metric-num.neon-neg,
+html [data-metric].neon-pos,
+html [data-metric].neon-neg,
+html .neon-pos,
+html .neon-neg { /* keep existing pos/neg rules authoritative */ }
+
+/* Signal dots inherit the UI accent (not the metric accent) */
 html .signal-dot::before,
 html .signal-dot::after,
 html .signal-dot > .signal-core {
-  background: rgb(var(--accent-rgb));
+  background: rgb(var(--theme-ui-rgb));
 }
 html .signal-dot > .signal-core {
-  box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.9), 0 0 18px rgba(var(--accent-rgb), 0.5);
+  box-shadow:
+    0 0 8px rgba(var(--theme-ui-rgb), 0.9),
+    0 0 18px rgba(var(--theme-ui-rgb), 0.5);
 }
 
-/* Neon glow OFF: strip text-shadow / box-shadow / drop-shadow from the
-   showy layers. Layout & colors stay intact — only the halo dies. */
+/* Neon glow OFF: strip halos from both axes simultaneously */
 html.no-glow .neon-pos,
 html.no-glow .neon-neg,
 html.no-glow [class*="drop-shadow"],
@@ -760,9 +759,7 @@ html.no-glow .premium-card,
 html.no-glow .premium-card:hover {
   box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.9) !important;
 }
-html.no-glow .icon-halo {
-  box-shadow: none !important;
-}
+html.no-glow .icon-halo { box-shadow: none !important; }
 html.no-glow .auth-card,
 html.no-glow .auth-cta,
 html.no-glow .auth-input:focus,
@@ -771,3 +768,4 @@ html.no-glow .auth-tab-slider {
   box-shadow: none !important;
 }
 html.no-glow .dash-aura { display: none; }
+
