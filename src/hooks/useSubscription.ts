@@ -120,9 +120,9 @@ export function useSubscription(): SubscriptionState {
       const withinPeriod = !end || end > now;
       const activeAccess = sub && activeStatus && withinPeriod;
       const gracefulCancel = sub && status === "canceled" && end && end > now;
-      const isPro = tier === "pro" || Boolean(activeAccess || gracefulCancel);
+      const isPro = effectiveTier === "pro" || Boolean(activeAccess || gracefulCancel);
 
-      const wasSubscriber = Boolean(sub);
+      const wasSubscriber = Boolean(sub) || tempExpired;
       const isExpired = wasSubscriber && !isPro;
 
       const daysRemaining =
@@ -130,7 +130,8 @@ export function useSubscription(): SubscriptionState {
 
       if (!cancelled) {
         setState({
-          tier,
+          tier: effectiveTier,
+
           status,
           currentPeriodEnd: sub?.current_period_end ?? null,
           cancelAtPeriodEnd: Boolean(sub?.cancel_at_period_end),
