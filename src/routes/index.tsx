@@ -315,9 +315,9 @@ function Landing() {
           { i: Shield, t: "Risk Discipline", d: "Enforce your rules with tilt lock, R:R tracking, and journaling." },
           { i: BarChart3, t: "Deep Insights", d: "Psychology tags, equity curves, and calendar-based performance." },
         ].map((f) => (
-          <div key={f.t} className="rounded-2xl border border-emerald-400/10 bg-white/[0.03] p-6 backdrop-blur transition hover:border-emerald-400/40 hover:shadow-[0_0_30px_rgba(34,197,94,0.15)]">
-            <div className="grid h-10 w-10 place-items-center rounded-lg bg-gradient-to-br from-emerald-500/30 to-green-600/30">
-              <f.i className="h-5 w-5 text-emerald-300" />
+          <div key={f.t} className="rounded-2xl border border-primary/10 bg-card/40 p-6 backdrop-blur transition hover:border-primary/40 hover:shadow-[0_0_30px_rgba(var(--theme-ui-rgb),0.15)]">
+            <div className="grid h-10 w-10 place-items-center rounded-lg bg-gradient-to-br from-primary/30 to-primary/10">
+              <f.i className="h-5 w-5 text-primary" />
             </div>
             <h3 className="mt-4 text-lg font-bold text-white">{f.t}</h3>
             <p className="mt-2 text-sm text-white/60">{f.d}</p>
@@ -328,7 +328,7 @@ function Landing() {
       {/* How It Works */}
       <section id="how-it-works" className="relative z-10 mx-auto w-full max-w-6xl scroll-mt-24 px-6 pb-24">
         <div className="mb-12 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/5 px-3 py-1 text-xs text-emerald-200">How It Works</div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs text-primary">How It Works</div>
           <h2 className="mt-4 text-4xl font-black tracking-tight text-white sm:text-5xl">Three steps to a disciplined edge</h2>
         </div>
         <div className="grid gap-6 md:grid-cols-3">
@@ -337,9 +337,9 @@ function Landing() {
             { i: LineChart, t: "2. Reveal Your Edge", d: "Deep analytics surface your best setups, sessions, and mistakes." },
             { i: Brain, t: "3. Master Discipline", d: "Enforce rules, track streaks, and compound consistency over time." },
           ].map((s) => (
-            <div key={s.t} className="relative rounded-2xl border border-emerald-400/10 bg-[#0b0f13]/80 p-6 backdrop-blur transition hover:border-emerald-400/40 hover:shadow-[0_0_40px_rgba(34,197,94,0.2)]">
-              <div className="grid h-11 w-11 place-items-center rounded-xl bg-emerald-400/15 shadow-[0_0_20px_rgba(34,197,94,0.25)]">
-                <s.i className="h-5 w-5 text-emerald-300" />
+            <div key={s.t} className="relative rounded-2xl border border-primary/10 bg-card/80 p-6 backdrop-blur transition hover:border-primary/40 hover:shadow-[0_0_40px_rgba(var(--theme-ui-rgb),0.2)]">
+              <div className="grid h-11 w-11 place-items-center rounded-xl bg-primary/15 shadow-[0_0_20px_rgba(var(--theme-ui-rgb),0.25)]">
+                <s.i className="h-5 w-5 text-primary" />
               </div>
               <h3 className="mt-4 text-lg font-bold text-white">{s.t}</h3>
               <p className="mt-2 text-sm text-white/60">{s.d}</p>
@@ -351,11 +351,11 @@ function Landing() {
       {/* Pricing */}
       <section id="pricing" className="relative z-10 mx-auto w-full max-w-6xl scroll-mt-24 px-6 pb-24">
         <div className="mb-12 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/5 px-3 py-1 text-xs text-emerald-200">
+          <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs text-primary">
             Pricing
           </div>
           <h2 className="mt-4 text-4xl font-black tracking-tight text-white sm:text-5xl">
-            Simple, <span className="bg-gradient-to-r from-emerald-300 to-green-500 bg-clip-text text-transparent">Transparent</span> Pricing
+            Simple, <span className="bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">Transparent</span> Pricing
           </h2>
           <p className="mt-3 text-white/60">Start with a 7-day free trial. Cancel anytime.</p>
         </div>
@@ -398,20 +398,20 @@ function Landing() {
                 className={cn(
                   "relative flex flex-col rounded-2xl border p-6 backdrop-blur transition sm:p-7",
                   plan.featured
-                    ? "border-emerald-400/60 bg-gradient-to-b from-emerald-500/10 via-[#0b0f13]/80 to-[#0b0f13]/80 shadow-[0_0_50px_-10px_rgba(34,197,94,0.55)]"
-                    : "border-emerald-400/15 bg-[#0b0f13]/70 hover:border-emerald-400/40 hover:shadow-[0_0_30px_rgba(34,197,94,0.18)]",
+                    ? "border-primary/60 bg-gradient-to-b from-primary/10 via-card/80 to-card/80 shadow-[0_0_50px_-10px_rgba(var(--theme-ui-rgb),0.55)]"
+                    : "border-primary/15 bg-card/70 hover:border-primary/40 hover:shadow-[0_0_30px_rgba(var(--theme-ui-rgb),0.18)]",
                 )}
               >
                 {plan.featured && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full border border-emerald-400/60 bg-emerald-500/20 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-emerald-100 shadow-[0_0_20px_rgba(34,197,94,0.55)]">
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full border border-primary/60 bg-primary/20 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-primary shadow-[0_0_20px_rgba(var(--theme-ui-rgb),0.55)]">
                     <span className="inline-flex items-center gap-1"><Crown className="h-3 w-3" /> Most Popular</span>
                   </div>
                 )}
 
                 <div className="flex items-center justify-between">
-                  <div className="text-xs font-bold uppercase tracking-widest text-emerald-300/80">{plan.title}</div>
+                  <div className="text-xs font-bold uppercase tracking-widest text-primary/80">{plan.title}</div>
                   {plan.featured && (
-                    <span className="rounded-full border border-emerald-400/50 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
+                    <span className="rounded-full border border-primary/50 bg-primary/15 px-2 py-0.5 text-[10px] font-bold text-primary">
                       Save 25%
                     </span>
                   )}
@@ -431,7 +431,7 @@ function Landing() {
                 <ul className="mt-6 space-y-2.5 text-sm">
                   {plan.features.map((f) => (
                     <li key={f} className="flex items-start gap-2.5 text-white/80">
-                      <Check className="mt-0.5 h-4 w-4 flex-none text-emerald-400 drop-shadow-[0_0_6px_rgba(34,197,94,0.6)]" />
+                      <Check className="mt-0.5 h-4 w-4 flex-none text-primary drop-shadow-[0_0_6px_rgba(var(--theme-ui-rgb),0.6)]" />
                       <span>{f}</span>
                     </li>
                   ))}
@@ -444,7 +444,7 @@ function Landing() {
                   className={cn(
                     "mt-7 h-12 w-full rounded-full font-semibold",
                     plan.featured
-                      ? "bg-emerald-400 text-black shadow-[0_0_30px_rgba(34,197,94,0.55)] hover:bg-emerald-300"
+                      ? "bg-primary text-primary-foreground shadow-[0_0_30px_rgba(var(--theme-ui-rgb),0.55)] hover:bg-primary/90"
                       : "bg-white/10 text-white hover:bg-white/15",
                   )}
                 >
@@ -463,7 +463,7 @@ function Landing() {
       {/* FAQ */}
       <section id="faq" className="relative z-10 mx-auto w-full max-w-3xl scroll-mt-24 px-6 pb-24">
         <div className="mb-10 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/5 px-3 py-1 text-xs text-emerald-200">FAQ</div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs text-primary">FAQ</div>
           <h2 className="mt-4 text-4xl font-black tracking-tight text-white sm:text-5xl">Common questions</h2>
         </div>
         <Accordion type="single" collapsible className="space-y-3">
@@ -477,7 +477,7 @@ function Landing() {
             <AccordionItem
               key={i}
               value={`item-${i}`}
-              className="overflow-hidden rounded-xl border border-emerald-400/20 bg-[#0b0f13]/80 px-4 backdrop-blur transition hover:border-emerald-400/50 hover:shadow-[0_0_30px_rgba(34,197,94,0.2)] data-[state=open]:border-emerald-400/60 data-[state=open]:shadow-[0_0_35px_rgba(34,197,94,0.25)]"
+              className="overflow-hidden rounded-xl border border-primary/20 bg-card/80 px-4 backdrop-blur transition hover:border-primary/50 hover:shadow-[0_0_30px_rgba(var(--theme-ui-rgb),0.2)] data-[state=open]:border-primary/60 data-[state=open]:shadow-[0_0_35px_rgba(var(--theme-ui-rgb),0.25)]"
             >
               <AccordionTrigger className="text-left text-white hover:no-underline">{item.q}</AccordionTrigger>
               <AccordionContent className="text-white/65">{item.a}</AccordionContent>
@@ -486,13 +486,13 @@ function Landing() {
         </Accordion>
       </section>
 
-      <footer className="relative z-10 border-t border-emerald-400/10 py-8 text-center text-xs text-white/40 space-y-3">
+      <footer className="relative z-10 border-t border-primary/10 py-8 text-center text-xs text-foreground/40 space-y-3">
         <div className="flex flex-wrap justify-center gap-x-5 gap-y-2">
-          <Link to="/terms" className="hover:text-emerald-400 transition-colors">Terms of Service</Link>
-          <Link to="/privacy" className="hover:text-emerald-400 transition-colors">Privacy Notice</Link>
-          <Link to="/refunds" className="hover:text-emerald-400 transition-colors">Refund Policy</Link>
+          <Link to="/terms" className="hover:text-primary transition-colors">Terms of Service</Link>
+          <Link to="/privacy" className="hover:text-primary transition-colors">Privacy Notice</Link>
+          <Link to="/refunds" className="hover:text-primary transition-colors">Refund Policy</Link>
         </div>
-        <div className="mx-auto max-w-2xl rounded-xl border border-emerald-400/20 bg-emerald-400/5 px-4 py-3 text-emerald-100/90">
+        <div className="mx-auto max-w-2xl rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-primary/90">
           <strong>Disclaimer:</strong> Trade Sentinel is an analytical trading journal and educational
           software tool. We do not provide financial advice, investment advice, trading signals, or
           broker services. Trading financial markets involves high risk, and users are solely
