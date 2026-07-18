@@ -75,10 +75,11 @@ export function BreathingExercise() {
         />
 
         <div
-          className="relative flex h-56 w-56 items-center justify-center rounded-full border border-primary/40 bg-gradient-to-br from-primary/25 to-primary/5 shadow-[0_0_80px_oklch(0.85_0.22_145/0.35)] sm:h-72 sm:w-72"
+          className="relative flex h-56 w-56 items-center justify-center rounded-full border border-primary/40 bg-gradient-to-br from-primary/25 to-primary/5 sm:h-72 sm:w-72"
           style={{
             transform: `scale(${targetScale})`,
             transition: `transform ${transitionDuration} ease-in-out`,
+            boxShadow: "0 0 80px rgba(var(--theme-ui-rgb), 0.35), inset 0 0 44px rgba(var(--theme-ui-rgb), 0.12)",
           }}
         >
           <div className="text-center">

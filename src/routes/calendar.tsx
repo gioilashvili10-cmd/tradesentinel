@@ -263,7 +263,10 @@ function DayModal({
       <DialogContent className="max-w-2xl border-border/60 bg-card/95 p-0 backdrop-blur">
         <DialogHeader className="border-b border-border/60 px-6 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-primary/40 bg-primary/15 text-primary font-bold tabular-nums shadow-[0_0_20px_oklch(0.85_0.22_145/0.3)]">
+            <div
+              className="flex h-11 w-11 items-center justify-center rounded-lg border border-primary/40 bg-primary/15 text-primary font-bold tabular-nums"
+              style={{ boxShadow: "0 0 20px rgba(var(--theme-ui-rgb),0.3)" }}
+            >
               {date.getDate()}
             </div>
             <div className="flex-1">
@@ -329,8 +332,8 @@ function DayModal({
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-background/60">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-primary to-primary/60 shadow-[0_0_10px_oklch(0.85_0.22_145/0.6)]"
-                  style={{ width: `${Math.max(2, winRate)}%` }}
+                  className="h-full rounded-full bg-gradient-to-r from-primary to-primary/60"
+                  style={{ width: `${Math.max(2, winRate)}%`, boxShadow: "0 0 10px rgba(var(--theme-ui-rgb),0.6)" }}
                 />
               </div>
             </div>

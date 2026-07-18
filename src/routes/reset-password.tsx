@@ -70,19 +70,25 @@ function ResetPasswordPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#0a0a0c] px-4 py-10">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-10">
       <div
         className="pointer-events-none absolute inset-0 opacity-60"
-        style={{ background: "radial-gradient(ellipse 600px 400px at 50% 0%, rgba(0,255,102,0.12), transparent 70%)" }}
+        style={{ background: "radial-gradient(ellipse 600px 400px at 50% 0%, rgba(var(--theme-ui-rgb),0.12), transparent 70%)" }}
       />
-      <Card className="relative w-full max-w-md border-primary/20 bg-[#0d0f0e]/90 p-8 backdrop-blur shadow-[0_0_60px_rgba(0,255,102,0.08)]">
+      <Card
+        className="relative w-full max-w-md border-primary/20 bg-card/90 p-8 backdrop-blur"
+        style={{ boxShadow: "0 0 60px rgba(var(--theme-ui-rgb), 0.08)" }}
+      >
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_rgba(0,255,102,0.4)]">
+          <div
+            className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-primary/40 bg-primary/10 text-primary"
+            style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb), 0.4)" }}
+          >
             <Activity className="h-6 w-6" />
           </div>
           <div>
             <div className="text-xl font-bold tracking-tight text-foreground">Set a new password</div>
-            <div className="text-[10px] font-bold uppercase tracking-widest text-primary" style={{ textShadow: "0 0 10px rgba(0,255,102,0.5)" }}>
+            <div className="text-[10px] font-bold uppercase tracking-widest text-primary" style={{ textShadow: "0 0 10px rgba(var(--theme-ui-rgb),0.5)" }}>
               ✦ Secure recovery
             </div>
           </div>
@@ -150,7 +156,8 @@ function ResetPasswordPage() {
           <Button
             type="submit"
             disabled={busy || !ready}
-            className="mt-2 w-full bg-primary text-primary-foreground shadow-[0_0_28px_rgba(0,255,102,0.4)] hover:bg-primary/90"
+            className="mt-2 w-full bg-primary text-primary-foreground hover:bg-primary/90"
+            style={{ boxShadow: "0 0 28px rgba(var(--theme-ui-rgb), 0.4)" }}
           >
             {busy ? "Updating…" : "Update Password"}
           </Button>

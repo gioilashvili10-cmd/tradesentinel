@@ -88,7 +88,7 @@ function AuthPage() {
     <div
       ref={glowRef}
       onMouseMove={handleMouseMove}
-      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#07090c] px-4 py-10"
+      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-10"
     >
       {/* Cyberpunk grid */}
       <div className="auth-grid-bg" />
@@ -97,18 +97,18 @@ function AuthPage() {
       {/* Ambient neon aura */}
       <div
         className="auth-aura pointer-events-none absolute left-1/2 top-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
-        style={{ background: "radial-gradient(circle, rgba(0,255,102,0.28), rgba(0,255,102,0.05) 55%, transparent 72%)" }}
+        style={{ background: "radial-gradient(circle, rgba(var(--theme-ui-rgb),0.28), rgba(var(--theme-ui-rgb),0.05) 55%, transparent 72%)" }}
       />
       <div
         className="pointer-events-none absolute inset-0 opacity-40"
-        style={{ background: "radial-gradient(ellipse 800px 500px at 50% 100%, rgba(0,255,102,0.08), transparent 70%)" }}
+        style={{ background: "radial-gradient(ellipse 800px 500px at 50% 100%, rgba(var(--theme-ui-rgb),0.08), transparent 70%)" }}
       />
       {/* Faint neon grid (radial-masked, on top of base grid) */}
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.06]"
         style={{
           backgroundImage:
-            "linear-gradient(rgba(0,255,102,0.6) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,102,0.6) 1px, transparent 1px)",
+            "linear-gradient(rgba(var(--theme-ui-rgb),0.6) 1px, transparent 1px), linear-gradient(90deg, rgba(var(--theme-ui-rgb),0.6) 1px, transparent 1px)",
           backgroundSize: "44px 44px",
           maskImage: "radial-gradient(ellipse 600px 400px at 50% 50%, black, transparent 75%)",
         }}
@@ -116,14 +116,14 @@ function AuthPage() {
 
       <Card className="auth-card animate-auth-in relative z-10 w-full max-w-md rounded-2xl p-8">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_rgba(0,255,102,0.4)]">
+          <div className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-primary/40 bg-primary/10 text-primary" style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),0.4)" }}>
             <Activity className="h-6 w-6" />
           </div>
           <div>
             <div className="text-xl font-bold tracking-tight text-foreground">Trade Sentinel</div>
             <div
               className="text-[10px] font-bold uppercase tracking-widest text-primary"
-              style={{ textShadow: "0 0 10px rgba(0,255,102,0.5)" }}
+              style={{ textShadow: "0 0 10px rgba(var(--theme-ui-rgb),0.5)" }}
             >
               ✦ Premium Trading Journal
             </div>
@@ -142,7 +142,7 @@ function AuthPage() {
             onMouseEnter={() => setHoveredTab("login")}
             onMouseLeave={() => setHoveredTab(null)}
             className="relative z-10 rounded-md py-2 text-xs font-extrabold uppercase tracking-wider transition-colors duration-200"
-            style={{ color: mode === "login" ? "#061309" : hoveredTab === "login" ? "#ffffff" : "#a1a1aa" }}
+            style={{ color: mode === "login" ? "var(--primary-foreground)" : hoveredTab === "login" ? "var(--foreground)" : "var(--muted-foreground)" }}
           >
             Login
           </button>
@@ -152,7 +152,7 @@ function AuthPage() {
             onMouseEnter={() => setHoveredTab("signup")}
             onMouseLeave={() => setHoveredTab(null)}
             className="relative z-10 rounded-md py-2 text-xs font-extrabold uppercase tracking-wider transition-colors duration-200"
-            style={{ color: mode === "signup" ? "#061309" : hoveredTab === "signup" ? "#ffffff" : "#a1a1aa" }}
+            style={{ color: mode === "signup" ? "var(--primary-foreground)" : hoveredTab === "signup" ? "var(--foreground)" : "var(--muted-foreground)" }}
           >
             Sign Up
           </button>
@@ -202,7 +202,7 @@ function AuthPage() {
                   type="button"
                   onClick={() => { setForgotEmail(email); setForgotMsg(null); setForgotOpen(true); }}
                   className="text-[10px] font-semibold uppercase tracking-widest text-primary/80 transition-colors hover:text-primary"
-                  style={{ textShadow: "0 0 10px rgba(0,255,102,0.4)" }}
+                  style={{ textShadow: "0 0 10px rgba(var(--theme-ui-rgb),0.4)" }}
                 >
                   Forgot Password?
                 </button>
@@ -253,7 +253,7 @@ function AuthPage() {
                   role="alert"
                   className={`mb-3 rounded-md border px-3 py-2 text-sm ${
                     forgotMsg.startsWith("✓")
-                      ? "border-primary/50 bg-primary/10 text-primary shadow-[0_0_18px_rgba(0,255,102,0.18)]"
+                      ? "border-primary/50 bg-primary/10 text-primary"
                       : "border-red-500/50 bg-red-500/10 text-red-300 shadow-[0_0_18px_rgba(239,68,68,0.18)]"
                   }`}
                 >

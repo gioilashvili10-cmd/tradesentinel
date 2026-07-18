@@ -10,8 +10,8 @@ export type ThemePrefs = {
 };
 
 const DEFAULTS: ThemePrefs = {
-  uiAccent: "#00ff66",
-  metricAccent: "#00ff66",
+  uiAccent: "#7ff2ff",
+  metricAccent: "#7ff2ff",
   textColor: "#f5f7fa",
   bgColor: "#08090b",
   neonGlow: true,
