@@ -31,24 +31,24 @@ export function WeekdayBreakdown({ trades }: { trades: Trade[] }) {
     : null;
 
   return (
-    <Card className="weekday-breakdown-card group relative overflow-hidden border-primary/25 bg-card/85 p-5 shadow-[0_0_0_1px_rgba(0,255,102,0.06),0_28px_80px_rgba(0,0,0,0.35)] backdrop-blur-xl transition-all duration-500 hover:border-primary/45 hover:shadow-[0_0_0_1px_rgba(0,255,102,0.16),0_35px_110px_rgba(0,255,102,0.12)]">
+    <Card className="weekday-breakdown-card group relative overflow-hidden border-primary/25 bg-card/85 p-5 shadow-[0_0_0_1px_rgba(var(--theme-ui-rgb),0.06),0_28px_80px_rgba(0,0,0,0.35)] backdrop-blur-xl transition-all duration-500 hover:border-primary/45 hover:shadow-[0_0_0_1px_rgba(var(--theme-ui-rgb),0.16),0_35px_110px_rgba(var(--theme-ui-rgb),0.12)]">
       {/* ambient glow */}
       <div
         aria-hidden
         className="weekday-orb weekday-orb-a pointer-events-none absolute -top-28 left-1/4 h-80 w-80 rounded-full opacity-55 blur-3xl"
-        style={{ background: "radial-gradient(circle, rgba(0,255,102,0.45), rgba(0,255,102,0.12) 36%, transparent 72%)" }}
+        style={{ background: "radial-gradient(circle, rgba(var(--theme-ui-rgb),0.45), rgba(var(--theme-ui-rgb),0.12) 36%, transparent 72%)" }}
       />
       <div
         aria-hidden
         className="weekday-orb weekday-orb-b pointer-events-none absolute -bottom-36 -right-20 h-80 w-80 rounded-full opacity-40 blur-3xl"
-        style={{ background: "radial-gradient(circle, rgba(0,255,102,0.34), rgba(0,255,102,0.1) 38%, transparent 74%)" }}
+        style={{ background: "radial-gradient(circle, rgba(var(--theme-ui-rgb),0.34), rgba(var(--theme-ui-rgb),0.1) 38%, transparent 74%)" }}
       />
       <div
         aria-hidden
         className="weekday-scan pointer-events-none absolute inset-0 opacity-55"
         style={{
           background:
-            "linear-gradient(115deg, transparent 0%, transparent 38%, rgba(0,255,102,0.12) 48%, transparent 58%, transparent 100%)",
+            "linear-gradient(115deg, transparent 0%, transparent 38%, rgba(var(--theme-ui-rgb),0.12) 48%, transparent 58%, transparent 100%)",
         }}
       />
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/70 to-transparent" />
@@ -75,14 +75,14 @@ export function WeekdayBreakdown({ trades }: { trades: Trade[] }) {
       </div>
 
       <div className="relative mt-4 grid gap-4 lg:grid-cols-[1fr_280px]">
-        <div className="chart-shell h-[240px] rounded-lg border border-primary/25 bg-background/60 p-2 shadow-[inset_0_0_52px_rgba(0,255,102,0.07),0_0_38px_rgba(0,255,102,0.05)] transition-all duration-500 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-[inset_0_0_80px_rgba(0,255,102,0.15),0_0_46px_rgba(0,255,102,0.12)]">
+        <div className="chart-shell h-[240px] rounded-lg border border-primary/25 bg-background/60 p-2 shadow-[inset_0_0_52px_rgba(var(--theme-ui-rgb),0.07),0_0_38px_rgba(var(--theme-ui-rgb),0.05)] transition-all duration-500 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-[inset_0_0_80px_rgba(var(--theme-ui-rgb),0.15),0_0_46px_rgba(var(--theme-ui-rgb),0.12)]">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} margin={{ top: 10, right: 8, left: -8, bottom: 4 }}>
               <defs>
                 <linearGradient id="wbGreen" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#b8ffcf" stopOpacity={1} />
                   <stop offset="18%" stopColor="#21ff78" stopOpacity={1} />
-                  <stop offset="100%" stopColor="#00ff66" stopOpacity={0.42} />
+                  <stop offset="100%" stopColor="var(--theme-ui-accent)" stopOpacity={0.42} />
                 </linearGradient>
                 <linearGradient id="wbRed" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#ffd1d6" stopOpacity={1} />
@@ -110,11 +110,11 @@ export function WeekdayBreakdown({ trades }: { trades: Trade[] }) {
               <YAxis tick={{ fill: "#a9b8cc", fontSize: 11, fontWeight: 700 }} axisLine={false} tickLine={false} width={42} />
               <Tooltip
                 content={<PnlTooltip />}
-                cursor={{ fill: "rgba(0,255,102,0.12)" }}
+                cursor={{ fill: "rgba(var(--theme-ui-rgb),0.12)" }}
               />
-              <Bar dataKey="netPnL" radius={[8, 8, 0, 0]} fill="rgba(0,255,102,0.12)" filter="url(#wbHotGlow)" animationDuration={1050} animationEasing="ease-out" barSize={42}>
+              <Bar dataKey="netPnL" radius={[8, 8, 0, 0]} fill="rgba(var(--theme-ui-rgb),0.12)" filter="url(#wbHotGlow)" animationDuration={1050} animationEasing="ease-out" barSize={42}>
                 {data.map((d, i) => (
-                  <Cell key={`glow-${i}`} fill={d.netPnL >= 0 ? "rgba(0,255,102,0.22)" : "rgba(255,51,68,0.2)"} />
+                  <Cell key={`glow-${i}`} fill={d.netPnL >= 0 ? "rgba(var(--theme-ui-rgb),0.22)" : "rgba(255,51,68,0.2)"} />
                 ))}
               </Bar>
               <Bar dataKey="netPnL" radius={[6, 6, 0, 0]} filter="url(#wbGlow)" animationDuration={900} animationEasing="ease-out">
@@ -125,19 +125,19 @@ export function WeekdayBreakdown({ trades }: { trades: Trade[] }) {
             </BarChart>
           </ResponsiveContainer>
         </div>
-        <div className="chart-shell rounded-lg border border-primary/25 bg-background/60 p-3 shadow-[inset_0_0_52px_rgba(0,255,102,0.07),0_0_38px_rgba(0,255,102,0.05)] transition-all duration-500 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-[inset_0_0_80px_rgba(0,255,102,0.15),0_0_46px_rgba(0,255,102,0.12)]">
+        <div className="chart-shell rounded-lg border border-primary/25 bg-background/60 p-3 shadow-[inset_0_0_52px_rgba(var(--theme-ui-rgb),0.07),0_0_38px_rgba(var(--theme-ui-rgb),0.05)] transition-all duration-500 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-[inset_0_0_80px_rgba(var(--theme-ui-rgb),0.15),0_0_46px_rgba(var(--theme-ui-rgb),0.12)]">
           <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
             <span>Win Rate %</span>
-            <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-primary shadow-[0_0_16px_rgba(0,255,102,0.18)]">Live</span>
+            <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-primary shadow-[0_0_16px_rgba(var(--theme-ui-rgb),0.18)]">Live</span>
           </div>
           <div className="h-[180px]">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data} margin={{ top: 12, right: 8, left: -16, bottom: 4 }}>
                 <defs>
                   <linearGradient id="wbLine" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" stopColor="#00ff66" stopOpacity={0.6} />
-                    <stop offset="50%" stopColor="#00ff66" stopOpacity={1} />
-                    <stop offset="100%" stopColor="#00ff66" stopOpacity={0.6} />
+                    <stop offset="0%" stopColor="var(--theme-ui-accent)" stopOpacity={0.6} />
+                    <stop offset="50%" stopColor="var(--theme-ui-accent)" stopOpacity={1} />
+                    <stop offset="100%" stopColor="var(--theme-ui-accent)" stopOpacity={0.6} />
                   </linearGradient>
                   <filter id="wbLineGlow" x="-50%" y="-50%" width="200%" height="200%">
                     <feGaussianBlur stdDeviation="4" result="blur" />
@@ -153,7 +153,7 @@ export function WeekdayBreakdown({ trades }: { trades: Trade[] }) {
                 <YAxis domain={[0, 100]} tick={{ fill: "#a9b8cc", fontSize: 10, fontWeight: 700 }} axisLine={false} tickLine={false} width={28} />
                 <Tooltip
                   content={<WinRateTooltip />}
-                  cursor={{ stroke: "rgba(0,255,102,0.3)", strokeWidth: 1 }}
+                  cursor={{ stroke: "rgba(var(--theme-ui-rgb),0.3)", strokeWidth: 1 }}
                 />
                 <Line
                   type="monotone"
@@ -161,8 +161,8 @@ export function WeekdayBreakdown({ trades }: { trades: Trade[] }) {
                   stroke="url(#wbLine)"
                   strokeWidth={3.2}
                   filter="url(#wbLineGlow)"
-                  dot={{ r: 4, fill: "#00ff66", stroke: "#0b0f0d", strokeWidth: 2 }}
-                  activeDot={{ r: 7, fill: "#b8ffcf", stroke: "rgba(0,255,102,0.45)", strokeWidth: 6 }}
+                  dot={{ r: 4, fill: "var(--theme-ui-accent)", stroke: "#0b0f0d", strokeWidth: 2 }}
+                  activeDot={{ r: 7, fill: "#b8ffcf", stroke: "rgba(var(--theme-ui-rgb),0.45)", strokeWidth: 6 }}
                   animationDuration={1100}
                   animationEasing="ease-out"
                 />
@@ -192,7 +192,7 @@ export function WeekdayBreakdown({ trades }: { trades: Trade[] }) {
           position: absolute;
           inset: 0;
           pointer-events: none;
-          background: radial-gradient(circle at var(--x, 70%) var(--y, 18%), rgba(0,255,102,0.18), transparent 34%);
+          background: radial-gradient(circle at var(--x, 70%) var(--y, 18%), rgba(var(--theme-ui-rgb),0.18), transparent 34%);
           opacity: 0;
           transition: opacity 450ms ease;
         }
@@ -227,9 +227,9 @@ function PnlTooltip({ active, payload, label }: { active?: boolean; payload?: To
   const isProfit = value >= 0;
 
   return (
-    <div className="rounded-lg border border-primary/45 bg-background/95 px-4 py-3 text-foreground shadow-[0_0_34px_rgba(0,255,102,0.28)] backdrop-blur-xl">
+    <div className="rounded-lg border border-primary/45 bg-background/95 px-4 py-3 text-foreground shadow-[0_0_34px_rgba(var(--theme-ui-rgb),0.28)] backdrop-blur-xl">
       <div className="mb-2 flex items-center gap-2">
-        <span className="h-2 w-2 rounded-full bg-primary shadow-[0_0_14px_rgba(0,255,102,0.9)]" />
+        <span className="h-2 w-2 rounded-full bg-primary shadow-[0_0_14px_rgba(var(--theme-ui-rgb),0.9)]" />
         <span className="text-sm font-extrabold text-foreground">{label}</span>
       </div>
       <div className="text-[10px] font-bold uppercase tracking-widest text-primary/80">Net P/L</div>
@@ -247,9 +247,9 @@ function WinRateTooltip({ active, payload, label }: { active?: boolean; payload?
   const stat = payload[0]?.payload;
 
   return (
-    <div className="rounded-lg border border-primary/45 bg-background/95 px-4 py-3 text-foreground shadow-[0_0_34px_rgba(0,255,102,0.28)] backdrop-blur-xl">
+    <div className="rounded-lg border border-primary/45 bg-background/95 px-4 py-3 text-foreground shadow-[0_0_34px_rgba(var(--theme-ui-rgb),0.28)] backdrop-blur-xl">
       <div className="mb-2 flex items-center gap-2">
-        <span className="h-2 w-2 rounded-full bg-primary shadow-[0_0_14px_rgba(0,255,102,0.9)]" />
+        <span className="h-2 w-2 rounded-full bg-primary shadow-[0_0_14px_rgba(var(--theme-ui-rgb),0.9)]" />
         <span className="text-sm font-extrabold text-foreground">{label}</span>
       </div>
       <div className="text-[10px] font-bold uppercase tracking-widest text-primary/80">Win Rate</div>
@@ -265,7 +265,7 @@ function DayBadge({ tone, label, day, pnl }: { tone: "best" | "worst"; label: st
     <div
       className={`flex items-center gap-2 rounded-md border px-3 py-1.5 ${
         isBest
-          ? "border-primary/50 bg-primary/10 shadow-[0_0_18px_rgba(0,255,102,0.25)]"
+          ? "border-primary/50 bg-primary/10 shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.25)]"
           : "border-destructive/50 bg-destructive/10 shadow-[0_0_14px_rgba(255,51,68,0.25)]"
       }`}
     >

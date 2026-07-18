@@ -41,9 +41,9 @@ function getConf(status: TradeStatus) {
   if (status === "Win")
     return {
       icon: "check" as const,
-      cls: "bg-[#00ff66] border-[#00ff66]",
-      glow: "0 0 12px rgba(0,255,102,0.65), 0 0 24px rgba(0,255,102,0.35)",
-      text: "text-[#00ff66]",
+      cls: "bg-[var(--theme-ui-accent)] border-[var(--theme-ui-accent)]",
+      glow: "0 0 12px rgba(var(--theme-ui-rgb),0.65), 0 0 24px rgba(var(--theme-ui-rgb),0.35)",
+      text: "text-[var(--theme-ui-accent)]",
     };
   if (status === "Loss")
     return {
@@ -78,7 +78,7 @@ export function OutcomeSelector({ value, onChange }: SelectorProps) {
             onClick={() => onChange(s)}
             className={`flex flex-col items-center gap-2 rounded-lg border px-3 py-3 text-xs font-semibold transition-all ${
               active
-                ? "border-primary bg-primary/10 text-primary shadow-[0_0_18px_rgba(0,255,102,0.15)]"
+                ? "border-primary bg-primary/10 text-primary shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.15)]"
                 : "border-border/60 bg-background/40 text-foreground/70 hover:border-foreground/30"
             }`}
           >

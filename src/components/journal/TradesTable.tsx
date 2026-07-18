@@ -97,7 +97,7 @@ export function TradesTable({ trades, onDelete, onUpdate }: Props) {
                       <button
                         type="button"
                         onClick={(e) => openChart(t, e)}
-                        className="group relative block h-10 w-16 overflow-hidden rounded-md border border-border/60 bg-muted/40 transition-all hover:border-primary/50 hover:shadow-[0_0_16px_rgba(0,255,102,0.25)]"
+                        className="group relative block h-10 w-16 overflow-hidden rounded-md border border-border/60 bg-muted/40 transition-all hover:border-primary/50 hover:shadow-[0_0_16px_rgba(var(--theme-ui-rgb),0.25)]"
                         aria-label={`View chart for ${t.ticker}`}
                       >
                         {t.chartImage ? (

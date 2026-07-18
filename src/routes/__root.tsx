@@ -258,14 +258,14 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
             className="app-atmosphere-blob"
             style={{
               left: "50%", top: "-140px", height: "520px", width: "900px", transform: "translateX(-50%)",
-              background: "radial-gradient(closest-side, rgba(0,255,102,0.18), rgba(0,255,102,0.04) 55%, transparent 75%)",
+              background: "radial-gradient(closest-side, rgba(var(--theme-ui-rgb),0.18), rgba(var(--theme-ui-rgb),0.04) 55%, transparent 75%)",
             }}
           />
           <div
             className="app-atmosphere-blob"
             style={{
               right: "-160px", top: "280px", height: "420px", width: "520px", animationDelay: "-4s",
-              background: "radial-gradient(closest-side, rgba(0,255,102,0.10), transparent 70%)",
+              background: "radial-gradient(closest-side, rgba(var(--theme-ui-rgb),0.10), transparent 70%)",
             }}
           />
           <div

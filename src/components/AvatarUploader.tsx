@@ -130,7 +130,7 @@ export function AvatarUploader({ session, onChanged, size = "sm" }: Props) {
           type="button"
           aria-label="Update profile photo"
           className={cn(
-            "group relative shrink-0 rounded-full ring-1 ring-border/60 transition-all hover:ring-primary/60 hover:shadow-[0_0_14px_rgba(0,255,102,0.35)]",
+            "group relative shrink-0 rounded-full ring-1 ring-border/60 transition-all hover:ring-primary/60 hover:shadow-[0_0_14px_rgba(var(--theme-ui-rgb),0.35)]",
             pixel,
           )}
         >

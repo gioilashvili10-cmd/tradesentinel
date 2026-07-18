@@ -4,7 +4,7 @@ import { useThemePreferences } from "@/lib/theme-preferences";
 import { cn } from "@/lib/utils";
 
 const ACCENT_PRESETS: { name: string; hex: string }[] = [
-  { name: "Emerald", hex: "#00ff66" },
+  { name: "Emerald", hex: "var(--theme-ui-accent)" },
   { name: "Sapphire", hex: "#38a5ff" },
   { name: "Amethyst", hex: "#b46eff" },
   { name: "Rose", hex: "#ff5a8a" },

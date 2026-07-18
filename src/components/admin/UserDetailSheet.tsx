@@ -109,11 +109,11 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="w-full overflow-y-auto border-l border-primary/20 bg-[#0a0a0c] p-0 shadow-[0_0_80px_-20px_rgba(0,255,102,0.35)] sm:max-w-xl"
+        className="w-full overflow-y-auto border-l border-primary/20 bg-[#0a0a0c] p-0 shadow-[0_0_80px_-20px_rgba(var(--theme-ui-rgb),0.35)] sm:max-w-xl"
       >
         <style>{`
           @keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-          @keyframes glowPulse { 0%,100% { box-shadow: 0 0 32px rgba(0,255,102,.3), inset 0 0 0 2px rgba(0,255,102,.4); } 50% { box-shadow: 0 0 60px rgba(0,255,102,.6), inset 0 0 0 2px rgba(0,255,102,.7); } }
+          @keyframes glowPulse { 0%,100% { box-shadow: 0 0 32px rgba(var(--theme-ui-rgb),.3), inset 0 0 0 2px rgba(var(--theme-ui-rgb),.4); } 50% { box-shadow: 0 0 60px rgba(var(--theme-ui-rgb),.6), inset 0 0 0 2px rgba(var(--theme-ui-rgb),.7); } }
           @keyframes goldPulse { 0%,100% { box-shadow: 0 0 32px rgba(250,204,21,.3), inset 0 0 0 2px rgba(250,204,21,.4); } 50% { box-shadow: 0 0 60px rgba(250,204,21,.6), inset 0 0 0 2px rgba(250,204,21,.7); } }
           @keyframes auraSweep { 0% { transform: translate(-30%, -30%) rotate(0deg); } 100% { transform: translate(-30%, -30%) rotate(360deg); } }
           @keyframes scanline { 0% { transform: translateY(-100%); } 100% { transform: translateY(400%); } }
@@ -143,7 +143,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                 isLifetime
                   ? "bg-[radial-gradient(circle_at_top,rgba(250,204,21,.20),transparent_65%)]"
                   : isPaid
-                    ? "bg-[radial-gradient(circle_at_top,rgba(0,255,102,.18),transparent_65%)]"
+                    ? "bg-[radial-gradient(circle_at_top,rgba(var(--theme-ui-rgb),.18),transparent_65%)]"
                     : "bg-[radial-gradient(circle_at_top,rgba(255,255,255,.06),transparent_65%)]",
               )}
             >
@@ -155,7 +155,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                   background: isLifetime
                     ? "conic-gradient(from 0deg, transparent, rgba(250,204,21,.15), transparent 40%)"
                     : isPaid
-                      ? "conic-gradient(from 0deg, transparent, rgba(0,255,102,.15), transparent 40%)"
+                      ? "conic-gradient(from 0deg, transparent, rgba(var(--theme-ui-rgb),.15), transparent 40%)"
                       : "conic-gradient(from 0deg, transparent, rgba(255,255,255,.05), transparent 40%)",
                   animation: "auraSweep 14s linear infinite",
                 }}
@@ -177,7 +177,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                 className="pointer-events-none absolute inset-x-0 top-0 h-px opacity-60"
                 style={{
                   background:
-                    "linear-gradient(90deg, transparent, rgba(0,255,102,.8), transparent)",
+                    "linear-gradient(90deg, transparent, rgba(var(--theme-ui-rgb),.8), transparent)",
                   animation: "scanline 4s linear infinite",
                 }}
               />
@@ -217,7 +217,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                       <span
                         className={cn(
                           "relative h-3 w-3 rounded-full ring-2 ring-[#0a0a0c]",
-                          isPaid ? "bg-primary shadow-[0_0_10px_rgba(0,255,102,.9)]" : "bg-zinc-500",
+                          isPaid ? "bg-primary shadow-[0_0_10px_rgba(var(--theme-ui-rgb),.9)]" : "bg-zinc-500",
                         )}
                       />
                     </div>
@@ -247,7 +247,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                         <Crown className="mr-1 h-3 w-3" /> Lifetime Pro
                       </Badge>
                     ) : isPaid ? (
-                      <Badge className="border-primary/40 bg-primary/15 text-primary shadow-[0_0_12px_rgba(0,255,102,.35)]">
+                      <Badge className="border-primary/40 bg-primary/15 text-primary shadow-[0_0_12px_rgba(var(--theme-ui-rgb),.35)]">
                         <Sparkles className="mr-1 h-3 w-3" /> Pro
                       </Badge>
                     ) : (
@@ -266,7 +266,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                     <p className="text-xs text-muted-foreground">@{d.profile.username}</p>
                   )}
                   <div className="mt-3 flex items-center gap-2 text-xs">
-                    <span className="flex h-2 w-2 rounded-full bg-primary shadow-[0_0_8px_rgba(0,255,102,.8)]" />
+                    <span className="flex h-2 w-2 rounded-full bg-primary shadow-[0_0_8px_rgba(var(--theme-ui-rgb),.8)]" />
                     <span className="text-muted-foreground">
                       Last active <span className="font-semibold text-foreground">{relative(d.lastSignInAt)}</span>
                     </span>

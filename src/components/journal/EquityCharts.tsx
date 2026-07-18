@@ -147,7 +147,7 @@ export function EquityCharts({ trades }: { trades: Trade[] }) {
                 <CartesianGrid stroke="oklch(0.28 0.005 240)" strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="date" tick={{ fill: "oklch(0.72 0.01 240)", fontSize: 11 }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fill: "oklch(0.72 0.01 240)", fontSize: 11 }} axisLine={false} tickLine={false} />
-                <Tooltip content={<DarkTooltip suffix="$" />} cursor={{ stroke: "rgba(0,255,102,0.25)", strokeWidth: 1 }} />
+                <Tooltip content={<DarkTooltip suffix="$" />} cursor={{ stroke: "rgba(var(--theme-ui-rgb),0.25)", strokeWidth: 1 }} />
                 <Area
                   type="monotone"
                   dataKey="equity"
@@ -155,7 +155,7 @@ export function EquityCharts({ trades }: { trades: Trade[] }) {
                   strokeWidth={2.5}
                   fill="url(#eqGrad)"
                   filter="url(#eqGlow)"
-                  activeDot={{ r: 5, fill: equityData[equityData.length - 1]?.equity >= 0 ? "#00ff66" : "#ff3344", stroke: "#fff", strokeWidth: 1.5 }}
+                  activeDot={{ r: 5, fill: equityData[equityData.length - 1]?.equity >= 0 ? "var(--theme-ui-accent)" : "#ff3344", stroke: "#fff", strokeWidth: 1.5 }}
                 />
               </AreaChart>
             ) : tab === "winrate" ? (
@@ -163,7 +163,7 @@ export function EquityCharts({ trades }: { trades: Trade[] }) {
                 <CartesianGrid stroke="oklch(0.28 0.005 240)" strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="date" tick={{ fill: "oklch(0.72 0.01 240)", fontSize: 11 }} axisLine={false} tickLine={false} />
                 <YAxis domain={[0, 100]} tick={{ fill: "oklch(0.72 0.01 240)", fontSize: 11 }} axisLine={false} tickLine={false} unit="%" />
-                <Tooltip content={<DarkTooltip suffix="%" />} cursor={{ stroke: "rgba(0,255,102,0.25)", strokeWidth: 1 }} />
+                <Tooltip content={<DarkTooltip suffix="%" />} cursor={{ stroke: "rgba(var(--theme-ui-rgb),0.25)", strokeWidth: 1 }} />
                 <Line type="monotone" dataKey="wr" stroke={PRIMARY} strokeWidth={2.5} dot={{ r: 2, fill: PRIMARY }} />
               </LineChart>
             ) : (
@@ -171,7 +171,7 @@ export function EquityCharts({ trades }: { trades: Trade[] }) {
                 <CartesianGrid stroke="oklch(0.28 0.005 240)" strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="date" tick={{ fill: "oklch(0.72 0.01 240)", fontSize: 11 }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fill: "oklch(0.72 0.01 240)", fontSize: 11 }} axisLine={false} tickLine={false} />
-                <Tooltip content={<DarkTooltip suffix="$" />} cursor={{ fill: "rgba(0,255,102,0.06)" }} />
+                <Tooltip content={<DarkTooltip suffix="$" />} cursor={{ fill: "rgba(var(--theme-ui-rgb),0.06)" }} />
                 <Bar dataKey="pnl" radius={[3, 3, 0, 0]}>
                   {dailyData.map((d, i) => (
                     <Cell key={i} fill={d.pnl >= 0 ? PRIMARY : DESTRUCTIVE} />
@@ -203,15 +203,15 @@ function DarkTooltip({ active, payload, label, suffix }: any) {
       className="rounded-md border px-3 py-2 shadow-lg backdrop-blur-sm"
       style={{
         background: "rgba(13,15,14,0.92)",
-        borderColor: pos ? "rgba(0,255,102,0.35)" : "rgba(255,51,68,0.35)",
-        boxShadow: pos ? "0 0 24px rgba(0,255,102,0.15)" : "0 0 24px rgba(255,51,68,0.15)",
+        borderColor: pos ? "rgba(var(--theme-ui-rgb),0.35)" : "rgba(255,51,68,0.35)",
+        boxShadow: pos ? "0 0 24px rgba(var(--theme-ui-rgb),0.15)" : "0 0 24px rgba(255,51,68,0.15)",
         animation: "page-fade-in 150ms ease-out both",
       }}
     >
       <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
       <div
         className={`mt-0.5 font-mono text-sm font-bold tabular-nums ${pos ? "text-primary" : "text-destructive"}`}
-        style={{ textShadow: pos ? "0 0 10px rgba(0,255,102,0.6)" : "0 0 10px rgba(255,51,68,0.55)" }}
+        style={{ textShadow: pos ? "0 0 10px rgba(var(--theme-ui-rgb),0.6)" : "0 0 10px rgba(255,51,68,0.55)" }}
       >
         {suffix === "$" ? `${v >= 0 ? "+" : ""}$${Number(v).toFixed(2)}` : `${v}%`}
       </div>

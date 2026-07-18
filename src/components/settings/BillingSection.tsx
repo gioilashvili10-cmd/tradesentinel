@@ -47,7 +47,7 @@ function statusMeta(sub: ReturnType<typeof useSubscription>) {
 }
 
 const toneClasses: Record<string, string> = {
-  emerald: "border-emerald-400/40 bg-emerald-500/10 text-emerald-200",
+  emerald: "border-primary/40 bg-primary/10 text-primary",
   amber: "border-amber-400/40 bg-amber-500/10 text-amber-200",
   red: "border-red-400/40 bg-red-500/10 text-red-200",
   zinc: "border-white/15 bg-white/[0.04] text-zinc-300",
@@ -166,7 +166,7 @@ export function BillingSection() {
                   {nextLabel}
                 </div>
                 <div className="mt-1 flex items-center gap-1.5 sm:justify-end">
-                  <Calendar className="h-4 w-4 text-emerald-300" />
+                  <Calendar className="h-4 w-4 text-primary" />
                   <span className="metric-num text-base font-bold text-foreground">
                     {formatDate(sub.currentPeriodEnd)}
                   </span>
@@ -181,8 +181,8 @@ export function BillingSection() {
           </div>
 
           {sub.isTrialing && (
-            <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-400/20 bg-emerald-500/[0.06] p-3 text-xs text-emerald-100/90">
-              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-primary/20 bg-primary/[0.06] p-3 text-xs text-emerald-100/90">
+              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <span>
                 You're on a free trial. Your card will be automatically charged on{" "}
                 <strong>{formatDate(sub.currentPeriodEnd)}</strong> unless you cancel before
@@ -203,7 +203,7 @@ export function BillingSection() {
 
           {sub.cancelAtPeriodEnd && sub.isPro && (
             <div className="mt-4 flex items-start gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs text-zinc-300">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <span>
                 Your subscription is set to cancel on{" "}
                 <strong>{formatDate(sub.currentPeriodEnd)}</strong>. You keep full Pro access
