@@ -1,54 +1,24 @@
-import { Check, Palette, Sparkles, Monitor } from "lucide-react";
+import { Check, Palette, Sparkles, Monitor, Frame, Hash } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { useThemePreferences, type AccentColor, type CanvasStyle } from "@/lib/theme-preferences";
+import { useThemePreferences, type CanvasStyle } from "@/lib/theme-preferences";
 import { cn } from "@/lib/utils";
 
-const ACCENTS: {
-  id: AccentColor;
-  name: string;
-  tagline: string;
-  ring: string;
-  swatch: string;
-  glow: string;
-}[] = [
-  {
-    id: "emerald",
-    name: "Emerald Cyber",
-    tagline: "Signature neon green",
-    ring: "ring-emerald-400/70",
-    swatch: "bg-gradient-to-br from-emerald-300 via-emerald-400 to-emerald-600",
-    glow: "shadow-[0_0_28px_rgba(0,255,102,0.55)]",
-  },
-  {
-    id: "sapphire",
-    name: "Electric Sapphire",
-    tagline: "Neon cyber blue",
-    ring: "ring-sky-400/70",
-    swatch: "bg-gradient-to-br from-sky-300 via-blue-500 to-indigo-600",
-    glow: "shadow-[0_0_28px_rgba(56,165,255,0.55)]",
-  },
-  {
-    id: "amethyst",
-    name: "Royal Amethyst",
-    tagline: "Neon violet dusk",
-    ring: "ring-purple-400/70",
-    swatch: "bg-gradient-to-br from-fuchsia-300 via-purple-500 to-violet-700",
-    glow: "shadow-[0_0_28px_rgba(180,110,255,0.55)]",
-  },
+const PRESETS: { name: string; hex: string }[] = [
+  { name: "Emerald", hex: "#00ff66" },
+  { name: "Sapphire", hex: "#38a5ff" },
+  { name: "Amethyst", hex: "#b46eff" },
+  { name: "Rose", hex: "#ff5a8a" },
+  { name: "Amber", hex: "#ffb020" },
+  { name: "Ice", hex: "#7ff2ff" },
 ];
 
-const CANVASES: {
-  id: CanvasStyle;
-  name: string;
-  desc: string;
-  preview: string;
-}[] = [
+const CANVASES: { id: CanvasStyle; name: string; desc: string; preview: string }[] = [
   {
     id: "matrix",
     name: "Deep Matrix Black",
     desc: "Pitch-black grid canvas",
     preview:
-      "bg-[radial-gradient(ellipse_at_top,rgba(0,255,102,0.15),transparent_60%),linear-gradient(180deg,#07090c,#050608)]",
+      "bg-[radial-gradient(ellipse_at_top,rgba(var(--theme-ui-rgb),0.18),transparent_60%),linear-gradient(180deg,#07090c,#050608)]",
   },
   {
     id: "obsidian",
@@ -59,13 +29,115 @@ const CANVASES: {
   },
 ];
 
+function ColorPicker({
+  label,
+  icon,
+  description,
+  value,
+  onChange,
+  glow,
+}: {
+  label: string;
+  icon: React.ReactNode;
+  description: string;
+  value: string;
+  onChange: (hex: string) => void;
+  glow: boolean;
+}) {
+  return (
+    <div className="space-y-3 rounded-xl border border-border/60 bg-black/30 p-4">
+      <div className="flex items-start gap-3">
+        <div
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border"
+          style={{
+            borderColor: `rgba(var(--theme-ui-rgb), 0.35)`,
+            background: `rgba(var(--theme-ui-rgb), 0.08)`,
+            color: `var(--theme-ui-accent)`,
+          }}
+        >
+          {icon}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-semibold text-foreground">{label}</div>
+          <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
+        </div>
+        <div className="relative">
+          <input
+            type="color"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            className="h-10 w-14 cursor-pointer rounded-md border border-white/10 bg-transparent p-0"
+            aria-label={`${label} color picker`}
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {PRESETS.map((p) => {
+          const active = p.hex.toLowerCase() === value.toLowerCase();
+          return (
+            <button
+              key={p.hex}
+              type="button"
+              onClick={() => onChange(p.hex)}
+              className={cn(
+                "group relative h-8 w-8 rounded-full border-2 transition-transform hover:scale-110",
+                active ? "border-white/90" : "border-white/20",
+              )}
+              style={{
+                background: p.hex,
+                boxShadow: glow ? `0 0 14px ${p.hex}88` : undefined,
+              }}
+              title={p.name}
+              aria-label={p.name}
+            >
+              {active && (
+                <Check className="absolute inset-0 m-auto h-4 w-4 text-black" strokeWidth={3} />
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <div
+        className="rounded-lg border p-3 text-center"
+        style={{
+          borderColor: `rgba(${hexToRgbString(value)}, 0.35)`,
+          background: `rgba(${hexToRgbString(value)}, 0.05)`,
+        }}
+      >
+        <div
+          className="text-2xl font-extrabold tracking-tight"
+          style={{
+            color: value,
+            textShadow: glow
+              ? `0 0 12px rgba(${hexToRgbString(value)},0.6), 0 0 24px rgba(${hexToRgbString(value)},0.3)`
+              : "none",
+          }}
+        >
+          +$1,248.50 · 75%
+        </div>
+        <div className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">
+          Live preview
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function hexToRgbString(hex: string): string {
+  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex.trim());
+  if (!m) return "0, 255, 102";
+  return `${parseInt(m[1], 16)}, ${parseInt(m[2], 16)}, ${parseInt(m[3], 16)}`;
+}
+
 export function AppearanceSection() {
   const { prefs, setPrefs } = useThemePreferences();
 
   return (
-    <section className="space-y-6 rounded-2xl border border-border/60 bg-card/60 p-6 shadow-[0_0_0_1px_rgba(255,255,255,0.02)] backdrop-blur">
+    <section className="space-y-6 rounded-2xl border border-border/60 bg-card/60 p-6 backdrop-blur">
       <div className="flex items-center gap-2">
-        <Palette className="h-4 w-4 text-primary" />
+        <Palette className="h-4 w-4" style={{ color: "var(--theme-ui-accent)" }} />
         <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
           Appearance
         </h2>
@@ -74,14 +146,20 @@ export function AppearanceSection() {
       {/* Neon Glow toggle */}
       <div className="flex items-start justify-between gap-4 rounded-xl border border-border/60 bg-black/30 p-4">
         <div className="flex items-start gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary">
+          <div
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border"
+            style={{
+              borderColor: `rgba(var(--theme-ui-rgb), 0.35)`,
+              background: `rgba(var(--theme-ui-rgb), 0.08)`,
+              color: `var(--theme-ui-accent)`,
+            }}
+          >
             <Sparkles className="h-4 w-4" />
           </div>
           <div>
-            <div className="text-sm font-semibold text-foreground">Neon Glow Effect</div>
+            <div className="text-sm font-semibold text-foreground">Cyber Neon Glow</div>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Text shadows, box glows, and pulsing halos on charts, numbers, and status badges.
-              Turn off for a flat, minimal render.
+              Master intensity for text shadows, chart auras, and pulsing halos on both accents.
             </p>
           </div>
         </div>
@@ -92,60 +170,30 @@ export function AppearanceSection() {
         />
       </div>
 
-      {/* Accent color */}
-      <div className="space-y-3">
-        <div className="flex items-baseline justify-between">
-          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Primary accent color
-          </div>
-          <div className="text-[10px] text-muted-foreground">Applies instantly</div>
-        </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {ACCENTS.map((a) => {
-            const active = prefs.accent === a.id;
-            return (
-              <button
-                key={a.id}
-                type="button"
-                onClick={() => setPrefs({ accent: a.id })}
-                className={cn(
-                  "group relative flex flex-col items-start gap-2 overflow-hidden rounded-xl border p-3 text-left transition-all",
-                  active
-                    ? "border-primary/60 bg-primary/5 shadow-[0_0_20px_-6px_rgba(255,255,255,0.15)]"
-                    : "border-border/60 bg-black/30 hover:border-border hover:bg-black/40",
-                )}
-              >
-                <div className="flex items-center gap-3">
-                  <div
-                    className={cn(
-                      "h-10 w-10 rounded-full ring-2 ring-offset-2 ring-offset-[#0a0b0d] transition-transform group-hover:scale-105",
-                      a.swatch,
-                      a.ring,
-                      prefs.neonGlow && a.glow,
-                    )}
-                  />
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-semibold text-foreground">{a.name}</div>
-                    <div className="truncate text-[11px] text-muted-foreground">{a.tagline}</div>
-                  </div>
-                </div>
-                {active && (
-                  <div className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                    <Check className="h-3 w-3" />
-                  </div>
-                )}
-              </button>
-            );
-          })}
-        </div>
+      {/* Dual color pickers */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <ColorPicker
+          label="UI & Borders Accent"
+          icon={<Frame className="h-4 w-4" />}
+          description="Card outlines, chart frames, nav icons, sidebar highlights, and background grids."
+          value={prefs.uiAccent}
+          onChange={(hex) => setPrefs({ uiAccent: hex })}
+          glow={prefs.neonGlow}
+        />
+        <ColorPicker
+          label="Metrics & Typography Accent"
+          icon={<Hash className="h-4 w-4" />}
+          description="All numbers, percentages, P&L values, and stat readouts across the dashboard."
+          value={prefs.metricAccent}
+          onChange={(hex) => setPrefs({ metricAccent: hex })}
+          glow={prefs.neonGlow}
+        />
       </div>
 
       {/* Canvas style */}
       <div className="space-y-3">
-        <div className="flex items-baseline justify-between">
-          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Dashboard canvas
-          </div>
+        <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Dashboard canvas
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {CANVASES.map((c) => {
@@ -157,9 +205,7 @@ export function AppearanceSection() {
                 onClick={() => setPrefs({ canvas: c.id })}
                 className={cn(
                   "group relative overflow-hidden rounded-xl border text-left transition-all",
-                  active
-                    ? "border-primary/60 shadow-[0_0_20px_-6px_rgba(255,255,255,0.15)]"
-                    : "border-border/60 hover:border-border",
+                  active ? "border-white/40" : "border-border/60 hover:border-border",
                 )}
               >
                 <div className={cn("h-24 w-full", c.preview)}>
@@ -173,13 +219,16 @@ export function AppearanceSection() {
                   />
                 </div>
                 <div className="flex items-center gap-2 bg-black/50 p-3">
-                  <Monitor className="h-4 w-4 text-primary" />
+                  <Monitor className="h-4 w-4" style={{ color: "var(--theme-ui-accent)" }} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold text-foreground">{c.name}</div>
                     <div className="truncate text-[11px] text-muted-foreground">{c.desc}</div>
                   </div>
                   {active && (
-                    <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                    <div
+                      className="flex h-5 w-5 items-center justify-center rounded-full"
+                      style={{ background: "var(--theme-ui-accent)", color: "#000" }}
+                    >
                       <Check className="h-3 w-3" />
                     </div>
                   )}
@@ -191,7 +240,7 @@ export function AppearanceSection() {
       </div>
 
       <p className="text-[11px] text-muted-foreground">
-        Preferences are saved to this browser and applied across the whole app.
+        Preferences save to this browser and apply live across the whole app.
       </p>
     </section>
   );
