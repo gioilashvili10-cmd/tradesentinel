@@ -128,7 +128,7 @@ function Landing() {
   return (
     <div
       ref={pageRef}
-      className="relative min-h-screen w-full overflow-x-hidden bg-[#05070a] text-foreground"
+      className="relative min-h-screen w-full overflow-x-hidden bg-background text-foreground"
       style={{ contain: "paint" }}
     >
       {/* Animated neon grid mesh */}
@@ -137,7 +137,7 @@ function Landing() {
           className="absolute inset-0 opacity-[0.35]"
           style={{
             backgroundImage:
-              "linear-gradient(rgba(34,197,94,0.10) 1px, transparent 1px), linear-gradient(90deg, rgba(34,197,94,0.10) 1px, transparent 1px)",
+              "linear-gradient(rgba(var(--theme-ui-rgb),0.10) 1px, transparent 1px), linear-gradient(90deg, rgba(var(--theme-ui-rgb),0.10) 1px, transparent 1px)",
             backgroundSize: "56px 56px",
             maskImage: `radial-gradient(circle at ${mouse.x}% ${mouse.y}%, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.55) 35%, transparent 75%)`,
             WebkitMaskImage: `radial-gradient(circle at ${mouse.x}% ${mouse.y}%, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.55) 35%, transparent 75%)`,
@@ -150,21 +150,21 @@ function Landing() {
           style={{
             left: `calc(${mouse.x}% - 310px)`,
             top: `calc(${mouse.y}% - 310px)`,
-            background: "radial-gradient(closest-side, rgba(16,185,129,0.35), transparent 70%)",
+            background: "radial-gradient(closest-side, rgba(var(--theme-ui-rgb),0.35), transparent 70%)",
             transition: "left 500ms ease-out, top 500ms ease-out",
           }}
         />
         {/* fixed hero glow */}
         <div
           className="absolute -top-40 left-1/2 h-[600px] w-[900px] -translate-x-1/2 rounded-full opacity-40 blur-3xl"
-          style={{ background: "radial-gradient(closest-side, rgba(34,197,94,0.28), transparent 70%)" }}
+          style={{ background: "radial-gradient(closest-side, rgba(var(--theme-ui-rgb),0.28), transparent 70%)" }}
         />
       </div>
 
       {/* Nav */}
       <header className="relative z-20 mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-5">
         <div className="flex items-center gap-2">
-          <div className="grid h-8 w-8 place-items-center rounded-md bg-gradient-to-br from-emerald-400 to-green-600 shadow-[0_0_20px_rgba(34,197,94,0.6)]">
+          <div className="grid h-8 w-8 place-items-center rounded-md bg-gradient-to-br from-primary to-primary/70 shadow-[0_0_20px_rgba(var(--theme-ui-rgb),0.6)]">
             <ShieldCheck className="h-4 w-4 text-black" />
           </div>
           <span className="text-lg font-extrabold tracking-tight text-white">Trade Sentinel</span>
@@ -174,12 +174,12 @@ function Landing() {
             <button
               key={l.id}
               onClick={() => smoothTo(l.id)}
-              className="group relative text-sm text-white/70 transition hover:text-emerald-300"
+              className="group relative text-sm text-foreground/70 transition hover:text-primary"
             >
-              <span className="drop-shadow-[0_0_6px_rgba(34,197,94,0)] group-hover:drop-shadow-[0_0_8px_rgba(34,197,94,0.6)] transition">
+              <span className="drop-shadow-[0_0_6px_rgba(var(--theme-ui-rgb),0)] group-hover:drop-shadow-[0_0_8px_rgba(var(--theme-ui-rgb),0.6)] transition">
                 {l.label}
               </span>
-              <span className="pointer-events-none absolute -bottom-1 left-0 h-[2px] w-full origin-left scale-x-0 bg-emerald-400 shadow-[0_0_8px_rgba(34,197,94,0.7)] transition-transform duration-300 group-hover:scale-x-100" />
+              <span className="pointer-events-none absolute -bottom-1 left-0 h-[2px] w-full origin-left scale-x-0 bg-primary shadow-[0_0_8px_rgba(var(--theme-ui-rgb),0.7)] transition-transform duration-300 group-hover:scale-x-100" />
             </button>
           ))}
         </nav>
@@ -188,7 +188,7 @@ function Landing() {
             <Globe className="h-4 w-4" /> EN
           </button>
           <button onClick={() => navigate({ to: "/auth" })} className="text-sm font-medium text-white/80 hover:text-white">Log In</button>
-          <Button onClick={goStart} className="rounded-full bg-emerald-400 px-5 font-semibold text-black shadow-[0_0_25px_rgba(34,197,94,0.55)] hover:bg-emerald-300">
+          <Button onClick={goStart} className="rounded-full bg-primary px-5 font-semibold text-primary-foreground shadow-[0_0_25px_rgba(var(--theme-ui-rgb),0.55)] hover:bg-primary/90">
             Get Started
           </Button>
         </div>
@@ -197,20 +197,20 @@ function Landing() {
       {/* Hero */}
       <section className="relative z-10 mx-auto grid w-full max-w-7xl gap-12 px-6 pb-24 pt-10 lg:grid-cols-2 lg:items-center">
         <div className="animate-fade-in">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-200 shadow-[0_0_18px_rgba(34,197,94,0.35)]">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.35)]">
             <span className="relative inline-flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-70" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
             </span>
             100% Free During Beta
           </div>
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/5 px-3 py-1 text-xs text-emerald-200 backdrop-blur ml-2 sm:ml-3">
-            <Sparkles className="h-3.5 w-3.5 text-emerald-400" /> Built for serious traders
+          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs text-primary backdrop-blur ml-2 sm:ml-3">
+            <Sparkles className="h-3.5 w-3.5 text-primary" /> Built for serious traders
           </div>
           <h1 className="text-5xl font-black leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-7xl">
             Trade Smarter,
             <br />
-            <span className="bg-gradient-to-r from-emerald-300 via-green-400 to-emerald-500 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-primary via-primary to-primary/70 bg-clip-text text-transparent">
               Trade Disciplined
             </span>
           </h1>
@@ -218,7 +218,7 @@ function Landing() {
             Trade Sentinel is the all-in-one trading journal that tracks your psychology, reveals your edge with powerful insights, and helps you become a consistently profitable trader.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Button onClick={goStart} size="lg" className="group rounded-full bg-emerald-400 px-6 font-semibold text-black shadow-[0_0_35px_rgba(34,197,94,0.55)] hover:bg-emerald-300">
+            <Button onClick={goStart} size="lg" className="group rounded-full bg-primary px-6 font-semibold text-primary-foreground shadow-[0_0_35px_rgba(var(--theme-ui-rgb),0.55)] hover:bg-primary/90">
               Start For Free <ArrowRight className="ml-1 h-4 w-4 transition group-hover:translate-x-0.5" />
             </Button>
           </div>
@@ -226,15 +226,15 @@ function Landing() {
 
         {/* Visual card */}
         <div className="relative animate-scale-in">
-          <div className="absolute inset-0 -m-6 rounded-3xl bg-gradient-to-br from-emerald-500/20 via-green-500/10 to-emerald-400/20 blur-2xl" />
-          <div className="relative rounded-2xl border border-emerald-400/10 bg-[#0b0f13]/90 p-6 shadow-[0_0_60px_rgba(34,197,94,0.20)] backdrop-blur">
+          <div className="absolute inset-0 -m-6 rounded-3xl bg-gradient-to-br from-primary/20 via-primary/10 to-primary/20 blur-2xl" />
+          <div className="relative rounded-2xl border border-primary/10 bg-card/90 p-6 shadow-[0_0_60px_rgba(var(--theme-ui-rgb),0.20)] backdrop-blur">
             <div className="mb-5 flex items-center justify-between">
               <div className="flex gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-red-500/80" />
                 <span className="h-2.5 w-2.5 rounded-full bg-yellow-400/80" />
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
+                <span className="h-2.5 w-2.5 rounded-full bg-primary/80" />
               </div>
-              <span className="text-[11px] font-semibold uppercase tracking-widest text-emerald-300/60">Trade Sentinel</span>
+              <span className="text-[11px] font-semibold uppercase tracking-widest text-primary/60">Trade Sentinel</span>
             </div>
 
             <div className="flex items-baseline justify-between">
@@ -251,12 +251,12 @@ function Landing() {
               <svg viewBox="0 0 400 100" className="h-full w-full" preserveAspectRatio="none">
                 <defs>
                   <linearGradient id="lg" x1="0" x2="1">
-                    <stop offset="0%" stopColor="#34d399" />
-                    <stop offset="100%" stopColor="#22c55e" />
+                    <stop offset="0%" stopColor="var(--theme-ui-accent)" />
+                    <stop offset="100%" stopColor="var(--theme-ui-accent)" />
                   </linearGradient>
                   <linearGradient id="lgf" x1="0" x2="0" y1="0" y2="1">
-                    <stop offset="0%" stopColor="#22c55e" stopOpacity="0.35" />
-                    <stop offset="100%" stopColor="#22c55e" stopOpacity="0" />
+                    <stop offset="0%" stopColor="var(--theme-ui-accent)" stopOpacity="0.35" />
+                    <stop offset="100%" stopColor="var(--theme-ui-accent)" stopOpacity="0" />
                   </linearGradient>
                 </defs>
                 <path d="M0,70 C40,60 70,80 110,55 C150,30 180,60 220,40 C260,20 300,45 340,25 C370,12 390,20 400,15 L400,100 L0,100 Z" fill="url(#lgf)" />
@@ -267,39 +267,39 @@ function Landing() {
             <div className="mt-5 grid grid-cols-3 gap-4">
               <div>
                 <div className="text-[11px] font-semibold uppercase tracking-widest text-white/40">Win Rate</div>
-                <div className="mt-1 text-2xl font-extrabold tracking-tight text-emerald-300 tabular-nums">
+                <div className="mt-1 text-2xl font-extrabold tracking-tight text-primary tabular-nums">
                   <span ref={winRate.ref}>{winRate.value.toFixed(1)}</span>%
                 </div>
               </div>
               <div>
                 <div className="text-[11px] font-semibold uppercase tracking-widest text-white/40">Avg R:R</div>
-                <div className="mt-1 text-2xl font-extrabold tracking-tight text-emerald-300 tabular-nums">
+                <div className="mt-1 text-2xl font-extrabold tracking-tight text-primary tabular-nums">
                   <span ref={rr.ref}>{rr.value.toFixed(2)}</span>
                 </div>
               </div>
               <div>
                 <div className="text-[11px] font-semibold uppercase tracking-widest text-white/40">Risk</div>
-                <div className="mt-1 text-2xl font-extrabold tracking-tight text-emerald-300 tabular-nums">1.2%</div>
+                <div className="mt-1 text-2xl font-extrabold tracking-tight text-primary tabular-nums">1.2%</div>
               </div>
             </div>
 
-            <div className="mt-5 flex items-center gap-2 rounded-lg border border-emerald-400/20 bg-emerald-400/5 px-3 py-2 text-xs text-emerald-200">
+            <div className="mt-5 flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-xs text-primary">
               <Zap className="h-3.5 w-3.5" /> Trading on Track: Strong Momentum
             </div>
           </div>
 
           {/* floating chips */}
-          <div className="absolute -left-4 top-6 hidden rounded-xl border border-emerald-400/30 bg-black/70 px-3 py-2 shadow-[0_0_25px_rgba(34,197,94,0.30)] backdrop-blur sm:block">
+          <div className="absolute -left-4 top-6 hidden rounded-xl border border-primary/30 bg-background/70 px-3 py-2 shadow-[0_0_25px_rgba(var(--theme-ui-rgb),0.30)] backdrop-blur sm:block">
             <div className="text-[10px] font-semibold uppercase tracking-widest text-white/40">Today's P&amp;L</div>
-            <div className="text-lg font-black text-emerald-300 tabular-nums">
+            <div className="text-lg font-black text-primary tabular-nums">
               +$<span ref={pnl.ref}>{fmt(pnl.value)}</span>
             </div>
           </div>
-          <div className="absolute -right-3 top-1/3 hidden rounded-xl border border-emerald-400/30 bg-black/70 px-3 py-2 shadow-[0_0_25px_rgba(34,197,94,0.25)] backdrop-blur sm:block">
+          <div className="absolute -right-3 top-1/3 hidden rounded-xl border border-primary/30 bg-background/70 px-3 py-2 shadow-[0_0_25px_rgba(var(--theme-ui-rgb),0.25)] backdrop-blur sm:block">
             <div className="text-[10px] font-semibold uppercase tracking-widest text-white/40">Streak</div>
-            <div className="text-lg font-black text-emerald-300">12W</div>
+            <div className="text-lg font-black text-primary">12W</div>
           </div>
-          <div className="absolute -bottom-3 right-6 hidden rounded-xl border border-emerald-400/20 bg-black/70 px-3 py-2 shadow-[0_0_25px_rgba(34,197,94,0.20)] backdrop-blur sm:block">
+          <div className="absolute -bottom-3 right-6 hidden rounded-xl border border-primary/20 bg-background/70 px-3 py-2 shadow-[0_0_25px_rgba(var(--theme-ui-rgb),0.20)] backdrop-blur sm:block">
             <div className="text-[10px] font-semibold uppercase tracking-widest text-white/40">Max DD</div>
             <div className="text-lg font-black text-white tabular-nums">
               <span ref={dd.ref}>{dd.value.toFixed(1)}</span>%
