@@ -58,32 +58,32 @@
   --card-foreground: oklch(0.98 0 0);
   --popover: oklch(0.16 0.005 240);
   --popover-foreground: oklch(0.98 0 0);
-  --primary: oklch(0.88 0.27 145);
+  --primary: var(--theme-ui-accent, #7ff2ff);
   --primary-foreground: oklch(0.12 0.005 240);
   --secondary: oklch(0.22 0.005 240);
   --secondary-foreground: oklch(0.98 0 0);
   --muted: oklch(0.22 0.005 240);
   --muted-foreground: oklch(0.72 0.01 240);
-  --accent: oklch(0.88 0.27 145);
+  --accent: var(--theme-ui-accent, #7ff2ff);
   --accent-foreground: oklch(0.12 0.005 240);
   --destructive: oklch(0.62 0.24 25);
   --destructive-foreground: oklch(0.98 0 0);
   --border: oklch(0.26 0.005 240);
   --input: oklch(0.22 0.005 240);
-  --ring: oklch(0.88 0.27 145);
-  --chart-1: oklch(0.88 0.27 145);
+  --ring: var(--theme-ui-accent, #7ff2ff);
+  --chart-1: var(--theme-ui-accent, #7ff2ff);
   --chart-2: oklch(0.62 0.24 25);
   --chart-3: oklch(0.6 0.118 184.704);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
   --sidebar: oklch(0.14 0.005 240);
   --sidebar-foreground: oklch(0.98 0 0);
-  --sidebar-primary: oklch(0.88 0.27 145);
+  --sidebar-primary: var(--theme-ui-accent, #7ff2ff);
   --sidebar-primary-foreground: oklch(0.12 0.005 240);
   --sidebar-accent: oklch(0.22 0.005 240);
   --sidebar-accent-foreground: oklch(0.98 0 0);
   --sidebar-border: oklch(0.24 0.005 240);
-  --sidebar-ring: oklch(0.88 0.27 145);
+  --sidebar-ring: var(--theme-ui-accent, #7ff2ff);
   --neon-glow: 0 0 24px rgba(var(--theme-ui-rgb),  0.35);
 }
 
@@ -207,7 +207,7 @@
 /* Killer CTA */
 .auth-cta {
   position: relative;
-  background: linear-gradient(135deg, #00e05a 0%, #22ff88 50%, #00e05a 100%);
+  background: linear-gradient(135deg, color-mix(in oklab, var(--theme-ui-accent) 78%, black) 0%, var(--theme-ui-accent) 50%, color-mix(in oklab, var(--theme-ui-accent) 78%, black) 100%);
   background-size: 200% 100%;
   color: #061309;
   opacity: 1;
@@ -243,7 +243,7 @@
 /* Spring-eased glowing tab slider */
 .auth-tab-slider {
   transition: transform 460ms cubic-bezier(.34,1.56,.64,1), box-shadow 300ms ease;
-  background: linear-gradient(135deg, rgba(0, 224, 90, 0.55), rgba(34, 255, 136, 0.65));
+  background: linear-gradient(135deg, rgba(var(--theme-ui-rgb), 0.55), rgba(var(--theme-ui-rgb), 0.72));
   box-shadow: 0 0 22px rgba(var(--theme-ui-rgb),  0.45), 0 0 40px rgba(var(--theme-ui-rgb),  0.25);
 }
 
@@ -264,7 +264,7 @@
   pointer-events: none;
   background: radial-gradient(
     600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
-    rgba(34, 197, 94, 0.15),
+    rgba(var(--theme-ui-rgb), 0.15),
     transparent 40%
   );
   transition: background 120ms linear;
@@ -323,7 +323,7 @@
 }
 .dash-aura { animation: dash-aura-drift 14s ease-in-out infinite; will-change: transform, opacity; }
 
-/* Animated green radial signal dot (live / active indicator) */
+/* Animated accent radial signal dot (live / active indicator) */
 @keyframes signal-ring {
   0% { transform: scale(0.6); opacity: 0.55; }
   100% { transform: scale(2.6); opacity: 0; }
@@ -368,7 +368,7 @@
   -webkit-mask-image: radial-gradient(ellipse 1100px 700px at 50% 20%, black 30%, transparent 80%);
 }
 
-/* Glassmorphic premium card with neon-green micro-border and lift-on-hover */
+/* Glassmorphic premium card with accent micro-border and lift-on-hover */
 .premium-card {
   position: relative;
   background: linear-gradient(180deg, rgba(15,17,16,0.72) 0%, rgba(10,12,11,0.86) 100%);
@@ -485,7 +485,7 @@
   -webkit-mask-image: radial-gradient(ellipse 1200px 800px at 50% 20%, black 30%, transparent 85%);
 }
 .app-atmosphere::after {
-  /* Mouse-tracking neon-green aura */
+  /* Mouse-tracking accent aura */
   content: "";
   position: absolute; inset: 0;
   background: radial-gradient(
@@ -659,7 +659,7 @@ iframe[src*="lovable.app"] {
   position: absolute;
   inset: -2px;
   border-radius: inherit;
-  background: linear-gradient(120deg, rgba(var(--theme-ui-rgb), 0.6), rgba(52,211,153,0.4), rgba(var(--theme-ui-rgb), 0.6));
+  background: linear-gradient(120deg, rgba(var(--theme-ui-rgb), 0.6), rgba(var(--theme-ui-rgb), 0.32), rgba(var(--theme-ui-rgb), 0.6));
   filter: blur(10px);
   opacity: 0.6;
   z-index: -1;
@@ -687,13 +687,13 @@ iframe[src*="lovable.app"] {
 /* Two independent accent axes drive the whole UI:
    --theme-ui-accent      → borders, chart lines, nav icons, grids, primary
    --theme-metric-accent  → numeric metrics, percentages, stats typography
-   Both fall back to signature neon green. */
+   Both fall back to the active cyan accent. */
 :root {
-  --theme-ui-accent: #00ff66;
-  --theme-ui-rgb: 0, 255, 102;
-  --theme-metric-accent: #00ff66;
-  --theme-metric-rgb: 0, 255, 102;
-  --accent-rgb: 0, 255, 102; /* legacy alias — mirrors ui accent at runtime */
+  --theme-ui-accent: #7ff2ff;
+  --theme-ui-rgb: 127, 242, 255;
+  --theme-metric-accent: #7ff2ff;
+  --theme-metric-rgb: 127, 242, 255;
+  --accent-rgb: 127, 242, 255; /* legacy alias — mirrors ui accent at runtime */
 }
 
 /* Canvas / background presets (dark shell) */
