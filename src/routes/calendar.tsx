@@ -91,7 +91,7 @@ function CalendarPage() {
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_rgba(0,255,102,0.35)] sm:h-10 sm:w-10">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_rgba(var(--theme-ui-rgb),0.35)] sm:h-10 sm:w-10">
             <CalendarDays className="h-4 w-4 sm:h-5 sm:w-5" />
           </div>
           <h1 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">{monthLabel}</h1>
@@ -448,7 +448,7 @@ function SummaryPill({
     tone === "positive" ? "text-primary" : tone === "negative" ? "text-destructive" : "text-foreground";
   const wrap = filled
     ? tone === "positive"
-      ? "border-primary/40 bg-primary/10 shadow-[0_0_18px_-6px_rgba(0,255,102,0.45)]"
+      ? "border-primary/40 bg-primary/10 shadow-[0_0_18px_-6px_rgba(var(--theme-ui-rgb),0.45)]"
       : tone === "negative"
         ? "border-destructive/40 bg-destructive/10 shadow-[0_0_18px_-6px_rgba(239,68,68,0.45)]"
         : "glass-card border-0"
