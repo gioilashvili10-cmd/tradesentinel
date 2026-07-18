@@ -60,6 +60,7 @@ export type Database = {
           full_name: string | null
           id: string
           is_banned: boolean
+          pro_access_until: string | null
           subscription_tier: string
           updated_at: string
           username: string | null
@@ -73,6 +74,7 @@ export type Database = {
           full_name?: string | null
           id: string
           is_banned?: boolean
+          pro_access_until?: string | null
           subscription_tier?: string
           updated_at?: string
           username?: string | null
@@ -86,6 +88,7 @@ export type Database = {
           full_name?: string | null
           id?: string
           is_banned?: boolean
+          pro_access_until?: string | null
           subscription_tier?: string
           updated_at?: string
           username?: string | null
