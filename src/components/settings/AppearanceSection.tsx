@@ -21,6 +21,16 @@ const BG_PRESETS: { name: string; hex: string }[] = [
   { name: "Bone White", hex: "#f5f4ef" },
 ];
 
+const TEXT_PRESETS: { name: string; hex: string }[] = [
+  { name: "Pure White", hex: "#ffffff" },
+  { name: "Soft White", hex: "#f5f7fa" },
+  { name: "Silver", hex: "#cbd5e1" },
+  { name: "Warm Cream", hex: "#f5e9d0" },
+  { name: "Ice Blue", hex: "#dbeafe" },
+  { name: "Ink Black", hex: "#0a0a0a" },
+];
+
+
 function hexToRgbString(hex: string): string {
   const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex.trim());
   if (!m) return "0, 0, 0";
