@@ -230,16 +230,28 @@ export function AppearanceSection() {
         />
       </div>
 
-      <ColorPicker
-        label="Background Color"
-        icon={<Paintbrush className="h-4 w-4" />}
-        description="Root canvas color. Sidebar and cards derive automatically for depth."
-        value={prefs.bgColor}
-        onChange={(hex) => setPrefs({ bgColor: hex })}
-        glow={false}
-        presets={BG_PRESETS}
-        preview="bg"
-      />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <ColorPicker
+          label="Background Color"
+          icon={<Paintbrush className="h-4 w-4" />}
+          description="Root canvas color. Sidebar and cards derive automatically for depth."
+          value={prefs.bgColor}
+          onChange={(hex) => setPrefs({ bgColor: hex })}
+          glow={false}
+          presets={BG_PRESETS}
+          preview="bg"
+        />
+        <ColorPicker
+          label="Text Color"
+          icon={<Type className="h-4 w-4" />}
+          description="Global foreground for headings, labels, and body copy everywhere."
+          value={prefs.textColor}
+          onChange={(hex) => setPrefs({ textColor: hex })}
+          glow={false}
+          presets={TEXT_PRESETS}
+          preview="text"
+        />
+      </div>
 
       <p className="text-[11px] text-muted-foreground">
         Preferences save to this browser and apply live across the whole app.
@@ -247,3 +259,4 @@ export function AppearanceSection() {
     </section>
   );
 }
+
