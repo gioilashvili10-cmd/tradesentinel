@@ -13,9 +13,10 @@ import { BillingSection } from "@/components/settings/BillingSection";
 import { AppearanceSection } from "@/components/settings/AppearanceSection";
 
 export const Route = createFileRoute("/settings")({
-  validateSearch: (s: Record<string, unknown>) => ({
-    tab: (s.tab as string) === "billing" ? "billing" : "profile",
-  }),
+  validateSearch: (s: Record<string, unknown>) => {
+    const v = s.tab as string;
+    return { tab: v === "billing" || v === "appearance" ? v : "profile" };
+  },
   component: SettingsPage,
 });
 
