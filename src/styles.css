@@ -121,8 +121,7 @@
   option { background-color: var(--color-card); color: var(--color-foreground); }
 }
 
-/* Theme safety net: legacy green/emerald/lime utility classes and old hardcoded
-   glow utilities must render from the live accent variables, never fixed green. */
+/* Theme safety net: legacy accent utility classes render from live variables. */
 @layer utilities {
   [class*="text-emerald"],
   [class*="text-green"],
@@ -158,18 +157,6 @@
   [class*="to-green"],
   [class*="to-lime"] {
     --tw-gradient-to: color-mix(in oklab, var(--theme-ui-accent) 72%, black) !important;
-  }
-
-  [class*="rgba(34,197,94"],
-  [class*="rgba(0,255,102"],
-  [class*="oklch(0.85_0.22_145"] {
-    box-shadow: 0 0 28px rgba(var(--theme-ui-rgb), 0.32) !important;
-  }
-
-  [class*="drop-shadow-"][class*="34,197,94"],
-  [class*="drop-shadow-"][class*="0,255,102"],
-  [class*="drop-shadow-"][class*="oklch(0.85_0.22_145"] {
-    filter: drop-shadow(0 0 8px rgba(var(--theme-ui-rgb), 0.65)) !important;
   }
 
   [class~="text-white"],
