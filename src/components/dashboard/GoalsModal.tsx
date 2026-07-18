@@ -1,11 +1,5 @@
-import { useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -18,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Trash2, Target, Sparkles, Plus, Zap } from "lucide-react";
+import { Trash2, Target, Sparkles, Plus, Zap, X } from "lucide-react";
 import type { Goal, GoalType, Timeframe } from "@/lib/goals";
 
 const TYPES: GoalType[] = ["PnL Target", "Win Rate", "Trade Count", "Profitable Days", "Risk/Reward", "Max Drawdown", "Custom"];
@@ -75,12 +69,49 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
     onChange(goals.filter((g) => g.id !== id));
   }
 
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        style={{ top: "1rem", left: "50%", transform: "translate(-50%, 0)", maxHeight: "calc(100vh - 2rem)" }}
-        className="relative overflow-y-auto overflow-x-hidden border-primary/30 bg-[#07080B] sm:max-w-3xl shadow-[0_0_60px_rgba(0,255,102,0.25)]"
+  useEffect(() => {
+    if (!open) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onOpenChange(false);
+    };
+
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open, onOpenChange]);
+
+  if (!open) return null;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[100] overflow-y-auto bg-background/90 p-3 backdrop-blur-xl sm:p-5"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onOpenChange(false);
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="goals-modal-title"
+        aria-describedby="goals-modal-description"
+        className="relative mx-auto my-0 w-full max-w-3xl overflow-hidden rounded-xl border border-primary/30 bg-[#07080B] p-5 shadow-[0_0_60px_rgba(0,255,102,0.25)] sm:p-6 goals-modal-panel"
       >
+
+        <button
+          type="button"
+          aria-label="Close goals modal"
+          onClick={() => onOpenChange(false)}
+          className="absolute right-4 top-4 z-20 flex h-8 w-8 items-center justify-center rounded-lg border border-border/60 bg-background/70 text-muted-foreground transition-all hover:border-primary/40 hover:bg-primary/10 hover:text-primary hover:shadow-[0_0_16px_rgba(0,255,102,0.3)]"
+        >
+          <X className="h-4 w-4" />
+        </button>
 
         {/* Ambient auras */}
         <div className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-primary/20 blur-3xl goals-aura" />
@@ -97,23 +128,23 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
           }}
         />
 
-        <DialogHeader className="relative">
+        <div className="relative flex flex-col space-y-1.5 pr-10 text-left">
           <div className="flex items-center gap-3">
             <div className="relative flex h-12 w-12 items-center justify-center rounded-xl border border-primary/50 bg-primary/10 text-primary shadow-[0_0_30px_rgba(0,255,102,0.5)] goals-icon-halo">
               <Target className="h-6 w-6 goals-target-spin" />
               <span className="absolute inset-0 rounded-xl ring-1 ring-primary/40 goals-icon-pulse" />
             </div>
             <div>
-              <DialogTitle className="text-xl font-bold tracking-tight bg-gradient-to-r from-white via-primary/90 to-white bg-clip-text text-transparent">
+              <h2 id="goals-modal-title" className="text-xl font-bold tracking-tight bg-gradient-to-r from-white via-primary/90 to-white bg-clip-text text-transparent">
                 Manage Goals
-              </DialogTitle>
-              <DialogDescription className="text-xs flex items-center gap-1 mt-0.5">
+              </h2>
+              <p id="goals-modal-description" className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                 <Sparkles className="h-3 w-3 text-primary/70" />
                 Set targets. Track discipline. Build your edge.
-              </DialogDescription>
+              </p>
             </div>
           </div>
-        </DialogHeader>
+        </div>
 
         <div className="relative space-y-5">
           {/* Current goals */}
@@ -265,7 +296,8 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
             </div>
           </section>
         </div>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </div>,
+    document.body,
   );
 }
