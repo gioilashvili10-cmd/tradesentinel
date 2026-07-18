@@ -5,16 +5,26 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { z } from "zod";
-import { grantLifetimePro } from "@/lib/admin-access.functions";
+import { grantProAccess } from "@/lib/admin-access.functions";
 
 const emailSchema = z.string().trim().toLowerCase().email("Enter a valid email").max(255);
+
+type Duration = "1m" | "6m" | "1y" | "lifetime";
+const DURATION_LABEL: Record<Duration, string> = {
+  "1m": "1 Month",
+  "6m": "6 Months",
+  "1y": "1 Year",
+  lifetime: "Lifetime",
+};
 
 export function ManageUserAccess() {
   const qc = useQueryClient();
   const [email, setEmail] = useState("");
+  const [duration, setDuration] = useState<Duration>("lifetime");
 
   const whitelistQ = useQuery({
     queryKey: ["whitelist-allowed-pro"],
@@ -32,11 +42,12 @@ export function ManageUserAccess() {
     mutationFn: async (rawEmail: string) => {
       const parsed = emailSchema.safeParse(rawEmail);
       if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Invalid email");
-      return await grantLifetimePro({ data: { email: parsed.data } });
+      return await grantProAccess({ data: { email: parsed.data, duration } });
     },
     onSuccess: (res) => {
+      const label = DURATION_LABEL[res.duration as Duration];
       if (res.status === "granted") {
-        toast.success(`Lifetime Pro granted to ${res.email}`);
+        toast.success(`${label} Pro granted to ${res.email}`);
       } else {
         toast.success(`${res.email} whitelisted — activates on signup`);
       }
@@ -68,7 +79,7 @@ export function ManageUserAccess() {
         <div>
           <h2 className="text-lg font-semibold">Manage User Access</h2>
           <p className="text-xs text-muted-foreground">
-            Grant lifetime Pro to any email. Existing users unlock instantly; new emails unlock on signup.
+            Grant Pro access for a fixed duration or lifetime. Lifetime also whitelists new emails.
           </p>
         </div>
       </div>
@@ -92,6 +103,17 @@ export function ManageUserAccess() {
             required
           />
         </div>
+        <Select value={duration} onValueChange={(v) => setDuration(v as Duration)}>
+          <SelectTrigger className="w-full sm:w-[150px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="1m">1 Month</SelectItem>
+            <SelectItem value="6m">6 Months</SelectItem>
+            <SelectItem value="1y">1 Year</SelectItem>
+            <SelectItem value="lifetime">Lifetime</SelectItem>
+          </SelectContent>
+        </Select>
         <Button
           type="submit"
           disabled={grantMut.isPending}
@@ -100,7 +122,7 @@ export function ManageUserAccess() {
           {grantMut.isPending ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            "Grant Lifetime Pro Access"
+            `Grant ${DURATION_LABEL[duration]} Pro`
           )}
         </Button>
       </form>
