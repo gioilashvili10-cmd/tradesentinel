@@ -299,10 +299,15 @@ function SettingsPage() {
       </section>
         </TabsContent>
 
+        <TabsContent value="appearance" className="mt-0">
+          <AppearanceSection />
+        </TabsContent>
+
         <TabsContent value="billing" className="mt-0">
           <BillingSection />
         </TabsContent>
       </Tabs>
+
     </div>
   );
 }
