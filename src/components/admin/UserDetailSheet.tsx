@@ -58,6 +58,11 @@ function Row({ icon: Icon, label, value, delay = 0 }: { icon: typeof Mail; label
 
 export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string | null; open: boolean; onOpenChange: (o: boolean) => void }) {
   const detailFn = useServerFn(adminGetUserDetail);
+  const grantFn = useServerFn(grantProAccess);
+  const revokeFn = useServerFn(revokeUserAccess);
+  const qc = useQueryClient();
+  const [grantDuration, setGrantDuration] = useState<"1m" | "6m" | "1y" | "lifetime">("1m");
+
   const q = useQuery({
     queryKey: ["admin-user-detail", userId],
     queryFn: () => detailFn({ data: { userId: userId! } }),
@@ -68,8 +73,35 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
   const activeSub = d?.subscriptions.find((s) => s.status === "active" || s.status === "trialing");
   const tier = d?.profile?.subscription_tier ?? "free";
   const isLifetime = tier === "lifetime_pro";
+  const proUntil = (d?.profile as { pro_access_until?: string | null } | undefined)?.pro_access_until ?? null;
+  const hasTempPro = tier === "pro" && proUntil && new Date(proUntil).getTime() > Date.now();
   const isAdmin = d?.roles.includes("admin");
-  const isPaid = isLifetime || !!activeSub;
+  const isPaid = isLifetime || !!activeSub || Boolean(hasTempPro);
+
+  const grantMut = useMutation({
+    mutationFn: async () => grantFn({ data: { email: d!.email, duration: grantDuration } }),
+    onSuccess: () => {
+      toast.success(`Access granted (${grantDuration})`);
+      qc.invalidateQueries({ queryKey: ["admin-user-detail", userId] });
+      qc.invalidateQueries({ queryKey: ["admin-users"] });
+    },
+    onError: (e: Error) => toast.error(e.message || "Failed to grant"),
+  });
+
+  const revokeMut = useMutation({
+    mutationFn: async () => revokeFn({ data: { userId: userId! } }),
+    onSuccess: (res) => {
+      toast.success(
+        res.subscriptionsCanceled > 0
+          ? `Revoked — ${res.subscriptionsCanceled} subscription(s) canceled`
+          : "Access revoked",
+      );
+      qc.invalidateQueries({ queryKey: ["admin-user-detail", userId] });
+      qc.invalidateQueries({ queryKey: ["admin-users"] });
+    },
+    onError: (e: Error) => toast.error(e.message || "Failed to revoke"),
+  });
+
 
   const netPnl = (d?.recentTrades ?? []).reduce((sum, t) => sum + (Number(t.returned ?? 0) - Number(t.risked ?? 0) * (t.status === "loss" ? 1 : t.status === "win" ? 0 : 0)), 0);
 
