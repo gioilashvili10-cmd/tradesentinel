@@ -28,7 +28,7 @@ function ZenPage() {
         className="pointer-events-none absolute inset-x-0 top-0 h-[460px] opacity-60"
         style={{
           background:
-            "radial-gradient(ellipse 60% 60% at 50% 0%, oklch(0.85 0.22 145 / 0.12), transparent 70%)",
+            "radial-gradient(ellipse 60% 60% at 50% 0%, rgba(var(--theme-ui-rgb),0.12), transparent 70%)",
         }}
       />
 

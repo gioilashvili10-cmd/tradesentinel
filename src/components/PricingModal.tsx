@@ -45,12 +45,12 @@ function PlanCard({ cycle, featured, loading, onCheckout }: PlanProps) {
       className={cn(
         "relative flex flex-col rounded-2xl border p-5 sm:p-6 transition",
         featured
-          ? "border-primary/50 bg-gradient-to-b from-primary/10 to-transparent shadow-[0_0_40px_-10px_rgba(16,185,129,0.55)]"
+          ? "border-primary/50 bg-gradient-to-b from-primary/10 to-transparent shadow-[0_0_40px_-10px_rgba(var(--theme-ui-rgb),0.55)]"
           : "border-white/10 bg-white/[0.02]",
       )}
     >
       {featured && (
-        <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 border-primary/50 bg-primary/20 text-emerald-100">
+        <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 border-primary/50 bg-primary/20 text-foreground">
           <Zap className="mr-1 h-3 w-3" /> Save 25%
         </Badge>
       )}
@@ -98,7 +98,7 @@ function PlanCard({ cycle, featured, loading, onCheckout }: PlanProps) {
         className={cn(
           "mt-6 h-11 w-full font-semibold",
           featured
-            ? "bg-emerald-500 text-black hover:bg-emerald-400 shadow-[0_0_30px_rgba(16,185,129,0.45)]"
+            ? "bg-primary text-black hover:bg-primary shadow-[0_0_30px_rgba(var(--theme-ui-rgb),0.45)]"
             : "bg-white/10 text-white hover:bg-white/15",
         )}
       >
@@ -183,7 +183,7 @@ export function PricingModal({
         className="max-w-2xl w-full mx-auto max-h-[90vh] overflow-y-auto overscroll-contain border border-zinc-800 bg-zinc-950/80 p-6 rounded-2xl backdrop-blur-xl sm:p-8"
       >
         <DialogHeader className="text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/40 bg-primary/10 shadow-[0_0_40px_rgba(16,185,129,0.35)]">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/40 bg-primary/10 shadow-[0_0_40px_rgba(var(--theme-ui-rgb),0.35)]">
             <Sparkles className="h-6 w-6 text-primary" />
           </div>
           <DialogTitle className="text-3xl font-bold tracking-tight">

@@ -21,7 +21,7 @@ type Range = "7D" | "30D" | "90D" | "1Y";
 
 const RANGE_DAYS: Record<Range, number> = { "7D": 7, "30D": 30, "90D": 90, "1Y": 365 };
 
-const PRIMARY = "oklch(0.85 0.22 145)";
+const PRIMARY = "var(--theme-ui-accent)";
 const DESTRUCTIVE = "oklch(0.62 0.24 25)";
 
 export function EquityCharts({ trades }: { trades: Trade[] }) {
