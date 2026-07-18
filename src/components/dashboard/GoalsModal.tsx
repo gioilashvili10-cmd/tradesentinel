@@ -77,7 +77,11 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="relative !top-[2vh] !translate-y-0 max-h-[96vh] overflow-y-auto overflow-x-hidden border-primary/30 bg-[#07080B] sm:max-w-3xl shadow-[0_0_60px_rgba(0,255,102,0.25)]">
+      <DialogContent
+        style={{ top: "1rem", left: "50%", transform: "translate(-50%, 0)", maxHeight: "calc(100vh - 2rem)" }}
+        className="relative overflow-y-auto overflow-x-hidden border-primary/30 bg-[#07080B] sm:max-w-3xl shadow-[0_0_60px_rgba(0,255,102,0.25)]"
+      >
+
         {/* Ambient auras */}
         <div className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-primary/20 blur-3xl goals-aura" />
         <div className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-emerald-500/10 blur-3xl goals-aura-2" />
