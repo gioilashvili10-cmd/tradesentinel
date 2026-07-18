@@ -18,6 +18,7 @@ import { TiltLockOverlay } from "@/components/TiltLockOverlay";
 import { Toaster } from "@/components/ui/sonner";
 import { AccountSwitcher } from "@/components/AccountSwitcher";
 import { UserMenu } from "@/components/UserMenu";
+import { ThemePreferencesProvider } from "@/lib/theme-preferences";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { SuspendedScreen } from "@/components/SuspendedScreen";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
@@ -185,20 +186,23 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ScrollToTop />
-      {showLoader ? (
-        <AuthLoadingScreen />
-      ) : bare ? (
-        <div className="min-h-screen w-full bg-background text-foreground">
-          <Outlet />
-          <Toaster />
-        </div>
-      ) : (
-        <AuthedShell session={session} pathname={pathname} />
-      )}
+      <ThemePreferencesProvider>
+        <ScrollToTop />
+        {showLoader ? (
+          <AuthLoadingScreen />
+        ) : bare ? (
+          <div className="min-h-screen w-full bg-background text-foreground">
+            <Outlet />
+            <Toaster />
+          </div>
+        ) : (
+          <AuthedShell session={session} pathname={pathname} />
+        )}
+      </ThemePreferencesProvider>
     </QueryClientProvider>
   );
 }
+
 
 function AuthLoadingScreen() {
   return (

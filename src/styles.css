@@ -681,3 +681,93 @@ iframe[src*="lovable.app"] {
   100% { transform: translateX(600%); }
 }
 .goals-bar-shine { animation: goalsBarShine 2s ease-in-out infinite; }
+
+/* ==================== THEME CUSTOMIZATION ==================== */
+/* Accent color presets — override --primary and expose an --accent-rgb
+   triplet so hardcoded rgba(0,255,102,...) glow classes can be neutralized
+   or re-tinted via .no-glow / [data-glow]. */
+:root { --accent-rgb: 0, 255, 102; }
+
+html.theme-emerald {
+  --primary: oklch(0.88 0.27 145);
+  --primary-foreground: oklch(0.12 0.005 240);
+  --ring: oklch(0.88 0.27 145);
+  --sidebar-primary: oklch(0.88 0.27 145);
+  --sidebar-ring: oklch(0.88 0.27 145);
+  --accent-rgb: 0, 255, 102;
+}
+html.theme-sapphire {
+  --primary: oklch(0.72 0.22 240);
+  --primary-foreground: oklch(0.98 0 0);
+  --ring: oklch(0.72 0.22 240);
+  --sidebar-primary: oklch(0.72 0.22 240);
+  --sidebar-ring: oklch(0.72 0.22 240);
+  --accent-rgb: 56, 165, 255;
+}
+html.theme-amethyst {
+  --primary: oklch(0.70 0.24 305);
+  --primary-foreground: oklch(0.98 0 0);
+  --ring: oklch(0.70 0.24 305);
+  --sidebar-primary: oklch(0.70 0.24 305);
+  --sidebar-ring: oklch(0.70 0.24 305);
+  --accent-rgb: 180, 110, 255;
+}
+
+/* Canvas / background presets */
+html.canvas-matrix {
+  --background: oklch(0.13 0.005 240);
+  --sidebar: oklch(0.14 0.005 240);
+  --card: oklch(0.18 0.005 240);
+}
+html.canvas-obsidian {
+  --background: oklch(0.19 0.008 250);
+  --sidebar: oklch(0.21 0.008 250);
+  --card: oklch(0.235 0.008 250);
+}
+
+/* Retint the hardcoded emerald signal-dot ripples & core to current accent */
+html .signal-dot::before,
+html .signal-dot::after,
+html .signal-dot > .signal-core {
+  background: rgb(var(--accent-rgb));
+}
+html .signal-dot > .signal-core {
+  box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.9), 0 0 18px rgba(var(--accent-rgb), 0.5);
+}
+
+/* Neon glow OFF: strip text-shadow / box-shadow / drop-shadow from the
+   showy layers. Layout & colors stay intact — only the halo dies. */
+html.no-glow .neon-pos,
+html.no-glow .neon-neg,
+html.no-glow [class*="drop-shadow"],
+html.no-glow .metric-num,
+html.no-glow [data-metric] {
+  text-shadow: none !important;
+  filter: none !important;
+}
+html.no-glow .animate-neon-pulse,
+html.no-glow .signal-dot::before,
+html.no-glow .signal-dot::after {
+  animation: none !important;
+}
+html.no-glow .signal-dot::before,
+html.no-glow .signal-dot::after { display: none; }
+html.no-glow .signal-dot > .signal-core {
+  box-shadow: none !important;
+  animation: none !important;
+}
+html.no-glow .premium-card,
+html.no-glow .premium-card:hover {
+  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.9) !important;
+}
+html.no-glow .icon-halo {
+  box-shadow: none !important;
+}
+html.no-glow .auth-card,
+html.no-glow .auth-cta,
+html.no-glow .auth-input:focus,
+html.no-glow .auth-input:focus-visible,
+html.no-glow .auth-tab-slider {
+  box-shadow: none !important;
+}
+html.no-glow .dash-aura { display: none; }

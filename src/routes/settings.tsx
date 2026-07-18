@@ -10,11 +10,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { BillingSection } from "@/components/settings/BillingSection";
+import { AppearanceSection } from "@/components/settings/AppearanceSection";
 
 export const Route = createFileRoute("/settings")({
-  validateSearch: (s: Record<string, unknown>) => ({
-    tab: (s.tab as string) === "billing" ? "billing" : "profile",
-  }),
+  validateSearch: (s: Record<string, unknown>) => {
+    const v = s.tab as string;
+    return { tab: v === "billing" || v === "appearance" ? v : "profile" };
+  },
   component: SettingsPage,
 });
 
@@ -157,16 +159,22 @@ function SettingsPage() {
       <Tabs
         defaultValue={tab}
         onValueChange={(v) =>
-          navigate({ to: "/settings", search: { tab: v as "profile" | "billing" }, replace: true })
+          navigate({
+            to: "/settings",
+            search: { tab: v as "profile" | "billing" | "appearance" },
+            replace: true,
+          })
         }
         className="w-full"
       >
-        <TabsList className="mb-6 grid w-full grid-cols-2 bg-white/[0.03] p-1">
+        <TabsList className="mb-6 grid w-full grid-cols-3 bg-white/[0.03] p-1">
           <TabsTrigger value="profile">Profile</TabsTrigger>
-          <TabsTrigger value="billing">Billing & Subscription</TabsTrigger>
+          <TabsTrigger value="appearance">Appearance</TabsTrigger>
+          <TabsTrigger value="billing">Billing</TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile" className="mt-0">
+
       {/* Profile card */}
       <section className="rounded-2xl border border-border/60 bg-card/60 p-6 shadow-[0_0_0_1px_rgba(255,255,255,0.02)] backdrop-blur">
         <div className="mb-5 flex items-center gap-2">
@@ -291,10 +299,15 @@ function SettingsPage() {
       </section>
         </TabsContent>
 
+        <TabsContent value="appearance" className="mt-0">
+          <AppearanceSection />
+        </TabsContent>
+
         <TabsContent value="billing" className="mt-0">
           <BillingSection />
         </TabsContent>
       </Tabs>
+
     </div>
   );
 }
