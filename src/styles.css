@@ -198,7 +198,7 @@
   outline: none !important;
 }
 .auth-field:focus-within .auth-field-icon {
-  color: rgb(0,255,102);
+  color: rgb(var(--theme-ui-rgb));
   text-shadow: 0 0 10px rgba(var(--theme-ui-rgb), 0.65);
   transform: scale(1.08);
 }
