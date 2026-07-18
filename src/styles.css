@@ -735,12 +735,13 @@ html .signal-dot > .signal-core {
     0 0 18px rgba(var(--theme-ui-rgb), 0.5);
 }
 
-/* Neon glow OFF: strip halos from both axes simultaneously */
+/* Neon glow OFF: strip halos from every layer, globally */
 html.no-glow .neon-pos,
 html.no-glow .neon-neg,
 html.no-glow [class*="drop-shadow"],
 html.no-glow .metric-num,
-html.no-glow [data-metric] {
+html.no-glow [data-metric],
+html.no-glow [data-neon-text] {
   text-shadow: none !important;
   filter: none !important;
 }
@@ -756,10 +757,15 @@ html.no-glow .signal-dot > .signal-core {
   animation: none !important;
 }
 html.no-glow .premium-card,
-html.no-glow .premium-card:hover {
-  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.9) !important;
-}
-html.no-glow .icon-halo { box-shadow: none !important; }
+html.no-glow .premium-card:hover,
+html.no-glow .glass-card,
+html.no-glow .glass-card:hover,
+html.no-glow .cal-cell,
+html.no-glow .cal-cell:hover,
+html.no-glow .cal-cell.has-pos,
+html.no-glow .cal-cell.has-neg,
+html.no-glow .neon-glow,
+html.no-glow .neon-border,
 html.no-glow .auth-card,
 html.no-glow .auth-cta,
 html.no-glow .auth-input:focus,
@@ -767,5 +773,24 @@ html.no-glow .auth-input:focus-visible,
 html.no-glow .auth-tab-slider {
   box-shadow: none !important;
 }
-html.no-glow .dash-aura { display: none; }
+html.no-glow .icon-halo { box-shadow: none !important; }
+html.no-glow .dash-aura,
+html.no-glow .app-atmosphere-blob,
+html.no-glow .app-atmosphere::after { display: none !important; }
+html.no-glow *[style*="text-shadow"],
+html.no-glow *[style*="box-shadow"] {
+  /* Blanket kill for inline neon shadows */
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
+
+/* Grid lines OFF: hide every decorative grid layer */
+html.no-grid .dash-grid-bg,
+html.no-grid .auth-grid-bg,
+html.no-grid .app-atmosphere::before,
+html.no-grid [data-theme-grid] {
+  background-image: none !important;
+  display: none !important;
+}
+
 
