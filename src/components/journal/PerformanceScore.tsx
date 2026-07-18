@@ -60,7 +60,7 @@ export function PerformanceScore({ trades }: { trades: Trade[] }) {
           backgroundSize: "28px 28px",
           maskImage: "radial-gradient(ellipse at center, black 40%, transparent 80%)",
         }}
-      />
+      / data-theme-grid>
 
       <div className="relative mb-5 flex items-center gap-3">
         <div className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-primary/50 bg-primary/10 text-primary shadow-[0_0_28px_rgba(0,255,102,0.5)] goals-icon-halo">

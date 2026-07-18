@@ -55,7 +55,7 @@ export const ShareablePnLCard = forwardRef<HTMLDivElement, Props>(function Share
           maskImage: "radial-gradient(closest-side, black, transparent 80%)",
           pointerEvents: "none",
         }}
-      />
+      / data-theme-grid>
 
       {/* Header */}
       <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 18 }}>
