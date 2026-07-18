@@ -166,7 +166,10 @@ function AdminPage() {
     <div className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_rgba(0,255,102,0.25)]">
+          <div
+            className="flex h-11 w-11 items-center justify-center rounded-xl border border-primary/40 bg-primary/10 text-primary"
+            style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb), 0.25)" }}
+          >
             <ShieldCheck className="h-5 w-5" />
           </div>
           <div>

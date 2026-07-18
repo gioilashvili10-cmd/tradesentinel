@@ -32,7 +32,10 @@ export function TiltLockOverlay() {
             "radial-gradient(ellipse 50% 50% at 50% 50%, rgba(var(--theme-ui-rgb),0.10), transparent 70%)",
         }}
       />
-      <div className="relative mx-4 w-full max-w-xl rounded-2xl border border-primary/30 bg-card/80 p-8 text-center shadow-[0_0_60px_oklch(0.85_0.22_145/0.15)]">
+      <div
+        className="relative mx-4 w-full max-w-xl rounded-2xl border border-primary/30 bg-card/80 p-8 text-center"
+        style={{ boxShadow: "0 0 60px rgba(var(--theme-ui-rgb), 0.15)" }}
+      >
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-primary/40 bg-primary/10 text-primary">
           <ShieldAlert className="h-8 w-8 animate-pulse" />
         </div>
