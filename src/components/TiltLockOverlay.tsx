@@ -29,7 +29,7 @@ export function TiltLockOverlay() {
         className="pointer-events-none absolute inset-0 opacity-60"
         style={{
           background:
-            "radial-gradient(ellipse 50% 50% at 50% 50%, oklch(0.85 0.22 145 / 0.10), transparent 70%)",
+            "radial-gradient(ellipse 50% 50% at 50% 50%, rgba(var(--theme-ui-rgb),0.10), transparent 70%)",
         }}
       />
       <div className="relative mx-4 w-full max-w-xl rounded-2xl border border-primary/30 bg-card/80 p-8 text-center shadow-[0_0_60px_oklch(0.85_0.22_145/0.15)]">

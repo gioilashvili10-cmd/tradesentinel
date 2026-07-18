@@ -51,7 +51,7 @@ export function RenewalBanner({ onRenew }: { onRenew?: () => void }) {
         "relative flex flex-wrap items-center gap-3 border-b px-4 py-2.5 text-xs sm:text-sm backdrop-blur-md",
         isUrgent
           ? "border-red-500/30 bg-red-500/10 text-red-100"
-          : "border-primary/25 bg-primary/[0.06] text-emerald-100",
+          : "border-primary/25 bg-primary/[0.06] text-foreground",
       )}
     >
       <AlertTriangle
@@ -62,7 +62,7 @@ export function RenewalBanner({ onRenew }: { onRenew?: () => void }) {
         {showExpired || showPastDue ? (
           <button
             onClick={onRenew}
-            className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500 px-3 py-1 text-xs font-semibold text-emerald-950 shadow-[0_0_18px_-2px_rgba(16,185,129,0.6)] hover:bg-emerald-400"
+            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground shadow-[0_0_18px_-2px_rgba(var(--theme-ui-rgb),0.6)] hover:bg-primary"
           >
             Renew Pro
           </button>

@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 export type ThemePrefs = {
   uiAccent: string; // hex
   metricAccent: string; // hex
+  textColor: string; // hex — global foreground text
   bgColor: string; // hex — page background
   neonGlow: boolean;
   showGrid: boolean;
@@ -11,11 +12,13 @@ export type ThemePrefs = {
 const DEFAULTS: ThemePrefs = {
   uiAccent: "#00ff66",
   metricAccent: "#00ff66",
+  textColor: "#f5f7fa",
   bgColor: "#08090b",
   neonGlow: true,
   showGrid: true,
 };
-const STORAGE_KEY = "ts:theme-prefs:v3";
+const STORAGE_KEY = "ts:theme-prefs:v4";
+
 
 function read(): ThemePrefs {
   if (typeof window === "undefined") return DEFAULTS;
@@ -73,7 +76,20 @@ function apply(prefs: ThemePrefs) {
   root.style.setProperty("--sidebar", mix(prefs.bgColor, "#ffffff", 0.03));
   root.style.setProperty("--card", mix(prefs.bgColor, "#ffffff", 0.06));
   root.style.setProperty("--popover", mix(prefs.bgColor, "#ffffff", 0.05));
+
+  // Global text color — foreground, muted-foreground (dimmed), sidebar text
+  const tx = hexToRgb(prefs.textColor);
+  const txRgb = `${tx.r}, ${tx.g}, ${tx.b}`;
+  root.style.setProperty("--theme-text-accent", prefs.textColor);
+  root.style.setProperty("--theme-text-rgb", txRgb);
+  root.style.setProperty("--foreground", prefs.textColor);
+  root.style.setProperty("--card-foreground", prefs.textColor);
+  root.style.setProperty("--popover-foreground", prefs.textColor);
+  root.style.setProperty("--sidebar-foreground", prefs.textColor);
+  root.style.setProperty("--muted-foreground", `rgba(${txRgb}, 0.65)`);
+  root.style.setProperty("--sidebar-accent-foreground", prefs.textColor);
 }
+
 
 type Ctx = { prefs: ThemePrefs; setPrefs: (p: Partial<ThemePrefs>) => void };
 const ThemeCtx = createContext<Ctx | null>(null);

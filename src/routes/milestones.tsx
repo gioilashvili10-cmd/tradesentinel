@@ -42,7 +42,7 @@ function MilestonesPage() {
         className="pointer-events-none absolute inset-x-0 top-0 h-[420px] opacity-50"
         style={{
           background:
-            "radial-gradient(ellipse 60% 60% at 50% 0%, oklch(0.85 0.22 145 / 0.12), transparent 70%)",
+            "radial-gradient(ellipse 60% 60% at 50% 0%, rgba(var(--theme-ui-rgb),0.12), transparent 70%)",
         }}
       />
 
@@ -77,7 +77,7 @@ function MilestonesPage() {
               className="h-full rounded-full bg-gradient-to-r from-primary to-primary/70 transition-all duration-700"
               style={{
                 width: `${Math.max(4, levelInfo.progress * 100)}%`,
-                boxShadow: "0 0 18px oklch(0.85 0.22 145 / 0.55)",
+                boxShadow: "0 0 18px rgba(var(--theme-ui-rgb),0.55)",
               }}
             />
           </div>

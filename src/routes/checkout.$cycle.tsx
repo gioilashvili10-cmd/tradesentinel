@@ -124,23 +124,23 @@ function CheckoutPage() {
             <ArrowLeft className="h-4 w-4" /> Back
           </Link>
           <div className="text-xs text-zinc-400">
-            Secure checkout · <ShieldCheck className="ml-1 inline h-3.5 w-3.5 text-emerald-400" />
+            Secure checkout · <ShieldCheck className="ml-1 inline h-3.5 w-3.5 text-primary" />
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-xl px-4 py-10 sm:px-6 sm:py-16">
         <div className="text-center">
-          <div className="mx-auto mb-5 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10 shadow-[0_0_40px_-10px_rgba(16,185,129,0.6)]">
-            <Sparkles className="h-6 w-6 text-emerald-400" />
+          <div className="mx-auto mb-5 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-primary/30 bg-primary/10 shadow-[0_0_40px_-10px_rgba(var(--theme-ui-rgb),0.6)]">
+            <Sparkles className="h-6 w-6 text-primary" />
           </div>
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            Start your <span className="text-emerald-400">7-day free trial</span>
+            Start your <span className="text-primary">7-day free trial</span>
           </h1>
           <p className="mt-3 text-sm text-zinc-400">{priceLabel}. Cancel anytime.</p>
         </div>
 
-        <div className="mt-8 rounded-2xl border border-white/10 bg-zinc-950/60 p-6 shadow-[0_0_60px_-20px_rgba(16,185,129,0.4)]">
+        <div className="mt-8 rounded-2xl border border-white/10 bg-zinc-950/60 p-6 shadow-[0_0_60px_-20px_rgba(var(--theme-ui-rgb),0.4)]">
           {status === "error" ? (
             <div className="flex flex-col items-center gap-3 text-center">
               {isLiveCheckout ? (
@@ -154,7 +154,7 @@ function CheckoutPage() {
               <div className="flex flex-col gap-2 sm:flex-row">
                 <button
                   onClick={openCheckout}
-                  className="rounded-lg bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-black hover:bg-emerald-400"
+                  className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-black hover:bg-primary"
                 >
                   Try again
                 </button>
@@ -183,7 +183,7 @@ function CheckoutPage() {
             </div>
           ) : status === "opening" ? (
             <div className="flex flex-col items-center gap-3 text-center text-zinc-400">
-              <Loader2 className="h-6 w-6 animate-spin text-emerald-400" />
+              <Loader2 className="h-6 w-6 animate-spin text-primary" />
               <div className="text-sm">Opening secure checkout…</div>
               <div className="max-w-xs text-xs text-zinc-500">If your browser blocks the window, the button will reappear automatically.</div>
             </div>
@@ -192,7 +192,7 @@ function CheckoutPage() {
               {error && <div className="text-sm text-amber-300">{error}</div>}
               <button
                 onClick={openCheckout}
-                className="w-full rounded-xl bg-emerald-400 px-5 py-3 text-sm font-extrabold uppercase tracking-wider text-black shadow-[0_0_34px_rgba(52,211,153,0.35)] transition hover:bg-emerald-300"
+                className="w-full rounded-xl bg-primary px-5 py-3 text-sm font-extrabold uppercase tracking-wider text-black shadow-[0_0_34px_rgba(var(--theme-ui-rgb),0.35)] transition hover:bg-primary/90"
               >
                 Open secure checkout
               </button>

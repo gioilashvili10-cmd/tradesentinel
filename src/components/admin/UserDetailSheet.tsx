@@ -231,7 +231,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                         isLifetime
                           ? "bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200 bg-clip-text text-transparent [background-size:200%_100%] [animation:shimmer_3s_linear_infinite]"
                           : isPaid
-                            ? "bg-gradient-to-r from-emerald-200 via-primary to-emerald-200 bg-clip-text text-transparent [background-size:200%_100%] [animation:shimmer_3s_linear_infinite]"
+                            ? "bg-gradient-to-r from-primary via-primary to-primary bg-clip-text text-transparent [background-size:200%_100%] [animation:shimmer_3s_linear_infinite]"
                             : "text-foreground",
                       )}
                     >
@@ -361,7 +361,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                         size="sm"
                         onClick={() => grantMut.mutate()}
                         disabled={grantMut.isPending}
-                        className="bg-emerald-500 text-black hover:bg-emerald-400"
+                        className="bg-primary text-black hover:bg-primary"
                       >
                         {grantMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Gift className="mr-1 h-4 w-4" /> Grant</>}
                       </Button>

@@ -181,7 +181,7 @@ export function BillingSection() {
           </div>
 
           {sub.isTrialing && (
-            <div className="mt-4 flex items-start gap-2 rounded-xl border border-primary/20 bg-primary/[0.06] p-3 text-xs text-emerald-100/90">
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-primary/20 bg-primary/[0.06] p-3 text-xs text-foreground/90">
               <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <span>
                 You're on a free trial. Your card will be automatically charged on{" "}
@@ -217,7 +217,7 @@ export function BillingSection() {
               <Button
                 onClick={handleManage}
                 disabled={busy}
-                className="gap-2 bg-emerald-500 text-emerald-950 hover:bg-emerald-400 shadow-[0_0_22px_-4px_rgba(16,185,129,0.7)]"
+                className="gap-2 bg-primary text-primary-foreground hover:bg-primary shadow-[0_0_22px_-4px_rgba(var(--theme-ui-rgb),0.7)]"
               >
                 {busy ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -230,7 +230,7 @@ export function BillingSection() {
               !sub.isLifetime && (
                 <Button
                   onClick={() => triggerRenewFlow()}
-                  className="gap-2 bg-emerald-500 text-emerald-950 hover:bg-emerald-400 shadow-[0_0_22px_-4px_rgba(16,185,129,0.7)]"
+                  className="gap-2 bg-primary text-primary-foreground hover:bg-primary shadow-[0_0_22px_-4px_rgba(var(--theme-ui-rgb),0.7)]"
                 >
                   <Sparkles className="h-4 w-4" />
                   Start 7-Day Free Trial

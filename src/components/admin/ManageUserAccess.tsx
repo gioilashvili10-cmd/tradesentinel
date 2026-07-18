@@ -117,7 +117,7 @@ export function ManageUserAccess() {
         <Button
           type="submit"
           disabled={grantMut.isPending}
-          className="bg-emerald-500 text-black hover:bg-emerald-400"
+          className="bg-primary text-black hover:bg-primary"
         >
           {grantMut.isPending ? (
             <Loader2 className="h-4 w-4 animate-spin" />

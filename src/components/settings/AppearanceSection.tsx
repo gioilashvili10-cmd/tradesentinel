@@ -1,4 +1,4 @@
-import { Check, Palette, Sparkles, Frame, Hash, Grid3x3, Paintbrush } from "lucide-react";
+import { Check, Palette, Sparkles, Frame, Hash, Grid3x3, Paintbrush, Type } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useThemePreferences } from "@/lib/theme-preferences";
 import { cn } from "@/lib/utils";
@@ -20,6 +20,16 @@ const BG_PRESETS: { name: string; hex: string }[] = [
   { name: "Ink Slate", hex: "#101216" },
   { name: "Bone White", hex: "#f5f4ef" },
 ];
+
+const TEXT_PRESETS: { name: string; hex: string }[] = [
+  { name: "Pure White", hex: "#ffffff" },
+  { name: "Soft White", hex: "#f5f7fa" },
+  { name: "Silver", hex: "#cbd5e1" },
+  { name: "Warm Cream", hex: "#f5e9d0" },
+  { name: "Ice Blue", hex: "#dbeafe" },
+  { name: "Ink Black", hex: "#0a0a0a" },
+];
+
 
 function hexToRgbString(hex: string): string {
   const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex.trim());
@@ -220,16 +230,28 @@ export function AppearanceSection() {
         />
       </div>
 
-      <ColorPicker
-        label="Background Color"
-        icon={<Paintbrush className="h-4 w-4" />}
-        description="Root canvas color. Sidebar and cards derive automatically for depth."
-        value={prefs.bgColor}
-        onChange={(hex) => setPrefs({ bgColor: hex })}
-        glow={false}
-        presets={BG_PRESETS}
-        preview="bg"
-      />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <ColorPicker
+          label="Background Color"
+          icon={<Paintbrush className="h-4 w-4" />}
+          description="Root canvas color. Sidebar and cards derive automatically for depth."
+          value={prefs.bgColor}
+          onChange={(hex) => setPrefs({ bgColor: hex })}
+          glow={false}
+          presets={BG_PRESETS}
+          preview="bg"
+        />
+        <ColorPicker
+          label="Text Color"
+          icon={<Type className="h-4 w-4" />}
+          description="Global foreground for headings, labels, and body copy everywhere."
+          value={prefs.textColor}
+          onChange={(hex) => setPrefs({ textColor: hex })}
+          glow={false}
+          presets={TEXT_PRESETS}
+          preview="text"
+        />
+      </div>
 
       <p className="text-[11px] text-muted-foreground">
         Preferences save to this browser and apply live across the whole app.
@@ -237,3 +259,4 @@ export function AppearanceSection() {
     </section>
   );
 }
+

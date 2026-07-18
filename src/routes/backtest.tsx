@@ -93,7 +93,7 @@ function BacktestPage() {
         className="pointer-events-none absolute inset-x-0 top-0 h-[420px] opacity-50"
         style={{
           background:
-            "radial-gradient(ellipse 60% 60% at 50% 0%, oklch(0.85 0.22 145 / 0.10), transparent 70%)",
+            "radial-gradient(ellipse 60% 60% at 50% 0%, rgba(var(--theme-ui-rgb),0.10), transparent 70%)",
         }}
       />
       <div className="relative mx-auto max-w-5xl px-6 py-10">
