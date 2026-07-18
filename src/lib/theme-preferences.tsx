@@ -1,21 +1,21 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-export type CanvasStyle = "matrix" | "obsidian";
-
 export type ThemePrefs = {
-  uiAccent: string; // hex, e.g. "#00ff66"
+  uiAccent: string; // hex
   metricAccent: string; // hex
-  canvas: CanvasStyle;
+  bgColor: string; // hex — page background
   neonGlow: boolean;
+  showGrid: boolean;
 };
 
 const DEFAULTS: ThemePrefs = {
   uiAccent: "#00ff66",
   metricAccent: "#00ff66",
-  canvas: "matrix",
+  bgColor: "#08090b",
   neonGlow: true,
+  showGrid: true,
 };
-const STORAGE_KEY = "ts:theme-prefs:v2";
+const STORAGE_KEY = "ts:theme-prefs:v3";
 
 function read(): ThemePrefs {
   if (typeof window === "undefined") return DEFAULTS;
@@ -30,27 +30,34 @@ function read(): ThemePrefs {
 
 function hexToRgb(hex: string): { r: number; g: number; b: number } {
   const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex.trim());
-  if (!m) return { r: 0, g: 255, b: 102 };
+  if (!m) return { r: 0, g: 0, b: 0 };
   return { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) };
+}
+
+function mix(hex: string, withHex: string, pct: number): string {
+  const a = hexToRgb(hex);
+  const b = hexToRgb(withHex);
+  const r = Math.round(a.r + (b.r - a.r) * pct);
+  const g = Math.round(a.g + (b.g - a.g) * pct);
+  const bl = Math.round(a.b + (b.b - a.b) * pct);
+  return `rgb(${r}, ${g}, ${bl})`;
 }
 
 function apply(prefs: ThemePrefs) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
 
-  root.classList.remove("canvas-matrix", "canvas-obsidian");
-  root.classList.add(`canvas-${prefs.canvas}`);
   root.classList.toggle("no-glow", !prefs.neonGlow);
+  root.classList.toggle("no-grid", !prefs.showGrid);
 
   const ui = hexToRgb(prefs.uiAccent);
   const mc = hexToRgb(prefs.metricAccent);
   const uiRgb = `${ui.r}, ${ui.g}, ${ui.b}`;
   const mcRgb = `${mc.r}, ${mc.g}, ${mc.b}`;
 
-  // UI / borders accent — drives --primary, ring, sidebar, borders, chart lines
   root.style.setProperty("--theme-ui-accent", prefs.uiAccent);
   root.style.setProperty("--theme-ui-rgb", uiRgb);
-  root.style.setProperty("--accent-rgb", uiRgb); // backward compat for old classes
+  root.style.setProperty("--accent-rgb", uiRgb);
   root.style.setProperty("--primary", prefs.uiAccent);
   root.style.setProperty("--ring", prefs.uiAccent);
   root.style.setProperty("--sidebar-primary", prefs.uiAccent);
@@ -58,9 +65,14 @@ function apply(prefs: ThemePrefs) {
   root.style.setProperty("--border", `rgba(${uiRgb}, 0.18)`);
   root.style.setProperty("--sidebar-border", `rgba(${uiRgb}, 0.18)`);
 
-  // Metrics / typography accent — drives numbers, stats, percentages
   root.style.setProperty("--theme-metric-accent", prefs.metricAccent);
   root.style.setProperty("--theme-metric-rgb", mcRgb);
+
+  // Background — derive sidebar/card by mixing toward white for subtle depth
+  root.style.setProperty("--background", prefs.bgColor);
+  root.style.setProperty("--sidebar", mix(prefs.bgColor, "#ffffff", 0.03));
+  root.style.setProperty("--card", mix(prefs.bgColor, "#ffffff", 0.06));
+  root.style.setProperty("--popover", mix(prefs.bgColor, "#ffffff", 0.05));
 }
 
 type Ctx = { prefs: ThemePrefs; setPrefs: (p: Partial<ThemePrefs>) => void };
