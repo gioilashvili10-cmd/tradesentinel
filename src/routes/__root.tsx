@@ -185,20 +185,23 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ScrollToTop />
-      {showLoader ? (
-        <AuthLoadingScreen />
-      ) : bare ? (
-        <div className="min-h-screen w-full bg-background text-foreground">
-          <Outlet />
-          <Toaster />
-        </div>
-      ) : (
-        <AuthedShell session={session} pathname={pathname} />
-      )}
+      <ThemePreferencesProvider>
+        <ScrollToTop />
+        {showLoader ? (
+          <AuthLoadingScreen />
+        ) : bare ? (
+          <div className="min-h-screen w-full bg-background text-foreground">
+            <Outlet />
+            <Toaster />
+          </div>
+        ) : (
+          <AuthedShell session={session} pathname={pathname} />
+        )}
+      </ThemePreferencesProvider>
     </QueryClientProvider>
   );
 }
+
 
 function AuthLoadingScreen() {
   return (
