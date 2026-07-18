@@ -85,7 +85,7 @@ export const ShareableTradeCard = forwardRef<HTMLDivElement, Props>(function Sha
           maskImage: "radial-gradient(closest-side, black, transparent 80%)",
           pointerEvents: "none",
         }}
-      />
+      data-theme-grid />
 
       {/* Header: Trade Sentinel logo */}
       {options.showLogo ? (

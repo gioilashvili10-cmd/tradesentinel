@@ -126,7 +126,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
             backgroundSize: "28px 28px",
             maskImage: "radial-gradient(ellipse at center, black 40%, transparent 80%)",
           }}
-        />
+        data-theme-grid />
 
         <div className="relative flex flex-col space-y-1.5 pr-10 text-left">
           <div className="flex items-center gap-3">
