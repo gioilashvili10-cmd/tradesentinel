@@ -171,6 +171,20 @@
   [class*="drop-shadow-"][class*="oklch(0.85_0.22_145"] {
     filter: drop-shadow(0 0 8px rgba(var(--theme-ui-rgb), 0.65)) !important;
   }
+
+  [class~="text-white"],
+  [class*="text-white/"] {
+    color: var(--foreground) !important;
+  }
+
+  [class~="text-black"],
+  [class*="text-black/"] {
+    color: var(--primary-foreground) !important;
+  }
+
+  [class~="bg-black"] {
+    background-color: var(--background) !important;
+  }
 }
 
 @keyframes neon-pulse {
