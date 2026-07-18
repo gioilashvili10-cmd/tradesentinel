@@ -104,7 +104,7 @@ function MilestonesPage() {
                 <div
                   className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border ${
                     a.unlocked
-                      ? "border-primary/40 bg-primary/15 text-primary shadow-[0_0_24px_oklch(0.85_0.22_145/0.35)]"
+                      ? "border-primary/40 bg-primary/15 text-primary"
                       : "border-border bg-muted/30 text-muted-foreground"
                   }`}
                 >

@@ -121,6 +121,58 @@
   option { background-color: var(--color-card); color: var(--color-foreground); }
 }
 
+/* Theme safety net: legacy green/emerald/lime utility classes and old hardcoded
+   glow utilities must render from the live accent variables, never fixed green. */
+@layer utilities {
+  [class*="text-emerald"],
+  [class*="text-green"],
+  [class*="text-lime"] {
+    color: var(--theme-ui-accent) !important;
+  }
+
+  [class*="bg-emerald"],
+  [class*="bg-green"],
+  [class*="bg-lime"] {
+    background-color: rgba(var(--theme-ui-rgb), 0.14) !important;
+  }
+
+  [class*="border-emerald"],
+  [class*="border-green"],
+  [class*="border-lime"] {
+    border-color: rgba(var(--theme-ui-rgb), 0.38) !important;
+  }
+
+  [class*="from-emerald"],
+  [class*="from-green"],
+  [class*="from-lime"] {
+    --tw-gradient-from: color-mix(in oklab, var(--theme-ui-accent) 84%, white) !important;
+  }
+
+  [class*="via-emerald"],
+  [class*="via-green"],
+  [class*="via-lime"] {
+    --tw-gradient-via: var(--theme-ui-accent) !important;
+  }
+
+  [class*="to-emerald"],
+  [class*="to-green"],
+  [class*="to-lime"] {
+    --tw-gradient-to: color-mix(in oklab, var(--theme-ui-accent) 72%, black) !important;
+  }
+
+  [class*="rgba(34,197,94"],
+  [class*="rgba(0,255,102"],
+  [class*="oklch(0.85_0.22_145"] {
+    box-shadow: 0 0 28px rgba(var(--theme-ui-rgb), 0.32) !important;
+  }
+
+  [class*="drop-shadow-"][class*="34,197,94"],
+  [class*="drop-shadow-"][class*="0,255,102"],
+  [class*="drop-shadow-"][class*="oklch(0.85_0.22_145"] {
+    filter: drop-shadow(0 0 8px rgba(var(--theme-ui-rgb), 0.65)) !important;
+  }
+}
+
 @keyframes neon-pulse {
   0%, 100% { box-shadow: 0 0 14px rgba(var(--theme-ui-rgb), 0.45), 0 0 28px rgba(var(--theme-ui-rgb), 0.2); }
   50% { box-shadow: 0 0 22px rgba(var(--theme-ui-rgb), 0.75), 0 0 44px rgba(var(--theme-ui-rgb), 0.35); }
