@@ -159,16 +159,22 @@ function SettingsPage() {
       <Tabs
         defaultValue={tab}
         onValueChange={(v) =>
-          navigate({ to: "/settings", search: { tab: v as "profile" | "billing" }, replace: true })
+          navigate({
+            to: "/settings",
+            search: { tab: v as "profile" | "billing" | "appearance" },
+            replace: true,
+          })
         }
         className="w-full"
       >
-        <TabsList className="mb-6 grid w-full grid-cols-2 bg-white/[0.03] p-1">
+        <TabsList className="mb-6 grid w-full grid-cols-3 bg-white/[0.03] p-1">
           <TabsTrigger value="profile">Profile</TabsTrigger>
-          <TabsTrigger value="billing">Billing & Subscription</TabsTrigger>
+          <TabsTrigger value="appearance">Appearance</TabsTrigger>
+          <TabsTrigger value="billing">Billing</TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile" className="mt-0">
+
       {/* Profile card */}
       <section className="rounded-2xl border border-border/60 bg-card/60 p-6 shadow-[0_0_0_1px_rgba(255,255,255,0.02)] backdrop-blur">
         <div className="mb-5 flex items-center gap-2">
