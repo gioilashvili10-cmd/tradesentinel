@@ -181,6 +181,8 @@ export function WeekdayBreakdown({ trades }: { trades: Trade[] }) {
           background-size: 42px 42px;
           mask-image: radial-gradient(circle at 65% 18%, black, transparent 74%);
         }
+        :where(html.no-grid) .weekday-breakdown-card::before { background-image: none; }
+
         .weekday-orb-a { animation: weekdayFloatA 6.5s ease-in-out infinite; }
         .weekday-orb-b { animation: weekdayFloatB 7.5s ease-in-out infinite; }
         .weekday-scan { animation: weekdayScan 5.5s ease-in-out infinite; transform: translateX(-55%); }
