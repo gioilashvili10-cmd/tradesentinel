@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Crown, Sparkles, Mail, Calendar, LogIn, ShieldCheck, Wallet, TrendingUp, Ban, KeyRound, Activity, XCircle, Gift } from "lucide-react";
+import { Loader2, Crown, Sparkles, Mail, Calendar, LogIn, ShieldCheck, Wallet, TrendingUp, Ban, KeyRound, Activity, XCircle, Gift, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
