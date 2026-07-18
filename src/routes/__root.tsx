@@ -18,6 +18,7 @@ import { TiltLockOverlay } from "@/components/TiltLockOverlay";
 import { Toaster } from "@/components/ui/sonner";
 import { AccountSwitcher } from "@/components/AccountSwitcher";
 import { UserMenu } from "@/components/UserMenu";
+import { ThemePreferencesProvider } from "@/lib/theme-preferences";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { SuspendedScreen } from "@/components/SuspendedScreen";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
