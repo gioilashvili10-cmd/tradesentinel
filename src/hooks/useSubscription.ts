@@ -63,17 +63,29 @@ export function useSubscription(): SubscriptionState {
       }
 
       const [{ data: profile }, { data: adminFlag }] = await Promise.all([
-        supabase.from("profiles").select("subscription_tier").eq("id", user.id).maybeSingle(),
+        supabase
+          .from("profiles")
+          .select("subscription_tier, pro_access_until")
+          .eq("id", user.id)
+          .maybeSingle(),
         supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }),
       ]);
 
       const isAdmin = Boolean(adminFlag);
       const tier = ((profile?.subscription_tier as string) || "free") as SubscriptionState["tier"];
+      const proUntilStr = (profile as { pro_access_until?: string | null } | null)?.pro_access_until ?? null;
+      const proUntil = proUntilStr ? new Date(proUntilStr).getTime() : null;
+      const hasTempPro = tier === "pro" && proUntil !== null && proUntil > Date.now();
+      const tempExpired = tier === "pro" && proUntil !== null && proUntil <= Date.now();
 
-      if (tier === "lifetime_pro" || isAdmin) {
+      if (tier === "lifetime_pro" || isAdmin || hasTempPro) {
+        const daysLeft = hasTempPro && proUntil
+          ? Math.max(0, Math.ceil((proUntil - Date.now()) / (1000 * 60 * 60 * 24)))
+          : null;
         if (!cancelled)
           setState({
             tier,
+            currentPeriodEnd: hasTempPro ? proUntilStr : null,
             isPro: true,
             isLifetime: tier === "lifetime_pro",
             isAdmin,
@@ -81,11 +93,15 @@ export function useSubscription(): SubscriptionState {
             isTrialing: false,
             isPastDue: false,
             isExpired: false,
-            daysRemaining: null,
+            daysRemaining: daysLeft,
             loading: false,
           });
         return;
       }
+
+      // Temp pro expired — treat as free unless a paid Paddle sub is active
+      const effectiveTier: SubscriptionState["tier"] = tempExpired ? "free" : tier;
+
 
       const { data: sub } = await supabase
         .from("subscriptions")
