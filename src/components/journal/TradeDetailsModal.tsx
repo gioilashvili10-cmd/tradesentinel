@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { Trade } from "@/lib/trades";
@@ -438,13 +439,15 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
       </Dialog>
       <TradeShareDialog trade={t} open={shareOpen} onClose={() => setShareOpen(false)} />
 
-      {lightboxIndex !== null && images[lightboxIndex] && (
+      {lightboxIndex !== null && images[lightboxIndex] && typeof document !== "undefined" &&
+        createPortal(
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-4 backdrop-blur-sm animate-in fade-in duration-200"
           onClick={() => setLightboxIndex(null)}
           role="dialog"
           aria-modal="true"
           aria-label="Chart screenshot fullscreen preview"
+          style={{ pointerEvents: "auto" }}
         >
           <button
             type="button"
@@ -494,7 +497,8 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
             onClick={(e) => e.stopPropagation()}
             className="max-h-[92vh] max-w-[95vw] rounded-xl border border-zinc-800 object-contain shadow-[0_0_60px_-10px_rgba(0,255,102,0.35)]"
           />
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
