@@ -85,8 +85,8 @@ export function PerformanceScore({ trades }: { trades: Trade[] }) {
             <RadarChart data={data} outerRadius="72%">
               <defs>
                 <radialGradient id="radarFill" cx="50%" cy="50%" r="65%">
-                  <stop offset="0%" stopColor="oklch(0.85 0.22 145)" stopOpacity={0.6} />
-                  <stop offset="100%" stopColor="oklch(0.85 0.22 145)" stopOpacity={0.12} />
+                  <stop offset="0%" stopColor="var(--theme-ui-accent)" stopOpacity={0.6} />
+                  <stop offset="100%" stopColor="var(--theme-ui-accent)" stopOpacity={0.12} />
                 </radialGradient>
                 <filter id="radarGlow" x="-50%" y="-50%" width="200%" height="200%">
                   <feGaussianBlur stdDeviation="3" result="b" />
@@ -99,7 +99,7 @@ export function PerformanceScore({ trades }: { trades: Trade[] }) {
               <PolarGrid stroke="rgba(var(--theme-ui-rgb),0.28)" />
               <PolarAngleAxis
                 dataKey="subject"
-                tick={{ fill: "#e2e8f0", fontSize: 11, fontWeight: 600 }}
+                tick={{ fill: "var(--theme-text-accent, #e2e8f0)", fontSize: 11, fontWeight: 600 }}
               />
               <PolarRadiusAxis
                 angle={90}
@@ -111,15 +111,16 @@ export function PerformanceScore({ trades }: { trades: Trade[] }) {
               <Radar
                 name="Score"
                 dataKey="value"
-                stroke="oklch(0.9 0.24 145)"
+                stroke="var(--theme-ui-accent)"
                 fill="url(#radarFill)"
                 fillOpacity={1}
                 strokeWidth={2}
-                dot={{ r: 3, fill: "oklch(0.9 0.24 145)" }}
+                dot={{ r: 3, fill: "var(--theme-ui-accent)" }}
                 activeDot={{ r: 6, fill: "var(--theme-ui-accent)", stroke: "#fff", strokeWidth: 1.5 }}
                 filter="url(#radarGlow)"
                 isAnimationActive
               />
+
             </RadarChart>
           </ResponsiveContainer>
         </div>
