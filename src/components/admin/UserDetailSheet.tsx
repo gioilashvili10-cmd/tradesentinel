@@ -107,11 +107,28 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full overflow-y-auto border-zinc-800/60 bg-[#0b0b0d] p-0 sm:max-w-xl">
+      <SheetContent
+        side="right"
+        className="w-full overflow-y-auto border-l border-primary/20 bg-[#0a0a0c] p-0 shadow-[0_0_80px_-20px_rgba(0,255,102,0.35)] sm:max-w-xl"
+      >
         <style>{`
-          @keyframes fadeInUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-          @keyframes glowPulse { 0%,100% { box-shadow: 0 0 32px rgba(0,255,102,.25); } 50% { box-shadow: 0 0 48px rgba(0,255,102,.45); } }
+          @keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+          @keyframes glowPulse { 0%,100% { box-shadow: 0 0 32px rgba(0,255,102,.3), inset 0 0 0 2px rgba(0,255,102,.4); } 50% { box-shadow: 0 0 60px rgba(0,255,102,.6), inset 0 0 0 2px rgba(0,255,102,.7); } }
+          @keyframes goldPulse { 0%,100% { box-shadow: 0 0 32px rgba(250,204,21,.3), inset 0 0 0 2px rgba(250,204,21,.4); } 50% { box-shadow: 0 0 60px rgba(250,204,21,.6), inset 0 0 0 2px rgba(250,204,21,.7); } }
+          @keyframes auraSweep { 0% { transform: translate(-30%, -30%) rotate(0deg); } 100% { transform: translate(-30%, -30%) rotate(360deg); } }
+          @keyframes scanline { 0% { transform: translateY(-100%); } 100% { transform: translateY(400%); } }
+          @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+          @keyframes livePing { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(2.6); opacity: 0; } }
         `}</style>
+
+        {/* Custom close button — always on top */}
+        <button
+          onClick={() => onOpenChange(false)}
+          aria-label="Close"
+          className="group absolute right-4 top-4 z-[60] flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/60 backdrop-blur-md transition-all hover:scale-110 hover:border-red-500/60 hover:bg-red-500/20 hover:shadow-[0_0_20px_rgba(239,68,68,0.5)]"
+        >
+          <X className="h-4 w-4 text-zinc-300 transition-colors group-hover:text-red-300" />
+        </button>
 
         {q.isLoading || !d ? (
           <div className="flex h-full items-center justify-center p-10 text-muted-foreground">
@@ -124,39 +141,100 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
               className={cn(
                 "relative overflow-hidden border-b border-zinc-800/60 p-6",
                 isLifetime
-                  ? "bg-[radial-gradient(circle_at_top,rgba(250,204,21,.18),transparent_60%)]"
+                  ? "bg-[radial-gradient(circle_at_top,rgba(250,204,21,.20),transparent_65%)]"
                   : isPaid
-                    ? "bg-[radial-gradient(circle_at_top,rgba(0,255,102,.14),transparent_60%)]"
-                    : "bg-[radial-gradient(circle_at_top,rgba(255,255,255,.05),transparent_60%)]",
+                    ? "bg-[radial-gradient(circle_at_top,rgba(0,255,102,.18),transparent_65%)]"
+                    : "bg-[radial-gradient(circle_at_top,rgba(255,255,255,.06),transparent_65%)]",
               )}
             >
+              {/* Rotating aura */}
               <div
-                className="absolute inset-0 opacity-40"
+                aria-hidden
+                className="pointer-events-none absolute -left-1/4 -top-1/4 h-[160%] w-[160%] opacity-60"
+                style={{
+                  background: isLifetime
+                    ? "conic-gradient(from 0deg, transparent, rgba(250,204,21,.15), transparent 40%)"
+                    : isPaid
+                      ? "conic-gradient(from 0deg, transparent, rgba(0,255,102,.15), transparent 40%)"
+                      : "conic-gradient(from 0deg, transparent, rgba(255,255,255,.05), transparent 40%)",
+                  animation: "auraSweep 14s linear infinite",
+                }}
+              />
+              {/* Grid */}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0 opacity-40"
                 style={{
                   backgroundImage:
-                    "linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px)",
+                    "linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px)",
                   backgroundSize: "24px 24px",
+                  maskImage: "radial-gradient(circle at top, black, transparent 75%)",
+                }}
+              />
+              {/* Scanline */}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 top-0 h-px opacity-60"
+                style={{
+                  background:
+                    "linear-gradient(90deg, transparent, rgba(0,255,102,.8), transparent)",
+                  animation: "scanline 4s linear infinite",
                 }}
               />
               <SheetHeader className="relative">
                 <SheetTitle className="sr-only">User details</SheetTitle>
               </SheetHeader>
-              <div className="relative flex items-start gap-4 opacity-0 [animation:fadeInUp_.4s_ease-out_forwards]">
-                <Avatar
-                  className={cn(
-                    "h-16 w-16 ring-2",
-                    isLifetime ? "ring-amber-400/60" : isPaid ? "ring-primary/60" : "ring-zinc-700",
-                  )}
-                  style={isLifetime || isPaid ? { animation: "glowPulse 2.4s ease-in-out infinite" } : undefined}
-                >
-                  {d.profile?.avatar_url && <AvatarImage src={d.profile.avatar_url} alt="" />}
-                  <AvatarFallback className="bg-primary/10 text-lg font-bold text-primary">
-                    {initials(d.profile?.full_name, d.email)}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="min-w-0 flex-1">
+              <div className="relative flex items-start gap-4 opacity-0 [animation:fadeInUp_.5s_ease-out_forwards]">
+                <div className="relative">
+                  <Avatar
+                    className={cn(
+                      "h-20 w-20 ring-2 ring-offset-2 ring-offset-[#0a0a0c] transition-transform hover:scale-105",
+                      isLifetime ? "ring-amber-400/70" : isPaid ? "ring-primary/70" : "ring-zinc-700",
+                    )}
+                    style={
+                      isLifetime
+                        ? { animation: "goldPulse 2.4s ease-in-out infinite" }
+                        : isPaid
+                          ? { animation: "glowPulse 2.4s ease-in-out infinite" }
+                          : undefined
+                    }
+                  >
+                    {d.profile?.avatar_url && <AvatarImage src={d.profile.avatar_url} alt="" />}
+                    <AvatarFallback className="bg-gradient-to-br from-primary/30 to-primary/5 text-xl font-bold text-primary">
+                      {initials(d.profile?.full_name, d.email)}
+                    </AvatarFallback>
+                  </Avatar>
+                  {/* Status dot */}
+                  <div className="absolute -bottom-0.5 -right-0.5">
+                    <div className="relative flex h-4 w-4 items-center justify-center">
+                      <span
+                        className={cn(
+                          "absolute inset-0 rounded-full",
+                          isPaid ? "bg-primary" : "bg-zinc-500",
+                        )}
+                        style={{ animation: "livePing 2s cubic-bezier(0,0,.2,1) infinite" }}
+                      />
+                      <span
+                        className={cn(
+                          "relative h-3 w-3 rounded-full ring-2 ring-[#0a0a0c]",
+                          isPaid ? "bg-primary shadow-[0_0_10px_rgba(0,255,102,.9)]" : "bg-zinc-500",
+                        )}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="min-w-0 flex-1 pr-12">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="truncate text-xl font-bold tracking-tight">
+                    <h2
+                      className={cn(
+                        "truncate text-2xl font-bold tracking-tight",
+                        isLifetime
+                          ? "bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200 bg-clip-text text-transparent [background-size:200%_100%] [animation:shimmer_3s_linear_infinite]"
+                          : isPaid
+                            ? "bg-gradient-to-r from-emerald-200 via-primary to-emerald-200 bg-clip-text text-transparent [background-size:200%_100%] [animation:shimmer_3s_linear_infinite]"
+                            : "text-foreground",
+                      )}
+                    >
                       {d.profile?.full_name || d.profile?.username || d.email.split("@")[0]}
                     </h2>
                     {isAdmin && (
@@ -165,11 +243,11 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                       </Badge>
                     )}
                     {isLifetime ? (
-                      <Badge className="border-amber-400/40 bg-amber-400/15 text-amber-300">
+                      <Badge className="border-amber-400/40 bg-amber-400/15 text-amber-300 shadow-[0_0_12px_rgba(250,204,21,.35)]">
                         <Crown className="mr-1 h-3 w-3" /> Lifetime Pro
                       </Badge>
                     ) : isPaid ? (
-                      <Badge className="border-primary/40 bg-primary/15 text-primary">
+                      <Badge className="border-primary/40 bg-primary/15 text-primary shadow-[0_0_12px_rgba(0,255,102,.35)]">
                         <Sparkles className="mr-1 h-3 w-3" /> Pro
                       </Badge>
                     ) : (
@@ -196,6 +274,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                 </div>
               </div>
             </div>
+
 
             {/* Body */}
             <div className="space-y-6 p-6">
