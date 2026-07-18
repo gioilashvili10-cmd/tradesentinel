@@ -76,7 +76,20 @@ function apply(prefs: ThemePrefs) {
   root.style.setProperty("--sidebar", mix(prefs.bgColor, "#ffffff", 0.03));
   root.style.setProperty("--card", mix(prefs.bgColor, "#ffffff", 0.06));
   root.style.setProperty("--popover", mix(prefs.bgColor, "#ffffff", 0.05));
+
+  // Global text color — foreground, muted-foreground (dimmed), sidebar text
+  const tx = hexToRgb(prefs.textColor);
+  const txRgb = `${tx.r}, ${tx.g}, ${tx.b}`;
+  root.style.setProperty("--theme-text-accent", prefs.textColor);
+  root.style.setProperty("--theme-text-rgb", txRgb);
+  root.style.setProperty("--foreground", prefs.textColor);
+  root.style.setProperty("--card-foreground", prefs.textColor);
+  root.style.setProperty("--popover-foreground", prefs.textColor);
+  root.style.setProperty("--sidebar-foreground", prefs.textColor);
+  root.style.setProperty("--muted-foreground", `rgba(${txRgb}, 0.65)`);
+  root.style.setProperty("--sidebar-accent-foreground", prefs.textColor);
 }
+
 
 type Ctx = { prefs: ThemePrefs; setPrefs: (p: Partial<ThemePrefs>) => void };
 const ThemeCtx = createContext<Ctx | null>(null);
