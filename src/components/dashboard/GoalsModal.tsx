@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -87,7 +88,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
 
   if (!open) return null;
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-[100] overflow-y-auto bg-background/90 p-3 backdrop-blur-xl sm:p-5"
       role="presentation"
@@ -296,6 +297,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
           </section>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
