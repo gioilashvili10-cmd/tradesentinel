@@ -167,7 +167,7 @@ export function UserMenu({ session }: Props) {
             aria-label="Open account menu"
             className={cn(
               "group flex items-center gap-2 rounded-full border border-transparent bg-transparent px-1.5 py-1 text-left transition-all",
-              "hover:border-primary/30 hover:bg-primary/[0.04] hover:shadow-[0_0_14px_rgba(0,255,102,0.14)]",
+              "hover:border-primary/30 hover:bg-primary/[0.04] hover:shadow-[0_0_14px_rgba(var(--theme-ui-rgb),0.14)]",
               "data-[state=open]:border-primary/40 data-[state=open]:bg-primary/[0.06]",
             )}
           >
@@ -277,7 +277,7 @@ export function UserMenu({ session }: Props) {
               "gap-2",
               isPro
                 ? "focus:bg-primary/10 focus:text-primary"
-                : "focus:bg-emerald-500/10 focus:text-emerald-300",
+                : "focus:bg-primary/10 focus:text-primary",
             )}
             onSelect={(e) => {
               e.preventDefault();

@@ -178,7 +178,7 @@ function TradeDetailsPage() {
           <div
             className={`animate-fade-in rounded-xl border p-5 ${
               isWin
-                ? "border-primary/30 bg-primary/5 shadow-[0_0_32px_-8px_rgba(0,255,102,0.35)]"
+                ? "border-primary/30 bg-primary/5 shadow-[0_0_32px_-8px_rgba(var(--theme-ui-rgb),0.35)]"
                 : isLoss
                   ? "border-destructive/30 bg-destructive/5"
                   : "border-border/60 bg-card/60"

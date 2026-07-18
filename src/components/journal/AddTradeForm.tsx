@@ -279,7 +279,7 @@ export function AddTradeForm({ initial, onAdd, onUpdate, onAddMulti, submitLabel
                   onClick={() => togglePsych(tag)}
                   className={`rounded-full border px-3 py-1 font-mono text-[11px] font-medium transition-colors ${
                     active
-                      ? "border-primary bg-primary/15 text-primary shadow-[0_0_10px_rgba(0,255,102,0.25)]"
+                      ? "border-primary bg-primary/15 text-primary shadow-[0_0_10px_rgba(var(--theme-ui-rgb),0.25)]"
                       : "border-border bg-muted/40 text-foreground/70 hover:border-primary/40 hover:text-foreground"
                   }`}
                 >
@@ -293,7 +293,7 @@ export function AddTradeForm({ initial, onAdd, onUpdate, onAddMulti, submitLabel
               .map((tag) => (
                 <span
                   key={tag}
-                  className="inline-flex items-center gap-1 rounded-full border border-primary bg-primary/15 px-3 py-1 font-mono text-[11px] font-medium text-primary shadow-[0_0_10px_rgba(0,255,102,0.25)]"
+                  className="inline-flex items-center gap-1 rounded-full border border-primary bg-primary/15 px-3 py-1 font-mono text-[11px] font-medium text-primary shadow-[0_0_10px_rgba(var(--theme-ui-rgb),0.25)]"
                 >
                   {tag}
                   <button
@@ -390,7 +390,7 @@ export function AddTradeForm({ initial, onAdd, onUpdate, onAddMulti, submitLabel
                           onClick={() => toggleAccount(a.id)}
                           className={`flex items-center gap-2 rounded-md border px-3 py-2 text-left text-xs transition-colors ${
                             checked
-                              ? "border-primary bg-primary/10 text-primary shadow-[0_0_12px_rgba(0,255,102,0.2)]"
+                              ? "border-primary bg-primary/10 text-primary shadow-[0_0_12px_rgba(var(--theme-ui-rgb),0.2)]"
                               : "border-border/60 bg-background/60 text-foreground/80 hover:border-primary/40"
                           }`}
                         >

@@ -51,11 +51,11 @@ export function RenewalBanner({ onRenew }: { onRenew?: () => void }) {
         "relative flex flex-wrap items-center gap-3 border-b px-4 py-2.5 text-xs sm:text-sm backdrop-blur-md",
         isUrgent
           ? "border-red-500/30 bg-red-500/10 text-red-100"
-          : "border-emerald-500/25 bg-emerald-500/[0.06] text-emerald-100",
+          : "border-primary/25 bg-primary/[0.06] text-emerald-100",
       )}
     >
       <AlertTriangle
-        className={cn("h-4 w-4 shrink-0", isUrgent ? "text-red-300" : "text-emerald-300")}
+        className={cn("h-4 w-4 shrink-0", isUrgent ? "text-red-300" : "text-primary")}
       />
       <span className="min-w-0 flex-1 truncate">{message}</span>
       <div className="flex shrink-0 items-center gap-2">

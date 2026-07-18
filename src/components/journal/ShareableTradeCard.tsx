@@ -24,14 +24,14 @@ export const ShareableTradeCard = forwardRef<HTMLDivElement, Props>(function Sha
   ref,
 ) {
   const positive = trade.returned >= 0;
-  const glow = positive ? "rgba(0,255,102,0.55)" : "rgba(255,80,80,0.55)";
+  const glow = positive ? "rgba(var(--theme-ui-rgb),0.55)" : "rgba(255,80,80,0.55)";
   const numColor = positive ? "#00ff88" : "#ff6262";
   const dirLabel = trade.direction === "Long" ? "BUY" : "SELL";
   const dirColors = positive
-    ? { bg: "rgba(0,255,102,0.14)", border: "rgba(0,255,102,0.5)", text: "#7fffb0" }
+    ? { bg: "rgba(var(--theme-ui-rgb),0.14)", border: "rgba(var(--theme-ui-rgb),0.5)", text: "#7fffb0" }
     : trade.direction === "Short"
       ? { bg: "rgba(255,80,80,0.14)", border: "rgba(255,80,80,0.5)", text: "#ff9a9a" }
-      : { bg: "rgba(0,255,102,0.14)", border: "rgba(0,255,102,0.5)", text: "#7fffb0" };
+      : { bg: "rgba(var(--theme-ui-rgb),0.14)", border: "rgba(var(--theme-ui-rgb),0.5)", text: "#7fffb0" };
 
   const rr = trade.risked > 0 && trade.status !== "Break-Even" ? trade.returned / trade.risked : 0;
 
@@ -70,7 +70,7 @@ export const ShareableTradeCard = forwardRef<HTMLDivElement, Props>(function Sha
           position: "absolute",
           inset: 0,
           background:
-            "radial-gradient(60% 45% at 50% 55%, rgba(0,255,102,0.20), transparent 70%), radial-gradient(30% 20% at 15% 15%, rgba(0,255,102,0.08), transparent 70%)",
+            "radial-gradient(60% 45% at 50% 55%, rgba(var(--theme-ui-rgb),0.20), transparent 70%), radial-gradient(30% 20% at 15% 15%, rgba(var(--theme-ui-rgb),0.08), transparent 70%)",
           pointerEvents: "none",
         }}
       />
@@ -80,7 +80,7 @@ export const ShareableTradeCard = forwardRef<HTMLDivElement, Props>(function Sha
           position: "absolute",
           inset: 0,
           backgroundImage:
-            "linear-gradient(rgba(0,255,102,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,102,0.06) 1px, transparent 1px)",
+            "linear-gradient(rgba(var(--theme-ui-rgb),0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(var(--theme-ui-rgb),0.06) 1px, transparent 1px)",
           backgroundSize: "60px 60px",
           maskImage: "radial-gradient(closest-side, black, transparent 80%)",
           pointerEvents: "none",
@@ -95,7 +95,7 @@ export const ShareableTradeCard = forwardRef<HTMLDivElement, Props>(function Sha
               width: 60,
               height: 60,
               borderRadius: 14,
-              background: "linear-gradient(135deg, #00ff66, #0d3d24)",
+              background: "linear-gradient(135deg, var(--theme-ui-accent), #0d3d24)",
               display: "grid",
               placeItems: "center",
               boxShadow: `0 0 28px ${glow}`,
@@ -149,7 +149,7 @@ export const ShareableTradeCard = forwardRef<HTMLDivElement, Props>(function Sha
                 height: 42,
                 borderRadius: "50%",
                 background: "#0f1a13",
-                border: "2px solid rgba(0,255,102,0.4)",
+                border: "2px solid rgba(var(--theme-ui-rgb),0.4)",
                 display: "grid",
                 placeItems: "center",
                 color: "#7ee8a8",
@@ -200,7 +200,7 @@ export const ShareableTradeCard = forwardRef<HTMLDivElement, Props>(function Sha
               marginTop: 16,
               padding: "20px 28px",
               borderRadius: 18,
-              border: "1px solid rgba(0,255,102,0.22)",
+              border: "1px solid rgba(var(--theme-ui-rgb),0.22)",
               background: "rgba(10,18,14,0.55)",
               display: "grid",
               gridTemplateColumns: `repeat(${Math.min(rows.length, 4)}, minmax(0,1fr))`,

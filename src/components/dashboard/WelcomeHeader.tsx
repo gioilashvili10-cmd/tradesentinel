@@ -5,7 +5,7 @@ export function WelcomeHeader({ fullName }: { fullName: string }) {
         Welcome back,{" "}
         <span
           className="font-extrabold text-primary"
-          style={{ textShadow: "0 0 14px rgba(0,255,102,0.45)" }}
+          style={{ textShadow: "0 0 14px rgba(var(--theme-ui-rgb),0.45)" }}
         >
           {fullName}
         </span>

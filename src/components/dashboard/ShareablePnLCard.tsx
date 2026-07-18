@@ -14,7 +14,7 @@ export const ShareablePnLCard = forwardRef<HTMLDivElement, Props>(function Share
   ref,
 ) {
   const positive = todayPnl >= 0;
-  const glow = positive ? "rgba(0,255,102,0.55)" : "rgba(255,80,80,0.55)";
+  const glow = positive ? "rgba(var(--theme-ui-rgb),0.55)" : "rgba(255,80,80,0.55)";
   const numColor = positive ? "#00ff88" : "#ff6262";
 
   return (
@@ -40,7 +40,7 @@ export const ShareablePnLCard = forwardRef<HTMLDivElement, Props>(function Share
           position: "absolute",
           inset: 0,
           background:
-            "radial-gradient(60% 45% at 50% 55%, rgba(0,255,102,0.22), transparent 70%), radial-gradient(30% 20% at 15% 15%, rgba(0,255,102,0.08), transparent 70%)",
+            "radial-gradient(60% 45% at 50% 55%, rgba(var(--theme-ui-rgb),0.22), transparent 70%), radial-gradient(30% 20% at 15% 15%, rgba(var(--theme-ui-rgb),0.08), transparent 70%)",
           pointerEvents: "none",
         }}
       />
@@ -50,7 +50,7 @@ export const ShareablePnLCard = forwardRef<HTMLDivElement, Props>(function Share
           position: "absolute",
           inset: 0,
           backgroundImage:
-            "linear-gradient(rgba(0,255,102,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,102,0.06) 1px, transparent 1px)",
+            "linear-gradient(rgba(var(--theme-ui-rgb),0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(var(--theme-ui-rgb),0.06) 1px, transparent 1px)",
           backgroundSize: "60px 60px",
           maskImage: "radial-gradient(closest-side, black, transparent 80%)",
           pointerEvents: "none",
@@ -64,7 +64,7 @@ export const ShareablePnLCard = forwardRef<HTMLDivElement, Props>(function Share
             width: 64,
             height: 64,
             borderRadius: 16,
-            background: "linear-gradient(135deg, #00ff66, #0d3d24)",
+            background: "linear-gradient(135deg, var(--theme-ui-accent), #0d3d24)",
             display: "grid",
             placeItems: "center",
             boxShadow: `0 0 32px ${glow}`,
@@ -92,7 +92,7 @@ export const ShareablePnLCard = forwardRef<HTMLDivElement, Props>(function Share
               height: 56,
               borderRadius: "50%",
               background: "#0f1a13",
-              border: "2px solid rgba(0,255,102,0.4)",
+              border: "2px solid rgba(var(--theme-ui-rgb),0.4)",
               display: "grid",
               placeItems: "center",
               color: "#7ee8a8",
@@ -141,8 +141,8 @@ export const ShareablePnLCard = forwardRef<HTMLDivElement, Props>(function Share
               marginTop: 12,
               padding: "12px 28px",
               borderRadius: 999,
-              border: "1px solid rgba(0,255,102,0.25)",
-              background: "rgba(0,255,102,0.05)",
+              border: "1px solid rgba(var(--theme-ui-rgb),0.25)",
+              background: "rgba(var(--theme-ui-rgb),0.05)",
               fontSize: 22,
               fontWeight: 700,
               color: "#c8ffd8",

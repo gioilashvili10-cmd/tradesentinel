@@ -166,7 +166,7 @@ function LogTradePage() {
         className="pointer-events-none absolute inset-x-0 top-0 h-[420px] opacity-60"
         style={{
           background:
-            "radial-gradient(60% 60% at 50% 0%, rgba(0,255,102,0.10) 0%, rgba(0,255,102,0.03) 40%, transparent 70%)",
+            "radial-gradient(60% 60% at 50% 0%, rgba(var(--theme-ui-rgb),0.10) 0%, rgba(var(--theme-ui-rgb),0.03) 40%, transparent 70%)",
         }}
       />
 
@@ -180,8 +180,8 @@ function LogTradePage() {
         {/* Header */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="relative flex h-12 w-12 items-center justify-center rounded-[14px] border border-primary/40 bg-primary/10 text-primary shadow-[0_0_28px_rgba(0,255,102,0.35)]">
-              <BarChart3 className="h-5 w-5 drop-shadow-[0_0_6px_rgba(0,255,102,0.7)]" />
+            <div className="relative flex h-12 w-12 items-center justify-center rounded-[14px] border border-primary/40 bg-primary/10 text-primary shadow-[0_0_28px_rgba(var(--theme-ui-rgb),0.35)]">
+              <BarChart3 className="h-5 w-5 drop-shadow-[0_0_6px_rgba(var(--theme-ui-rgb),0.7)]" />
             </div>
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
@@ -194,7 +194,7 @@ function LogTradePage() {
           </div>
           <Button
             onClick={handleAddClick}
-            className="bg-primary text-primary-foreground shadow-[0_0_20px_-4px_rgba(0,255,102,0.5)] hover:bg-primary/90"
+            className="bg-primary text-primary-foreground shadow-[0_0_20px_-4px_rgba(var(--theme-ui-rgb),0.5)] hover:bg-primary/90"
           >
             <Plus className="h-4 w-4" /> Add Trade
           </Button>

@@ -71,9 +71,9 @@ export function ManageUserAccess() {
   });
 
   return (
-    <Card className="glass-card border-emerald-500/20 p-6">
+    <Card className="glass-card border-primary/20 p-6">
       <div className="mb-4 flex items-center gap-2">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-400/40 bg-emerald-500/10 text-emerald-300">
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary">
           <Crown className="h-5 w-5" />
         </div>
         <div>
@@ -148,7 +148,7 @@ export function ManageUserAccess() {
                   </div>
                   <div className="flex items-center gap-2">
                     {row.redeemed_at ? (
-                      <Badge className="border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
+                      <Badge className="border-primary/30 bg-primary/10 text-primary">
                         Redeemed
                       </Badge>
                     ) : (

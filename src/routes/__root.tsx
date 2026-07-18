@@ -213,10 +213,10 @@ function AuthLoadingScreen() {
     >
       <div className="flex flex-col items-center gap-5">
         <div
-          className="h-12 w-12 animate-spin rounded-full border-[3px] border-emerald-500/20 border-t-emerald-400"
+          className="h-12 w-12 animate-spin rounded-full border-[3px] border-primary/20 border-t-primary"
           style={{ boxShadow: "0 0 24px rgba(16,185,129,0.35)" }}
         />
-        <div className="text-xs font-semibold uppercase tracking-[0.35em] text-emerald-400/80 animate-pulse">
+        <div className="text-xs font-semibold uppercase tracking-[0.35em] text-primary/80 animate-pulse">
           Trade Sentinel
         </div>
       </div>
@@ -258,14 +258,14 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
             className="app-atmosphere-blob"
             style={{
               left: "50%", top: "-140px", height: "520px", width: "900px", transform: "translateX(-50%)",
-              background: "radial-gradient(closest-side, rgba(0,255,102,0.18), rgba(0,255,102,0.04) 55%, transparent 75%)",
+              background: "radial-gradient(closest-side, rgba(var(--theme-ui-rgb),0.18), rgba(var(--theme-ui-rgb),0.04) 55%, transparent 75%)",
             }}
           />
           <div
             className="app-atmosphere-blob"
             style={{
               right: "-160px", top: "280px", height: "420px", width: "520px", animationDelay: "-4s",
-              background: "radial-gradient(closest-side, rgba(0,255,102,0.10), transparent 70%)",
+              background: "radial-gradient(closest-side, rgba(var(--theme-ui-rgb),0.10), transparent 70%)",
             }}
           />
           <div
@@ -296,10 +296,10 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
               <div className="flex min-h-[calc(100vh-3.5rem)] items-center justify-center">
                 <div className="flex flex-col items-center gap-4">
                   <div
-                    className="h-10 w-10 animate-spin rounded-full border-[3px] border-emerald-500/20 border-t-emerald-400"
+                    className="h-10 w-10 animate-spin rounded-full border-[3px] border-primary/20 border-t-primary"
                     style={{ boxShadow: "0 0 24px rgba(16,185,129,0.35)" }}
                   />
-                  <div className="text-[10px] font-semibold uppercase tracking-[0.35em] text-emerald-400/80">
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.35em] text-primary/80">
                     Loading
                   </div>
                 </div>

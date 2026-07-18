@@ -45,12 +45,12 @@ function PlanCard({ cycle, featured, loading, onCheckout }: PlanProps) {
       className={cn(
         "relative flex flex-col rounded-2xl border p-5 sm:p-6 transition",
         featured
-          ? "border-emerald-400/50 bg-gradient-to-b from-emerald-500/10 to-transparent shadow-[0_0_40px_-10px_rgba(16,185,129,0.55)]"
+          ? "border-primary/50 bg-gradient-to-b from-primary/10 to-transparent shadow-[0_0_40px_-10px_rgba(16,185,129,0.55)]"
           : "border-white/10 bg-white/[0.02]",
       )}
     >
       {featured && (
-        <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 border-emerald-400/50 bg-emerald-500/20 text-emerald-100">
+        <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 border-primary/50 bg-primary/20 text-emerald-100">
           <Zap className="mr-1 h-3 w-3" /> Save 25%
         </Badge>
       )}
@@ -62,7 +62,7 @@ function PlanCard({ cycle, featured, loading, onCheckout }: PlanProps) {
           </div>
           <div className="mt-1 text-lg font-semibold text-white">Pro Plan</div>
         </div>
-        {featured && <Crown className="h-5 w-5 text-emerald-300" />}
+        {featured && <Crown className="h-5 w-5 text-primary" />}
       </div>
 
       <div className="flex items-end gap-2">
@@ -78,7 +78,7 @@ function PlanCard({ cycle, featured, loading, onCheckout }: PlanProps) {
       </div>
 
       <div className="mt-2">
-        <Badge variant="outline" className="border-emerald-500/30 text-emerald-200">
+        <Badge variant="outline" className="border-primary/30 text-primary">
           7 Days Free Trial · Cancel Anytime
         </Badge>
       </div>
@@ -86,7 +86,7 @@ function PlanCard({ cycle, featured, loading, onCheckout }: PlanProps) {
       <ul className="mt-5 space-y-2 text-sm">
         {FEATURES.map((f) => (
           <li key={f} className="flex items-start gap-2">
-            <Check className="mt-0.5 h-4 w-4 flex-none text-emerald-400" />
+            <Check className="mt-0.5 h-4 w-4 flex-none text-primary" />
             <span className="text-zinc-200">{f}</span>
           </li>
         ))}
@@ -150,10 +150,10 @@ export function PricingModal({
   if (sub.isPro && !forced) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-md border-emerald-500/30 bg-zinc-950/90 backdrop-blur-xl">
+        <DialogContent className="max-w-md border-primary/30 bg-zinc-950/90 backdrop-blur-xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-2xl">
-              <Crown className="h-6 w-6 text-emerald-400" />
+              <Crown className="h-6 w-6 text-primary" />
               You're on Pro
             </DialogTitle>
             <DialogDescription>
@@ -183,14 +183,14 @@ export function PricingModal({
         className="max-w-2xl w-full mx-auto max-h-[90vh] overflow-y-auto overscroll-contain border border-zinc-800 bg-zinc-950/80 p-6 rounded-2xl backdrop-blur-xl sm:p-8"
       >
         <DialogHeader className="text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/40 bg-emerald-500/10 shadow-[0_0_40px_rgba(16,185,129,0.35)]">
-            <Sparkles className="h-6 w-6 text-emerald-300" />
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/40 bg-primary/10 shadow-[0_0_40px_rgba(16,185,129,0.35)]">
+            <Sparkles className="h-6 w-6 text-primary" />
           </div>
           <DialogTitle className="text-3xl font-bold tracking-tight">
             {forced ? (
-              <>Choose Your <span className="text-emerald-400">Plan</span></>
+              <>Choose Your <span className="text-primary">Plan</span></>
             ) : (
-              <>Unlock Trade Sentinel <span className="text-emerald-400">Pro</span></>
+              <>Unlock Trade Sentinel <span className="text-primary">Pro</span></>
             )}
           </DialogTitle>
           <DialogDescription className="text-base">
@@ -215,7 +215,7 @@ export function PricingModal({
               type="button"
               onClick={handleSimulate}
               disabled={simulating}
-              className="text-xs text-zinc-500 underline decoration-dotted underline-offset-4 hover:text-emerald-300 disabled:opacity-50"
+              className="text-xs text-zinc-500 underline decoration-dotted underline-offset-4 hover:text-primary disabled:opacity-50"
             >
               {simulating ? "Unlocking…" : "Simulate Success (Test Mode)"}
             </button>
@@ -231,7 +231,7 @@ export function PricingModal({
                 await supabase.auth.signOut();
                 window.location.href = "/auth";
               }}
-              className="text-emerald-300 hover:text-emerald-200 underline decoration-dotted"
+              className="text-primary hover:text-primary underline decoration-dotted"
             >
               Sign out
             </button>
