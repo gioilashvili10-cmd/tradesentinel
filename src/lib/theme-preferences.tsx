@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 export type ThemePrefs = {
   uiAccent: string; // hex
   metricAccent: string; // hex
+  negColor: string; // hex — losses / negative values
   textColor: string; // hex — global foreground text
   bgColor: string; // hex — page background
   neonGlow: boolean;
@@ -12,12 +13,14 @@ export type ThemePrefs = {
 const DEFAULTS: ThemePrefs = {
   uiAccent: "#7ff2ff",
   metricAccent: "#7ff2ff",
+  negColor: "#ff4d6d",
   textColor: "#f5f7fa",
   bgColor: "#08090b",
   neonGlow: true,
   showGrid: true,
 };
-const STORAGE_KEY = "ts:theme-prefs:v4";
+const STORAGE_KEY = "ts:theme-prefs:v5";
+
 
 
 function read(): ThemePrefs {
