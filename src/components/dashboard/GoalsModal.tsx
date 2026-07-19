@@ -27,25 +27,45 @@ interface Props {
 }
 
 export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
-  const [type, setType] = useState<GoalType>("Custom");
+  const [type, setType] = useState<GoalType>("PnL Target");
   const [title, setTitle] = useState("");
-  const [target, setTarget] = useState("10");
+  const [target, setTarget] = useState("1000");
   const [icon, setIcon] = useState("🎯");
   const [autoTrack, setAutoTrack] = useState(false);
   const [description, setDescription] = useState("");
   const [timeframe, setTimeframe] = useState<Timeframe>("Monthly");
   const [category, setCategory] = useState("Custom");
 
+  // Smart defaults per goal type — title placeholder + target unit hint
+  const TYPE_META: Record<GoalType, { placeholder: string; target: string; icon: string }> = {
+    "PnL Target": { placeholder: "Hit $1,000 profit this month", target: "1000", icon: "💰" },
+    "Win Rate": { placeholder: "Maintain 60% win rate", target: "60", icon: "🏆" },
+    "Trade Count": { placeholder: "Take 40 quality setups", target: "40", icon: "🎯" },
+    "Profitable Days": { placeholder: "15 green days", target: "15", icon: "🔥" },
+    "Risk/Reward": { placeholder: "Average 2R per trade", target: "2", icon: "⭐" },
+    "Max Drawdown": { placeholder: "Cap drawdown at 5%", target: "5", icon: "🛡️" },
+    "Custom": { placeholder: "Watch 10 trading videos", target: "10", icon: "💎" },
+  };
+
+  function handleTypeChange(next: GoalType) {
+    setType(next);
+    const meta = TYPE_META[next];
+    setTarget(meta.target);
+    setIcon(meta.icon);
+    setCategory(next === "Custom" ? "Custom" : next);
+  }
+
   function reset() {
-    setType("Custom");
+    setType("PnL Target");
     setTitle("");
-    setTarget("10");
-    setIcon("🎯");
+    setTarget("1000");
+    setIcon("💰");
     setAutoTrack(false);
     setDescription("");
     setTimeframe("Monthly");
     setCategory("Custom");
   }
+
 
   function create() {
     if (!title.trim()) return;
