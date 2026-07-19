@@ -212,15 +212,37 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
               Create New Goal
             </div>
             <div className="relative grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
+              <div className="space-y-2 sm:col-span-2">
                 <Label>Goal Type</Label>
-                <Select value={type} onValueChange={(v) => setType(v as GoalType)}>
-                  <SelectTrigger className="border-border/60 bg-background/60 hover:border-primary/40 transition-colors"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-                <div className="text-[10px] text-muted-foreground">Choose what to measure</div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {TYPES.map((t) => {
+                    const active = type === t;
+                    const meta = TYPE_META[t];
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => handleTypeChange(t)}
+                        className={`group relative overflow-hidden rounded-lg border px-3 py-2.5 text-left text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 ${
+                          active
+                            ? "border-primary bg-primary/15 text-primary shadow-[0_0_20px_rgba(var(--theme-ui-rgb),0.45)]"
+                            : "border-border/60 bg-background/50 text-muted-foreground hover:border-primary/40 hover:text-foreground hover:shadow-[0_0_14px_rgba(var(--theme-ui-rgb),0.2)]"
+                        }`}
+                      >
+                        {active && (
+                          <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent animate-[goalShine_1.2s_ease-out]" />
+                        )}
+                        <span className="relative flex items-center gap-1.5">
+                          <span className="text-base leading-none">{meta.icon}</span>
+                          <span className="truncate">{t}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="text-[10px] text-muted-foreground">
+                  Selected: <span className="text-primary">{type}</span> — {TYPE_META[type].placeholder}
+                </div>
               </div>
               <div className="space-y-1.5">
                 <Label>Tracking Method</Label>
@@ -235,15 +257,25 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
                   {autoTrack ? "Progress updates automatically." : "You manually update progress."}
                 </div>
               </div>
+              <div className="space-y-1.5">
+                <Label>Target Value</Label>
+                <Input
+                  type="number"
+                  value={target}
+                  onChange={(e) => setTarget(e.target.value)}
+                  className="border-border/60 bg-background/60 focus-visible:border-primary/50 focus-visible:shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.25)] font-mono transition-all"
+                />
+              </div>
               <div className="space-y-1.5 sm:col-span-2">
                 <Label>Goal Title</Label>
                 <Input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Watch 10 trading videos"
+                  placeholder={TYPE_META[type].placeholder}
                   className="border-border/60 bg-background/60 focus-visible:border-primary/50 focus-visible:shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.25)] transition-all"
                 />
               </div>
+
               <div className="space-y-1.5">
                 <Label>Target Value</Label>
                 <Input
