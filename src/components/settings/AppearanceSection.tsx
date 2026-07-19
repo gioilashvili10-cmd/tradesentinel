@@ -1,4 +1,4 @@
-import { Check, Palette, Sparkles, Frame, Hash, Grid3x3, Paintbrush, Type } from "lucide-react";
+import { Check, Palette, Sparkles, Frame, Hash, Grid3x3, Paintbrush, Type, TrendingDown } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useThemePreferences } from "@/lib/theme-preferences";
 import { cn } from "@/lib/utils";
