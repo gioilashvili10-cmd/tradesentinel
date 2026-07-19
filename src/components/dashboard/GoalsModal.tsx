@@ -277,15 +277,6 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
               </div>
 
               <div className="space-y-1.5">
-                <Label>Target Value</Label>
-                <Input
-                  type="number"
-                  value={target}
-                  onChange={(e) => setTarget(e.target.value)}
-                  className="border-border/60 bg-background/60 focus-visible:border-primary/50 focus-visible:shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.25)] font-mono transition-all"
-                />
-              </div>
-              <div className="space-y-1.5">
                 <Label>Timeframe</Label>
                 <Select value={timeframe} onValueChange={(v) => setTimeframe(v as Timeframe)}>
                   <SelectTrigger className="border-border/60 bg-background/60 hover:border-primary/40 transition-colors"><SelectValue /></SelectTrigger>
