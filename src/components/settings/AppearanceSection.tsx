@@ -1,4 +1,4 @@
-import { Check, Palette, Sparkles, Frame, Hash, Grid3x3, Paintbrush, Type } from "lucide-react";
+import { Check, Palette, Sparkles, Frame, Hash, Grid3x3, Paintbrush, Type, TrendingDown } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useThemePreferences } from "@/lib/theme-preferences";
 import { cn } from "@/lib/utils";
@@ -29,6 +29,16 @@ const TEXT_PRESETS: { name: string; hex: string }[] = [
   { name: "Ice Blue", hex: "#dbeafe" },
   { name: "Ink Black", hex: "#0a0a0a" },
 ];
+
+const NEG_PRESETS: { name: string; hex: string }[] = [
+  { name: "Crimson", hex: "#ff4d6d" },
+  { name: "Blood", hex: "#e11d48" },
+  { name: "Ember", hex: "#ff7043" },
+  { name: "Magenta", hex: "#ff2ea6" },
+  { name: "Amber", hex: "#ffb020" },
+  { name: "Slate", hex: "#94a3b8" },
+];
+
 
 
 function hexToRgbString(hex: string): string {
@@ -253,7 +263,21 @@ export function AppearanceSection() {
         />
       </div>
 
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <ColorPicker
+          label="Losses & Negatives"
+          icon={<TrendingDown className="h-4 w-4" />}
+          description="Color for negative P&L, losing trades, drawdown, and negative R:R across the app."
+          value={prefs.negColor}
+          onChange={(hex) => setPrefs({ negColor: hex })}
+          glow={prefs.neonGlow}
+          presets={NEG_PRESETS}
+          preview="text"
+        />
+      </div>
+
       <p className="text-[11px] text-muted-foreground">
+
         Preferences save to this browser and apply live across the whole app.
       </p>
     </section>

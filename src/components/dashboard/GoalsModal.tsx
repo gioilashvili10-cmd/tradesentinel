@@ -27,25 +27,45 @@ interface Props {
 }
 
 export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
-  const [type, setType] = useState<GoalType>("Custom");
+  const [type, setType] = useState<GoalType>("PnL Target");
   const [title, setTitle] = useState("");
-  const [target, setTarget] = useState("10");
+  const [target, setTarget] = useState("1000");
   const [icon, setIcon] = useState("🎯");
   const [autoTrack, setAutoTrack] = useState(false);
   const [description, setDescription] = useState("");
   const [timeframe, setTimeframe] = useState<Timeframe>("Monthly");
   const [category, setCategory] = useState("Custom");
 
+  // Smart defaults per goal type — title placeholder + target unit hint
+  const TYPE_META: Record<GoalType, { placeholder: string; target: string; icon: string }> = {
+    "PnL Target": { placeholder: "Hit $1,000 profit this month", target: "1000", icon: "💰" },
+    "Win Rate": { placeholder: "Maintain 60% win rate", target: "60", icon: "🏆" },
+    "Trade Count": { placeholder: "Take 40 quality setups", target: "40", icon: "🎯" },
+    "Profitable Days": { placeholder: "15 green days", target: "15", icon: "🔥" },
+    "Risk/Reward": { placeholder: "Average 2R per trade", target: "2", icon: "⭐" },
+    "Max Drawdown": { placeholder: "Cap drawdown at 5%", target: "5", icon: "🛡️" },
+    "Custom": { placeholder: "Watch 10 trading videos", target: "10", icon: "💎" },
+  };
+
+  function handleTypeChange(next: GoalType) {
+    setType(next);
+    const meta = TYPE_META[next];
+    setTarget(meta.target);
+    setIcon(meta.icon);
+    setCategory(next === "Custom" ? "Custom" : next);
+  }
+
   function reset() {
-    setType("Custom");
+    setType("PnL Target");
     setTitle("");
-    setTarget("10");
-    setIcon("🎯");
+    setTarget("1000");
+    setIcon("💰");
     setAutoTrack(false);
     setDescription("");
     setTimeframe("Monthly");
     setCategory("Custom");
   }
+
 
   function create() {
     if (!title.trim()) return;
@@ -192,15 +212,37 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
               Create New Goal
             </div>
             <div className="relative grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
+              <div className="space-y-2 sm:col-span-2">
                 <Label>Goal Type</Label>
-                <Select value={type} onValueChange={(v) => setType(v as GoalType)}>
-                  <SelectTrigger className="border-border/60 bg-background/60 hover:border-primary/40 transition-colors"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-                <div className="text-[10px] text-muted-foreground">Choose what to measure</div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {TYPES.map((t) => {
+                    const active = type === t;
+                    const meta = TYPE_META[t];
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => handleTypeChange(t)}
+                        className={`group relative overflow-hidden rounded-lg border px-3 py-2.5 text-left text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 ${
+                          active
+                            ? "border-primary bg-primary/15 text-primary shadow-[0_0_20px_rgba(var(--theme-ui-rgb),0.45)]"
+                            : "border-border/60 bg-background/50 text-muted-foreground hover:border-primary/40 hover:text-foreground hover:shadow-[0_0_14px_rgba(var(--theme-ui-rgb),0.2)]"
+                        }`}
+                      >
+                        {active && (
+                          <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent animate-[goalShine_1.2s_ease-out]" />
+                        )}
+                        <span className="relative flex items-center gap-1.5">
+                          <span className="text-base leading-none">{meta.icon}</span>
+                          <span className="truncate">{t}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="text-[10px] text-muted-foreground">
+                  Selected: <span className="text-primary">{type}</span> — {TYPE_META[type].placeholder}
+                </div>
               </div>
               <div className="space-y-1.5">
                 <Label>Tracking Method</Label>
@@ -215,15 +257,6 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
                   {autoTrack ? "Progress updates automatically." : "You manually update progress."}
                 </div>
               </div>
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label>Goal Title</Label>
-                <Input
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Watch 10 trading videos"
-                  className="border-border/60 bg-background/60 focus-visible:border-primary/50 focus-visible:shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.25)] transition-all"
-                />
-              </div>
               <div className="space-y-1.5">
                 <Label>Target Value</Label>
                 <Input
@@ -233,6 +266,16 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
                   className="border-border/60 bg-background/60 focus-visible:border-primary/50 focus-visible:shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.25)] font-mono transition-all"
                 />
               </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label>Goal Title</Label>
+                <Input
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder={TYPE_META[type].placeholder}
+                  className="border-border/60 bg-background/60 focus-visible:border-primary/50 focus-visible:shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.25)] transition-all"
+                />
+              </div>
+
               <div className="space-y-1.5">
                 <Label>Timeframe</Label>
                 <Select value={timeframe} onValueChange={(v) => setTimeframe(v as Timeframe)}>

@@ -494,7 +494,8 @@
 /* Vibrant neon number glow — shadow always matches the metric accent so the
    halo layer stays uniform with the text color, regardless of win/loss tone. */
 .neon-pos { color: var(--theme-metric-accent); text-shadow: 0 0 18px rgba(var(--theme-metric-rgb), 0.45); }
-.neon-neg { color: var(--theme-metric-accent); text-shadow: 0 0 18px rgba(var(--theme-metric-rgb), 0.45); }
+.neon-neg { color: var(--theme-neg-accent); text-shadow: 0 0 18px rgba(var(--theme-neg-rgb), 0.5); }
+
 
 /* Stagger fade-in-up on load */
 @keyframes rise-in {
