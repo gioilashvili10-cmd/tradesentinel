@@ -263,7 +263,21 @@ export function AppearanceSection() {
         />
       </div>
 
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <ColorPicker
+          label="Losses & Negatives"
+          icon={<TrendingDown className="h-4 w-4" />}
+          description="Color for negative P&L, losing trades, drawdown, and negative R:R across the app."
+          value={prefs.negColor}
+          onChange={(hex) => setPrefs({ negColor: hex })}
+          glow={prefs.neonGlow}
+          presets={NEG_PRESETS}
+          preview="text"
+        />
+      </div>
+
       <p className="text-[11px] text-muted-foreground">
+
         Preferences save to this browser and apply live across the whole app.
       </p>
     </section>
