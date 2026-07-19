@@ -30,6 +30,16 @@ const TEXT_PRESETS: { name: string; hex: string }[] = [
   { name: "Ink Black", hex: "#0a0a0a" },
 ];
 
+const NEG_PRESETS: { name: string; hex: string }[] = [
+  { name: "Crimson", hex: "#ff4d6d" },
+  { name: "Blood", hex: "#e11d48" },
+  { name: "Ember", hex: "#ff7043" },
+  { name: "Magenta", hex: "#ff2ea6" },
+  { name: "Amber", hex: "#ffb020" },
+  { name: "Slate", hex: "#94a3b8" },
+];
+
+
 
 function hexToRgbString(hex: string): string {
   const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex.trim());
