@@ -74,6 +74,13 @@ function apply(prefs: ThemePrefs) {
   root.style.setProperty("--theme-metric-accent", prefs.metricAccent);
   root.style.setProperty("--theme-metric-rgb", mcRgb);
 
+  const neg = hexToRgb(prefs.negColor);
+  const negRgb = `${neg.r}, ${neg.g}, ${neg.b}`;
+  root.style.setProperty("--theme-neg-accent", prefs.negColor);
+  root.style.setProperty("--theme-neg-rgb", negRgb);
+  root.style.setProperty("--destructive", prefs.negColor);
+
+
   // Background — derive sidebar/card by mixing toward white for subtle depth
   root.style.setProperty("--background", prefs.bgColor);
   root.style.setProperty("--sidebar", mix(prefs.bgColor, "#ffffff", 0.03));
