@@ -792,11 +792,24 @@ html body,
 html body :where(h1,h2,h3,h4,h5,h6,p,label,small,strong,em,li,dt,dd,th,td,caption,blockquote,code,kbd,time,a,button,input,textarea,select),
 html [class~="text-foreground"],
 html [class*="text-muted"],
+html [class*="text-primary"],
+html [class*="text-secondary"],
+html [class*="text-accent"],
+html [class*="text-card"],
+html [class*="text-popover"],
+html [class*="text-sidebar"],
 html [class*="text-white"],
+html [class*="text-black"],
 html [class*="text-slate"],
 html [class*="text-zinc"],
 html [class*="text-neutral"],
 html [class*="text-stone"] {
+  color: var(--theme-text-accent) !important;
+}
+
+html .auth-cta,
+html .auth-tab-slider,
+html .goals-cta {
   color: var(--theme-text-accent) !important;
 }
 

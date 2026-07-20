@@ -1,4 +1,5 @@
 import { Check, Palette, Sparkles, Frame, Hash, Grid3x3, Paintbrush, Type, TrendingDown, Save, Loader2, Cloud } from "lucide-react";
+import type { ReactNode } from "react";
 import { Switch } from "@/components/ui/switch";
 import { useThemePreferences } from "@/lib/theme-preferences";
 import { cn } from "@/lib/utils";
@@ -54,7 +55,7 @@ function ToggleRow({
   checked,
   onChange,
 }: {
-  icon: React.ReactNode;
+  icon: ReactNode;
   title: string;
   description: string;
   checked: boolean;
@@ -94,7 +95,7 @@ function ColorPicker({
   preview,
 }: {
   label: string;
-  icon: React.ReactNode;
+  icon: ReactNode;
   description: string;
   value: string;
   onChange: (hex: string) => void;
