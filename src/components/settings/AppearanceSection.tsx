@@ -1,10 +1,10 @@
-import { Check, Palette, Sparkles, Frame, Hash, Grid3x3, Paintbrush, Type, TrendingDown } from "lucide-react";
+import { Check, Palette, Sparkles, Frame, Hash, Grid3x3, Paintbrush, Type, TrendingDown, Save, Loader2, Cloud } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useThemePreferences } from "@/lib/theme-preferences";
 import { cn } from "@/lib/utils";
 
 const ACCENT_PRESETS: { name: string; hex: string }[] = [
-  { name: "Emerald", hex: "var(--theme-ui-accent)" },
+  { name: "Cyan", hex: "#7ff2ff" },
   { name: "Sapphire", hex: "#38a5ff" },
   { name: "Amethyst", hex: "#b46eff" },
   { name: "Rose", hex: "#ff5a8a" },
@@ -189,7 +189,7 @@ function ColorPicker({
 }
 
 export function AppearanceSection() {
-  const { prefs, setPrefs } = useThemePreferences();
+  const { prefs, setPrefs, savePrefs, hasPendingChanges, isSaving, saveState, saveError } = useThemePreferences();
 
   return (
     <section className="space-y-6 rounded-2xl border border-border/60 bg-card/60 p-6 backdrop-blur">
@@ -276,10 +276,43 @@ export function AppearanceSection() {
         />
       </div>
 
-      <p className="text-[11px] text-muted-foreground">
-
-        Preferences save to this browser and apply live across the whole app.
-      </p>
+      <div className="flex flex-col gap-3 border-t border-border/60 pt-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-2 text-[11px] text-muted-foreground">
+          <Cloud className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: "var(--theme-ui-accent)" }} />
+          <span>
+            Changes preview instantly. Press Save to keep them after closing the site and sync them to your other devices.
+          </span>
+        </div>
+        <div className="flex flex-col items-stretch gap-2 sm:items-end">
+          <button
+            type="button"
+            onClick={() => void savePrefs()}
+            disabled={isSaving || !hasPendingChanges}
+            className="group relative inline-flex min-h-11 items-center justify-center gap-2 overflow-hidden rounded-xl border px-5 text-sm font-extrabold tracking-tight transition-all disabled:cursor-not-allowed disabled:opacity-60"
+            style={{
+              borderColor: "rgba(var(--theme-ui-rgb), 0.5)",
+              background: hasPendingChanges
+                ? "linear-gradient(135deg, rgba(var(--theme-ui-rgb), 0.28), rgba(var(--theme-ui-rgb), 0.12))"
+                : "rgba(var(--theme-ui-rgb), 0.08)",
+              boxShadow: hasPendingChanges && prefs.neonGlow ? "0 0 24px rgba(var(--theme-ui-rgb), 0.28)" : "none",
+              color: "var(--theme-text-accent)",
+            }}
+          >
+            <span className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent opacity-0 transition-opacity group-hover:animate-[goalShine_1.4s_ease-in-out] group-hover:opacity-100" />
+            {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            {isSaving ? "Saving..." : hasPendingChanges ? "Save Appearance" : "Appearance Saved"}
+          </button>
+          {saveError ? (
+            <span className="text-[11px] font-semibold" style={{ color: "var(--theme-neg-accent)" }}>
+              {saveError}
+            </span>
+          ) : saveState === "saved" ? (
+            <span className="text-[11px] font-semibold" style={{ color: "var(--theme-metric-accent)" }}>
+              Saved across devices.
+            </span>
+          ) : null}
+        </div>
+      </div>
     </section>
   );
 }

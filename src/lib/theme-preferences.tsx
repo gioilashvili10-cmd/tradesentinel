@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 export type ThemePrefs = {
   uiAccent: string; // hex
@@ -21,14 +22,29 @@ const DEFAULTS: ThemePrefs = {
 };
 const STORAGE_KEY = "ts:theme-prefs:v5";
 
+function isHex(value: unknown): value is string {
+  return typeof value === "string" && /^#[0-9A-Fa-f]{6}$/.test(value.trim());
+}
 
+function normalizePrefs(input?: Partial<ThemePrefs> | null): ThemePrefs {
+  const next = { ...DEFAULTS, ...(input ?? {}) };
+  return {
+    uiAccent: isHex(next.uiAccent) ? next.uiAccent : DEFAULTS.uiAccent,
+    metricAccent: isHex(next.metricAccent) ? next.metricAccent : DEFAULTS.metricAccent,
+    negColor: isHex(next.negColor) ? next.negColor : DEFAULTS.negColor,
+    textColor: isHex(next.textColor) ? next.textColor : DEFAULTS.textColor,
+    bgColor: isHex(next.bgColor) ? next.bgColor : DEFAULTS.bgColor,
+    neonGlow: Boolean(next.neonGlow),
+    showGrid: Boolean(next.showGrid),
+  };
+}
 
 function read(): ThemePrefs {
   if (typeof window === "undefined") return DEFAULTS;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULTS;
-    return { ...DEFAULTS, ...(JSON.parse(raw) as Partial<ThemePrefs>) };
+    return normalizePrefs(JSON.parse(raw) as Partial<ThemePrefs>);
   } catch {
     return DEFAULTS;
   }
@@ -100,12 +116,63 @@ function apply(prefs: ThemePrefs) {
   root.style.setProperty("--sidebar-accent-foreground", prefs.textColor);
 }
 
+function prefsFromRow(row: {
+  ui_accent: string;
+  metric_accent: string;
+  neg_color: string;
+  text_color: string;
+  bg_color: string;
+  neon_glow: boolean;
+  show_grid: boolean;
+}): ThemePrefs {
+  return normalizePrefs({
+    uiAccent: row.ui_accent,
+    metricAccent: row.metric_accent,
+    negColor: row.neg_color,
+    textColor: row.text_color,
+    bgColor: row.bg_color,
+    neonGlow: row.neon_glow,
+    showGrid: row.show_grid,
+  });
+}
 
-type Ctx = { prefs: ThemePrefs; setPrefs: (p: Partial<ThemePrefs>) => void };
+function prefsToRow(userId: string, prefs: ThemePrefs) {
+  return {
+    user_id: userId,
+    ui_accent: prefs.uiAccent,
+    metric_accent: prefs.metricAccent,
+    neg_color: prefs.negColor,
+    text_color: prefs.textColor,
+    bg_color: prefs.bgColor,
+    neon_glow: prefs.neonGlow,
+    show_grid: prefs.showGrid,
+  };
+}
+
+type SaveState = "idle" | "saved" | "error";
+
+type Ctx = {
+  prefs: ThemePrefs;
+  setPrefs: (p: Partial<ThemePrefs>) => void;
+  savePrefs: () => Promise<void>;
+  hasPendingChanges: boolean;
+  isSaving: boolean;
+  saveState: SaveState;
+  saveError: string | null;
+};
 const ThemeCtx = createContext<Ctx | null>(null);
 
-export function ThemePreferencesProvider({ children }: { children: ReactNode }) {
+export function ThemePreferencesProvider({ children, userId }: { children: ReactNode; userId?: string | null }) {
   const [prefs, setState] = useState<ThemePrefs>(() => read());
+  const [savedPrefs, setSavedPrefs] = useState<ThemePrefs | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const prefsRef = useRef(prefs);
+
+  useEffect(() => {
+    prefsRef.current = prefs;
+  }, [prefs]);
 
   useEffect(() => {
     apply(prefs);
@@ -116,6 +183,56 @@ export function ThemePreferencesProvider({ children }: { children: ReactNode }) 
     }
   }, [prefs]);
 
+  const loadCloudPrefs = useCallback(async () => {
+    if (!userId) {
+      setSavedPrefs(read());
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from("theme_preferences")
+      .select("ui_accent, metric_accent, neg_color, text_color, bg_color, neon_glow, show_grid")
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    if (error) {
+      console.error("theme preferences load failed", error);
+      setSaveState("error");
+      setSaveError("Could not load saved theme.");
+      setSavedPrefs(prefsRef.current);
+      return;
+    }
+
+    if (data) {
+      const next = prefsFromRow(data);
+      setState(next);
+      setSavedPrefs(next);
+      setSaveState("saved");
+      setSaveError(null);
+    } else {
+      setSavedPrefs(null);
+      setSaveState("idle");
+      setSaveError(null);
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    void loadCloudPrefs();
+  }, [loadCloudPrefs]);
+
+  useEffect(() => {
+    if (!userId) return;
+    const onFocus = () => {
+      if (document.visibilityState === "visible") void loadCloudPrefs();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
+    };
+  }, [loadCloudPrefs, userId]);
+
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.key === STORAGE_KEY) setState(read());
@@ -124,8 +241,46 @@ export function ThemePreferencesProvider({ children }: { children: ReactNode }) 
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
+  const hasPendingChanges = useMemo(
+    () => JSON.stringify(prefs) !== JSON.stringify(savedPrefs ?? DEFAULTS),
+    [prefs, savedPrefs],
+  );
+
+  const savePrefs = useCallback(async () => {
+    const next = normalizePrefs(prefsRef.current);
+    setIsSaving(true);
+    setSaveState("idle");
+    setSaveError(null);
+    try {
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      }
+      if (userId) {
+        const { error } = await supabase
+          .from("theme_preferences")
+          .upsert(prefsToRow(userId, next), { onConflict: "user_id" });
+        if (error) throw error;
+      }
+      setState(next);
+      setSavedPrefs(next);
+      setSaveState("saved");
+    } catch (error) {
+      console.error("theme preferences save failed", error);
+      setSaveState("error");
+      setSaveError("Theme save failed. Try again.");
+    } finally {
+      setIsSaving(false);
+    }
+  }, [userId]);
+
+  const setPrefs = useCallback((p: Partial<ThemePrefs>) => {
+    setSaveState("idle");
+    setSaveError(null);
+    setState((s) => normalizePrefs({ ...s, ...p }));
+  }, []);
+
   return (
-    <ThemeCtx.Provider value={{ prefs, setPrefs: (p) => setState((s) => ({ ...s, ...p })) }}>
+    <ThemeCtx.Provider value={{ prefs, setPrefs, savePrefs, hasPendingChanges, isSaving, saveState, saveError }}>
       {children}
     </ThemeCtx.Provider>
   );

@@ -186,7 +186,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemePreferencesProvider>
+      <ThemePreferencesProvider userId={sessionUserId}>
         <ScrollToTop />
         {showLoader ? (
           <AuthLoadingScreen />

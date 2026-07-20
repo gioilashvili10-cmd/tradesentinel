@@ -22,18 +22,17 @@ function RadarTooltip({ active, payload }: { active?: boolean; payload?: Tooltip
   const { subject, value } = payload[0].payload;
   return (
     <div
-      className="rounded-md border border-primary/40 bg-[#0a0d0b]/95 px-3 py-2 shadow-[0_0_28px_rgba(var(--theme-ui-rgb),0.35)] backdrop-blur"
+        className="rounded-md border border-primary/40 bg-card/95 px-3 py-2 shadow-[0_0_28px_rgba(var(--theme-ui-rgb),0.35)] backdrop-blur"
       style={{ animation: "page-fade-in 150ms ease-out both" }}
     >
       <div className="text-[10px] font-semibold uppercase tracking-widest text-primary/80">
         {subject}
       </div>
       <div
-        className="mt-0.5 font-mono text-lg font-bold tabular-nums text-primary"
-        style={{ textShadow: "0 0 12px rgba(var(--theme-ui-rgb),0.75)" }}
+        className="metric-num neon-pos mt-0.5 font-mono text-lg font-bold tabular-nums"
       >
         {value}
-        <span className="ml-0.5 text-xs text-primary/70">%</span>
+        <span className="ml-0.5 text-xs">%</span>
       </div>
     </div>
   );
@@ -116,7 +115,7 @@ export function PerformanceScore({ trades }: { trades: Trade[] }) {
                 fillOpacity={1}
                 strokeWidth={2}
                 dot={{ r: 3, fill: "var(--theme-ui-accent)" }}
-                activeDot={{ r: 6, fill: "var(--theme-ui-accent)", stroke: "#fff", strokeWidth: 1.5 }}
+                activeDot={{ r: 6, fill: "var(--theme-ui-accent)", stroke: "var(--theme-text-accent)", strokeWidth: 1.5 }}
                 filter="url(#radarGlow)"
                 isAnimationActive
               />
