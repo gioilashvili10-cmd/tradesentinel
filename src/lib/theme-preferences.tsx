@@ -176,11 +176,6 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
 
   useEffect(() => {
     apply(prefs);
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
-    } catch {
-      /* ignore */
-    }
   }, [prefs]);
 
   const loadCloudPrefs = useCallback(async () => {
