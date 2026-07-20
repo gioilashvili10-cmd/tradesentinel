@@ -113,8 +113,8 @@
 
 
 
-  input, select, textarea { color: var(--color-foreground); color-scheme: dark; }
-  input::placeholder, textarea::placeholder { color: oklch(0.55 0.01 240); }
+  input, select, textarea { color: var(--theme-text-accent); color-scheme: dark; }
+  input::placeholder, textarea::placeholder { color: rgba(var(--theme-text-rgb), 0.48); }
   input[type="date"]::-webkit-calendar-picker-indicator,
   input[type="time"]::-webkit-calendar-picker-indicator,
   input[type="datetime-local"]::-webkit-calendar-picker-indicator { filter: invert(1) brightness(1.4); cursor: pointer; }
@@ -479,10 +479,10 @@
   transform: scale(1.06);
 }
 .icon-halo.tone-negative {
-  background: linear-gradient(135deg, rgba(239,68,68,0.14), rgba(239,68,68,0.04));
-  border-color: rgba(239,68,68,0.28);
-  color: rgb(252,165,165);
-  box-shadow: 0 0 18px -6px rgba(239,68,68,0.55), inset 0 0 12px -6px rgba(239,68,68,0.4);
+  background: linear-gradient(135deg, rgba(var(--theme-neg-rgb),0.14), rgba(var(--theme-neg-rgb),0.04));
+  border-color: rgba(var(--theme-neg-rgb),0.28);
+  color: var(--theme-neg-accent);
+  box-shadow: 0 0 18px -6px rgba(var(--theme-neg-rgb),0.55), inset 0 0 12px -6px rgba(var(--theme-neg-rgb),0.4);
 }
 .icon-halo.tone-neutral {
   background: linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
@@ -602,9 +602,9 @@
   box-shadow: 0 0 0 1px rgba(var(--theme-ui-rgb), 0.22) inset, 0 0 28px -6px rgba(var(--theme-ui-rgb), 0.55);
 }
 .cal-cell.has-neg {
-  background: linear-gradient(180deg, rgba(239,68,68,0.06), rgba(239,68,68,0.02));
-  border-color: rgba(239,68,68,0.40);
-  box-shadow: 0 0 0 1px rgba(239,68,68,0.10) inset, 0 0 20px -10px rgba(239,68,68,0.35);
+  background: linear-gradient(180deg, rgba(var(--theme-neg-rgb),0.06), rgba(var(--theme-neg-rgb),0.02));
+  border-color: rgba(var(--theme-neg-rgb),0.40);
+  box-shadow: 0 0 0 1px rgba(var(--theme-neg-rgb),0.10) inset, 0 0 20px -10px rgba(var(--theme-neg-rgb),0.35);
 }
 
 /* Hide the Lovable "Edit with Lovable" badge/helper in production and preview. */
@@ -747,6 +747,10 @@ iframe[src*="lovable.app"] {
   --theme-ui-rgb: 127, 242, 255;
   --theme-metric-accent: #7ff2ff;
   --theme-metric-rgb: 127, 242, 255;
+  --theme-neg-accent: #ff4d6d;
+  --theme-neg-rgb: 255, 77, 109;
+  --theme-text-accent: #f5f7fa;
+  --theme-text-rgb: 245, 247, 250;
   --accent-rgb: 127, 242, 255; /* legacy alias — mirrors ui accent at runtime */
 }
 
@@ -764,7 +768,10 @@ html.canvas-obsidian {
 
 /* Metric typography — global recolor for every logged number/stat */
 html .metric-num,
-html [data-metric] {
+html [data-metric],
+html .font-mono,
+html .tabular-nums,
+html [class*="tabular-nums"] {
   color: var(--theme-metric-accent);
   text-shadow:
     0 0 10px rgba(var(--theme-metric-rgb), 0.45),
@@ -777,6 +784,90 @@ html [data-metric].neon-pos,
 html [data-metric].neon-neg,
 html .neon-pos,
 html .neon-neg { /* keep existing pos/neg rules authoritative */ }
+
+/* Global text/number/negative color authority. Text picker owns every letter,
+   metric picker owns numbers, negative picker owns all losing/destructive values. */
+html,
+html body,
+html body :where(h1,h2,h3,h4,h5,h6,p,label,small,strong,em,li,dt,dd,th,td,caption,blockquote,code,kbd,time,a,button,input,textarea,select),
+html [class~="text-foreground"],
+html [class*="text-muted"],
+html [class*="text-primary"],
+html [class*="text-secondary"],
+html [class*="text-accent"],
+html [class*="text-card"],
+html [class*="text-popover"],
+html [class*="text-sidebar"],
+html [class*="text-white"],
+html [class*="text-black"],
+html [class*="text-slate"],
+html [class*="text-zinc"],
+html [class*="text-neutral"],
+html [class*="text-stone"] {
+  color: var(--theme-text-accent) !important;
+}
+
+html .auth-cta,
+html .auth-tab-slider,
+html .goals-cta {
+  color: var(--theme-text-accent) !important;
+}
+
+html .metric-num,
+html [data-metric],
+html .font-mono,
+html .tabular-nums,
+html [class*="tabular-nums"] {
+  color: var(--theme-metric-accent) !important;
+}
+
+html .neon-neg,
+html .metric-num.neon-neg,
+html [data-metric].neon-neg,
+html [class*="text-destructive"],
+html [class*="text-red"],
+html [class*="text-rose"],
+html [class*="text-orange"] {
+  color: var(--theme-neg-accent) !important;
+  text-shadow: 0 0 18px rgba(var(--theme-neg-rgb), 0.5) !important;
+}
+
+html [class*="border-destructive"],
+html [class*="border-red"],
+html [class*="border-rose"],
+html [class*="border-orange"] {
+  border-color: rgba(var(--theme-neg-rgb), 0.42) !important;
+}
+
+html [class*="bg-destructive"],
+html [class*="bg-red"],
+html [class*="bg-rose"],
+html [class*="bg-orange"] {
+  background-color: rgba(var(--theme-neg-rgb), 0.16) !important;
+}
+
+html .neon-pos,
+html .metric-num.neon-pos,
+html [data-metric].neon-pos {
+  color: var(--theme-metric-accent) !important;
+  text-shadow: 0 0 18px rgba(var(--theme-metric-rgb), 0.45) !important;
+}
+
+html svg[class*="text-primary"],
+html svg[class*="text-emerald"],
+html svg[class*="text-green"],
+html svg[class*="text-lime"],
+html .icon-halo,
+html .signal-dot {
+  color: var(--theme-ui-accent) !important;
+}
+
+html svg[class*="text-destructive"],
+html svg[class*="text-red"],
+html svg[class*="text-rose"],
+html .icon-halo.tone-negative {
+  color: var(--theme-neg-accent) !important;
+}
 
 /* Signal dots inherit the UI accent (not the metric accent) */
 html .signal-dot::before,

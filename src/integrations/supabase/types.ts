@@ -143,6 +143,45 @@ export type Database = {
         }
         Relationships: []
       }
+      theme_preferences: {
+        Row: {
+          bg_color: string
+          created_at: string
+          metric_accent: string
+          neg_color: string
+          neon_glow: boolean
+          show_grid: boolean
+          text_color: string
+          ui_accent: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bg_color?: string
+          created_at?: string
+          metric_accent?: string
+          neg_color?: string
+          neon_glow?: boolean
+          show_grid?: boolean
+          text_color?: string
+          ui_accent?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bg_color?: string
+          created_at?: string
+          metric_accent?: string
+          neg_color?: string
+          neon_glow?: boolean
+          show_grid?: boolean
+          text_color?: string
+          ui_accent?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       trades: {
         Row: {
           account_id: string | null

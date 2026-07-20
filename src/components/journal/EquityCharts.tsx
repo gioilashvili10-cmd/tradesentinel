@@ -22,7 +22,9 @@ type Range = "7D" | "30D" | "90D" | "1Y";
 const RANGE_DAYS: Record<Range, number> = { "7D": 7, "30D": 30, "90D": 90, "1Y": 365 };
 
 const PRIMARY = "var(--theme-ui-accent)";
-const DESTRUCTIVE = "oklch(0.62 0.24 25)";
+const DESTRUCTIVE = "var(--theme-neg-accent)";
+const TEXT = "var(--theme-text-accent)";
+const MUTED_TEXT = "rgba(var(--theme-text-rgb), 0.65)";
 
 export function EquityCharts({ trades }: { trades: Trade[] }) {
   const [tab, setTab] = useState<Tab>("equity");
@@ -144,9 +146,9 @@ export function EquityCharts({ trades }: { trades: Trade[] }) {
                     </feMerge>
                   </filter>
                 </defs>
-                <CartesianGrid stroke="oklch(0.28 0.005 240)" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="date" tick={{ fill: "oklch(0.72 0.01 240)", fontSize: 11 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: "oklch(0.72 0.01 240)", fontSize: 11 }} axisLine={false} tickLine={false} />
+                <CartesianGrid stroke="rgba(var(--theme-ui-rgb),0.22)" strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="date" tick={{ fill: MUTED_TEXT, fontSize: 11 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: MUTED_TEXT, fontSize: 11 }} axisLine={false} tickLine={false} />
                 <Tooltip content={<DarkTooltip suffix="$" />} cursor={{ stroke: "rgba(var(--theme-ui-rgb),0.25)", strokeWidth: 1 }} />
                 <Area
                   type="monotone"
@@ -155,22 +157,22 @@ export function EquityCharts({ trades }: { trades: Trade[] }) {
                   strokeWidth={2.5}
                   fill="url(#eqGrad)"
                   filter="url(#eqGlow)"
-                  activeDot={{ r: 5, fill: equityData[equityData.length - 1]?.equity >= 0 ? "var(--theme-ui-accent)" : "#ff3344", stroke: "#fff", strokeWidth: 1.5 }}
+                  activeDot={{ r: 5, fill: equityData[equityData.length - 1]?.equity >= 0 ? PRIMARY : DESTRUCTIVE, stroke: TEXT, strokeWidth: 1.5 }}
                 />
               </AreaChart>
             ) : tab === "winrate" ? (
               <LineChart data={winRateData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
-                <CartesianGrid stroke="oklch(0.28 0.005 240)" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="date" tick={{ fill: "oklch(0.72 0.01 240)", fontSize: 11 }} axisLine={false} tickLine={false} />
-                <YAxis domain={[0, 100]} tick={{ fill: "oklch(0.72 0.01 240)", fontSize: 11 }} axisLine={false} tickLine={false} unit="%" />
+                <CartesianGrid stroke="rgba(var(--theme-ui-rgb),0.22)" strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="date" tick={{ fill: MUTED_TEXT, fontSize: 11 }} axisLine={false} tickLine={false} />
+                <YAxis domain={[0, 100]} tick={{ fill: MUTED_TEXT, fontSize: 11 }} axisLine={false} tickLine={false} unit="%" />
                 <Tooltip content={<DarkTooltip suffix="%" />} cursor={{ stroke: "rgba(var(--theme-ui-rgb),0.25)", strokeWidth: 1 }} />
                 <Line type="monotone" dataKey="wr" stroke={PRIMARY} strokeWidth={2.5} dot={{ r: 2, fill: PRIMARY }} />
               </LineChart>
             ) : (
               <BarChart data={dailyData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
-                <CartesianGrid stroke="oklch(0.28 0.005 240)" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="date" tick={{ fill: "oklch(0.72 0.01 240)", fontSize: 11 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: "oklch(0.72 0.01 240)", fontSize: 11 }} axisLine={false} tickLine={false} />
+                <CartesianGrid stroke="rgba(var(--theme-ui-rgb),0.22)" strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="date" tick={{ fill: MUTED_TEXT, fontSize: 11 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: MUTED_TEXT, fontSize: 11 }} axisLine={false} tickLine={false} />
                 <Tooltip content={<DarkTooltip suffix="$" />} cursor={{ fill: "rgba(var(--theme-ui-rgb),0.06)" }} />
                 <Bar dataKey="pnl" radius={[3, 3, 0, 0]}>
                   {dailyData.map((d, i) => (
@@ -203,15 +205,14 @@ function DarkTooltip({ active, payload, label, suffix }: any) {
       className="rounded-md border px-3 py-2 shadow-lg backdrop-blur-sm"
       style={{
         background: "rgba(13,15,14,0.92)",
-        borderColor: pos ? "rgba(var(--theme-ui-rgb),0.35)" : "rgba(255,51,68,0.35)",
-        boxShadow: pos ? "0 0 24px rgba(var(--theme-ui-rgb),0.15)" : "0 0 24px rgba(255,51,68,0.15)",
+        borderColor: pos ? "rgba(var(--theme-ui-rgb),0.35)" : "rgba(var(--theme-neg-rgb),0.35)",
+        boxShadow: pos ? "0 0 24px rgba(var(--theme-ui-rgb),0.15)" : "0 0 24px rgba(var(--theme-neg-rgb),0.15)",
         animation: "page-fade-in 150ms ease-out both",
       }}
     >
       <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
       <div
-        className={`mt-0.5 font-mono text-sm font-bold tabular-nums ${pos ? "text-primary" : "text-destructive"}`}
-        style={{ textShadow: pos ? "0 0 10px rgba(var(--theme-ui-rgb),0.6)" : "0 0 10px rgba(255,51,68,0.55)" }}
+        className={`metric-num mt-0.5 font-mono text-sm font-bold tabular-nums ${pos ? "neon-pos" : "neon-neg"}`}
       >
         {suffix === "$" ? `${v >= 0 ? "+" : ""}$${Number(v).toFixed(2)}` : `${v}%`}
       </div>
