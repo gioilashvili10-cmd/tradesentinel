@@ -202,7 +202,7 @@ function Landing() {
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-70" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
             </span>
-            100% Free During Beta
+            Free plan · Pro from $9/mo
           </div>
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs text-primary backdrop-blur ml-2 sm:ml-3">
             <Sparkles className="h-3.5 w-3.5 text-primary" /> Built for serious traders
@@ -462,25 +462,70 @@ function Landing() {
 
       {/* FAQ */}
       <section id="faq" className="relative z-10 mx-auto w-full max-w-3xl scroll-mt-24 px-6 pb-24">
-        <div className="mb-10 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs text-primary">FAQ</div>
-          <h2 className="mt-4 text-4xl font-black tracking-tight text-white sm:text-5xl">Common questions</h2>
+        {/* Ambient glow */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-20 mx-auto h-64 w-[80%] rounded-full bg-primary/10 blur-3xl" />
+
+        <div className="mb-12 text-center rise-in">
+          <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-3 py-1 text-xs uppercase tracking-[0.2em] text-primary shadow-[0_0_20px_rgba(var(--theme-ui-rgb),0.25)]">
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
+            </span>
+            FAQ
+          </div>
+          <h2 className="mt-5 text-4xl font-black tracking-tight text-white sm:text-5xl">
+            Everything you need to <span className="bg-gradient-to-r from-primary via-primary to-primary/70 bg-clip-text text-transparent">know</span>
+          </h2>
+          <p className="mt-3 text-sm text-white/50">Straight answers. No hype, no fine print.</p>
         </div>
+
         <Accordion type="single" collapsible className="space-y-3">
           {[
-            { q: "Is Trade Sentinel really free?", a: "Yes. Trade Sentinel is 100% free during our public beta — every feature, unlimited trades, no credit card required." },
-            { q: "Which markets does it support?", a: "Futures, forex, stocks, options, and crypto. Log any instrument with custom sizing and R:R tracking." },
-            { q: "Can I import my broker history?", a: "CSV import is on the roadmap. For now you can quickly log trades with screenshots, tags, and notes." },
-            { q: "Is my data private?", a: "Absolutely. Your trades are stored securely, isolated per account, and never shared or sold." },
-            { q: "Will it stay free forever?", a: "Beta users get grandfathered pricing on the future Pro tier. Core journaling will always have a generous free plan." },
+            {
+              q: "How much does Trade Sentinel cost?",
+              a: "Trade Sentinel Pro is available on a monthly or yearly subscription. You can start with a free account to explore the interface, and upgrade to Pro to unlock unlimited trades, advanced analytics, and priority features. Pricing is shown in the Pricing section above.",
+            },
+            {
+              q: "Which markets and instruments does it support?",
+              a: "You can log trades across futures, forex, stocks, options, and crypto. Every trade supports custom position sizing, R:R tracking, tags, sessions, screenshots, and notes.",
+            },
+            {
+              q: "Can I cancel my subscription anytime?",
+              a: "Yes. You can cancel your Pro subscription at any time from Settings → Billing. You keep Pro access until the end of your current billing period, and all your logged trades stay safe in your account.",
+            },
+            {
+              q: "What happens to my data if I cancel or downgrade?",
+              a: "Your trades, accounts, screenshots, and settings are always preserved — they're tied to your account, not your subscription. When you resubscribe, everything appears exactly as you left it.",
+            },
+            {
+              q: "Is my trading data private and secure?",
+              a: "Yes. Your data is stored on encrypted infrastructure, isolated per user with row-level security, and never shared, resold, or used to train models. Only you can access your trades.",
+            },
+            {
+              q: "How does billing work?",
+              a: "Payments are processed securely by Paddle, our Merchant of Record. You'll receive a proper invoice, and applicable taxes are handled automatically based on your region.",
+            },
+            {
+              q: "Do you offer refunds?",
+              a: "Yes — see our Refund Policy linked in the footer. If something goes wrong or the product isn't the right fit, contact support and we'll make it right.",
+            },
+            {
+              q: "Is Trade Sentinel financial advice?",
+              a: "No. Trade Sentinel is an analytical journaling and educational tool. We don't provide financial advice, investment advice, trading signals, or broker services. All trading decisions are yours.",
+            },
           ].map((item, i) => (
             <AccordionItem
               key={i}
               value={`item-${i}`}
-              className="overflow-hidden rounded-xl border border-primary/20 bg-card/80 px-4 backdrop-blur transition hover:border-primary/50 hover:shadow-[0_0_30px_rgba(var(--theme-ui-rgb),0.2)] data-[state=open]:border-primary/60 data-[state=open]:shadow-[0_0_35px_rgba(var(--theme-ui-rgb),0.25)]"
+              style={{ animationDelay: `${i * 70}ms` }}
+              className="group rise-in overflow-hidden rounded-xl border border-primary/15 bg-card/60 px-4 backdrop-blur-xl transition-all duration-500 hover:border-primary/50 hover:bg-card/80 hover:shadow-[0_0_40px_-5px_rgba(var(--theme-ui-rgb),0.35)] hover:-translate-y-0.5 data-[state=open]:border-primary/60 data-[state=open]:bg-card/90 data-[state=open]:shadow-[0_0_50px_-5px_rgba(var(--theme-ui-rgb),0.4)]"
             >
-              <AccordionTrigger className="text-left text-white hover:no-underline">{item.q}</AccordionTrigger>
-              <AccordionContent className="text-white/65">{item.a}</AccordionContent>
+              <AccordionTrigger className="text-left font-semibold text-white hover:no-underline group-hover:text-primary transition-colors [&[data-state=open]]:text-primary">
+                {item.q}
+              </AccordionTrigger>
+              <AccordionContent className="text-white/70 leading-relaxed">
+                {item.a}
+              </AccordionContent>
             </AccordionItem>
           ))}
         </Accordion>
