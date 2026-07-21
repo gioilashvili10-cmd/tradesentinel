@@ -120,7 +120,18 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
     <>
       <Dialog open={!!trade} onOpenChange={(o) => !o && onClose()}>
 
-      <DialogContent className="max-h-[95vh] w-[96vw] max-w-6xl overflow-y-auto border-border/60 bg-[#0B0B0F] p-0">
+      <DialogContent
+        className="max-h-[95vh] w-[96vw] max-w-6xl overflow-y-auto border-border/60 bg-[#0B0B0F] p-0"
+        onPointerDownOutside={(e) => {
+          if (lightboxIndex !== null) e.preventDefault();
+        }}
+        onInteractOutside={(e) => {
+          if (lightboxIndex !== null) e.preventDefault();
+        }}
+        onEscapeKeyDown={(e) => {
+          if (lightboxIndex !== null) e.preventDefault();
+        }}
+      >
         {/* Top bar */}
         <div className="sticky top-0 z-10 border-b border-border/60 bg-[#0B0B0F]/95 px-6 py-4 backdrop-blur">
           <div className="flex items-center justify-between gap-3">
