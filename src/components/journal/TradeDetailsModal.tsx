@@ -82,7 +82,12 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
   useEffect(() => {
     if (lightboxIndex === null) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setLightboxIndex(null);
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        e.preventDefault();
+        setLightboxIndex(null);
+        return;
+      }
       if (e.key === "ArrowRight")
         setLightboxIndex((i) => (i === null ? null : (i + 1) % Math.max(images.length, 1)));
       if (e.key === "ArrowLeft")
@@ -90,8 +95,9 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
           i === null ? null : (i - 1 + Math.max(images.length, 1)) % Math.max(images.length, 1),
         );
     }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // capture phase so we swallow Escape before Radix Dialog closes the parent modal
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [lightboxIndex, images.length]);
 
   if (!trade) return null;
