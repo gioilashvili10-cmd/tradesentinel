@@ -202,7 +202,7 @@ function Landing() {
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-70" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
             </span>
-            100% Free During Beta
+            Free plan · Pro from $9/mo
           </div>
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs text-primary backdrop-blur ml-2 sm:ml-3">
             <Sparkles className="h-3.5 w-3.5 text-primary" /> Built for serious traders
