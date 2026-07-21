@@ -82,7 +82,12 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
   useEffect(() => {
     if (lightboxIndex === null) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setLightboxIndex(null);
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        e.preventDefault();
+        setLightboxIndex(null);
+        return;
+      }
       if (e.key === "ArrowRight")
         setLightboxIndex((i) => (i === null ? null : (i + 1) % Math.max(images.length, 1)));
       if (e.key === "ArrowLeft")
@@ -90,8 +95,9 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
           i === null ? null : (i - 1 + Math.max(images.length, 1)) % Math.max(images.length, 1),
         );
     }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // capture phase so we swallow Escape before Radix Dialog closes the parent modal
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [lightboxIndex, images.length]);
 
   if (!trade) return null;
@@ -114,7 +120,18 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
     <>
       <Dialog open={!!trade} onOpenChange={(o) => !o && onClose()}>
 
-      <DialogContent className="max-h-[95vh] w-[96vw] max-w-6xl overflow-y-auto border-border/60 bg-[#0B0B0F] p-0">
+      <DialogContent
+        className="max-h-[95vh] w-[96vw] max-w-6xl overflow-y-auto border-border/60 bg-[#0B0B0F] p-0"
+        onPointerDownOutside={(e) => {
+          if (lightboxIndex !== null) e.preventDefault();
+        }}
+        onInteractOutside={(e) => {
+          if (lightboxIndex !== null) e.preventDefault();
+        }}
+        onEscapeKeyDown={(e) => {
+          if (lightboxIndex !== null) e.preventDefault();
+        }}
+      >
         {/* Top bar */}
         <div className="sticky top-0 z-10 border-b border-border/60 bg-[#0B0B0F]/95 px-6 py-4 backdrop-blur">
           <div className="flex items-center justify-between gap-3">
