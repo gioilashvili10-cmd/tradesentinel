@@ -465,7 +465,7 @@ function Landing() {
         {/* Ambient glow */}
         <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-20 mx-auto h-64 w-[80%] rounded-full bg-primary/10 blur-3xl" />
 
-        <div className="mb-12 text-center animate-fade-in-up">
+        <div className="mb-12 text-center rise-in">
           <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-3 py-1 text-xs uppercase tracking-[0.2em] text-primary shadow-[0_0_20px_rgba(var(--theme-ui-rgb),0.25)]">
             <span className="relative flex h-1.5 w-1.5">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
@@ -518,7 +518,7 @@ function Landing() {
               key={i}
               value={`item-${i}`}
               style={{ animationDelay: `${i * 70}ms` }}
-              className="group animate-fade-in-up overflow-hidden rounded-xl border border-primary/15 bg-card/60 px-4 backdrop-blur-xl transition-all duration-500 hover:border-primary/50 hover:bg-card/80 hover:shadow-[0_0_40px_-5px_rgba(var(--theme-ui-rgb),0.35)] hover:-translate-y-0.5 data-[state=open]:border-primary/60 data-[state=open]:bg-card/90 data-[state=open]:shadow-[0_0_50px_-5px_rgba(var(--theme-ui-rgb),0.4)]"
+              className="group rise-in overflow-hidden rounded-xl border border-primary/15 bg-card/60 px-4 backdrop-blur-xl transition-all duration-500 hover:border-primary/50 hover:bg-card/80 hover:shadow-[0_0_40px_-5px_rgba(var(--theme-ui-rgb),0.35)] hover:-translate-y-0.5 data-[state=open]:border-primary/60 data-[state=open]:bg-card/90 data-[state=open]:shadow-[0_0_50px_-5px_rgba(var(--theme-ui-rgb),0.4)]"
             >
               <AccordionTrigger className="text-left font-semibold text-white hover:no-underline group-hover:text-primary transition-colors [&[data-state=open]]:text-primary">
                 {item.q}
