@@ -294,9 +294,15 @@ function Landing() {
         </div>
 
         {/* Visual card */}
-        <div className="relative animate-scale-in">
-          <div className="absolute inset-0 -m-6 rounded-3xl bg-gradient-to-br from-primary/20 via-primary/10 to-primary/20 blur-2xl" />
-          <div className="relative rounded-2xl border border-primary/10 bg-card/90 p-6 shadow-[0_0_60px_rgba(var(--theme-ui-rgb),0.20)] backdrop-blur">
+        <div
+          ref={tiltRef}
+          onMouseMove={handleTilt}
+          onMouseLeave={resetTilt}
+          className="relative animate-scale-in ts-tilt-card"
+        >
+          <div className="absolute inset-0 -m-6 rounded-3xl bg-gradient-to-br from-primary/20 via-primary/10 to-primary/20 blur-2xl animate-pulse" />
+          <div className="relative rounded-2xl border border-primary/20 bg-card/90 p-6 shadow-[0_0_60px_rgba(var(--theme-ui-rgb),0.30)] backdrop-blur overflow-hidden">
+            <div className="ts-scan" />
             <div className="mb-5 flex items-center justify-between">
               <div className="flex gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-red-500/80" />
