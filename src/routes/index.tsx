@@ -473,7 +473,7 @@ function Landing() {
 
       {/* Pricing */}
       <section id="pricing" className="relative z-10 mx-auto w-full max-w-6xl scroll-mt-24 px-6 pb-24">
-        <div className="mb-12 text-center">
+        <div className="mb-12 text-center" data-reveal>
           <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs text-primary">
             Pricing
           </div>
