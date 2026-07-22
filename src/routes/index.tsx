@@ -270,17 +270,26 @@ function Landing() {
           <h1 className="text-5xl font-black leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-7xl">
             Trade Smarter,
             <br />
-            <span className="bg-gradient-to-r from-primary via-primary to-primary/70 bg-clip-text text-transparent">
-              Trade Disciplined
+            <span className="ts-rotator align-baseline">
+              <span
+                key={rotator.word}
+                className={cn("ts-shine ts-rotator-word", rotator.leaving && "leaving")}
+              >
+                Trade {rotator.word}
+              </span>
+              <span className="ts-caret" aria-hidden />
             </span>
           </h1>
           <p className="mt-6 max-w-xl text-base leading-relaxed text-white/60 sm:text-lg">
             Trade Sentinel is the all-in-one trading journal that tracks your psychology, reveals your edge with powerful insights, and helps you become a consistently profitable trader.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Button onClick={goStart} size="lg" className="group rounded-full bg-primary px-6 font-semibold text-primary-foreground shadow-[0_0_35px_rgba(var(--theme-ui-rgb),0.55)] hover:bg-primary/90">
-              Start For Free <ArrowRight className="ml-1 h-4 w-4 transition group-hover:translate-x-0.5" />
+            <Button onClick={goStart} size="lg" className="group ts-cta rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary/90 hover:scale-[1.03] active:scale-[0.98] transition-transform">
+              Start For Free <ArrowRight className="ml-1 h-4 w-4 transition group-hover:translate-x-1" />
             </Button>
+            <button onClick={() => smoothTo("features")} className="rounded-full border border-primary/30 bg-white/5 px-5 py-2.5 text-sm font-semibold text-white/80 backdrop-blur transition hover:border-primary/60 hover:text-white hover:bg-white/10">
+              See how it works ↓
+            </button>
           </div>
         </div>
 
