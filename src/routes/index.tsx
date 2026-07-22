@@ -444,9 +444,9 @@ function Landing() {
 
       {/* How It Works */}
       <section id="how-it-works" className="relative z-10 mx-auto w-full max-w-6xl scroll-mt-24 px-6 pb-24">
-        <div className="mb-12 text-center">
+        <div className="mb-12 text-center" data-reveal>
           <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs text-primary">How It Works</div>
-          <h2 className="mt-4 text-4xl font-black tracking-tight text-white sm:text-5xl">Three steps to a disciplined edge</h2>
+          <h2 className="mt-4 text-4xl font-black tracking-tight text-white sm:text-5xl">Three steps to a <span className="ts-shine">disciplined edge</span></h2>
         </div>
         <div className="grid gap-6 md:grid-cols-3">
           {[
