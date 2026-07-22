@@ -453,12 +453,18 @@ function Landing() {
             { i: PencilLine, t: "1. Log Every Trade", d: "Capture setups, screenshots, R:R, and psychology tags in seconds." },
             { i: LineChart, t: "2. Reveal Your Edge", d: "Deep analytics surface your best setups, sessions, and mistakes." },
             { i: Brain, t: "3. Master Discipline", d: "Enforce rules, track streaks, and compound consistency over time." },
-          ].map((s) => (
-            <div key={s.t} className="relative rounded-2xl border border-primary/10 bg-card/80 p-6 backdrop-blur transition hover:border-primary/40 hover:shadow-[0_0_40px_rgba(var(--theme-ui-rgb),0.2)]">
-              <div className="grid h-11 w-11 place-items-center rounded-xl bg-primary/15 shadow-[0_0_20px_rgba(var(--theme-ui-rgb),0.25)]">
+          ].map((s, i) => (
+            <div
+              key={s.t}
+              data-reveal
+              style={{ transitionDelay: `${i * 140}ms` }}
+              onMouseMove={spotlightMove}
+              className="ts-spotlight group relative rounded-2xl border border-primary/10 bg-card/80 p-6 backdrop-blur transition-all duration-500 hover:-translate-y-1 hover:border-primary/50 hover:shadow-[0_0_50px_rgba(var(--theme-ui-rgb),0.28)]"
+            >
+              <div className="grid h-11 w-11 place-items-center rounded-xl bg-primary/15 shadow-[0_0_20px_rgba(var(--theme-ui-rgb),0.25)] transition-transform duration-500 group-hover:-translate-y-1 group-hover:scale-110 group-hover:shadow-[0_0_35px_rgba(var(--theme-ui-rgb),0.6)]">
                 <s.i className="h-5 w-5 text-primary" />
               </div>
-              <h3 className="mt-4 text-lg font-bold text-white">{s.t}</h3>
+              <h3 className="mt-4 text-lg font-bold text-white transition-colors group-hover:text-primary">{s.t}</h3>
               <p className="mt-2 text-sm text-white/60">{s.d}</p>
             </div>
           ))}
