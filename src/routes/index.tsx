@@ -216,11 +216,9 @@ function Landing() {
             transition: "left 500ms ease-out, top 500ms ease-out",
           }}
         />
-        {/* fixed hero glow */}
-        <div
-          className="absolute -top-40 left-1/2 h-[600px] w-[900px] -translate-x-1/2 rounded-full opacity-40 blur-3xl"
-          style={{ background: "radial-gradient(closest-side, rgba(var(--theme-ui-rgb),0.28), transparent 70%)" }}
-        />
+        {/* Aurora drifting blobs */}
+        <div className="ts-aurora absolute left-[-10%] top-[8%] h-[520px] w-[520px]" />
+        <div className="ts-aurora absolute right-[-8%] top-[35%] h-[420px] w-[420px]" style={{ animationDelay: "-8s", opacity: 0.4 }} />
       </div>
 
       {/* Nav */}
