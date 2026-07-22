@@ -425,12 +425,18 @@ function Landing() {
           { i: TrendingUp, t: "Edge Analytics", d: "Uncover which setups and sessions actually make you money." },
           { i: Shield, t: "Risk Discipline", d: "Enforce your rules with tilt lock, R:R tracking, and journaling." },
           { i: BarChart3, t: "Deep Insights", d: "Psychology tags, equity curves, and calendar-based performance." },
-        ].map((f) => (
-          <div key={f.t} className="rounded-2xl border border-primary/10 bg-card/40 p-6 backdrop-blur transition hover:border-primary/40 hover:shadow-[0_0_30px_rgba(var(--theme-ui-rgb),0.15)]">
-            <div className="grid h-10 w-10 place-items-center rounded-lg bg-gradient-to-br from-primary/30 to-primary/10">
+        ].map((f, i) => (
+          <div
+            key={f.t}
+            data-reveal
+            style={{ transitionDelay: `${i * 120}ms` }}
+            onMouseMove={spotlightMove}
+            className="ts-spotlight group rounded-2xl border border-primary/10 bg-card/40 p-6 backdrop-blur transition-all duration-500 hover:-translate-y-1 hover:border-primary/50 hover:shadow-[0_0_40px_rgba(var(--theme-ui-rgb),0.25)]"
+          >
+            <div className="grid h-11 w-11 place-items-center rounded-lg bg-gradient-to-br from-primary/30 to-primary/10 transition-transform duration-500 group-hover:rotate-6 group-hover:scale-110 group-hover:shadow-[0_0_25px_rgba(var(--theme-ui-rgb),0.5)]">
               <f.i className="h-5 w-5 text-primary" />
             </div>
-            <h3 className="mt-4 text-lg font-bold text-white">{f.t}</h3>
+            <h3 className="mt-4 text-lg font-bold text-white transition-colors group-hover:text-primary">{f.t}</h3>
             <p className="mt-2 text-sm text-white/60">{f.d}</p>
           </div>
         ))}
