@@ -364,20 +364,56 @@ function Landing() {
           </div>
 
           {/* floating chips */}
-          <div className="absolute -left-4 top-6 hidden rounded-xl border border-primary/30 bg-background/70 px-3 py-2 shadow-[0_0_25px_rgba(var(--theme-ui-rgb),0.30)] backdrop-blur sm:block">
+          <div className="ts-float absolute -left-4 top-6 hidden rounded-xl border border-primary/30 bg-background/70 px-3 py-2 shadow-[0_0_25px_rgba(var(--theme-ui-rgb),0.30)] backdrop-blur sm:block">
             <div className="text-[10px] font-semibold uppercase tracking-widest text-white/40">Today's P&amp;L</div>
             <div className="text-lg font-black text-primary tabular-nums">
               +$<span ref={pnl.ref}>{fmt(pnl.value)}</span>
             </div>
           </div>
-          <div className="absolute -right-3 top-1/3 hidden rounded-xl border border-primary/30 bg-background/70 px-3 py-2 shadow-[0_0_25px_rgba(var(--theme-ui-rgb),0.25)] backdrop-blur sm:block">
+          <div className="ts-float-alt absolute -right-3 top-1/3 hidden rounded-xl border border-primary/30 bg-background/70 px-3 py-2 shadow-[0_0_25px_rgba(var(--theme-ui-rgb),0.25)] backdrop-blur sm:block">
             <div className="text-[10px] font-semibold uppercase tracking-widest text-white/40">Streak</div>
             <div className="text-lg font-black text-primary">12W</div>
           </div>
-          <div className="absolute -bottom-3 right-6 hidden rounded-xl border border-primary/20 bg-background/70 px-3 py-2 shadow-[0_0_25px_rgba(var(--theme-ui-rgb),0.20)] backdrop-blur sm:block">
+          <div className="ts-float absolute -bottom-3 right-6 hidden rounded-xl border border-primary/20 bg-background/70 px-3 py-2 shadow-[0_0_25px_rgba(var(--theme-ui-rgb),0.20)] backdrop-blur sm:block" style={{ animationDelay: "-3s" }}>
             <div className="text-[10px] font-semibold uppercase tracking-widest text-white/40">Max DD</div>
             <div className="text-lg font-black text-white tabular-nums">
               <span ref={dd.ref}>{dd.value.toFixed(1)}</span>%
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Live activity marquee */}
+      <section className="relative z-10 mx-auto w-full max-w-7xl px-6 pb-16" data-reveal>
+        <div className="relative rounded-2xl border border-primary/15 bg-card/40 backdrop-blur px-4 py-3 overflow-hidden">
+          <div className="ts-marquee">
+            <div className="ts-marquee-track">
+              {[
+                ["NQ", "+$482", "Order Block"],
+                ["ES", "+$1,240", "FVG Retest"],
+                ["MNQ", "+$96", "Liquidity Sweep"],
+                ["EURUSD", "+$317", "BOS + Tape"],
+                ["BTC", "+$2,105", "H4 Trend Continuation"],
+                ["GC", "-$180", "Stop Respected"],
+                ["MES", "+$62", "London Session"],
+                ["NQ", "+$820", "CHoCH Reversal"],
+                ["ES", "+$1,240", "FVG Retest"],
+                ["MNQ", "+$96", "Liquidity Sweep"],
+                ["EURUSD", "+$317", "BOS + Tape"],
+                ["BTC", "+$2,105", "H4 Trend"],
+                ["GC", "-$180", "Stop Respected"],
+                ["MES", "+$62", "London Session"],
+              ].map(([sym, pnl, tag], idx) => {
+                const isLoss = pnl.startsWith("-");
+                return (
+                  <div key={idx} className="flex flex-none items-center gap-3 text-xs">
+                    <span className="font-bold tracking-widest text-primary">{sym}</span>
+                    <span className={cn("font-black tabular-nums", isLoss ? "text-red-400" : "text-primary drop-shadow-[0_0_8px_rgba(var(--theme-ui-rgb),0.6)]")}>{pnl}</span>
+                    <span className="text-white/50">· {tag}</span>
+                    <span className="text-white/20">•</span>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
