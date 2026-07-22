@@ -118,8 +118,23 @@ function Landing() {
   const winRate = useCountUpInView(78.3, 1600, 1);
   const rr = useCountUpInView(2.87, 1600, 2);
   const dd = useCountUpInView(3.2, 1600, 1);
+  const rotator = useRotatingWord();
+  useScrollReveal();
 
-  /* Mouse-reactive mesh background */
+  /* 3D tilt on hero visual card */
+  const tiltRef = useRef<HTMLDivElement>(null);
+  const handleTilt = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = tiltRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width - 0.5;
+    const py = (e.clientY - r.top) / r.height - 0.5;
+    el.style.transform = `perspective(1100px) rotateX(${(-py * 8).toFixed(2)}deg) rotateY(${(px * 10).toFixed(2)}deg) translateZ(0)`;
+  };
+  const resetTilt = () => {
+    const el = tiltRef.current;
+    if (el) el.style.transform = "perspective(1100px) rotateX(0deg) rotateY(0deg)";
+  };
   const pageRef = useRef<HTMLDivElement>(null);
   const [mouse, setMouse] = useState({ x: 50, y: 30 });
   useEffect(() => {
