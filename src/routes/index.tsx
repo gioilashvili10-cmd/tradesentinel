@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Zap, TrendingUp, Shield, BarChart3, Sparkles, Globe, ShieldCheck, PencilLine, LineChart, Brain, Check, Crown } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { getSession } from "@/lib/auth";
 import { toast } from "sonner";
@@ -56,6 +56,53 @@ function useCountUpInView(target: number, duration = 1500, decimals = 0) {
   return { ref, value: display };
 }
 
+/* ---------- Scroll reveal observer ---------- */
+function useScrollReveal() {
+  useEffect(() => {
+    const els = document.querySelectorAll<HTMLElement>("[data-reveal]");
+    if (!els.length) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            e.target.classList.add("is-visible");
+            io.unobserve(e.target);
+          }
+        }
+      },
+      { threshold: 0.15, rootMargin: "0px 0px -60px 0px" },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+}
+
+/* ---------- Rotating hero word ---------- */
+const ROTATING_WORDS = ["Disciplined", "Profitable", "Consistent", "Focused", "Fearless"];
+function useRotatingWord(interval = 2200) {
+  const [i, setI] = useState(0);
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    const t = setInterval(() => {
+      setLeaving(true);
+      setTimeout(() => {
+        setI((n) => (n + 1) % ROTATING_WORDS.length);
+        setLeaving(false);
+      }, 480);
+    }, interval);
+    return () => clearInterval(t);
+  }, [interval]);
+  return { word: ROTATING_WORDS[i], leaving };
+}
+
+/* ---------- Cursor spotlight tracker ---------- */
+function spotlightMove(e: ReactMouseEvent<HTMLElement>) {
+  const el = e.currentTarget;
+  const r = el.getBoundingClientRect();
+  el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+  el.style.setProperty("--my", `${e.clientY - r.top}px`);
+}
+
 function fmt(n: number, decimals = 0) {
   return n.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
@@ -71,8 +118,23 @@ function Landing() {
   const winRate = useCountUpInView(78.3, 1600, 1);
   const rr = useCountUpInView(2.87, 1600, 2);
   const dd = useCountUpInView(3.2, 1600, 1);
+  const rotator = useRotatingWord();
+  useScrollReveal();
 
-  /* Mouse-reactive mesh background */
+  /* 3D tilt on hero visual card */
+  const tiltRef = useRef<HTMLDivElement>(null);
+  const handleTilt = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const el = tiltRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width - 0.5;
+    const py = (e.clientY - r.top) / r.height - 0.5;
+    el.style.transform = `perspective(1100px) rotateX(${(-py * 8).toFixed(2)}deg) rotateY(${(px * 10).toFixed(2)}deg) translateZ(0)`;
+  };
+  const resetTilt = () => {
+    const el = tiltRef.current;
+    if (el) el.style.transform = "perspective(1100px) rotateX(0deg) rotateY(0deg)";
+  };
   const pageRef = useRef<HTMLDivElement>(null);
   const [mouse, setMouse] = useState({ x: 50, y: 30 });
   useEffect(() => {
@@ -154,11 +216,9 @@ function Landing() {
             transition: "left 500ms ease-out, top 500ms ease-out",
           }}
         />
-        {/* fixed hero glow */}
-        <div
-          className="absolute -top-40 left-1/2 h-[600px] w-[900px] -translate-x-1/2 rounded-full opacity-40 blur-3xl"
-          style={{ background: "radial-gradient(closest-side, rgba(var(--theme-ui-rgb),0.28), transparent 70%)" }}
-        />
+        {/* Aurora drifting blobs */}
+        <div className="ts-aurora absolute left-[-10%] top-[8%] h-[520px] w-[520px]" />
+        <div className="ts-aurora absolute right-[-8%] top-[35%] h-[420px] w-[420px]" style={{ animationDelay: "-8s", opacity: 0.4 }} />
       </div>
 
       {/* Nav */}
@@ -210,24 +270,39 @@ function Landing() {
           <h1 className="text-5xl font-black leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-7xl">
             Trade Smarter,
             <br />
-            <span className="bg-gradient-to-r from-primary via-primary to-primary/70 bg-clip-text text-transparent">
-              Trade Disciplined
+            <span className="ts-rotator align-baseline">
+              <span
+                key={rotator.word}
+                className={cn("ts-shine ts-rotator-word", rotator.leaving && "leaving")}
+              >
+                Trade {rotator.word}
+              </span>
+              <span className="ts-caret" aria-hidden />
             </span>
           </h1>
           <p className="mt-6 max-w-xl text-base leading-relaxed text-white/60 sm:text-lg">
             Trade Sentinel is the all-in-one trading journal that tracks your psychology, reveals your edge with powerful insights, and helps you become a consistently profitable trader.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Button onClick={goStart} size="lg" className="group rounded-full bg-primary px-6 font-semibold text-primary-foreground shadow-[0_0_35px_rgba(var(--theme-ui-rgb),0.55)] hover:bg-primary/90">
-              Start For Free <ArrowRight className="ml-1 h-4 w-4 transition group-hover:translate-x-0.5" />
+            <Button onClick={goStart} size="lg" className="group ts-cta rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary/90 hover:scale-[1.03] active:scale-[0.98] transition-transform">
+              Start For Free <ArrowRight className="ml-1 h-4 w-4 transition group-hover:translate-x-1" />
             </Button>
+            <button onClick={() => smoothTo("features")} className="rounded-full border border-primary/30 bg-white/5 px-5 py-2.5 text-sm font-semibold text-white/80 backdrop-blur transition hover:border-primary/60 hover:text-white hover:bg-white/10">
+              See how it works ↓
+            </button>
           </div>
         </div>
 
         {/* Visual card */}
-        <div className="relative animate-scale-in">
-          <div className="absolute inset-0 -m-6 rounded-3xl bg-gradient-to-br from-primary/20 via-primary/10 to-primary/20 blur-2xl" />
-          <div className="relative rounded-2xl border border-primary/10 bg-card/90 p-6 shadow-[0_0_60px_rgba(var(--theme-ui-rgb),0.20)] backdrop-blur">
+        <div
+          ref={tiltRef}
+          onMouseMove={handleTilt}
+          onMouseLeave={resetTilt}
+          className="relative animate-scale-in ts-tilt-card"
+        >
+          <div className="absolute inset-0 -m-6 rounded-3xl bg-gradient-to-br from-primary/20 via-primary/10 to-primary/20 blur-2xl animate-pulse" />
+          <div className="relative rounded-2xl border border-primary/20 bg-card/90 p-6 shadow-[0_0_60px_rgba(var(--theme-ui-rgb),0.30)] backdrop-blur overflow-hidden">
+            <div className="ts-scan" />
             <div className="mb-5 flex items-center justify-between">
               <div className="flex gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-red-500/80" />
@@ -289,20 +364,56 @@ function Landing() {
           </div>
 
           {/* floating chips */}
-          <div className="absolute -left-4 top-6 hidden rounded-xl border border-primary/30 bg-background/70 px-3 py-2 shadow-[0_0_25px_rgba(var(--theme-ui-rgb),0.30)] backdrop-blur sm:block">
+          <div className="ts-float absolute -left-4 top-6 hidden rounded-xl border border-primary/30 bg-background/70 px-3 py-2 shadow-[0_0_25px_rgba(var(--theme-ui-rgb),0.30)] backdrop-blur sm:block">
             <div className="text-[10px] font-semibold uppercase tracking-widest text-white/40">Today's P&amp;L</div>
             <div className="text-lg font-black text-primary tabular-nums">
               +$<span ref={pnl.ref}>{fmt(pnl.value)}</span>
             </div>
           </div>
-          <div className="absolute -right-3 top-1/3 hidden rounded-xl border border-primary/30 bg-background/70 px-3 py-2 shadow-[0_0_25px_rgba(var(--theme-ui-rgb),0.25)] backdrop-blur sm:block">
+          <div className="ts-float-alt absolute -right-3 top-1/3 hidden rounded-xl border border-primary/30 bg-background/70 px-3 py-2 shadow-[0_0_25px_rgba(var(--theme-ui-rgb),0.25)] backdrop-blur sm:block">
             <div className="text-[10px] font-semibold uppercase tracking-widest text-white/40">Streak</div>
             <div className="text-lg font-black text-primary">12W</div>
           </div>
-          <div className="absolute -bottom-3 right-6 hidden rounded-xl border border-primary/20 bg-background/70 px-3 py-2 shadow-[0_0_25px_rgba(var(--theme-ui-rgb),0.20)] backdrop-blur sm:block">
+          <div className="ts-float absolute -bottom-3 right-6 hidden rounded-xl border border-primary/20 bg-background/70 px-3 py-2 shadow-[0_0_25px_rgba(var(--theme-ui-rgb),0.20)] backdrop-blur sm:block" style={{ animationDelay: "-3s" }}>
             <div className="text-[10px] font-semibold uppercase tracking-widest text-white/40">Max DD</div>
             <div className="text-lg font-black text-white tabular-nums">
               <span ref={dd.ref}>{dd.value.toFixed(1)}</span>%
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Live activity marquee */}
+      <section className="relative z-10 mx-auto w-full max-w-7xl px-6 pb-16" data-reveal>
+        <div className="relative rounded-2xl border border-primary/15 bg-card/40 backdrop-blur px-4 py-3 overflow-hidden">
+          <div className="ts-marquee">
+            <div className="ts-marquee-track">
+              {[
+                ["NQ", "+$482", "Order Block"],
+                ["ES", "+$1,240", "FVG Retest"],
+                ["MNQ", "+$96", "Liquidity Sweep"],
+                ["EURUSD", "+$317", "BOS + Tape"],
+                ["BTC", "+$2,105", "H4 Trend Continuation"],
+                ["GC", "-$180", "Stop Respected"],
+                ["MES", "+$62", "London Session"],
+                ["NQ", "+$820", "CHoCH Reversal"],
+                ["ES", "+$1,240", "FVG Retest"],
+                ["MNQ", "+$96", "Liquidity Sweep"],
+                ["EURUSD", "+$317", "BOS + Tape"],
+                ["BTC", "+$2,105", "H4 Trend"],
+                ["GC", "-$180", "Stop Respected"],
+                ["MES", "+$62", "London Session"],
+              ].map(([sym, pnl, tag], idx) => {
+                const isLoss = pnl.startsWith("-");
+                return (
+                  <div key={idx} className="flex flex-none items-center gap-3 text-xs">
+                    <span className="font-bold tracking-widest text-primary">{sym}</span>
+                    <span className={cn("font-black tabular-nums", isLoss ? "text-red-400" : "text-primary drop-shadow-[0_0_8px_rgba(var(--theme-ui-rgb),0.6)]")}>{pnl}</span>
+                    <span className="text-white/50">· {tag}</span>
+                    <span className="text-white/20">•</span>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -314,12 +425,18 @@ function Landing() {
           { i: TrendingUp, t: "Edge Analytics", d: "Uncover which setups and sessions actually make you money." },
           { i: Shield, t: "Risk Discipline", d: "Enforce your rules with tilt lock, R:R tracking, and journaling." },
           { i: BarChart3, t: "Deep Insights", d: "Psychology tags, equity curves, and calendar-based performance." },
-        ].map((f) => (
-          <div key={f.t} className="rounded-2xl border border-primary/10 bg-card/40 p-6 backdrop-blur transition hover:border-primary/40 hover:shadow-[0_0_30px_rgba(var(--theme-ui-rgb),0.15)]">
-            <div className="grid h-10 w-10 place-items-center rounded-lg bg-gradient-to-br from-primary/30 to-primary/10">
+        ].map((f, i) => (
+          <div
+            key={f.t}
+            data-reveal
+            style={{ transitionDelay: `${i * 120}ms` }}
+            onMouseMove={spotlightMove}
+            className="ts-spotlight group rounded-2xl border border-primary/10 bg-card/40 p-6 backdrop-blur transition-all duration-500 hover:-translate-y-1 hover:border-primary/50 hover:shadow-[0_0_40px_rgba(var(--theme-ui-rgb),0.25)]"
+          >
+            <div className="grid h-11 w-11 place-items-center rounded-lg bg-gradient-to-br from-primary/30 to-primary/10 transition-transform duration-500 group-hover:rotate-6 group-hover:scale-110 group-hover:shadow-[0_0_25px_rgba(var(--theme-ui-rgb),0.5)]">
               <f.i className="h-5 w-5 text-primary" />
             </div>
-            <h3 className="mt-4 text-lg font-bold text-white">{f.t}</h3>
+            <h3 className="mt-4 text-lg font-bold text-white transition-colors group-hover:text-primary">{f.t}</h3>
             <p className="mt-2 text-sm text-white/60">{f.d}</p>
           </div>
         ))}
@@ -327,21 +444,27 @@ function Landing() {
 
       {/* How It Works */}
       <section id="how-it-works" className="relative z-10 mx-auto w-full max-w-6xl scroll-mt-24 px-6 pb-24">
-        <div className="mb-12 text-center">
+        <div className="mb-12 text-center" data-reveal>
           <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs text-primary">How It Works</div>
-          <h2 className="mt-4 text-4xl font-black tracking-tight text-white sm:text-5xl">Three steps to a disciplined edge</h2>
+          <h2 className="mt-4 text-4xl font-black tracking-tight text-white sm:text-5xl">Three steps to a <span className="ts-shine">disciplined edge</span></h2>
         </div>
         <div className="grid gap-6 md:grid-cols-3">
           {[
             { i: PencilLine, t: "1. Log Every Trade", d: "Capture setups, screenshots, R:R, and psychology tags in seconds." },
             { i: LineChart, t: "2. Reveal Your Edge", d: "Deep analytics surface your best setups, sessions, and mistakes." },
             { i: Brain, t: "3. Master Discipline", d: "Enforce rules, track streaks, and compound consistency over time." },
-          ].map((s) => (
-            <div key={s.t} className="relative rounded-2xl border border-primary/10 bg-card/80 p-6 backdrop-blur transition hover:border-primary/40 hover:shadow-[0_0_40px_rgba(var(--theme-ui-rgb),0.2)]">
-              <div className="grid h-11 w-11 place-items-center rounded-xl bg-primary/15 shadow-[0_0_20px_rgba(var(--theme-ui-rgb),0.25)]">
+          ].map((s, i) => (
+            <div
+              key={s.t}
+              data-reveal
+              style={{ transitionDelay: `${i * 140}ms` }}
+              onMouseMove={spotlightMove}
+              className="ts-spotlight group relative rounded-2xl border border-primary/10 bg-card/80 p-6 backdrop-blur transition-all duration-500 hover:-translate-y-1 hover:border-primary/50 hover:shadow-[0_0_50px_rgba(var(--theme-ui-rgb),0.28)]"
+            >
+              <div className="grid h-11 w-11 place-items-center rounded-xl bg-primary/15 shadow-[0_0_20px_rgba(var(--theme-ui-rgb),0.25)] transition-transform duration-500 group-hover:-translate-y-1 group-hover:scale-110 group-hover:shadow-[0_0_35px_rgba(var(--theme-ui-rgb),0.6)]">
                 <s.i className="h-5 w-5 text-primary" />
               </div>
-              <h3 className="mt-4 text-lg font-bold text-white">{s.t}</h3>
+              <h3 className="mt-4 text-lg font-bold text-white transition-colors group-hover:text-primary">{s.t}</h3>
               <p className="mt-2 text-sm text-white/60">{s.d}</p>
             </div>
           ))}
@@ -350,7 +473,7 @@ function Landing() {
 
       {/* Pricing */}
       <section id="pricing" className="relative z-10 mx-auto w-full max-w-6xl scroll-mt-24 px-6 pb-24">
-        <div className="mb-12 text-center">
+        <div className="mb-12 text-center" data-reveal>
           <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs text-primary">
             Pricing
           </div>
@@ -390,16 +513,19 @@ function Landing() {
               ],
               featured: true,
             },
-          ].map((plan) => {
+          ].map((plan, idx) => {
             const isLoading = checkoutLoading && pendingPlan === plan.id;
             return (
               <div
                 key={plan.id}
+                data-reveal
+                style={{ transitionDelay: `${idx * 160}ms` }}
+                onMouseMove={spotlightMove}
                 className={cn(
-                  "relative flex flex-col rounded-2xl border p-6 backdrop-blur transition sm:p-7",
+                  "ts-spotlight relative flex flex-col rounded-2xl border p-6 backdrop-blur transition-all duration-500 hover:-translate-y-1 sm:p-7",
                   plan.featured
-                    ? "border-primary/60 bg-gradient-to-b from-primary/10 via-card/80 to-card/80 shadow-[0_0_50px_-10px_rgba(var(--theme-ui-rgb),0.55)]"
-                    : "border-primary/15 bg-card/70 hover:border-primary/40 hover:shadow-[0_0_30px_rgba(var(--theme-ui-rgb),0.18)]",
+                    ? "border-primary/60 bg-gradient-to-b from-primary/10 via-card/80 to-card/80 shadow-[0_0_50px_-10px_rgba(var(--theme-ui-rgb),0.55)] hover:shadow-[0_0_70px_-5px_rgba(var(--theme-ui-rgb),0.7)]"
+                    : "border-primary/15 bg-card/70 hover:border-primary/40 hover:shadow-[0_0_40px_rgba(var(--theme-ui-rgb),0.25)]",
                 )}
               >
                 {plan.featured && (
