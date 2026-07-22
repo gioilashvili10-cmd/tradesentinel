@@ -96,7 +96,7 @@ function useRotatingWord(interval = 2200) {
 }
 
 /* ---------- Cursor spotlight tracker ---------- */
-function spotlightMove(e: React.MouseEvent<HTMLElement>) {
+function spotlightMove(e: ReactMouseEvent<HTMLElement>) {
   const el = e.currentTarget;
   const r = el.getBoundingClientRect();
   el.style.setProperty("--mx", `${e.clientX - r.left}px`);
@@ -123,7 +123,7 @@ function Landing() {
 
   /* 3D tilt on hero visual card */
   const tiltRef = useRef<HTMLDivElement>(null);
-  const handleTilt = (e: React.MouseEvent<HTMLDivElement>) => {
+  const handleTilt = (e: ReactMouseEvent<HTMLDivElement>) => {
     const el = tiltRef.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
