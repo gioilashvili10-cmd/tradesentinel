@@ -198,6 +198,17 @@ export function PricingModal({
               ? "A Pro plan is required to access your journal. Start with a 7-day free trial — cancel anytime."
               : "7 Days Free Trial — Cancel Anytime."}
           </DialogDescription>
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-zinc-300">
+              <span>🍎</span> Apple Pay
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-zinc-300">
+              <span>🔵</span> Google Pay
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-zinc-300">
+              <span>💳</span> Card
+            </span>
+          </div>
         </DialogHeader>
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
