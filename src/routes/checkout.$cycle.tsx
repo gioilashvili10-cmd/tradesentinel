@@ -160,7 +160,7 @@ function CheckoutPage() {
               <div
                 id="paddle-checkout-frame"
                 className="paddle-checkout-frame"
-                style={{ minHeight: 600, display: status === "ready" ? "block" : "none" }}
+                style={{ minHeight: status === "ready" ? 600 : 1, width: "100%" }}
               />
             </>
           )}
