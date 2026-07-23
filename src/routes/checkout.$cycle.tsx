@@ -119,6 +119,22 @@ function CheckoutPage() {
             Start your <span className="text-primary">7-day free trial</span>
           </h1>
           <p className="mt-3 text-sm text-zinc-400">{priceLabel}. Cancel anytime.</p>
+
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-300">
+              <span className="text-base">🍎</span> Apple Pay
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-300">
+              <span className="text-base">🔵</span> Google Pay
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-300">
+              <span className="text-base">💳</span> Card
+            </span>
+          </div>
+
+          <p className="mt-2 text-xs text-zinc-500">
+            Apple Pay, Google Pay, and PayPal will appear automatically in the checkout if your device supports them.
+          </p>
         </div>
 
         <div className="mt-8 rounded-2xl border border-white/10 bg-zinc-950/60 p-4 shadow-[0_0_60px_-20px_rgba(var(--theme-ui-rgb),0.4)] sm:p-6">
