@@ -50,14 +50,6 @@ export async function initializePaddle(eventCallback?: PaddleEventCallback) {
         window.Paddle.Initialize({
           token: clientToken,
           eventCallback,
-          checkout: {
-            settings: {
-              displayMode: "overlay",
-              theme: "dark",
-              variant: "one-page",
-              allowLogout: false,
-            },
-          },
         });
         paddleInitialized = true;
         window.clearTimeout(timeout);

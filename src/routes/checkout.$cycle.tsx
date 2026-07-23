@@ -150,18 +150,18 @@ function CheckoutPage() {
               </div>
             </div>
           ) : (
-            <>
+            <div className="relative">
               {status === "loading" && (
-                <div className="flex flex-col items-center gap-3 py-16 text-center text-zinc-400">
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-xl bg-zinc-950/60 text-center text-zinc-400">
                   <Loader2 className="h-6 w-6 animate-spin text-primary" />
                   <div className="text-sm">Loading secure checkout…</div>
                 </div>
               )}
               <div
                 className="paddle-checkout-frame"
-                style={{ minHeight: status === "ready" ? 600 : 0 }}
+                style={{ minHeight: 600, width: "100%" }}
               />
-            </>
+            </div>
           )}
         </div>
 
