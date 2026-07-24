@@ -58,6 +58,7 @@ export type Database = {
           created_at: string
           email: string | null
           full_name: string | null
+          has_used_trial: boolean
           id: string
           is_banned: boolean
           pro_access_until: string | null
@@ -72,6 +73,7 @@ export type Database = {
           created_at?: string
           email?: string | null
           full_name?: string | null
+          has_used_trial?: boolean
           id: string
           is_banned?: boolean
           pro_access_until?: string | null
@@ -86,6 +88,7 @@ export type Database = {
           created_at?: string
           email?: string | null
           full_name?: string | null
+          has_used_trial?: boolean
           id?: string
           is_banned?: boolean
           pro_access_until?: string | null
@@ -103,6 +106,7 @@ export type Database = {
           current_period_start: string | null
           environment: string
           id: string
+          next_billed_at: string | null
           paddle_customer_id: string
           paddle_subscription_id: string
           price_id: string
@@ -118,6 +122,7 @@ export type Database = {
           current_period_start?: string | null
           environment?: string
           id?: string
+          next_billed_at?: string | null
           paddle_customer_id: string
           paddle_subscription_id: string
           price_id: string
@@ -133,6 +138,7 @@ export type Database = {
           current_period_start?: string | null
           environment?: string
           id?: string
+          next_billed_at?: string | null
           paddle_customer_id?: string
           paddle_subscription_id?: string
           price_id?: string
@@ -328,6 +334,10 @@ export type Database = {
     }
     Functions: {
       admin_grant_lifetime_pro: { Args: { _email: string }; Returns: Json }
+      has_active_subscription: {
+        Args: { check_env?: string; user_uuid: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
