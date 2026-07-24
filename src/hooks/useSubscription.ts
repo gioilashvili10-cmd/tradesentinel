@@ -2,6 +2,22 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { getPaddleEnvironment } from "@/lib/paddle";
 
+function addDays(iso: string | null | undefined, days: number) {
+  if (!iso) return null;
+  const time = new Date(iso).getTime();
+  if (!Number.isFinite(time)) return null;
+  return new Date(time + days * 24 * 60 * 60 * 1000).toISOString();
+}
+
+function addBillingCycle(iso: string | null | undefined, priceId: string | null | undefined) {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (!Number.isFinite(date.getTime())) return null;
+  if (priceId?.includes("yearly")) date.setFullYear(date.getFullYear() + 1);
+  else date.setMonth(date.getMonth() + 1);
+  return date.toISOString();
+}
+
 export type SubscriptionState = {
   tier: "free" | "pro" | "lifetime_pro";
   status?: string | null;
@@ -124,9 +140,13 @@ export function useSubscription(): SubscriptionState {
       const status = (sub?.status as string) ?? null;
       const fallbackTrialEnd =
         status === "trialing" && sub?.current_period_start
-          ? new Date(new Date(sub.current_period_start).getTime() + 7 * 24 * 60 * 60 * 1000).toISOString()
+          ? addDays(sub.current_period_start, 7)
           : null;
-      const billingEnd = sub?.next_billed_at ?? sub?.current_period_end ?? fallbackTrialEnd;
+      const fallbackPaidEnd =
+        (status === "active" || status === "past_due") && sub?.current_period_start
+          ? addBillingCycle(sub.current_period_start, sub.price_id as string | null)
+          : null;
+      const billingEnd = sub?.next_billed_at ?? sub?.current_period_end ?? fallbackTrialEnd ?? fallbackPaidEnd;
       const end = billingEnd ? new Date(billingEnd).getTime() : null;
 
       const activeStatus = status === "active" || status === "trialing" || status === "past_due";

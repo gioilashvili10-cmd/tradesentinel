@@ -217,9 +217,11 @@ export function PricingModal({
           </div>
         </DialogHeader>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <div className={cn("mt-6 grid gap-4", trialEligible ? "sm:grid-cols-2" : "mx-auto max-w-sm")}>
           <PlanCard cycle="monthly" loading={loading} trialEligible={trialEligible} onCheckout={handleCheckout} />
-          <PlanCard cycle="yearly" featured loading={loading} trialEligible={trialEligible} onCheckout={handleCheckout} />
+          {trialEligible && (
+            <PlanCard cycle="yearly" featured loading={loading} trialEligible={trialEligible} onCheckout={handleCheckout} />
+          )}
         </div>
 
         <p className="mt-4 text-center text-xs text-muted-foreground">

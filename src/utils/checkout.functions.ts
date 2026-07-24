@@ -91,12 +91,15 @@ export const preparePaddleCheckout = createServerFn({ method: "POST" })
         alreadyActive: true as const,
         hasUsedTrial,
         startsWithTrial: false,
+        billingCycle: data.cycle,
         priceKey: null,
         paddlePriceId: null,
       };
     }
 
-    const basePriceKey = data.cycle === "yearly" ? "pro_yearly" : "pro_monthly";
+    // Free trial is one-time only. Returning users are forced onto paid monthly Pro.
+    const billingCycle = hasUsedTrial ? "monthly" : data.cycle;
+    const basePriceKey = billingCycle === "yearly" ? "pro_yearly" : "pro_monthly";
     const priceKey = hasUsedTrial ? `${basePriceKey}_no_trial` : basePriceKey;
     const paddlePriceId = await resolveInternalPriceId(data.environment, priceKey);
 
@@ -104,6 +107,7 @@ export const preparePaddleCheckout = createServerFn({ method: "POST" })
       alreadyActive: false as const,
       hasUsedTrial,
       startsWithTrial: !hasUsedTrial,
+      billingCycle,
       priceKey,
       paddlePriceId,
     };

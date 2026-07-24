@@ -16,6 +16,9 @@ function CheckoutPage() {
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = useState<string>("");
   const [startsWithTrial, setStartsWithTrial] = useState(true);
+  const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">(
+    cycle === "yearly" ? "yearly" : "monthly",
+  );
   const paymentEnvironment = getPaddleEnvironment();
   const isLiveCheckout = paymentEnvironment === "live";
   const openedRef = useRef(false);
@@ -60,6 +63,7 @@ function CheckoutPage() {
         return;
       }
       setStartsWithTrial(checkout.startsWithTrial);
+      setBillingCycle(checkout.billingCycle);
       openedRef.current = true;
       window.Paddle.Checkout.open({
         items: [{ priceId: checkout.paddlePriceId, quantity: 1 }],
@@ -101,10 +105,10 @@ function CheckoutPage() {
   }, [cycle]);
 
   const priceLabel = startsWithTrial
-    ? cycle === "yearly"
+    ? billingCycle === "yearly"
       ? "Pro Yearly · $90/year after trial"
       : "Pro Monthly · $10/month after trial"
-    : cycle === "yearly"
+    : billingCycle === "yearly"
       ? "Pro Yearly · $90/year billed today"
       : "Pro Monthly · $10/month billed today";
 
