@@ -70,7 +70,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
   });
 
   const d = q.data;
-  const activeSub = d?.subscriptions.find((s) => s.status === "active" || s.status === "trialing");
+  const activeSub = d?.subscriptions.find((s) => s.status === "active" || s.status === "trialing" || s.status === "past_due");
   const tier = d?.profile?.subscription_tier ?? "free";
   const isLifetime = tier === "lifetime_pro";
   const proUntil = (d?.profile as { pro_access_until?: string | null } | undefined)?.pro_access_until ?? null;
@@ -328,7 +328,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                       </div>
                       <div>
                         <div className="text-[10px] uppercase tracking-wider">Renews</div>
-                        <div className="text-foreground">{fmt(activeSub.current_period_end)}</div>
+                        <div className="text-foreground">{fmt(activeSub.next_billed_at ?? activeSub.current_period_end)}</div>
                       </div>
                       <div>
                         <div className="text-[10px] uppercase tracking-wider">Cancel at period end</div>

@@ -17,9 +17,25 @@ export const simulateProUpgrade = createServerFn({ method: "POST" })
     }
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: profile, error: profileError } = await supabaseAdmin
+      .from("profiles")
+      .select("has_used_trial")
+      .eq("id", context.userId)
+      .maybeSingle();
+    if (profileError) throw new Error(profileError.message);
+    if (profile?.has_used_trial) {
+      throw new Error("Trial already used on this account.");
+    }
+
+    const trialEndsAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
     const { error } = await supabaseAdmin
       .from("profiles")
-      .update({ subscription_tier: "pro", updated_at: new Date().toISOString() })
+      .update({
+        subscription_tier: "pro",
+        pro_access_until: trialEndsAt,
+        has_used_trial: true,
+        updated_at: new Date().toISOString(),
+      })
       .eq("id", context.userId);
     if (error) throw new Error(error.message);
     return { ok: true as const };

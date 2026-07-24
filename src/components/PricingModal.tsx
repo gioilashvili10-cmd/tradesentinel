@@ -32,10 +32,11 @@ type PlanProps = {
   cycle: Cycle;
   featured?: boolean;
   loading: boolean;
+  trialEligible: boolean;
   onCheckout: (c: Cycle) => void;
 };
 
-function PlanCard({ cycle, featured, loading, onCheckout }: PlanProps) {
+function PlanCard({ cycle, featured, loading, trialEligible, onCheckout }: PlanProps) {
   const isYearly = cycle === "yearly";
   const price = isYearly ? "90" : "10";
   const period = isYearly ? "year" : "month";
@@ -79,7 +80,7 @@ function PlanCard({ cycle, featured, loading, onCheckout }: PlanProps) {
 
       <div className="mt-2">
         <Badge variant="outline" className="border-primary/30 text-primary">
-          7 Days Free Trial · Cancel Anytime
+          {trialEligible ? "7 Days Free Trial · Cancel Anytime" : "Paid Today · Cancel Anytime"}
         </Badge>
       </div>
 
@@ -102,7 +103,7 @@ function PlanCard({ cycle, featured, loading, onCheckout }: PlanProps) {
             : "bg-white/10 text-white hover:bg-white/15",
         )}
       >
-        {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Start 7-Day Free Trial"}
+        {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : trialEligible ? "Start 7-Day Free Trial" : "Subscribe to Pro"}
       </Button>
     </div>
   );
@@ -124,10 +125,11 @@ export function PricingModal({
   const sub = useSubscription();
   const session = getSession();
   const isSandbox = getPaddleEnvironment() === "sandbox";
+  const trialEligible = !sub.hasUsedTrial;
 
   const handleCheckout = async (cycle: Cycle) => {
     if (!session) {
-      toast.error("Please sign in to start your trial.");
+      toast.error(trialEligible ? "Please sign in to start your trial." : "Please sign in to subscribe.");
       return;
     }
     setLoading(true);
@@ -195,8 +197,12 @@ export function PricingModal({
           </DialogTitle>
           <DialogDescription className="text-base">
             {forced
-              ? "A Pro plan is required to access your journal. Start with a 7-day free trial — cancel anytime."
-              : "7 Days Free Trial — Cancel Anytime."}
+              ? trialEligible
+                ? "A Pro plan is required to access your journal. Start with a 7-day free trial — cancel anytime."
+                : "A Pro plan is required to access your journal. Your trial has already been used, so checkout starts paid Pro immediately."
+              : trialEligible
+                ? "7 Days Free Trial — Cancel Anytime."
+                : "Your previous trial has already been used. Subscribe to continue with Pro."}
           </DialogDescription>
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-zinc-300">
@@ -211,13 +217,17 @@ export function PricingModal({
           </div>
         </DialogHeader>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          <PlanCard cycle="monthly" loading={loading} onCheckout={handleCheckout} />
-          <PlanCard cycle="yearly" featured loading={loading} onCheckout={handleCheckout} />
+        <div className={cn("mt-6 grid gap-4", trialEligible ? "sm:grid-cols-2" : "mx-auto max-w-sm")}>
+          <PlanCard cycle="monthly" loading={loading} trialEligible={trialEligible} onCheckout={handleCheckout} />
+          {trialEligible && (
+            <PlanCard cycle="yearly" featured loading={loading} trialEligible={trialEligible} onCheckout={handleCheckout} />
+          )}
         </div>
 
         <p className="mt-4 text-center text-xs text-muted-foreground">
-          No charge until day 7. Cancel anytime in your account settings.
+          {trialEligible
+            ? "No charge until day 7. Cancel anytime in your account settings."
+            : "Trial access is one-time only. Returning subscriptions are billed immediately."}
         </p>
 
         {isSandbox && (
