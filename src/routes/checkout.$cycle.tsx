@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, ArrowLeft, Loader2, ShieldCheck, Sparkles } from "lucide-react";
-import { initializePaddle, getPaddlePriceId, getPaddleEnvironment } from "@/lib/paddle";
+import { initializePaddle, getPaddleEnvironment } from "@/lib/paddle";
+import { preparePaddleCheckout } from "@/utils/checkout.functions";
 import { getSession } from "@/lib/auth";
 import { toast } from "sonner";
 
@@ -14,6 +15,7 @@ function CheckoutPage() {
   const navigate = useNavigate();
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = useState<string>("");
+  const [startsWithTrial, setStartsWithTrial] = useState(true);
   const paymentEnvironment = getPaddleEnvironment();
   const isLiveCheckout = paymentEnvironment === "live";
   const openedRef = useRef(false);
@@ -49,12 +51,24 @@ function CheckoutPage() {
 
     try {
       await initializePaddle(handleCheckoutEvent);
-      const paddlePriceId = await getPaddlePriceId(priceKey);
+      const checkout = await preparePaddleCheckout({
+        data: { cycle: cycle === "yearly" ? "yearly" : "monthly", environment: paymentEnvironment },
+      });
+      if (checkout.alreadyActive) {
+        toast.info("Your Pro access is already active.");
+        navigate({ to: "/settings", search: { tab: "billing" } as never });
+        return;
+      }
+      setStartsWithTrial(checkout.startsWithTrial);
       openedRef.current = true;
       window.Paddle.Checkout.open({
-        items: [{ priceId: paddlePriceId, quantity: 1 }],
+        items: [{ priceId: checkout.paddlePriceId, quantity: 1 }],
         customer: { email: session.email },
-        customData: { userId: session.userId },
+        customData: {
+          userId: session.userId,
+          priceKey: checkout.priceKey,
+          trialEligible: checkout.startsWithTrial ? "true" : "false",
+        },
         settings: {
           displayMode: "inline",
           frameTarget: "paddle-checkout-frame",
@@ -86,8 +100,13 @@ function CheckoutPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cycle]);
 
-  const priceLabel =
-    cycle === "yearly" ? "Pro Yearly · $90/year after trial" : "Pro Monthly · $10/month after trial";
+  const priceLabel = startsWithTrial
+    ? cycle === "yearly"
+      ? "Pro Yearly · $90/year after trial"
+      : "Pro Monthly · $10/month after trial"
+    : cycle === "yearly"
+      ? "Pro Yearly · $90/year billed today"
+      : "Pro Monthly · $10/month billed today";
 
   const retry = () => {
     openedRef.current = false;
@@ -116,7 +135,11 @@ function CheckoutPage() {
             <Sparkles className="h-6 w-6 text-primary" />
           </div>
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            Start your <span className="text-primary">7-day free trial</span>
+            {startsWithTrial ? (
+              <>Start your <span className="text-primary">7-day free trial</span></>
+            ) : (
+              <>Activate <span className="text-primary">Pro</span></>
+            )}
           </h1>
           <p className="mt-3 text-sm text-zinc-400">{priceLabel}. Cancel anytime.</p>
 
@@ -182,7 +205,9 @@ function CheckoutPage() {
         </div>
 
         <p className="mt-6 text-center text-xs text-zinc-500">
-          You won't be charged today. We'll email you 3 days before your trial ends.
+          {startsWithTrial
+            ? "You won't be charged today. We'll email you 3 days before your trial ends."
+            : "Your previous trial has already been used, so this checkout starts paid Pro immediately."}
         </p>
       </main>
     </div>

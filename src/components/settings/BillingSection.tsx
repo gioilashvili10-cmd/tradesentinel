@@ -127,6 +127,8 @@ export function BillingSection() {
     : sub.isTrialing
       ? "Trial ends & first charge"
       : "Next billing date";
+  const canStartCheckout = !sub.hasAccess && !sub.isLifetime;
+  const checkoutLabel = sub.hasUsedTrial ? "Start Pro Monthly" : "Start 7-Day Free Trial";
 
   return (
     <section className="rounded-2xl border border-border/60 bg-card/60 p-6 shadow-[0_0_0_1px_rgba(255,255,255,0.02)] backdrop-blur">
@@ -213,7 +215,7 @@ export function BillingSection() {
           )}
 
           <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-            {sub.paddleSubscriptionId ? (
+            {sub.paddleSubscriptionId && sub.hasAccess ? (
               <Button
                 onClick={handleManage}
                 disabled={busy}
@@ -227,13 +229,13 @@ export function BillingSection() {
                 Manage Subscription
               </Button>
             ) : (
-              !sub.isLifetime && (
+              canStartCheckout && (
                 <Button
                   onClick={() => triggerRenewFlow()}
                   className="gap-2 bg-primary text-primary-foreground hover:bg-primary shadow-[0_0_22px_-4px_rgba(var(--theme-ui-rgb),0.7)]"
                 >
                   <Sparkles className="h-4 w-4" />
-                  Start 7-Day Free Trial
+                  {checkoutLabel}
                 </Button>
               )
             )}

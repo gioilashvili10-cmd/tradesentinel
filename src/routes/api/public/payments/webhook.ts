@@ -14,6 +14,25 @@ function getSupabase(): SupabaseClient<Database> {
   return _supabase;
 }
 
+function addDays(iso: string | null | undefined, days: number) {
+  if (!iso) return null;
+  const time = new Date(iso).getTime();
+  if (!Number.isFinite(time)) return null;
+  return new Date(time + days * 24 * 60 * 60 * 1000).toISOString();
+}
+
+function getNextBilledAt(data: any) {
+  return data.nextBilledAt ?? data.currentBillingPeriod?.endsAt ?? addDays(data.startedAt, 7);
+}
+
+function getPeriodStart(data: any) {
+  return data.currentBillingPeriod?.startsAt ?? data.startedAt ?? null;
+}
+
+function getPeriodEnd(data: any) {
+  return data.currentBillingPeriod?.endsAt ?? data.nextBilledAt ?? null;
+}
+
 async function handleSubscriptionCreated(data: any, env: PaddleEnv) {
   const { id, customerId, items, status, currentBillingPeriod, customData } = data;
   const userId = customData?.userId;
@@ -29,6 +48,38 @@ async function handleSubscriptionCreated(data: any, env: PaddleEnv) {
     return;
   }
 
+  const { data: profile } = await getSupabase()
+    .from("profiles")
+    .select("subscription_tier, has_used_trial")
+    .eq("id", userId)
+    .maybeSingle();
+
+  const nextBilledAt = getNextBilledAt(data);
+  const periodStart = currentBillingPeriod?.startsAt ?? getPeriodStart(data);
+  const periodEnd = currentBillingPeriod?.endsAt ?? getPeriodEnd(data) ?? nextBilledAt;
+
+  if (status === "trialing" && profile?.has_used_trial) {
+    console.warn("Blocking duplicate trial subscription", { subscriptionId: id, userId, env });
+    await getSupabase().from("subscriptions").upsert(
+      {
+        user_id: userId,
+        paddle_subscription_id: id,
+        paddle_customer_id: customerId,
+        product_id: productId,
+        price_id: priceId,
+        status: "canceled",
+        current_period_start: periodStart,
+        current_period_end: periodEnd,
+        next_billed_at: nextBilledAt,
+        environment: env,
+        cancel_at_period_end: true,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "paddle_subscription_id" },
+    );
+    return;
+  }
+
   await getSupabase().from("subscriptions").upsert(
     {
       user_id: userId,
@@ -37,45 +88,79 @@ async function handleSubscriptionCreated(data: any, env: PaddleEnv) {
       product_id: productId,
       price_id: priceId,
       status,
-      current_period_start: currentBillingPeriod?.startsAt,
-      current_period_end: currentBillingPeriod?.endsAt,
+      current_period_start: periodStart,
+      current_period_end: periodEnd,
+      next_billed_at: nextBilledAt,
       environment: env,
       updated_at: new Date().toISOString(),
     },
     { onConflict: "paddle_subscription_id" },
   );
 
-  // Reflect Pro on profile (unless already lifetime_pro)
-  const { data: profile } = await getSupabase()
-    .from("profiles")
-    .select("subscription_tier")
-    .eq("id", userId)
-    .maybeSingle();
   if (profile?.subscription_tier !== "lifetime_pro") {
-    await getSupabase().from("profiles").update({ subscription_tier: "pro" }).eq("id", userId);
+    await getSupabase()
+      .from("profiles")
+      .update({
+        subscription_tier: "pro",
+        has_used_trial: status === "trialing" ? true : profile?.has_used_trial ?? false,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", userId);
   }
 }
 
 async function handleSubscriptionUpdated(data: any, env: PaddleEnv) {
   const { id, status, currentBillingPeriod, scheduledChange } = data;
+  const { data: existing } = await getSupabase()
+    .from("subscriptions")
+    .select("user_id,status")
+    .eq("paddle_subscription_id", id)
+    .eq("environment", env)
+    .maybeSingle();
+
+  const blockedDuplicateTrial = status === "trialing" && existing?.status === "canceled";
+  const nextBilledAt = getNextBilledAt(data);
+  const periodStart = currentBillingPeriod?.startsAt ?? getPeriodStart(data);
+  const periodEnd = currentBillingPeriod?.endsAt ?? getPeriodEnd(data) ?? nextBilledAt;
+
   await getSupabase()
     .from("subscriptions")
     .update({
-      status,
-      current_period_start: currentBillingPeriod?.startsAt,
-      current_period_end: currentBillingPeriod?.endsAt,
+      status: blockedDuplicateTrial ? "canceled" : status,
+      current_period_start: periodStart,
+      current_period_end: periodEnd,
+      next_billed_at: nextBilledAt,
       cancel_at_period_end: scheduledChange?.action === "cancel",
       updated_at: new Date().toISOString(),
     })
     .eq("paddle_subscription_id", id)
     .eq("environment", env);
+
+  if (existing?.user_id && !blockedDuplicateTrial && (status === "active" || status === "trialing" || status === "past_due")) {
+    await getSupabase()
+      .from("profiles")
+      .update({
+        subscription_tier: "pro",
+        ...(status === "trialing" ? { has_used_trial: true } : {}),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", existing.user_id)
+      .neq("subscription_tier", "lifetime_pro");
+  }
 }
 
 async function handleSubscriptionCanceled(data: any, env: PaddleEnv) {
   const { id, customData } = data;
+  const periodEnd = getPeriodEnd(data) ?? getNextBilledAt(data);
   await getSupabase()
     .from("subscriptions")
-    .update({ status: "canceled", updated_at: new Date().toISOString() })
+    .update({
+      status: "canceled",
+      current_period_start: getPeriodStart(data),
+      current_period_end: periodEnd,
+      next_billed_at: periodEnd,
+      updated_at: new Date().toISOString(),
+    })
     .eq("paddle_subscription_id", id)
     .eq("environment", env);
 

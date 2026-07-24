@@ -6,9 +6,11 @@ export type SubscriptionState = {
   tier: "free" | "pro" | "lifetime_pro";
   status?: string | null;
   currentPeriodEnd?: string | null;
+  nextBilledAt?: string | null;
   cancelAtPeriodEnd?: boolean;
   paddleSubscriptionId?: string | null;
   priceId?: string | null;
+  hasUsedTrial: boolean;
   isPro: boolean;
   isLifetime: boolean;
   isAdmin: boolean;
@@ -36,6 +38,7 @@ export function useSubscription(): SubscriptionState {
     isPastDue: false,
     isExpired: false,
     daysRemaining: null,
+    hasUsedTrial: false,
     loading: true,
   });
 
@@ -57,6 +60,7 @@ export function useSubscription(): SubscriptionState {
             isPastDue: false,
             isExpired: false,
             daysRemaining: null,
+            hasUsedTrial: false,
             loading: false,
           });
         return;
@@ -65,7 +69,7 @@ export function useSubscription(): SubscriptionState {
       const [{ data: profile }, { data: adminFlag }] = await Promise.all([
         supabase
           .from("profiles")
-          .select("subscription_tier, pro_access_until")
+          .select("subscription_tier, pro_access_until, has_used_trial")
           .eq("id", user.id)
           .maybeSingle(),
         supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }),
@@ -74,6 +78,7 @@ export function useSubscription(): SubscriptionState {
       const isAdmin = Boolean(adminFlag);
       const tier = ((profile?.subscription_tier as string) || "free") as SubscriptionState["tier"];
       const proUntilStr = (profile as { pro_access_until?: string | null } | null)?.pro_access_until ?? null;
+      const hasUsedTrial = Boolean(profile?.has_used_trial);
       const proUntil = proUntilStr ? new Date(proUntilStr).getTime() : null;
       const hasTempPro = tier === "pro" && proUntil !== null && proUntil > Date.now();
       const tempExpired = tier === "pro" && proUntil !== null && proUntil <= Date.now();
@@ -86,6 +91,7 @@ export function useSubscription(): SubscriptionState {
           setState({
             tier,
             currentPeriodEnd: hasTempPro ? proUntilStr : null,
+            nextBilledAt: hasTempPro ? proUntilStr : null,
             isPro: true,
             isLifetime: tier === "lifetime_pro",
             isAdmin,
@@ -94,18 +100,20 @@ export function useSubscription(): SubscriptionState {
             isPastDue: false,
             isExpired: false,
             daysRemaining: daysLeft,
+            hasUsedTrial,
             loading: false,
           });
         return;
       }
 
-      // Temp pro expired — treat as free unless a paid Paddle sub is active
-      const effectiveTier: SubscriptionState["tier"] = tempExpired ? "free" : tier;
+      // Treat profile-level Pro as active only when it has a future expiry or is lifetime.
+      // Paid access comes from the subscriptions table below.
+      const effectiveTier: SubscriptionState["tier"] = tempExpired || tier === "pro" ? "free" : tier;
 
 
       const { data: sub } = await supabase
         .from("subscriptions")
-        .select("status,current_period_end,cancel_at_period_end,paddle_subscription_id,price_id")
+        .select("status,current_period_start,current_period_end,next_billed_at,cancel_at_period_end,paddle_subscription_id,price_id")
         .eq("user_id", user.id)
         .eq("environment", getPaddleEnvironment())
         .order("created_at", { ascending: false })
@@ -113,14 +121,19 @@ export function useSubscription(): SubscriptionState {
         .maybeSingle();
 
       const now = Date.now();
-      const end = sub?.current_period_end ? new Date(sub.current_period_end).getTime() : null;
       const status = (sub?.status as string) ?? null;
+      const fallbackTrialEnd =
+        status === "trialing" && sub?.current_period_start
+          ? new Date(new Date(sub.current_period_start).getTime() + 7 * 24 * 60 * 60 * 1000).toISOString()
+          : null;
+      const billingEnd = sub?.next_billed_at ?? sub?.current_period_end ?? fallbackTrialEnd;
+      const end = billingEnd ? new Date(billingEnd).getTime() : null;
 
       const activeStatus = status === "active" || status === "trialing" || status === "past_due";
       const withinPeriod = !end || end > now;
       const activeAccess = sub && activeStatus && withinPeriod;
       const gracefulCancel = sub && status === "canceled" && end && end > now;
-      const isPro = effectiveTier === "pro" || Boolean(activeAccess || gracefulCancel);
+      const isPro = Boolean(activeAccess || gracefulCancel);
 
       const wasSubscriber = Boolean(sub) || tempExpired;
       const isExpired = wasSubscriber && !isPro;
@@ -133,7 +146,8 @@ export function useSubscription(): SubscriptionState {
           tier: effectiveTier,
 
           status,
-          currentPeriodEnd: sub?.current_period_end ?? null,
+          currentPeriodEnd: billingEnd ?? null,
+          nextBilledAt: sub?.next_billed_at ?? null,
           cancelAtPeriodEnd: Boolean(sub?.cancel_at_period_end),
           paddleSubscriptionId: sub?.paddle_subscription_id ?? null,
           priceId: (sub?.price_id as string) ?? null,
@@ -145,6 +159,7 @@ export function useSubscription(): SubscriptionState {
           isPastDue: status === "past_due",
           isExpired,
           daysRemaining,
+          hasUsedTrial,
           loading: false,
         });
       }

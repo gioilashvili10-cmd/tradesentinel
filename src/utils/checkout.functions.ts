@@ -1,0 +1,114 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { gatewayFetch, type PaddleEnv } from "@/lib/paddle.server";
+
+type CheckoutCycle = "monthly" | "yearly";
+
+function addDays(iso: string | null | undefined, days: number) {
+  if (!iso) return null;
+  const time = new Date(iso).getTime();
+  if (!Number.isFinite(time)) return null;
+  return new Date(time + days * 24 * 60 * 60 * 1000).toISOString();
+}
+
+function effectiveEnd(sub: {
+  status: string | null;
+  next_billed_at: string | null;
+  current_period_end: string | null;
+  current_period_start: string | null;
+}) {
+  return (
+    sub.next_billed_at ??
+    sub.current_period_end ??
+    (sub.status === "trialing" ? addDays(sub.current_period_start, 7) : null)
+  );
+}
+
+function hasActiveAccess(sub: {
+  status: string | null;
+  next_billed_at: string | null;
+  current_period_end: string | null;
+  current_period_start: string | null;
+}) {
+  const status = sub.status;
+  const end = effectiveEnd(sub);
+  const endTime = end ? new Date(end).getTime() : null;
+  const withinPeriod = endTime === null || (Number.isFinite(endTime) && endTime > Date.now());
+  if ((status === "active" || status === "trialing" || status === "past_due") && withinPeriod) {
+    return true;
+  }
+  return status === "canceled" && Boolean(endTime && endTime > Date.now());
+}
+
+async function resolveInternalPriceId(environment: PaddleEnv, priceKey: string) {
+  const response = await gatewayFetch(
+    environment,
+    `/prices?external_id=${encodeURIComponent(priceKey)}`,
+  );
+  if (!response.ok) throw new Error("Could not prepare checkout. Please try again.");
+  const result = await response.json();
+  const priceId = result.data?.[0]?.id;
+  if (!priceId) throw new Error("Checkout price is not available yet. Please try again later.");
+  return priceId as string;
+}
+
+export const preparePaddleCheckout = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { cycle: CheckoutCycle; environment: PaddleEnv }) => data)
+  .handler(async ({ data, context }) => {
+    if (data.cycle !== "monthly" && data.cycle !== "yearly") {
+      throw new Error("Invalid checkout plan.");
+    }
+    if (data.environment !== "sandbox" && data.environment !== "live") {
+      throw new Error("Invalid checkout environment.");
+    }
+
+    const [{ data: profile, error: profileError }, { data: subscription, error: subError }] =
+      await Promise.all([
+        context.supabase
+          .from("profiles")
+          .select("has_used_trial, subscription_tier, pro_access_until")
+          .eq("id", context.userId)
+          .maybeSingle(),
+        context.supabase
+          .from("subscriptions")
+          .select("status,next_billed_at,current_period_end,current_period_start")
+          .eq("user_id", context.userId)
+          .eq("environment", data.environment)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      ]);
+
+    if (profileError) throw new Error(profileError.message);
+    if (subError) throw new Error(subError.message);
+
+    const proUntil = profile?.pro_access_until ? new Date(profile.pro_access_until).getTime() : null;
+    const hasManualAccess =
+      profile?.subscription_tier === "lifetime_pro" ||
+      Boolean(proUntil && Number.isFinite(proUntil) && proUntil > Date.now());
+    const alreadyActive = Boolean(hasManualAccess || (subscription && hasActiveAccess(subscription)));
+    const hasUsedTrial = Boolean(profile?.has_used_trial);
+
+    if (alreadyActive) {
+      return {
+        alreadyActive: true as const,
+        hasUsedTrial,
+        startsWithTrial: false,
+        priceKey: null,
+        paddlePriceId: null,
+      };
+    }
+
+    const basePriceKey = data.cycle === "yearly" ? "pro_yearly" : "pro_monthly";
+    const priceKey = hasUsedTrial ? `${basePriceKey}_no_trial` : basePriceKey;
+    const paddlePriceId = await resolveInternalPriceId(data.environment, priceKey);
+
+    return {
+      alreadyActive: false as const,
+      hasUsedTrial,
+      startsWithTrial: !hasUsedTrial,
+      priceKey,
+      paddlePriceId,
+    };
+  });
