@@ -31,8 +31,8 @@ import { cn } from "@/lib/utils";
 
 
 function planLabel(priceId?: string | null) {
-  if (priceId === "pro_yearly") return "Pro — Yearly";
-  if (priceId === "pro_monthly") return "Pro — Monthly";
+  if (priceId === "pro_yearly" || priceId === "pro_yearly_no_trial") return "Pro — Yearly";
+  if (priceId === "pro_monthly" || priceId === "pro_monthly_no_trial") return "Pro — Monthly";
   return null;
 }
 
@@ -56,7 +56,9 @@ const toneClasses: Record<string, string> = {
 function formatDate(iso?: string | null) {
   if (!iso) return "—";
   try {
-    return new Date(iso).toLocaleDateString(undefined, {
+    const date = new Date(iso);
+    if (!Number.isFinite(date.getTime())) return "—";
+    return date.toLocaleDateString(undefined, {
       year: "numeric",
       month: "short",
       day: "numeric",

@@ -102,6 +102,7 @@ export const revokeUserAccess = createServerFn({ method: "POST" })
           status: "canceled",
           cancel_at_period_end: false,
           current_period_end: new Date().toISOString(),
+          next_billed_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         })
         .eq("id", sub.id);

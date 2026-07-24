@@ -37,7 +37,7 @@ export const adminListUsers = createServerFn({ method: "GET" })
       admin.from("user_roles").select("user_id, role").in("user_id", userIds),
       admin
         .from("subscriptions")
-        .select("user_id, status, cancel_at_period_end, current_period_end, environment")
+        .select("user_id, status, cancel_at_period_end, current_period_end, next_billed_at, environment")
         .in("user_id", userIds),
     ]);
 
@@ -63,7 +63,7 @@ export const adminListUsers = createServerFn({ method: "GET" })
         const s = subByUser.get(u.id);
         const tier = p?.subscription_tier ?? "free";
         const isLifetime = tier === "lifetime_pro";
-        const isPaid = isLifetime || s?.status === "active" || s?.status === "trialing";
+        const isPaid = isLifetime || s?.status === "active" || s?.status === "trialing" || s?.status === "past_due";
         return {
           id: u.id,
           email: u.email ?? "",
@@ -82,7 +82,7 @@ export const adminListUsers = createServerFn({ method: "GET" })
           isPaid,
           subStatus: s?.status ?? null,
           subCancelAtPeriodEnd: s?.cancel_at_period_end ?? null,
-          subCurrentPeriodEnd: s?.current_period_end ?? null,
+          subCurrentPeriodEnd: s?.next_billed_at ?? s?.current_period_end ?? null,
           subEnvironment: s?.environment ?? null,
         };
       }),
