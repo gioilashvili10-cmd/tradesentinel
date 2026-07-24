@@ -4,58 +4,54 @@ import { gatewayFetch, type PaddleEnv } from "@/lib/paddle.server";
 
 type CheckoutCycle = "monthly" | "yearly";
 
-function addDays(iso: string | null | undefined, days: number) {
-  if (!iso) return null;
-  const time = new Date(iso).getTime();
-  if (!Number.isFinite(time)) return null;
-  return new Date(time + days * 24 * 60 * 60 * 1000).toISOString();
-}
-
-function effectiveEnd(sub: {
-  status: string | null;
-  next_billed_at: string | null;
-  current_period_end: string | null;
-  current_period_start: string | null;
-}) {
-  return (
-    sub.next_billed_at ??
-    sub.current_period_end ??
-    (sub.status === "trialing" ? addDays(sub.current_period_start, 7) : null)
-  );
-}
-
-function hasActiveAccess(sub: {
-  status: string | null;
-  next_billed_at: string | null;
-  current_period_end: string | null;
-  current_period_start: string | null;
-}) {
-  const status = sub.status;
-  const end = effectiveEnd(sub);
-  const endTime = end ? new Date(end).getTime() : null;
-  const withinPeriod = endTime === null || (Number.isFinite(endTime) && endTime > Date.now());
-  if ((status === "active" || status === "trialing" || status === "past_due") && withinPeriod) {
-    return true;
-  }
-  return status === "canceled" && Boolean(endTime && endTime > Date.now());
-}
-
-async function resolveInternalPriceId(environment: PaddleEnv, priceKey: string) {
-  const response = await gatewayFetch(
-    environment,
-    `/prices?external_id=${encodeURIComponent(priceKey)}`,
-  );
-  if (!response.ok) throw new Error("Could not prepare checkout. Please try again.");
-  const result = await response.json();
-  const priceId = result.data?.[0]?.id;
-  if (!priceId) throw new Error("Checkout price is not available yet. Please try again later.");
-  return priceId as string;
-}
-
 export const preparePaddleCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: { cycle: CheckoutCycle; environment: PaddleEnv }) => data)
   .handler(async ({ data, context }) => {
+    const addDays = (iso: string | null | undefined, days: number) => {
+      if (!iso) return null;
+      const time = new Date(iso).getTime();
+      if (!Number.isFinite(time)) return null;
+      return new Date(time + days * 24 * 60 * 60 * 1000).toISOString();
+    };
+
+    const effectiveEnd = (sub: {
+      status: string | null;
+      next_billed_at: string | null;
+      current_period_end: string | null;
+      current_period_start: string | null;
+    }) =>
+      sub.next_billed_at ??
+      sub.current_period_end ??
+      (sub.status === "trialing" ? addDays(sub.current_period_start, 7) : null);
+
+    const hasActiveAccess = (sub: {
+      status: string | null;
+      next_billed_at: string | null;
+      current_period_end: string | null;
+      current_period_start: string | null;
+    }) => {
+      const end = effectiveEnd(sub);
+      const endTime = end ? new Date(end).getTime() : null;
+      const withinPeriod = endTime === null || (Number.isFinite(endTime) && endTime > Date.now());
+      if ((sub.status === "active" || sub.status === "trialing" || sub.status === "past_due") && withinPeriod) {
+        return true;
+      }
+      return sub.status === "canceled" && Boolean(endTime && endTime > Date.now());
+    };
+
+    const resolveInternalPriceId = async (environment: PaddleEnv, priceKey: string) => {
+      const response = await gatewayFetch(
+        environment,
+        `/prices?external_id=${encodeURIComponent(priceKey)}`,
+      );
+      if (!response.ok) throw new Error("Could not prepare checkout. Please try again.");
+      const result = await response.json();
+      const priceId = result.data?.[0]?.id;
+      if (!priceId) throw new Error("Checkout price is not available yet. Please try again later.");
+      return priceId as string;
+    };
+
     if (data.cycle !== "monthly" && data.cycle !== "yearly") {
       throw new Error("Invalid checkout plan.");
     }
