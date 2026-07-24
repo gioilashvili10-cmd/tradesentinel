@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { verifyWebhook, EventName, type PaddleEnv } from "@/lib/paddle.server";
+import { verifyWebhook, EventName, getPaddleClient, type PaddleEnv } from "@/lib/paddle.server";
 
 let _supabase: SupabaseClient<Database> | null = null;
 function getSupabase(): SupabaseClient<Database> {
@@ -60,6 +60,12 @@ async function handleSubscriptionCreated(data: any, env: PaddleEnv) {
 
   if (status === "trialing" && profile?.has_used_trial) {
     console.warn("Blocking duplicate trial subscription", { subscriptionId: id, userId, env });
+    try {
+      const paddle = getPaddleClient(env);
+      await paddle.subscriptions.cancel(id, { effectiveFrom: "immediately" });
+    } catch (e) {
+      console.warn("Duplicate trial upstream cancel failed:", (e as Error).message);
+    }
     await getSupabase().from("subscriptions").upsert(
       {
         user_id: userId,
