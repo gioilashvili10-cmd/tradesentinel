@@ -1,12 +1,23 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, ArrowLeft, Loader2, ShieldCheck, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { initializePaddle, getPaddleEnvironment } from "@/lib/paddle";
 import { preparePaddleCheckout } from "@/utils/checkout.functions";
 import { getSession } from "@/lib/auth";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/checkout/$cycle")({
+  head: () => ({
+    meta: [
+      { title: "Secure Checkout — Trade Sentinel Pro" },
+      { name: "description", content: "Complete your Trade Sentinel Pro subscription securely with supported payment methods." },
+      { property: "og:title", content: "Secure Checkout — Trade Sentinel Pro" },
+      { property: "og:description", content: "Complete your Trade Sentinel Pro subscription securely with supported payment methods." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: CheckoutPage,
 });
 
@@ -64,6 +75,12 @@ function CheckoutPage() {
       }
       setStartsWithTrial(checkout.startsWithTrial);
       setBillingCycle(checkout.billingCycle);
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const frameTarget = document.getElementById("paddle-checkout-frame");
+      if (!frameTarget) {
+        throw new Error("Checkout frame is not ready. Please try again.");
+      }
+      frameTarget.replaceChildren();
       openedRef.current = true;
       window.Paddle.Checkout.open({
         items: [{ priceId: checkout.paddlePriceId, quantity: 1 }],
@@ -84,13 +101,31 @@ function CheckoutPage() {
           allowLogout: false,
         },
       });
+
+      let checks = 0;
+      const waitForInlineFrame = () => {
+        const target = document.getElementById("paddle-checkout-frame");
+        if (target?.querySelector("iframe")) {
+          setStatus("ready");
+          return;
+        }
+        checks += 1;
+        if (checks >= 40) {
+          setError("Checkout could not load in the page. Please refresh and try again.");
+          setStatus("error");
+          openedRef.current = false;
+          return;
+        }
+        window.setTimeout(waitForInlineFrame, 250);
+      };
+      waitForInlineFrame();
     } catch (e: any) {
       console.error("Paddle checkout error:", e);
       openedRef.current = false;
       setError(
         isLiveCheckout
           ? "Live checkout is waiting for payment approval. Your data is safe — please try again after approval is complete."
-          : e?.message || "Could not load checkout.",
+          : e?.message || "Could not load checkout. Please check your connection and try again.",
       );
       setStatus("error");
     }
@@ -165,47 +200,47 @@ function CheckoutPage() {
         </div>
 
         <div className="mt-8 rounded-2xl border border-white/10 bg-zinc-950/60 p-4 shadow-[0_0_60px_-20px_rgba(var(--theme-ui-rgb),0.4)] sm:p-6">
-          {status === "error" ? (
-            <div className="flex flex-col items-center gap-3 py-8 text-center">
-              {isLiveCheckout ? (
-                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-amber-400/25 bg-amber-500/10 text-amber-300">
-                  <AlertTriangle className="h-5 w-5" />
-                </div>
-              ) : null}
-              <div className={isLiveCheckout ? "max-w-sm text-sm text-amber-200" : "text-sm text-red-400"}>
-                {error}
+          <div className="relative min-h-[600px] overflow-hidden rounded-xl">
+            {status === "loading" && (
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-xl bg-zinc-950/80 text-center text-zinc-400 backdrop-blur-sm">
+                <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                <div className="text-sm">Loading secure checkout…</div>
               </div>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <button
-                  onClick={retry}
-                  className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-black hover:bg-primary"
-                >
-                  Try again
-                </button>
+            )}
+
+            {status === "error" && (
+              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 rounded-xl bg-zinc-950/90 px-4 text-center backdrop-blur-sm">
                 {isLiveCheckout ? (
-                  <button
-                    onClick={() => navigate({ to: "/settings", search: { tab: "billing" } as never })}
-                    className="rounded-lg border border-white/10 bg-white/5 px-5 py-2.5 text-sm font-semibold text-zinc-200 hover:bg-white/10"
-                  >
-                    Back to billing
-                  </button>
+                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-amber-400/25 bg-amber-500/10 text-amber-300">
+                    <AlertTriangle className="h-5 w-5" />
+                  </div>
                 ) : null}
-              </div>
-            </div>
-          ) : (
-            <div className="relative">
-              {status === "loading" && (
-                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-xl bg-zinc-950/60 text-center text-zinc-400">
-                  <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                  <div className="text-sm">Loading secure checkout…</div>
+                <div className={isLiveCheckout ? "max-w-sm text-sm text-amber-200" : "max-w-sm text-sm text-destructive"}>
+                  {error}
                 </div>
-              )}
-              <div
-                className="paddle-checkout-frame"
-                style={{ minHeight: 600, width: "100%" }}
-              />
-            </div>
-          )}
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Button onClick={retry} className="px-5 font-semibold">
+                    Try again
+                  </Button>
+                  {isLiveCheckout ? (
+                    <Button
+                      variant="outline"
+                      onClick={() => navigate({ to: "/settings", search: { tab: "billing" } as never })}
+                      className="border-white/10 bg-white/5 px-5 font-semibold text-zinc-200 hover:bg-white/10"
+                    >
+                      Back to billing
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            )}
+
+            <div
+              id="paddle-checkout-frame"
+              className="paddle-checkout-frame min-h-[600px] w-full"
+              aria-label="Secure payment checkout"
+            />
+          </div>
         </div>
 
         <p className="mt-6 text-center text-xs text-zinc-500">
