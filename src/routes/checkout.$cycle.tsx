@@ -101,6 +101,24 @@ function CheckoutPage() {
           allowLogout: false,
         },
       });
+
+      let checks = 0;
+      const waitForInlineFrame = () => {
+        const target = document.getElementById("paddle-checkout-frame");
+        if (target?.querySelector("iframe")) {
+          setStatus("ready");
+          return;
+        }
+        checks += 1;
+        if (checks >= 40) {
+          setError("Checkout could not load in the page. Please refresh and try again.");
+          setStatus("error");
+          openedRef.current = false;
+          return;
+        }
+        window.setTimeout(waitForInlineFrame, 250);
+      };
+      waitForInlineFrame();
     } catch (e: any) {
       console.error("Paddle checkout error:", e);
       openedRef.current = false;
