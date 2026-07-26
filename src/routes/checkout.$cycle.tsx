@@ -34,16 +34,16 @@ function CheckoutPage() {
   const isLiveCheckout = paymentEnvironment === "live";
   const openedRef = useRef(false);
 
-  const checkoutSettings = {
+  const getCheckoutSettings = () => ({
     displayMode: "inline",
     frameTarget: "paddle-checkout-frame",
-    frameInitialHeight: 620,
+    frameInitialHeight: "620",
     frameStyle: "width: 100%; min-width: 312px; background-color: transparent; border: none;",
     theme: "dark",
     variant: "one-page",
     successUrl: `${window.location.origin}/dashboard?checkout=success`,
     allowLogout: false,
-  };
+  });
 
   const handleCheckoutEvent = (ev: any) => {
     if (ev?.name === "checkout.loaded") {
@@ -91,6 +91,7 @@ function CheckoutPage() {
         throw new Error("Checkout frame is not ready. Please try again.");
       }
       frameTarget.replaceChildren();
+      const checkoutSettings = getCheckoutSettings();
       await initializePaddle(handleCheckoutEvent, checkoutSettings);
       openedRef.current = true;
       window.Paddle.Checkout.open({
