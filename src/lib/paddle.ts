@@ -16,12 +16,22 @@ let paddleInitialized = false;
 let paddleLoadPromise: Promise<void> | null = null;
 
 type PaddleEventCallback = (event: any) => void;
+type PaddleCheckoutSettings = Record<string, unknown>;
 
-export async function initializePaddle(eventCallback?: PaddleEventCallback) {
+export async function initializePaddle(
+  eventCallback?: PaddleEventCallback,
+  checkoutSettings?: PaddleCheckoutSettings,
+) {
+  const updateOptions = () => {
+    if (!window.Paddle?.Update) return;
+    window.Paddle.Update({
+      ...(eventCallback ? { eventCallback } : {}),
+      ...(checkoutSettings ? { checkout: { settings: checkoutSettings } } : {}),
+    });
+  };
+
   if (paddleInitialized) {
-    if (eventCallback && window.Paddle?.Update) {
-      window.Paddle.Update({ eventCallback });
-    }
+    updateOptions();
     return;
   }
   if (!clientToken) throw new Error("VITE_PAYMENTS_CLIENT_TOKEN is not set");
@@ -29,9 +39,7 @@ export async function initializePaddle(eventCallback?: PaddleEventCallback) {
 
   if (paddleLoadPromise) {
     await paddleLoadPromise;
-    if (eventCallback && window.Paddle?.Update) {
-      window.Paddle.Update({ eventCallback });
-    }
+    updateOptions();
     return;
   }
 
@@ -50,6 +58,7 @@ export async function initializePaddle(eventCallback?: PaddleEventCallback) {
         window.Paddle.Initialize({
           token: clientToken,
           eventCallback,
+          ...(checkoutSettings ? { checkout: { settings: checkoutSettings } } : {}),
         });
         paddleInitialized = true;
         window.clearTimeout(timeout);
