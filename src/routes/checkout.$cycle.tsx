@@ -34,6 +34,17 @@ function CheckoutPage() {
   const isLiveCheckout = paymentEnvironment === "live";
   const openedRef = useRef(false);
 
+  const getCheckoutSettings = () => ({
+    displayMode: "inline",
+    frameTarget: "paddle-checkout-frame",
+    frameInitialHeight: "620",
+    frameStyle: "width: 100%; min-width: 312px; background-color: transparent; border: none;",
+    theme: "dark",
+    variant: "one-page",
+    successUrl: `${window.location.origin}/dashboard?checkout=success`,
+    allowLogout: false,
+  });
+
   const handleCheckoutEvent = (ev: any) => {
     if (ev?.name === "checkout.loaded") {
       setStatus("ready");
@@ -64,7 +75,6 @@ function CheckoutPage() {
     setError("");
 
     try {
-      await initializePaddle(handleCheckoutEvent);
       const checkout = await preparePaddleCheckout({
         data: { cycle: cycle === "yearly" ? "yearly" : "monthly", environment: paymentEnvironment },
       });
@@ -81,6 +91,8 @@ function CheckoutPage() {
         throw new Error("Checkout frame is not ready. Please try again.");
       }
       frameTarget.replaceChildren();
+      const checkoutSettings = getCheckoutSettings();
+      await initializePaddle(handleCheckoutEvent, checkoutSettings);
       openedRef.current = true;
       window.Paddle.Checkout.open({
         items: [{ priceId: checkout.paddlePriceId, quantity: 1 }],
@@ -90,16 +102,7 @@ function CheckoutPage() {
           priceKey: checkout.priceKey,
           trialEligible: checkout.startsWithTrial ? "true" : "false",
         },
-        settings: {
-          displayMode: "inline",
-          frameTarget: "paddle-checkout-frame",
-          frameInitialHeight: 600,
-          frameStyle: "width: 100%; min-width: 320px; background-color: transparent; border: none;",
-          theme: "dark",
-          variant: "one-page",
-          successUrl: `${window.location.origin}/dashboard?checkout=success`,
-          allowLogout: false,
-        },
+        settings: checkoutSettings,
       });
 
       let checks = 0;
@@ -111,7 +114,7 @@ function CheckoutPage() {
         }
         checks += 1;
         if (checks >= 40) {
-          setError("Checkout could not load in the page. Please refresh and try again.");
+          setError("Checkout could not load. Tap Try again, or open this page in Safari/Chrome with content blockers off.");
           setStatus("error");
           openedRef.current = false;
           return;
@@ -199,8 +202,8 @@ function CheckoutPage() {
           </p>
         </div>
 
-        <div className="mt-8 rounded-2xl border border-white/10 bg-zinc-950/60 p-4 shadow-[0_0_60px_-20px_rgba(var(--theme-ui-rgb),0.4)] sm:p-6">
-          <div className="relative min-h-[600px] overflow-hidden rounded-xl">
+        <div className="mt-8 rounded-2xl border border-white/10 bg-zinc-950/60 p-3 shadow-[0_0_60px_-20px_rgba(var(--theme-ui-rgb),0.4)] sm:p-5">
+          <div className="relative min-h-[620px] overflow-hidden rounded-xl bg-black/60">
             {status === "loading" && (
               <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-xl bg-zinc-950/80 text-center text-zinc-400 backdrop-blur-sm">
                 <Loader2 className="h-6 w-6 animate-spin text-primary" />
@@ -237,7 +240,7 @@ function CheckoutPage() {
 
             <div
               id="paddle-checkout-frame"
-              className="paddle-checkout-frame min-h-[600px] w-full"
+              className="paddle-checkout-frame min-h-[620px] w-full"
               aria-label="Secure payment checkout"
             />
           </div>
