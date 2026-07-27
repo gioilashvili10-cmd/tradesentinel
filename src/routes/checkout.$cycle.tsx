@@ -24,6 +24,7 @@ export const Route = createFileRoute("/checkout/$cycle")({
 function CheckoutPage() {
   const { cycle } = Route.useParams();
   const navigate = useNavigate();
+  const frameTargetClass = "paddle-checkout-frame";
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = useState<string>("");
   const [startsWithTrial, setStartsWithTrial] = useState(true);
@@ -36,9 +37,9 @@ function CheckoutPage() {
 
   const getCheckoutSettings = () => ({
     displayMode: "inline",
-    frameTarget: "paddle-checkout-frame",
-    frameInitialHeight: "620",
-    frameStyle: "width: 100%; min-width: 312px; background-color: transparent; border: none;",
+    frameTarget: frameTargetClass,
+    frameInitialHeight: 620,
+    frameStyle: "width: 100%; min-width: 312px; min-height: 620px; background-color: transparent; border: none; display: block;",
     theme: "dark",
     variant: "one-page",
     successUrl: `${window.location.origin}/dashboard?checkout=success`,
@@ -108,7 +109,13 @@ function CheckoutPage() {
       let checks = 0;
       const waitForInlineFrame = () => {
         const target = document.getElementById("paddle-checkout-frame");
-        if (target?.querySelector("iframe")) {
+        const iframe = target?.querySelector("iframe");
+        if (iframe) {
+          iframe.style.display = "block";
+          iframe.style.visibility = "visible";
+          iframe.style.opacity = "1";
+          iframe.style.minHeight = "620px";
+          iframe.style.width = "100%";
           setStatus("ready");
           return;
         }
@@ -240,7 +247,7 @@ function CheckoutPage() {
 
             <div
               id="paddle-checkout-frame"
-              className="paddle-checkout-frame min-h-[620px] w-full"
+              className={`${frameTargetClass} min-h-[620px] w-full`}
               aria-label="Secure payment checkout"
             />
           </div>

@@ -611,8 +611,7 @@
 #lovable-badge,
 .lovable-badge,
 [data-lovable-badge],
-[href*="lovable.app"][target="_blank"],
-iframe[src*="lovable.app"] {
+[href*="lovable.app"][target="_blank"] {
   display: none !important;
   visibility: hidden !important;
   opacity: 0 !important;
