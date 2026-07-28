@@ -33,10 +33,10 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
   const displayName = username.toUpperCase();
 
   // Optional trade extras — read defensively; fields may not be on Trade schema.
-  const t = trade as Trade & { entryPrice?: number; exitPrice?: number; size?: number | string; contracts?: number; quantity?: number };
+  const t = trade as Trade & { size?: number | string; contracts?: number };
   const entryPrice = t.entryPrice;
   const exitPrice = t.exitPrice;
-  const size = t.size ?? t.contracts ?? t.quantity;
+  const size = t.quantity ?? t.size ?? t.contracts;
 
   const capture = async () => {
     if (!shareRef.current) return null;
