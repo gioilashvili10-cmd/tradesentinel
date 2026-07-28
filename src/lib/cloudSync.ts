@@ -60,6 +60,8 @@ type TradeRow = {
   entry_time: string | null;
   exit_time: string | null;
   quantity: number | null;
+  entry_price?: number | null;
+  exit_price?: number | null;
   risked: number;
   returned: number;
   emotion: string | null;
@@ -115,6 +117,9 @@ function rowToTrade(r: TradeRow): Trade {
     status: r.status as TradeStatus,
     risked: Number(r.risked) || 0,
     returned: Number(r.returned) || 0,
+    entryPrice: r.entry_price === null || r.entry_price === undefined ? undefined : Number(r.entry_price),
+    exitPrice: r.exit_price === null || r.exit_price === undefined ? undefined : Number(r.exit_price),
+    quantity: r.quantity === null || r.quantity === undefined ? undefined : Number(r.quantity),
     notes: r.notes ?? undefined,
     emotion: (r.emotion as Trade["emotion"]) ?? undefined,
     chartImage: r.chart_image ?? undefined,
@@ -179,7 +184,9 @@ function tradeToRow(t: Trade, userId: string): Omit<TradeRow, "created_at"> {
     entry_time: combineDateAndTime(datetimeIso, t.entryTime),
     exit_time: combineDateAndTime(datetimeIso, t.exitTime),
 
-    quantity: null,
+    quantity: t.quantity ?? null,
+    entry_price: t.entryPrice ?? null,
+    exit_price: t.exitPrice ?? null,
     risked: t.risked,
     returned: t.returned,
     emotion: t.emotion ?? null,
