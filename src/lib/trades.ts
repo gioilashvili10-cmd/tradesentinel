@@ -36,6 +36,11 @@ export interface Trade {
   status: TradeStatus;
   risked: number;
   returned: number;
+  /** Execution levels. */
+  entryPrice?: number;
+  exitPrice?: number;
+  /** Position size / contracts. */
+  quantity?: number;
   notes?: string;
   emotion?: Emotion;
   chartImage?: string;

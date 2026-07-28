@@ -200,7 +200,9 @@ export type Database = {
           datetime: string
           direction: string
           emotion: string | null
+          entry_price: number | null
           entry_time: string | null
+          exit_price: number | null
           exit_time: string | null
           id: string
           narrative_correct: boolean | null
@@ -227,7 +229,9 @@ export type Database = {
           datetime?: string
           direction: string
           emotion?: string | null
+          entry_price?: number | null
           entry_time?: string | null
+          exit_price?: number | null
           exit_time?: string | null
           id?: string
           narrative_correct?: boolean | null
@@ -254,7 +258,9 @@ export type Database = {
           datetime?: string
           direction?: string
           emotion?: string | null
+          entry_price?: number | null
           entry_time?: string | null
+          exit_price?: number | null
           exit_time?: string | null
           id?: string
           narrative_correct?: boolean | null

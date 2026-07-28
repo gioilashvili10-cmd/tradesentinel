@@ -51,6 +51,9 @@ export function AddTradeForm({ initial, onAdd, onUpdate, onAddMulti, submitLabel
   const [status, setStatus] = useState<TradeStatus>(initial?.status ?? "Win");
   const [risked, setRisked] = useState(initial ? String(initial.risked) : "");
   const [returned, setReturned] = useState(initial ? String(Math.abs(initial.returned)) : "");
+  const [entryPrice, setEntryPrice] = useState(initial?.entryPrice != null ? String(initial.entryPrice) : "");
+  const [exitPrice, setExitPrice] = useState(initial?.exitPrice != null ? String(initial.exitPrice) : "");
+  const [quantity, setQuantity] = useState(initial?.quantity != null ? String(initial.quantity) : "");
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [emotion, setEmotion] = useState<Emotion>(initial?.emotion ?? "Disciplined");
   const [chartImages, setChartImages] = useState<string[]>(
@@ -79,6 +82,9 @@ export function AddTradeForm({ initial, onAdd, onUpdate, onAddMulti, submitLabel
     setTicker("");
     setRisked("");
     setReturned("");
+    setEntryPrice("");
+    setExitPrice("");
+    setQuantity("");
     setNotes("");
     setStatus("Win");
     setDirection("Long");
@@ -139,6 +145,9 @@ export function AddTradeForm({ initial, onAdd, onUpdate, onAddMulti, submitLabel
       status,
       risked: r,
       returned: signed,
+      entryPrice: entryPrice.trim() !== "" && !Number.isNaN(parseFloat(entryPrice)) ? parseFloat(entryPrice) : undefined,
+      exitPrice: exitPrice.trim() !== "" && !Number.isNaN(parseFloat(exitPrice)) ? parseFloat(exitPrice) : undefined,
+      quantity: quantity.trim() !== "" && !Number.isNaN(parseFloat(quantity)) ? parseFloat(quantity) : undefined,
       notes: notes.trim() || undefined,
       emotion,
       chartImage: chartImages[0],
@@ -241,6 +250,19 @@ export function AddTradeForm({ initial, onAdd, onUpdate, onAddMulti, submitLabel
         <div className="space-y-2">
           <Label htmlFor="returned">Return Amount ($)</Label>
           <Input id="returned" type="number" inputMode="decimal" step="0.01" placeholder="250" value={returned} onChange={(e) => setReturned(e.target.value)} />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="entryPrice">Entry Price</Label>
+          <Input id="entryPrice" type="number" inputMode="decimal" step="any" placeholder="1.0850" value={entryPrice} onChange={(e) => setEntryPrice(e.target.value)} />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="exitPrice">Exit Price</Label>
+          <Input id="exitPrice" type="number" inputMode="decimal" step="any" placeholder="1.0920" value={exitPrice} onChange={(e) => setExitPrice(e.target.value)} />
+        </div>
+        <div className="space-y-2 sm:col-span-2">
+          <Label htmlFor="quantity">Size / Contracts</Label>
+          <Input id="quantity" type="number" inputMode="decimal" step="any" placeholder="2" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
         </div>
 
         {/* Narrative Validation */}
