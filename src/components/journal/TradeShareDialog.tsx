@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toPng } from "html-to-image";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -6,7 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import type { Trade } from "@/lib/trades";
 import { ShareableTradeCard, type TradeShareOptions } from "./ShareableTradeCard";
-import { Copy, Download, Loader2, Share2 } from "lucide-react";
+import { Copy, Download, Loader2, RotateCcw, Share2, Video } from "lucide-react";
 import { getSession } from "@/lib/auth";
 
 interface Props {
@@ -14,6 +14,8 @@ interface Props {
   open: boolean;
   onClose: () => void;
 }
+
+const ANIM_MS = 2600;
 
 export function TradeShareDialog({ trade, open, onClose }: Props) {
   const [options, setOptions] = useState<TradeShareOptions>({
@@ -23,7 +25,29 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
     showLogo: true,
   });
   const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
+  const [progress, setProgress] = useState(1);
   const shareRef = useRef<HTMLDivElement>(null);
+  const rafRef = useRef<number | null>(null);
+
+  const play = useCallback(() => {
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / ANIM_MS);
+      setProgress(t);
+      if (t < 1) rafRef.current = requestAnimationFrame(tick);
+    };
+    setProgress(0);
+    rafRef.current = requestAnimationFrame(tick);
+  }, []);
+
+  useEffect(() => {
+    if (open) play();
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
+  }, [open, play]);
 
   if (!trade) return null;
 
@@ -32,21 +56,27 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
   const handle = username.toLowerCase().replace(/\s+/g, "");
   const displayName = username.toUpperCase();
 
-  // Optional trade extras — read defensively; fields may not be on Trade schema.
   const t = trade as Trade & { size?: number | string; contracts?: number };
   const entryPrice = t.entryPrice;
   const exitPrice = t.exitPrice;
   const size = t.quantity ?? t.size ?? t.contracts;
 
-  const capture = async () => {
+  const settle = () => {
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    setProgress(1);
+    return new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+  };
+
+  const capture = async (pixelRatio = 2) => {
     if (!shareRef.current) return null;
-    return toPng(shareRef.current, { pixelRatio: 2, cacheBust: true, backgroundColor: "#050708" });
+    return toPng(shareRef.current, { pixelRatio, cacheBust: true, backgroundColor: "#050708" });
   };
 
   const handleCopy = async () => {
     if (busy) return;
     setBusy(true);
     try {
+      await settle();
       const dataUrl = await capture();
       if (!dataUrl) throw new Error("no image");
       const blob = await (await fetch(dataUrl)).blob();
@@ -72,6 +102,7 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
     if (busy) return;
     setBusy(true);
     try {
+      await settle();
       const dataUrl = await capture();
       if (!dataUrl) throw new Error("no image");
       const a = document.createElement("a");
@@ -84,6 +115,76 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
       toast.error("Couldn't generate image");
     } finally {
       setBusy(false);
+    }
+  };
+
+  /** Render the animation frame-by-frame, then encode it in real time via MediaRecorder. */
+  const handleVideo = async () => {
+    if (busy) return;
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    setBusy(true);
+    const FRAMES = 30;
+    const FPS = 15;
+    try {
+      setStatus("Rendering frames…");
+      const shots: HTMLImageElement[] = [];
+      for (let i = 0; i < FRAMES; i++) {
+        const val = i / (FRAMES - 1);
+        setProgress(val);
+        await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+        const url = await toPng(shareRef.current!, { pixelRatio: 0.75, cacheBust: i === 0, backgroundColor: "#050708" });
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+        shots.push(img);
+        setStatus(`Rendering frames… ${Math.round(((i + 1) / FRAMES) * 100)}%`);
+      }
+
+      setStatus("Encoding video…");
+      const canvas = document.createElement("canvas");
+      canvas.width = 810;
+      canvas.height = 1440;
+      const ctx = canvas.getContext("2d")!;
+      const stream = canvas.captureStream(FPS);
+      const mime = ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find((m) =>
+        MediaRecorder.isTypeSupported(m),
+      );
+      if (!mime) throw new Error("unsupported");
+      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000 });
+      const chunks: BlobPart[] = [];
+      rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      const done = new Promise<void>((r) => (rec.onstop = () => r()));
+      rec.start();
+
+      const draw = (img: HTMLImageElement) => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      for (const img of shots) {
+        draw(img);
+        await new Promise((r) => setTimeout(r, 1000 / FPS));
+      }
+      // hold the final frame
+      for (let i = 0; i < FPS * 2; i++) {
+        draw(shots[shots.length - 1]);
+        await new Promise((r) => setTimeout(r, 1000 / FPS));
+      }
+      rec.stop();
+      await done;
+
+      const blob = new Blob(chunks, { type: mime });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `trade-${trade.ticker}-${Date.now()}.${mime.includes("mp4") ? "mp4" : "webm"}`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      toast.success(mime.includes("mp4") ? "Downloaded HD video" : "Downloaded HD video (WebM)", {
+        description: mime.includes("mp4") ? undefined : "Your browser doesn't support MP4 recording.",
+      });
+    } catch (e) {
+      console.error(e);
+      toast.error("Couldn't render the video");
+    } finally {
+      setStatus(null);
+      setBusy(false);
+      setProgress(1);
     }
   };
 
@@ -121,7 +222,6 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
                     height: 1920,
                   }}
                 >
-
                   <ShareableTradeCard
                     ref={shareRef}
                     trade={trade}
@@ -131,6 +231,7 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
                     displayName={displayName}
                     handle={handle}
                     options={options}
+                    progress={progress}
                   />
                 </div>
               </div>
@@ -172,11 +273,7 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
             </div>
 
             <div className="flex flex-col gap-2">
-              <Button
-                onClick={handleCopy}
-                disabled={busy}
-                className="auth-cta w-full justify-center gap-2"
-              >
+              <Button onClick={handleCopy} disabled={busy} className="auth-cta w-full justify-center gap-2">
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Copy className="h-4 w-4" />}
                 Copy Image
               </Button>
@@ -189,6 +286,25 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
                 <Download className="h-4 w-4" />
                 Download PNG
               </Button>
+              <Button
+                onClick={handleVideo}
+                disabled={busy}
+                variant="outline"
+                className="w-full justify-center gap-2 border-primary/40 text-primary hover:bg-primary/10"
+              >
+                {busy && status ? <Loader2 className="h-4 w-4 animate-spin" /> : <Video className="h-4 w-4" />}
+                Download MP4 (HD Video)
+              </Button>
+              <Button
+                onClick={play}
+                disabled={busy}
+                variant="ghost"
+                className="w-full justify-center gap-2 text-muted-foreground"
+              >
+                <RotateCcw className="h-4 w-4" />
+                Replay Animation
+              </Button>
+              {status && <div className="text-center text-[11px] text-muted-foreground">{status}</div>}
             </div>
           </div>
         </div>
