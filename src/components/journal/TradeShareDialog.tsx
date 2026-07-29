@@ -106,9 +106,8 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
             <div className="flex justify-center">
               <div
                 style={{
-                  width: "100%",
-                  maxWidth: 540,
-                  aspectRatio: "1080 / 1350",
+                  width: 378,
+                  height: 672,
                   overflow: "hidden",
                   borderRadius: 14,
                   border: "1px solid rgba(255,255,255,0.06)",
@@ -116,12 +115,13 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
               >
                 <div
                   style={{
-                    transform: "scale(0.5)",
+                    transform: "scale(0.35)",
                     transformOrigin: "top left",
                     width: 1080,
-                    height: 1350,
+                    height: 1920,
                   }}
                 >
+
                   <ShareableTradeCard
                     ref={shareRef}
                     trade={trade}
