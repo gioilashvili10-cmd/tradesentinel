@@ -19,12 +19,36 @@ interface Props {
   options: TradeShareOptions;
 }
 
+const W = 1080;
+const H = 1920;
+
 function fmtPrice(v: number | string | undefined): string | undefined {
   if (v === undefined || v === null || v === "") return undefined;
   const n = typeof v === "number" ? v : parseFloat(String(v));
   if (Number.isNaN(n)) return String(v);
-  const decimals = Math.abs(n) >= 1000 ? 2 : Math.abs(n) >= 10 ? 2 : 4;
-  return n.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  return `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+/** Deterministic pseudo-random walk so the same trade always renders the same path. */
+function buildPath(seed: string, positive: boolean, w: number, h: number) {
+  let s = 0;
+  for (let i = 0; i < seed.length; i++) s = (s * 31 + seed.charCodeAt(i)) % 100000;
+  const rand = () => {
+    s = (s * 1103515245 + 12345) % 2147483648;
+    return s / 2147483648;
+  };
+  const pts: Array<[number, number]> = [];
+  const n = 46;
+  let v = 0.5;
+  for (let i = 0; i < n; i++) {
+    const drift = (positive ? 0.012 : -0.012) * (i / n) * 2;
+    v = Math.min(0.94, Math.max(0.06, v + (rand() - 0.5) * 0.13 - drift));
+    pts.push([(i / (n - 1)) * w, v * h]);
+  }
+  const d = pts.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const entryIdx = Math.floor(n * 0.34);
+  const exitIdx = Math.floor(n * 0.78);
+  return { d, entry: pts[entryIdx], exit: pts[exitIdx] };
 }
 
 export const ShareableTradeCard = forwardRef<HTMLDivElement, Props>(function ShareableTradeCard(
@@ -32,287 +56,202 @@ export const ShareableTradeCard = forwardRef<HTMLDivElement, Props>(function Sha
   ref,
 ) {
   const positive = trade.returned >= 0;
-  const accent = positive ? "rgba(var(--theme-ui-rgb),1)" : "rgba(255,90,90,1)";
-  const glow = positive ? "rgba(var(--theme-ui-rgb),0.55)" : "rgba(255,80,80,0.5)";
-  const soft = positive ? "rgba(var(--theme-ui-rgb),0.12)" : "rgba(255,80,80,0.12)";
-  const numColor = positive ? "#00ff88" : "#ff6262";
-  const dirLabel = trade.direction === "Long" ? "LONG" : "SHORT";
+  const pill = positive ? "#7CF6A8" : "#FF8B8B";
+  const accentText = positive ? "#0a1f12" : "#2a0c0c";
+  const green = "#5ce39a";
+  const red = "#ff7676";
 
   const rr = trade.risked > 0 ? trade.returned / trade.risked : 0;
   const entry = fmtPrice(entryPrice);
   const exit = fmtPrice(exitPrice);
-  const hasPriceFlow = options.showPrices && (entry || exit);
+  const bg = trade.chartImages?.[0] || trade.chartImage;
 
-  const statusLabel = trade.status.toUpperCase();
+  const chart = buildPath(trade.id + trade.ticker, positive, 860, 380);
 
-  const chips: Array<[string, string]> = [];
-  if (rr) chips.push(["R MULTIPLE", `${rr > 0 ? "+" : ""}${rr.toFixed(2)}R`]);
-  if (options.showSize && size !== undefined && size !== "") chips.push(["SIZE", String(size)]);
-  if (trade.session) chips.push(["SESSION", trade.session]);
-  if (trade.entryTime && trade.exitTime) chips.push(["DURATION", `${trade.entryTime} → ${trade.exitTime}`]);
-  else if (trade.confluences?.[0]) chips.push(["SETUP", trade.confluences[0]]);
+  const rows: Array<[string, string, string?]> = [];
+  if (options.showSize && size !== undefined && size !== "") rows.push(["Contracts", String(size)]);
+  if (options.showPrices && entry) rows.push(["Entry Price", entry]);
+  if (options.showPrices && exit) rows.push(["Exit Price", exit]);
+  if (trade.session) rows.push(["Session", trade.session]);
+  if (rr) rows.push(["R Multiple", `${rr > 0 ? "+" : ""}${rr.toFixed(2)}R`, positive ? green : red]);
+  rows.push(["Total PnL", fmtMoney(trade.returned), positive ? green : red]);
 
   return (
     <div
       ref={ref}
       style={{
-        width: 1080,
-        height: 1350,
-        background: "#04060700",
-        backgroundColor: "#040607",
+        width: W,
+        height: H,
         position: "relative",
         overflow: "hidden",
+        backgroundColor: "#0a0d0c",
         fontFamily: "'Plus Jakarta Sans','Inter',system-ui,sans-serif",
-        color: "#f5fff8",
-        padding: 68,
+        color: "#ffffff",
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
+        padding: "84px 72px 72px",
       }}
     >
-      {/* Ambient aura */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          background: positive
-            ? "radial-gradient(58% 42% at 50% 48%, rgba(var(--theme-ui-rgb),0.20), transparent 72%), radial-gradient(40% 26% at 88% 6%, rgba(var(--theme-ui-rgb),0.10), transparent 70%)"
-            : "radial-gradient(58% 42% at 50% 48%, rgba(255,80,80,0.16), transparent 72%), radial-gradient(40% 26% at 88% 6%, rgba(255,80,80,0.08), transparent 70%)",
-          pointerEvents: "none",
-        }}
-      />
-      {/* Grid */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          backgroundImage:
-            "linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px)",
-          backgroundSize: "72px 72px",
-          maskImage: "radial-gradient(closest-side, black, transparent 82%)",
-          pointerEvents: "none",
-        }}
-        data-theme-grid
-      />
-      {/* Outer frame */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 30,
-          borderRadius: 34,
-          border: `1px solid ${soft}`,
-          boxShadow: `inset 0 0 120px ${soft}`,
-          pointerEvents: "none",
-        }}
-      />
-      {/* Top accent line */}
-      <div
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          height: 4,
-          background: `linear-gradient(90deg, transparent, ${accent}, transparent)`,
-          opacity: 0.85,
-        }}
-      />
-
-      {/* Header */}
-      <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        {options.showLogo ? (
-          <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-            <div
-              style={{
-                width: 58,
-                height: 58,
-                borderRadius: 16,
-                background: "linear-gradient(135deg, var(--theme-ui-accent), #0d3d24)",
-                display: "grid",
-                placeItems: "center",
-                boxShadow: `0 0 28px ${glow}`,
-              }}
-            >
-              <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
-                <path d="M16 6 L26 11 V18 C26 23 21 27 16 28 C11 27 6 23 6 18 V11 Z" stroke="#050708" strokeWidth="3" strokeLinejoin="round" />
-                <path d="M11 16 L15 20 L22 13" stroke="#050708" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-              </svg>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <div style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-0.02em" }}>Trade Sentinel</div>
-              <div style={{ fontSize: 13, color: "#7ee8a8", fontWeight: 700, letterSpacing: "0.26em", textTransform: "uppercase" }}>
-                Made for disciplined traders
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div />
-        )}
-
-        {/* Status pill */}
+      {/* Background media / gradient */}
+      {bg ? (
+        <img
+          src={bg}
+          alt=""
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
+        />
+      ) : (
         <div
           style={{
-            padding: "10px 22px",
-            borderRadius: 999,
-            border: `1.5px solid ${accent}`,
-            background: soft,
-            color: positive ? "#9dffc6" : "#ffb3b3",
-            fontSize: 16,
-            fontWeight: 800,
-            letterSpacing: "0.22em",
-            boxShadow: `0 0 24px ${glow}`,
+            position: "absolute",
+            inset: 0,
+            background:
+              "radial-gradient(70% 45% at 50% 22%, rgba(var(--theme-ui-rgb),0.22), transparent 70%), linear-gradient(180deg,#101615 0%,#0a0d0c 55%,#050706 100%)",
           }}
-        >
-          {statusLabel}
-        </div>
+        />
+      )}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          background:
+            "linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.25) 38%, rgba(0,0,0,0.72) 74%, rgba(0,0,0,0.92) 100%)",
+        }}
+      />
+
+      {/* Brand row */}
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 22 }}>
+        {options.showLogo && (
+          <>
+            <svg width="52" height="52" viewBox="0 0 32 32" fill="none">
+              <path
+                d="M16 3 L28 9 V17 C28 24 22 29 16 30.5 C10 29 4 24 4 17 V9 Z"
+                fill="#ffffff"
+              />
+              <path
+                d="M11 16 L15 20 L22 12.5"
+                stroke="#0a0d0c"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+              />
+            </svg>
+            <div style={{ fontSize: 46, fontWeight: 800, letterSpacing: "-0.02em" }}>TRADE SENTINEL</div>
+          </>
+        )}
+        {options.showLogo && options.showUsername && (
+          <div style={{ fontSize: 40, fontWeight: 500, color: "rgba(255,255,255,0.6)" }}>×</div>
+        )}
+        {options.showUsername && (
+          <div style={{ fontSize: 44, fontWeight: 700, letterSpacing: "-0.01em" }}>{displayName.toLowerCase()}</div>
+        )}
       </div>
 
-      {/* Middle */}
-      <div style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}>
-        {/* Ticker + direction */}
-        <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-          <div style={{ fontSize: 86, fontWeight: 800, letterSpacing: "-0.045em", color: "#ffffff", lineHeight: 1 }}>
-            {trade.ticker.toUpperCase()}
-          </div>
+      {/* Chart sketch */}
+      <div style={{ position: "relative", marginTop: -60 }}>
+        <svg width={860} height={380} viewBox="0 0 860 380" fill="none">
+          <path
+            d={chart.d}
+            stroke="rgba(255,255,255,0.92)"
+            strokeWidth={5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="none"
+          />
+          <g>
+            <circle cx={chart.entry[0]} cy={chart.entry[1]} r={19} fill={green} />
+            <text
+              x={chart.entry[0]}
+              y={chart.entry[1] + 8}
+              textAnchor="middle"
+              fontSize="22"
+              fontWeight="800"
+              fill="#08150e"
+            >
+              {trade.direction === "Long" ? "B" : "S"}
+            </text>
+          </g>
+          <g>
+            <circle cx={chart.exit[0]} cy={chart.exit[1]} r={19} fill={red} />
+            <text
+              x={chart.exit[0]}
+              y={chart.exit[1] + 8}
+              textAnchor="middle"
+              fontSize="22"
+              fontWeight="800"
+              fill="#1a0606"
+            >
+              {trade.direction === "Long" ? "S" : "B"}
+            </text>
+          </g>
+        </svg>
+      </div>
+
+      {/* Main block */}
+      <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 26 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
           <div
             style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              padding: "10px 20px",
-              borderRadius: 12,
-              background: soft,
-              border: `1.5px solid ${accent}`,
-              color: positive ? "#7fffb0" : "#ff9a9a",
+              width: 62,
+              height: 62,
+              borderRadius: "50%",
+              background: positive ? green : red,
+              display: "grid",
+              placeItems: "center",
+              fontSize: 30,
               fontWeight: 800,
-              fontSize: 20,
-              letterSpacing: "0.14em",
+              color: "#07120c",
             }}
           >
-            <span style={{ fontSize: 18 }}>{trade.direction === "Long" ? "▲" : "▼"}</span>
-            {dirLabel}
+            {trade.direction === "Long" ? "▲" : "▼"}
           </div>
-        </div>
-
-        {options.showUsername && (
-          <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 2 }}>
-            <div
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: "50%",
-                background: "#0f1a13",
-                border: `2px solid ${accent}`,
-                display: "grid",
-                placeItems: "center",
-                color: "#7ee8a8",
-                fontWeight: 800,
-                fontSize: 16,
-              }}
-            >
-              {displayName.slice(0, 1)}
-            </div>
-            <div style={{ fontSize: 20, fontWeight: 700 }}>{displayName}</div>
-            <div style={{ fontSize: 17, color: "#7ee8a8", fontFamily: "'JetBrains Mono',monospace" }}>@{handle}</div>
+          <div style={{ fontSize: 64, fontWeight: 700, letterSpacing: "-0.02em" }}>
+            {trade.ticker.toUpperCase()}
           </div>
-        )}
-
-        <div
-          style={{
-            fontSize: 18,
-            fontWeight: 800,
-            letterSpacing: "0.42em",
-            textTransform: "uppercase",
-            color: "#8b9a92",
-            marginTop: 14,
-          }}
-        >
-          Net Trade P&amp;L
         </div>
 
         <div
           style={{
-            fontFamily: "'Plus Jakarta Sans','JetBrains Mono',monospace",
-            fontSize: 148,
+            alignSelf: "flex-start",
+            background: pill,
+            color: accentText,
+            borderRadius: 24,
+            padding: "18px 40px",
+            fontSize: 116,
             fontWeight: 800,
             letterSpacing: "-0.045em",
-            color: numColor,
-            textShadow: `0 0 70px ${glow}, 0 0 26px ${glow}`,
-            lineHeight: 1,
+            lineHeight: 1.05,
           }}
         >
           {fmtMoney(trade.returned)}
         </div>
 
-        {/* Entry → Exit flow */}
-        {hasPriceFlow && (
-          <div
-            style={{
-              marginTop: 22,
-              display: "flex",
-              alignItems: "stretch",
-              gap: 0,
-              borderRadius: 20,
-              overflow: "hidden",
-              border: `1px solid ${soft}`,
-              background: "linear-gradient(180deg, rgba(12,20,16,0.85), rgba(6,10,8,0.85))",
-              minWidth: 720,
-            }}
-          >
-            <PriceCell label="Entry" value={entry ?? "—"} color="#eafff2" />
+        <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 18 }}>
+          {rows.map(([label, value, color]) => (
             <div
+              key={label}
               style={{
-                width: 108,
-                display: "grid",
-                placeItems: "center",
-                background: soft,
-                borderLeft: `1px solid ${soft}`,
-                borderRight: `1px solid ${soft}`,
-                color: accent,
-                fontSize: 34,
-                fontWeight: 800,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "14px 0",
               }}
             >
-              →
-            </div>
-            <PriceCell label="Exit" value={exit ?? "—"} color={numColor} />
-          </div>
-        )}
-
-        {/* Chips */}
-        {chips.length > 0 && (
-          <div style={{ marginTop: 18, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 14 }}>
-            {chips.map(([k, v]) => (
+              <div style={{ fontSize: 40, fontWeight: 600, color: "rgba(255,255,255,0.55)" }}>{label}</div>
               <div
-                key={k}
                 style={{
-                  padding: "12px 22px",
-                  borderRadius: 14,
-                  border: "1px solid rgba(255,255,255,0.08)",
-                  background: "rgba(255,255,255,0.03)",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: 5,
-                  minWidth: 150,
+                  fontSize: 42,
+                  fontWeight: 800,
+                  letterSpacing: "-0.02em",
+                  color: color ?? "#ffffff",
                 }}
               >
-                <div style={{ fontSize: 12, letterSpacing: "0.28em", color: "#8b9a92", fontWeight: 800 }}>{k}</div>
-                <div
-                  style={{
-                    fontSize: 24,
-                    fontWeight: 800,
-                    color: "#f5fff8",
-                    letterSpacing: "-0.02em",
-                    fontFamily: "'Plus Jakarta Sans','JetBrains Mono',monospace",
-                  }}
-                >
-                  {v}
-                </div>
+                {value}
               </div>
-            ))}
-          </div>
-        )}
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Footer */}
@@ -321,39 +260,22 @@ export const ShareableTradeCard = forwardRef<HTMLDivElement, Props>(function Sha
           position: "relative",
           display: "flex",
           alignItems: "center",
-          justifyContent: "space-between",
-          fontSize: 19,
-          color: "#8b9a92",
-          borderTop: "1px solid rgba(255,255,255,0.06)",
-          paddingTop: 22,
+          gap: 22,
+          fontSize: 32,
+          fontWeight: 700,
+          color: "rgba(255,255,255,0.85)",
         }}
       >
-        <div style={{ fontWeight: 800, color: "#e6ffee" }}>tradesentinel.app</div>
-        <div style={{ fontFamily: "'JetBrains Mono',monospace" }}>
-          {new Date(trade.datetime).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
-        </div>
+        {options.showUsername && (
+          <>
+            <span style={{ fontWeight: 800 }}>𝕏</span>
+            <span>{handle}</span>
+            <span style={{ color: "rgba(255,255,255,0.3)" }}>|</span>
+          </>
+        )}
+        <span>🌐</span>
+        <span>tradesentinel.app</span>
       </div>
     </div>
   );
 });
-
-function PriceCell({ label, value, color }: { label: string; value: string; color: string }) {
-  return (
-    <div style={{ flex: 1, padding: "24px 34px", display: "flex", flexDirection: "column", gap: 8, alignItems: "center" }}>
-      <div style={{ fontSize: 13, letterSpacing: "0.3em", textTransform: "uppercase", color: "#8b9a92", fontWeight: 800 }}>
-        {label}
-      </div>
-      <div
-        style={{
-          fontSize: 42,
-          fontWeight: 800,
-          color,
-          letterSpacing: "-0.03em",
-          fontFamily: "'Plus Jakarta Sans','JetBrains Mono',monospace",
-        }}
-      >
-        {value}
-      </div>
-    </div>
-  );
-}
