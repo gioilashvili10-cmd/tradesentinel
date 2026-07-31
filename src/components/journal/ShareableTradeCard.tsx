@@ -1,13 +1,84 @@
-import { forwardRef } from "react";
+import { forwardRef, memo, useMemo } from "react";
 import { fmtMoney } from "@/lib/format";
 import type { Trade } from "@/lib/trades";
+
+export type ShareRatio = "9:16" | "4:5" | "1:1" | "16:9";
+export type ShareTheme = "midnight" | "emerald" | "mono" | "sunset";
 
 export interface TradeShareOptions {
   showPrices: boolean;
   showSize: boolean;
   showUsername: boolean;
   showLogo: boolean;
+  showDate: boolean;
+  showSetup: boolean;
+  showChart: boolean;
+  blurChart: boolean;
+  hideAmount: boolean;
+  ratio: ShareRatio;
+  theme: ShareTheme;
+  dim: number; // 0..1 extra darkening of the background media
 }
+
+export const DEFAULT_SHARE_OPTIONS: TradeShareOptions = {
+  showPrices: true,
+  showSize: true,
+  showUsername: true,
+  showLogo: true,
+  showDate: true,
+  showSetup: true,
+  showChart: true,
+  blurChart: false,
+  hideAmount: false,
+  ratio: "9:16",
+  theme: "midnight",
+  dim: 0.25,
+};
+
+export const RATIOS: Record<ShareRatio, { w: number; h: number }> = {
+  "9:16": { w: 1080, h: 1920 },
+  "4:5": { w: 1080, h: 1350 },
+  "1:1": { w: 1080, h: 1080 },
+  "16:9": { w: 1920, h: 1080 },
+};
+
+const THEMES: Record<
+  ShareTheme,
+  { base: string; glow: string; pos: string; neg: string; ink: string; aura: string }
+> = {
+  midnight: {
+    base: "#080b0a",
+    glow: "rgba(92,227,154,0.20)",
+    pos: "#7CF6A8",
+    neg: "#FF8B8B",
+    ink: "#08130d",
+    aura: "#5ce39a",
+  },
+  emerald: {
+    base: "#04100b",
+    glow: "rgba(52,211,153,0.30)",
+    pos: "#6EE7B7",
+    neg: "#FCA5A5",
+    ink: "#032218",
+    aura: "#34d399",
+  },
+  mono: {
+    base: "#0a0a0a",
+    glow: "rgba(255,255,255,0.14)",
+    pos: "#F5F5F5",
+    neg: "#BDBDBD",
+    ink: "#0a0a0a",
+    aura: "#e5e5e5",
+  },
+  sunset: {
+    base: "#120806",
+    glow: "rgba(251,146,60,0.26)",
+    pos: "#FDBA74",
+    neg: "#F87171",
+    ink: "#1c0b04",
+    aura: "#fb923c",
+  },
+};
 
 interface Props {
   trade: Trade;
@@ -21,9 +92,6 @@ interface Props {
   progress?: number;
 }
 
-const W = 1080;
-const H = 1920;
-
 function fmtPrice(v: number | string | undefined): string | undefined {
   if (v === undefined || v === null || v === "") return undefined;
   const n = typeof v === "number" ? v : parseFloat(String(v));
@@ -31,254 +99,386 @@ function fmtPrice(v: number | string | undefined): string | undefined {
   return `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
-/** Map global progress onto a sub-range, with ease-out cubic. */
+const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n);
+/** Map global progress onto a sub-range with ease-out cubic. */
 function phase(p: number, start: number, end: number) {
   const t = clamp01((p - start) / (end - start));
   return 1 - Math.pow(1 - t, 3);
 }
+/** Slight overshoot for hero elements. */
+function pop(p: number, start: number, end: number) {
+  const t = clamp01((p - start) / (end - start));
+  const e = 1 - Math.pow(1 - t, 3);
+  return e + Math.sin(t * Math.PI) * 0.06 * (1 - t);
+}
 
-export const ShareableTradeCard = forwardRef<HTMLDivElement, Props>(function ShareableTradeCard(
-  { trade, entryPrice, exitPrice, size, displayName, handle, options, progress = 1 },
-  ref,
-) {
-  const p = clamp01(progress);
-  const positive = trade.returned >= 0;
-  const pill = positive ? "#7CF6A8" : "#FF8B8B";
-  const accentText = positive ? "#0a1f12" : "#2a0c0c";
-  const green = "#5ce39a";
-  const red = "#ff7676";
+export const ShareableTradeCard = memo(
+  forwardRef<HTMLDivElement, Props>(function ShareableTradeCard(
+    { trade, entryPrice, exitPrice, size, displayName, handle, options, progress = 1 },
+    ref,
+  ) {
+    const p = clamp01(progress);
+    const th = THEMES[options.theme] ?? THEMES.midnight;
+    const { w: W, h: H } = RATIOS[options.ratio] ?? RATIOS["9:16"];
+    const compact = options.ratio === "16:9" || options.ratio === "1:1";
 
-  const rr = trade.risked > 0 ? trade.returned / trade.risked : 0;
-  const entry = fmtPrice(entryPrice);
-  const exit = fmtPrice(exitPrice);
-  const bg = trade.chartImages?.[0] || trade.chartImage;
+    const positive = trade.returned >= 0;
+    const pill = positive ? th.pos : th.neg;
+    const accentColor = positive ? th.pos : th.neg;
 
-  // Animation phases
-  const brand = phase(p, 0, 0.18);
-  const chart = phase(p, 0, 0.35);
-  const pnl = phase(p, 0.16, 0.66);
-  const head = phase(p, 0.42, 0.68);
-  const statsBase = 0.55;
+    const rr = trade.risked > 0 ? trade.returned / trade.risked : 0;
+    const pct = trade.risked > 0 ? (trade.returned / trade.risked) * 100 : 0;
 
-  const counted = trade.returned * pnl;
+    const rows = useMemo(() => {
+      const entry = fmtPrice(entryPrice);
+      const exit = fmtPrice(exitPrice);
+      const out: Array<[string, string, string?]> = [];
+      if (options.showSize && size !== undefined && size !== "") out.push(["Contracts", String(size)]);
+      if (options.showPrices && entry) out.push(["Entry Price", entry]);
+      if (options.showPrices && exit) out.push(["Exit Price", exit]);
+      if (trade.session) out.push(["Session", trade.session]);
+      if (options.showSetup && trade.confluences?.length)
+        out.push(["Setup", trade.confluences.slice(0, 2).join(" · ")]);
+      if (rr) out.push(["R Multiple", `${rr > 0 ? "+" : ""}${rr.toFixed(2)}R`, accentColor]);
+      out.push([
+        options.hideAmount ? "Return on Risk" : "Total PnL",
+        options.hideAmount
+          ? `${pct > 0 ? "+" : ""}${pct.toFixed(1)}%`
+          : fmtMoney(trade.returned),
+        accentColor,
+      ]);
+      return compact ? out.slice(-4) : out;
+    }, [
+      entryPrice,
+      exitPrice,
+      size,
+      options.showSize,
+      options.showPrices,
+      options.showSetup,
+      options.hideAmount,
+      trade.session,
+      trade.confluences,
+      trade.returned,
+      rr,
+      pct,
+      accentColor,
+      compact,
+    ]);
 
-  const rows: Array<[string, string, string?]> = [];
-  if (options.showSize && size !== undefined && size !== "") rows.push(["Contracts", String(size)]);
-  if (options.showPrices && entry) rows.push(["Entry Price", entry]);
-  if (options.showPrices && exit) rows.push(["Exit Price", exit]);
-  if (trade.session) rows.push(["Session", trade.session]);
-  if (rr) rows.push(["R Multiple", `${rr > 0 ? "+" : ""}${rr.toFixed(2)}R`, positive ? green : red]);
-  rows.push(["Total PnL", fmtMoney(trade.returned), positive ? green : red]);
+    // Animation phases
+    const brand = phase(p, 0, 0.18);
+    const chart = phase(p, 0, 0.35);
+    const pnl = phase(p, 0.16, 0.66);
+    const heroPop = pop(p, 0.18, 0.5);
+    const head = phase(p, 0.42, 0.68);
+    const statsBase = 0.55;
+    const sweep = clamp01((p - 0.3) / 0.35); // shimmer across the hero pill
 
-  return (
-    <div
-      ref={ref}
-      style={{
-        width: W,
-        height: H,
-        position: "relative",
-        overflow: "hidden",
-        backgroundColor: "#080b0a",
-        fontFamily: "'Plus Jakarta Sans','Inter',system-ui,sans-serif",
-        color: "#ffffff",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "space-between",
-        padding: "84px 72px 72px",
-      }}
-    >
-      {/* Background media / gradient — subtle zoom-in */}
-      <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-        {bg ? (
-          <img
-            src={bg}
-            alt=""
-            style={{
-              position: "absolute",
-              inset: 0,
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
-              transform: `scale(${1.14 - 0.14 * chart})`,
-              opacity: 0.25 + 0.75 * chart,
-            }}
-          />
-        ) : (
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              transform: `scale(${1.1 - 0.1 * chart})`,
-              background:
-                "radial-gradient(70% 45% at 50% 22%, rgba(var(--theme-ui-rgb),0.22), transparent 70%), linear-gradient(180deg,#101615 0%,#0a0d0c 55%,#050706 100%)",
-            }}
-          />
-        )}
-      </div>
+    const counted = trade.returned * pnl;
+    const countedPct = pct * pnl;
 
-      {/* Deep premium fade — smooth glassmorphic base */}
+    const bg = options.showChart ? trade.chartImages?.[0] || trade.chartImage : undefined;
+    const scale = compact ? W / 1080 : 1;
+    const px = (n: number) => Math.round(n * (compact ? 0.78 : 1));
+
+    const dateLabel = options.showDate
+      ? new Date(trade.datetime).toLocaleDateString(undefined, {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        })
+      : null;
+
+    return (
       <div
+        ref={ref}
         style={{
-          position: "absolute",
-          inset: 0,
-          background:
-            "linear-gradient(180deg, rgba(6,9,8,0.78) 0%, rgba(6,9,8,0.34) 14%, rgba(6,9,8,0.06) 30%, rgba(6,9,8,0.30) 48%, rgba(6,9,8,0.68) 62%, rgba(5,7,6,0.88) 74%, rgba(4,6,5,0.96) 86%, #030504 100%)",
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: "48%",
-          background: "linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.05))",
-          borderTop: "1px solid rgba(255,255,255,0.05)",
-        }}
-      />
-
-      {/* Brand row */}
-      <div
-        style={{
+          width: W,
+          height: H,
           position: "relative",
+          overflow: "hidden",
+          backgroundColor: th.base,
+          fontFamily: "'Plus Jakarta Sans','Inter',system-ui,sans-serif",
+          color: "#ffffff",
           display: "flex",
-          alignItems: "center",
-          gap: 22,
-          opacity: brand,
-          transform: `translateY(${(1 - brand) * -28}px)`,
+          flexDirection: "column",
+          justifyContent: "space-between",
+          padding: compact ? "60px 64px 56px" : "84px 72px 72px",
+          contain: "paint",
         }}
       >
-        {options.showLogo && (
-          <>
-            <svg width="52" height="52" viewBox="0 0 32 32" fill="none">
-              <path d="M16 3 L28 9 V17 C28 24 22 29 16 30.5 C10 29 4 24 4 17 V9 Z" fill="#ffffff" />
-              <path
-                d="M11 16 L15 20 L22 12.5"
-                stroke="#0a0d0c"
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-              />
-            </svg>
-            <div style={{ fontSize: 46, fontWeight: 800, letterSpacing: "-0.02em" }}>TRADE SENTINEL</div>
-          </>
-        )}
-        {options.showLogo && options.showUsername && (
-          <div style={{ fontSize: 40, fontWeight: 500, color: "rgba(255,255,255,0.6)" }}>×</div>
-        )}
-        {options.showUsername && (
-          <div style={{ fontSize: 44, fontWeight: 700, letterSpacing: "-0.01em" }}>{displayName.toLowerCase()}</div>
-        )}
-      </div>
+        {/* Background media / gradient — subtle zoom-in */}
+        <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+          {bg ? (
+            <img
+              src={bg}
+              alt=""
+              style={{
+                position: "absolute",
+                inset: 0,
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                transform: `scale(${1.14 - 0.14 * chart})`,
+                opacity: (0.25 + 0.75 * chart) * (1 - options.dim),
+                filter: options.blurChart ? "blur(14px)" : undefined,
+                willChange: "transform, opacity",
+              }}
+            />
+          ) : (
+            <div
+              style={{
+                position: "absolute",
+                inset: 0,
+                transform: `scale(${1.1 - 0.1 * chart})`,
+                background: `radial-gradient(70% 45% at 50% 22%, ${th.glow}, transparent 70%), linear-gradient(180deg,#101615 0%,#0a0d0c 55%,#050706 100%)`,
+              }}
+            />
+          )}
+        </div>
 
-      {/* Main block */}
-      <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 26 }}>
+        {/* Deep premium fade */}
         <div
           style={{
+            position: "absolute",
+            inset: 0,
+            background:
+              "linear-gradient(180deg, rgba(6,9,8,0.78) 0%, rgba(6,9,8,0.34) 14%, rgba(6,9,8,0.06) 30%, rgba(6,9,8,0.30) 48%, rgba(6,9,8,0.68) 62%, rgba(5,7,6,0.88) 74%, rgba(4,6,5,0.96) 86%, #030504 100%)",
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: "48%",
+            background: "linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.05))",
+            borderTop: "1px solid rgba(255,255,255,0.05)",
+          }}
+        />
+        {/* Accent aura behind the hero */}
+        <div
+          style={{
+            position: "absolute",
+            left: "-10%",
+            bottom: "18%",
+            width: "80%",
+            height: "34%",
+            background: `radial-gradient(closest-side, ${accentColor}22, transparent 72%)`,
+            opacity: pnl,
+          }}
+        />
+
+        {/* Brand row */}
+        <div
+          style={{
+            position: "relative",
             display: "flex",
             alignItems: "center",
-            gap: 22,
-            opacity: head,
-            transform: `translateY(${(1 - head) * 36}px)`,
+            gap: px(22),
+            opacity: brand,
+            transform: `translateY(${(1 - brand) * -28}px)`,
+            willChange: "transform, opacity",
+          }}
+        >
+          {options.showLogo && (
+            <>
+              <svg width={px(52)} height={px(52)} viewBox="0 0 32 32" fill="none">
+                <path d="M16 3 L28 9 V17 C28 24 22 29 16 30.5 C10 29 4 24 4 17 V9 Z" fill="#ffffff" />
+                <path
+                  d="M11 16 L15 20 L22 12.5"
+                  stroke={th.ink}
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  fill="none"
+                />
+              </svg>
+              <div style={{ fontSize: px(46), fontWeight: 800, letterSpacing: "-0.02em" }}>
+                TRADE SENTINEL
+              </div>
+            </>
+          )}
+          {options.showLogo && options.showUsername && (
+            <div style={{ fontSize: px(40), fontWeight: 500, color: "rgba(255,255,255,0.6)" }}>×</div>
+          )}
+          {options.showUsername && (
+            <div style={{ fontSize: px(44), fontWeight: 700, letterSpacing: "-0.01em" }}>
+              {displayName.toLowerCase()}
+            </div>
+          )}
+          {dateLabel && (
+            <div
+              style={{
+                marginLeft: "auto",
+                fontSize: px(32),
+                fontWeight: 600,
+                color: "rgba(255,255,255,0.55)",
+              }}
+            >
+              {dateLabel}
+            </div>
+          )}
+        </div>
+
+        {/* Main block */}
+        <div
+          style={{
+            position: "relative",
+            display: "flex",
+            flexDirection: "column",
+            gap: px(26),
           }}
         >
           <div
             style={{
-              width: 62,
-              height: 62,
-              borderRadius: "50%",
-              background: positive ? green : red,
-              display: "grid",
-              placeItems: "center",
-              fontSize: 30,
-              fontWeight: 800,
-              color: "#07120c",
+              display: "flex",
+              alignItems: "center",
+              gap: px(22),
+              opacity: head,
+              transform: `translateY(${(1 - head) * 36}px)`,
+              willChange: "transform, opacity",
             }}
           >
-            {trade.direction === "Long" ? "▲" : "▼"}
+            <div
+              style={{
+                width: px(62),
+                height: px(62),
+                borderRadius: "50%",
+                background: accentColor,
+                display: "grid",
+                placeItems: "center",
+                fontSize: px(30),
+                fontWeight: 800,
+                color: th.ink,
+              }}
+            >
+              {trade.direction === "Long" ? "▲" : "▼"}
+            </div>
+            <div style={{ fontSize: px(64), fontWeight: 700, letterSpacing: "-0.02em" }}>
+              {trade.ticker.toUpperCase()}
+            </div>
+            <div
+              style={{
+                fontSize: px(28),
+                fontWeight: 700,
+                letterSpacing: "0.16em",
+                textTransform: "uppercase",
+                color: "rgba(255,255,255,0.5)",
+                border: "1px solid rgba(255,255,255,0.16)",
+                borderRadius: 999,
+                padding: `${px(8)}px ${px(20)}px`,
+              }}
+            >
+              {trade.direction}
+            </div>
           </div>
-          <div style={{ fontSize: 64, fontWeight: 700, letterSpacing: "-0.02em" }}>{trade.ticker.toUpperCase()}</div>
-        </div>
 
-        <div
-          style={{
-            alignSelf: "flex-start",
-            background: pill,
-            color: accentText,
-            borderRadius: 24,
-            padding: "18px 40px",
-            fontSize: 116,
-            fontWeight: 800,
-            letterSpacing: "-0.045em",
-            lineHeight: 1.05,
-            fontVariantNumeric: "tabular-nums",
-            opacity: 0.15 + 0.85 * clamp01(pnl * 6),
-            transform: `scale(${0.94 + 0.06 * clamp01(pnl * 4)})`,
-            transformOrigin: "left center",
-            boxShadow: `0 30px 90px -30px ${pill}`,
-          }}
-        >
-          {fmtMoney(counted)}
-        </div>
+          <div
+            style={{
+              position: "relative",
+              alignSelf: "flex-start",
+              overflow: "hidden",
+              background: pill,
+              color: th.ink,
+              borderRadius: px(24),
+              padding: `${px(18)}px ${px(40)}px`,
+              fontSize: px(compact ? 96 : 116),
+              fontWeight: 800,
+              letterSpacing: "-0.045em",
+              lineHeight: 1.05,
+              fontVariantNumeric: "tabular-nums",
+              opacity: 0.15 + 0.85 * clamp01(pnl * 6),
+              transform: `scale(${0.94 + 0.06 * clamp01(heroPop)})`,
+              transformOrigin: "left center",
+              boxShadow: `0 30px 90px -30px ${pill}`,
+              willChange: "transform, opacity",
+            }}
+          >
+            {options.hideAmount
+              ? `${countedPct > 0 ? "+" : ""}${countedPct.toFixed(1)}%`
+              : fmtMoney(counted)}
+            {/* shimmer sweep */}
+            <div
+              style={{
+                position: "absolute",
+                top: 0,
+                bottom: 0,
+                width: "45%",
+                left: `${-45 + sweep * 145}%`,
+                background:
+                  "linear-gradient(100deg, transparent, rgba(255,255,255,0.55), transparent)",
+                opacity: sweep > 0 && sweep < 1 ? 0.8 : 0,
+              }}
+            />
+          </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 18 }}>
-          {rows.map(([label, value, color], i) => {
-            const s = phase(p, statsBase + i * 0.055, statsBase + i * 0.055 + 0.22);
-            return (
-              <div
-                key={label}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  padding: "14px 0",
-                  opacity: s,
-                  transform: `translateY(${(1 - s) * 42}px)`,
-                }}
-              >
-                <div style={{ fontSize: 40, fontWeight: 600, color: "rgba(255,255,255,0.55)" }}>{label}</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: px(18) }}>
+            {rows.map(([label, value, color], i) => {
+              const s = phase(p, statsBase + i * 0.055, statsBase + i * 0.055 + 0.22);
+              return (
                 <div
+                  key={label}
                   style={{
-                    fontSize: 42,
-                    fontWeight: 800,
-                    letterSpacing: "-0.02em",
-                    fontVariantNumeric: "tabular-nums",
-                    color: color ?? "#ffffff",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    padding: `${px(14)}px 0`,
+                    borderBottom:
+                      i < rows.length - 1 ? "1px solid rgba(255,255,255,0.05)" : undefined,
+                    opacity: s,
+                    transform: `translateY(${(1 - s) * 42}px)`,
+                    willChange: "transform, opacity",
                   }}
                 >
-                  {value}
+                  <div style={{ fontSize: px(40), fontWeight: 600, color: "rgba(255,255,255,0.55)" }}>
+                    {label}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: px(42),
+                      fontWeight: 800,
+                      letterSpacing: "-0.02em",
+                      fontVariantNumeric: "tabular-nums",
+                      color: color ?? "#ffffff",
+                    }}
+                  >
+                    {value}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div
+          style={{
+            position: "relative",
+            display: "flex",
+            alignItems: "center",
+            gap: px(22),
+            fontSize: px(32),
+            fontWeight: 700,
+            color: "rgba(255,255,255,0.85)",
+            opacity: phase(p, 0.8, 1),
+          }}
+        >
+          {options.showUsername && (
+            <>
+              <span style={{ fontWeight: 800 }}>𝕏</span>
+              <span>{handle}</span>
+              <span style={{ color: "rgba(255,255,255,0.3)" }}>|</span>
+            </>
+          )}
+          <span>🌐</span>
+          <span>tradesentinel.app</span>
+          <span style={{ marginLeft: "auto", opacity: 0.5, fontSize: px(28) }}>
+            {scale ? "" : ""}
+          </span>
         </div>
       </div>
-
-      {/* Footer */}
-      <div
-        style={{
-          position: "relative",
-          display: "flex",
-          alignItems: "center",
-          gap: 22,
-          fontSize: 32,
-          fontWeight: 700,
-          color: "rgba(255,255,255,0.85)",
-          opacity: phase(p, 0.8, 1),
-        }}
-      >
-        {options.showUsername && (
-          <>
-            <span style={{ fontWeight: 800 }}>𝕏</span>
-            <span>{handle}</span>
-            <span style={{ color: "rgba(255,255,255,0.3)" }}>|</span>
-          </>
-        )}
-        <span>🌐</span>
-        <span>tradesentinel.app</span>
-      </div>
-    </div>
-  );
-});
+    );
+  }),
+);
