@@ -178,7 +178,6 @@ export const ShareableTradeCard = memo(
     const countedPct = pct * pnl;
 
     const bg = options.showChart ? trade.chartImages?.[0] || trade.chartImage : undefined;
-    const scale = compact ? W / 1080 : 1;
     const px = (n: number) => Math.round(n * (compact ? 0.78 : 1));
 
     const dateLabel = options.showDate
@@ -474,9 +473,6 @@ export const ShareableTradeCard = memo(
           )}
           <span>🌐</span>
           <span>tradesentinel.app</span>
-          <span style={{ marginLeft: "auto", opacity: 0.5, fontSize: px(28) }}>
-            {scale ? "" : ""}
-          </span>
         </div>
       </div>
     );
