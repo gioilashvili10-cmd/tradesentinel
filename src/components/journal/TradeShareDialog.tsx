@@ -32,8 +32,12 @@ const THEME_LIST: Array<{ id: ShareTheme; label: string; swatch: string }> = [
   { id: "sunset", label: "Sunset", swatch: "#fb923c" },
 ];
 
-const PREVIEW_MAX_W = 400;
-const PREVIEW_MAX_H = 660;
+const PREVIEW_BOUNDS: Record<ShareRatio, { w: number; h: number }> = {
+  "9:16": { w: 390, h: 680 },
+  "4:5": { w: 510, h: 650 },
+  "1:1": { w: 620, h: 620 },
+  "16:9": { w: 720, h: 440 },
+};
 
 export function TradeShareDialog({ trade, open, onClose }: Props) {
   const [options, setOptions] = useState<TradeShareOptions>(DEFAULT_SHARE_OPTIONS);
@@ -69,10 +73,10 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
   );
 
   const { w: CW, h: CH } = RATIOS[options.ratio];
-  const previewScale = useMemo(
-    () => Math.min(PREVIEW_MAX_W / CW, PREVIEW_MAX_H / CH),
-    [CW, CH],
-  );
+  const previewScale = useMemo(() => {
+    const bounds = PREVIEW_BOUNDS[options.ratio];
+    return Math.min(bounds.w / CW, bounds.h / CH);
+  }, [CW, CH, options.ratio]);
 
   if (!trade) return null;
 
@@ -237,7 +241,7 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
 
         <div className="grid gap-6 p-6 lg:grid-cols-[1fr_340px]">
           {/* Preview */}
-          <div className="glass-card overflow-hidden rounded-2xl p-3">
+          <div className="glass-card min-w-0 overflow-hidden rounded-2xl p-3">
             <div className="mb-2 flex items-center justify-between">
               <div className="text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
                 Preview
@@ -246,7 +250,7 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
                 {options.ratio} · {CW}×{CH}
               </div>
             </div>
-            <div className="flex justify-center">
+            <div className="flex min-h-[260px] items-center justify-center overflow-auto py-2">
               <div
                 style={{
                   width: Math.round(CW * previewScale),

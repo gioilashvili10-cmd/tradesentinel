@@ -120,7 +120,9 @@ export const ShareableTradeCard = memo(
     const p = clamp01(progress);
     const th = THEMES[options.theme] ?? THEMES.midnight;
     const { w: W, h: H } = RATIOS[options.ratio] ?? RATIOS["9:16"];
-    const compact = options.ratio === "16:9" || options.ratio === "1:1";
+    const landscape = options.ratio === "16:9";
+    const square = options.ratio === "1:1";
+    const compact = landscape || square;
 
     const positive = trade.returned >= 0;
     const pill = positive ? th.pos : th.neg;
@@ -147,7 +149,7 @@ export const ShareableTradeCard = memo(
           : fmtMoney(trade.returned),
         accentColor,
       ]);
-      return compact ? out.slice(-4) : out;
+      return out;
     }, [
       entryPrice,
       exitPrice,
@@ -178,7 +180,8 @@ export const ShareableTradeCard = memo(
     const countedPct = pct * pnl;
 
     const bg = options.showChart ? trade.chartImages?.[0] || trade.chartImage : undefined;
-    const px = (n: number) => Math.round(n * (compact ? 0.78 : 1));
+    const density = landscape ? 0.72 : square ? 0.76 : 1;
+    const px = (n: number) => Math.round(n * density);
 
     const dateLabel = options.showDate
       ? new Date(trade.datetime).toLocaleDateString(undefined, {
@@ -202,7 +205,7 @@ export const ShareableTradeCard = memo(
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: compact ? "60px 64px 56px" : "84px 72px 72px",
+          padding: landscape ? "52px 64px 48px" : square ? "56px 60px 52px" : "84px 72px 72px",
           contain: "paint",
         }}
       >
@@ -321,13 +324,17 @@ export const ShareableTradeCard = memo(
           )}
         </div>
 
-        {/* Main block */}
+        {/* Main block — compact ratios use a true two-column composition so
+            every enabled field remains visible instead of being silently cut. */}
         <div
           style={{
             position: "relative",
-            display: "flex",
-            flexDirection: "column",
-            gap: px(26),
+            display: compact ? "grid" : "flex",
+            gridTemplateColumns: compact ? (landscape ? "minmax(0, 0.9fr) minmax(0, 1.1fr)" : "1fr 1fr") : undefined,
+            gridTemplateRows: compact ? "auto auto" : undefined,
+            flexDirection: compact ? undefined : "column",
+            columnGap: compact ? px(64) : undefined,
+            rowGap: px(26),
           }}
         >
           <div
@@ -338,6 +345,7 @@ export const ShareableTradeCard = memo(
               opacity: head,
               transform: `translateY(${(1 - head) * 36}px)`,
               willChange: "transform, opacity",
+              gridColumn: compact ? "1" : undefined,
             }}
           >
             <div
@@ -393,6 +401,7 @@ export const ShareableTradeCard = memo(
               transformOrigin: "left center",
               boxShadow: `0 30px 90px -30px ${pill}`,
               willChange: "transform, opacity",
+              gridColumn: compact ? "1" : undefined,
             }}
           >
             {options.hideAmount
@@ -413,7 +422,19 @@ export const ShareableTradeCard = memo(
             />
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: px(18) }}>
+          <div
+            style={{
+              display: compact ? "grid" : "flex",
+              gridTemplateColumns: compact ? "repeat(2, minmax(0, 1fr))" : undefined,
+              flexDirection: compact ? undefined : "column",
+              columnGap: compact ? px(38) : undefined,
+              gap: compact ? px(8) : 6,
+              marginTop: compact ? 0 : px(18),
+              gridColumn: compact ? "2" : undefined,
+              gridRow: compact ? "1 / span 2" : undefined,
+              alignSelf: compact ? "center" : undefined,
+            }}
+          >
             {rows.map(([label, value, color], i) => {
               const s = phase(p, statsBase + i * 0.055, statsBase + i * 0.055 + 0.22);
               return (
@@ -424,23 +445,34 @@ export const ShareableTradeCard = memo(
                     alignItems: "center",
                     justifyContent: "space-between",
                     padding: `${px(14)}px 0`,
-                    borderBottom:
-                      i < rows.length - 1 ? "1px solid rgba(255,255,255,0.05)" : undefined,
+                    borderBottom: "1px solid rgba(255,255,255,0.05)",
                     opacity: s,
                     transform: `translateY(${(1 - s) * 42}px)`,
                     willChange: "transform, opacity",
                   }}
                 >
-                  <div style={{ fontSize: px(40), fontWeight: 600, color: "rgba(255,255,255,0.55)" }}>
+                  <div
+                    style={{
+                      minWidth: 0,
+                      fontSize: px(compact ? 32 : 40),
+                      fontWeight: 600,
+                      color: "rgba(255,255,255,0.55)",
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
                     {label}
                   </div>
                   <div
                     style={{
-                      fontSize: px(42),
+                      fontSize: px(compact ? 34 : 42),
                       fontWeight: 800,
                       letterSpacing: "-0.02em",
                       fontVariantNumeric: "tabular-nums",
                       color: color ?? "#ffffff",
+                      whiteSpace: "nowrap",
+                      marginLeft: px(12),
                     }}
                   >
                     {value}
