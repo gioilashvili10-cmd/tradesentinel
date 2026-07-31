@@ -1,11 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toPng } from "html-to-image";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { Slider } from "@/components/ui/slider";
 import { toast } from "sonner";
 import type { Trade } from "@/lib/trades";
-import { ShareableTradeCard, type TradeShareOptions } from "./ShareableTradeCard";
+import {
+  DEFAULT_SHARE_OPTIONS,
+  RATIOS,
+  ShareableTradeCard,
+  type ShareRatio,
+  type ShareTheme,
+  type TradeShareOptions,
+} from "./ShareableTradeCard";
 import { Copy, Download, Loader2, RotateCcw, Share2, Video } from "lucide-react";
 import { getSession } from "@/lib/auth";
 
@@ -16,14 +24,19 @@ interface Props {
 }
 
 const ANIM_MS = 2600;
+const RATIO_LIST: ShareRatio[] = ["9:16", "4:5", "1:1", "16:9"];
+const THEME_LIST: Array<{ id: ShareTheme; label: string; swatch: string }> = [
+  { id: "midnight", label: "Midnight", swatch: "#5ce39a" },
+  { id: "emerald", label: "Emerald", swatch: "#34d399" },
+  { id: "mono", label: "Mono", swatch: "#e5e5e5" },
+  { id: "sunset", label: "Sunset", swatch: "#fb923c" },
+];
+
+const PREVIEW_MAX_W = 400;
+const PREVIEW_MAX_H = 660;
 
 export function TradeShareDialog({ trade, open, onClose }: Props) {
-  const [options, setOptions] = useState<TradeShareOptions>({
-    showPrices: true,
-    showSize: true,
-    showUsername: true,
-    showLogo: true,
-  });
+  const [options, setOptions] = useState<TradeShareOptions>(DEFAULT_SHARE_OPTIONS);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [progress, setProgress] = useState(1);
@@ -49,6 +62,18 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
     };
   }, [open, play]);
 
+  const set = useCallback(
+    <K extends keyof TradeShareOptions>(key: K, value: TradeShareOptions[K]) =>
+      setOptions((o) => ({ ...o, [key]: value })),
+    [],
+  );
+
+  const { w: CW, h: CH } = RATIOS[options.ratio];
+  const previewScale = useMemo(
+    () => Math.min(PREVIEW_MAX_W / CW, PREVIEW_MAX_H / CH),
+    [CW, CH],
+  );
+
   if (!trade) return null;
 
   const sess = getSession();
@@ -69,8 +94,16 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
 
   const capture = async (pixelRatio = 2) => {
     if (!shareRef.current) return null;
-    return toPng(shareRef.current, { pixelRatio, cacheBust: true, backgroundColor: "#050708" });
+    return toPng(shareRef.current, {
+      pixelRatio,
+      cacheBust: true,
+      backgroundColor: "#050708",
+      width: CW,
+      height: CH,
+    });
   };
+
+  const fileBase = `trade-${trade.ticker}-${Date.now()}`;
 
   const handleCopy = async () => {
     if (busy) return;
@@ -86,7 +119,7 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
       } catch {
         const a = document.createElement("a");
         a.href = dataUrl;
-        a.download = `trade-${trade.ticker}-${Date.now()}.png`;
+        a.download = `${fileBase}.png`;
         a.click();
         toast.success("Downloaded share card");
       }
@@ -107,7 +140,7 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
       if (!dataUrl) throw new Error("no image");
       const a = document.createElement("a");
       a.href = dataUrl;
-      a.download = `trade-${trade.ticker}-${Date.now()}.png`;
+      a.download = `${fileBase}.png`;
       a.click();
       toast.success("Downloaded share card");
     } catch (e) {
@@ -123,16 +156,21 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
     if (busy) return;
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     setBusy(true);
-    const FRAMES = 30;
-    const FPS = 15;
+    const FRAMES = 36;
+    const FPS = 18;
     try {
       setStatus("Rendering frames…");
       const shots: HTMLImageElement[] = [];
       for (let i = 0; i < FRAMES; i++) {
-        const val = i / (FRAMES - 1);
-        setProgress(val);
+        setProgress(i / (FRAMES - 1));
         await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-        const url = await toPng(shareRef.current!, { pixelRatio: 0.75, cacheBust: i === 0, backgroundColor: "#050708" });
+        const url = await toPng(shareRef.current!, {
+          pixelRatio: 0.75,
+          cacheBust: i === 0,
+          backgroundColor: "#050708",
+          width: CW,
+          height: CH,
+        });
         const img = new Image();
         img.src = url;
         await img.decode();
@@ -142,8 +180,8 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
 
       setStatus("Encoding video…");
       const canvas = document.createElement("canvas");
-      canvas.width = 810;
-      canvas.height = 1440;
+      canvas.width = Math.round(CW * 0.75);
+      canvas.height = Math.round(CH * 0.75);
       const ctx = canvas.getContext("2d")!;
       const stream = canvas.captureStream(FPS);
       const mime = ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find((m) =>
@@ -161,7 +199,6 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
         draw(img);
         await new Promise((r) => setTimeout(r, 1000 / FPS));
       }
-      // hold the final frame
       for (let i = 0; i < FPS * 2; i++) {
         draw(shots[shots.length - 1]);
         await new Promise((r) => setTimeout(r, 1000 / FPS));
@@ -172,7 +209,7 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
       const blob = new Blob(chunks, { type: mime });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `trade-${trade.ticker}-${Date.now()}.${mime.includes("mp4") ? "mp4" : "webm"}`;
+      a.download = `${fileBase}.${mime.includes("mp4") ? "mp4" : "webm"}`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
       toast.success(mime.includes("mp4") ? "Downloaded HD video" : "Downloaded HD video (WebM)", {
@@ -198,17 +235,22 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
           </DialogTitle>
         </DialogHeader>
 
-        <div className="grid gap-6 p-6 lg:grid-cols-[1fr_320px]">
+        <div className="grid gap-6 p-6 lg:grid-cols-[1fr_340px]">
           {/* Preview */}
           <div className="glass-card overflow-hidden rounded-2xl p-3">
-            <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
-              Preview
+            <div className="mb-2 flex items-center justify-between">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
+                Preview
+              </div>
+              <div className="text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
+                {options.ratio} · {CW}×{CH}
+              </div>
             </div>
             <div className="flex justify-center">
               <div
                 style={{
-                  width: 378,
-                  height: 672,
+                  width: Math.round(CW * previewScale),
+                  height: Math.round(CH * previewScale),
                   overflow: "hidden",
                   borderRadius: 14,
                   border: "1px solid rgba(255,255,255,0.06)",
@@ -216,10 +258,10 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
               >
                 <div
                   style={{
-                    transform: "scale(0.35)",
+                    transform: `scale(${previewScale})`,
                     transformOrigin: "top left",
-                    width: 1080,
-                    height: 1920,
+                    width: CW,
+                    height: CH,
                   }}
                 >
                   <ShareableTradeCard
@@ -241,34 +283,122 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
           {/* Settings */}
           <div className="space-y-5">
             <div className="glass-card rounded-2xl p-5">
+              <div className="mb-3 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
+                Format
+              </div>
+              <div className="mb-4 grid grid-cols-4 gap-2">
+                {RATIO_LIST.map((r) => (
+                  <button
+                    key={r}
+                    onClick={() => set("ratio", r)}
+                    className={`rounded-lg border px-2 py-2 text-[11px] font-semibold transition ${
+                      options.ratio === r
+                        ? "border-primary/60 bg-primary/15 text-primary"
+                        : "border-white/5 bg-black/30 text-muted-foreground hover:border-primary/30"
+                    }`}
+                  >
+                    {r}
+                  </button>
+                ))}
+              </div>
+              <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
+                Theme
+              </div>
+              <div className="grid grid-cols-4 gap-2">
+                {THEME_LIST.map((th) => (
+                  <button
+                    key={th.id}
+                    onClick={() => set("theme", th.id)}
+                    className={`flex flex-col items-center gap-1.5 rounded-lg border px-2 py-2 text-[10px] font-semibold transition ${
+                      options.theme === th.id
+                        ? "border-primary/60 bg-primary/15 text-primary"
+                        : "border-white/5 bg-black/30 text-muted-foreground hover:border-primary/30"
+                    }`}
+                  >
+                    <span
+                      className="h-3 w-3 rounded-full"
+                      style={{ background: th.swatch, boxShadow: `0 0 10px ${th.swatch}` }}
+                    />
+                    {th.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="glass-card rounded-2xl p-5">
               <div className="mb-4 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
                 Share Card Settings
               </div>
-              <div className="space-y-4">
+              <div className="space-y-3">
                 <ToggleRow
                   label="Show Entry & Exit Prices"
-                  hint="Reveal execution levels on the card"
+                  hint="Reveal execution levels"
                   checked={options.showPrices}
-                  onChange={(v) => setOptions((o) => ({ ...o, showPrices: v }))}
+                  onChange={(v) => set("showPrices", v)}
                 />
                 <ToggleRow
                   label="Show Trade Size / Contracts"
                   hint="Reveal position size"
                   checked={options.showSize}
-                  onChange={(v) => setOptions((o) => ({ ...o, showSize: v }))}
+                  onChange={(v) => set("showSize", v)}
+                />
+                <ToggleRow
+                  label="Show Setup Tags"
+                  hint="Confluences used on this trade"
+                  checked={options.showSetup}
+                  onChange={(v) => set("showSetup", v)}
+                />
+                <ToggleRow
+                  label="Show Date"
+                  hint="Execution date in the header"
+                  checked={options.showDate}
+                  onChange={(v) => set("showDate", v)}
+                />
+                <ToggleRow
+                  label="Hide Dollar Amount"
+                  hint="Show return on risk (%) instead"
+                  checked={options.hideAmount}
+                  onChange={(v) => set("hideAmount", v)}
+                />
+                <ToggleRow
+                  label="Use Chart Screenshot"
+                  hint="Full-bleed backdrop from your attachment"
+                  checked={options.showChart}
+                  onChange={(v) => set("showChart", v)}
+                />
+                <ToggleRow
+                  label="Blur Chart"
+                  hint="Keep the vibe, hide the levels"
+                  checked={options.blurChart}
+                  onChange={(v) => set("blurChart", v)}
                 />
                 <ToggleRow
                   label="Show Username"
                   hint={`Show ${displayName} @${handle}`}
                   checked={options.showUsername}
-                  onChange={(v) => setOptions((o) => ({ ...o, showUsername: v }))}
+                  onChange={(v) => set("showUsername", v)}
                 />
                 <ToggleRow
                   label="Show Trade Sentinel Logo"
                   hint="Branded watermark at the top"
                   checked={options.showLogo}
-                  onChange={(v) => setOptions((o) => ({ ...o, showLogo: v }))}
+                  onChange={(v) => set("showLogo", v)}
                 />
+                <div className="rounded-lg border border-white/5 bg-black/30 px-3 py-3">
+                  <div className="mb-2 flex items-center justify-between">
+                    <div className="text-sm font-medium text-foreground/90">Background Dim</div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {Math.round(options.dim * 100)}%
+                    </div>
+                  </div>
+                  <Slider
+                    value={[options.dim * 100]}
+                    min={0}
+                    max={80}
+                    step={5}
+                    onValueChange={([v]) => set("dim", v / 100)}
+                  />
+                </div>
               </div>
             </div>
 
@@ -295,15 +425,25 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
                 {busy && status ? <Loader2 className="h-4 w-4 animate-spin" /> : <Video className="h-4 w-4" />}
                 Download MP4 (HD Video)
               </Button>
-              <Button
-                onClick={play}
-                disabled={busy}
-                variant="ghost"
-                className="w-full justify-center gap-2 text-muted-foreground"
-              >
-                <RotateCcw className="h-4 w-4" />
-                Replay Animation
-              </Button>
+              <div className="flex gap-2">
+                <Button
+                  onClick={play}
+                  disabled={busy}
+                  variant="ghost"
+                  className="flex-1 justify-center gap-2 text-muted-foreground"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  Replay
+                </Button>
+                <Button
+                  onClick={() => setOptions(DEFAULT_SHARE_OPTIONS)}
+                  disabled={busy}
+                  variant="ghost"
+                  className="flex-1 justify-center text-muted-foreground"
+                >
+                  Reset
+                </Button>
+              </div>
               {status && <div className="text-center text-[11px] text-muted-foreground">{status}</div>}
             </div>
           </div>
