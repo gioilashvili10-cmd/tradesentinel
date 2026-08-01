@@ -130,7 +130,7 @@ function CalendarPage() {
       </div>
 
 
-      <div key={monthLabel} className="glass-card flex min-h-0 flex-1 flex-col overflow-hidden p-2 sm:p-3">
+      <div key={monthLabel} className="glass-card flex flex-col overflow-hidden p-2 sm:p-3">
         <div className="mb-1.5 grid grid-cols-[repeat(7,minmax(0,1fr))_minmax(0,0.9fr)] gap-1 px-0.5 sm:mb-2 sm:gap-1.5 sm:px-1">
           {DAYS.map((d) => (
             <div
