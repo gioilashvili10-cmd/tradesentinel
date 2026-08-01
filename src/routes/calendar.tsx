@@ -344,27 +344,31 @@ function DayModal({
         <div className="max-h-[70vh] space-y-4 overflow-y-auto px-6 py-4">
           {/* Stats banner */}
           <Card
-            className={`border p-4 ${
+            className={`cal-pop border p-4 ${
               positive ? "border-primary/30 bg-primary/5" : "border-destructive/30 bg-destructive/5"
             }`}
           >
             <div className="grid grid-cols-3 items-center gap-4">
               <div>
-                <div className="text-2xl font-bold tabular-nums text-primary">{wins}</div>
+                <div className="metric-num text-2xl font-extrabold tabular-nums text-primary">
+                  {Math.round(animWins)}
+                </div>
                 <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Wins</div>
               </div>
               <div>
-                <div className="text-2xl font-bold tabular-nums text-destructive">{losses}</div>
+                <div className="metric-num text-2xl font-extrabold tabular-nums text-destructive">
+                  {Math.round(animLosses)}
+                </div>
                 <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Losses</div>
               </div>
               <div className="text-right">
                 <div
-                  className={`flex items-center justify-end gap-1 text-xl font-bold tabular-nums ${
+                  className={`metric-num flex items-center justify-end gap-1 text-xl font-extrabold tabular-nums ${
                     positive ? "text-primary" : "text-destructive"
                   }`}
                 >
                   <TrendingUp className={`h-4 w-4 ${positive ? "" : "rotate-180"}`} />
-                  {fmtMoney(info.pnl)}
+                  {fmtMoney(animPnl)}
                 </div>
                 <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Total P&L</div>
               </div>
@@ -376,8 +380,11 @@ function DayModal({
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-background/60">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-primary to-primary/60"
-                  style={{ width: `${Math.max(2, winRate)}%`, boxShadow: "0 0 10px rgba(var(--theme-ui-rgb),0.6)" }}
+                  className="h-full rounded-full bg-gradient-to-r from-primary to-primary/60 transition-[width] duration-[900ms] ease-out"
+                  style={{
+                    width: `${revealed ? Math.max(2, winRate) : 0}%`,
+                    boxShadow: "0 0 10px rgba(var(--theme-ui-rgb),0.6)",
+                  }}
                 />
               </div>
             </div>
@@ -396,8 +403,9 @@ function DayModal({
           <div className="space-y-2">
             {[...info.trades]
               .sort((a, b) => new Date(a.datetime).getTime() - new Date(b.datetime).getTime())
-              .map((t) => (
-                <TradeRow key={t.id} trade={t} />
+              .map((t, i) => (
+                <TradeRow key={t.id} trade={t} index={i} />
+
               ))}
           </div>
         </div>
