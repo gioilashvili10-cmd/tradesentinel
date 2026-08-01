@@ -80,7 +80,7 @@ function CalendarPage() {
   const openInfo = openDay ? byDay.get(dayKey(openDay)) : null;
 
   return (
-    <div className="relative mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-7xl flex-col px-4 py-5 sm:h-[calc(100vh-3.5rem)] sm:px-6 sm:py-6 rise-in">
+    <div className="relative mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-7xl flex-col px-4 py-5 sm:px-6 sm:py-6 rise-in">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="flex items-center gap-2 sm:gap-3">
           <Button
