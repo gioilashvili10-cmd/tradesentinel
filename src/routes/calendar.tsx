@@ -273,6 +273,24 @@ function DayModal({
   onClose: () => void;
 }) {
   const open = !!(date && info);
+
+  const wins = info ? info.trades.filter((t) => t.status === "Win").length : 0;
+  const losses = info ? info.trades.filter((t) => t.status === "Loss").length : 0;
+  const pnl = info ? info.pnl : 0;
+
+  const animPnl = useCountUp(pnl, open);
+  const animWins = useCountUp(wins, open);
+  const animLosses = useCountUp(losses, open);
+  const [revealed, setRevealed] = useState(false);
+  useEffect(() => {
+    if (!open) {
+      setRevealed(false);
+      return;
+    }
+    const id = window.setTimeout(() => setRevealed(true), 120);
+    return () => window.clearTimeout(id);
+  }, [open]);
+
   if (!date || !info) {
     return (
       <Dialog open={false} onOpenChange={(o) => !o && onClose()}>
@@ -281,11 +299,10 @@ function DayModal({
     );
   }
 
-  const wins = info.trades.filter((t) => t.status === "Win").length;
-  const losses = info.trades.filter((t) => t.status === "Loss").length;
   const closed = wins + losses;
   const winRate = closed ? (wins / closed) * 100 : 0;
   const positive = info.pnl >= 0;
+
   const performer =
     info.pnl > 0 && winRate >= 70
       ? { label: "High Performer", tone: "amber" as const }
