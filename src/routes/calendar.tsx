@@ -175,7 +175,7 @@ function CalendarPage() {
                       onClick={() => info && setOpenDay(c.date)}
                       disabled={!info}
                       style={{ animationDelay: `${(wi * 7 + i) * 12}ms` }}
-                      className={`cal-cell cal-pop relative flex min-h-[74px] min-w-0 flex-col p-1.5 text-left sm:min-h-[96px] sm:p-2.5 ${tone} ${
+                      className={`cal-cell cal-pop relative flex min-h-[74px] min-w-0 flex-col p-1.5 text-left sm:min-h-[112px] sm:p-2.5 ${tone} ${
                         inMonth ? "" : "opacity-30"
                       } ${isToday ? "is-today" : ""} ${info ? "cursor-pointer" : "cursor-default"}`}
                     >
@@ -220,7 +220,7 @@ function CalendarPage() {
 
                 <div
                   style={{ animationDelay: `${(wi * 7 + 7) * 12}ms` }}
-                  className={`week-cell cal-pop flex min-h-[74px] min-w-0 flex-col justify-center gap-0.5 p-1.5 sm:min-h-[96px] sm:p-2.5 ${
+                  className={`week-cell cal-pop flex min-h-[74px] min-w-0 flex-col justify-center gap-0.5 p-1.5 sm:min-h-[112px] sm:p-2.5 ${
                     weekTrades.length === 0 ? "is-empty" : weekPnl >= 0 ? "is-pos" : "is-neg"
                   }`}
                 >
