@@ -457,7 +457,7 @@ function DayModal({
   );
 }
 
-function TradeRow({ trade }: { trade: Trade }) {
+function TradeRow({ trade, index = 0 }: { trade: Trade; index?: number }) {
   const positive = trade.returned >= 0;
   const side = trade.direction === "Long" ? "BUY" : "SELL";
   const sideColor = trade.direction === "Long" ? "bg-primary/15 text-primary" : "bg-destructive/15 text-destructive";
@@ -468,10 +468,12 @@ function TradeRow({ trade }: { trade: Trade }) {
 
   return (
     <Card
-      className={`border p-3 ${
+      style={{ animationDelay: `${120 + index * 60}ms` }}
+      className={`cal-pop border p-3 transition-transform duration-200 hover:-translate-y-0.5 ${
         positive ? "border-l-4 border-l-primary border-y-border/60 border-r-border/60" : "border-l-4 border-l-destructive border-y-border/60 border-r-border/60"
       } bg-background/40`}
     >
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${sideColor}`}>
