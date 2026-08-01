@@ -75,12 +75,12 @@ function CalendarPage() {
     return map;
   }, [monthTrades]);
 
-  const cells = useMemo(() => buildCells(cursor), [cursor]);
+  const weeks = useMemo(() => buildWeeks(cursor), [cursor]);
 
   const openInfo = openDay ? byDay.get(dayKey(openDay)) : null;
 
   return (
-    <div className="relative mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-7xl flex-col px-4 py-5 sm:h-[calc(100vh-3.5rem)] sm:px-6 sm:py-6 rise-in">
+    <div className="relative mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-7xl flex-col px-4 py-5 sm:px-6 sm:py-6 rise-in">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="flex items-center gap-2 sm:gap-3">
           <Button
@@ -130,8 +130,8 @@ function CalendarPage() {
       </div>
 
 
-      <div className="glass-card flex min-h-0 flex-1 flex-col overflow-hidden p-2 sm:p-3">
-        <div className="mb-1.5 grid grid-cols-7 gap-1 px-0.5 sm:mb-2 sm:gap-1.5 sm:px-1">
+      <div key={monthLabel} className="glass-card flex flex-col overflow-hidden p-2 sm:p-3">
+        <div className="mb-1.5 grid grid-cols-[repeat(7,minmax(0,1fr))_minmax(0,0.9fr)] gap-1 px-0.5 sm:mb-2 sm:gap-1.5 sm:px-1">
           {DAYS.map((d) => (
             <div
               key={d}
@@ -141,68 +141,112 @@ function CalendarPage() {
               <span className="hidden sm:inline">{d}</span>
             </div>
           ))}
+          <div className="text-center text-[9px] font-semibold uppercase tracking-widest text-primary sm:text-[10px]">
+            <span className="sm:hidden">W</span>
+            <span className="hidden sm:inline">Week</span>
+          </div>
         </div>
 
-        <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-6 gap-1 sm:gap-1.5">
-          {cells.map((c, i) => {
-            const key = dayKey(c.date);
-            const info = byDay.get(key);
-            const inMonth = c.inMonth;
-            const isToday = sameDay(c.date, new Date());
-            const positive = info && info.pnl >= 0;
-            const tone = !info ? "" : positive ? "has-pos" : "has-neg";
+        <div className="grid gap-1 sm:gap-1.5">
+          {weeks.map((week, wi) => {
+            const weekTrades = week.flatMap((c) => byDay.get(dayKey(c.date))?.trades ?? []);
+            const weekPnl = weekTrades.reduce((s, t) => s + t.returned, 0);
+            const weekWins = weekTrades.filter((t) => t.status === "Win").length;
+            const weekClosed = weekTrades.filter((t) => t.status !== "Break-Even").length;
+            const weekWr = weekClosed ? (weekWins / weekClosed) * 100 : 0;
 
             return (
-              <button
-                key={i}
-                type="button"
-                onClick={() => info && setOpenDay(c.date)}
-                disabled={!info}
-                className={`cal-cell relative flex aspect-square min-h-0 flex-col p-1 text-left sm:aspect-auto sm:p-1.5 ${tone} ${
-                  inMonth ? "" : "opacity-35"
-                } ${isToday ? "ring-1 ring-primary/60" : ""} ${
-                  info ? "cursor-pointer" : "cursor-default"
-                }`}
+              <div
+                key={wi}
+                className="grid min-h-0 grid-cols-[repeat(7,minmax(0,1fr))_minmax(0,0.9fr)] gap-1 sm:gap-1.5"
               >
-                <div className="flex items-start justify-between gap-1">
-                  <span
-                    className={`text-[11px] font-semibold tabular-nums sm:text-xs ${
-                      isToday ? "text-primary" : "text-foreground"
-                    }`}
-                  >
-                    {c.date.getDate()}
-                  </span>
-                  {info && (
-                    <span
-                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                        positive ? "bg-primary shadow-[0_0_8px_currentColor]" : "bg-destructive shadow-[0_0_8px_currentColor]"
-                      }`}
-                    />
+                {week.map((c, i) => {
+                  const key = dayKey(c.date);
+                  const info = byDay.get(key);
+                  const inMonth = c.inMonth;
+                  const isToday = sameDay(c.date, new Date());
+                  const positive = info && info.pnl >= 0;
+                  const tone = !info ? "" : positive ? "has-pos" : "has-neg";
+
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => info && setOpenDay(c.date)}
+                      disabled={!info}
+                      style={{ animationDelay: `${(wi * 7 + i) * 12}ms` }}
+                      className={`cal-cell cal-pop relative flex min-h-[74px] min-w-0 flex-col p-1.5 text-left sm:min-h-[112px] sm:p-2.5 ${tone} ${
+                        inMonth ? "" : "opacity-30"
+                      } ${isToday ? "is-today" : ""} ${info ? "cursor-pointer" : "cursor-default"}`}
+                    >
+                      <div className="flex items-start justify-between gap-1">
+                        <span
+                          className={`text-[12px] font-bold tabular-nums sm:text-sm ${
+                            isToday ? "text-primary" : "text-foreground"
+                          }`}
+                        >
+                          {c.date.getDate()}
+                        </span>
+                        {info && (
+                          <span
+                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                              positive
+                                ? "bg-primary shadow-[0_0_8px_currentColor]"
+                                : "bg-destructive shadow-[0_0_8px_currentColor]"
+                            }`}
+                          />
+                        )}
+                      </div>
+                      {info ? (
+                        <div className="mt-auto min-w-0 space-y-0.5">
+                          <div
+                            className={`metric-num truncate text-[10px] font-extrabold leading-tight tabular-nums sm:text-sm ${
+                              positive ? "text-primary" : "text-destructive"
+                            }`}
+                          >
+                            {fmtMoney(info.pnl)}
+                          </div>
+                          <div className="truncate text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
+                            {info.count}
+                            <span className="hidden sm:inline"> trade{info.count === 1 ? "" : "s"}</span>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="mt-auto text-[10px] text-muted-foreground/40">—</div>
+                      )}
+                    </button>
+                  );
+                })}
+
+                <div
+                  style={{ animationDelay: `${(wi * 7 + 7) * 12}ms` }}
+                  className={`week-cell cal-pop flex min-h-[74px] min-w-0 flex-col justify-center gap-0.5 p-1.5 sm:min-h-[112px] sm:p-2.5 ${
+                    weekTrades.length === 0 ? "is-empty" : weekPnl >= 0 ? "is-pos" : "is-neg"
+                  }`}
+                >
+                  {weekTrades.length === 0 ? (
+                    <span className="text-center text-[9px] uppercase tracking-widest text-muted-foreground/60 sm:text-[10px]">
+                      No activity
+                    </span>
+                  ) : (
+                    <>
+                      <span className="text-[8px] font-semibold uppercase tracking-widest text-muted-foreground sm:text-[9px]">
+                        Week {wi + 1}
+                      </span>
+                      <span
+                        className={`metric-num truncate text-[11px] font-extrabold tabular-nums sm:text-base ${
+                          weekPnl >= 0 ? "text-primary" : "text-destructive"
+                        }`}
+                      >
+                        {fmtMoney(weekPnl)}
+                      </span>
+                      <span className="truncate text-[8px] uppercase tracking-wider text-muted-foreground sm:text-[9px]">
+                        {weekTrades.length}T · {weekWr.toFixed(0)}% WR
+                      </span>
+                    </>
                   )}
                 </div>
-                {info ? (
-                  <div className="mt-auto space-y-0.5">
-                    {/* Mobile: compact count only; Desktop: money + count */}
-                    <div
-                      className={`hidden truncate text-[11px] font-bold tabular-nums leading-tight sm:block ${
-                        positive ? "text-primary" : "text-destructive"
-                      }`}
-                    >
-                      {fmtMoney(info.pnl)}
-                    </div>
-                    <div
-                      className={`text-[9px] font-bold uppercase tracking-wider sm:text-[9px] sm:font-normal sm:tracking-wider ${
-                        positive ? "text-primary sm:text-muted-foreground" : "text-destructive sm:text-muted-foreground"
-                      }`}
-                    >
-                      {info.count}
-                      <span className="hidden sm:inline"> trade{info.count === 1 ? "" : "s"}</span>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="mt-auto text-[10px] text-muted-foreground/40">—</div>
-                )}
-              </button>
+              </div>
             );
           })}
         </div>
@@ -218,6 +262,32 @@ function CalendarPage() {
   );
 }
 
+/** Smoothly counts a value up from 0 when `active` flips true. */
+function useCountUp(target: number, active: boolean, duration = 900) {
+  const [value, setValue] = useState(0);
+  useEffect(() => {
+    if (!active) {
+      setValue(0);
+      return;
+    }
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      setValue(target);
+      return;
+    }
+    let raf = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setValue(target * eased);
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, active, duration]);
+  return value;
+}
+
 
 function DayModal({
   date,
@@ -229,6 +299,24 @@ function DayModal({
   onClose: () => void;
 }) {
   const open = !!(date && info);
+
+  const wins = info ? info.trades.filter((t) => t.status === "Win").length : 0;
+  const losses = info ? info.trades.filter((t) => t.status === "Loss").length : 0;
+  const pnl = info ? info.pnl : 0;
+
+  const animPnl = useCountUp(pnl, open);
+  const animWins = useCountUp(wins, open);
+  const animLosses = useCountUp(losses, open);
+  const [revealed, setRevealed] = useState(false);
+  useEffect(() => {
+    if (!open) {
+      setRevealed(false);
+      return;
+    }
+    const id = window.setTimeout(() => setRevealed(true), 120);
+    return () => window.clearTimeout(id);
+  }, [open]);
+
   if (!date || !info) {
     return (
       <Dialog open={false} onOpenChange={(o) => !o && onClose()}>
@@ -237,11 +325,10 @@ function DayModal({
     );
   }
 
-  const wins = info.trades.filter((t) => t.status === "Win").length;
-  const losses = info.trades.filter((t) => t.status === "Loss").length;
   const closed = wins + losses;
   const winRate = closed ? (wins / closed) * 100 : 0;
   const positive = info.pnl >= 0;
+
   const performer =
     info.pnl > 0 && winRate >= 70
       ? { label: "High Performer", tone: "amber" as const }
@@ -300,27 +387,31 @@ function DayModal({
         <div className="max-h-[70vh] space-y-4 overflow-y-auto px-6 py-4">
           {/* Stats banner */}
           <Card
-            className={`border p-4 ${
+            className={`cal-pop border p-4 ${
               positive ? "border-primary/30 bg-primary/5" : "border-destructive/30 bg-destructive/5"
             }`}
           >
             <div className="grid grid-cols-3 items-center gap-4">
               <div>
-                <div className="text-2xl font-bold tabular-nums text-primary">{wins}</div>
+                <div className="metric-num text-2xl font-extrabold tabular-nums text-primary">
+                  {Math.round(animWins)}
+                </div>
                 <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Wins</div>
               </div>
               <div>
-                <div className="text-2xl font-bold tabular-nums text-destructive">{losses}</div>
+                <div className="metric-num text-2xl font-extrabold tabular-nums text-destructive">
+                  {Math.round(animLosses)}
+                </div>
                 <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Losses</div>
               </div>
               <div className="text-right">
                 <div
-                  className={`flex items-center justify-end gap-1 text-xl font-bold tabular-nums ${
+                  className={`metric-num flex items-center justify-end gap-1 text-xl font-extrabold tabular-nums ${
                     positive ? "text-primary" : "text-destructive"
                   }`}
                 >
                   <TrendingUp className={`h-4 w-4 ${positive ? "" : "rotate-180"}`} />
-                  {fmtMoney(info.pnl)}
+                  {fmtMoney(animPnl)}
                 </div>
                 <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Total P&L</div>
               </div>
@@ -332,8 +423,11 @@ function DayModal({
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-background/60">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-primary to-primary/60"
-                  style={{ width: `${Math.max(2, winRate)}%`, boxShadow: "0 0 10px rgba(var(--theme-ui-rgb),0.6)" }}
+                  className="h-full rounded-full bg-gradient-to-r from-primary to-primary/60 transition-[width] duration-[900ms] ease-out"
+                  style={{
+                    width: `${revealed ? Math.max(2, winRate) : 0}%`,
+                    boxShadow: "0 0 10px rgba(var(--theme-ui-rgb),0.6)",
+                  }}
                 />
               </div>
             </div>
@@ -352,8 +446,9 @@ function DayModal({
           <div className="space-y-2">
             {[...info.trades]
               .sort((a, b) => new Date(a.datetime).getTime() - new Date(b.datetime).getTime())
-              .map((t) => (
-                <TradeRow key={t.id} trade={t} />
+              .map((t, i) => (
+                <TradeRow key={t.id} trade={t} index={i} />
+
               ))}
           </div>
         </div>
@@ -362,7 +457,7 @@ function DayModal({
   );
 }
 
-function TradeRow({ trade }: { trade: Trade }) {
+function TradeRow({ trade, index = 0 }: { trade: Trade; index?: number }) {
   const positive = trade.returned >= 0;
   const side = trade.direction === "Long" ? "BUY" : "SELL";
   const sideColor = trade.direction === "Long" ? "bg-primary/15 text-primary" : "bg-destructive/15 text-destructive";
@@ -373,10 +468,12 @@ function TradeRow({ trade }: { trade: Trade }) {
 
   return (
     <Card
-      className={`border p-3 ${
+      style={{ animationDelay: `${120 + index * 60}ms` }}
+      className={`cal-pop border p-3 transition-transform duration-200 hover:-translate-y-0.5 ${
         positive ? "border-l-4 border-l-primary border-y-border/60 border-r-border/60" : "border-l-4 border-l-destructive border-y-border/60 border-r-border/60"
       } bg-background/40`}
     >
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${sideColor}`}>
@@ -467,17 +564,21 @@ function SummaryPill({
 }
 
 
-function buildCells(cursor: Date) {
+function buildWeeks(cursor: Date) {
   const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
   const start = new Date(first);
   start.setDate(first.getDate() - first.getDay());
-  const cells: { date: Date; inMonth: boolean }[] = [];
-  for (let i = 0; i < 42; i++) {
-    const d = new Date(start);
-    d.setDate(start.getDate() + i);
-    cells.push({ date: d, inMonth: d.getMonth() === cursor.getMonth() });
+  const weeks: { date: Date; inMonth: boolean }[][] = [];
+  for (let w = 0; w < 6; w++) {
+    const week: { date: Date; inMonth: boolean }[] = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(start);
+      d.setDate(start.getDate() + w * 7 + i);
+      week.push({ date: d, inMonth: d.getMonth() === cursor.getMonth() });
+    }
+    weeks.push(week);
   }
-  return cells;
+  return weeks;
 }
 
 function dayKey(d: Date) {
