@@ -467,17 +467,21 @@ function SummaryPill({
 }
 
 
-function buildCells(cursor: Date) {
+function buildWeeks(cursor: Date) {
   const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
   const start = new Date(first);
   start.setDate(first.getDate() - first.getDay());
-  const cells: { date: Date; inMonth: boolean }[] = [];
-  for (let i = 0; i < 42; i++) {
-    const d = new Date(start);
-    d.setDate(start.getDate() + i);
-    cells.push({ date: d, inMonth: d.getMonth() === cursor.getMonth() });
+  const weeks: { date: Date; inMonth: boolean }[][] = [];
+  for (let w = 0; w < 6; w++) {
+    const week: { date: Date; inMonth: boolean }[] = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(start);
+      d.setDate(start.getDate() + w * 7 + i);
+      week.push({ date: d, inMonth: d.getMonth() === cursor.getMonth() });
+    }
+    weeks.push(week);
   }
-  return cells;
+  return weeks;
 }
 
 function dayKey(d: Date) {
