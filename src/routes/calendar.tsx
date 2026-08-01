@@ -147,7 +147,7 @@ function CalendarPage() {
           </div>
         </div>
 
-        <div className="grid min-h-0 flex-1 auto-rows-fr gap-1 sm:gap-1.5">
+        <div className="grid gap-1 sm:gap-1.5">
           {weeks.map((week, wi) => {
             const weekTrades = week.flatMap((c) => byDay.get(dayKey(c.date))?.trades ?? []);
             const weekPnl = weekTrades.reduce((s, t) => s + t.returned, 0);
