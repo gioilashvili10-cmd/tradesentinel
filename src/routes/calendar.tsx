@@ -75,7 +75,7 @@ function CalendarPage() {
     return map;
   }, [monthTrades]);
 
-  const cells = useMemo(() => buildCells(cursor), [cursor]);
+  const weeks = useMemo(() => buildWeeks(cursor), [cursor]);
 
   const openInfo = openDay ? byDay.get(dayKey(openDay)) : null;
 
