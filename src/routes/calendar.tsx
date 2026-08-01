@@ -130,8 +130,8 @@ function CalendarPage() {
       </div>
 
 
-      <div className="glass-card flex min-h-0 flex-1 flex-col overflow-hidden p-2 sm:p-3">
-        <div className="mb-1.5 grid grid-cols-7 gap-1 px-0.5 sm:mb-2 sm:gap-1.5 sm:px-1">
+      <div key={monthLabel} className="glass-card flex min-h-0 flex-1 flex-col overflow-hidden p-2 sm:p-3">
+        <div className="mb-1.5 grid grid-cols-[repeat(7,minmax(0,1fr))_minmax(0,0.9fr)] gap-1 px-0.5 sm:mb-2 sm:gap-1.5 sm:px-1">
           {DAYS.map((d) => (
             <div
               key={d}
@@ -141,68 +141,112 @@ function CalendarPage() {
               <span className="hidden sm:inline">{d}</span>
             </div>
           ))}
+          <div className="text-center text-[9px] font-semibold uppercase tracking-widest text-primary sm:text-[10px]">
+            <span className="sm:hidden">W</span>
+            <span className="hidden sm:inline">Week</span>
+          </div>
         </div>
 
-        <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-6 gap-1 sm:gap-1.5">
-          {cells.map((c, i) => {
-            const key = dayKey(c.date);
-            const info = byDay.get(key);
-            const inMonth = c.inMonth;
-            const isToday = sameDay(c.date, new Date());
-            const positive = info && info.pnl >= 0;
-            const tone = !info ? "" : positive ? "has-pos" : "has-neg";
+        <div className="grid min-h-0 flex-1 auto-rows-fr gap-1 sm:gap-1.5">
+          {weeks.map((week, wi) => {
+            const weekTrades = week.flatMap((c) => byDay.get(dayKey(c.date))?.trades ?? []);
+            const weekPnl = weekTrades.reduce((s, t) => s + t.returned, 0);
+            const weekWins = weekTrades.filter((t) => t.status === "Win").length;
+            const weekClosed = weekTrades.filter((t) => t.status !== "Break-Even").length;
+            const weekWr = weekClosed ? (weekWins / weekClosed) * 100 : 0;
 
             return (
-              <button
-                key={i}
-                type="button"
-                onClick={() => info && setOpenDay(c.date)}
-                disabled={!info}
-                className={`cal-cell relative flex aspect-square min-h-0 flex-col p-1 text-left sm:aspect-auto sm:p-1.5 ${tone} ${
-                  inMonth ? "" : "opacity-35"
-                } ${isToday ? "ring-1 ring-primary/60" : ""} ${
-                  info ? "cursor-pointer" : "cursor-default"
-                }`}
+              <div
+                key={wi}
+                className="grid min-h-0 grid-cols-[repeat(7,minmax(0,1fr))_minmax(0,0.9fr)] gap-1 sm:gap-1.5"
               >
-                <div className="flex items-start justify-between gap-1">
-                  <span
-                    className={`text-[11px] font-semibold tabular-nums sm:text-xs ${
-                      isToday ? "text-primary" : "text-foreground"
-                    }`}
-                  >
-                    {c.date.getDate()}
-                  </span>
-                  {info && (
-                    <span
-                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                        positive ? "bg-primary shadow-[0_0_8px_currentColor]" : "bg-destructive shadow-[0_0_8px_currentColor]"
-                      }`}
-                    />
+                {week.map((c, i) => {
+                  const key = dayKey(c.date);
+                  const info = byDay.get(key);
+                  const inMonth = c.inMonth;
+                  const isToday = sameDay(c.date, new Date());
+                  const positive = info && info.pnl >= 0;
+                  const tone = !info ? "" : positive ? "has-pos" : "has-neg";
+
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => info && setOpenDay(c.date)}
+                      disabled={!info}
+                      style={{ animationDelay: `${(wi * 7 + i) * 12}ms` }}
+                      className={`cal-cell cal-pop relative flex min-h-[74px] min-w-0 flex-col p-1.5 text-left sm:min-h-[96px] sm:p-2.5 ${tone} ${
+                        inMonth ? "" : "opacity-30"
+                      } ${isToday ? "is-today" : ""} ${info ? "cursor-pointer" : "cursor-default"}`}
+                    >
+                      <div className="flex items-start justify-between gap-1">
+                        <span
+                          className={`text-[12px] font-bold tabular-nums sm:text-sm ${
+                            isToday ? "text-primary" : "text-foreground"
+                          }`}
+                        >
+                          {c.date.getDate()}
+                        </span>
+                        {info && (
+                          <span
+                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                              positive
+                                ? "bg-primary shadow-[0_0_8px_currentColor]"
+                                : "bg-destructive shadow-[0_0_8px_currentColor]"
+                            }`}
+                          />
+                        )}
+                      </div>
+                      {info ? (
+                        <div className="mt-auto min-w-0 space-y-0.5">
+                          <div
+                            className={`metric-num truncate text-[10px] font-extrabold leading-tight tabular-nums sm:text-sm ${
+                              positive ? "text-primary" : "text-destructive"
+                            }`}
+                          >
+                            {fmtMoney(info.pnl)}
+                          </div>
+                          <div className="truncate text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
+                            {info.count}
+                            <span className="hidden sm:inline"> trade{info.count === 1 ? "" : "s"}</span>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="mt-auto text-[10px] text-muted-foreground/40">—</div>
+                      )}
+                    </button>
+                  );
+                })}
+
+                <div
+                  style={{ animationDelay: `${(wi * 7 + 7) * 12}ms` }}
+                  className={`week-cell cal-pop flex min-h-[74px] min-w-0 flex-col justify-center gap-0.5 p-1.5 sm:min-h-[96px] sm:p-2.5 ${
+                    weekTrades.length === 0 ? "is-empty" : weekPnl >= 0 ? "is-pos" : "is-neg"
+                  }`}
+                >
+                  {weekTrades.length === 0 ? (
+                    <span className="text-center text-[9px] uppercase tracking-widest text-muted-foreground/60 sm:text-[10px]">
+                      No activity
+                    </span>
+                  ) : (
+                    <>
+                      <span className="text-[8px] font-semibold uppercase tracking-widest text-muted-foreground sm:text-[9px]">
+                        Week {wi + 1}
+                      </span>
+                      <span
+                        className={`metric-num truncate text-[11px] font-extrabold tabular-nums sm:text-base ${
+                          weekPnl >= 0 ? "text-primary" : "text-destructive"
+                        }`}
+                      >
+                        {fmtMoney(weekPnl)}
+                      </span>
+                      <span className="truncate text-[8px] uppercase tracking-wider text-muted-foreground sm:text-[9px]">
+                        {weekTrades.length}T · {weekWr.toFixed(0)}% WR
+                      </span>
+                    </>
                   )}
                 </div>
-                {info ? (
-                  <div className="mt-auto space-y-0.5">
-                    {/* Mobile: compact count only; Desktop: money + count */}
-                    <div
-                      className={`hidden truncate text-[11px] font-bold tabular-nums leading-tight sm:block ${
-                        positive ? "text-primary" : "text-destructive"
-                      }`}
-                    >
-                      {fmtMoney(info.pnl)}
-                    </div>
-                    <div
-                      className={`text-[9px] font-bold uppercase tracking-wider sm:text-[9px] sm:font-normal sm:tracking-wider ${
-                        positive ? "text-primary sm:text-muted-foreground" : "text-destructive sm:text-muted-foreground"
-                      }`}
-                    >
-                      {info.count}
-                      <span className="hidden sm:inline"> trade{info.count === 1 ? "" : "s"}</span>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="mt-auto text-[10px] text-muted-foreground/40">—</div>
-                )}
-              </button>
+              </div>
             );
           })}
         </div>
