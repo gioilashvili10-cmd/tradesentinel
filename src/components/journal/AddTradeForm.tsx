@@ -22,7 +22,7 @@ import {
   type TradeStatus,
 } from "@/lib/trades";
 import { ensureDefaultAccount, loadAccounts, getActiveAccountId, type Account } from "@/lib/accounts";
-import { Check, Plus, X } from "lucide-react";
+import { Check, Newspaper, Plus, X } from "lucide-react";
 import { ChartUpload } from "./ChartUpload";
 import { DateTimePickerField } from "./DateTimePickerField";
 
