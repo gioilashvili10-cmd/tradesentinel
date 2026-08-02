@@ -25,6 +25,7 @@ import {
   DollarSign,
   Info,
   X,
+  Newspaper,
 } from "lucide-react";
 
 interface Props {
@@ -271,7 +272,23 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                     )
                   }
                 />
+                <MetaField
+                  icon={<Newspaper className="h-3.5 w-3.5 text-primary" />}
+                  label="News"
+                  value={
+                    <span
+                      className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${
+                        t.news
+                          ? "border-primary/50 bg-primary/10 text-primary"
+                          : "border-border/60 bg-background/60 text-muted-foreground"
+                      }`}
+                    >
+                      {t.news ? "On" : "Off"}
+                    </span>
+                  }
+                />
               </div>
+
 
               <div className="my-4 h-px bg-border/60" />
 

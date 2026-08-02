@@ -56,6 +56,8 @@ export interface Trade {
   accountId?: string;
   /** True if the market eventually moved in the predicted direction. */
   narrativeCorrect?: boolean;
+  /** True if a news event was active around the trade entry. */
+  news?: boolean;
   /** When copy-trading, the source trade id this entry mirrors. */
   copyOf?: string;
 }

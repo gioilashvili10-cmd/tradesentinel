@@ -72,6 +72,7 @@ type TradeRow = {
   chart_image: string | null;
   chart_images?: string[];
   narrative_correct: boolean | null;
+  news?: boolean | null;
   copy_of: string | null;
   created_at: string;
 };
@@ -133,6 +134,7 @@ function rowToTrade(r: TradeRow): Trade {
     confluences: (r.confluences as Trade["confluences"]) ?? undefined,
     accountId: r.account_id ?? undefined,
     narrativeCorrect: r.narrative_correct ?? undefined,
+    news: r.news ?? undefined,
     copyOf: r.copy_of ?? undefined,
   };
 }
@@ -197,6 +199,7 @@ function tradeToRow(t: Trade, userId: string): Omit<TradeRow, "created_at"> {
     chart_image: t.chartImage ?? (t.chartImages?.[0] ?? null),
     chart_images: t.chartImages ?? (t.chartImage ? [t.chartImage] : []),
     narrative_correct: t.narrativeCorrect ?? null,
+    news: t.news ?? null,
     copy_of: t.copyOf ?? null,
   };
 }
