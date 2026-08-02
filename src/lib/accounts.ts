@@ -50,6 +50,20 @@ export function saveAccounts(list: Account[]) {
   window.dispatchEvent(new Event(EVT));
 }
 
+/** Patch a single account (name, balance, type, icon, payouts) and sync. */
+export function updateAccount(id: string, patch: Partial<Omit<Account, "id" | "createdAt">>) {
+  const list = loadAccounts().map((a) => (a.id === id ? { ...a, ...patch } : a));
+  saveAccounts(list);
+}
+
+/** Record a payout/withdrawal on an account. Pass a negative amount to undo. */
+export function recordPayout(id: string, amount: number) {
+  const acc = loadAccounts().find((a) => a.id === id);
+  if (!acc) return;
+  updateAccount(id, { payouts: Math.max(0, (acc.payouts ?? 0) + amount) });
+}
+
+
 export function getActiveAccountId(): string | null {
   const id = nsGet(ACTIVE_KEY);
   const accounts = loadAccounts();
