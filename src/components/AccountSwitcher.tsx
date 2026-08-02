@@ -277,3 +277,170 @@ function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onOpenChan
     </Dialog>
   );
 }
+
+const ICONS = ["💼", "💰", "🎯", "⚡", "🔥", "🛡️", "🚀"];
+
+function EditAccountDialog({
+  account,
+  netPnL,
+  onClose,
+}: {
+  account: Account | null;
+  netPnL: number;
+  onClose: () => void;
+}) {
+  const [name, setName] = useState("");
+  const [balance, setBalance] = useState("0");
+  const [type, setType] = useState<AccountType>("Demo");
+  const [icon, setIcon] = useState("💼");
+  const [payout, setPayout] = useState("");
+
+  useEffect(() => {
+    if (!account) return;
+    setName(account.name);
+    setBalance(String(account.balance));
+    setType(account.type);
+    setIcon(account.icon ?? "💼");
+    setPayout("");
+  }, [account]);
+
+  if (!account) return null;
+
+  const paidOut = account.payouts ?? 0;
+  const equity = accountEquity({ ...account, balance: Number(balance) || 0 }, netPnL);
+  const pendingPayout = Math.max(0, Number(payout) || 0);
+
+  function save() {
+    if (!account) return;
+    if (!name.trim()) {
+      toast.error("Account name can't be empty.");
+      return;
+    }
+    if (pendingPayout > equity) {
+      toast.error("Payout is larger than the account equity.");
+      return;
+    }
+    updateAccount(account.id, {
+      name: name.trim(),
+      balance: Number(balance) || 0,
+      type,
+      icon,
+      payouts: paidOut + pendingPayout,
+    });
+    toast.success(
+      pendingPayout > 0
+        ? `Payout of $${pendingPayout.toLocaleString()} recorded`
+        : "Account updated",
+    );
+    onClose();
+  }
+
+  function resetPayouts() {
+    if (!account) return;
+    updateAccount(account.id, { payouts: 0 });
+    toast.success("Payout history cleared");
+    onClose();
+  }
+
+  return (
+    <Dialog open={!!account} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="border-primary/20 bg-[#0B0B0F]">
+        <DialogHeader>
+          <DialogTitle>Edit Account</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <Label>Account Name</Label>
+            <Input value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label>Starting Balance ($)</Label>
+              <Input type="number" value={balance} onChange={(e) => setBalance(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Account Type</Label>
+              <Select value={type} onValueChange={(v) => setType(v as AccountType)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Live">Live</SelectItem>
+                  <SelectItem value="Funded">Funded</SelectItem>
+                  <SelectItem value="Evaluation">Evaluation</SelectItem>
+                  <SelectItem value="Demo">Demo</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label>Icon</Label>
+            <div className="flex gap-2">
+              {ICONS.map((e) => (
+                <button
+                  key={e}
+                  type="button"
+                  onClick={() => setIcon(e)}
+                  className={`flex h-9 w-9 items-center justify-center rounded-md border text-lg transition-all ${
+                    icon === e
+                      ? "border-primary bg-primary/15 shadow-[0_0_12px_rgba(var(--theme-ui-rgb),0.3)]"
+                      : "border-border/60 bg-background/40"
+                  }`}
+                >
+                  {e}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Payout */}
+          <div className="space-y-2 rounded-lg border border-primary/20 bg-primary/[0.04] p-3">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary">
+              <Banknote className="h-3.5 w-3.5" /> Record Payout
+            </div>
+            <Input
+              type="number"
+              min="0"
+              value={payout}
+              onChange={(e) => setPayout(e.target.value)}
+              placeholder="e.g. 2500"
+            />
+            <div className="grid grid-cols-3 gap-2 pt-1 text-center font-mono text-[11px]">
+              <div>
+                <div className="text-[9px] uppercase tracking-wider text-muted-foreground">Net P&amp;L</div>
+                <div className={netPnL >= 0 ? "font-bold text-primary" : "font-bold text-destructive"}>
+                  {netPnL >= 0 ? "+" : "−"}${Math.abs(netPnL).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                </div>
+              </div>
+              <div>
+                <div className="text-[9px] uppercase tracking-wider text-muted-foreground">Paid Out</div>
+                <div className="font-bold text-amber-300">
+                  ${(paidOut + pendingPayout).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                </div>
+              </div>
+              <div>
+                <div className="text-[9px] uppercase tracking-wider text-muted-foreground">Equity</div>
+                <div className="font-bold text-foreground">
+                  ${(equity - pendingPayout).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                </div>
+              </div>
+            </div>
+            <p className="text-[10px] leading-relaxed text-muted-foreground">
+              Payouts lower your live equity and total balance but never change your logged P&amp;L,
+              win rate or R:R stats.
+            </p>
+            {paidOut > 0 && (
+              <button
+                type="button"
+                onClick={resetPayouts}
+                className="text-[10px] font-semibold text-destructive underline-offset-2 hover:underline"
+              >
+                Clear payout history (${paidOut.toLocaleString()})
+              </button>
+            )}
+          </div>
+
+          <Button onClick={save} className="w-full font-semibold">Save Changes</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
