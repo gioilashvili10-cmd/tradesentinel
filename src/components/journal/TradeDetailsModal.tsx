@@ -25,6 +25,7 @@ import {
   DollarSign,
   Info,
   X,
+  Newspaper,
 } from "lucide-react";
 
 interface Props {
