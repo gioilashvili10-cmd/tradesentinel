@@ -68,6 +68,7 @@ export function AddTradeForm({ initial, onAdd, onUpdate, onAddMulti, submitLabel
   const [narrativeCorrect, setNarrativeCorrect] = useState<boolean>(
     initial?.narrativeCorrect ?? false,
   );
+  const [news, setNews] = useState<boolean>(initial?.news ?? false);
 
   // Copy-trading
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -158,6 +159,7 @@ export function AddTradeForm({ initial, onAdd, onUpdate, onAddMulti, submitLabel
       psychTags: psychTags.length ? psychTags : undefined,
       chartUrl: chartUrl.trim() || undefined,
       narrativeCorrect,
+      news,
     };
 
     if (isEdit && onUpdate && initial) {
