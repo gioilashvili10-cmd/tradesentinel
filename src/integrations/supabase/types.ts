@@ -21,6 +21,7 @@ export type Database = {
           icon: string | null
           id: string
           name: string
+          payouts: number
           status: string | null
           type: string
           updated_at: string
@@ -32,6 +33,7 @@ export type Database = {
           icon?: string | null
           id?: string
           name: string
+          payouts?: number
           status?: string | null
           type?: string
           updated_at?: string
@@ -43,6 +45,7 @@ export type Database = {
           icon?: string | null
           id?: string
           name?: string
+          payouts?: number
           status?: string | null
           type?: string
           updated_at?: string

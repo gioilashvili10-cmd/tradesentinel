@@ -1,0 +1,1 @@
+ALTER TABLE public.accounts ADD COLUMN IF NOT EXISTS payouts numeric NOT NULL DEFAULT 0;

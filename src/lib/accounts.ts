@@ -7,10 +7,18 @@ export type AccountType = "Live" | "Funded" | "Evaluation" | "Demo";
 export interface Account {
   id: string;
   name: string;
+  /** Starting / deposited capital. */
   balance: number;
   type: AccountType;
   icon?: string;
   createdAt: string;
+  /** Cumulative withdrawn profit (payouts). Reduces live equity. */
+  payouts?: number;
+}
+
+/** Live equity for an account: starting balance + net P&L − payouts. */
+export function accountEquity(account: Account, netPnL: number): number {
+  return account.balance + netPnL - (account.payouts ?? 0);
 }
 
 const KEY = "ts-accounts-v1";
@@ -41,6 +49,20 @@ export function saveAccounts(list: Account[]) {
   pushAccounts(list);
   window.dispatchEvent(new Event(EVT));
 }
+
+/** Patch a single account (name, balance, type, icon, payouts) and sync. */
+export function updateAccount(id: string, patch: Partial<Omit<Account, "id" | "createdAt">>) {
+  const list = loadAccounts().map((a) => (a.id === id ? { ...a, ...patch } : a));
+  saveAccounts(list);
+}
+
+/** Record a payout/withdrawal on an account. Pass a negative amount to undo. */
+export function recordPayout(id: string, amount: number) {
+  const acc = loadAccounts().find((a) => a.id === id);
+  if (!acc) return;
+  updateAccount(id, { payouts: Math.max(0, (acc.payouts ?? 0) + amount) });
+}
+
 
 export function getActiveAccountId(): string | null {
   const id = nsGet(ACTIVE_KEY);

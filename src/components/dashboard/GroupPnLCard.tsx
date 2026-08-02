@@ -3,7 +3,7 @@ import { ArrowDownRight, ArrowUpRight, Eye, EyeOff, Share2, User } from "lucide-
 import { toPng } from "html-to-image";
 import { toast } from "sonner";
 
-import { loadAccounts, type Account } from "@/lib/accounts";
+import { accountEquity, loadAccounts, type Account } from "@/lib/accounts";
 import { loadTrades } from "@/lib/trades";
 import { getSession } from "@/lib/auth";
 import { fmtMoney } from "@/lib/format";
@@ -42,7 +42,7 @@ export function GroupPnLCard() {
         const todayForAcc = todays
           .filter((t) => t.accountId === a.id)
           .reduce((s, t) => s + t.returned, 0);
-        return { id: a.id, pnl: todayForAcc, equity: a.balance + netPnl };
+        return { id: a.id, pnl: todayForAcc, equity: accountEquity(a, netPnl) };
       });
       setPerAccount(per);
       setTotalBalance(per.reduce((s, p) => s + p.equity, 0));
@@ -208,7 +208,7 @@ export function GroupPnLCard() {
             {accounts.map((a) => {
               const entry = perAccount.find((p) => p.id === a.id);
               const pnl = entry?.pnl ?? 0;
-              const equity = entry?.equity ?? a.balance;
+              const equity = entry?.equity ?? accountEquity(a, 0);
               const pos = pnl >= 0;
               return (
                 <div
@@ -219,8 +219,15 @@ export function GroupPnLCard() {
                     <span className="text-base">{a.icon ?? "💼"}</span>
                     <div className="min-w-0">
                       <div className="truncate text-xs font-semibold uppercase tracking-wider text-foreground">{a.name}</div>
-                      <div className="font-mono text-[10px] text-muted-foreground">
-                        {showBalance ? `$${equity.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : "•••••"}
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono text-[10px] text-muted-foreground">
+                          {showBalance ? `$${equity.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : "•••••"}
+                        </span>
+                        {!!a.payouts && a.payouts > 0 && (
+                          <span className="rounded-full border border-primary/25 bg-primary/10 px-1.5 py-[1px] font-mono text-[9px] font-semibold text-primary">
+                            {showBalance ? `−$${a.payouts.toLocaleString(undefined, { maximumFractionDigits: 2 })} paid out` : "payout"}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>

@@ -25,31 +25,47 @@ import {
 } from "@/components/ui/select";
 import {
   ACCOUNT_TYPE_STYLES,
+  accountEquity,
   type Account,
   type AccountType,
   deleteAccount,
-  
   getActiveAccountId,
   loadAccounts,
   onAccountsChange,
   saveAccounts,
   setActiveAccountId,
+  updateAccount,
 } from "@/lib/accounts";
-import { ChevronDown, Plus, Trash2 } from "lucide-react";
+import { loadTrades } from "@/lib/trades";
+import { Banknote, ChevronDown, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 export function AccountSwitcher() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<Account | null>(null);
+  const [pnlByAccount, setPnlByAccount] = useState<Record<string, number>>({});
 
   useEffect(() => {
     const sync = () => {
-      setAccounts(loadAccounts());
+      const list = loadAccounts();
+      setAccounts(list);
       setActiveId(getActiveAccountId());
+      const map: Record<string, number> = {};
+      for (const t of loadTrades()) {
+        if (!t.accountId) continue;
+        map[t.accountId] = (map[t.accountId] ?? 0) + t.returned;
+      }
+      setPnlByAccount(map);
     };
     sync();
-    return onAccountsChange(sync);
+    const off = onAccountsChange(sync);
+    window.addEventListener("ts-trades-change", sync);
+    return () => {
+      off();
+      window.removeEventListener("ts-trades-change", sync);
+    };
   }, []);
 
 
@@ -77,7 +93,7 @@ export function AccountSwitcher() {
             <span className="text-base leading-none">{active.icon ?? "💼"}</span>
             <div className="flex min-w-0 flex-col leading-tight">
               <span className="truncate text-[11px] font-semibold text-foreground">{active.name}</span>
-              <span className="hidden font-mono text-[10px] text-muted-foreground sm:inline">${active.balance.toLocaleString()}</span>
+              <span className="hidden font-mono text-[10px] text-muted-foreground sm:inline">${accountEquity(active, pnlByAccount[active.id] ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
             </div>
             <span className={`hidden rounded-full border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider md:inline ${ACCOUNT_TYPE_STYLES[active.type]}`}>
               {active.type}
@@ -119,13 +135,32 @@ export function AccountSwitcher() {
                         </span>
                       )}
                     </div>
-                    <span className="font-mono text-xs font-semibold text-amber-300">
-                      ${a.balance.toLocaleString()}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono text-xs font-semibold text-amber-300">
+                        ${accountEquity(a, pnlByAccount[a.id] ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                      </span>
+                      {!!a.payouts && a.payouts > 0 && (
+                        <span className="rounded-full border border-primary/25 bg-primary/10 px-1.5 py-[1px] font-mono text-[9px] font-semibold text-primary">
+                          −${a.payouts.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <span className={`rounded-full border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${ACCOUNT_TYPE_STYLES[a.type]}`}>
                     {a.type}
                   </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setEditing(a);
+                    }}
+                    className="ml-1 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-primary/10 hover:text-primary"
+                    aria-label={`Edit ${a.name}`}
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
                   <button
                     type="button"
                     onClick={(e) => handleDelete(e, a)}
@@ -154,6 +189,11 @@ export function AccountSwitcher() {
         </DropdownMenuContent>
       </DropdownMenu>
       <CreateAccountDialog open={open} onOpenChange={setOpen} />
+      <EditAccountDialog
+        account={editing}
+        netPnL={editing ? pnlByAccount[editing.id] ?? 0 : 0}
+        onClose={() => setEditing(null)}
+      />
     </>
   );
 }
@@ -232,6 +272,173 @@ function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             </div>
           </div>
           <Button onClick={submit} className="w-full font-semibold">Create Account</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const ICONS = ["💼", "💰", "🎯", "⚡", "🔥", "🛡️", "🚀"];
+
+function EditAccountDialog({
+  account,
+  netPnL,
+  onClose,
+}: {
+  account: Account | null;
+  netPnL: number;
+  onClose: () => void;
+}) {
+  const [name, setName] = useState("");
+  const [balance, setBalance] = useState("0");
+  const [type, setType] = useState<AccountType>("Demo");
+  const [icon, setIcon] = useState("💼");
+  const [payout, setPayout] = useState("");
+
+  useEffect(() => {
+    if (!account) return;
+    setName(account.name);
+    setBalance(String(account.balance));
+    setType(account.type);
+    setIcon(account.icon ?? "💼");
+    setPayout("");
+  }, [account]);
+
+  if (!account) return null;
+
+  const paidOut = account.payouts ?? 0;
+  const equity = accountEquity({ ...account, balance: Number(balance) || 0 }, netPnL);
+  const pendingPayout = Math.max(0, Number(payout) || 0);
+
+  function save() {
+    if (!account) return;
+    if (!name.trim()) {
+      toast.error("Account name can't be empty.");
+      return;
+    }
+    if (pendingPayout > equity) {
+      toast.error("Payout is larger than the account equity.");
+      return;
+    }
+    updateAccount(account.id, {
+      name: name.trim(),
+      balance: Number(balance) || 0,
+      type,
+      icon,
+      payouts: paidOut + pendingPayout,
+    });
+    toast.success(
+      pendingPayout > 0
+        ? `Payout of $${pendingPayout.toLocaleString()} recorded`
+        : "Account updated",
+    );
+    onClose();
+  }
+
+  function resetPayouts() {
+    if (!account) return;
+    updateAccount(account.id, { payouts: 0 });
+    toast.success("Payout history cleared");
+    onClose();
+  }
+
+  return (
+    <Dialog open={!!account} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="border-primary/20 bg-[#0B0B0F]">
+        <DialogHeader>
+          <DialogTitle>Edit Account</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <Label>Account Name</Label>
+            <Input value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label>Starting Balance ($)</Label>
+              <Input type="number" value={balance} onChange={(e) => setBalance(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Account Type</Label>
+              <Select value={type} onValueChange={(v) => setType(v as AccountType)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Live">Live</SelectItem>
+                  <SelectItem value="Funded">Funded</SelectItem>
+                  <SelectItem value="Evaluation">Evaluation</SelectItem>
+                  <SelectItem value="Demo">Demo</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label>Icon</Label>
+            <div className="flex gap-2">
+              {ICONS.map((e) => (
+                <button
+                  key={e}
+                  type="button"
+                  onClick={() => setIcon(e)}
+                  className={`flex h-9 w-9 items-center justify-center rounded-md border text-lg transition-all ${
+                    icon === e
+                      ? "border-primary bg-primary/15 shadow-[0_0_12px_rgba(var(--theme-ui-rgb),0.3)]"
+                      : "border-border/60 bg-background/40"
+                  }`}
+                >
+                  {e}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Payout */}
+          <div className="space-y-2 rounded-lg border border-primary/20 bg-primary/[0.04] p-3">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary">
+              <Banknote className="h-3.5 w-3.5" /> Record Payout
+            </div>
+            <Input
+              type="number"
+              min="0"
+              value={payout}
+              onChange={(e) => setPayout(e.target.value)}
+              placeholder="e.g. 2500"
+            />
+            <div className="grid grid-cols-3 gap-2 pt-1 text-center font-mono text-[11px]">
+              <div>
+                <div className="text-[9px] uppercase tracking-wider text-muted-foreground">Net P&amp;L</div>
+                <div className={netPnL >= 0 ? "font-bold text-primary" : "font-bold text-destructive"}>
+                  {netPnL >= 0 ? "+" : "−"}${Math.abs(netPnL).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                </div>
+              </div>
+              <div>
+                <div className="text-[9px] uppercase tracking-wider text-muted-foreground">Paid Out</div>
+                <div className="font-bold text-amber-300">
+                  ${(paidOut + pendingPayout).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                </div>
+              </div>
+              <div>
+                <div className="text-[9px] uppercase tracking-wider text-muted-foreground">Equity</div>
+                <div className="font-bold text-foreground">
+                  ${(equity - pendingPayout).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                </div>
+              </div>
+            </div>
+            <p className="text-[10px] leading-relaxed text-muted-foreground">
+              Payouts lower your live equity and total balance but never change your logged P&amp;L,
+              win rate or R:R stats.
+            </p>
+            {paidOut > 0 && (
+              <button
+                type="button"
+                onClick={resetPayouts}
+                className="text-[10px] font-semibold text-destructive underline-offset-2 hover:underline"
+              >
+                Clear payout history (${paidOut.toLocaleString()})
+              </button>
+            )}
+          </div>
+
+          <Button onClick={save} className="w-full font-semibold">Save Changes</Button>
         </div>
       </DialogContent>
     </Dialog>
