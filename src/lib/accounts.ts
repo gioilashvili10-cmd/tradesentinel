@@ -7,10 +7,18 @@ export type AccountType = "Live" | "Funded" | "Evaluation" | "Demo";
 export interface Account {
   id: string;
   name: string;
+  /** Starting / deposited capital. */
   balance: number;
   type: AccountType;
   icon?: string;
   createdAt: string;
+  /** Cumulative withdrawn profit (payouts). Reduces live equity. */
+  payouts?: number;
+}
+
+/** Live equity for an account: starting balance + net P&L − payouts. */
+export function accountEquity(account: Account, netPnL: number): number {
+  return account.balance + netPnL - (account.payouts ?? 0);
 }
 
 const KEY = "ts-accounts-v1";
