@@ -155,21 +155,32 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
     }
   };
 
-  /** Render the animation frame-by-frame, then encode it in real time via MediaRecorder. */
+  /**
+   * Frame-accurate export: capture unique frames at CAPTURE_FPS at full card
+   * resolution, then push them into a manual-timing canvas stream at OUT_FPS
+   * (each capture repeated OUT_FPS / CAPTURE_FPS times) with drift-free pacing.
+   */
   const handleVideo = async () => {
     if (busy) return;
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     setBusy(true);
-    const FRAMES = 36;
-    const FPS = 18;
+
+    const CAPTURE_FPS = 30;
+    const OUT_FPS = 60;
+    const REPEAT = OUT_FPS / CAPTURE_FPS;
+    const HOLD_MS = 1200;
+    const FRAMES = Math.round((ANIM_MS / 1000) * CAPTURE_FPS);
+    // Keep pixels sharp but stay inside canvas/encoder limits for 1080p+ cards.
+    const SCALE = CW >= 1080 ? 1 : 1.5;
+
     try {
       setStatus("Rendering frames…");
-      const shots: HTMLImageElement[] = [];
+      const shots: Array<ImageBitmap | HTMLImageElement> = [];
       for (let i = 0; i < FRAMES; i++) {
         setProgress(i / (FRAMES - 1));
         await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
         const url = await toPng(shareRef.current!, {
-          pixelRatio: 0.75,
+          pixelRatio: SCALE,
           cacheBust: i === 0,
           backgroundColor: "#050708",
           width: CW,
@@ -178,37 +189,80 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
         const img = new Image();
         img.src = url;
         await img.decode();
-        shots.push(img);
+        if (typeof createImageBitmap === "function") {
+          shots.push(await createImageBitmap(img));
+        } else {
+          shots.push(img);
+        }
         setStatus(`Rendering frames… ${Math.round(((i + 1) / FRAMES) * 100)}%`);
       }
 
       setStatus("Encoding video…");
       const canvas = document.createElement("canvas");
-      canvas.width = Math.round(CW * 0.75);
-      canvas.height = Math.round(CH * 0.75);
-      const ctx = canvas.getContext("2d")!;
-      const stream = canvas.captureStream(FPS);
-      const mime = ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find((m) =>
-        MediaRecorder.isTypeSupported(m),
-      );
+      canvas.width = Math.round(CW * SCALE);
+      canvas.height = Math.round(CH * SCALE);
+      const ctx = canvas.getContext("2d", { alpha: false })!;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+
+      // captureStream(0) => frames are emitted only when we ask for them,
+      // so playback timing can't drift or drop frames like a live 18fps grab.
+      const stream = canvas.captureStream(0);
+      const track = stream.getVideoTracks()[0] as MediaStreamTrack & { requestFrame?: () => void };
+      const requestFrame = () => {
+        if (typeof track.requestFrame === "function") track.requestFrame();
+      };
+
+      const mime = [
+        "video/mp4;codecs=avc1.640028",
+        "video/mp4;codecs=avc1.4D4028",
+        "video/mp4;codecs=avc1.42E01E",
+        "video/mp4",
+        "video/webm;codecs=vp9",
+        "video/webm",
+      ].find((m) => MediaRecorder.isTypeSupported(m));
       if (!mime) throw new Error("unsupported");
-      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000 });
+
+      // ~0.15 bits per pixel per frame keeps 1080x1920@60 visually lossless.
+      const bitrate = Math.min(
+        40_000_000,
+        Math.max(12_000_000, Math.round(canvas.width * canvas.height * OUT_FPS * 0.15)),
+      );
+      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bitrate });
       const chunks: BlobPart[] = [];
       rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
       const done = new Promise<void>((r) => (rec.onstop = () => r()));
       rec.start();
 
-      const draw = (img: HTMLImageElement) => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const frameMs = 1000 / OUT_FPS;
+      const startedAt = performance.now();
+      let emitted = 0;
+      const waitFor = (target: number) =>
+        new Promise<void>((resolve) => {
+          const tick = () => {
+            if (performance.now() - startedAt >= target) resolve();
+            else requestAnimationFrame(tick);
+          };
+          tick();
+        });
+
+      const push = async (img: ImageBitmap | HTMLImageElement) => {
+        ctx.drawImage(img as CanvasImageSource, 0, 0, canvas.width, canvas.height);
+        requestFrame();
+        emitted += 1;
+        await waitFor(emitted * frameMs);
+      };
+
       for (const img of shots) {
-        draw(img);
-        await new Promise((r) => setTimeout(r, 1000 / FPS));
+        for (let r = 0; r < REPEAT; r++) await push(img);
       }
-      for (let i = 0; i < FPS * 2; i++) {
-        draw(shots[shots.length - 1]);
-        await new Promise((r) => setTimeout(r, 1000 / FPS));
-      }
+      const last = shots[shots.length - 1];
+      const holdFrames = Math.round((HOLD_MS / 1000) * OUT_FPS);
+      for (let i = 0; i < holdFrames; i++) await push(last);
+
       rec.stop();
       await done;
+      shots.forEach((s) => "close" in s && s.close());
 
       const blob = new Blob(chunks, { type: mime });
       const a = document.createElement("a");
@@ -216,7 +270,7 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
       a.download = `${fileBase}.${mime.includes("mp4") ? "mp4" : "webm"}`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-      toast.success(mime.includes("mp4") ? "Downloaded HD video" : "Downloaded HD video (WebM)", {
+      toast.success(mime.includes("mp4") ? "Downloaded 60fps HD video" : "Downloaded 60fps HD video (WebM)", {
         description: mime.includes("mp4") ? undefined : "Your browser doesn't support MP4 recording.",
       });
     } catch (e) {
@@ -228,6 +282,7 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
       setProgress(1);
     }
   };
+
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
