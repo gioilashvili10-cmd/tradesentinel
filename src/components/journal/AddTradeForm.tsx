@@ -280,6 +280,35 @@ export function AddTradeForm({ initial, onAdd, onUpdate, onAddMulti, submitLabel
           </div>
         </div>
 
+        {/* News event */}
+        <div className="sm:col-span-2">
+          <div
+            className={`flex items-start justify-between gap-3 rounded-lg border p-3 transition-colors ${
+              news ? "border-primary/50 bg-primary/[0.06]" : "border-border/60 bg-background/40"
+            }`}
+          >
+            <div className="min-w-0">
+              <Label className="flex cursor-pointer items-center gap-2">
+                <Newspaper className={`h-3.5 w-3.5 ${news ? "text-primary" : "text-muted-foreground"}`} />
+                News
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                    news ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {news ? "On" : "Off"}
+                </span>
+              </Label>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                Turn on if a news event / economic release was active when you opened this trade.
+              </p>
+            </div>
+            <Switch checked={news} onCheckedChange={setNews} />
+          </div>
+        </div>
+
+
+
         <div className="space-y-2 sm:col-span-2">
           <Label htmlFor="chartUrl">Chart Screenshot URL (TradingView / Lightshot)</Label>
           <Input id="chartUrl" type="url" placeholder="https://..." value={chartUrl} onChange={(e) => setChartUrl(e.target.value)} />
