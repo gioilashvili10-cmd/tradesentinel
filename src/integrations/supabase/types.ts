@@ -206,6 +206,7 @@ export type Database = {
           exit_time: string | null
           id: string
           narrative_correct: boolean | null
+          news: boolean | null
           notes: string | null
           psych_tags: string[] | null
           quantity: number | null
@@ -235,6 +236,7 @@ export type Database = {
           exit_time?: string | null
           id?: string
           narrative_correct?: boolean | null
+          news?: boolean | null
           notes?: string | null
           psych_tags?: string[] | null
           quantity?: number | null
@@ -264,6 +266,7 @@ export type Database = {
           exit_time?: string | null
           id?: string
           narrative_correct?: boolean | null
+          news?: boolean | null
           notes?: string | null
           psych_tags?: string[] | null
           quantity?: number | null
