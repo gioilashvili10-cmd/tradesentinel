@@ -45,7 +45,7 @@ type AccountRow = {
   type: string;
   status: string | null;
   icon: string | null;
-  payouts?: number | null;
+  payouts?: number;
   created_at: string;
 };
 
