@@ -25,31 +25,47 @@ import {
 } from "@/components/ui/select";
 import {
   ACCOUNT_TYPE_STYLES,
+  accountEquity,
   type Account,
   type AccountType,
   deleteAccount,
-  
   getActiveAccountId,
   loadAccounts,
   onAccountsChange,
   saveAccounts,
   setActiveAccountId,
+  updateAccount,
 } from "@/lib/accounts";
-import { ChevronDown, Plus, Trash2 } from "lucide-react";
+import { loadTrades } from "@/lib/trades";
+import { Banknote, ChevronDown, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 export function AccountSwitcher() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<Account | null>(null);
+  const [pnlByAccount, setPnlByAccount] = useState<Record<string, number>>({});
 
   useEffect(() => {
     const sync = () => {
-      setAccounts(loadAccounts());
+      const list = loadAccounts();
+      setAccounts(list);
       setActiveId(getActiveAccountId());
+      const map: Record<string, number> = {};
+      for (const t of loadTrades()) {
+        if (!t.accountId) continue;
+        map[t.accountId] = (map[t.accountId] ?? 0) + t.returned;
+      }
+      setPnlByAccount(map);
     };
     sync();
-    return onAccountsChange(sync);
+    const off = onAccountsChange(sync);
+    window.addEventListener("ts-trades-change", sync);
+    return () => {
+      off();
+      window.removeEventListener("ts-trades-change", sync);
+    };
   }, []);
 
 
@@ -77,7 +93,7 @@ export function AccountSwitcher() {
             <span className="text-base leading-none">{active.icon ?? "💼"}</span>
             <div className="flex min-w-0 flex-col leading-tight">
               <span className="truncate text-[11px] font-semibold text-foreground">{active.name}</span>
-              <span className="hidden font-mono text-[10px] text-muted-foreground sm:inline">${active.balance.toLocaleString()}</span>
+              <span className="hidden font-mono text-[10px] text-muted-foreground sm:inline">${accountEquity(active, pnlByAccount[active.id] ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
             </div>
             <span className={`hidden rounded-full border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider md:inline ${ACCOUNT_TYPE_STYLES[active.type]}`}>
               {active.type}
@@ -119,13 +135,32 @@ export function AccountSwitcher() {
                         </span>
                       )}
                     </div>
-                    <span className="font-mono text-xs font-semibold text-amber-300">
-                      ${a.balance.toLocaleString()}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono text-xs font-semibold text-amber-300">
+                        ${accountEquity(a, pnlByAccount[a.id] ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                      </span>
+                      {!!a.payouts && a.payouts > 0 && (
+                        <span className="rounded-full border border-primary/25 bg-primary/10 px-1.5 py-[1px] font-mono text-[9px] font-semibold text-primary">
+                          −${a.payouts.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <span className={`rounded-full border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${ACCOUNT_TYPE_STYLES[a.type]}`}>
                     {a.type}
                   </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setEditing(a);
+                    }}
+                    className="ml-1 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-primary/10 hover:text-primary"
+                    aria-label={`Edit ${a.name}`}
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
                   <button
                     type="button"
                     onClick={(e) => handleDelete(e, a)}
@@ -154,6 +189,11 @@ export function AccountSwitcher() {
         </DropdownMenuContent>
       </DropdownMenu>
       <CreateAccountDialog open={open} onOpenChange={setOpen} />
+      <EditAccountDialog
+        account={editing}
+        netPnL={editing ? pnlByAccount[editing.id] ?? 0 : 0}
+        onClose={() => setEditing(null)}
+      />
     </>
   );
 }
