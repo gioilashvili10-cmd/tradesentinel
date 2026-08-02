@@ -72,6 +72,7 @@ type TradeRow = {
   chart_image: string | null;
   chart_images?: string[];
   narrative_correct: boolean | null;
+  news?: boolean | null;
   copy_of: string | null;
   created_at: string;
 };
