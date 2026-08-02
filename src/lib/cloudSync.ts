@@ -45,6 +45,7 @@ type AccountRow = {
   type: string;
   status: string | null;
   icon: string | null;
+  payouts?: number | null;
   created_at: string;
 };
 
@@ -84,6 +85,7 @@ function rowToAccount(r: AccountRow): Account {
     balance: Number(r.balance) || 0,
     type: (r.type as AccountType) || "Demo",
     icon: r.icon ?? undefined,
+    payouts: Number(r.payouts ?? 0) || 0,
     createdAt: r.created_at,
   };
 }
@@ -97,6 +99,7 @@ function accountToRow(a: Account, userId: string): AccountRow {
     type: a.type,
     status: null,
     icon: a.icon ?? null,
+    payouts: a.payouts ?? 0,
     created_at: a.createdAt,
   };
 }
