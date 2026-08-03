@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { initializePaddle, getPaddleEnvironment } from "@/lib/paddle";
 import { preparePaddleCheckout } from "@/utils/checkout.functions";
 import { getSession } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
+import { refreshSubscriptionState } from "@/hooks/useSubscription";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/checkout/$cycle")({
@@ -25,7 +27,7 @@ function CheckoutPage() {
   const { cycle } = Route.useParams();
   const navigate = useNavigate();
   const frameTargetClass = "paddle-checkout-frame";
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [status, setStatus] = useState<"loading" | "ready" | "error" | "success">("loading");
   const [error, setError] = useState<string>("");
   const [startsWithTrial, setStartsWithTrial] = useState(true);
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">(
@@ -34,6 +36,7 @@ function CheckoutPage() {
   const paymentEnvironment = getPaddleEnvironment();
   const isLiveCheckout = paymentEnvironment === "live";
   const openedRef = useRef(false);
+  const completedRef = useRef(false);
 
   const getCheckoutSettings = () => ({
     displayMode: "inline",
