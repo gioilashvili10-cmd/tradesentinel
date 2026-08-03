@@ -294,7 +294,7 @@ export async function pullFromCloud(userId: string) {
     }
     const trades = [...localOnlyTrades, ...cloudTradeModels];
     prevTradeIds = new Set(trades.map((t) => t.id));
-    nsSet(TRADES_KEY, JSON.stringify(trades));
+    cacheTrades(trades);
 
     setupRealtime(userId);
     setupFocusRefetch();
