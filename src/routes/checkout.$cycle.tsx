@@ -50,6 +50,9 @@ function CheckoutPage() {
     if (ev?.name === "checkout.loaded") {
       setStatus("ready");
     }
+    if (ev?.name === "checkout.completed") {
+      void finishCheckout();
+    }
     if (ev?.name === "checkout.error") {
       setError(
         isLiveCheckout
@@ -58,6 +61,34 @@ function CheckoutPage() {
       );
       setStatus("error");
     }
+  };
+
+  /** Payment succeeded: wait for the webhook row, refresh global state, leave. */
+  const finishCheckout = async () => {
+    if (completedRef.current) return;
+    completedRef.current = true;
+    setStatus("success");
+    toast.success("Payment confirmed — activating Pro…");
+
+    const session = getSession();
+    for (let i = 0; i < 20; i++) {
+      refreshSubscriptionState();
+      if (session) {
+        const { data } = await supabase
+          .from("subscriptions")
+          .select("status")
+          .eq("user_id", session.userId)
+          .eq("environment", paymentEnvironment)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (data?.status) break;
+      }
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+
+    refreshSubscriptionState();
+    navigate({ to: "/dashboard", replace: true });
   };
 
   const openCheckout = async () => {
