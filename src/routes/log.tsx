@@ -27,7 +27,7 @@ import {
   type Trade,
 } from "@/lib/trades";
 import { fmtMoney } from "@/lib/format";
-import { getActiveAccountId, onAccountsChange } from "@/lib/accounts";
+import { getActiveAccountId, setActiveAccountId, onAccountsChange } from "@/lib/accounts";
 import {
   Activity,
   ArrowUpRight,
