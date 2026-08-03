@@ -193,11 +193,28 @@ export function useSubscription(): SubscriptionState {
       }
     });
 
+    // Any part of the app (e.g. a completed checkout) can ask every
+    // subscription consumer to re-read the latest billing state.
+    const onExternalRefresh = () => load();
+    window.addEventListener("ts:subscription-refresh", onExternalRefresh);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+
     return () => {
       cancelled = true;
       authSub.subscription.unsubscribe();
+      window.removeEventListener("ts:subscription-refresh", onExternalRefresh);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [tick]);
 
   return { ...state, refresh: () => setTick((t) => t + 1) };
+}
+
+/** Ask every mounted useSubscription() to re-read billing state from the DB. */
+export function refreshSubscriptionState() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent("ts:subscription-refresh"));
 }
