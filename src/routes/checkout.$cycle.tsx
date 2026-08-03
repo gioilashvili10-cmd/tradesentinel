@@ -252,6 +252,20 @@ function CheckoutPage() {
               </div>
             )}
 
+            {status === "success" && (
+              <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 rounded-xl bg-zinc-950/95 text-center backdrop-blur-sm">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/40 bg-primary/10 text-primary shadow-[0_0_40px_-8px_rgba(var(--theme-ui-rgb),0.6)]">
+                  <ShieldCheck className="h-6 w-6" />
+                </div>
+                <div className="text-base font-semibold text-white">Payment confirmed</div>
+                <div className="flex items-center gap-2 text-sm text-zinc-400">
+                  <Loader2 className="h-4 w-4 animate-spin text-primary" /> Activating your Pro access…
+                </div>
+              </div>
+            )}
+
+
+
             {status === "error" && (
               <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 rounded-xl bg-zinc-950/90 px-4 text-center backdrop-blur-sm">
                 {isLiveCheckout ? (
