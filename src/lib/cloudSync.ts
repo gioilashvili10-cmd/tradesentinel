@@ -7,6 +7,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { nsGet, nsSet } from "./storage";
+import { cacheTrades } from "./trade-cache";
 import type { Account, AccountType } from "./accounts";
 import type { Trade, Direction, TradeStatus, Session as TradeSession } from "./trades";
 
@@ -320,7 +321,7 @@ async function refetchSilent(userId: string) {
     if (!trRes.error) {
       const trades = filterTombstoned(((trRes.data ?? []) as TradeRow[]), deletedTradeIds).map(rowToTrade);
       prevTradeIds = new Set(trades.map((t) => t.id));
-      nsSet(TRADES_KEY, JSON.stringify(trades));
+      cacheTrades(trades);
     }
     window.dispatchEvent(new Event("ts-trades-change"));
     window.dispatchEvent(new Event("ts-accounts-change"));
