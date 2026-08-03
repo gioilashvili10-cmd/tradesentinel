@@ -39,6 +39,12 @@ export function SubscriptionGate() {
 
   const forcedPaywall = !sub.loading && !sub.hasAccess && !isCheckoutFlow;
 
+  // Access confirmed (e.g. right after a successful checkout) — drop any
+  // manually opened pricing dialog so nothing lingers over the dashboard.
+  useEffect(() => {
+    if (sub.hasAccess) setPricingOpen(false);
+  }, [sub.hasAccess]);
+
   // Listen for external renew triggers (used by other components)
   useEffect(() => {
     const openRenew = () => setPricingOpen(true);

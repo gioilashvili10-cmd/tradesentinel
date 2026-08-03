@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { initializePaddle, getPaddleEnvironment } from "@/lib/paddle";
 import { preparePaddleCheckout } from "@/utils/checkout.functions";
 import { getSession } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
+import { refreshSubscriptionState } from "@/hooks/useSubscription";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/checkout/$cycle")({
@@ -25,7 +27,7 @@ function CheckoutPage() {
   const { cycle } = Route.useParams();
   const navigate = useNavigate();
   const frameTargetClass = "paddle-checkout-frame";
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [status, setStatus] = useState<"loading" | "ready" | "error" | "success">("loading");
   const [error, setError] = useState<string>("");
   const [startsWithTrial, setStartsWithTrial] = useState(true);
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">(
@@ -34,6 +36,7 @@ function CheckoutPage() {
   const paymentEnvironment = getPaddleEnvironment();
   const isLiveCheckout = paymentEnvironment === "live";
   const openedRef = useRef(false);
+  const completedRef = useRef(false);
 
   const getCheckoutSettings = () => ({
     displayMode: "inline",
@@ -50,6 +53,9 @@ function CheckoutPage() {
     if (ev?.name === "checkout.loaded") {
       setStatus("ready");
     }
+    if (ev?.name === "checkout.completed") {
+      void finishCheckout();
+    }
     if (ev?.name === "checkout.error") {
       setError(
         isLiveCheckout
@@ -58,6 +64,34 @@ function CheckoutPage() {
       );
       setStatus("error");
     }
+  };
+
+  /** Payment succeeded: wait for the webhook row, refresh global state, leave. */
+  const finishCheckout = async () => {
+    if (completedRef.current) return;
+    completedRef.current = true;
+    setStatus("success");
+    toast.success("Payment confirmed — activating Pro…");
+
+    const session = getSession();
+    for (let i = 0; i < 20; i++) {
+      refreshSubscriptionState();
+      if (session) {
+        const { data } = await supabase
+          .from("subscriptions")
+          .select("status")
+          .eq("user_id", session.userId)
+          .eq("environment", paymentEnvironment)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (data?.status) break;
+      }
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+
+    refreshSubscriptionState();
+    navigate({ to: "/dashboard", replace: true });
   };
 
   const openCheckout = async () => {
@@ -217,6 +251,20 @@ function CheckoutPage() {
                 <div className="text-sm">Loading secure checkout…</div>
               </div>
             )}
+
+            {status === "success" && (
+              <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 rounded-xl bg-zinc-950/95 text-center backdrop-blur-sm">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/40 bg-primary/10 text-primary shadow-[0_0_40px_-8px_rgba(var(--theme-ui-rgb),0.6)]">
+                  <ShieldCheck className="h-6 w-6" />
+                </div>
+                <div className="text-base font-semibold text-white">Payment confirmed</div>
+                <div className="flex items-center gap-2 text-sm text-zinc-400">
+                  <Loader2 className="h-4 w-4 animate-spin text-primary" /> Activating your Pro access…
+                </div>
+              </div>
+            )}
+
+
 
             {status === "error" && (
               <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 rounded-xl bg-zinc-950/90 px-4 text-center backdrop-blur-sm">
