@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Check, Loader2, Sparkles, Crown, Zap } from "lucide-react";
 import {
@@ -126,6 +126,19 @@ export function PricingModal({
   const session = getSession();
   const isSandbox = getPaddleEnvironment() === "sandbox";
   const trialEligible = !sub.hasUsedTrial;
+
+  // Never leave the spinner running: reset it whenever the dialog closes, and
+  // the moment access is confirmed (webhook landed) close the dialog outright.
+  useEffect(() => {
+    if (!open) setLoading(false);
+  }, [open]);
+
+  useEffect(() => {
+    if (sub.hasAccess) {
+      setLoading(false);
+      onOpenChange(false);
+    }
+  }, [sub.hasAccess, onOpenChange]);
 
   const handleCheckout = async (cycle: Cycle) => {
     if (!session) {
