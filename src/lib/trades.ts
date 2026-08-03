@@ -1,6 +1,7 @@
-import { nsGet, nsSet } from "./storage";
+import { nsGet } from "./storage";
 import { getActiveAccountId } from "./accounts";
 import { pushTrades } from "./cloudSync";
+import { cacheTrades, hydrateTradeImages } from "./trade-cache";
 
 export type TradeStatus = "Win" | "Loss" | "Break-Even";
 export type Direction = "Long" | "Short";
