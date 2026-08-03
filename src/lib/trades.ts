@@ -1,6 +1,7 @@
-import { nsGet, nsSet } from "./storage";
+import { nsGet } from "./storage";
 import { getActiveAccountId } from "./accounts";
 import { pushTrades } from "./cloudSync";
+import { cacheTrades, hydrateTradeImages } from "./trade-cache";
 
 export type TradeStatus = "Win" | "Loss" | "Break-Even";
 export type Direction = "Long" | "Short";
@@ -147,7 +148,7 @@ export function loadTrades(filterByActiveAccount = false): Trade[] {
       if (!t || !t.id) continue;
       byId.set(t.id, t);
     }
-    const all = Array.from(byId.values());
+    const all = hydrateTradeImages(Array.from(byId.values()));
     if (!filterByActiveAccount) return all;
     const active = getActiveAccountId();
     if (!active) return all;
@@ -159,12 +160,17 @@ export function loadTrades(filterByActiveAccount = false): Trade[] {
 
 export function saveTrades(trades: Trade[]) {
   if (typeof window === "undefined") return;
+  // Cache first (never throws), then always push to the cloud even if the
+  // local cache write had to degrade. Cloud is the source of truth.
+  const cached = cacheTrades(trades);
   try {
-    nsSet(KEY, JSON.stringify(trades));
-    pushTrades(trades);
-    window.dispatchEvent(new Event("ts-trades-change"));
+    void pushTrades(trades);
   } catch (e) {
-    console.error("Failed to persist trades", e);
+    console.error("Failed to sync trades", e);
+  }
+  window.dispatchEvent(new Event("ts-trades-change"));
+  if (!cached) {
+    console.warn("Local trade cache unavailable — relying on cloud sync");
   }
 }
 
