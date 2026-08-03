@@ -145,9 +145,16 @@ function LogTradePage() {
 
   function handleCreated(created: Trade[]) {
     if (!created.length) return;
+    // If the trade belongs to another account (copy-trading), switch scope so
+    // the user actually sees what they just logged.
+    const targetAccount = created[0].accountId;
+    if (targetAccount && getActiveAccountId() !== targetAccount) {
+      setActiveAccountId(targetAccount);
+    }
     const next = [...created, ...allTrades];
     saveTrades(next);
     setAllTrades(next);
+    setTrades(loadTrades(true));
     setAddOpen(false);
     if (redirectTimer.current) window.clearTimeout(redirectTimer.current);
     redirectTimer.current = window.setTimeout(() => {
