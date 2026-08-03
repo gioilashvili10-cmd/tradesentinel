@@ -169,15 +169,21 @@ export function AddTradeForm({ initial, onAdd, onUpdate, onAddMulti, submitLabel
     }
 
     if (copyMode && selectedAccounts.length > 0 && onAddMulti) {
+      // Always include the active account and put it first, so the new trade is
+      // guaranteed to be visible in the journal's current scope.
+      const activeId = getActiveAccountId() ?? ensureDefaultAccount().id;
+      const targets = selectedAccounts.includes(activeId)
+        ? [activeId, ...selectedAccounts.filter((id) => id !== activeId)]
+        : selectedAccounts;
       const sourceId = crypto.randomUUID();
-      const list: Trade[] = selectedAccounts.map((accId, i) => ({
+      const list: Trade[] = targets.map((accId, i) => ({
         ...base,
         id: i === 0 ? sourceId : crypto.randomUUID(),
         accountId: accId,
         copyOf: i === 0 ? undefined : sourceId,
       }));
       onAddMulti(list);
-      toast.success(`Trade copied across ${selectedAccounts.length} account${selectedAccounts.length === 1 ? "" : "s"}`);
+      toast.success(`Trade copied across ${targets.length} account${targets.length === 1 ? "" : "s"}`);
       reset();
       return;
     }
