@@ -294,8 +294,8 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
           <section className="relative overflow-hidden rounded-xl border border-primary/20 bg-gradient-to-b from-background/40 to-primary/[0.03] p-5 shadow-[inset_0_0_30px_rgba(var(--theme-ui-rgb),0.05)]">
             <div className="pointer-events-none absolute -top-16 -right-16 h-40 w-40 rounded-full bg-primary/10 blur-3xl goals-aura" />
             <div className="relative mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
-              <Plus className="h-4 w-4 text-primary" />
-              Create New Goal
+              {editingId ? <Pencil className="h-4 w-4 text-primary" /> : <Plus className="h-4 w-4 text-primary" />}
+              {editingId ? "Edit Goal" : "Create New Goal"}
             </div>
             <div className="relative grid gap-4 sm:grid-cols-2">
               <div className="space-y-2 sm:col-span-2">
