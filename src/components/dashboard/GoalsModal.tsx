@@ -366,7 +366,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
                 <Label>Timeframe</Label>
                 <Select value={timeframe} onValueChange={(v) => setTimeframe(v as Timeframe)}>
                   <SelectTrigger className="border-border/60 bg-background/60 hover:border-primary/40 transition-colors"><SelectValue /></SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="z-[200]">
                     {TIMEFRAMES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                   </SelectContent>
                 </Select>
