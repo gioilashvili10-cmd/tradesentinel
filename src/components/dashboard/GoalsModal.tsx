@@ -35,6 +35,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
   const [description, setDescription] = useState("");
   const [timeframe, setTimeframe] = useState<Timeframe>("Monthly");
   const [category, setCategory] = useState("Custom");
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   // Smart defaults per goal type — title placeholder + target unit hint
   const TYPE_META: Record<GoalType, { placeholder: string; target: string; icon: string }> = {
