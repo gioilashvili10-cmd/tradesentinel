@@ -411,16 +411,21 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
               </div>
             </div>
             <div className="relative mt-5 flex justify-end gap-2">
-              <Button variant="outline" onClick={() => onOpenChange(false)} className="border-border/60 hover:bg-background/60">
-                Cancel
+              <Button
+                variant="outline"
+                onClick={() => (editingId ? reset() : onOpenChange(false))}
+                className="border-border/60 hover:bg-background/60"
+              >
+                {editingId ? "Cancel Edit" : "Cancel"}
               </Button>
               <Button
                 onClick={create}
-                className="relative overflow-hidden gap-2 bg-primary text-primary-foreground shadow-[0_0_28px_rgba(var(--theme-ui-rgb),0.5)] hover:shadow-[0_0_44px_rgba(var(--theme-ui-rgb),0.75)] hover:bg-primary transition-all goals-cta"
+                disabled={!title.trim()}
+                className="relative overflow-hidden gap-2 bg-primary text-primary-foreground shadow-[0_0_28px_rgba(var(--theme-ui-rgb),0.5)] hover:shadow-[0_0_44px_rgba(var(--theme-ui-rgb),0.75)] hover:bg-primary transition-all goals-cta disabled:opacity-50 disabled:shadow-none"
               >
                 <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent goals-cta-shine" />
-                <Plus className="h-4 w-4" />
-                Create Goal
+                {editingId ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                {editingId ? "Save Changes" : "Create Goal"}
               </Button>
             </div>
           </section>
