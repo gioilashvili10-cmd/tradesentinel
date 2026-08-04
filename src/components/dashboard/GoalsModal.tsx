@@ -56,6 +56,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
   }
 
   function reset() {
+    setEditingId(null);
     setType("PnL Target");
     setTitle("");
     setTarget("1000");
@@ -66,9 +67,41 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
     setCategory("Custom");
   }
 
+  function startEdit(g: Goal) {
+    setEditingId(g.id);
+    setType(g.type);
+    setTitle(g.title);
+    setTarget(String(g.target));
+    setIcon(g.icon ?? "🎯");
+    setAutoTrack(g.autoTrack);
+    setDescription(g.description ?? "");
+    setTimeframe(g.timeframe);
+    setCategory(g.category ?? "Custom");
+  }
 
   function create() {
     if (!title.trim()) return;
+    if (editingId) {
+      onChange(
+        goals.map((g) =>
+          g.id === editingId
+            ? {
+                ...g,
+                type,
+                title: title.trim(),
+                target: Number(target) || 0,
+                icon,
+                autoTrack,
+                description: description.trim() || undefined,
+                timeframe,
+                category,
+              }
+            : g,
+        ),
+      );
+      reset();
+      return;
+    }
     const g: Goal = {
       id: crypto.randomUUID(),
       type,
@@ -85,7 +118,14 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
     reset();
   }
 
+  function setManualProgress(id: string, value: number) {
+    onChange(
+      goals.map((g) => (g.id === id ? { ...g, manualProgress: Math.max(0, value) } : g)),
+    );
+  }
+
   function remove(id: string) {
+    if (editingId === id) reset();
     onChange(goals.filter((g) => g.id !== id));
   }
 
