@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Trash2, Target, Sparkles, Plus, Zap, X } from "lucide-react";
+import { Trash2, Target, Sparkles, Plus, Zap, X, Pencil, Check } from "lucide-react";
 import type { Goal, GoalType, Timeframe } from "@/lib/goals";
 
 const TYPES: GoalType[] = ["PnL Target", "Win Rate", "Trade Count", "Profitable Days", "Risk/Reward", "Max Drawdown", "Custom"];
