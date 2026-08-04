@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Trash2, Target, Sparkles, Plus, Zap, X } from "lucide-react";
+import { Trash2, Target, Sparkles, Plus, Zap, X, Pencil, Check } from "lucide-react";
 import type { Goal, GoalType, Timeframe } from "@/lib/goals";
 
 const TYPES: GoalType[] = ["PnL Target", "Win Rate", "Trade Count", "Profitable Days", "Risk/Reward", "Max Drawdown", "Custom"];
@@ -35,6 +35,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
   const [description, setDescription] = useState("");
   const [timeframe, setTimeframe] = useState<Timeframe>("Monthly");
   const [category, setCategory] = useState("Custom");
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   // Smart defaults per goal type — title placeholder + target unit hint
   const TYPE_META: Record<GoalType, { placeholder: string; target: string; icon: string }> = {
@@ -56,6 +57,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
   }
 
   function reset() {
+    setEditingId(null);
     setType("PnL Target");
     setTitle("");
     setTarget("1000");
@@ -66,9 +68,41 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
     setCategory("Custom");
   }
 
+  function startEdit(g: Goal) {
+    setEditingId(g.id);
+    setType(g.type);
+    setTitle(g.title);
+    setTarget(String(g.target));
+    setIcon(g.icon ?? "🎯");
+    setAutoTrack(g.autoTrack);
+    setDescription(g.description ?? "");
+    setTimeframe(g.timeframe);
+    setCategory(g.category ?? "Custom");
+  }
 
   function create() {
     if (!title.trim()) return;
+    if (editingId) {
+      onChange(
+        goals.map((g) =>
+          g.id === editingId
+            ? {
+                ...g,
+                type,
+                title: title.trim(),
+                target: Number(target) || 0,
+                icon,
+                autoTrack,
+                description: description.trim() || undefined,
+                timeframe,
+                category,
+              }
+            : g,
+        ),
+      );
+      reset();
+      return;
+    }
     const g: Goal = {
       id: crypto.randomUUID(),
       type,
@@ -85,7 +119,14 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
     reset();
   }
 
+  function setManualProgress(id: string, value: number) {
+    onChange(
+      goals.map((g) => (g.id === id ? { ...g, manualProgress: Math.max(0, value) } : g)),
+    );
+  }
+
   function remove(id: string) {
+    if (editingId === id) reset();
     onChange(goals.filter((g) => g.id !== id));
   }
 
@@ -185,19 +226,64 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
                 {goals.map((g, i) => (
                   <div
                     key={g.id}
-                    className="group relative flex items-center justify-between overflow-hidden rounded-md border border-border/60 bg-background/40 px-3 py-2 text-xs transition-all hover:border-primary/40 hover:bg-background/60 hover:shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.15)] goals-row"
+                    className={`group relative flex flex-wrap items-center justify-between gap-2 overflow-hidden rounded-md border px-3 py-2 text-xs transition-all hover:bg-background/60 hover:shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.15)] goals-row ${
+                      editingId === g.id
+                        ? "border-primary/60 bg-primary/[0.07]"
+                        : "border-border/60 bg-background/40 hover:border-primary/40"
+                    }`}
                     style={{ animationDelay: `${i * 50}ms` }}
                   >
                     <div className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 skew-x-12 bg-gradient-to-r from-transparent via-primary/10 to-transparent opacity-0 group-hover:opacity-100 group-hover:animate-[goalShine_1s_ease-out]" />
-                    <div className="relative flex items-center gap-2">
+                    <div className="relative flex flex-wrap items-center gap-2">
                       <span className="text-base">{g.icon}</span>
                       <span className="font-semibold text-foreground">{g.title}</span>
                       <span className="rounded-full border border-border/60 px-2 py-0.5 text-[10px] text-muted-foreground">{g.type}</span>
                       <span className="rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-[10px] text-primary/80">{g.timeframe}</span>
+                      <span className="rounded-full border border-border/60 px-2 py-0.5 text-[10px] text-muted-foreground">
+                        {g.autoTrack ? "Auto" : "Manual"}
+                      </span>
                     </div>
-                    <Button size="icon" variant="ghost" onClick={() => remove(g.id)} className="relative h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 hover:shadow-[0_0_14px_rgba(239,68,68,0.4)] transition-all">
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                    <div className="relative flex items-center gap-1.5">
+                      {!g.autoTrack && (
+                        <div className="flex items-center gap-1 rounded-md border border-border/60 bg-background/60 px-1 py-0.5">
+                          <button
+                            type="button"
+                            aria-label="Decrease progress"
+                            onClick={() => setManualProgress(g.id, (g.manualProgress ?? 0) - 1)}
+                            className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                          >
+                            −
+                          </button>
+                          <input
+                            type="number"
+                            value={g.manualProgress ?? 0}
+                            onChange={(e) => setManualProgress(g.id, Number(e.target.value) || 0)}
+                            className="w-14 bg-transparent text-center font-mono text-[11px] text-foreground outline-none"
+                          />
+                          <span className="text-[10px] text-muted-foreground">/ {g.target}</span>
+                          <button
+                            type="button"
+                            aria-label="Increase progress"
+                            onClick={() => setManualProgress(g.id, (g.manualProgress ?? 0) + 1)}
+                            className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                          >
+                            +
+                          </button>
+                        </div>
+                      )}
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label="Edit goal"
+                        onClick={() => (editingId === g.id ? reset() : startEdit(g))}
+                        className="h-7 w-7 text-muted-foreground hover:bg-primary/10 hover:text-primary"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button size="icon" variant="ghost" aria-label="Delete goal" onClick={() => remove(g.id)} className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 hover:shadow-[0_0_14px_rgba(239,68,68,0.4)] transition-all">
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -208,8 +294,8 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
           <section className="relative overflow-hidden rounded-xl border border-primary/20 bg-gradient-to-b from-background/40 to-primary/[0.03] p-5 shadow-[inset_0_0_30px_rgba(var(--theme-ui-rgb),0.05)]">
             <div className="pointer-events-none absolute -top-16 -right-16 h-40 w-40 rounded-full bg-primary/10 blur-3xl goals-aura" />
             <div className="relative mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
-              <Plus className="h-4 w-4 text-primary" />
-              Create New Goal
+              {editingId ? <Pencil className="h-4 w-4 text-primary" /> : <Plus className="h-4 w-4 text-primary" />}
+              {editingId ? "Edit Goal" : "Create New Goal"}
             </div>
             <div className="relative grid gap-4 sm:grid-cols-2">
               <div className="space-y-2 sm:col-span-2">
@@ -280,7 +366,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
                 <Label>Timeframe</Label>
                 <Select value={timeframe} onValueChange={(v) => setTimeframe(v as Timeframe)}>
                   <SelectTrigger className="border-border/60 bg-background/60 hover:border-primary/40 transition-colors"><SelectValue /></SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="z-[200]">
                     {TIMEFRAMES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                   </SelectContent>
                 </Select>
@@ -325,16 +411,21 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
               </div>
             </div>
             <div className="relative mt-5 flex justify-end gap-2">
-              <Button variant="outline" onClick={() => onOpenChange(false)} className="border-border/60 hover:bg-background/60">
-                Cancel
+              <Button
+                variant="outline"
+                onClick={() => (editingId ? reset() : onOpenChange(false))}
+                className="border-border/60 hover:bg-background/60"
+              >
+                {editingId ? "Cancel Edit" : "Cancel"}
               </Button>
               <Button
                 onClick={create}
-                className="relative overflow-hidden gap-2 bg-primary text-primary-foreground shadow-[0_0_28px_rgba(var(--theme-ui-rgb),0.5)] hover:shadow-[0_0_44px_rgba(var(--theme-ui-rgb),0.75)] hover:bg-primary transition-all goals-cta"
+                disabled={!title.trim()}
+                className="relative overflow-hidden gap-2 bg-primary text-primary-foreground shadow-[0_0_28px_rgba(var(--theme-ui-rgb),0.5)] hover:shadow-[0_0_44px_rgba(var(--theme-ui-rgb),0.75)] hover:bg-primary transition-all goals-cta disabled:opacity-50 disabled:shadow-none"
               >
                 <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent goals-cta-shine" />
-                <Plus className="h-4 w-4" />
-                Create Goal
+                {editingId ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                {editingId ? "Save Changes" : "Create Goal"}
               </Button>
             </div>
           </section>
