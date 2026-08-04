@@ -226,19 +226,64 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
                 {goals.map((g, i) => (
                   <div
                     key={g.id}
-                    className="group relative flex items-center justify-between overflow-hidden rounded-md border border-border/60 bg-background/40 px-3 py-2 text-xs transition-all hover:border-primary/40 hover:bg-background/60 hover:shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.15)] goals-row"
+                    className={`group relative flex flex-wrap items-center justify-between gap-2 overflow-hidden rounded-md border px-3 py-2 text-xs transition-all hover:bg-background/60 hover:shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.15)] goals-row ${
+                      editingId === g.id
+                        ? "border-primary/60 bg-primary/[0.07]"
+                        : "border-border/60 bg-background/40 hover:border-primary/40"
+                    }`}
                     style={{ animationDelay: `${i * 50}ms` }}
                   >
                     <div className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 skew-x-12 bg-gradient-to-r from-transparent via-primary/10 to-transparent opacity-0 group-hover:opacity-100 group-hover:animate-[goalShine_1s_ease-out]" />
-                    <div className="relative flex items-center gap-2">
+                    <div className="relative flex flex-wrap items-center gap-2">
                       <span className="text-base">{g.icon}</span>
                       <span className="font-semibold text-foreground">{g.title}</span>
                       <span className="rounded-full border border-border/60 px-2 py-0.5 text-[10px] text-muted-foreground">{g.type}</span>
                       <span className="rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-[10px] text-primary/80">{g.timeframe}</span>
+                      <span className="rounded-full border border-border/60 px-2 py-0.5 text-[10px] text-muted-foreground">
+                        {g.autoTrack ? "Auto" : "Manual"}
+                      </span>
                     </div>
-                    <Button size="icon" variant="ghost" onClick={() => remove(g.id)} className="relative h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 hover:shadow-[0_0_14px_rgba(239,68,68,0.4)] transition-all">
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                    <div className="relative flex items-center gap-1.5">
+                      {!g.autoTrack && (
+                        <div className="flex items-center gap-1 rounded-md border border-border/60 bg-background/60 px-1 py-0.5">
+                          <button
+                            type="button"
+                            aria-label="Decrease progress"
+                            onClick={() => setManualProgress(g.id, (g.manualProgress ?? 0) - 1)}
+                            className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                          >
+                            −
+                          </button>
+                          <input
+                            type="number"
+                            value={g.manualProgress ?? 0}
+                            onChange={(e) => setManualProgress(g.id, Number(e.target.value) || 0)}
+                            className="w-14 bg-transparent text-center font-mono text-[11px] text-foreground outline-none"
+                          />
+                          <span className="text-[10px] text-muted-foreground">/ {g.target}</span>
+                          <button
+                            type="button"
+                            aria-label="Increase progress"
+                            onClick={() => setManualProgress(g.id, (g.manualProgress ?? 0) + 1)}
+                            className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                          >
+                            +
+                          </button>
+                        </div>
+                      )}
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label="Edit goal"
+                        onClick={() => (editingId === g.id ? reset() : startEdit(g))}
+                        className="h-7 w-7 text-muted-foreground hover:bg-primary/10 hover:text-primary"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button size="icon" variant="ghost" aria-label="Delete goal" onClick={() => remove(g.id)} className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 hover:shadow-[0_0_14px_rgba(239,68,68,0.4)] transition-all">
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </div>
