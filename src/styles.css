@@ -1190,3 +1190,94 @@ html.no-grid [data-theme-grid] {
   }
   [data-reveal] { opacity: 1; transform: none; filter: none; }
 }
+
+/* ==================== GLOBAL MOTION & VISUAL POLISH ==================== */
+
+/* Richer page entrance: the route fades up, then its top-level sections
+   cascade in behind it. Opacity/transform only, so it stays GPU-cheap. */
+@keyframes page-cascade-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.route-transition > *:first-child > * {
+  animation: page-cascade-in 460ms cubic-bezier(.16,.9,.36,1.04) both;
+}
+.route-transition > *:first-child > *:nth-child(1) { animation-delay: 20ms; }
+.route-transition > *:first-child > *:nth-child(2) { animation-delay: 70ms; }
+.route-transition > *:first-child > *:nth-child(3) { animation-delay: 120ms; }
+.route-transition > *:first-child > *:nth-child(4) { animation-delay: 170ms; }
+.route-transition > *:first-child > *:nth-child(5) { animation-delay: 215ms; }
+.route-transition > *:first-child > *:nth-child(6) { animation-delay: 255ms; }
+.route-transition > *:first-child > *:nth-child(n+7) { animation-delay: 290ms; }
+
+/* Light sweep across cards on hover — reads as glass catching light. */
+@keyframes card-sheen {
+  from { background-position: -140% 0; }
+  to { background-position: 240% 0; }
+}
+.premium-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background-image: linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.06) 45%, rgba(var(--theme-ui-rgb),0.10) 52%, transparent 70%);
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+}
+.premium-card:hover::after {
+  opacity: 1;
+  animation: card-sheen 900ms cubic-bezier(.22,.7,.3,1) both;
+}
+
+/* Interactive micro-feedback across every page */
+button, [role="tab"], [role="menuitem"], a[href] {
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease,
+              box-shadow 220ms ease, transform 180ms cubic-bezier(.16,.84,.44,1), opacity 180ms ease;
+}
+button:not(:disabled):active,
+[role="tab"]:active { transform: translateY(1px) scale(0.985); }
+
+/* Focus rings feel intentional instead of default-browser */
+:where(button, a[href], input, textarea, select, [role="tab"], [tabindex]):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(var(--theme-ui-rgb), 0.55), 0 0 22px -6px rgba(var(--theme-ui-rgb), 0.55);
+  border-radius: 8px;
+}
+
+/* Inputs breathe on focus */
+input, textarea, select {
+  transition: border-color 200ms ease, box-shadow 240ms ease, background-color 200ms ease;
+}
+
+/* Table / list rows glide on hover */
+tbody tr { transition: background-color 180ms ease, box-shadow 220ms ease, transform 180ms ease; }
+tbody tr:hover { box-shadow: inset 2px 0 0 0 rgba(var(--theme-ui-rgb), 0.55); }
+
+/* Numbers land with a touch of weight when they mount */
+.metric-num { transition: color 220ms ease, text-shadow 220ms ease; }
+
+/* Charts fade in rather than snapping into place */
+.recharts-wrapper { animation: page-cascade-in 520ms cubic-bezier(.16,.9,.36,1.02) both; }
+
+/* Skeletons shimmer instead of dumb pulsing */
+@keyframes soft-shimmer {
+  0% { background-position: -160% 0; }
+  100% { background-position: 260% 0; }
+}
+.shimmer {
+  background-image: linear-gradient(100deg, transparent 20%, rgba(255,255,255,0.06) 45%, rgba(var(--theme-ui-rgb),0.08) 55%, transparent 80%);
+  background-size: 200% 100%;
+  animation: soft-shimmer 1.6s linear infinite;
+}
+
+html.no-glow .premium-card::after { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .route-transition > *:first-child > *,
+  .premium-card:hover::after,
+  .recharts-wrapper,
+  .shimmer { animation: none !important; }
+  button:not(:disabled):active, [role="tab"]:active { transform: none !important; }
+}
