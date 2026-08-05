@@ -95,8 +95,9 @@ export function TradesGrid({ trades, onDelete, onUpdate }: Props) {
                 )}
 
                 <div
-                  className={`flex items-center gap-2 text-2xl font-extrabold tracking-tight ${pnlTone}`}
+                  className={`metric-num flex items-center gap-2 font-mono text-2xl font-extrabold tabular-nums tracking-tight ${pnlTone}`}
                 >
+
                   {t.returned >= 0 ? (
                     <ArrowUpRight className="h-5 w-5" />
                   ) : (
