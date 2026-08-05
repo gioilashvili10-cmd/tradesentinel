@@ -122,7 +122,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
       <Dialog open={!!trade} onOpenChange={(o) => !o && onClose()}>
 
       <DialogContent
-        className="max-h-[95vh] w-[96vw] max-w-6xl overflow-y-auto border-border/60 bg-[#0B0B0F] p-0"
+        className="!left-0 !top-0 !max-h-none !w-screen !max-w-none !translate-x-0 !translate-y-0 h-screen overflow-y-auto rounded-none border-0 bg-[#0B0B0F] p-0 shadow-none data-[state=closed]:zoom-out-100 data-[state=open]:zoom-in-100 sm:rounded-none"
         onPointerDownOutside={(e) => {
           if (lightboxIndex !== null) e.preventDefault();
         }}
