@@ -135,7 +135,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
       >
         {/* Top bar */}
         <div className="sticky top-0 z-10 border-b border-border/60 bg-[#0B0B0F]/95 px-6 py-4 backdrop-blur">
-          <div className="flex items-center justify-between gap-3">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
             <button
               type="button"
               onClick={onClose}
@@ -215,7 +215,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
         </div>
 
         {/* Body */}
-        <div className="grid gap-5 px-6 py-6 lg:grid-cols-[1fr_320px]">
+        <div className="mx-auto grid max-w-7xl gap-5 px-6 py-6 lg:grid-cols-[1fr_360px]">
           {/* LEFT column */}
           <div className="space-y-5">
             {/* Hero P&L */}
