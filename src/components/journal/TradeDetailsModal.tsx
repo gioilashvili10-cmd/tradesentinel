@@ -194,7 +194,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
           </div>
 
           {/* Ticker header */}
-          <div className="mt-4 flex items-center gap-3">
+          <div className="mx-auto mt-4 flex max-w-7xl items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-violet-400/40 bg-violet-500/15 text-[11px] font-bold tracking-wide text-violet-300">
               {t.ticker.slice(0, 3).toUpperCase()}
             </div>
