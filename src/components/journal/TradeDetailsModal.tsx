@@ -122,7 +122,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
       <Dialog open={!!trade} onOpenChange={(o) => !o && onClose()}>
 
       <DialogContent
-        className="max-h-[95vh] w-[96vw] max-w-6xl overflow-y-auto border-border/60 bg-[#0B0B0F] p-0"
+        className="!left-0 !top-0 !max-h-none !w-screen !max-w-none !translate-x-0 !translate-y-0 h-screen overflow-y-auto rounded-none border-0 bg-[#0B0B0F] p-0 shadow-none data-[state=closed]:zoom-out-100 data-[state=open]:zoom-in-100 sm:rounded-none"
         onPointerDownOutside={(e) => {
           if (lightboxIndex !== null) e.preventDefault();
         }}
@@ -135,7 +135,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
       >
         {/* Top bar */}
         <div className="sticky top-0 z-10 border-b border-border/60 bg-[#0B0B0F]/95 px-6 py-4 backdrop-blur">
-          <div className="flex items-center justify-between gap-3">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
             <button
               type="button"
               onClick={onClose}
@@ -194,7 +194,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
           </div>
 
           {/* Ticker header */}
-          <div className="mt-4 flex items-center gap-3">
+          <div className="mx-auto mt-4 flex max-w-7xl items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-violet-400/40 bg-violet-500/15 text-[11px] font-bold tracking-wide text-violet-300">
               {t.ticker.slice(0, 3).toUpperCase()}
             </div>
@@ -215,7 +215,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
         </div>
 
         {/* Body */}
-        <div className="grid gap-5 px-6 py-6 lg:grid-cols-[1fr_320px]">
+        <div className="mx-auto grid max-w-7xl gap-5 px-6 py-6 lg:grid-cols-[1fr_360px]">
           {/* LEFT column */}
           <div className="space-y-5">
             {/* Hero P&L */}
