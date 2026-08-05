@@ -34,10 +34,11 @@ export function TradesGrid({ trades, onDelete, onUpdate }: Props) {
           const setup = t.confluences?.[0];
           const pnlTone =
             t.returned > 0
-              ? "text-primary"
+              ? "neon-pos"
               : t.returned < 0
-                ? "text-destructive"
-                : "text-amber-400";
+                ? "neon-neg"
+                : "";
+
           return (
             <div
               key={t.id}
