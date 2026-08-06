@@ -224,12 +224,13 @@ export function AddTradeForm({ initial, onAdd, onUpdate, onAddMulti, submitLabel
         </div>
         <div className="space-y-2">
           <Label htmlFor="entryTime">Entry Time</Label>
-          <Input id="entryTime" type="time" value={entryTime} onChange={(e) => setEntryTime(e.target.value)} />
+          <TimeField id="entryTime" value={entryTime} onChange={setEntryTime} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="exitTime">Exit Time</Label>
-          <Input id="exitTime" type="time" value={exitTime} onChange={(e) => setExitTime(e.target.value)} />
+          <TimeField id="exitTime" value={exitTime} onChange={setExitTime} />
         </div>
+
         <div className="space-y-2">
           <Label>Direction</Label>
           <Select value={direction} onValueChange={(v) => setDirection(v as Direction)}>
