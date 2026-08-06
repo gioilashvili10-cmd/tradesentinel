@@ -25,6 +25,7 @@ import { ensureDefaultAccount, loadAccounts, getActiveAccountId, type Account } 
 import { Check, Newspaper, Plus, X } from "lucide-react";
 import { ChartUpload } from "./ChartUpload";
 import { DateTimePickerField } from "./DateTimePickerField";
+import { TimeField } from "./TimeField";
 
 interface Props {
   /** When provided, the form pre-fills with this trade and submits as an update. */
