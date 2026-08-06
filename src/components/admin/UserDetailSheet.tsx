@@ -109,7 +109,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="w-full overflow-y-auto border-l border-primary/20 bg-[#0a0a0c] p-0 shadow-[0_0_80px_-20px_rgba(var(--theme-ui-rgb),0.35)] sm:max-w-xl"
+        className="w-full overflow-y-auto border-l border-primary/20 bg-background p-0 shadow-[0_0_80px_-20px_rgba(var(--theme-ui-rgb),0.35)] sm:max-w-xl"
       >
         <style>{`
           @keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
@@ -188,7 +188,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                 <div className="relative">
                   <Avatar
                     className={cn(
-                      "h-20 w-20 ring-2 ring-offset-2 ring-offset-[#0a0a0c] transition-transform hover:scale-105",
+                      "h-20 w-20 ring-2 ring-offset-2 ring-offset-background transition-transform hover:scale-105",
                       isLifetime ? "ring-amber-400/70" : isPaid ? "ring-primary/70" : "ring-border",
                     )}
                     style={
@@ -216,7 +216,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                       />
                       <span
                         className={cn(
-                          "relative h-3 w-3 rounded-full ring-2 ring-[#0a0a0c]",
+                          "relative h-3 w-3 rounded-full ring-2 ring-background",
                           isPaid ? "bg-primary shadow-[0_0_10px_rgba(var(--theme-ui-rgb),.9)]" : "bg-muted-foreground",
                         )}
                       />

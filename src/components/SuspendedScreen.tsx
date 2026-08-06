@@ -10,7 +10,7 @@ interface Props {
 export function SuspendedScreen({ email, reason }: Props) {
   return (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden bg-[#0a0a0c] px-6"
+      className="fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden bg-background px-6"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="suspended-title"
