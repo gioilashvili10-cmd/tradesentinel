@@ -97,11 +97,20 @@ function apply(prefs: ThemePrefs) {
   root.style.setProperty("--destructive", prefs.negColor);
 
 
-  // Background — derive sidebar/card by mixing toward white for subtle depth
+  // Background — every surface derives from the exact chosen canvas color so
+  // pure black stays pure black. Channels feed all CSS gradients/overlays.
+  const bg = hexToRgb(prefs.bgColor);
+  const elev = hexToRgb(mixHex(prefs.bgColor, "#ffffff", 0.055));
   root.style.setProperty("--background", prefs.bgColor);
+  root.style.setProperty("--bg-rgb", `${bg.r}, ${bg.g}, ${bg.b}`);
+  root.style.setProperty("--bg-elev-rgb", `${elev.r}, ${elev.g}, ${elev.b}`);
   root.style.setProperty("--sidebar", mix(prefs.bgColor, "#ffffff", 0.03));
   root.style.setProperty("--card", mix(prefs.bgColor, "#ffffff", 0.06));
   root.style.setProperty("--popover", mix(prefs.bgColor, "#ffffff", 0.05));
+  root.style.setProperty("--secondary", mix(prefs.bgColor, "#ffffff", 0.1));
+  root.style.setProperty("--muted", mix(prefs.bgColor, "#ffffff", 0.1));
+  root.style.setProperty("--input", mix(prefs.bgColor, "#ffffff", 0.12));
+  root.style.setProperty("--sidebar-accent", mix(prefs.bgColor, "#ffffff", 0.1));
 
   // Global text color — foreground, muted-foreground (dimmed), sidebar text
   const tx = hexToRgb(prefs.textColor);
