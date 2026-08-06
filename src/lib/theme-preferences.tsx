@@ -56,6 +56,14 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } {
   return { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) };
 }
 
+function mixHex(hex: string, withHex: string, pct: number): string {
+  const a = hexToRgb(hex);
+  const b = hexToRgb(withHex);
+  const to = (x: number, y: number) => Math.round(x + (y - x) * pct);
+  const h = (n: number) => n.toString(16).padStart(2, "0");
+  return `#${h(to(a.r, b.r))}${h(to(a.g, b.g))}${h(to(a.b, b.b))}`;
+}
+
 function mix(hex: string, withHex: string, pct: number): string {
   const a = hexToRgb(hex);
   const b = hexToRgb(withHex);
