@@ -108,17 +108,23 @@ function apply(prefs: ThemePrefs) {
   // Background — every surface derives from the exact chosen canvas color so
   // pure black stays pure black. Channels feed all CSS gradients/overlays.
   const bg = hexToRgb(prefs.bgColor);
-  const elev = hexToRgb(mixHex(prefs.bgColor, "#ffffff", 0.055));
+  const isLight = luminance(prefs.bgColor) > 0.45;
+  // On a light canvas, depth must come from darkening, not from white washes.
+  const tint = isLight ? "#000000" : "#ffffff";
+  const elev = hexToRgb(mixHex(prefs.bgColor, tint, 0.055));
+  root.classList.toggle("light-canvas", isLight);
+  root.style.setProperty("color-scheme", isLight ? "light" : "dark");
+  root.style.setProperty("--tint-rgb", isLight ? "0, 0, 0" : "255, 255, 255");
   root.style.setProperty("--background", prefs.bgColor);
   root.style.setProperty("--bg-rgb", `${bg.r}, ${bg.g}, ${bg.b}`);
   root.style.setProperty("--bg-elev-rgb", `${elev.r}, ${elev.g}, ${elev.b}`);
-  root.style.setProperty("--sidebar", mix(prefs.bgColor, "#ffffff", 0.03));
-  root.style.setProperty("--card", mix(prefs.bgColor, "#ffffff", 0.06));
-  root.style.setProperty("--popover", mix(prefs.bgColor, "#ffffff", 0.05));
-  root.style.setProperty("--secondary", mix(prefs.bgColor, "#ffffff", 0.1));
-  root.style.setProperty("--muted", mix(prefs.bgColor, "#ffffff", 0.1));
-  root.style.setProperty("--input", mix(prefs.bgColor, "#ffffff", 0.12));
-  root.style.setProperty("--sidebar-accent", mix(prefs.bgColor, "#ffffff", 0.1));
+  root.style.setProperty("--sidebar", mix(prefs.bgColor, tint, 0.03));
+  root.style.setProperty("--card", mix(prefs.bgColor, tint, 0.06));
+  root.style.setProperty("--popover", mix(prefs.bgColor, tint, 0.05));
+  root.style.setProperty("--secondary", mix(prefs.bgColor, tint, 0.1));
+  root.style.setProperty("--muted", mix(prefs.bgColor, tint, 0.1));
+  root.style.setProperty("--input", mix(prefs.bgColor, tint, 0.12));
+  root.style.setProperty("--sidebar-accent", mix(prefs.bgColor, tint, 0.1));
 
   // Global text color — foreground, muted-foreground (dimmed), sidebar text
   const tx = hexToRgb(prefs.textColor);
