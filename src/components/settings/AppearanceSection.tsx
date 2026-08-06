@@ -14,11 +14,11 @@ const ACCENT_PRESETS: { name: string; hex: string }[] = [
 ];
 
 const BG_PRESETS: { name: string; hex: string }[] = [
-  { name: "Matrix Black", hex: "#08090b" },
+  { name: "True Black", hex: "#000000" },
+  { name: "Matrix", hex: "#08090b" },
   { name: "Obsidian", hex: "#141821" },
   { name: "Midnight Navy", hex: "#0b1220" },
   { name: "Deep Plum", hex: "#140b1c" },
-  { name: "Ink Slate", hex: "#101216" },
   { name: "Bone White", hex: "#f5f4ef" },
 ];
 

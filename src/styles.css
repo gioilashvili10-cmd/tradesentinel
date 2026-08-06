@@ -180,9 +180,6 @@
   html.light-canvas [class*="border-white/"] {
     border-color: rgba(0, 0, 0, 0.12) !important;
   }
-  html.light-canvas [class*="bg-black/"] {
-    background-color: rgba(0, 0, 0, 0.06) !important;
-  }
   html.light-canvas input,
   html.light-canvas select,
   html.light-canvas textarea {
