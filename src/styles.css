@@ -789,6 +789,10 @@
   --theme-text-accent: #f5f7fa;
   --theme-text-rgb: 245, 247, 250;
   --accent-rgb: 127, 242, 255; /* legacy alias — mirrors ui accent at runtime */
+  /* Canvas channels — every surface/gradient derives from these so the chosen
+     background color is respected exactly (including pure black). */
+  --bg-rgb: 8, 9, 11;
+  --bg-elev-rgb: 18, 19, 22;
 }
 
 /* Canvas / background presets (dark shell) */
