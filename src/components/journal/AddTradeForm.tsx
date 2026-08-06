@@ -25,6 +25,7 @@ import { ensureDefaultAccount, loadAccounts, getActiveAccountId, type Account } 
 import { Check, Newspaper, Plus, X } from "lucide-react";
 import { ChartUpload } from "./ChartUpload";
 import { DateTimePickerField } from "./DateTimePickerField";
+import { TimeField } from "./TimeField";
 
 interface Props {
   /** When provided, the form pre-fills with this trade and submits as an update. */
@@ -224,12 +225,13 @@ export function AddTradeForm({ initial, onAdd, onUpdate, onAddMulti, submitLabel
         </div>
         <div className="space-y-2">
           <Label htmlFor="entryTime">Entry Time</Label>
-          <Input id="entryTime" type="time" value={entryTime} onChange={(e) => setEntryTime(e.target.value)} />
+          <TimeField id="entryTime" value={entryTime} onChange={setEntryTime} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="exitTime">Exit Time</Label>
-          <Input id="exitTime" type="time" value={exitTime} onChange={(e) => setExitTime(e.target.value)} />
+          <TimeField id="exitTime" value={exitTime} onChange={setExitTime} />
         </div>
+
         <div className="space-y-2">
           <Label>Direction</Label>
           <Select value={direction} onValueChange={(v) => setDirection(v as Direction)}>
