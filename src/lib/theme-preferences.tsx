@@ -56,6 +56,23 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } {
   return { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) };
 }
 
+function luminance(hex: string): number {
+  const { r, g, b } = hexToRgb(hex);
+  const lin = (c: number) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+function mixHex(hex: string, withHex: string, pct: number): string {
+  const a = hexToRgb(hex);
+  const b = hexToRgb(withHex);
+  const to = (x: number, y: number) => Math.round(x + (y - x) * pct);
+  const h = (n: number) => n.toString(16).padStart(2, "0");
+  return `#${h(to(a.r, b.r))}${h(to(a.g, b.g))}${h(to(a.b, b.b))}`;
+}
+
 function mix(hex: string, withHex: string, pct: number): string {
   const a = hexToRgb(hex);
   const b = hexToRgb(withHex);
@@ -97,11 +114,26 @@ function apply(prefs: ThemePrefs) {
   root.style.setProperty("--destructive", prefs.negColor);
 
 
-  // Background — derive sidebar/card by mixing toward white for subtle depth
+  // Background — every surface derives from the exact chosen canvas color so
+  // pure black stays pure black. Channels feed all CSS gradients/overlays.
+  const bg = hexToRgb(prefs.bgColor);
+  const isLight = luminance(prefs.bgColor) > 0.45;
+  // On a light canvas, depth must come from darkening, not from white washes.
+  const tint = isLight ? "#000000" : "#ffffff";
+  const elev = hexToRgb(mixHex(prefs.bgColor, tint, 0.055));
+  root.classList.toggle("light-canvas", isLight);
+  root.style.setProperty("color-scheme", isLight ? "light" : "dark");
+  root.style.setProperty("--tint-rgb", isLight ? "0, 0, 0" : "255, 255, 255");
   root.style.setProperty("--background", prefs.bgColor);
-  root.style.setProperty("--sidebar", mix(prefs.bgColor, "#ffffff", 0.03));
-  root.style.setProperty("--card", mix(prefs.bgColor, "#ffffff", 0.06));
-  root.style.setProperty("--popover", mix(prefs.bgColor, "#ffffff", 0.05));
+  root.style.setProperty("--bg-rgb", `${bg.r}, ${bg.g}, ${bg.b}`);
+  root.style.setProperty("--bg-elev-rgb", `${elev.r}, ${elev.g}, ${elev.b}`);
+  root.style.setProperty("--sidebar", mix(prefs.bgColor, tint, 0.03));
+  root.style.setProperty("--card", mix(prefs.bgColor, tint, 0.06));
+  root.style.setProperty("--popover", mix(prefs.bgColor, tint, 0.05));
+  root.style.setProperty("--secondary", mix(prefs.bgColor, tint, 0.1));
+  root.style.setProperty("--muted", mix(prefs.bgColor, tint, 0.1));
+  root.style.setProperty("--input", mix(prefs.bgColor, tint, 0.12));
+  root.style.setProperty("--sidebar-accent", mix(prefs.bgColor, tint, 0.1));
 
   // Global text color — foreground, muted-foreground (dimmed), sidebar text
   const tx = hexToRgb(prefs.textColor);

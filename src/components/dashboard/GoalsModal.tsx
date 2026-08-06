@@ -162,7 +162,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
         aria-modal="true"
         aria-labelledby="goals-modal-title"
         aria-describedby="goals-modal-description"
-        className="relative mx-auto my-0 w-full max-w-3xl overflow-hidden rounded-xl border border-primary/30 bg-[#07080B] p-5 shadow-[0_0_60px_rgba(var(--theme-ui-rgb),0.25)] sm:p-6 goals-modal-panel"
+        className="relative mx-auto my-0 w-full max-w-3xl overflow-hidden rounded-xl border border-primary/30 bg-card p-5 shadow-[0_0_60px_rgba(var(--theme-ui-rgb),0.25)] sm:p-6 goals-modal-panel"
       >
 
         <button

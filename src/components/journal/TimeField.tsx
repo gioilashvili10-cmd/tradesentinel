@@ -83,7 +83,7 @@ export function TimeField({ value, onChange, className, id }: Props) {
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-auto rounded-xl border-primary/25 bg-[#0B0B0F]/95 p-3 backdrop-blur-xl shadow-[0_0_40px_-8px_rgba(var(--theme-ui-rgb),0.35)]"
+        className="w-auto rounded-xl border-primary/25 bg-background/95 p-3 backdrop-blur-xl shadow-[0_0_40px_-8px_rgba(var(--theme-ui-rgb),0.35)]"
       >
         <div className="mb-2 flex items-center justify-between gap-6">
           <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">

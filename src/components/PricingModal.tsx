@@ -88,7 +88,7 @@ function PlanCard({ cycle, featured, loading, trialEligible, onCheckout }: PlanP
         {FEATURES.map((f) => (
           <li key={f} className="flex items-start gap-2">
             <Check className="mt-0.5 h-4 w-4 flex-none text-primary" />
-            <span className="text-zinc-200">{f}</span>
+            <span className="text-foreground">{f}</span>
           </li>
         ))}
       </ul>
@@ -165,7 +165,7 @@ export function PricingModal({
   if (sub.isPro && !forced) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-md border-primary/30 bg-zinc-950/90 backdrop-blur-xl">
+        <DialogContent className="max-w-md border-primary/30 bg-background/90 backdrop-blur-xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-2xl">
               <Crown className="h-6 w-6 text-primary" />
@@ -195,7 +195,7 @@ export function PricingModal({
     <Dialog open={open} onOpenChange={forced ? () => {} : onOpenChange}>
       <DialogContent
         {...forcedProps}
-        className="max-w-2xl w-full mx-auto max-h-[90vh] overflow-y-auto overscroll-contain border border-zinc-800 bg-zinc-950/80 p-6 rounded-2xl backdrop-blur-xl sm:p-8"
+        className="max-w-2xl w-full mx-auto max-h-[90vh] overflow-y-auto overscroll-contain border border-border bg-background/80 p-6 rounded-2xl backdrop-blur-xl sm:p-8"
       >
         <DialogHeader className="text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/40 bg-primary/10 shadow-[0_0_40px_rgba(var(--theme-ui-rgb),0.35)]">
@@ -218,13 +218,13 @@ export function PricingModal({
                 : "Your previous trial has already been used. Subscribe to continue with Pro."}
           </DialogDescription>
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-zinc-300">
+            <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-muted-foreground">
               <span>🍎</span> Apple Pay
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-zinc-300">
+            <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-muted-foreground">
               <span>🔵</span> Google Pay
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-zinc-300">
+            <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-muted-foreground">
               <span>💳</span> Card
             </span>
           </div>
@@ -249,7 +249,7 @@ export function PricingModal({
               type="button"
               onClick={handleSimulate}
               disabled={simulating}
-              className="text-xs text-zinc-500 underline decoration-dotted underline-offset-4 hover:text-primary disabled:opacity-50"
+              className="text-xs text-muted-foreground underline decoration-dotted underline-offset-4 hover:text-primary disabled:opacity-50"
             >
               {simulating ? "Unlocking…" : "Simulate Success (Test Mode)"}
             </button>

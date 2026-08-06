@@ -172,6 +172,24 @@
   [class~="bg-black"] {
     background-color: var(--background) !important;
   }
+
+  /* Light canvas: white washes/borders vanish, so flip them to dark tints. */
+  html.light-canvas [class*="bg-white/"] {
+    background-color: rgba(0, 0, 0, 0.05) !important;
+  }
+  html.light-canvas [class*="border-white/"] {
+    border-color: rgba(0, 0, 0, 0.12) !important;
+  }
+  html.light-canvas input,
+  html.light-canvas select,
+  html.light-canvas textarea {
+    color-scheme: light;
+  }
+  html.light-canvas input[type="date"]::-webkit-calendar-picker-indicator,
+  html.light-canvas input[type="time"]::-webkit-calendar-picker-indicator,
+  html.light-canvas input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+    filter: none;
+  }
 }
 
 @keyframes neon-pulse {
@@ -214,11 +232,11 @@
 
 /* Glassmorphism card */
 .auth-card {
-  background: linear-gradient(180deg, rgba(13,15,14,0.82) 0%, rgba(10,12,11,0.9) 100%);
+  background: linear-gradient(180deg, rgba(var(--bg-rgb), 0.82) 0%, rgba(var(--bg-rgb), 0.9) 100%);
   backdrop-filter: blur(18px) saturate(140%);
   border: 1px solid rgba(var(--theme-ui-rgb), 0.14);
   box-shadow:
-    0 0 0 1px rgba(255,255,255,0.02) inset,
+    0 0 0 1px rgba(var(--tint-rgb), 0.02) inset,
     0 20px 60px -20px rgba(0,0,0,0.9),
     0 0 80px -20px rgba(var(--theme-ui-rgb), 0.28);
   position: relative;
@@ -329,8 +347,8 @@
   position: absolute; inset: 0;
   pointer-events: none;
   background-image:
-    linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+    linear-gradient(to right, rgba(var(--tint-rgb), 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(var(--tint-rgb), 0.03) 1px, transparent 1px);
   background-size: 40px 40px;
   mask-image: radial-gradient(ellipse 900px 600px at 50% 40%, black 30%, transparent 85%);
   -webkit-mask-image: radial-gradient(ellipse 900px 600px at 50% 40%, black 30%, transparent 85%);
@@ -424,12 +442,12 @@
 /* Glassmorphic premium card with accent micro-border and lift-on-hover */
 .premium-card {
   position: relative;
-  background: linear-gradient(180deg, rgba(15,17,16,0.72) 0%, rgba(10,12,11,0.86) 100%);
+  background: linear-gradient(180deg, rgba(var(--bg-elev-rgb), 0.72) 0%, rgba(var(--bg-rgb), 0.86) 100%);
   backdrop-filter: blur(14px) saturate(140%);
   border: 1px solid rgba(63,63,70,0.5);
   border-radius: 14px;
   box-shadow:
-    0 0 0 1px rgba(255,255,255,0.02) inset,
+    0 0 0 1px rgba(var(--tint-rgb), 0.02) inset,
     0 10px 30px -18px rgba(0,0,0,0.9),
     0 0 0 rgba(var(--theme-ui-rgb), 0);
   transition: transform 260ms cubic-bezier(.16,.84,.44,1),
@@ -485,8 +503,8 @@
   box-shadow: 0 0 18px -6px rgba(var(--theme-neg-rgb),0.55), inset 0 0 12px -6px rgba(var(--theme-neg-rgb),0.4);
 }
 .icon-halo.tone-neutral {
-  background: linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
-  border-color: rgba(255,255,255,0.10);
+  background: linear-gradient(135deg, rgba(var(--tint-rgb), 0.06), rgba(var(--tint-rgb), 0.02));
+  border-color: rgba(var(--tint-rgb), 0.10);
   color: rgb(212,212,216);
   box-shadow: none;
 }
@@ -532,8 +550,8 @@
   content: "";
   position: absolute; inset: 0;
   background-image:
-    linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+    linear-gradient(to right, rgba(var(--tint-rgb), 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(var(--tint-rgb), 0.03) 1px, transparent 1px);
   background-size: 40px 40px;
   mask-image: radial-gradient(ellipse 1200px 800px at 50% 20%, black 30%, transparent 85%);
   -webkit-mask-image: radial-gradient(ellipse 1200px 800px at 50% 20%, black 30%, transparent 85%);
@@ -559,12 +577,12 @@
 /* Reusable glassmorphic surface + neon utility */
 .glass-card {
   position: relative;
-  background: linear-gradient(180deg, rgba(15,17,16,0.55) 0%, rgba(10,12,11,0.72) 100%);
+  background: linear-gradient(180deg, rgba(var(--bg-elev-rgb), 0.55) 0%, rgba(var(--bg-rgb), 0.72) 100%);
   backdrop-filter: blur(14px) saturate(140%);
   border: 1px solid rgba(63,63,70,0.55);
   border-radius: 14px;
   box-shadow:
-    0 0 0 1px rgba(255,255,255,0.02) inset,
+    0 0 0 1px rgba(var(--tint-rgb), 0.02) inset,
     0 10px 30px -18px rgba(0,0,0,0.9);
   transition: border-color 220ms ease, box-shadow 260ms ease, transform 220ms ease;
 }
@@ -581,7 +599,7 @@
 /* Calendar day cell — glassmorphic */
 .cal-cell {
   position: relative;
-  background: rgba(9,10,11,0.45);
+  background: rgba(var(--bg-rgb), 0.45);
   backdrop-filter: blur(8px) saturate(130%);
   border: 1px solid rgba(63,63,70,0.55);
   border-radius: 12px;
@@ -616,18 +634,18 @@
   position: relative;
   border-radius: 12px;
   border: 1px solid rgba(63,63,70,0.45);
-  background: linear-gradient(140deg, rgba(255,255,255,0.035), rgba(9,10,11,0.5));
+  background: linear-gradient(140deg, rgba(var(--tint-rgb), 0.035), rgba(var(--bg-rgb), 0.5));
   backdrop-filter: blur(8px) saturate(130%);
   transition: border-color 220ms ease, box-shadow 260ms ease, transform 220ms ease;
 }
 .week-cell.is-pos {
   border-color: rgba(var(--theme-ui-rgb), 0.4);
-  background: linear-gradient(140deg, rgba(var(--theme-ui-rgb), 0.14), rgba(9,10,11,0.5));
+  background: linear-gradient(140deg, rgba(var(--theme-ui-rgb), 0.14), rgba(var(--bg-rgb), 0.5));
   box-shadow: 0 0 24px -10px rgba(var(--theme-ui-rgb), 0.5);
 }
 .week-cell.is-neg {
   border-color: rgba(var(--theme-neg-rgb), 0.4);
-  background: linear-gradient(140deg, rgba(var(--theme-neg-rgb), 0.14), rgba(9,10,11,0.5));
+  background: linear-gradient(140deg, rgba(var(--theme-neg-rgb), 0.14), rgba(var(--bg-rgb), 0.5));
   box-shadow: 0 0 24px -10px rgba(var(--theme-neg-rgb), 0.45);
 }
 .week-cell:hover { transform: translateY(-1px); }
@@ -789,6 +807,11 @@
   --theme-text-accent: #f5f7fa;
   --theme-text-rgb: 245, 247, 250;
   --accent-rgb: 127, 242, 255; /* legacy alias — mirrors ui accent at runtime */
+  /* Canvas channels — every surface/gradient derives from these so the chosen
+     background color is respected exactly (including pure black). */
+  --bg-rgb: 8, 9, 11;
+  --bg-elev-rgb: 18, 19, 22;
+  --tint-rgb: 255, 255, 255;
 }
 
 /* Canvas / background presets (dark shell) */
@@ -1222,7 +1245,7 @@ html.no-grid [data-theme-grid] {
   border-radius: inherit;
   pointer-events: none;
   opacity: 0;
-  background-image: linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.06) 45%, rgba(var(--theme-ui-rgb),0.10) 52%, transparent 70%);
+  background-image: linear-gradient(100deg, transparent 30%, rgba(var(--tint-rgb), 0.06) 45%, rgba(var(--theme-ui-rgb),0.10) 52%, transparent 70%);
   background-size: 220% 100%;
   background-repeat: no-repeat;
 }
@@ -1267,7 +1290,7 @@ tbody tr:hover { box-shadow: inset 2px 0 0 0 rgba(var(--theme-ui-rgb), 0.55); }
   100% { background-position: 260% 0; }
 }
 .shimmer {
-  background-image: linear-gradient(100deg, transparent 20%, rgba(255,255,255,0.06) 45%, rgba(var(--theme-ui-rgb),0.08) 55%, transparent 80%);
+  background-image: linear-gradient(100deg, transparent 20%, rgba(var(--tint-rgb), 0.06) 45%, rgba(var(--theme-ui-rgb),0.08) 55%, transparent 80%);
   background-size: 200% 100%;
   animation: soft-shimmer 1.6s linear infinite;
 }

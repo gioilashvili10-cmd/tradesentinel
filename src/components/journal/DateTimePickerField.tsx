@@ -87,7 +87,7 @@ function TimePicker24({
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="w-auto rounded-md border-primary/30 bg-[#0B0B0F] p-3 shadow-[0_0_30px_rgba(var(--theme-ui-rgb),0.1)]"
+        className="w-auto rounded-md border-primary/30 bg-background p-3 shadow-[0_0_30px_rgba(var(--theme-ui-rgb),0.1)]"
       >
         <div className="mb-2 flex items-center justify-between">
           <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
@@ -239,7 +239,7 @@ export function DateTimePickerField({ value, onChange, className }: Props) {
         </PopoverTrigger>
         <PopoverContent
           align="start"
-          className="w-auto rounded-md border-primary/30 bg-[#0B0B0F] p-0 shadow-[0_0_30px_rgba(var(--theme-ui-rgb),0.1)]"
+          className="w-auto rounded-md border-primary/30 bg-background p-0 shadow-[0_0_30px_rgba(var(--theme-ui-rgb),0.1)]"
         >
           <Calendar
             mode="single"

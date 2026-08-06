@@ -47,7 +47,7 @@ function initials(name?: string | null, email?: string) {
 
 function StatTile({ icon: Icon, label, value }: { icon: typeof Users; label: string; value: number | string }) {
   return (
-    <Card className="flex items-center gap-3 border-zinc-800/60 bg-[#121214] p-4">
+    <Card className="flex items-center gap-3 border-border/60 bg-card p-4">
       <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary">
         <Icon className="h-5 w-5" />
       </div>
@@ -194,15 +194,15 @@ function AdminPage() {
         <StatTile icon={Activity} label="Active (7d)" value={stats?.activeLast7d ?? "—"} />
       </div>
 
-      <Card className="border-zinc-800/60 bg-[#121214]">
-        <div className="flex flex-wrap items-center gap-3 border-b border-zinc-800/60 p-4">
+      <Card className="border-border/60 bg-card">
+        <div className="flex flex-wrap items-center gap-3 border-b border-border/60 p-4">
           <div className="relative max-w-sm flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by email or name…"
-              className="border-zinc-800/60 bg-background/40 pl-9"
+              className="border-border/60 bg-background/40 pl-9"
             />
           </div>
           <div className="ml-auto text-xs text-muted-foreground">
@@ -222,7 +222,7 @@ function AdminPage() {
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
               <thead>
-                <tr className="border-b border-zinc-800/60 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <tr className="border-b border-border/60 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   <th className="px-4 py-3">User</th>
                   <th className="px-4 py-3">Plan</th>
                   <th className="px-4 py-3">Role</th>
@@ -237,7 +237,7 @@ function AdminPage() {
                   const userIsAdmin = u.roles.includes("admin");
                   const isMe = u.id === me?.userId;
                   return (
-                    <tr key={u.id} className="border-b border-zinc-800/40 hover:bg-zinc-900/40">
+                    <tr key={u.id} className="border-b border-border/40 hover:bg-card/40">
                       <td className="px-4 py-3">
                         <button
                           type="button"
@@ -245,7 +245,7 @@ function AdminPage() {
                           className="flex w-full items-center gap-3 text-left transition-transform hover:translate-x-0.5"
                         >
                           <Avatar
-                            className={`h-8 w-8 ring-1 ${u.isLifetime ? "ring-amber-400/60" : u.isPaid ? "ring-primary/50" : "ring-zinc-800"}`}
+                            className={`h-8 w-8 ring-1 ${u.isLifetime ? "ring-amber-400/60" : u.isPaid ? "ring-primary/50" : "ring-border"}`}
                           >
                             {u.avatarUrl && <AvatarImage src={u.avatarUrl} alt="" />}
                             <AvatarFallback className="bg-primary/10 text-[10px] font-semibold text-primary">
@@ -276,7 +276,7 @@ function AdminPage() {
                             <Sparkles className="mr-1 h-3 w-3" /> Pro
                           </Badge>
                         ) : (
-                          <Badge variant="outline" className="border-zinc-700/60 text-zinc-400">
+                          <Badge variant="outline" className="border-border/60 text-muted-foreground">
                             Free
                           </Badge>
                         )}
@@ -285,7 +285,7 @@ function AdminPage() {
                         {userIsAdmin ? (
                           <Badge className="border-primary/40 bg-primary/15 text-primary">Admin</Badge>
                         ) : (
-                          <Badge variant="outline" className="border-zinc-700/60 text-zinc-300">
+                          <Badge variant="outline" className="border-border/60 text-muted-foreground">
                             User
                           </Badge>
                         )}
@@ -308,7 +308,7 @@ function AdminPage() {
                             variant="outline"
                             disabled={busyId === u.id || (isMe && userIsAdmin)}
                             onClick={() => toggleAdmin(u.id, userIsAdmin)}
-                            className="h-8 border-zinc-700/60"
+                            className="h-8 border-border/60"
                             title={isMe && userIsAdmin ? "You cannot revoke your own admin role" : undefined}
                           >
                             {busyId === u.id ? (

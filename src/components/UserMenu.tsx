@@ -200,7 +200,7 @@ export function UserMenu({ session }: Props) {
           align="end"
           sideOffset={8}
           className={cn(
-            "w-64 origin-top overflow-hidden border-zinc-800/70 bg-[#0f0f11] p-1.5 shadow-[0_10px_40px_rgba(0,0,0,0.55)]",
+            "w-64 origin-top overflow-hidden border-border/70 bg-[#0f0f11] p-1.5 shadow-[0_10px_40px_rgba(0,0,0,0.55)]",
             // Vertical entrance animation
             "data-[state=open]:animate-in data-[state=closed]:animate-out",
             "data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0",
@@ -223,7 +223,7 @@ export function UserMenu({ session }: Props) {
             </div>
           </div>
 
-          <DropdownMenuSeparator className="bg-zinc-800/70" />
+          <DropdownMenuSeparator className="bg-muted/70" />
 
           <DropdownMenuLabel className="px-2 py-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
             Profile Photo
@@ -255,7 +255,7 @@ export function UserMenu({ session }: Props) {
             </DropdownMenuItem>
           )}
 
-          <DropdownMenuSeparator className="bg-zinc-800/70" />
+          <DropdownMenuSeparator className="bg-muted/70" />
 
           <DropdownMenuLabel className="px-2 py-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
             Account
@@ -308,7 +308,7 @@ export function UserMenu({ session }: Props) {
             </DropdownMenuItem>
           )}
 
-          <DropdownMenuSeparator className="bg-zinc-800/70" />
+          <DropdownMenuSeparator className="bg-muted/70" />
 
           <DropdownMenuItem
             className="gap-2 focus:bg-[#5865F2]/10 focus:text-[#8b93ff]"
@@ -322,7 +322,7 @@ export function UserMenu({ session }: Props) {
             <span>Join our Discord</span>
           </DropdownMenuItem>
 
-          <DropdownMenuSeparator className="bg-zinc-800/70" />
+          <DropdownMenuSeparator className="bg-muted/70" />
 
           <DropdownMenuItem
             className="gap-2 text-destructive focus:bg-destructive/10 focus:text-destructive"

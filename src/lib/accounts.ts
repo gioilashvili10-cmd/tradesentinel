@@ -132,5 +132,5 @@ export const ACCOUNT_TYPE_STYLES: Record<AccountType, string> = {
   Live: "border-primary/40 bg-primary/12 text-primary",
   Funded: "border-primary/40 bg-primary/12 text-primary",
   Evaluation: "border-amber-400/40 bg-amber-400/10 text-amber-300",
-  Demo: "border-zinc-400/30 bg-zinc-400/10 text-zinc-300",
+  Demo: "border-border/30 bg-muted/10 text-muted-foreground",
 };

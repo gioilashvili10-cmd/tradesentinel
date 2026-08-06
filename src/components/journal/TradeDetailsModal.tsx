@@ -122,7 +122,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
       <Dialog open={!!trade} onOpenChange={(o) => !o && onClose()}>
 
       <DialogContent
-        className="!left-0 !top-0 !max-h-none !w-screen !max-w-none !translate-x-0 !translate-y-0 h-screen overflow-y-auto rounded-none border-0 bg-[#0B0B0F] p-0 shadow-none data-[state=closed]:zoom-out-100 data-[state=open]:zoom-in-100 sm:rounded-none"
+        className="!left-0 !top-0 !max-h-none !w-screen !max-w-none !translate-x-0 !translate-y-0 h-screen overflow-y-auto rounded-none border-0 bg-background p-0 shadow-none data-[state=closed]:zoom-out-100 data-[state=open]:zoom-in-100 sm:rounded-none"
         onPointerDownOutside={(e) => {
           if (lightboxIndex !== null) e.preventDefault();
         }}
@@ -134,7 +134,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
         }}
       >
         {/* Top bar */}
-        <div className="sticky top-0 z-10 border-b border-border/60 bg-[#0B0B0F]/95 px-6 py-4 backdrop-blur">
+        <div className="sticky top-0 z-10 border-b border-border/60 bg-background/95 px-6 py-4 backdrop-blur">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
             <button
               type="button"
@@ -371,7 +371,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                       key={i}
                       type="button"
                       onClick={() => setLightboxIndex(i)}
-                      className="group relative block w-full overflow-hidden rounded-xl border border-zinc-800 bg-black transition-all hover:border-primary/50 hover:shadow-[0_0_28px_-8px_rgba(var(--theme-ui-rgb),0.45)]"
+                      className="group relative block w-full overflow-hidden rounded-xl border border-border bg-black transition-all hover:border-primary/50 hover:shadow-[0_0_28px_-8px_rgba(var(--theme-ui-rgb),0.45)]"
                       aria-label={`Expand chart screenshot ${i + 1}`}
                     >
                       <img
@@ -529,7 +529,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
             src={images[lightboxIndex]}
             alt="Trade chart full preview"
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[92vh] max-w-[95vw] rounded-xl border border-zinc-800 object-contain shadow-[0_0_60px_-10px_rgba(var(--theme-ui-rgb),0.35)]"
+            className="max-h-[92vh] max-w-[95vw] rounded-xl border border-border object-contain shadow-[0_0_60px_-10px_rgba(var(--theme-ui-rgb),0.35)]"
           />
         </div>,
         document.body,

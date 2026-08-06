@@ -204,7 +204,7 @@ function DarkTooltip({ active, payload, label, suffix }: any) {
     <div
       className="rounded-md border px-3 py-2 shadow-lg backdrop-blur-sm"
       style={{
-        background: "rgba(13,15,14,0.92)",
+        background: "rgba(var(--bg-rgb), 0.94)",
         borderColor: pos ? "rgba(var(--theme-ui-rgb),0.35)" : "rgba(var(--theme-neg-rgb),0.35)",
         boxShadow: pos ? "0 0 24px rgba(var(--theme-ui-rgb),0.15)" : "0 0 24px rgba(var(--theme-neg-rgb),0.15)",
         animation: "page-fade-in 150ms ease-out both",

@@ -50,7 +50,7 @@ const toneClasses: Record<string, string> = {
   emerald: "border-primary/40 bg-primary/10 text-primary",
   amber: "border-amber-400/40 bg-amber-500/10 text-amber-200",
   red: "border-red-400/40 bg-red-500/10 text-red-200",
-  zinc: "border-white/15 bg-white/[0.04] text-zinc-300",
+  zinc: "border-white/15 bg-white/[0.04] text-muted-foreground",
 };
 
 function formatDate(iso?: string | null) {
@@ -206,7 +206,7 @@ export function BillingSection() {
           )}
 
           {sub.cancelAtPeriodEnd && sub.isPro && (
-            <div className="mt-4 flex items-start gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs text-zinc-300">
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs text-muted-foreground">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <span>
                 Your subscription is set to cancel on{" "}

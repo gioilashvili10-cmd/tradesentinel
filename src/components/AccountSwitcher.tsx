@@ -102,7 +102,7 @@ export function AccountSwitcher() {
           </button>
         </DropdownMenuTrigger>
 
-        <DropdownMenuContent align="end" className="w-80 border-primary/20 bg-[#0B0B0F]">
+        <DropdownMenuContent align="end" className="w-80 border-primary/20 bg-background">
           <DropdownMenuLabel className="flex items-center justify-between text-xs uppercase tracking-widest text-muted-foreground">
             Trading Accounts
             <span className="rounded-full border border-border/60 bg-background/60 px-2 py-0.5 text-[10px] font-semibold text-foreground/80">
@@ -227,7 +227,7 @@ function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onOpenChan
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="border-primary/20 bg-[#0B0B0F]">
+      <DialogContent className="border-primary/20 bg-background">
         <DialogHeader>
           <DialogTitle>Create New Account</DialogTitle>
         </DialogHeader>
@@ -344,7 +344,7 @@ function EditAccountDialog({
 
   return (
     <Dialog open={!!account} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="border-primary/20 bg-[#0B0B0F]">
+      <DialogContent className="border-primary/20 bg-background">
         <DialogHeader>
           <DialogTitle>Edit Account</DialogTitle>
         </DialogHeader>
