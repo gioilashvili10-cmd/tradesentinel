@@ -161,7 +161,7 @@ export function WeekdayBreakdown({ trades }: { trades: Trade[] }) {
                   stroke="url(#wbLine)"
                   strokeWidth={3.2}
                   filter="url(#wbLineGlow)"
-                  dot={{ r: 4, fill: "var(--theme-ui-accent)", stroke: "#0b0f0d", strokeWidth: 2 }}
+                  dot={{ r: 4, fill: "var(--theme-ui-accent)", stroke: "var(--background)", strokeWidth: 2 }}
                   activeDot={{ r: 7, fill: "#b8ffcf", stroke: "rgba(var(--theme-ui-rgb),0.45)", strokeWidth: 6 }}
                   animationDuration={1100}
                   animationEasing="ease-out"
