@@ -286,7 +286,7 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[95vh] w-[96vw] max-w-6xl overflow-y-auto border-border/60 bg-[#0B0B0F] p-0">
+      <DialogContent className="max-h-[95vh] w-[96vw] max-w-6xl overflow-y-auto border-border/60 bg-background p-0">
         <DialogHeader className="border-b border-white/5 px-6 py-4">
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
             <Share2 className="h-4 w-4 text-primary" />

@@ -207,7 +207,7 @@ function RootComponent() {
 function AuthLoadingScreen() {
   return (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#07090c]"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-background"
       aria-live="polite"
       aria-busy="true"
     >

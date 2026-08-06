@@ -54,7 +54,7 @@ export function SuspendedScreen({ email, reason }: Props) {
           Account Suspended
         </h1>
 
-        <p className="mt-5 max-w-md text-sm leading-relaxed text-zinc-400">
+        <p className="mt-5 max-w-md text-sm leading-relaxed text-muted-foreground">
           Your Trade Sentinel account has been permanently suspended by an
           administrator for policy violations.
         </p>
@@ -64,26 +64,26 @@ export function SuspendedScreen({ email, reason }: Props) {
             <div className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-amber-500/80">
               Reason
             </div>
-            <div className="text-xs leading-relaxed text-zinc-300">{reason}</div>
+            <div className="text-xs leading-relaxed text-muted-foreground">{reason}</div>
           </div>
         )}
 
         {email && (
-          <div className="mt-6 text-[11px] uppercase tracking-widest text-zinc-600">
-            Account: <span className="text-zinc-400">{email}</span>
+          <div className="mt-6 text-[11px] uppercase tracking-widest text-muted-foreground">
+            Account: <span className="text-muted-foreground">{email}</span>
           </div>
         )}
 
         <Button
           onClick={() => void logout()}
           variant="outline"
-          className="mt-8 h-10 gap-2 border-zinc-700/60 bg-transparent text-zinc-300 hover:border-amber-500/50 hover:bg-amber-500/5 hover:text-amber-400"
+          className="mt-8 h-10 gap-2 border-border/60 bg-transparent text-muted-foreground hover:border-amber-500/50 hover:bg-amber-500/5 hover:text-amber-400"
         >
           <LogOut className="h-4 w-4" />
           Sign out
         </Button>
 
-        <p className="mt-6 text-[10px] uppercase tracking-widest text-zinc-700">
+        <p className="mt-6 text-[10px] uppercase tracking-widest text-muted-foreground">
           Trade Sentinel · Policy Enforcement
         </p>
       </div>

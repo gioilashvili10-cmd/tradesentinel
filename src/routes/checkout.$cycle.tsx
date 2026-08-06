@@ -202,11 +202,11 @@ function CheckoutPage() {
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3 sm:px-6">
           <Link
             to="/log"
-            className="inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-zinc-300 hover:bg-white/5 hover:text-white"
+            className="inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-muted-foreground hover:bg-white/5 hover:text-white"
           >
             <ArrowLeft className="h-4 w-4" /> Back
           </Link>
-          <div className="text-xs text-zinc-400">
+          <div className="text-xs text-muted-foreground">
             Secure checkout · <ShieldCheck className="ml-1 inline h-3.5 w-3.5 text-primary" />
           </div>
         </div>
@@ -224,41 +224,41 @@ function CheckoutPage() {
               <>Activate <span className="text-primary">Pro</span></>
             )}
           </h1>
-          <p className="mt-3 text-sm text-zinc-400">{priceLabel}. Cancel anytime.</p>
+          <p className="mt-3 text-sm text-muted-foreground">{priceLabel}. Cancel anytime.</p>
 
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-muted-foreground">
               <span className="text-base">🍎</span> Apple Pay
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-muted-foreground">
               <span className="text-base">🔵</span> Google Pay
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-muted-foreground">
               <span className="text-base">💳</span> Card
             </span>
           </div>
 
-          <p className="mt-2 text-xs text-zinc-500">
+          <p className="mt-2 text-xs text-muted-foreground">
             Apple Pay, Google Pay, and PayPal will appear automatically in the checkout if your device supports them.
           </p>
         </div>
 
-        <div className="mt-8 rounded-2xl border border-white/10 bg-zinc-950/60 p-3 shadow-[0_0_60px_-20px_rgba(var(--theme-ui-rgb),0.4)] sm:p-5">
+        <div className="mt-8 rounded-2xl border border-white/10 bg-background/60 p-3 shadow-[0_0_60px_-20px_rgba(var(--theme-ui-rgb),0.4)] sm:p-5">
           <div className="relative min-h-[620px] overflow-hidden rounded-xl bg-black/60">
             {status === "loading" && (
-              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-xl bg-zinc-950/80 text-center text-zinc-400 backdrop-blur-sm">
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-xl bg-background/80 text-center text-muted-foreground backdrop-blur-sm">
                 <Loader2 className="h-6 w-6 animate-spin text-primary" />
                 <div className="text-sm">Loading secure checkout…</div>
               </div>
             )}
 
             {status === "success" && (
-              <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 rounded-xl bg-zinc-950/95 text-center backdrop-blur-sm">
+              <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 rounded-xl bg-background/95 text-center backdrop-blur-sm">
                 <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/40 bg-primary/10 text-primary shadow-[0_0_40px_-8px_rgba(var(--theme-ui-rgb),0.6)]">
                   <ShieldCheck className="h-6 w-6" />
                 </div>
                 <div className="text-base font-semibold text-white">Payment confirmed</div>
-                <div className="flex items-center gap-2 text-sm text-zinc-400">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin text-primary" /> Activating your Pro access…
                 </div>
               </div>
@@ -267,7 +267,7 @@ function CheckoutPage() {
 
 
             {status === "error" && (
-              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 rounded-xl bg-zinc-950/90 px-4 text-center backdrop-blur-sm">
+              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 rounded-xl bg-background/90 px-4 text-center backdrop-blur-sm">
                 {isLiveCheckout ? (
                   <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-amber-400/25 bg-amber-500/10 text-amber-300">
                     <AlertTriangle className="h-5 w-5" />
@@ -284,7 +284,7 @@ function CheckoutPage() {
                     <Button
                       variant="outline"
                       onClick={() => navigate({ to: "/settings", search: { tab: "billing" } as never })}
-                      className="border-white/10 bg-white/5 px-5 font-semibold text-zinc-200 hover:bg-white/10"
+                      className="border-white/10 bg-white/5 px-5 font-semibold text-foreground hover:bg-white/10"
                     >
                       Back to billing
                     </Button>
@@ -301,7 +301,7 @@ function CheckoutPage() {
           </div>
         </div>
 
-        <p className="mt-6 text-center text-xs text-zinc-500">
+        <p className="mt-6 text-center text-xs text-muted-foreground">
           {startsWithTrial
             ? "You won't be charged today. We'll email you 3 days before your trial ends."
             : "Your previous trial has already been used, so this checkout starts paid Pro immediately."}

@@ -42,7 +42,7 @@ function initials(name?: string | null, email?: string) {
 function Row({ icon: Icon, label, value, delay = 0 }: { icon: typeof Mail; label: string; value: React.ReactNode; delay?: number }) {
   return (
     <div
-      className="flex items-start gap-3 rounded-lg border border-zinc-800/60 bg-black/30 p-3 opacity-0 [animation:fadeInUp_.4s_ease-out_forwards]"
+      className="flex items-start gap-3 rounded-lg border border-border/60 bg-black/30 p-3 opacity-0 [animation:fadeInUp_.4s_ease-out_forwards]"
       style={{ animationDelay: `${delay}ms` }}
     >
       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-primary/30 bg-primary/10 text-primary">
@@ -127,7 +127,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
           aria-label="Close"
           className="group absolute right-4 top-4 z-[60] flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/60 backdrop-blur-md transition-all hover:scale-110 hover:border-red-500/60 hover:bg-red-500/20 hover:shadow-[0_0_20px_rgba(239,68,68,0.5)]"
         >
-          <X className="h-4 w-4 text-zinc-300 transition-colors group-hover:text-red-300" />
+          <X className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-red-300" />
         </button>
 
         {q.isLoading || !d ? (
@@ -139,7 +139,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
             {/* Hero */}
             <div
               className={cn(
-                "relative overflow-hidden border-b border-zinc-800/60 p-6",
+                "relative overflow-hidden border-b border-border/60 p-6",
                 isLifetime
                   ? "bg-[radial-gradient(circle_at_top,rgba(250,204,21,.20),transparent_65%)]"
                   : isPaid
@@ -210,14 +210,14 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                       <span
                         className={cn(
                           "absolute inset-0 rounded-full",
-                          isPaid ? "bg-primary" : "bg-zinc-500",
+                          isPaid ? "bg-primary" : "bg-muted-foreground",
                         )}
                         style={{ animation: "livePing 2s cubic-bezier(0,0,.2,1) infinite" }}
                       />
                       <span
                         className={cn(
                           "relative h-3 w-3 rounded-full ring-2 ring-[#0a0a0c]",
-                          isPaid ? "bg-primary shadow-[0_0_10px_rgba(var(--theme-ui-rgb),.9)]" : "bg-zinc-500",
+                          isPaid ? "bg-primary shadow-[0_0_10px_rgba(var(--theme-ui-rgb),.9)]" : "bg-muted-foreground",
                         )}
                       />
                     </div>
@@ -251,7 +251,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                         <Sparkles className="mr-1 h-3 w-3" /> Pro
                       </Badge>
                     ) : (
-                      <Badge variant="outline" className="border-zinc-700/60 text-zinc-300">
+                      <Badge variant="outline" className="border-border/60 text-muted-foreground">
                         Free
                       </Badge>
                     )}
@@ -294,7 +294,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                 <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Subscription</h3>
                 <Card
                   className={cn(
-                    "border-zinc-800/60 bg-black/40 p-4 opacity-0 [animation:fadeInUp_.4s_ease-out_forwards]",
+                    "border-border/60 bg-black/40 p-4 opacity-0 [animation:fadeInUp_.4s_ease-out_forwards]",
                     isLifetime && "border-amber-400/40 bg-amber-400/5",
                     isPaid && !isLifetime && "border-primary/40 bg-primary/5",
                   )}
@@ -396,7 +396,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                   ].map((s, i) => (
                     <Card
                       key={s.label}
-                      className="border-zinc-800/60 bg-black/40 p-3 opacity-0 [animation:fadeInUp_.4s_ease-out_forwards]"
+                      className="border-border/60 bg-black/40 p-3 opacity-0 [animation:fadeInUp_.4s_ease-out_forwards]"
                       style={{ animationDelay: `${320 + i * 60}ms` }}
                     >
                       <s.icon className="h-4 w-4 text-primary" />
@@ -416,7 +416,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                     {d.accounts.map((a, i) => (
                       <div
                         key={a.id}
-                        className="flex items-center justify-between rounded-lg border border-zinc-800/60 bg-black/30 p-3 opacity-0 [animation:fadeInUp_.4s_ease-out_forwards]"
+                        className="flex items-center justify-between rounded-lg border border-border/60 bg-black/30 p-3 opacity-0 [animation:fadeInUp_.4s_ease-out_forwards]"
                         style={{ animationDelay: `${520 + i * 40}ms` }}
                       >
                         <div className="min-w-0">
@@ -448,7 +448,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                       return (
                         <div
                           key={t.id}
-                          className="flex items-center justify-between rounded-lg border border-zinc-800/60 bg-black/30 p-3 opacity-0 [animation:fadeInUp_.4s_ease-out_forwards]"
+                          className="flex items-center justify-between rounded-lg border border-border/60 bg-black/30 p-3 opacity-0 [animation:fadeInUp_.4s_ease-out_forwards]"
                           style={{ animationDelay: `${640 + i * 40}ms` }}
                         >
                           <div className="min-w-0">

@@ -16,7 +16,7 @@ interface Props {
 export function EditTradeModal({ trade, onClose, onUpdate }: Props) {
   return (
     <Dialog open={!!trade} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto border-primary/20 bg-[#0B0B0F]">
+      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto border-primary/20 bg-background">
         <DialogHeader>
           <DialogTitle className="text-base font-semibold">Edit Trade</DialogTitle>
         </DialogHeader>

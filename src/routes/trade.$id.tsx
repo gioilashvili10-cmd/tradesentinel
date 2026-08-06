@@ -124,10 +124,10 @@ function TradeDetailsPage() {
   });
 
   return (
-    <div className="min-h-screen bg-[#0B0B0F]">
+    <div className="min-h-screen bg-background">
       {/* Top bar */}
       <div
-        className="sticky top-0 z-20 border-b border-border/60 bg-[#0B0B0F]/95 px-6 py-4 backdrop-blur animate-fade-in"
+        className="sticky top-0 z-20 border-b border-border/60 bg-background/95 px-6 py-4 backdrop-blur animate-fade-in"
         style={stagger(0)}
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">

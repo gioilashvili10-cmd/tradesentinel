@@ -242,7 +242,7 @@ function AuthPage() {
         </form>
 
         {forgotOpen && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center rounded-[inherit] bg-[#0d0f0e]/95 p-8 backdrop-blur-sm animate-auth-in">
+          <div className="absolute inset-0 z-20 flex items-center justify-center rounded-[inherit] bg-card/95 p-8 backdrop-blur-sm animate-auth-in">
             <div className="w-full">
               <div className="mb-4">
                 <div className="text-lg font-bold tracking-tight text-foreground">Reset your password</div>
