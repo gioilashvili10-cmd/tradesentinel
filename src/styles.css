@@ -172,6 +172,27 @@
   [class~="bg-black"] {
     background-color: var(--background) !important;
   }
+
+  /* Light canvas: white washes/borders vanish, so flip them to dark tints. */
+  html.light-canvas [class*="bg-white/"] {
+    background-color: rgba(0, 0, 0, 0.05) !important;
+  }
+  html.light-canvas [class*="border-white/"] {
+    border-color: rgba(0, 0, 0, 0.12) !important;
+  }
+  html.light-canvas [class*="bg-black/"] {
+    background-color: rgba(0, 0, 0, 0.06) !important;
+  }
+  html.light-canvas input,
+  html.light-canvas select,
+  html.light-canvas textarea {
+    color-scheme: light;
+  }
+  html.light-canvas input[type="date"]::-webkit-calendar-picker-indicator,
+  html.light-canvas input[type="time"]::-webkit-calendar-picker-indicator,
+  html.light-canvas input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+    filter: none;
+  }
 }
 
 @keyframes neon-pulse {
