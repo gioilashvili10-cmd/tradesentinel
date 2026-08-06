@@ -265,7 +265,7 @@ export function UserMenu({ session }: Props) {
             onSelect={(e) => {
               e.preventDefault();
               setOpen(false);
-              navigate({ to: "/settings", search: {} });
+              navigate({ to: "/settings", search: { tab: "profile" } });
             }}
           >
             <Settings className="h-4 w-4" />
