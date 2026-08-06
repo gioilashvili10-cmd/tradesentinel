@@ -189,7 +189,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                   <Avatar
                     className={cn(
                       "h-20 w-20 ring-2 ring-offset-2 ring-offset-[#0a0a0c] transition-transform hover:scale-105",
-                      isLifetime ? "ring-amber-400/70" : isPaid ? "ring-primary/70" : "ring-zinc-700",
+                      isLifetime ? "ring-amber-400/70" : isPaid ? "ring-primary/70" : "ring-border",
                     )}
                     style={
                       isLifetime

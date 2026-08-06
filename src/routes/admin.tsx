@@ -245,7 +245,7 @@ function AdminPage() {
                           className="flex w-full items-center gap-3 text-left transition-transform hover:translate-x-0.5"
                         >
                           <Avatar
-                            className={`h-8 w-8 ring-1 ${u.isLifetime ? "ring-amber-400/60" : u.isPaid ? "ring-primary/50" : "ring-zinc-800"}`}
+                            className={`h-8 w-8 ring-1 ${u.isLifetime ? "ring-amber-400/60" : u.isPaid ? "ring-primary/50" : "ring-border"}`}
                           >
                             {u.avatarUrl && <AvatarImage src={u.avatarUrl} alt="" />}
                             <AvatarFallback className="bg-primary/10 text-[10px] font-semibold text-primary">
