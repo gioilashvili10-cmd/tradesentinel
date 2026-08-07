@@ -87,16 +87,40 @@ function LogTradePage() {
     };
     sync();
     setHydrated(true);
+    try {
+      const saved = window.localStorage.getItem("ts-journal-view");
+      if (saved === "grid" || saved === "list") setView(saved);
+    } catch { /* ignore */ }
     const raf = requestAnimationFrame(() => setMounted(true));
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      const typing =
+        !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
+      if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "n" || e.key === "N") {
+        e.preventDefault();
+        setAddOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
     window.addEventListener("ts-trades-change", sync);
     const offAcc = onAccountsChange(sync);
     return () => {
       cancelAnimationFrame(raf);
+      window.removeEventListener("keydown", onKey);
       window.removeEventListener("ts-trades-change", sync);
       offAcc();
       if (redirectTimer.current) window.clearTimeout(redirectTimer.current);
     };
   }, []);
+
+  const changeView = useCallback((v: "grid" | "list") => {
+    setView(v);
+    try {
+      window.localStorage.setItem("ts-journal-view", v);
+    } catch { /* ignore */ }
+  }, []);
+
 
   const persistScopedTrades = useCallback((nextScopedTrades: Trade[]) => {
     const activeId = getActiveAccountId();
