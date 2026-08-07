@@ -42,11 +42,22 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
   const [title, setTitle] = useState("");
   const [target, setTarget] = useState("1000");
   const [icon, setIcon] = useState("🎯");
-  const [autoTrack, setAutoTrack] = useState(false);
+  const [autoTrack, setAutoTrack] = useState(true);
   const [description, setDescription] = useState("");
   const [timeframe, setTimeframe] = useState<Timeframe>("Monthly");
   const [category, setCategory] = useState("Custom");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [trades, setTrades] = useState<Trade[]>([]);
+
+  useEffect(() => {
+    if (!open) return;
+    const sync = () => setTrades(loadTrades());
+    sync();
+    window.addEventListener("ts-trades-change", sync);
+    return () => window.removeEventListener("ts-trades-change", sync);
+  }, [open]);
+
+  const trackable = isAutoTrackable(type);
 
   // Smart defaults per goal type — title placeholder + target unit hint
   const TYPE_META: Record<GoalType, { placeholder: string; target: string; icon: string }> = {
@@ -55,9 +66,27 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
     "Trade Count": { placeholder: "Take 40 quality setups", target: "40", icon: "🎯" },
     "Profitable Days": { placeholder: "15 green days", target: "15", icon: "🔥" },
     "Risk/Reward": { placeholder: "Average 2R per trade", target: "2", icon: "⭐" },
-    "Max Drawdown": { placeholder: "Cap drawdown at 5%", target: "5", icon: "🛡️" },
+    "Max Drawdown": { placeholder: "Cap drawdown at $500", target: "500", icon: "🛡️" },
     "Custom": { placeholder: "Watch 10 trading videos", target: "10", icon: "💎" },
   };
+
+  // Live preview of what auto-tracking would report right now
+  const preview = useMemo(
+    () =>
+      computeGoalProgress(
+        {
+          id: "preview",
+          type,
+          title: title || "preview",
+          target: Number(target) || 0,
+          autoTrack: autoTrack && trackable,
+          timeframe,
+          createdAt: new Date().toISOString(),
+        },
+        trades,
+      ),
+    [type, target, autoTrack, trackable, timeframe, trades, title],
+  );
 
   function handleTypeChange(next: GoalType) {
     setType(next);
@@ -65,6 +94,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
     setTarget(meta.target);
     setIcon(meta.icon);
     setCategory(next === "Custom" ? "Custom" : next);
+    setAutoTrack(isAutoTrackable(next));
   }
 
   function reset() {
@@ -73,7 +103,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
     setTitle("");
     setTarget("1000");
     setIcon("💰");
-    setAutoTrack(false);
+    setAutoTrack(true);
     setDescription("");
     setTimeframe("Monthly");
     setCategory("Custom");
@@ -85,11 +115,12 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
     setTitle(g.title);
     setTarget(String(g.target));
     setIcon(g.icon ?? "🎯");
-    setAutoTrack(g.autoTrack);
+    setAutoTrack(g.autoTrack && isAutoTrackable(g.type));
     setDescription(g.description ?? "");
     setTimeframe(g.timeframe);
     setCategory(g.category ?? "Custom");
   }
+
 
   function create() {
     if (!title.trim()) return;
