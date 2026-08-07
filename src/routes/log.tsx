@@ -65,6 +65,8 @@ function LogTradePage() {
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState<"date" | "pnl" | "rr">("date");
   const [view, setView] = useState<"grid" | "list">("grid");
+  const [outcome, setOutcome] = useState<"all" | "Win" | "Loss" | "Break-Even">("all");
+
   const redirectTimer = useRef<number | null>(null);
   const sub = useSubscription();
 
