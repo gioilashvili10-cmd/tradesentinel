@@ -281,12 +281,35 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
                       <span className="font-semibold text-foreground">{g.title}</span>
                       <span className="rounded-full border border-border/60 px-2 py-0.5 text-[10px] text-muted-foreground">{g.type}</span>
                       <span className="rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-[10px] text-primary/80">{g.timeframe}</span>
-                      <span className="rounded-full border border-border/60 px-2 py-0.5 text-[10px] text-muted-foreground">
-                        {g.autoTrack ? "Auto" : "Manual"}
+                      <span
+                        className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] ${
+                          g.autoTrack && isAutoTrackable(g.type)
+                            ? "border-primary/40 bg-primary/10 text-primary"
+                            : "border-border/60 text-muted-foreground"
+                        }`}
+                      >
+                        {g.autoTrack && isAutoTrackable(g.type) ? (
+                          <>
+                            <Zap className="h-2.5 w-2.5" /> Auto
+                          </>
+                        ) : (
+                          "Manual"
+                        )}
                       </span>
+                      {g.autoTrack && isAutoTrackable(g.type) && (
+                        <span className="font-mono text-[10px] text-foreground/80">
+                          {formatGoalValue(computeGoalProgress(g, trades).current, g.type)}
+                          <span className="text-muted-foreground/60"> / </span>
+                          {formatGoalValue(g.target, g.type)}
+                          <span className="ml-1 text-primary">
+                            ({Math.round(computeGoalProgress(g, trades).pct * 100)}%)
+                          </span>
+                        </span>
+                      )}
                     </div>
                     <div className="relative flex items-center gap-1.5">
-                      {!g.autoTrack && (
+                      {(!g.autoTrack || !isAutoTrackable(g.type)) && (
+
                         <div className="flex items-center gap-1 rounded-md border border-border/60 bg-background/60 px-1 py-0.5">
                           <button
                             type="button"
