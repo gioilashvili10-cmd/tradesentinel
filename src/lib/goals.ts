@@ -30,6 +30,33 @@ export interface Goal {
 const KEY = "ts-goals-v1";
 const EVT = "ts-goals-change";
 
+/** Goal types whose progress can be derived automatically from logged trades. */
+export const AUTO_TRACKABLE_TYPES: GoalType[] = [
+  "PnL Target",
+  "Win Rate",
+  "Trade Count",
+  "Profitable Days",
+  "Risk/Reward",
+  "Max Drawdown",
+];
+
+export function isAutoTrackable(type: GoalType): boolean {
+  return AUTO_TRACKABLE_TYPES.includes(type);
+}
+
+/** Goals where a LOWER current value is better (progress inverts). */
+export function isInverseGoal(type: GoalType): boolean {
+  return type === "Max Drawdown";
+}
+
+export function goalUnit(type: GoalType): string {
+  if (type === "PnL Target" || type === "Max Drawdown") return "$";
+  if (type === "Win Rate") return "%";
+  if (type === "Risk/Reward") return "R";
+  return "";
+}
+
+
 export function loadGoals(): Goal[] {
   try {
     return JSON.parse(nsGet(KEY) || "[]") as Goal[];
@@ -69,10 +96,14 @@ function inTimeframe(date: Date, tf: Timeframe): boolean {
 }
 
 export function computeGoalProgress(goal: Goal, trades: Trade[]): { current: number; pct: number } {
-  if (!goal.autoTrack) {
+  const clamp = (n: number) => Math.max(0, Math.min(1, n));
+
+  // Manual goals (and auto goals whose type can't be derived) use manual progress.
+  if (!goal.autoTrack || !isAutoTrackable(goal.type)) {
     const cur = goal.manualProgress ?? 0;
-    return { current: cur, pct: Math.min(1, cur / Math.max(1, goal.target)) };
+    return { current: cur, pct: clamp(cur / Math.max(0.0001, goal.target)) };
   }
+
   const scoped = trades.filter((t) => inTimeframe(new Date(t.datetime), goal.timeframe));
   const m = computeMetrics(scoped);
   let cur = 0;
@@ -99,11 +130,27 @@ export function computeGoalProgress(goal: Goal, trades: Trade[]): { current: num
     case "Risk/Reward":
       cur = m.avgRR;
       break;
-    case "Max Drawdown":
-      cur = Math.abs(m.maxLoss);
+    case "Max Drawdown": {
+      // Largest peak-to-trough drawdown of the running equity curve.
+      const ordered = [...scoped].sort(
+        (a, b) => new Date(a.datetime).getTime() - new Date(b.datetime).getTime(),
+      );
+      let equity = 0;
+      let peak = 0;
+      let dd = 0;
+      for (const t of ordered) {
+        equity += t.returned;
+        if (equity > peak) peak = equity;
+        dd = Math.max(dd, peak - equity);
+      }
+      cur = dd;
       break;
-    default:
-      cur = goal.manualProgress ?? 0;
+    }
   }
-  return { current: cur, pct: Math.min(1, cur / Math.max(0.0001, goal.target)) };
+
+  const target = Math.max(0.0001, goal.target);
+  // Lower is better → full progress while under target, degrading as it approaches/exceeds.
+  const pct = isInverseGoal(goal.type) ? clamp(1 - cur / target) : clamp(cur / target);
+  return { current: cur, pct };
+
 }

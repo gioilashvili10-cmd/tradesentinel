@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -14,6 +14,17 @@ import {
 } from "@/components/ui/select";
 import { Trash2, Target, Sparkles, Plus, Zap, X, Pencil, Check } from "lucide-react";
 import type { Goal, GoalType, Timeframe } from "@/lib/goals";
+import { computeGoalProgress, goalUnit, isAutoTrackable } from "@/lib/goals";
+import { loadTrades, type Trade } from "@/lib/trades";
+
+function formatGoalValue(n: number, type: GoalType) {
+  const unit = goalUnit(type);
+  if (unit === "$") return `$${Math.round(n).toLocaleString()}`;
+  if (unit === "%") return `${n.toFixed(0)}%`;
+  if (unit === "R") return `${n.toFixed(2)}R`;
+  return String(Math.round(n));
+}
+
 
 const TYPES: GoalType[] = ["PnL Target", "Win Rate", "Trade Count", "Profitable Days", "Risk/Reward", "Max Drawdown", "Custom"];
 const TIMEFRAMES: Timeframe[] = ["Daily", "Weekly", "Monthly", "All-Time"];
@@ -31,11 +42,22 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
   const [title, setTitle] = useState("");
   const [target, setTarget] = useState("1000");
   const [icon, setIcon] = useState("🎯");
-  const [autoTrack, setAutoTrack] = useState(false);
+  const [autoTrack, setAutoTrack] = useState(true);
   const [description, setDescription] = useState("");
   const [timeframe, setTimeframe] = useState<Timeframe>("Monthly");
   const [category, setCategory] = useState("Custom");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [trades, setTrades] = useState<Trade[]>([]);
+
+  useEffect(() => {
+    if (!open) return;
+    const sync = () => setTrades(loadTrades());
+    sync();
+    window.addEventListener("ts-trades-change", sync);
+    return () => window.removeEventListener("ts-trades-change", sync);
+  }, [open]);
+
+  const trackable = isAutoTrackable(type);
 
   // Smart defaults per goal type — title placeholder + target unit hint
   const TYPE_META: Record<GoalType, { placeholder: string; target: string; icon: string }> = {
@@ -44,9 +66,27 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
     "Trade Count": { placeholder: "Take 40 quality setups", target: "40", icon: "🎯" },
     "Profitable Days": { placeholder: "15 green days", target: "15", icon: "🔥" },
     "Risk/Reward": { placeholder: "Average 2R per trade", target: "2", icon: "⭐" },
-    "Max Drawdown": { placeholder: "Cap drawdown at 5%", target: "5", icon: "🛡️" },
+    "Max Drawdown": { placeholder: "Cap drawdown at $500", target: "500", icon: "🛡️" },
     "Custom": { placeholder: "Watch 10 trading videos", target: "10", icon: "💎" },
   };
+
+  // Live preview of what auto-tracking would report right now
+  const preview = useMemo(
+    () =>
+      computeGoalProgress(
+        {
+          id: "preview",
+          type,
+          title: title || "preview",
+          target: Number(target) || 0,
+          autoTrack: autoTrack && trackable,
+          timeframe,
+          createdAt: new Date().toISOString(),
+        },
+        trades,
+      ),
+    [type, target, autoTrack, trackable, timeframe, trades, title],
+  );
 
   function handleTypeChange(next: GoalType) {
     setType(next);
@@ -54,6 +94,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
     setTarget(meta.target);
     setIcon(meta.icon);
     setCategory(next === "Custom" ? "Custom" : next);
+    setAutoTrack(isAutoTrackable(next));
   }
 
   function reset() {
@@ -62,7 +103,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
     setTitle("");
     setTarget("1000");
     setIcon("💰");
-    setAutoTrack(false);
+    setAutoTrack(true);
     setDescription("");
     setTimeframe("Monthly");
     setCategory("Custom");
@@ -74,11 +115,12 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
     setTitle(g.title);
     setTarget(String(g.target));
     setIcon(g.icon ?? "🎯");
-    setAutoTrack(g.autoTrack);
+    setAutoTrack(g.autoTrack && isAutoTrackable(g.type));
     setDescription(g.description ?? "");
     setTimeframe(g.timeframe);
     setCategory(g.category ?? "Custom");
   }
+
 
   function create() {
     if (!title.trim()) return;
@@ -92,7 +134,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
                 title: title.trim(),
                 target: Number(target) || 0,
                 icon,
-                autoTrack,
+                autoTrack: autoTrack && trackable,
                 description: description.trim() || undefined,
                 timeframe,
                 category,
@@ -109,7 +151,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
       title: title.trim(),
       target: Number(target) || 0,
       icon,
-      autoTrack,
+      autoTrack: autoTrack && trackable,
       description: description.trim() || undefined,
       timeframe,
       category,
@@ -239,12 +281,35 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
                       <span className="font-semibold text-foreground">{g.title}</span>
                       <span className="rounded-full border border-border/60 px-2 py-0.5 text-[10px] text-muted-foreground">{g.type}</span>
                       <span className="rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-[10px] text-primary/80">{g.timeframe}</span>
-                      <span className="rounded-full border border-border/60 px-2 py-0.5 text-[10px] text-muted-foreground">
-                        {g.autoTrack ? "Auto" : "Manual"}
+                      <span
+                        className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] ${
+                          g.autoTrack && isAutoTrackable(g.type)
+                            ? "border-primary/40 bg-primary/10 text-primary"
+                            : "border-border/60 text-muted-foreground"
+                        }`}
+                      >
+                        {g.autoTrack && isAutoTrackable(g.type) ? (
+                          <>
+                            <Zap className="h-2.5 w-2.5" /> Auto
+                          </>
+                        ) : (
+                          "Manual"
+                        )}
                       </span>
+                      {g.autoTrack && isAutoTrackable(g.type) && (
+                        <span className="font-mono text-[10px] text-foreground/80">
+                          {formatGoalValue(computeGoalProgress(g, trades).current, g.type)}
+                          <span className="text-muted-foreground/60"> / </span>
+                          {formatGoalValue(g.target, g.type)}
+                          <span className="ml-1 text-primary">
+                            ({Math.round(computeGoalProgress(g, trades).pct * 100)}%)
+                          </span>
+                        </span>
+                      )}
                     </div>
                     <div className="relative flex items-center gap-1.5">
-                      {!g.autoTrack && (
+                      {(!g.autoTrack || !isAutoTrackable(g.type)) && (
+
                         <div className="flex items-center gap-1 rounded-md border border-border/60 bg-background/60 px-1 py-0.5">
                           <button
                             type="button"
@@ -332,17 +397,32 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
               </div>
               <div className="space-y-1.5">
                 <Label>Tracking Method</Label>
-                <div className="flex items-center justify-between rounded-md border border-border/60 bg-background/60 px-3 py-2 hover:border-primary/40 transition-colors">
+                <div
+                  className={`flex items-center justify-between rounded-md border px-3 py-2 transition-colors ${
+                    trackable
+                      ? "border-border/60 bg-background/60 hover:border-primary/40"
+                      : "border-border/40 bg-background/40 opacity-70"
+                  }`}
+                >
                   <span className="flex items-center gap-1.5 text-xs">
-                    <Zap className={`h-3.5 w-3.5 transition-colors ${autoTrack ? "text-primary" : "text-muted-foreground"}`} />
+                    <Zap className={`h-3.5 w-3.5 transition-colors ${autoTrack && trackable ? "text-primary" : "text-muted-foreground"}`} />
                     Auto-track from trades
                   </span>
-                  <Switch checked={autoTrack} onCheckedChange={setAutoTrack} />
+                  <Switch
+                    checked={autoTrack && trackable}
+                    disabled={!trackable}
+                    onCheckedChange={setAutoTrack}
+                  />
                 </div>
                 <div className="text-[10px] text-muted-foreground">
-                  {autoTrack ? "Progress updates automatically." : "You manually update progress."}
+                  {!trackable
+                    ? "Custom goals can't be derived from trades — update progress manually."
+                    : autoTrack
+                      ? `Live from your ${timeframe.toLowerCase()} trades: ${formatGoalValue(preview.current, type)} / ${formatGoalValue(Number(target) || 0, type)} (${Math.round(preview.pct * 100)}%)`
+                      : "You manually update progress."}
                 </div>
               </div>
+
               <div className="space-y-1.5">
                 <Label>Target Value</Label>
                 <Input
