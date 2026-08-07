@@ -39,6 +39,8 @@ import {
   Scale,
   Search,
   Wallet,
+  X,
+
 } from "lucide-react";
 import { useSubscription } from "@/hooks/useSubscription";
 import { triggerRenewFlow } from "@/components/SubscriptionGate";
@@ -65,6 +67,8 @@ function LogTradePage() {
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState<"date" | "pnl" | "rr">("date");
   const [view, setView] = useState<"grid" | "list">("grid");
+  const [outcome, setOutcome] = useState<"all" | "Win" | "Loss" | "Break-Even">("all");
+
   const redirectTimer = useRef<number | null>(null);
   const sub = useSubscription();
 
@@ -85,16 +89,40 @@ function LogTradePage() {
     };
     sync();
     setHydrated(true);
+    try {
+      const saved = window.localStorage.getItem("ts-journal-view");
+      if (saved === "grid" || saved === "list") setView(saved);
+    } catch { /* ignore */ }
     const raf = requestAnimationFrame(() => setMounted(true));
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      const typing =
+        !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
+      if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "n" || e.key === "N") {
+        e.preventDefault();
+        setAddOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
     window.addEventListener("ts-trades-change", sync);
     const offAcc = onAccountsChange(sync);
     return () => {
       cancelAnimationFrame(raf);
+      window.removeEventListener("keydown", onKey);
       window.removeEventListener("ts-trades-change", sync);
       offAcc();
       if (redirectTimer.current) window.clearTimeout(redirectTimer.current);
     };
   }, []);
+
+  const changeView = useCallback((v: "grid" | "list") => {
+    setView(v);
+    try {
+      window.localStorage.setItem("ts-journal-view", v);
+    } catch { /* ignore */ }
+  }, []);
+
 
   const persistScopedTrades = useCallback((nextScopedTrades: Trade[]) => {
     const activeId = getActiveAccountId();
@@ -120,9 +148,19 @@ function LogTradePage() {
     () => (trades.length ? m.netPnL / trades.length : 0),
     [m, trades.length],
   );
+  const outcomeCounts = useMemo(
+    () => ({
+      all: trades.length,
+      Win: trades.filter((t) => t.status === "Win").length,
+      Loss: trades.filter((t) => t.status === "Loss").length,
+      "Break-Even": trades.filter((t) => t.status === "Break-Even").length,
+    }),
+    [trades],
+  );
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     let list = trades;
+    if (outcome !== "all") list = list.filter((t) => t.status === outcome);
     if (q) {
       list = list.filter((t) =>
         [t.ticker, t.notes, t.emotion, t.session, ...(t.confluences || []), ...(t.psychTags || [])]
@@ -140,7 +178,8 @@ function LogTradePage() {
       },
     }[sortBy];
     return [...list].sort(sortFn);
-  }, [trades, query, sortBy]);
+  }, [trades, query, sortBy, outcome]);
+
 
 
   function handleCreated(created: Trade[]) {
@@ -254,11 +293,21 @@ function LogTradePage() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search trades, symbols, strategies…"
-              className="h-10 rounded-xl border-border/60 bg-card/60 pl-9 backdrop-blur"
+              className="h-10 rounded-xl border-border/60 bg-card/60 pl-9 pr-9 backdrop-blur"
             />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/10 hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-xs uppercase tracking-widest text-muted-foreground">
+            <span className="hidden text-xs uppercase tracking-widest text-muted-foreground sm:inline">
               Sort by
             </span>
             <Select value={sortBy} onValueChange={(v) => setSortBy(v as typeof sortBy)}>
@@ -274,8 +323,9 @@ function LogTradePage() {
             <div className="ml-2 inline-flex overflow-hidden rounded-lg border border-border/60 bg-card/60 backdrop-blur">
               <button
                 type="button"
-                onClick={() => setView("grid")}
+                onClick={() => changeView("grid")}
                 aria-label="Grid view"
+                aria-pressed={view === "grid"}
                 className={`flex h-9 w-9 items-center justify-center transition-colors ${
                   view === "grid"
                     ? "bg-primary/15 text-primary"
@@ -286,8 +336,9 @@ function LogTradePage() {
               </button>
               <button
                 type="button"
-                onClick={() => setView("list")}
+                onClick={() => changeView("list")}
                 aria-label="List view"
+                aria-pressed={view === "list"}
                 className={`flex h-9 w-9 items-center justify-center transition-colors ${
                   view === "list"
                     ? "bg-primary/15 text-primary"
@@ -299,6 +350,33 @@ function LogTradePage() {
             </div>
           </div>
         </section>
+
+        {/* Outcome filters */}
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          {(["all", "Win", "Loss", "Break-Even"] as const).map((key) => {
+            const active = outcome === key;
+            const label =
+              key === "all" ? "All" : key === "Break-Even" ? "Break-Even" : key + "s";
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setOutcome(key)}
+                aria-pressed={active}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${
+                  active
+                    ? "border-primary/50 bg-primary/15 text-primary shadow-[0_0_18px_-6px_rgba(var(--theme-ui-rgb),0.7)]"
+                    : "border-border/60 bg-card/50 text-muted-foreground hover:border-primary/30 hover:text-foreground"
+                }`}
+              >
+                {label}
+                <span className="metric-num rounded-full bg-foreground/10 px-1.5 text-[10px] leading-4">
+                  {outcomeCounts[key]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
         {/* Trades */}
         <section className="mt-2">
@@ -326,15 +404,36 @@ function LogTradePage() {
         </section>
 
 
-        {trades.length === 0 && (
+        {trades.length === 0 ? (
           <Card className="mt-6 border-dashed border-border/60 bg-card/40 p-10 text-center backdrop-blur">
             <p className="text-sm text-muted-foreground">
               No trades logged yet. Click{" "}
               <span className="font-semibold text-primary">+ Add Trade</span> to
               log your first entry.
             </p>
+            <p className="mt-2 text-xs text-muted-foreground/70">
+              Tip: press <kbd className="rounded border border-border/60 px-1">N</kbd> anywhere to log a trade.
+            </p>
           </Card>
-        )}
+        ) : filtered.length === 0 ? (
+          <Card className="mt-6 border-dashed border-border/60 bg-card/40 p-10 text-center backdrop-blur">
+            <p className="text-sm text-muted-foreground">
+              No trades match your filters.
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-4 border-primary/30 text-primary hover:bg-primary/10"
+              onClick={() => {
+                setQuery("");
+                setOutcome("all");
+              }}
+            >
+              Clear filters
+            </Button>
+          </Card>
+        ) : null}
+
       </div>
 
       {/* Add Trade modal */}
