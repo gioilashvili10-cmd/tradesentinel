@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -14,6 +14,17 @@ import {
 } from "@/components/ui/select";
 import { Trash2, Target, Sparkles, Plus, Zap, X, Pencil, Check } from "lucide-react";
 import type { Goal, GoalType, Timeframe } from "@/lib/goals";
+import { computeGoalProgress, goalUnit, isAutoTrackable } from "@/lib/goals";
+import { loadTrades, type Trade } from "@/lib/trades";
+
+function formatGoalValue(n: number, type: GoalType) {
+  const unit = goalUnit(type);
+  if (unit === "$") return `$${Math.round(n).toLocaleString()}`;
+  if (unit === "%") return `${n.toFixed(0)}%`;
+  if (unit === "R") return `${n.toFixed(2)}R`;
+  return String(Math.round(n));
+}
+
 
 const TYPES: GoalType[] = ["PnL Target", "Win Rate", "Trade Count", "Profitable Days", "Risk/Reward", "Max Drawdown", "Custom"];
 const TIMEFRAMES: Timeframe[] = ["Daily", "Weekly", "Monthly", "All-Time"];
