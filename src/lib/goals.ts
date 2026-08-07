@@ -30,6 +30,33 @@ export interface Goal {
 const KEY = "ts-goals-v1";
 const EVT = "ts-goals-change";
 
+/** Goal types whose progress can be derived automatically from logged trades. */
+export const AUTO_TRACKABLE_TYPES: GoalType[] = [
+  "PnL Target",
+  "Win Rate",
+  "Trade Count",
+  "Profitable Days",
+  "Risk/Reward",
+  "Max Drawdown",
+];
+
+export function isAutoTrackable(type: GoalType): boolean {
+  return AUTO_TRACKABLE_TYPES.includes(type);
+}
+
+/** Goals where a LOWER current value is better (progress inverts). */
+export function isInverseGoal(type: GoalType): boolean {
+  return type === "Max Drawdown";
+}
+
+export function goalUnit(type: GoalType): string {
+  if (type === "PnL Target" || type === "Max Drawdown") return "$";
+  if (type === "Win Rate") return "%";
+  if (type === "Risk/Reward") return "R";
+  return "";
+}
+
+
 export function loadGoals(): Goal[] {
   try {
     return JSON.parse(nsGet(KEY) || "[]") as Goal[];
