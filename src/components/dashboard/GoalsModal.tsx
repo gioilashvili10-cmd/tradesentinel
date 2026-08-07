@@ -397,17 +397,32 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
               </div>
               <div className="space-y-1.5">
                 <Label>Tracking Method</Label>
-                <div className="flex items-center justify-between rounded-md border border-border/60 bg-background/60 px-3 py-2 hover:border-primary/40 transition-colors">
+                <div
+                  className={`flex items-center justify-between rounded-md border px-3 py-2 transition-colors ${
+                    trackable
+                      ? "border-border/60 bg-background/60 hover:border-primary/40"
+                      : "border-border/40 bg-background/40 opacity-70"
+                  }`}
+                >
                   <span className="flex items-center gap-1.5 text-xs">
-                    <Zap className={`h-3.5 w-3.5 transition-colors ${autoTrack ? "text-primary" : "text-muted-foreground"}`} />
+                    <Zap className={`h-3.5 w-3.5 transition-colors ${autoTrack && trackable ? "text-primary" : "text-muted-foreground"}`} />
                     Auto-track from trades
                   </span>
-                  <Switch checked={autoTrack} onCheckedChange={setAutoTrack} />
+                  <Switch
+                    checked={autoTrack && trackable}
+                    disabled={!trackable}
+                    onCheckedChange={setAutoTrack}
+                  />
                 </div>
                 <div className="text-[10px] text-muted-foreground">
-                  {autoTrack ? "Progress updates automatically." : "You manually update progress."}
+                  {!trackable
+                    ? "Custom goals can't be derived from trades — update progress manually."
+                    : autoTrack
+                      ? `Live from your ${timeframe.toLowerCase()} trades: ${formatGoalValue(preview.current, type)} / ${formatGoalValue(Number(target) || 0, type)} (${Math.round(preview.pct * 100)}%)`
+                      : "You manually update progress."}
                 </div>
               </div>
+
               <div className="space-y-1.5">
                 <Label>Target Value</Label>
                 <Input
