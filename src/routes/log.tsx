@@ -146,9 +146,19 @@ function LogTradePage() {
     () => (trades.length ? m.netPnL / trades.length : 0),
     [m, trades.length],
   );
+  const outcomeCounts = useMemo(
+    () => ({
+      all: trades.length,
+      Win: trades.filter((t) => t.status === "Win").length,
+      Loss: trades.filter((t) => t.status === "Loss").length,
+      "Break-Even": trades.filter((t) => t.status === "Break-Even").length,
+    }),
+    [trades],
+  );
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     let list = trades;
+    if (outcome !== "all") list = list.filter((t) => t.status === outcome);
     if (q) {
       list = list.filter((t) =>
         [t.ticker, t.notes, t.emotion, t.session, ...(t.confluences || []), ...(t.psychTags || [])]
@@ -166,7 +176,8 @@ function LogTradePage() {
       },
     }[sortBy];
     return [...list].sort(sortFn);
-  }, [trades, query, sortBy]);
+  }, [trades, query, sortBy, outcome]);
+
 
 
   function handleCreated(created: Trade[]) {
