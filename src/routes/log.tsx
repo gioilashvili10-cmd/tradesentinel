@@ -39,6 +39,8 @@ import {
   Scale,
   Search,
   Wallet,
+  X,
+
 } from "lucide-react";
 import { useSubscription } from "@/hooks/useSubscription";
 import { triggerRenewFlow } from "@/components/SubscriptionGate";
