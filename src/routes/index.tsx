@@ -758,6 +758,31 @@ function Landing() {
         </Accordion>
       </section>
 
+      {/* Closing CTA */}
+      <section className="relative z-10 mx-auto w-full max-w-5xl px-6 pb-24" data-reveal>
+        <div
+          onMouseMove={spotlightMove}
+          className="ts-spotlight ts-beam relative overflow-hidden rounded-3xl border border-primary/25 bg-gradient-to-b from-primary/[0.12] via-card/70 to-card/70 px-6 py-14 text-center backdrop-blur"
+        >
+          <div className="ts-breathe pointer-events-none absolute left-1/2 top-full h-72 w-[70%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/25 blur-3xl" />
+          <h2 className="relative text-3xl font-black tracking-tight text-white sm:text-5xl">
+            Your next 100 trades <span className="ts-grad-green">deserve better</span>
+          </h2>
+          <p className="relative mx-auto mt-4 max-w-xl text-sm text-white/60 sm:text-base">
+            Log them properly and let the data tell you what to keep. Start free in under a minute — no card, no setup call, no fluff.
+          </p>
+          <div className="relative mt-8 flex flex-wrap items-center justify-center gap-3">
+            <Button onClick={goStart} size="lg" className="group ts-cta rounded-full bg-primary px-7 font-semibold text-primary-foreground hover:bg-primary/90 hover:scale-[1.03] transition-transform">
+              Start free now <ArrowRight className="ml-1 h-4 w-4 transition group-hover:translate-x-1" />
+            </Button>
+            <button onClick={() => smoothTo("pricing")} className="rounded-full border border-primary/30 bg-white/5 px-6 py-3 text-sm font-semibold text-white/80 backdrop-blur transition hover:border-primary/60 hover:text-white">
+              Compare plans
+            </button>
+          </div>
+        </div>
+      </section>
+
+
       <footer className="relative z-10 border-t border-primary/10 py-8 text-center text-xs text-foreground/40 space-y-3">
         <div className="flex flex-wrap justify-center gap-x-5 gap-y-2">
           <Link to="/terms" className="hover:text-primary transition-colors">Terms of Service</Link>
