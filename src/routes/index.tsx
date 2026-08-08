@@ -314,8 +314,11 @@ function Landing() {
           onMouseLeave={resetTilt}
           className="relative animate-scale-in ts-tilt-card"
         >
-          <div className="absolute inset-0 -m-6 rounded-3xl bg-gradient-to-br from-primary/20 via-primary/10 to-primary/20 blur-2xl animate-pulse" />
-          <div className="relative rounded-2xl border border-primary/20 bg-card/90 p-6 shadow-[0_0_60px_rgba(var(--theme-ui-rgb),0.30)] backdrop-blur overflow-hidden">
+          <div className="ts-breathe absolute inset-0 -m-6 rounded-3xl bg-gradient-to-br from-primary/25 via-primary/10 to-primary/25 blur-3xl" />
+          <div className="ts-beam relative rounded-2xl border border-primary/20 bg-card/90 p-6 shadow-[0_0_60px_rgba(var(--theme-ui-rgb),0.30)] backdrop-blur overflow-hidden">
+            <span className="pointer-events-none absolute right-5 top-5 z-10 inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.18em] text-primary">
+              <span className="ts-blink h-1.5 w-1.5 rounded-full bg-primary" /> Live
+            </span>
             <div className="ts-scan" />
             <div className="mb-5 flex items-center justify-between">
               <div className="flex gap-1.5">
