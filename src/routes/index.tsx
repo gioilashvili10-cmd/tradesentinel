@@ -436,19 +436,46 @@ function Landing() {
         </div>
       </section>
 
+      {/* Proof band */}
+      <section className="relative z-10 mx-auto w-full max-w-6xl px-6 pb-24" data-reveal>
+        <div className="ts-lift grid gap-px overflow-hidden rounded-2xl border border-primary/15 bg-primary/[0.06] backdrop-blur sm:grid-cols-4">
+          {[
+            ["1.4M+", "Trades analysed"],
+            ["+38%", "Avg. R:R improvement"],
+            ["11 min", "Weekly review time"],
+            ["4.9/5", "Trader rating"],
+          ].map(([v, l], i) => (
+            <div key={l} data-reveal style={{ transitionDelay: `${i * 90}ms` }} className="bg-card/60 px-6 py-7 text-center">
+              <div className="text-3xl font-black tracking-tight text-primary tabular-nums drop-shadow-[0_0_14px_rgba(var(--theme-ui-rgb),0.45)] sm:text-4xl">{v}</div>
+              <div className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">{l}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Features */}
-      <section id="features" className="relative z-10 mx-auto grid w-full max-w-6xl scroll-mt-24 gap-4 px-6 pb-24 sm:grid-cols-3">
+      <section id="features" className="relative z-10 mx-auto w-full max-w-6xl scroll-mt-24 px-6 pb-24">
+        <div className="mb-12 text-center" data-reveal>
+          <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs uppercase tracking-[0.2em] text-primary">The Edge Engine</div>
+          <h2 className="mt-4 text-4xl font-black tracking-tight text-white sm:text-5xl">
+            Your journal should <span className="ts-grad-green">make you money</span>
+          </h2>
+          <p className="mx-auto mt-3 max-w-xl text-sm text-white/55">
+            Most journals just store trades. Trade Sentinel interrogates them — and tells you exactly what to stop doing.
+          </p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
         {[
-          { i: TrendingUp, t: "Edge Analytics", d: "Uncover which setups and sessions actually make you money." },
-          { i: Shield, t: "Risk Discipline", d: "Enforce your rules with tilt lock, R:R tracking, and journaling." },
-          { i: BarChart3, t: "Deep Insights", d: "Psychology tags, equity curves, and calendar-based performance." },
+          { i: TrendingUp, t: "Edge Analytics", d: "See the exact setups, sessions and instruments that print — and the ones quietly draining your account." },
+          { i: Shield, t: "Risk Discipline", d: "Tilt lock, hard R:R limits and rule checks that stop revenge trades before they cost you a week." },
+          { i: BarChart3, t: "Deep Insights", d: "Equity curves, psychology tags and a P&L calendar that turns 60 trades into one clear verdict." },
         ].map((f, i) => (
           <div
             key={f.t}
             data-reveal
             style={{ transitionDelay: `${i * 120}ms` }}
             onMouseMove={spotlightMove}
-            className="ts-spotlight group rounded-2xl border border-primary/10 bg-card/40 p-6 backdrop-blur transition-all duration-500 hover:-translate-y-1 hover:border-primary/50 hover:shadow-[0_0_40px_rgba(var(--theme-ui-rgb),0.25)]"
+            className="ts-spotlight ts-lift group rounded-2xl border border-primary/10 bg-card/40 p-6 backdrop-blur hover:border-primary/50 hover:shadow-[0_0_50px_rgba(var(--theme-ui-rgb),0.28)]"
           >
             <div className="grid h-11 w-11 place-items-center rounded-lg bg-gradient-to-br from-primary/30 to-primary/10 transition-transform duration-500 group-hover:rotate-6 group-hover:scale-110 group-hover:shadow-[0_0_25px_rgba(var(--theme-ui-rgb),0.5)]">
               <f.i className="h-5 w-5 text-primary" />
@@ -457,7 +484,9 @@ function Landing() {
             <p className="mt-2 text-sm text-white/60">{f.d}</p>
           </div>
         ))}
+        </div>
       </section>
+
 
       {/* How It Works */}
       <section id="how-it-works" className="relative z-10 mx-auto w-full max-w-6xl scroll-mt-24 px-6 pb-24">
