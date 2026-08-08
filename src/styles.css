@@ -1304,3 +1304,115 @@ html.no-glow .premium-card::after { display: none !important; }
   .shimmer { animation: none !important; }
   button:not(:disabled):active, [role="tab"]:active { transform: none !important; }
 }
+
+/* ==================== LANDING PAGE — LOCKED NEON GREEN ==================== */
+/* The marketing page has its own brand identity: signal green on near-black.
+   It intentionally ignores the in-app theme so the pitch always looks the same. */
+.ts-landing {
+  --ts-green: #00ff88;
+  --ts-green-rgb: 0, 255, 136;
+  --ts-green-deep: #00c46a;
+  --theme-ui-accent: var(--ts-green);
+  --theme-ui-rgb: var(--ts-green-rgb);
+  --accent-rgb: var(--ts-green-rgb);
+  --primary: var(--ts-green);
+  --primary-foreground: #04120a;
+  --ring: var(--ts-green);
+  --background: #040706;
+  --card: #0a0f0d;
+  --border: rgba(0, 255, 136, 0.16);
+  --foreground: #eafff3;
+  --muted-foreground: rgba(234, 255, 243, 0.62);
+  background: #040706;
+  color: #eafff3;
+}
+.ts-landing .text-white { color: #eafff3; }
+
+/* Gradient wordmark headline */
+.ts-grad-green {
+  background-image: linear-gradient(100deg, #eafff3 0%, var(--ts-green) 42%, #7dffc0 62%, #eafff3 100%);
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ts-grad-slide 6s ease-in-out infinite;
+}
+@keyframes ts-grad-slide {
+  0%, 100% { background-position: 0% 0; }
+  50% { background-position: 100% 0; }
+}
+
+/* Animated conic beam border for hero/pricing cards */
+.ts-beam { position: relative; isolation: isolate; }
+.ts-beam::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(from var(--ts-angle, 0deg),
+    transparent 0turn, rgba(var(--ts-green-rgb), 0.9) 0.08turn,
+    transparent 0.22turn, transparent 0.5turn,
+    rgba(var(--ts-green-rgb), 0.45) 0.62turn, transparent 0.78turn);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: ts-beam-spin 6s linear infinite;
+  pointer-events: none;
+  z-index: -1;
+}
+@property --ts-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+@keyframes ts-beam-spin { to { --ts-angle: 360deg; } }
+
+/* Noise/scanline film grain for cinematic depth */
+.ts-grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.04;
+  background-image: repeating-linear-gradient(0deg, rgba(255,255,255,0.6) 0 1px, transparent 1px 3px);
+  mix-blend-mode: overlay;
+}
+
+/* Word-by-word headline reveal */
+@keyframes ts-word-in {
+  from { opacity: 0; transform: translateY(24px) rotateX(-40deg); filter: blur(8px); }
+  to { opacity: 1; transform: translateY(0) rotateX(0); filter: blur(0); }
+}
+.ts-word {
+  display: inline-block;
+  animation: ts-word-in 760ms cubic-bezier(.16,.9,.32,1.04) both;
+}
+
+/* Soft breathing halo behind hero */
+@keyframes ts-breathe {
+  0%, 100% { transform: scale(1); opacity: 0.5; }
+  50% { transform: scale(1.12); opacity: 0.85; }
+}
+.ts-breathe { animation: ts-breathe 7s ease-in-out infinite; }
+
+/* Ticker pill hover lift */
+.ts-lift { transition: transform 420ms cubic-bezier(.16,.84,.28,1), box-shadow 420ms ease, border-color 300ms ease; }
+.ts-lift:hover { transform: translateY(-6px) scale(1.015); }
+
+/* Vertical scrolling testimonial column */
+@keyframes ts-scroll-y { to { transform: translateY(-50%); } }
+.ts-scroll-col { animation: ts-scroll-y 28s linear infinite; }
+.ts-scroll-col.slow { animation-duration: 40s; }
+.ts-scroll-wrap:hover .ts-scroll-col { animation-play-state: paused; }
+.ts-fade-y {
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+/* Metric tick blink */
+@keyframes ts-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+.ts-blink { animation: ts-blink 1.6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-grad-green, .ts-beam::before, .ts-word, .ts-breathe,
+  .ts-scroll-col, .ts-blink { animation: none !important; }
+  .ts-grad-green { color: #eafff3; -webkit-text-fill-color: currentColor; }
+}
