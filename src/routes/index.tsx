@@ -625,7 +625,7 @@ function Landing() {
                 className={cn(
                   "ts-spotlight relative flex flex-col rounded-2xl border p-6 backdrop-blur transition-all duration-500 hover:-translate-y-1 sm:p-7",
                   plan.featured
-                    ? "border-primary/60 bg-gradient-to-b from-primary/10 via-card/80 to-card/80 shadow-[0_0_50px_-10px_rgba(var(--theme-ui-rgb),0.55)] hover:shadow-[0_0_70px_-5px_rgba(var(--theme-ui-rgb),0.7)]"
+                    ? "ts-beam border-primary/60 bg-gradient-to-b from-primary/10 via-card/80 to-card/80 shadow-[0_0_50px_-10px_rgba(var(--theme-ui-rgb),0.55)] hover:shadow-[0_0_70px_-5px_rgba(var(--theme-ui-rgb),0.7)]"
                     : "border-primary/15 bg-card/70 hover:border-primary/40 hover:shadow-[0_0_40px_rgba(var(--theme-ui-rgb),0.25)]",
                 )}
               >
