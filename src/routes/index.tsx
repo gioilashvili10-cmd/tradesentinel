@@ -1,6 +1,18 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Zap, TrendingUp, Shield, BarChart3, Sparkles, Globe, ShieldCheck, PencilLine, LineChart, Brain, Check, Crown } from "lucide-react";
+import { ArrowRight, Zap, TrendingUp, Shield, BarChart3, Sparkles, Globe, ShieldCheck, PencilLine, LineChart, Brain, Check, Crown, Star } from "lucide-react";
+
+const TESTIMONIALS: { q: string; n: string; r: string }[] = [
+  { q: "I found out 71% of my losses came from one session. Cut it, and my month flipped green.", n: "Marcus D.", r: "NQ futures · 3 yrs" },
+  { q: "The tilt lock is the feature I didn't know I needed. It has saved me more than the sub costs, twice over.", n: "Ana R.", r: "FX swing trader" },
+  { q: "First journal I actually open every day. Logging a trade takes seconds, not a spreadsheet ritual.", n: "Deniz K.", r: "Prop firm funded" },
+  { q: "Seeing R:R plotted against my emotion tags was uncomfortable — and exactly what fixed my sizing.", n: "Jonas W.", r: "Crypto perps" },
+  { q: "My weekly review went from two hours of copy-paste to eleven minutes with better answers.", n: "Priya S.", r: "Options income" },
+  { q: "Passed my second funded challenge after using the goal tracker to force 1% risk max.", n: "Tom B.", r: "ES / MES" },
+  { q: "The calendar view made my Monday problem obvious. I now sit out Monday opens entirely.", n: "Leo F.", r: "Index futures" },
+  { q: "Clean, fast, and it looks like a trading desk instead of a to-do app. Big deal for daily use.", n: "Sara M.", r: "Gold + FX" },
+  { q: "I stopped arguing with myself about my edge. The numbers just settle it now.", n: "Ravi N.", r: "Swing equities" },
+];
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { getSession } from "@/lib/auth";
