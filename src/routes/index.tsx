@@ -257,41 +257,55 @@ function Landing() {
       {/* Hero */}
       <section className="relative z-10 mx-auto grid w-full max-w-7xl gap-12 px-6 pb-24 pt-10 lg:grid-cols-2 lg:items-center">
         <div className="animate-fade-in">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.35)]">
-            <span className="relative inline-flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-70" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
-            </span>
-            Free plan · Pro from $9/mo
+          <div className="mb-5 flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.35)]">
+              <span className="relative inline-flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-70" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+              </span>
+              Free forever plan · Pro from $7.50/mo
+            </div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs text-primary backdrop-blur">
+              <Sparkles className="h-3.5 w-3.5 text-primary" /> Built with prop-firm traders
+            </div>
           </div>
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs text-primary backdrop-blur ml-2 sm:ml-3">
-            <Sparkles className="h-3.5 w-3.5 text-primary" /> Built for serious traders
-          </div>
-          <h1 className="text-5xl font-black leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-7xl">
-            Trade Smarter,
+          <h1 className="text-5xl font-black leading-[1.03] tracking-tight text-white sm:text-6xl lg:text-[4.6rem]">
+            {["Stop", "guessing.", "Start"].map((w, i) => (
+              <span key={w} className="ts-word" style={{ animationDelay: `${i * 90}ms` }}>
+                {w}&nbsp;
+              </span>
+            ))}
             <br />
             <span className="ts-rotator align-baseline">
               <span
                 key={rotator.word}
-                className={cn("ts-shine ts-rotator-word", rotator.leaving && "leaving")}
+                className={cn("ts-grad-green ts-rotator-word", rotator.leaving && "leaving")}
               >
-                Trade {rotator.word}
+                Trading {rotator.word}
               </span>
               <span className="ts-caret" aria-hidden />
             </span>
           </h1>
           <p className="mt-6 max-w-xl text-base leading-relaxed text-white/60 sm:text-lg">
-            Trade Sentinel is the all-in-one trading journal that tracks your psychology, reveals your edge with powerful insights, and helps you become a consistently profitable trader.
+            Trade Sentinel turns your raw trade history into a brutally honest edge report — which
+            setups pay, which sessions bleed you, and which emotion costs you the most money. Log in
+            seconds, see the truth in one screen, and hold your own line.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Button onClick={goStart} size="lg" className="group ts-cta rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary/90 hover:scale-[1.03] active:scale-[0.98] transition-transform">
-              Start For Free <ArrowRight className="ml-1 h-4 w-4 transition group-hover:translate-x-1" />
+              Claim your edge — free <ArrowRight className="ml-1 h-4 w-4 transition group-hover:translate-x-1" />
             </Button>
             <button onClick={() => smoothTo("features")} className="rounded-full border border-primary/30 bg-white/5 px-5 py-2.5 text-sm font-semibold text-white/80 backdrop-blur transition hover:border-primary/60 hover:text-white hover:bg-white/10">
-              See how it works ↓
+              See it in action ↓
             </button>
           </div>
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/40">
+            <span className="inline-flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-primary" /> No card to start</span>
+            <span className="inline-flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-primary" /> Cancel in one click</span>
+            <span className="inline-flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-primary" /> Your data stays yours</span>
+          </div>
         </div>
+
 
         {/* Visual card */}
         <div
