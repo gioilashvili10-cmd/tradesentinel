@@ -574,14 +574,15 @@ function Landing() {
       {/* Pricing */}
       <section id="pricing" className="relative z-10 mx-auto w-full max-w-6xl scroll-mt-24 px-6 pb-24">
         <div className="mb-12 text-center" data-reveal>
-          <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs text-primary">
+          <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs uppercase tracking-[0.2em] text-primary">
             Pricing
           </div>
           <h2 className="mt-4 text-4xl font-black tracking-tight text-white sm:text-5xl">
-            Simple, <span className="bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">Transparent</span> Pricing
+            Cheaper than <span className="ts-grad-green">one bad trade</span>
           </h2>
-          <p className="mt-3 text-white/60">Start with a 7-day free trial. Cancel anytime.</p>
+          <p className="mt-3 text-white/60">7 days free, no card charged today. One click to cancel.</p>
         </div>
+
 
         <div className="mx-auto grid max-w-4xl gap-6 sm:grid-cols-2">
           {[
