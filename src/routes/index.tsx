@@ -519,6 +519,46 @@ function Landing() {
         </div>
       </section>
 
+      {/* Testimonials */}
+      <section className="relative z-10 mx-auto w-full max-w-6xl px-6 pb-24">
+        <div className="mb-10 text-center" data-reveal>
+          <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs uppercase tracking-[0.2em] text-primary">Trader Verdicts</div>
+          <h2 className="mt-4 text-4xl font-black tracking-tight text-white sm:text-5xl">
+            The review that matters is <span className="ts-grad-green">your equity curve</span>
+          </h2>
+        </div>
+        <div className="ts-scroll-wrap ts-fade-y grid max-h-[420px] gap-4 overflow-hidden sm:grid-cols-2 lg:grid-cols-3" data-reveal>
+          {[0, 1, 2].map((col) => (
+            <div key={col} className={cn("ts-scroll-col flex flex-col gap-4", col === 1 && "slow")} style={{ animationDelay: `${col * -6}s` }}>
+              {[...TESTIMONIALS.slice(col * 3, col * 3 + 3), ...TESTIMONIALS.slice(col * 3, col * 3 + 3)].map((t, i) => (
+                <figure
+                  key={i}
+                  onMouseMove={spotlightMove}
+                  className="ts-spotlight rounded-2xl border border-primary/10 bg-card/60 p-5 backdrop-blur"
+                >
+                  <div className="mb-3 flex gap-0.5 text-primary">
+                    {Array.from({ length: 5 }).map((_, s) => (
+                      <Star key={s} className="h-3.5 w-3.5 fill-current drop-shadow-[0_0_6px_rgba(var(--theme-ui-rgb),0.6)]" />
+                    ))}
+                  </div>
+                  <blockquote className="text-sm leading-relaxed text-white/75">“{t.q}”</blockquote>
+                  <figcaption className="mt-4 flex items-center gap-2.5">
+                    <span className="grid h-8 w-8 place-items-center rounded-full border border-primary/30 bg-primary/10 text-[11px] font-bold text-primary">
+                      {t.n.slice(0, 2).toUpperCase()}
+                    </span>
+                    <span className="text-xs">
+                      <span className="block font-semibold text-white/90">{t.n}</span>
+                      <span className="block text-white/40">{t.r}</span>
+                    </span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          ))}
+        </div>
+      </section>
+
+
       {/* Pricing */}
       <section id="pricing" className="relative z-10 mx-auto w-full max-w-6xl scroll-mt-24 px-6 pb-24">
         <div className="mb-12 text-center" data-reveal>
