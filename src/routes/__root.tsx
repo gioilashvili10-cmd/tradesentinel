@@ -27,6 +27,8 @@ import { useIsBanned } from "@/hooks/use-is-banned";
 import { getSession, onAuthChange, startAuthSync, type Session } from "@/lib/auth";
 
 import { pullFromCloud, clearCloudState } from "@/lib/cloudSync";
+import { pullGoalsFromCloud } from "@/lib/goals";
+import { migrateLegacyKeysTo } from "@/lib/storage";
 
 function NotFoundComponent() {
   return (
@@ -148,7 +150,10 @@ function RootComponent() {
   useEffect(() => {
     if (!ready) return;
     if (session) {
-      void pullFromCloud(session.userId);
+      // Claim any goals created under the old unscoped browser key before the
+      // cloud pull, then hydrate every persistent data source together.
+      migrateLegacyKeysTo(session.userId, ["ts-goals-v1"]);
+      void Promise.all([pullFromCloud(session.userId), pullGoalsFromCloud()]);
     } else {
       clearCloudState();
     }
