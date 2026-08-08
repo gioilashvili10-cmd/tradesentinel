@@ -491,14 +491,16 @@ function Landing() {
       {/* How It Works */}
       <section id="how-it-works" className="relative z-10 mx-auto w-full max-w-6xl scroll-mt-24 px-6 pb-24">
         <div className="mb-12 text-center" data-reveal>
-          <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs text-primary">How It Works</div>
-          <h2 className="mt-4 text-4xl font-black tracking-tight text-white sm:text-5xl">Three steps to a <span className="ts-shine">disciplined edge</span></h2>
+          <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs uppercase tracking-[0.2em] text-primary">How It Works</div>
+          <h2 className="mt-4 text-4xl font-black tracking-tight text-white sm:text-5xl">From messy notes to a <span className="ts-grad-green">repeatable edge</span></h2>
+          <p className="mx-auto mt-3 max-w-xl text-sm text-white/55">Three steps. Ten minutes a week. Compounding forever.</p>
         </div>
         <div className="grid gap-6 md:grid-cols-3">
           {[
-            { i: PencilLine, t: "1. Log Every Trade", d: "Capture setups, screenshots, R:R, and psychology tags in seconds." },
-            { i: LineChart, t: "2. Reveal Your Edge", d: "Deep analytics surface your best setups, sessions, and mistakes." },
-            { i: Brain, t: "3. Master Discipline", d: "Enforce rules, track streaks, and compound consistency over time." },
+            { i: PencilLine, t: "01 · Log it honestly", d: "Entry, exit, screenshot, R:R and how you felt — logged in under 20 seconds, on desktop or phone." },
+            { i: LineChart, t: "02 · Find the leak", d: "Analytics rank every setup, session and emotion by real dollars, so your edge stops being a hunch." },
+            { i: Brain, t: "03 · Hold the line", d: "Goals, streaks and tilt lock keep you executing the plan on the days your discipline usually breaks." },
+
           ].map((s, i) => (
             <div
               key={s.t}
