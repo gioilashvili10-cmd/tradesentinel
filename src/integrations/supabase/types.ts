@@ -292,6 +292,54 @@ export type Database = {
           },
         ]
       }
+      trading_goals: {
+        Row: {
+          auto_track: boolean
+          category: string | null
+          created_at: string
+          description: string | null
+          goal_type: string
+          icon: string | null
+          id: string
+          manual_progress: number | null
+          target: number
+          timeframe: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          auto_track?: boolean
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          goal_type: string
+          icon?: string | null
+          id?: string
+          manual_progress?: number | null
+          target?: number
+          timeframe?: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          auto_track?: boolean
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          goal_type?: string
+          icon?: string | null
+          id?: string
+          manual_progress?: number | null
+          target?: number
+          timeframe?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
