@@ -190,7 +190,7 @@ function Landing() {
   return (
     <div
       ref={pageRef}
-      className="relative min-h-screen w-full overflow-x-hidden bg-background text-foreground"
+      className="ts-landing ts-grain relative min-h-screen w-full overflow-x-hidden bg-background text-foreground"
       style={{ contain: "paint" }}
     >
       {/* Animated neon grid mesh */}
