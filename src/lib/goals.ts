@@ -1,4 +1,5 @@
 import { nsGet, nsSet } from "./storage";
+import { supabase } from "@/integrations/supabase/client";
 import type { Trade } from "./trades";
 import { computeMetrics } from "./trades";
 
@@ -29,6 +30,55 @@ export interface Goal {
 
 const KEY = "ts-goals-v1";
 const EVT = "ts-goals-change";
+let cloudGoalIds = new Set<string>();
+
+type GoalRow = {
+  id: string;
+  user_id: string;
+  goal_type: GoalType;
+  title: string;
+  target: number;
+  icon: string | null;
+  auto_track: boolean;
+  description: string | null;
+  timeframe: Timeframe;
+  category: string | null;
+  manual_progress: number | null;
+  created_at: string;
+};
+
+function rowToGoal(row: GoalRow): Goal {
+  return {
+    id: row.id,
+    type: row.goal_type,
+    title: row.title,
+    target: Number(row.target) || 0,
+    icon: row.icon ?? undefined,
+    autoTrack: row.auto_track,
+    description: row.description ?? undefined,
+    timeframe: row.timeframe,
+    category: row.category ?? undefined,
+    manualProgress: row.manual_progress === null ? undefined : Number(row.manual_progress),
+    createdAt: row.created_at,
+  };
+}
+
+function goalToRow(goal: Goal, userId: string) {
+  return {
+    id: goal.id,
+    user_id: userId,
+    goal_type: goal.type,
+    title: goal.title,
+    target: goal.target,
+    icon: goal.icon ?? null,
+    auto_track: goal.autoTrack,
+    description: goal.description ?? null,
+    timeframe: goal.timeframe,
+    category: goal.category ?? null,
+    manual_progress: goal.manualProgress ?? null,
+    created_at: goal.createdAt,
+  };
+}
 
 /** Goal types whose progress can be derived automatically from logged trades. */
 export const AUTO_TRACKABLE_TYPES: GoalType[] = [
@@ -68,6 +118,64 @@ export function loadGoals(): Goal[] {
 export function saveGoals(list: Goal[]) {
   nsSet(KEY, JSON.stringify(list));
   window.dispatchEvent(new Event(EVT));
+  void syncGoalsToCloud(list);
+}
+
+async function syncGoalsToCloud(list: Goal[]) {
+  const { data: authData } = await supabase.auth.getUser();
+  const userId = authData.user?.id;
+  if (!userId) return;
+
+  const nextIds = new Set(list.map((goal) => goal.id));
+  const removedIds = [...cloudGoalIds].filter((id) => !nextIds.has(id));
+  if (list.length > 0) {
+    const { error } = await supabase.from("trading_goals").upsert(list.map((goal) => goalToRow(goal, userId)));
+    if (error) {
+      console.error("Failed to save goals", error);
+      return;
+    }
+  }
+  if (removedIds.length > 0) {
+    const { error } = await supabase.from("trading_goals").delete().in("id", removedIds);
+    if (error) {
+      console.error("Failed to delete goals", error);
+      return;
+    }
+  }
+  cloudGoalIds = nextIds;
+}
+
+/** Load authoritative goals and migrate any older browser-only goals once. */
+export async function pullGoalsFromCloud(): Promise<Goal[]> {
+  const { data: authData } = await supabase.auth.getUser();
+  const userId = authData.user?.id;
+  if (!userId) return loadGoals();
+
+  const { data, error } = await supabase
+    .from("trading_goals")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+  if (error) {
+    console.error("Failed to load goals", error);
+    return loadGoals();
+  }
+
+  const cloudGoals = ((data ?? []) as GoalRow[]).map(rowToGoal);
+  const localGoals = loadGoals();
+  if (cloudGoals.length === 0 && localGoals.length > 0) {
+    cloudGoalIds = new Set(localGoals.map((goal) => goal.id));
+    const { error: migrationError } = await supabase
+      .from("trading_goals")
+      .upsert(localGoals.map((goal) => goalToRow(goal, userId)));
+    if (!migrationError) return localGoals;
+    console.error("Failed to migrate local goals", migrationError);
+  }
+
+  cloudGoalIds = new Set(cloudGoals.map((goal) => goal.id));
+  nsSet(KEY, JSON.stringify(cloudGoals));
+  window.dispatchEvent(new Event(EVT));
+  return cloudGoals;
 }
 
 export function onGoalsChange(handler: () => void): () => void {
@@ -104,7 +212,22 @@ export function computeGoalProgress(goal: Goal, trades: Trade[]): { current: num
     return { current: cur, pct: clamp(cur / Math.max(0.0001, goal.target)) };
   }
 
-  const scoped = trades.filter((t) => inTimeframe(new Date(t.datetime), goal.timeframe));
+  const scoped = trades
+    .filter((t) => {
+      const date = new Date(t.datetime);
+      return !Number.isNaN(date.getTime()) && inTimeframe(date, goal.timeframe);
+    })
+    .map((trade) => ({
+      ...trade,
+      // Older imports occasionally stored losses as positive values. Goal math
+      // must always treat a loss as negative and a break-even as zero.
+      returned:
+        trade.status === "Loss"
+          ? -Math.abs(trade.returned)
+          : trade.status === "Break-Even"
+            ? 0
+            : trade.returned,
+    }));
   const m = computeMetrics(scoped);
   let cur = 0;
   switch (goal.type) {

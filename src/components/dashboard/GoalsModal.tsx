@@ -16,6 +16,7 @@ import { Trash2, Target, Sparkles, Plus, Zap, X, Pencil, Check } from "lucide-re
 import type { Goal, GoalType, Timeframe } from "@/lib/goals";
 import { computeGoalProgress, goalUnit, isAutoTrackable } from "@/lib/goals";
 import { loadTrades, type Trade } from "@/lib/trades";
+import { onAccountsChange } from "@/lib/accounts";
 
 function formatGoalValue(n: number, type: GoalType) {
   const unit = goalUnit(type);
@@ -51,10 +52,14 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
 
   useEffect(() => {
     if (!open) return;
-    const sync = () => setTrades(loadTrades());
+    const sync = () => setTrades(loadTrades(true));
     sync();
     window.addEventListener("ts-trades-change", sync);
-    return () => window.removeEventListener("ts-trades-change", sync);
+    const offAccounts = onAccountsChange(sync);
+    return () => {
+      window.removeEventListener("ts-trades-change", sync);
+      offAccounts();
+    };
   }, [open]);
 
   const trackable = isAutoTrackable(type);
