@@ -78,7 +78,7 @@ function useScrollReveal() {
 }
 
 /* ---------- Rotating hero word ---------- */
-const ROTATING_WORDS = ["Disciplined", "Profitable", "Consistent", "Focused", "Fearless"];
+const ROTATING_WORDS = ["with an edge.", "with data.", "with discipline.", "without fear.", "like a pro."];
 function useRotatingWord(interval = 2200) {
   const [i, setI] = useState(0);
   const [leaving, setLeaving] = useState(false);
