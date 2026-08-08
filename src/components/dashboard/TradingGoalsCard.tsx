@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Target, Sparkles, TrendingUp } from "lucide-react";
-import { computeGoalProgress, loadGoals, onGoalsChange, saveGoals, type Goal } from "@/lib/goals";
+import { computeGoalProgress, loadGoals, onGoalsChange, pullGoalsFromCloud, saveGoals, type Goal } from "@/lib/goals";
 import { loadTrades, type Trade } from "@/lib/trades";
+import { onAccountsChange } from "@/lib/accounts";
 import { GoalsModal } from "./GoalsModal";
 
 export function TradingGoalsCard() {
@@ -14,13 +15,16 @@ export function TradingGoalsCard() {
   useEffect(() => {
     const sync = () => {
       setGoals(loadGoals());
-      setTrades(loadTrades());
+      setTrades(loadTrades(true));
     };
     sync();
+    void pullGoalsFromCloud().then(setGoals);
     const off = onGoalsChange(sync);
+    const offAccounts = onAccountsChange(sync);
     window.addEventListener("ts-trades-change", sync);
     return () => {
       off();
+      offAccounts();
       window.removeEventListener("ts-trades-change", sync);
     };
   }, []);
