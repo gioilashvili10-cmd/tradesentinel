@@ -220,8 +220,27 @@ function CheckoutPage() {
           >
             <ArrowLeft className="h-4 w-4" /> Back
           </Link>
-          <div className="text-xs text-muted-foreground">
-            Secure checkout · <ShieldCheck className="ml-1 inline h-3.5 w-3.5 text-primary" />
+          <div className="flex items-center gap-2">
+            {isLiveCheckout ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-medium tracking-wide text-foreground/80">
+                <span className="relative flex h-1.5 w-1.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-amber-400" />
+                </span>
+                Live
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-[11px] font-medium tracking-wide text-primary">
+                <span className="relative flex h-1.5 w-1.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
+                </span>
+                Test
+              </span>
+            )}
+            <span className="hidden text-xs text-muted-foreground sm:inline">
+              Secure checkout · <ShieldCheck className="ml-1 inline h-3.5 w-3.5 text-primary" />
+            </span>
           </div>
         </div>
       </header>
