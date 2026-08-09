@@ -60,11 +60,13 @@ function CheckoutPage() {
       void finishCheckout();
     }
     if (ev?.name === "checkout.error") {
+      const liveNotApproved = isLiveCheckout;
       setError(
-        isLiveCheckout
-          ? "Live checkout is waiting for payment approval. Your data is safe — please try again after approval is complete."
+        liveNotApproved
+          ? "Live checkout is paused while Paddle reviews tradesentinel.co. Your account is verified, but the domain review is still pending."
           : "Checkout failed to load. Please try again.",
       );
+      setErrorKind(liveNotApproved ? "live-not-approved" : "load");
       setStatus("error");
     }
   };
