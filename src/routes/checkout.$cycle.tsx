@@ -200,7 +200,14 @@ function CheckoutPage() {
 
   const retry = () => {
     openedRef.current = false;
+    setError("");
+    setErrorKind("generic");
     openCheckout();
+  };
+
+  const tryTestCheckout = () => {
+    const testUrl = `${LOVABLE_PREVIEW_ORIGIN}/checkout/${cycle}`;
+    window.open(testUrl, "_blank", "noopener,noreferrer");
   };
 
   return (
