@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, Loader2, ShieldCheck, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Loader2, RefreshCw, ShieldCheck, Sparkles, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { initializePaddle, getPaddleEnvironment } from "@/lib/paddle";
 import { preparePaddleCheckout } from "@/utils/checkout.functions";
@@ -23,12 +23,15 @@ export const Route = createFileRoute("/checkout/$cycle")({
   component: CheckoutPage,
 });
 
+const LOVABLE_PREVIEW_ORIGIN = "https://id-preview--aa63eac5-16a7-47f3-8757-20e1b9be1377.lovable.app";
+
 function CheckoutPage() {
   const { cycle } = Route.useParams();
   const navigate = useNavigate();
   const frameTargetClass = "paddle-checkout-frame";
   const [status, setStatus] = useState<"loading" | "ready" | "error" | "success">("loading");
   const [error, setError] = useState<string>("");
+  const [errorKind, setErrorKind] = useState<"live-not-approved" | "load" | "generic">("generic");
   const [startsWithTrial, setStartsWithTrial] = useState(true);
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">(
     cycle === "yearly" ? "yearly" : "monthly",
@@ -57,11 +60,13 @@ function CheckoutPage() {
       void finishCheckout();
     }
     if (ev?.name === "checkout.error") {
+      const liveNotApproved = isLiveCheckout;
       setError(
-        isLiveCheckout
-          ? "Live checkout is waiting for payment approval. Your data is safe — please try again after approval is complete."
+        liveNotApproved
+          ? "Live checkout is paused while Paddle reviews tradesentinel.co. Your account is verified, but the domain review is still pending."
           : "Checkout failed to load. Please try again.",
       );
+      setErrorKind(liveNotApproved ? "live-not-approved" : "load");
       setStatus("error");
     }
   };
@@ -155,7 +160,13 @@ function CheckoutPage() {
         }
         checks += 1;
         if (checks >= 40) {
-          setError("Checkout could not load. Tap Try again, or open this page in Safari/Chrome with content blockers off.");
+          const liveNotApproved = isLiveCheckout;
+          setError(
+            liveNotApproved
+              ? "Live checkout is paused while Paddle reviews tradesentinel.co. Your account is verified, but the domain review is still pending."
+              : "Checkout could not load. Tap Try again, or open this page in Safari/Chrome with content blockers off.",
+          );
+          setErrorKind(liveNotApproved ? "live-not-approved" : "load");
           setStatus("error");
           openedRef.current = false;
           return;
@@ -166,11 +177,13 @@ function CheckoutPage() {
     } catch (e: any) {
       console.error("Paddle checkout error:", e);
       openedRef.current = false;
+      const liveNotApproved = isLiveCheckout;
       setError(
-        isLiveCheckout
-          ? "Live checkout is waiting for payment approval. Your data is safe — please try again after approval is complete."
+        liveNotApproved
+          ? "Live checkout is paused while Paddle reviews tradesentinel.co. Your account is verified, but the domain review is still pending."
           : e?.message || "Could not load checkout. Please check your connection and try again.",
       );
+      setErrorKind(liveNotApproved ? "live-not-approved" : "generic");
       setStatus("error");
     }
   };
@@ -193,7 +206,14 @@ function CheckoutPage() {
 
   const retry = () => {
     openedRef.current = false;
+    setError("");
+    setErrorKind("generic");
     openCheckout();
+  };
+
+  const tryTestCheckout = () => {
+    const testUrl = `${LOVABLE_PREVIEW_ORIGIN}/checkout/${cycle}`;
+    window.open(testUrl, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -206,8 +226,27 @@ function CheckoutPage() {
           >
             <ArrowLeft className="h-4 w-4" /> Back
           </Link>
-          <div className="text-xs text-muted-foreground">
-            Secure checkout · <ShieldCheck className="ml-1 inline h-3.5 w-3.5 text-primary" />
+          <div className="flex items-center gap-2">
+            {isLiveCheckout ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-medium tracking-wide text-foreground/80">
+                <span className="relative flex h-1.5 w-1.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-amber-400" />
+                </span>
+                Live
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-[11px] font-medium tracking-wide text-primary">
+                <span className="relative flex h-1.5 w-1.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
+                </span>
+                Test
+              </span>
+            )}
+            <span className="hidden text-xs text-muted-foreground sm:inline">
+              Secure checkout · <ShieldCheck className="ml-1 inline h-3.5 w-3.5 text-primary" />
+            </span>
           </div>
         </div>
       </header>
@@ -267,27 +306,56 @@ function CheckoutPage() {
 
 
             {status === "error" && (
-              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 rounded-xl bg-background/90 px-4 text-center backdrop-blur-sm">
-                {isLiveCheckout ? (
-                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-amber-400/25 bg-amber-500/10 text-amber-300">
-                    <AlertTriangle className="h-5 w-5" />
-                  </div>
-                ) : null}
-                <div className={isLiveCheckout ? "max-w-sm text-sm text-amber-200" : "max-w-sm text-sm text-destructive"}>
-                  {error}
+              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 rounded-xl bg-background/95 px-4 py-8 text-center backdrop-blur-sm">
+                <div
+                  className={`mx-auto flex h-12 w-12 items-center justify-center rounded-xl border ${
+                    errorKind === "live-not-approved"
+                      ? "border-amber-400/25 bg-amber-500/10 text-amber-300"
+                      : "border-destructive/25 bg-destructive/10 text-destructive"
+                  }`}
+                >
+                  <AlertTriangle className="h-5 w-5" />
                 </div>
-                <div className="flex flex-col gap-2 sm:flex-row">
+
+                <div className="max-w-sm space-y-1">
+                  <div
+                    className={`text-sm font-semibold ${
+                      errorKind === "live-not-approved" ? "text-amber-200" : "text-destructive"
+                    }`}
+                  >
+                    {errorKind === "live-not-approved" ? "Live checkout is paused" : "Checkout failed"}
+                  </div>
+                  <div className="text-sm text-muted-foreground">{error}</div>
+                  {errorKind === "live-not-approved" ? (
+                    <div className="text-xs text-muted-foreground/80">
+                      Check your email for Paddle’s feedback, fix the issue, then resubmit your domain in the Payments tab.
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="flex w-full max-w-sm flex-col gap-2 sm:flex-row sm:justify-center">
                   <Button onClick={retry} className="px-5 font-semibold">
+                    <RefreshCw className="mr-1.5 h-4 w-4" />
                     Try again
                   </Button>
-                  {isLiveCheckout ? (
-                    <Button
-                      variant="outline"
-                      onClick={() => navigate({ to: "/settings", search: { tab: "billing" } as never })}
-                      className="border-white/10 bg-white/5 px-5 font-semibold text-foreground hover:bg-white/10"
-                    >
-                      Back to billing
-                    </Button>
+                  {errorKind === "live-not-approved" ? (
+                    <>
+                      <Button
+                        variant="outline"
+                        onClick={tryTestCheckout}
+                        className="border-white/10 bg-white/5 px-5 font-semibold text-foreground hover:bg-white/10"
+                      >
+                        <ExternalLink className="mr-1.5 h-4 w-4" />
+                        Try test checkout
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => navigate({ to: "/settings", search: { tab: "billing" } as never })}
+                        className="border-white/10 bg-white/5 px-5 font-semibold text-foreground hover:bg-white/10"
+                      >
+                        Back to billing
+                      </Button>
+                    </>
                   ) : null}
                 </div>
               </div>
