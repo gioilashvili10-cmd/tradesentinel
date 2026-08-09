@@ -300,27 +300,56 @@ function CheckoutPage() {
 
 
             {status === "error" && (
-              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 rounded-xl bg-background/90 px-4 text-center backdrop-blur-sm">
-                {isLiveCheckout ? (
-                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-amber-400/25 bg-amber-500/10 text-amber-300">
-                    <AlertTriangle className="h-5 w-5" />
-                  </div>
-                ) : null}
-                <div className={isLiveCheckout ? "max-w-sm text-sm text-amber-200" : "max-w-sm text-sm text-destructive"}>
-                  {error}
+              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 rounded-xl bg-background/95 px-4 py-8 text-center backdrop-blur-sm">
+                <div
+                  className={`mx-auto flex h-12 w-12 items-center justify-center rounded-xl border ${
+                    errorKind === "live-not-approved"
+                      ? "border-amber-400/25 bg-amber-500/10 text-amber-300"
+                      : "border-destructive/25 bg-destructive/10 text-destructive"
+                  }`}
+                >
+                  <AlertTriangle className="h-5 w-5" />
                 </div>
-                <div className="flex flex-col gap-2 sm:flex-row">
+
+                <div className="max-w-sm space-y-1">
+                  <div
+                    className={`text-sm font-semibold ${
+                      errorKind === "live-not-approved" ? "text-amber-200" : "text-destructive"
+                    }`}
+                  >
+                    {errorKind === "live-not-approved" ? "Live checkout is paused" : "Checkout failed"}
+                  </div>
+                  <div className="text-sm text-muted-foreground">{error}</div>
+                  {errorKind === "live-not-approved" ? (
+                    <div className="text-xs text-muted-foreground/80">
+                      Check your email for Paddle’s feedback, fix the issue, then resubmit your domain in the Payments tab.
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="flex w-full max-w-sm flex-col gap-2 sm:flex-row sm:justify-center">
                   <Button onClick={retry} className="px-5 font-semibold">
+                    <RefreshCw className="mr-1.5 h-4 w-4" />
                     Try again
                   </Button>
-                  {isLiveCheckout ? (
-                    <Button
-                      variant="outline"
-                      onClick={() => navigate({ to: "/settings", search: { tab: "billing" } as never })}
-                      className="border-white/10 bg-white/5 px-5 font-semibold text-foreground hover:bg-white/10"
-                    >
-                      Back to billing
-                    </Button>
+                  {errorKind === "live-not-approved" ? (
+                    <>
+                      <Button
+                        variant="outline"
+                        onClick={tryTestCheckout}
+                        className="border-white/10 bg-white/5 px-5 font-semibold text-foreground hover:bg-white/10"
+                      >
+                        <ExternalLink className="mr-1.5 h-4 w-4" />
+                        Try test checkout
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => navigate({ to: "/settings", search: { tab: "billing" } as never })}
+                        className="border-white/10 bg-white/5 px-5 font-semibold text-foreground hover:bg-white/10"
+                      >
+                        Back to billing
+                      </Button>
+                    </>
                   ) : null}
                 </div>
               </div>
