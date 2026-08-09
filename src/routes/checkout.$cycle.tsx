@@ -23,6 +23,8 @@ export const Route = createFileRoute("/checkout/$cycle")({
   component: CheckoutPage,
 });
 
+const LOVABLE_PREVIEW_ORIGIN = "https://id-preview--aa63eac5-16a7-47f3-8757-20e1b9be1377.lovable.app";
+
 function CheckoutPage() {
   const { cycle } = Route.useParams();
   const navigate = useNavigate();
