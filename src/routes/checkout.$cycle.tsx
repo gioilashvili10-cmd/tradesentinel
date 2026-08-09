@@ -145,34 +145,34 @@ function CheckoutPage() {
         settings: checkoutSettings,
       });
 
-        let checks = 0;
-        const waitForInlineFrame = () => {
-          const target = document.getElementById("paddle-checkout-frame");
-          const iframe = target?.querySelector("iframe");
-          if (iframe) {
-            iframe.style.display = "block";
-            iframe.style.visibility = "visible";
-            iframe.style.opacity = "1";
-            iframe.style.minHeight = "620px";
-            iframe.style.width = "100%";
-            setStatus("ready");
-            return;
-          }
-          checks += 1;
-          if (checks >= 40) {
-            const liveNotApproved = isLiveCheckout;
-            setError(
-              liveNotApproved
-                ? "Live checkout is paused while Paddle reviews tradesentinel.co. Your account is verified, but the domain review is still pending."
-                : "Checkout could not load. Tap Try again, or open this page in Safari/Chrome with content blockers off.",
-            );
-            setErrorKind(liveNotApproved ? "live-not-approved" : "load");
-            setStatus("error");
-            openedRef.current = false;
-            return;
-          }
-          window.setTimeout(waitForInlineFrame, 250);
-        };
+      let checks = 0;
+      const waitForInlineFrame = () => {
+        const target = document.getElementById("paddle-checkout-frame");
+        const iframe = target?.querySelector("iframe");
+        if (iframe) {
+          iframe.style.display = "block";
+          iframe.style.visibility = "visible";
+          iframe.style.opacity = "1";
+          iframe.style.minHeight = "620px";
+          iframe.style.width = "100%";
+          setStatus("ready");
+          return;
+        }
+        checks += 1;
+        if (checks >= 40) {
+          const liveNotApproved = isLiveCheckout;
+          setError(
+            liveNotApproved
+              ? "Live checkout is paused while Paddle reviews tradesentinel.co. Your account is verified, but the domain review is still pending."
+              : "Checkout could not load. Tap Try again, or open this page in Safari/Chrome with content blockers off.",
+          );
+          setErrorKind(liveNotApproved ? "live-not-approved" : "load");
+          setStatus("error");
+          openedRef.current = false;
+          return;
+        }
+        window.setTimeout(waitForInlineFrame, 250);
+      };
       waitForInlineFrame();
     } catch (e: any) {
       console.error("Paddle checkout error:", e);
