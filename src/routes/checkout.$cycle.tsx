@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, Loader2, ShieldCheck, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Loader2, RefreshCw, ShieldCheck, Sparkles, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { initializePaddle, getPaddleEnvironment } from "@/lib/paddle";
 import { preparePaddleCheckout } from "@/utils/checkout.functions";
