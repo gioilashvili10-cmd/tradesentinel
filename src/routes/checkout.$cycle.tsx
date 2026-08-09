@@ -171,11 +171,13 @@ function CheckoutPage() {
     } catch (e: any) {
       console.error("Paddle checkout error:", e);
       openedRef.current = false;
+      const liveNotApproved = isLiveCheckout;
       setError(
-        isLiveCheckout
-          ? "Live checkout is waiting for payment approval. Your data is safe — please try again after approval is complete."
+        liveNotApproved
+          ? "Live checkout is paused while Paddle reviews tradesentinel.co. Your account is verified, but the domain review is still pending."
           : e?.message || "Could not load checkout. Please check your connection and try again.",
       );
+      setErrorKind(liveNotApproved ? "live-not-approved" : "generic");
       setStatus("error");
     }
   };
