@@ -17,8 +17,27 @@ export const Route = createFileRoute("/settings")({
     const v = s.tab as string;
     return { tab: v === "billing" || v === "appearance" ? v : "profile" };
   },
+  head: () => ({
+    meta: [
+      { title: "Settings — Trade Sentinel" },
+      {
+        name: "description",
+        content:
+          "Manage your Trade Sentinel profile, appearance theme, and billing plan from one place.",
+      },
+      { property: "og:title", content: "Settings — Trade Sentinel" },
+      {
+        property: "og:description",
+        content: "Manage your profile, theme, and subscription in Trade Sentinel.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
   component: SettingsPage,
 });
+
 
 const SIGNED_URL_TTL = 60 * 60 * 24 * 365;
 
