@@ -48,7 +48,7 @@ function CheckoutPage() {
     frameStyle: "width: 100%; min-width: 312px; min-height: 620px; background-color: transparent; border: none; display: block;",
     theme: "dark",
     variant: "one-page",
-    successUrl: `${window.location.origin}/dashboard?checkout=success`,
+    successUrl: `${window.location.origin}/thank-you`,
     allowLogout: false,
   });
 
@@ -96,7 +96,7 @@ function CheckoutPage() {
     }
 
     refreshSubscriptionState();
-    navigate({ to: "/dashboard", replace: true });
+    navigate({ to: "/thank-you", replace: true });
   };
 
   const openCheckout = async () => {
