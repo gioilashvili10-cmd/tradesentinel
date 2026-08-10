@@ -75,7 +75,7 @@ function AuthPage() {
           try { sessionStorage.removeItem("ts:postAuthCheckout"); } catch {}
         }, 1000);
       } else {
-        navigate({ to: "/dashboard" });
+        navigate({ to: "/thank-you" });
       }
     } catch (err) {
       setErrorMsg((err as Error).message);
