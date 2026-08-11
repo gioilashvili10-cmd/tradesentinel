@@ -64,6 +64,7 @@ export type Database = {
           has_used_trial: boolean
           id: string
           is_banned: boolean
+          journaling_preference: string | null
           pro_access_until: string | null
           subscription_tier: string
           updated_at: string
@@ -79,6 +80,7 @@ export type Database = {
           has_used_trial?: boolean
           id: string
           is_banned?: boolean
+          journaling_preference?: string | null
           pro_access_until?: string | null
           subscription_tier?: string
           updated_at?: string
@@ -94,6 +96,7 @@ export type Database = {
           has_used_trial?: boolean
           id?: string
           is_banned?: boolean
+          journaling_preference?: string | null
           pro_access_until?: string | null
           subscription_tier?: string
           updated_at?: string
