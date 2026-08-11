@@ -12,15 +12,15 @@ export type ThemePrefs = {
 };
 
 const DEFAULTS: ThemePrefs = {
-  uiAccent: "#7ff2ff",
-  metricAccent: "#7ff2ff",
+  uiAccent: "#00ff88",
+  metricAccent: "#00ff88",
   negColor: "#ff4d6d",
   textColor: "#f5f7fa",
   bgColor: "#08090b",
   neonGlow: true,
   showGrid: true,
 };
-const STORAGE_KEY = "ts:theme-prefs:v5";
+const STORAGE_KEY = "ts:theme-prefs:v6";
 
 function isHex(value: unknown): value is string {
   return typeof value === "string" && /^#[0-9A-Fa-f]{6}$/.test(value.trim());
