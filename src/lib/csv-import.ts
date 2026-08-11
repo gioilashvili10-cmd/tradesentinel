@@ -113,10 +113,10 @@ export function parseTradesCsv(text: string, accountId?: string): CsvParseResult
     const qty = iQty >= 0 ? Math.abs(toNumber(cells[iQty]) ?? 0) || undefined : undefined;
 
     const sideRaw = (iSide >= 0 ? cells[iSide] : "").toLowerCase();
-    let direction: Direction = /sell|short|-/.test(sideRaw) ? "Short" : "Long";
-    if (!sideRaw && entryPrice != null && exitPrice != null && pnl != null) {
-      const longPnl = (exitPrice - entryPrice) * (pnl < 0 ? 1 : 1);
-      direction = Math.sign(longPnl) === Math.sign(pnl) ? "Long" : "Short";
+    let direction: Direction = /sell|short/.test(sideRaw) ? "Short" : "Long";
+    if (!sideRaw && entryPrice != null && exitPrice != null && pnl != null && pnl !== 0) {
+      // Infer side from whether price moved with or against the P&L sign.
+      direction = Math.sign(exitPrice - entryPrice) === Math.sign(pnl) ? "Long" : "Short";
     }
 
     let net = pnl;
