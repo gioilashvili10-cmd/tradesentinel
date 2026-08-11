@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Activity, ArrowRight, CheckCircle2 } from "lucide-react";
+import { fetchJournalingPreference } from "@/lib/onboarding";
 
 export const Route = createFileRoute("/thank-you")({
   head: () => ({
@@ -22,6 +23,17 @@ export const Route = createFileRoute("/thank-you")({
 
 function ThankYouPage() {
   const glowRef = useRef<HTMLDivElement>(null);
+  const [needsOnboarding, setNeedsOnboarding] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    void fetchJournalingPreference().then((pref) => {
+      if (alive) setNeedsOnboarding(!pref);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   function handleMouseMove(e: React.MouseEvent<HTMLDivElement>) {
     const el = glowRef.current;
@@ -87,8 +99,8 @@ function ThankYouPage() {
             asChild
             className="auth-cta w-full gap-2"
           >
-            <Link to="/dashboard">
-              Go to Dashboard
+            <Link to={needsOnboarding ? "/onboarding" : "/dashboard"}>
+              {needsOnboarding ? "Continue setup" : "Go to Dashboard"}
               <ArrowRight className="h-4 w-4" />
             </Link>
           </Button>
