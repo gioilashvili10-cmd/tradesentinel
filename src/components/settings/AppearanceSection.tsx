@@ -5,12 +5,12 @@ import { useThemePreferences } from "@/lib/theme-preferences";
 import { cn } from "@/lib/utils";
 
 const ACCENT_PRESETS: { name: string; hex: string }[] = [
+  { name: "Neon Green", hex: "#00ff88" },
   { name: "Cyan", hex: "#7ff2ff" },
   { name: "Sapphire", hex: "#38a5ff" },
   { name: "Amethyst", hex: "#b46eff" },
   { name: "Rose", hex: "#ff5a8a" },
   { name: "Amber", hex: "#ffb020" },
-  { name: "Ice", hex: "#7ff2ff" },
 ];
 
 const BG_PRESETS: { name: string; hex: string }[] = [
