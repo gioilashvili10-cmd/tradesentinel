@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { CloudUpload, FileSpreadsheet, Loader2, Trash2, TrendingDown, TrendingUp, Upload } from "lucide-react";
+import { CloudUpload, FileSpreadsheet, Loader2, Trash2, Upload } from "lucide-react";
 import { parseTradesCsv, type ParsedRowIssue } from "@/lib/csv-import";
 import { ensureDefaultAccount, getActiveAccountId } from "@/lib/accounts";
 import { loadTrades, saveTrades, type Trade } from "@/lib/trades";
@@ -242,13 +242,3 @@ function StatTile({ label, value, tone }: { label: string; value: string; tone?:
     </Card>
   );
 }
-
-function TrendingIcons() {
-  return (
-    <>
-      <TrendingUp className="hidden" />
-      <TrendingDown className="hidden" />
-    </>
-  );
-}
-void TrendingIcons;
