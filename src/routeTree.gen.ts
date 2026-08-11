@@ -18,6 +18,7 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as InsightsRouteImport } from './routes/insights'
 import { Route as LogRouteImport } from './routes/log'
 import { Route as MilestonesRouteImport } from './routes/milestones'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RefundsRouteImport } from './routes/refunds'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -73,6 +74,11 @@ const LogRoute = LogRouteImport.update({
 const MilestonesRoute = MilestonesRouteImport.update({
   id: '/milestones',
   path: '/milestones',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -142,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/insights': typeof InsightsRoute
   '/log': typeof LogRoute
   '/milestones': typeof MilestonesRoute
+  '/onboarding': typeof OnboardingRoute
   '/privacy': typeof PrivacyRoute
   '/refunds': typeof RefundsRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -164,6 +171,7 @@ export interface FileRoutesByTo {
   '/insights': typeof InsightsRoute
   '/log': typeof LogRoute
   '/milestones': typeof MilestonesRoute
+  '/onboarding': typeof OnboardingRoute
   '/privacy': typeof PrivacyRoute
   '/refunds': typeof RefundsRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -187,6 +195,7 @@ export interface FileRoutesById {
   '/insights': typeof InsightsRoute
   '/log': typeof LogRoute
   '/milestones': typeof MilestonesRoute
+  '/onboarding': typeof OnboardingRoute
   '/privacy': typeof PrivacyRoute
   '/refunds': typeof RefundsRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -211,6 +220,7 @@ export interface FileRouteTypes {
     | '/insights'
     | '/log'
     | '/milestones'
+    | '/onboarding'
     | '/privacy'
     | '/refunds'
     | '/reset-password'
@@ -233,6 +243,7 @@ export interface FileRouteTypes {
     | '/insights'
     | '/log'
     | '/milestones'
+    | '/onboarding'
     | '/privacy'
     | '/refunds'
     | '/reset-password'
@@ -255,6 +266,7 @@ export interface FileRouteTypes {
     | '/insights'
     | '/log'
     | '/milestones'
+    | '/onboarding'
     | '/privacy'
     | '/refunds'
     | '/reset-password'
@@ -278,6 +290,7 @@ export interface RootRouteChildren {
   InsightsRoute: typeof InsightsRoute
   LogRoute: typeof LogRoute
   MilestonesRoute: typeof MilestonesRoute
+  OnboardingRoute: typeof OnboardingRoute
   PrivacyRoute: typeof PrivacyRoute
   RefundsRoute: typeof RefundsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -354,6 +367,13 @@ declare module '@tanstack/react-router' {
       path: '/milestones'
       fullPath: '/milestones'
       preLoaderRoute: typeof MilestonesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -446,6 +466,7 @@ const rootRouteChildren: RootRouteChildren = {
   InsightsRoute: InsightsRoute,
   LogRoute: LogRoute,
   MilestonesRoute: MilestonesRoute,
+  OnboardingRoute: OnboardingRoute,
   PrivacyRoute: PrivacyRoute,
   RefundsRoute: RefundsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
