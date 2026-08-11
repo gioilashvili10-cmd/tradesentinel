@@ -138,8 +138,9 @@ export function parseTradesCsv(text: string, accountId?: string): CsvParseResult
       ticker,
       direction,
       status,
+      // `risked` = risk amount, `returned` = signed net P&L.
       risked: Math.abs(risked) || Math.abs(net),
-      returned: net > 0 ? net : 0,
+      returned: net,
       entryPrice,
       exitPrice,
       quantity: qty,
@@ -148,14 +149,7 @@ export function parseTradesCsv(text: string, accountId?: string): CsvParseResult
       session: sessionFromISO(datetime),
       notes: iNotes >= 0 && cells[iNotes] ? cells[iNotes] : undefined,
       accountId,
-      ...(net < 0 ? { risked: Math.abs(risked) || Math.abs(net), returned: 0 } : {}),
     });
-
-    // Losses are represented as risked > 0 / returned 0; break-even returns the risk back.
-    const last = trades[trades.length - 1];
-    if (status === "Break-Even") last.returned = last.risked;
-    if (status === "Loss") { last.risked = Math.abs(net); last.returned = 0; }
-    if (status === "Win") { last.risked = Math.abs(risked) === Math.abs(net) ? Math.abs(net) : Math.abs(risked); last.returned = Math.abs(risked) === Math.abs(net) ? Math.abs(net) * 2 : Math.abs(risked) + net; }
   }
 
   return { trades, skipped, headers };
