@@ -22,6 +22,7 @@ import {
 import { fmtMoney } from "@/lib/format";
 import { avgHoldMinutes, formatHoldMinutes, rrRealizationScore } from "@/lib/performance";
 import { getSession } from "@/lib/auth";
+import { consumeLogTradeCoach } from "@/lib/onboarding";
 import { getActiveAccountId, onAccountsChange } from "@/lib/accounts";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Clock, Compass, Percent, Plus, Scale, Target, Timer, Wallet,
@@ -46,6 +47,14 @@ function Index() {
   const [fullName, setFullName] = useState("Trader");
   const [addOpen, setAddOpen] = useState(false);
   const redirectTimer = useRef<number | null>(null);
+  const [showCoach, setShowCoach] = useState(false);
+
+  useEffect(() => {
+    if (!consumeLogTradeCoach()) return;
+    setShowCoach(true);
+    const t = window.setTimeout(() => setShowCoach(false), 14000);
+    return () => window.clearTimeout(t);
+  }, []);
 
 
   useEffect(() => {
@@ -112,12 +121,38 @@ function Index() {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <TraderRank total={m.total} name={fullName} />
-            <Button
-              onClick={() => setAddOpen(true)}
-              className="shrink-0 bg-primary text-primary-foreground shadow-[0_0_20px_-4px_rgba(var(--theme-ui-rgb),0.5)] hover:bg-primary/90"
-            >
-              <Plus className="h-4 w-4" /> Add Trade
-            </Button>
+            <div className="relative shrink-0">
+              <Button
+                onClick={() => {
+                  setShowCoach(false);
+                  setAddOpen(true);
+                }}
+                className={`shrink-0 bg-primary text-primary-foreground shadow-[0_0_20px_-4px_rgba(var(--theme-ui-rgb),0.5)] hover:bg-primary/90 ${showCoach ? "animate-pulse ring-2 ring-primary/70 ring-offset-2 ring-offset-background" : ""}`}
+              >
+                <Plus className="h-4 w-4" /> Add Trade
+              </Button>
+              {showCoach && (
+                <div
+                  role="status"
+                  className="rise-in absolute right-0 top-full z-30 mt-3 w-64 rounded-xl border border-primary/50 bg-card/95 p-3 text-left shadow-[0_0_44px_-14px_rgba(var(--theme-ui-rgb),0.75)] backdrop-blur"
+                >
+                  <div
+                    className="absolute -top-1.5 right-6 h-3 w-3 rotate-45 border-l border-t border-primary/50 bg-card/95"
+                    aria-hidden
+                  />
+                  <div className="text-[10px] font-bold uppercase tracking-widest text-primary">Start here</div>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    Log your first trade here — add entry/exit prices, charts and your psychology notes.
+                  </p>
+                  <button
+                    onClick={() => setShowCoach(false)}
+                    className="mt-2 text-[11px] font-semibold text-foreground/70 hover:text-foreground"
+                  >
+                    Got it
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
