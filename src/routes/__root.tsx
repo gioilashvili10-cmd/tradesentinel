@@ -158,8 +158,9 @@ function RootComponent() {
       void Promise.all([
         pullFromCloud(session.userId),
         pullGoalsFromCloud(),
-        pullStrategiesFromCloud(),
+        pullStrategiesFromCloud(session.userId),
       ]);
+
 
     } else {
       clearCloudState();
