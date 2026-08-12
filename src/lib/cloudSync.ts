@@ -209,8 +209,10 @@ function tradeToRow(t: Trade, userId: string): Omit<TradeRow, "created_at"> {
     narrative_correct: t.narrativeCorrect ?? null,
     news: t.news ?? null,
     copy_of: t.copyOf ?? null,
+    strategy_id: t.strategyId ?? null,
   };
 }
+
 
 async function resolveUserId(): Promise<string | null> {
   if (currentUserId) return currentUserId;
