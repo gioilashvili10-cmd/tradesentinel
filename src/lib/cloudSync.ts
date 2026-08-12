@@ -76,8 +76,10 @@ type TradeRow = {
   narrative_correct: boolean | null;
   news?: boolean | null;
   copy_of: string | null;
+  strategy_id: string | null;
   created_at: string;
 };
+
 
 function rowToAccount(r: AccountRow): Account {
   return {
