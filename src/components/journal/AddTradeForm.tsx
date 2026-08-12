@@ -48,31 +48,32 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
 
 
   const [datetime, setDatetime] = useState(
-    () => initial?.datetime ?? new Date().toISOString().slice(0, 16),
+    () => initial?.datetime ?? prefill?.datetime ?? new Date().toISOString().slice(0, 16),
   );
-  const [ticker, setTicker] = useState(initial?.ticker ?? "");
-  const [direction, setDirection] = useState<Direction>(initial?.direction ?? "Long");
-  const [status, setStatus] = useState<TradeStatus>(initial?.status ?? "Win");
-  const [risked, setRisked] = useState(initial ? String(initial.risked) : "");
-  const [returned, setReturned] = useState(initial ? String(Math.abs(initial.returned)) : "");
-  const [entryPrice, setEntryPrice] = useState(initial?.entryPrice != null ? String(initial.entryPrice) : "");
-  const [exitPrice, setExitPrice] = useState(initial?.exitPrice != null ? String(initial.exitPrice) : "");
-  const [quantity, setQuantity] = useState(initial?.quantity != null ? String(initial.quantity) : "");
-  const [notes, setNotes] = useState(initial?.notes ?? "");
-  const [emotion, setEmotion] = useState<Emotion>(initial?.emotion ?? "Disciplined");
+  const [ticker, setTicker] = useState(initial?.ticker ?? prefill?.ticker ?? "");
+  const [direction, setDirection] = useState<Direction>(initial?.direction ?? prefill?.direction ?? "Long");
+  const [status, setStatus] = useState<TradeStatus>(initial?.status ?? prefill?.status ?? "Win");
+  const [risked, setRisked] = useState(initial ? String(initial.risked) : prefill?.risked != null ? String(prefill.risked) : "");
+  const [returned, setReturned] = useState(initial ? String(Math.abs(initial.returned)) : prefill?.returned != null ? String(Math.abs(prefill.returned)) : "");
+  const [entryPrice, setEntryPrice] = useState(initial?.entryPrice != null ? String(initial.entryPrice) : prefill?.entryPrice != null ? String(prefill.entryPrice) : "");
+  const [exitPrice, setExitPrice] = useState(initial?.exitPrice != null ? String(initial.exitPrice) : prefill?.exitPrice != null ? String(prefill.exitPrice) : "");
+  const [quantity, setQuantity] = useState(initial?.quantity != null ? String(initial.quantity) : prefill?.quantity != null ? String(prefill.quantity) : "");
+  const [notes, setNotes] = useState(initial?.notes ?? prefill?.notes ?? "");
+  const [emotion, setEmotion] = useState<Emotion>(initial?.emotion ?? prefill?.emotion ?? "Disciplined");
   const [chartImages, setChartImages] = useState<string[]>(
-    initial?.chartImages ?? (initial?.chartImage ? [initial.chartImage] : []),
+    initial?.chartImages ?? (initial?.chartImage ? [initial.chartImage] : prefill?.chartImages ?? (prefill?.chartImage ? [prefill.chartImage] : [])),
   );
-  const [entryTime, setEntryTime] = useState(initial?.entryTime ?? "");
-  const [exitTime, setExitTime] = useState(initial?.exitTime ?? "");
-  const [session, setSession] = useState<Session>(initial?.session ?? "London");
-  const [psychTags, setPsychTags] = useState<string[]>(initial?.psychTags ?? []);
+  const [entryTime, setEntryTime] = useState(initial?.entryTime ?? prefill?.entryTime ?? "");
+  const [exitTime, setExitTime] = useState(initial?.exitTime ?? prefill?.exitTime ?? "");
+  const [session, setSession] = useState<Session>(initial?.session ?? prefill?.session ?? "London");
+  const [psychTags, setPsychTags] = useState<string[]>(initial?.psychTags ?? prefill?.psychTags ?? []);
   const [tagInput, setTagInput] = useState("");
-  const [chartUrl, setChartUrl] = useState(initial?.chartUrl ?? "");
+  const [chartUrl, setChartUrl] = useState(initial?.chartUrl ?? prefill?.chartUrl ?? "");
   const [narrativeCorrect, setNarrativeCorrect] = useState<boolean>(
-    initial?.narrativeCorrect ?? false,
+    initial?.narrativeCorrect ?? prefill?.narrativeCorrect ?? false,
   );
-  const [news, setNews] = useState<boolean>(initial?.news ?? false);
+  const [news, setNews] = useState<boolean>(initial?.news ?? prefill?.news ?? false);
+
 
   // Copy-trading
   const [accounts, setAccounts] = useState<Account[]>([]);
