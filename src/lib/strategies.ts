@@ -1,5 +1,5 @@
 import { nsGet, nsSet } from "./storage";
-import { loadTrades, type Direction, type Session, type Trade } from "./trades";
+import { loadTrades, type Confluence, type Direction, type Session, type Trade } from "./trades";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -12,13 +12,14 @@ export interface Strategy {
   session?: Session;
   defaultRisk?: number;
   defaultRR?: number;
-  confluences?: string[];
+  confluences?: Confluence[];
   tags?: string[];
   notes?: string;
   active: boolean;
   createdAt: string;
   updatedAt?: string;
 }
+
 
 export interface StrategyMetrics {
   totalTrades: number;
