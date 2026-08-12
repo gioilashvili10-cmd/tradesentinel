@@ -67,6 +67,7 @@ export const Route = createFileRoute("/log")({
 
 function LogTradePage() {
   const navigate = useNavigate();
+  const search = useSearch({ from: "/log" });
   const [trades, setTrades] = useState<Trade[]>([]);
   const [allTrades, setAllTrades] = useState<Trade[]>([]);
   const [hydrated, setHydrated] = useState(false);
@@ -76,6 +77,7 @@ function LogTradePage() {
   const [sortBy, setSortBy] = useState<"date" | "pnl" | "rr">("date");
   const [view, setView] = useState<"grid" | "list">("grid");
   const [outcome, setOutcome] = useState<"all" | "Win" | "Loss" | "Break-Even">("all");
+  const [prefill, setPrefill] = useState<Partial<Trade> | undefined>();
 
   const redirectTimer = useRef<number | null>(null);
   const sub = useSubscription();
@@ -86,8 +88,21 @@ function LogTradePage() {
       triggerRenewFlow();
       return;
     }
+    setPrefill(undefined);
     setAddOpen(true);
   };
+
+  useEffect(() => {
+    if (search.prefill) {
+      try {
+        const parsed = JSON.parse(decodeURIComponent(search.prefill)) as Partial<Trade>;
+        setPrefill(parsed);
+        setAddOpen(true);
+        navigate({ to: "/log", search: {} });
+      } catch { /* ignore */ }
+    }
+  }, [search.prefill, navigate]);
+
 
 
   useEffect(() => {
