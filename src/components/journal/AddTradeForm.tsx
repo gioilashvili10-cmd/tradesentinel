@@ -105,10 +105,13 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
     setTagInput("");
     setChartUrl("");
     setNarrativeCorrect(false);
+    setNews(false);
+    setStrategyId(undefined);
     setDatetime(new Date().toISOString().slice(0, 16));
     setCopyMode(false);
     setSelectedAccounts([]);
   }
+
 
   function togglePsych(tag: string) {
     setPsychTags((prev) => (prev.includes(tag) ? prev.filter((p) => p !== tag) : [...prev, tag]));
