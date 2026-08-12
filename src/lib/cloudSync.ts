@@ -458,10 +458,22 @@ export async function pushTrades(list: Trade[]) {
       return row;
     });
 
-    if (rows.length > 0) {
-      const { error } = await supabase.from("trades").upsert(rows);
+    // CRITICAL: the local cache strips large inline screenshots when it hits the
+    // browser quota, so a locally-cached trade can look image-less even though
+    // the cloud has the screenshots. Never send NULL image columns for those —
+    // an upsert only writes the columns it includes, so omitting them keeps the
+    // cloud copy intact. Only trades that actually carry images write them.
+    const withImages = rows.filter((r) => r.chart_image || (r.chart_images?.length ?? 0) > 0);
+    const withoutImages = rows
+      .filter((r) => !r.chart_image && (r.chart_images?.length ?? 0) === 0)
+      .map(({ chart_image: _ci, chart_images: _cis, ...rest }) => rest);
+
+    for (const batch of [withImages, withoutImages]) {
+      if (batch.length === 0) continue;
+      const { error } = await supabase.from("trades").upsert(batch as never);
       if (error) { console.error("push trades upsert", error); toast.error(`Cloud save failed: ${error.message}`); }
     }
+
     if (toDelete.length > 0) {
       const { error } = await supabase.from("trades").delete().in("id", toDelete);
       if (error) { console.error("push trades delete", error); toast.error(`Cloud delete failed: ${error.message}`); }
