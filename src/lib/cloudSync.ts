@@ -142,8 +142,10 @@ function rowToTrade(r: TradeRow): Trade {
     narrativeCorrect: r.narrative_correct ?? undefined,
     news: r.news ?? undefined,
     copyOf: r.copy_of ?? undefined,
+    strategyId: r.strategy_id ?? undefined,
   };
 }
+
 
 function combineDateAndTime(baseIso: string, timeStr?: string): string | null {
   if (!timeStr) return null;
