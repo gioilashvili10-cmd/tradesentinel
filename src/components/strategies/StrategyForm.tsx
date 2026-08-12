@@ -197,8 +197,9 @@ export function StrategyForm({ strategy, open, onClose, onSave, onUpdate }: Prop
               <Select value={session} onValueChange={(v) => setSession(v as Session)}>
                 <SelectTrigger>
                   <SelectValue />
-                </SelectContent>
+                </SelectTrigger>
                 <SelectContent>
+
                   {SESSIONS.map((s) => (
                     <SelectItem key={s} value={s}>
                       {s}
