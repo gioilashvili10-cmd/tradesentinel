@@ -1,3 +1,8 @@
+export function fmtMoney(n: number, options?: { signed?: boolean }): string {
+  const sign = n > 0 && options?.signed !== false ? "+" : n < 0 ? "-" : "";
+  return `${sign}$${Math.abs(n).toFixed(2)}`;
+}
+
 export function formatCurrency(n: number, options?: { prefix?: string }): string {
   const prefix = options?.prefix ?? "$";
   const sign = n >= 0 ? "" : "-";
