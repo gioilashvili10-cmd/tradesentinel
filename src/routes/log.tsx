@@ -47,7 +47,14 @@ import { triggerRenewFlow } from "@/components/SubscriptionGate";
 import { toast } from "sonner";
 
 
+import { z } from "zod";
+
+const logSearchSchema = z.object({
+  prefill: z.string().optional(),
+});
+
 export const Route = createFileRoute("/log")({
+  validateSearch: logSearchSchema,
   head: () => ({
     meta: [
       { title: "Log Trade — Trade Sentinel" },
@@ -56,6 +63,7 @@ export const Route = createFileRoute("/log")({
   }),
   component: LogTradePage,
 });
+
 
 function LogTradePage() {
   const navigate = useNavigate();
