@@ -24,6 +24,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RefundsRouteImport } from './routes/refunds'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as StrategiesRouteImport } from './routes/strategies'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ThankYouRouteImport } from './routes/thank-you'
 import { Route as VisionRouteImport } from './routes/vision'
@@ -107,6 +108,11 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StrategiesRoute = StrategiesRouteImport.update({
+  id: '/strategies',
+  path: '/strategies',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
@@ -160,6 +166,7 @@ export interface FileRoutesByFullPath {
   '/refunds': typeof RefundsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
+  '/strategies': typeof StrategiesRoute
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
   '/vision': typeof VisionRoute
@@ -184,6 +191,7 @@ export interface FileRoutesByTo {
   '/refunds': typeof RefundsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
+  '/strategies': typeof StrategiesRoute
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
   '/vision': typeof VisionRoute
@@ -209,6 +217,7 @@ export interface FileRoutesById {
   '/refunds': typeof RefundsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
+  '/strategies': typeof StrategiesRoute
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
   '/vision': typeof VisionRoute
@@ -235,6 +244,7 @@ export interface FileRouteTypes {
     | '/refunds'
     | '/reset-password'
     | '/settings'
+    | '/strategies'
     | '/terms'
     | '/thank-you'
     | '/vision'
@@ -259,6 +269,7 @@ export interface FileRouteTypes {
     | '/refunds'
     | '/reset-password'
     | '/settings'
+    | '/strategies'
     | '/terms'
     | '/thank-you'
     | '/vision'
@@ -283,6 +294,7 @@ export interface FileRouteTypes {
     | '/refunds'
     | '/reset-password'
     | '/settings'
+    | '/strategies'
     | '/terms'
     | '/thank-you'
     | '/vision'
@@ -308,6 +320,7 @@ export interface RootRouteChildren {
   RefundsRoute: typeof RefundsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SettingsRoute: typeof SettingsRoute
+  StrategiesRoute: typeof StrategiesRoute
   TermsRoute: typeof TermsRoute
   ThankYouRoute: typeof ThankYouRoute
   VisionRoute: typeof VisionRoute
@@ -424,6 +437,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/strategies': {
+      id: '/strategies'
+      path: '/strategies'
+      fullPath: '/strategies'
+      preLoaderRoute: typeof StrategiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/terms': {
       id: '/terms'
       path: '/terms'
@@ -492,6 +512,7 @@ const rootRouteChildren: RootRouteChildren = {
   RefundsRoute: RefundsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SettingsRoute: SettingsRoute,
+  StrategiesRoute: StrategiesRoute,
   TermsRoute: TermsRoute,
   ThankYouRoute: ThankYouRoute,
   VisionRoute: VisionRoute,
@@ -503,13 +524,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
