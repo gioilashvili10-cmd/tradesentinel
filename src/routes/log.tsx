@@ -468,9 +468,17 @@ function LogTradePage() {
             </DialogTitle>
           </DialogHeader>
           <AddTradeForm
-            onAdd={(t) => handleCreated([t])}
-            onAddMulti={(many) => handleCreated(many)}
+            prefill={prefill}
+            onAdd={(t) => {
+              setPrefill(undefined);
+              handleCreated([t]);
+            }}
+            onAddMulti={(many) => {
+              setPrefill(undefined);
+              handleCreated(many);
+            }}
           />
+
         </DialogContent>
       </Dialog>
     </div>
