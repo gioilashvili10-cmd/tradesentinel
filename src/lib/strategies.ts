@@ -206,7 +206,7 @@ function rowToStrategy(r: StrategyRow): Strategy {
     session: (r.session as Session) ?? undefined,
     defaultRisk: Number(r.default_risk) || 0,
     defaultRR: Number(r.default_rr) || 0,
-    confluences: r.confluences ?? undefined,
+    confluences: (r.confluences as Confluence[]) ?? undefined,
     tags: r.tags ?? undefined,
     notes: r.notes ?? undefined,
     active: r.active,
@@ -214,6 +214,7 @@ function rowToStrategy(r: StrategyRow): Strategy {
     updatedAt: r.updated_at,
   };
 }
+
 
 function strategyToRow(s: Strategy, userId: string): StrategyRow {
   return {
