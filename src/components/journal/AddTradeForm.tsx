@@ -30,6 +30,8 @@ import { TimeField } from "./TimeField";
 interface Props {
   /** When provided, the form pre-fills with this trade and submits as an update. */
   initial?: Trade;
+  /** Optional pre-fill values for new trades (e.g., from a strategy template). Does not enable edit mode. */
+  prefill?: Partial<Trade>;
   /** Single-trade create. */
   onAdd?: (trade: Trade) => void;
   /** Edit-mode update for a single trade. */
@@ -41,8 +43,9 @@ interface Props {
 
 const EMOTIONS: Emotion[] = ["Patient", "Disciplined", "Confident", "FOMO", "Anxious", "Greedy"];
 
-export function AddTradeForm({ initial, onAdd, onUpdate, onAddMulti, submitLabel }: Props) {
+export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, submitLabel }: Props) {
   const isEdit = !!initial;
+
 
   const [datetime, setDatetime] = useState(
     () => initial?.datetime ?? new Date().toISOString().slice(0, 16),
