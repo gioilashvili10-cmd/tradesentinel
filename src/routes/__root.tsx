@@ -155,7 +155,12 @@ function RootComponent() {
       // Claim any goals created under the old unscoped browser key before the
       // cloud pull, then hydrate every persistent data source together.
       migrateLegacyKeysTo(session.userId, ["ts-goals-v1"]);
-      void Promise.all([pullFromCloud(session.userId), pullGoalsFromCloud()]);
+      void Promise.all([
+        pullFromCloud(session.userId),
+        pullGoalsFromCloud(),
+        pullStrategiesFromCloud(),
+      ]);
+
     } else {
       clearCloudState();
     }
