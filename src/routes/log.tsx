@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -47,7 +47,14 @@ import { triggerRenewFlow } from "@/components/SubscriptionGate";
 import { toast } from "sonner";
 
 
+import { z } from "zod";
+
+const logSearchSchema = z.object({
+  prefill: z.string().optional(),
+});
+
 export const Route = createFileRoute("/log")({
+  validateSearch: logSearchSchema,
   head: () => ({
     meta: [
       { title: "Log Trade — Trade Sentinel" },
@@ -57,8 +64,10 @@ export const Route = createFileRoute("/log")({
   component: LogTradePage,
 });
 
+
 function LogTradePage() {
   const navigate = useNavigate();
+  const search = useSearch({ from: "/log" });
   const [trades, setTrades] = useState<Trade[]>([]);
   const [allTrades, setAllTrades] = useState<Trade[]>([]);
   const [hydrated, setHydrated] = useState(false);
@@ -68,6 +77,7 @@ function LogTradePage() {
   const [sortBy, setSortBy] = useState<"date" | "pnl" | "rr">("date");
   const [view, setView] = useState<"grid" | "list">("grid");
   const [outcome, setOutcome] = useState<"all" | "Win" | "Loss" | "Break-Even">("all");
+  const [prefill, setPrefill] = useState<Partial<Trade> | undefined>();
 
   const redirectTimer = useRef<number | null>(null);
   const sub = useSubscription();
@@ -78,8 +88,21 @@ function LogTradePage() {
       triggerRenewFlow();
       return;
     }
+    setPrefill(undefined);
     setAddOpen(true);
   };
+
+  useEffect(() => {
+    if (search.prefill) {
+      try {
+        const parsed = JSON.parse(decodeURIComponent(search.prefill)) as Partial<Trade>;
+        setPrefill(parsed);
+        setAddOpen(true);
+        navigate({ to: "/log", search: {} });
+      } catch { /* ignore */ }
+    }
+  }, [search.prefill, navigate]);
+
 
 
   useEffect(() => {
@@ -445,9 +468,17 @@ function LogTradePage() {
             </DialogTitle>
           </DialogHeader>
           <AddTradeForm
-            onAdd={(t) => handleCreated([t])}
-            onAddMulti={(many) => handleCreated(many)}
+            prefill={prefill}
+            onAdd={(t) => {
+              setPrefill(undefined);
+              handleCreated([t]);
+            }}
+            onAddMulti={(many) => {
+              setPrefill(undefined);
+              handleCreated(many);
+            }}
           />
+
         </DialogContent>
       </Dialog>
     </div>

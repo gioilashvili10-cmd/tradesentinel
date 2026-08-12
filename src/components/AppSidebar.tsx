@@ -11,6 +11,7 @@ import {
   PencilLine,
   ShieldCheck,
   Sparkles,
+  Target,
   Trophy,
 } from "lucide-react";
 import { useIsAdmin } from "@/hooks/use-is-admin";
@@ -31,12 +32,14 @@ const items = [
   { title: "Log Trade", url: "/log", icon: PencilLine },
   { title: "Import Trades", url: "/import", icon: CloudUpload },
   { title: "Calendar", url: "/calendar", icon: CalendarDays },
+  { title: "Strategies", url: "/strategies", icon: Target },
   { title: "AI Insights", url: "/insights", icon: Brain },
   { title: "Vision Board", url: "/vision", icon: Sparkles },
   { title: "Zen Zone", url: "/zen", icon: Leaf },
   { title: "Milestones", url: "/milestones", icon: Trophy },
   { title: "Backtest", url: "/backtest", icon: History },
 ] as const;
+
 
 
 function AppSidebarComponent() {

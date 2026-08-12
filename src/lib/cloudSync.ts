@@ -76,8 +76,10 @@ type TradeRow = {
   narrative_correct: boolean | null;
   news?: boolean | null;
   copy_of: string | null;
+  strategy_id: string | null;
   created_at: string;
 };
+
 
 function rowToAccount(r: AccountRow): Account {
   return {
@@ -140,8 +142,10 @@ function rowToTrade(r: TradeRow): Trade {
     narrativeCorrect: r.narrative_correct ?? undefined,
     news: r.news ?? undefined,
     copyOf: r.copy_of ?? undefined,
+    strategyId: r.strategy_id ?? undefined,
   };
 }
+
 
 function combineDateAndTime(baseIso: string, timeStr?: string): string | null {
   if (!timeStr) return null;
@@ -205,8 +209,10 @@ function tradeToRow(t: Trade, userId: string): Omit<TradeRow, "created_at"> {
     narrative_correct: t.narrativeCorrect ?? null,
     news: t.news ?? null,
     copy_of: t.copyOf ?? null,
+    strategy_id: t.strategyId ?? null,
   };
 }
+
 
 async function resolveUserId(): Promise<string | null> {
   if (currentUserId) return currentUserId;
