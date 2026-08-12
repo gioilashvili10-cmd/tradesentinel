@@ -61,7 +61,10 @@ export interface Trade {
   news?: boolean;
   /** When copy-trading, the source trade id this entry mirrors. */
   copyOf?: string;
+  /** Strategy playbook this trade was logged from. */
+  strategyId?: string;
 }
+
 
 export interface Metrics {
   winRate: number;
