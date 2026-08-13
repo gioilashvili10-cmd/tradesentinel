@@ -13,7 +13,7 @@ const TESTIMONIALS: { q: string; n: string; r: string }[] = [
   { q: "Clean, fast, and it looks like a trading desk instead of a to-do app. Big deal for daily use.", n: "Sara M.", r: "Gold + FX" },
   { q: "I stopped arguing with myself about my edge. The numbers just settle it now.", n: "Ravi N.", r: "Swing equities" },
 ];
-import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { getSession } from "@/lib/auth";
 import { toast } from "sonner";
@@ -269,7 +269,7 @@ function Landing() {
       {/* Hero */}
       <section className="relative z-10 mx-auto grid w-full max-w-7xl gap-12 px-6 pb-24 pt-10 lg:grid-cols-2 lg:items-center">
         <div>
-          <div className="ts-rise mb-5 flex flex-wrap items-center gap-2" style={{ "--d": "60ms" } as React.CSSProperties}>
+          <div className="ts-rise mb-5 flex flex-wrap items-center gap-2" style={{ "--d": "60ms" } as CSSProperties}>
             <div className="ts-badge-float inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.35)]">
               <span className="relative inline-flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-70" />
@@ -303,13 +303,13 @@ function Landing() {
           </h1>
           <p
             className="ts-rise mt-6 max-w-xl text-base leading-relaxed text-white/60 sm:text-lg"
-            style={{ "--d": "620ms" } as React.CSSProperties}
+            style={{ "--d": "620ms" } as CSSProperties}
           >
             Trade Sentinel turns your raw trade history into a brutally honest edge report — which
             setups pay, which sessions bleed you, and which emotion costs you the most money. Log in
             seconds, see the truth in one screen, and hold your own line.
           </p>
-          <div className="ts-rise mt-8 flex flex-wrap items-center gap-3" style={{ "--d": "760ms" } as React.CSSProperties}>
+          <div className="ts-rise mt-8 flex flex-wrap items-center gap-3" style={{ "--d": "760ms" } as CSSProperties}>
             <Button onClick={goStart} size="lg" className="group ts-cta ts-sheen rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary/90 hover:scale-[1.03] active:scale-[0.98] transition-transform">
               Claim your edge — free <ArrowRight className="ml-1 h-4 w-4 transition-transform duration-300 group-hover:translate-x-1.5" />
             </Button>
@@ -323,7 +323,7 @@ function Landing() {
               <span
                 key={t}
                 className="ts-rise ts-trust inline-flex items-center gap-1.5"
-                style={{ "--d": `${880 + i * 110}ms` } as React.CSSProperties}
+                style={{ "--d": `${880 + i * 110}ms` } as CSSProperties}
               >
                 <Check className="h-3.5 w-3.5 text-primary" /> {t}
               </span>
