@@ -331,7 +331,7 @@ function Landing() {
           </div>
         </div>
 
-        </div>
+
 
 
         {/* Visual card */}
