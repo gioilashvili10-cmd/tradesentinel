@@ -268,22 +268,25 @@ function Landing() {
 
       {/* Hero */}
       <section className="relative z-10 mx-auto grid w-full max-w-7xl gap-12 px-6 pb-24 pt-10 lg:grid-cols-2 lg:items-center">
-        <div className="animate-fade-in">
-          <div className="mb-5 flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.35)]">
+        <div>
+          <div className="ts-rise mb-5 flex flex-wrap items-center gap-2" style={{ "--d": "60ms" } as React.CSSProperties}>
+            <div className="ts-badge-float inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.35)]">
               <span className="relative inline-flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-70" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
               </span>
               Free forever plan · Pro from $7.50/mo
             </div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs text-primary backdrop-blur">
+            <div
+              className="ts-badge-float inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs text-primary backdrop-blur"
+              style={{ animationDelay: "-2.5s" }}
+            >
               <Sparkles className="h-3.5 w-3.5 text-primary" /> Built with prop-firm traders
             </div>
           </div>
           <h1 className="text-5xl font-black leading-[1.03] tracking-tight text-white sm:text-6xl lg:text-[4.6rem]">
             {["Stop", "guessing.", "Start"].map((w, i) => (
-              <span key={w} className="ts-word" style={{ animationDelay: `${i * 90}ms` }}>
+              <span key={w} className="ts-word" style={{ animationDelay: `${180 + i * 110}ms` }}>
                 {w}&nbsp;
               </span>
             ))}
@@ -298,24 +301,36 @@ function Landing() {
               <span className="ts-caret" aria-hidden />
             </span>
           </h1>
-          <p className="mt-6 max-w-xl text-base leading-relaxed text-white/60 sm:text-lg">
+          <p
+            className="ts-rise mt-6 max-w-xl text-base leading-relaxed text-white/60 sm:text-lg"
+            style={{ "--d": "620ms" } as React.CSSProperties}
+          >
             Trade Sentinel turns your raw trade history into a brutally honest edge report — which
             setups pay, which sessions bleed you, and which emotion costs you the most money. Log in
             seconds, see the truth in one screen, and hold your own line.
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Button onClick={goStart} size="lg" className="group ts-cta rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary/90 hover:scale-[1.03] active:scale-[0.98] transition-transform">
-              Claim your edge — free <ArrowRight className="ml-1 h-4 w-4 transition group-hover:translate-x-1" />
+          <div className="ts-rise mt-8 flex flex-wrap items-center gap-3" style={{ "--d": "760ms" } as React.CSSProperties}>
+            <Button onClick={goStart} size="lg" className="group ts-cta ts-sheen rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary/90 hover:scale-[1.03] active:scale-[0.98] transition-transform">
+              Claim your edge — free <ArrowRight className="ml-1 h-4 w-4 transition-transform duration-300 group-hover:translate-x-1.5" />
             </Button>
-            <button onClick={() => smoothTo("features")} className="rounded-full border border-primary/30 bg-white/5 px-5 py-2.5 text-sm font-semibold text-white/80 backdrop-blur transition hover:border-primary/60 hover:text-white hover:bg-white/10">
-              See it in action ↓
+            <button onClick={() => smoothTo("features")} className="group rounded-full border border-primary/30 bg-white/5 px-5 py-2.5 text-sm font-semibold text-white/80 backdrop-blur transition hover:border-primary/60 hover:text-white hover:bg-white/10">
+              See it in action{" "}
+              <span className="inline-block transition-transform duration-300 group-hover:translate-y-0.5">↓</span>
             </button>
           </div>
           <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/40">
-            <span className="inline-flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-primary" /> No card to start</span>
-            <span className="inline-flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-primary" /> Cancel in one click</span>
-            <span className="inline-flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-primary" /> Your data stays yours</span>
+            {["No card to start", "Cancel in one click", "Your data stays yours"].map((t, i) => (
+              <span
+                key={t}
+                className="ts-rise ts-trust inline-flex items-center gap-1.5"
+                style={{ "--d": `${880 + i * 110}ms` } as React.CSSProperties}
+              >
+                <Check className="h-3.5 w-3.5 text-primary" /> {t}
+              </span>
+            ))}
           </div>
+        </div>
+
         </div>
 
 
