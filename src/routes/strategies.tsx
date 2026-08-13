@@ -102,9 +102,7 @@ function StrategiesPage() {
   }
 
   function handleLog(strategy: Strategy) {
-    const params = new URLSearchParams();
-    params.set("prefill", JSON.stringify(buildTradeFromStrategy(strategy)));
-    navigate({ to: "/log", search: params.toString() });
+    navigate({ to: "/log", search: { prefill: JSON.stringify(buildTradeFromStrategy(strategy)) } });
   }
 
   return (

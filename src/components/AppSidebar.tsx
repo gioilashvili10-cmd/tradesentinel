@@ -5,7 +5,6 @@ import {
   Brain,
   CalendarDays,
   History,
-  CloudUpload,
   LayoutDashboard,
   Leaf,
   PencilLine,
@@ -30,7 +29,6 @@ import {
 const items = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
   { title: "Log Trade", url: "/log", icon: PencilLine },
-  { title: "Import Trades", url: "/import", icon: CloudUpload },
   { title: "Calendar", url: "/calendar", icon: CalendarDays },
   { title: "Strategies", url: "/strategies", icon: Target },
   { title: "AI Insights", url: "/insights", icon: Brain },

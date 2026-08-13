@@ -189,7 +189,7 @@ function RootComponent() {
   }, [sessionUserId, pathname, ready, navigate]);
 
 
-  const bare = !session || pathname === "/" || pathname === "/thank-you" || pathname === "/onboarding";
+  const bare = !session || pathname === "/" || pathname === "/thank-you";
 
   // Hold the paint until auth resolves, and while a signed-in user is being
   // redirected off a public route. Prevents the landing page from flashing
