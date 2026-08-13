@@ -1411,8 +1411,65 @@ html.no-glow .premium-card::after { display: none !important; }
 @keyframes ts-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 .ts-blink { animation: ts-blink 1.6s ease-in-out infinite; }
 
+/* ---------- Hero entrance choreography ---------- */
+@keyframes ts-rise-in {
+  from { opacity: 0; transform: translateY(22px) scale(0.985); filter: blur(10px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+.ts-rise {
+  animation: ts-rise-in 900ms cubic-bezier(.16,.84,.28,1) both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* Badge floating idle after entrance */
+@keyframes ts-badge-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+.ts-badge-float { animation: ts-badge-float 5s ease-in-out infinite; }
+
+/* Sheen sweep across primary CTA on hover */
+.ts-sheen { position: relative; overflow: hidden; }
+.ts-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.55) 50%, transparent 65%);
+  transform: translateX(-120%);
+  transition: transform 0s;
+}
+.ts-sheen:hover::after {
+  transform: translateX(120%);
+  transition: transform 900ms cubic-bezier(.22,.7,.24,1);
+}
+
+/* SVG equity line self-draws, then a pulse dot rides the path */
+@keyframes ts-draw { to { stroke-dashoffset: 0; } }
+.ts-draw {
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 1000;
+  animation: ts-draw 2.2s cubic-bezier(.5,0,.2,1) 350ms both;
+}
+@keyframes ts-area-in { from { opacity: 0; } to { opacity: 1; } }
+.ts-area-in { animation: ts-area-in 1.4s ease-out 1.1s both; }
+@keyframes ts-dot-ride {
+  0% { offset-distance: 0%; opacity: 0; }
+  8% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+
+/* Underline swipe for hero trust row items */
+.ts-trust { transition: color 260ms ease, transform 260ms ease; }
+.ts-trust:hover { color: rgba(255,255,255,0.85); transform: translateY(-1px); }
+
 @media (prefers-reduced-motion: reduce) {
   .ts-grad-green, .ts-beam::before, .ts-word, .ts-breathe,
-  .ts-scroll-col, .ts-blink { animation: none !important; }
+  .ts-scroll-col, .ts-blink, .ts-rise, .ts-badge-float,
+  .ts-draw, .ts-area-in { animation: none !important; }
+  .ts-draw { stroke-dashoffset: 0 !important; }
+  .ts-sheen::after { display: none; }
   .ts-grad-green { color: #eafff3; -webkit-text-fill-color: currentColor; }
 }
+
