@@ -111,6 +111,8 @@
     background-repeat: no-repeat;
   }
   html.app-gradient body > * { background-color: transparent; }
+  /* Full-page shells must let the global gradient show through. */
+  html.app-gradient :where(.min-h-screen).bg-background { background-color: transparent !important; }
   .font-mono { font-family: var(--font-sans); font-weight: 800; font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 0, "tnum" 1, "lnum" 1, "kern" 1; letter-spacing: -0.03em; }
   .font-terminal { font-family: var(--font-terminal); font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 1, "tnum" 1, "lnum" 1; }
   .tabular-nums, [class*="tabular-nums"] { font-family: var(--font-sans); font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 0, "tnum" 1, "lnum" 1, "kern" 1; font-variant-ligatures: none; letter-spacing: -0.02em; }
