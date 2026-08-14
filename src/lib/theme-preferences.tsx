@@ -7,6 +7,9 @@ export type ThemePrefs = {
   negColor: string; // hex — losses / negative values
   textColor: string; // hex — global foreground text
   bgColor: string; // hex — page background
+  bgAscent: string; // hex — global gradient top color
+  bgDescent: string; // hex — global gradient bottom color
+  appGradient: boolean; // app-wide background gradient on/off
   neonGlow: boolean;
   showGrid: boolean;
 };
@@ -17,10 +20,13 @@ const DEFAULTS: ThemePrefs = {
   negColor: "#ff4d6d",
   textColor: "#f5f7fa",
   bgColor: "#08090b",
+  bgAscent: "#141821",
+  bgDescent: "#000000",
+  appGradient: false,
   neonGlow: true,
   showGrid: true,
 };
-const STORAGE_KEY = "ts:theme-prefs:v6";
+const STORAGE_KEY = "ts:theme-prefs:v7";
 
 function isHex(value: unknown): value is string {
   return typeof value === "string" && /^#[0-9A-Fa-f]{6}$/.test(value.trim());
@@ -34,6 +40,9 @@ function normalizePrefs(input?: Partial<ThemePrefs> | null): ThemePrefs {
     negColor: isHex(next.negColor) ? next.negColor : DEFAULTS.negColor,
     textColor: isHex(next.textColor) ? next.textColor : DEFAULTS.textColor,
     bgColor: isHex(next.bgColor) ? next.bgColor : DEFAULTS.bgColor,
+    bgAscent: isHex(next.bgAscent) ? next.bgAscent : DEFAULTS.bgAscent,
+    bgDescent: isHex(next.bgDescent) ? next.bgDescent : DEFAULTS.bgDescent,
+    appGradient: Boolean(next.appGradient),
     neonGlow: Boolean(next.neonGlow),
     showGrid: Boolean(next.showGrid),
   };
@@ -135,6 +144,11 @@ function apply(prefs: ThemePrefs) {
   root.style.setProperty("--input", mix(prefs.bgColor, tint, 0.12));
   root.style.setProperty("--sidebar-accent", mix(prefs.bgColor, tint, 0.1));
 
+  // Global background gradient (ascent -> descent), applied app-wide via CSS.
+  root.style.setProperty("--app-bg-ascent", prefs.bgAscent);
+  root.style.setProperty("--app-bg-descent", prefs.bgDescent);
+  root.classList.toggle("app-gradient", prefs.appGradient);
+
   // Global text color — foreground, muted-foreground (dimmed), sidebar text
   const tx = hexToRgb(prefs.textColor);
   const txRgb = `${tx.r}, ${tx.g}, ${tx.b}`;
@@ -154,6 +168,9 @@ function prefsFromRow(row: {
   neg_color: string;
   text_color: string;
   bg_color: string;
+  bg_ascent: string | null;
+  bg_descent: string | null;
+  app_gradient: boolean | null;
   neon_glow: boolean;
   show_grid: boolean;
 }): ThemePrefs {
@@ -163,6 +180,9 @@ function prefsFromRow(row: {
     negColor: row.neg_color,
     textColor: row.text_color,
     bgColor: row.bg_color,
+    bgAscent: row.bg_ascent ?? undefined,
+    bgDescent: row.bg_descent ?? undefined,
+    appGradient: row.app_gradient ?? undefined,
     neonGlow: row.neon_glow,
     showGrid: row.show_grid,
   });
@@ -176,6 +196,9 @@ function prefsToRow(userId: string, prefs: ThemePrefs) {
     neg_color: prefs.negColor,
     text_color: prefs.textColor,
     bg_color: prefs.bgColor,
+    bg_ascent: prefs.bgAscent,
+    bg_descent: prefs.bgDescent,
+    app_gradient: prefs.appGradient,
     neon_glow: prefs.neonGlow,
     show_grid: prefs.showGrid,
   };
@@ -218,7 +241,7 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
 
     const { data, error } = await supabase
       .from("theme_preferences")
-      .select("ui_accent, metric_accent, neg_color, text_color, bg_color, neon_glow, show_grid")
+      .select("ui_accent, metric_accent, neg_color, text_color, bg_color, bg_ascent, bg_descent, app_gradient, neon_glow, show_grid")
       .eq("user_id", userId)
       .maybeSingle();
 
