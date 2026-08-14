@@ -180,9 +180,9 @@ function prefsFromRow(row: {
     negColor: row.neg_color,
     textColor: row.text_color,
     bgColor: row.bg_color,
-    bgAscent: row.bg_ascent ?? undefined,
-    bgDescent: row.bg_descent ?? undefined,
-    appGradient: row.app_gradient ?? undefined,
+    bgAscent: row.bg_ascent ?? DEFAULTS.bgAscent,
+    bgDescent: row.bg_descent ?? DEFAULTS.bgDescent,
+    appGradient: row.app_gradient ?? DEFAULTS.appGradient,
     neonGlow: row.neon_glow,
     showGrid: row.show_grid,
   });
