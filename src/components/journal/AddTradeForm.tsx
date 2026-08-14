@@ -105,7 +105,6 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
     setChartUrl("");
     setNarrativeCorrect(false);
     setNews(false);
-    setStrategyId(undefined);
     setDatetime(new Date().toISOString().slice(0, 16));
     setCopyMode(false);
     setSelectedAccounts([]);
