@@ -28,7 +28,6 @@ import { getSession, onAuthChange, startAuthSync, type Session } from "@/lib/aut
 
 import { pullFromCloud, clearCloudState } from "@/lib/cloudSync";
 import { pullGoalsFromCloud } from "@/lib/goals";
-import { pullStrategiesFromCloud } from "@/lib/strategies";
 
 import { migrateLegacyKeysTo } from "@/lib/storage";
 
