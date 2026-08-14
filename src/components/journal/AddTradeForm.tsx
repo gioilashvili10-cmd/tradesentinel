@@ -73,7 +73,6 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
     initial?.narrativeCorrect ?? prefill?.narrativeCorrect ?? false,
   );
   const [news, setNews] = useState<boolean>(initial?.news ?? prefill?.news ?? false);
-  const [strategyId, setStrategyId] = useState<string | undefined>(initial?.strategyId ?? prefill?.strategyId);
 
 
 
