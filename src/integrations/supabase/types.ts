@@ -104,60 +104,6 @@ export type Database = {
         }
         Relationships: []
       }
-      strategies: {
-        Row: {
-          active: boolean
-          confluences: string[] | null
-          created_at: string
-          default_risk: number
-          default_rr: number
-          direction: string | null
-          icon: string | null
-          id: string
-          name: string
-          notes: string | null
-          session: string | null
-          tags: string[] | null
-          ticker: string | null
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          active?: boolean
-          confluences?: string[] | null
-          created_at?: string
-          default_risk?: number
-          default_rr?: number
-          direction?: string | null
-          icon?: string | null
-          id?: string
-          name: string
-          notes?: string | null
-          session?: string | null
-          tags?: string[] | null
-          ticker?: string | null
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          active?: boolean
-          confluences?: string[] | null
-          created_at?: string
-          default_risk?: number
-          default_rr?: number
-          direction?: string | null
-          icon?: string | null
-          id?: string
-          name?: string
-          notes?: string | null
-          session?: string | null
-          tags?: string[] | null
-          ticker?: string | null
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       subscriptions: {
         Row: {
           cancel_at_period_end: boolean | null
@@ -275,7 +221,6 @@ export type Database = {
           rr: number | null
           session: string | null
           status: string
-          strategy_id: string | null
           ticker: string
           updated_at: string
           user_id: string
@@ -306,7 +251,6 @@ export type Database = {
           rr?: number | null
           session?: string | null
           status: string
-          strategy_id?: string | null
           ticker: string
           updated_at?: string
           user_id: string
@@ -337,7 +281,6 @@ export type Database = {
           rr?: number | null
           session?: string | null
           status?: string
-          strategy_id?: string | null
           ticker?: string
           updated_at?: string
           user_id?: string
@@ -348,13 +291,6 @@ export type Database = {
             columns: ["account_id"]
             isOneToOne: false
             referencedRelation: "accounts"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "trades_strategy_id_fkey"
-            columns: ["strategy_id"]
-            isOneToOne: false
-            referencedRelation: "strategies"
             referencedColumns: ["id"]
           },
         ]
