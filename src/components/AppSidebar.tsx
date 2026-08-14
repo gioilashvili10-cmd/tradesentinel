@@ -10,7 +10,6 @@ import {
   PencilLine,
   ShieldCheck,
   Sparkles,
-  Target,
   Trophy,
 } from "lucide-react";
 import { useIsAdmin } from "@/hooks/use-is-admin";
