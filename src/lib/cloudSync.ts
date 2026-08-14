@@ -76,7 +76,6 @@ type TradeRow = {
   narrative_correct: boolean | null;
   news?: boolean | null;
   copy_of: string | null;
-  strategy_id: string | null;
   created_at: string;
 };
 
@@ -142,7 +141,6 @@ function rowToTrade(r: TradeRow): Trade {
     narrativeCorrect: r.narrative_correct ?? undefined,
     news: r.news ?? undefined,
     copyOf: r.copy_of ?? undefined,
-    strategyId: r.strategy_id ?? undefined,
   };
 }
 
@@ -209,7 +207,6 @@ function tradeToRow(t: Trade, userId: string): Omit<TradeRow, "created_at"> {
     narrative_correct: t.narrativeCorrect ?? null,
     news: t.news ?? null,
     copy_of: t.copyOf ?? null,
-    strategy_id: t.strategyId ?? null,
   };
 }
 

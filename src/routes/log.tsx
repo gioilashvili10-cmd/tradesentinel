@@ -315,7 +315,7 @@ function LogTradePage() {
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search trades, symbols, strategies…"
+              placeholder="Search trades, symbols, tags…"
               className="h-10 rounded-xl border-border/60 bg-card/60 pl-9 pr-9 backdrop-blur"
             />
             {query && (

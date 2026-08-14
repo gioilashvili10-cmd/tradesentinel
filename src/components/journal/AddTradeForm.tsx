@@ -73,7 +73,6 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
     initial?.narrativeCorrect ?? prefill?.narrativeCorrect ?? false,
   );
   const [news, setNews] = useState<boolean>(initial?.news ?? prefill?.news ?? false);
-  const [strategyId, setStrategyId] = useState<string | undefined>(initial?.strategyId ?? prefill?.strategyId);
 
 
 
@@ -106,7 +105,6 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
     setChartUrl("");
     setNarrativeCorrect(false);
     setNews(false);
-    setStrategyId(undefined);
     setDatetime(new Date().toISOString().slice(0, 16));
     setCopyMode(false);
     setSelectedAccounts([]);
@@ -170,7 +168,6 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
       chartUrl: chartUrl.trim() || undefined,
       narrativeCorrect,
       news,
-      strategyId,
     };
 
 
