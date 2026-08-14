@@ -1,4 +1,4 @@
-import { Check, Palette, Sparkles, Frame, Hash, Grid3x3, Paintbrush, Type, TrendingDown, Save, Loader2, Cloud } from "lucide-react";
+import { Check, Palette, Sparkles, Frame, Hash, Grid3x3, Paintbrush, Type, TrendingDown, Save, Loader2, Cloud, ArrowUpNarrowWide, ArrowDownNarrowWide, Layers } from "lucide-react";
 import type { ReactNode } from "react";
 import { Switch } from "@/components/ui/switch";
 import { useThemePreferences } from "@/lib/theme-preferences";
@@ -29,6 +29,24 @@ const TEXT_PRESETS: { name: string; hex: string }[] = [
   { name: "Warm Cream", hex: "#f5e9d0" },
   { name: "Ice Blue", hex: "#dbeafe" },
   { name: "Ink Black", hex: "#0a0a0a" },
+];
+
+const ASCENT_PRESETS: { name: string; hex: string }[] = [
+  { name: "Obsidian", hex: "#141821" },
+  { name: "Graphite", hex: "#1b1f27" },
+  { name: "Midnight Navy", hex: "#0b1220" },
+  { name: "Deep Plum", hex: "#140b1c" },
+  { name: "Matrix", hex: "#08090b" },
+  { name: "Bone White", hex: "#f5f4ef" },
+];
+
+const DESCENT_PRESETS: { name: string; hex: string }[] = [
+  { name: "True Black", hex: "#000000" },
+  { name: "Matrix", hex: "#08090b" },
+  { name: "Obsidian", hex: "#141821" },
+  { name: "Abyss Navy", hex: "#050a14" },
+  { name: "Ink Plum", hex: "#0a050e" },
+  { name: "Soft Grey", hex: "#e6e6e1" },
 ];
 
 const NEG_PRESETS: { name: string; hex: string }[] = [
@@ -274,6 +292,51 @@ export function AppearanceSection() {
           glow={prefs.neonGlow}
           presets={NEG_PRESETS}
           preview="text"
+        />
+      </div>
+
+      <div className="space-y-4 rounded-2xl border border-border/60 bg-black/20 p-4">
+        <div className="flex items-center gap-2">
+          <Layers className="h-4 w-4" style={{ color: "var(--theme-ui-accent)" }} />
+          <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            Global Background Theme
+          </h3>
+        </div>
+
+        <ToggleRow
+          icon={<Layers className="h-4 w-4" />}
+          title="Enable App-wide Background Gradient"
+          description="Blend the Ascent and Descent colors into one fixed gradient behind every page."
+          checked={prefs.appGradient}
+          onChange={(v) => setPrefs({ appGradient: v })}
+        />
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <ColorPicker
+            label="Ascent / Top Color"
+            icon={<ArrowUpNarrowWide className="h-4 w-4" />}
+            description="Top of the app-wide gradient — a subtle dark tint works best."
+            value={prefs.bgAscent}
+            onChange={(hex) => setPrefs({ bgAscent: hex })}
+            glow={false}
+            presets={ASCENT_PRESETS}
+            preview="bg"
+          />
+          <ColorPicker
+            label="Descent / Bottom Color"
+            icon={<ArrowDownNarrowWide className="h-4 w-4" />}
+            description="Bottom of the app-wide gradient — pure black keeps it cinematic."
+            value={prefs.bgDescent}
+            onChange={(hex) => setPrefs({ bgDescent: hex })}
+            glow={false}
+            presets={DESCENT_PRESETS}
+            preview="bg"
+          />
+        </div>
+
+        <div
+          className="h-24 w-full rounded-xl border border-white/10"
+          style={{ background: `linear-gradient(180deg, ${prefs.bgAscent} 0%, ${prefs.bgDescent} 100%)` }}
         />
       </div>
 

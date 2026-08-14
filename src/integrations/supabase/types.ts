@@ -157,7 +157,10 @@ export type Database = {
       }
       theme_preferences: {
         Row: {
+          app_gradient: boolean
+          bg_ascent: string
           bg_color: string
+          bg_descent: string
           created_at: string
           metric_accent: string
           neg_color: string
@@ -169,7 +172,10 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          app_gradient?: boolean
+          bg_ascent?: string
           bg_color?: string
+          bg_descent?: string
           created_at?: string
           metric_accent?: string
           neg_color?: string
@@ -181,7 +187,10 @@ export type Database = {
           user_id: string
         }
         Update: {
+          app_gradient?: boolean
+          bg_ascent?: string
           bg_color?: string
+          bg_descent?: string
           created_at?: string
           metric_accent?: string
           neg_color?: string
