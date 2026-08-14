@@ -168,7 +168,6 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
       chartUrl: chartUrl.trim() || undefined,
       narrativeCorrect,
       news,
-      strategyId,
     };
 
 
