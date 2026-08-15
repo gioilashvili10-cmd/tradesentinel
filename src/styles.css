@@ -499,18 +499,18 @@
   background: linear-gradient(135deg, rgba(var(--theme-ui-rgb), 0.14), rgba(var(--theme-ui-rgb), 0.04));
   border: 1px solid rgba(var(--theme-ui-rgb), 0.22);
   color: var(--theme-ui-accent);
-  box-shadow: 0 0 18px -6px rgba(var(--theme-ui-rgb), 0.55), inset 0 0 12px -6px rgba(var(--theme-ui-rgb), 0.4);
+  box-shadow: 0 0 0 1px rgba(var(--theme-ui-rgb), 0.10), 0 0 14px -2px rgba(var(--theme-ui-rgb), 0.22), 0 0 30px -4px rgba(var(--theme-ui-rgb), 0.10), inset 0 0 14px -8px rgba(var(--theme-ui-rgb), 0.28);
   transition: box-shadow 260ms ease, transform 260ms ease;
 }
 .premium-card:hover .icon-halo {
-  box-shadow: 0 0 26px -4px rgba(var(--theme-ui-rgb), 0.85), inset 0 0 16px -4px rgba(var(--theme-ui-rgb), 0.55);
+  box-shadow: 0 0 0 1px rgba(var(--theme-ui-rgb), 0.16), 0 0 20px -2px rgba(var(--theme-ui-rgb), 0.32), 0 0 44px -6px rgba(var(--theme-ui-rgb), 0.14), inset 0 0 18px -8px rgba(var(--theme-ui-rgb), 0.38);
   transform: scale(1.06);
 }
 .icon-halo.tone-negative {
   background: linear-gradient(135deg, rgba(var(--theme-neg-rgb),0.14), rgba(var(--theme-neg-rgb),0.04));
   border-color: rgba(var(--theme-neg-rgb),0.28);
   color: var(--theme-neg-accent);
-  box-shadow: 0 0 18px -6px rgba(var(--theme-neg-rgb),0.55), inset 0 0 12px -6px rgba(var(--theme-neg-rgb),0.4);
+  box-shadow: 0 0 0 1px rgba(var(--theme-neg-rgb),0.10), 0 0 14px -2px rgba(var(--theme-neg-rgb),0.22), 0 0 30px -4px rgba(var(--theme-neg-rgb),0.10), inset 0 0 14px -8px rgba(var(--theme-neg-rgb),0.28);
 }
 .icon-halo.tone-neutral {
   background: linear-gradient(135deg, rgba(var(--tint-rgb), 0.06), rgba(var(--tint-rgb), 0.02));
@@ -521,8 +521,22 @@
 
 /* Vibrant neon number glow — shadow always matches the metric accent so the
    halo layer stays uniform with the text color, regardless of win/loss tone. */
-.neon-pos { color: var(--theme-metric-accent); text-shadow: 0 0 18px rgba(var(--theme-metric-rgb), 0.45); }
-.neon-neg { color: var(--theme-neg-accent); text-shadow: 0 0 18px rgba(var(--theme-neg-rgb), 0.5); }
+.neon-pos {
+  color: color-mix(in srgb, var(--theme-metric-accent) 88%, white);
+  text-shadow:
+    0 0 1px rgba(var(--theme-metric-rgb), 0.55),
+    0 0 8px rgba(var(--theme-metric-rgb), 0.28),
+    0 0 20px rgba(var(--theme-metric-rgb), 0.12),
+    0 0 38px rgba(var(--theme-metric-rgb), 0.06);
+}
+.neon-neg {
+  color: color-mix(in srgb, var(--theme-neg-accent) 90%, white);
+  text-shadow:
+    0 0 1px rgba(var(--theme-neg-rgb), 0.55),
+    0 0 8px rgba(var(--theme-neg-rgb), 0.28),
+    0 0 20px rgba(var(--theme-neg-rgb), 0.12),
+    0 0 38px rgba(var(--theme-neg-rgb), 0.06);
+}
 
 
 /* Stagger fade-in-up on load */
@@ -842,10 +856,12 @@ html [data-metric],
 html .font-mono,
 html .tabular-nums,
 html [class*="tabular-nums"] {
-  color: var(--theme-metric-accent);
+  color: color-mix(in srgb, var(--theme-metric-accent) 88%, white);
   text-shadow:
-    0 0 10px rgba(var(--theme-metric-rgb), 0.45),
-    0 0 22px rgba(var(--theme-metric-rgb), 0.22);
+    0 0 1px rgba(var(--theme-metric-rgb), 0.55),
+    0 0 8px rgba(var(--theme-metric-rgb), 0.28),
+    0 0 20px rgba(var(--theme-metric-rgb), 0.12),
+    0 0 38px rgba(var(--theme-metric-rgb), 0.06);
 }
 /* Explicit semantic classes (win/loss) still win over the accent color */
 html .metric-num.neon-pos,
@@ -898,8 +914,12 @@ html [class*="text-destructive"],
 html [class*="text-red"],
 html [class*="text-rose"],
 html [class*="text-orange"] {
-  color: var(--theme-neg-accent) !important;
-  text-shadow: 0 0 18px rgba(var(--theme-neg-rgb), 0.5) !important;
+  color: color-mix(in srgb, var(--theme-neg-accent) 90%, white) !important;
+  text-shadow:
+    0 0 1px rgba(var(--theme-neg-rgb), 0.55),
+    0 0 8px rgba(var(--theme-neg-rgb), 0.28),
+    0 0 20px rgba(var(--theme-neg-rgb), 0.12),
+    0 0 38px rgba(var(--theme-neg-rgb), 0.06) !important;
 }
 
 html [class*="border-destructive"],
@@ -919,8 +939,12 @@ html [class*="bg-orange"] {
 html .neon-pos,
 html .metric-num.neon-pos,
 html [data-metric].neon-pos {
-  color: var(--theme-metric-accent) !important;
-  text-shadow: 0 0 18px rgba(var(--theme-metric-rgb), 0.45) !important;
+  color: color-mix(in srgb, var(--theme-metric-accent) 88%, white) !important;
+  text-shadow:
+    0 0 1px rgba(var(--theme-metric-rgb), 0.55),
+    0 0 8px rgba(var(--theme-metric-rgb), 0.28),
+    0 0 20px rgba(var(--theme-metric-rgb), 0.12),
+    0 0 38px rgba(var(--theme-metric-rgb), 0.06) !important;
 }
 
 html svg[class*="text-primary"],
