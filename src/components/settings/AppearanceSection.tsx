@@ -31,23 +31,6 @@ const TEXT_PRESETS: { name: string; hex: string }[] = [
   { name: "Ink Black", hex: "#0a0a0a" },
 ];
 
-const ASCENT_PRESETS: { name: string; hex: string }[] = [
-  { name: "Obsidian", hex: "#141821" },
-  { name: "Graphite", hex: "#1b1f27" },
-  { name: "Midnight Navy", hex: "#0b1220" },
-  { name: "Deep Plum", hex: "#140b1c" },
-  { name: "Matrix", hex: "#08090b" },
-  { name: "Bone White", hex: "#f5f4ef" },
-];
-
-const DESCENT_PRESETS: { name: string; hex: string }[] = [
-  { name: "True Black", hex: "#000000" },
-  { name: "Matrix", hex: "#08090b" },
-  { name: "Obsidian", hex: "#141821" },
-  { name: "Abyss Navy", hex: "#050a14" },
-  { name: "Ink Plum", hex: "#0a050e" },
-  { name: "Soft Grey", hex: "#e6e6e1" },
-];
 
 const NEG_PRESETS: { name: string; hex: string }[] = [
   { name: "Crimson", hex: "#ff4d6d" },
