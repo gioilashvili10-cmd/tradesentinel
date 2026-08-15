@@ -1,4 +1,4 @@
-import { Check, Palette, Sparkles, Frame, Hash, Grid3x3, Paintbrush, Type, TrendingDown, Save, Loader2, Cloud, ArrowUpNarrowWide, ArrowDownNarrowWide, Layers } from "lucide-react";
+import { Check, Palette, Sparkles, Frame, Hash, Grid3x3, Paintbrush, Type, TrendingDown, Save, Loader2, Cloud, Layers } from "lucide-react";
 import type { ReactNode } from "react";
 import { Switch } from "@/components/ui/switch";
 import { useThemePreferences } from "@/lib/theme-preferences";
@@ -31,23 +31,6 @@ const TEXT_PRESETS: { name: string; hex: string }[] = [
   { name: "Ink Black", hex: "#0a0a0a" },
 ];
 
-const ASCENT_PRESETS: { name: string; hex: string }[] = [
-  { name: "Obsidian", hex: "#141821" },
-  { name: "Graphite", hex: "#1b1f27" },
-  { name: "Midnight Navy", hex: "#0b1220" },
-  { name: "Deep Plum", hex: "#140b1c" },
-  { name: "Matrix", hex: "#08090b" },
-  { name: "Bone White", hex: "#f5f4ef" },
-];
-
-const DESCENT_PRESETS: { name: string; hex: string }[] = [
-  { name: "True Black", hex: "#000000" },
-  { name: "Matrix", hex: "#08090b" },
-  { name: "Obsidian", hex: "#141821" },
-  { name: "Abyss Navy", hex: "#050a14" },
-  { name: "Ink Plum", hex: "#0a050e" },
-  { name: "Soft Grey", hex: "#e6e6e1" },
-];
 
 const NEG_PRESETS: { name: string; hex: string }[] = [
   { name: "Crimson", hex: "#ff4d6d" },
@@ -295,50 +278,73 @@ export function AppearanceSection() {
         />
       </div>
 
-      <div className="space-y-4 rounded-2xl border border-border/60 bg-black/20 p-4">
-        <div className="flex items-center gap-2">
-          <Layers className="h-4 w-4" style={{ color: "var(--theme-ui-accent)" }} />
-          <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            Global Background Theme
-          </h3>
-        </div>
-
-        <ToggleRow
-          icon={<Layers className="h-4 w-4" />}
-          title="Enable App-wide Background Gradient"
-          description="Blend the Ascent and Descent colors into one fixed gradient behind every page."
-          checked={prefs.appGradient}
-          onChange={(v) => setPrefs({ appGradient: v })}
-        />
-
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <ColorPicker
-            label="Ascent / Top Color"
-            icon={<ArrowUpNarrowWide className="h-4 w-4" />}
-            description="Top of the app-wide gradient — a subtle dark tint works best."
-            value={prefs.bgAscent}
-            onChange={(hex) => setPrefs({ bgAscent: hex })}
-            glow={false}
-            presets={ASCENT_PRESETS}
-            preview="bg"
-          />
-          <ColorPicker
-            label="Descent / Bottom Color"
-            icon={<ArrowDownNarrowWide className="h-4 w-4" />}
-            description="Bottom of the app-wide gradient — pure black keeps it cinematic."
-            value={prefs.bgDescent}
-            onChange={(hex) => setPrefs({ bgDescent: hex })}
-            glow={false}
-            presets={DESCENT_PRESETS}
-            preview="bg"
-          />
-        </div>
-
+      <div className="relative overflow-hidden rounded-2xl border border-border/60 bg-black/30 p-5">
+        {/* soft accent aura */}
         <div
-          className="h-24 w-full rounded-xl border border-white/10"
-          style={{ background: `linear-gradient(180deg, ${prefs.bgAscent} 0%, ${prefs.bgDescent} 100%)` }}
+          aria-hidden
+          className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full blur-3xl transition-opacity duration-500"
+          style={{
+            background: "radial-gradient(circle, rgba(var(--theme-ui-rgb), 0.28), transparent 70%)",
+            opacity: prefs.appGradient ? 1 : 0.25,
+          }}
         />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-px"
+          style={{ background: "linear-gradient(90deg, transparent, rgba(var(--theme-ui-rgb), 0.6), transparent)" }}
+        />
+
+        <div className="relative space-y-4">
+          <div className="flex items-center gap-2">
+            <span
+              className="flex h-7 w-7 items-center justify-center rounded-lg border"
+              style={{
+                borderColor: "rgba(var(--theme-ui-rgb), 0.4)",
+                background: "rgba(var(--theme-ui-rgb), 0.12)",
+                color: "var(--theme-ui-accent)",
+              }}
+            >
+              <Layers className="h-4 w-4" />
+            </span>
+            <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+              Global Background Theme
+            </h3>
+          </div>
+
+          <ToggleRow
+            icon={<Layers className="h-4 w-4" />}
+            title="Enable App-wide Background Gradient"
+            description="Wrap every page in one fixed, cinematic depth gradient behind your content."
+            checked={prefs.appGradient}
+            onChange={(v) => setPrefs({ appGradient: v })}
+          />
+
+          <div
+            className="relative h-24 w-full overflow-hidden rounded-xl border transition-all duration-500"
+            style={{
+              borderColor: prefs.appGradient ? "rgba(var(--theme-ui-rgb), 0.35)" : "rgba(255,255,255,0.08)",
+              background: prefs.appGradient
+                ? "linear-gradient(180deg, var(--app-bg-ascent, #141821) 0%, var(--app-bg-descent, #000) 100%)"
+                : "var(--theme-bg, #000)",
+              boxShadow: prefs.appGradient ? "0 18px 50px -22px rgba(var(--theme-ui-rgb), 0.55)" : "none",
+            }}
+          >
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 transition-opacity duration-500"
+              style={{
+                opacity: prefs.appGradient ? 1 : 0,
+                background:
+                  "radial-gradient(120% 80% at 50% 0%, rgba(var(--theme-ui-rgb), 0.18), transparent 70%)",
+              }}
+            />
+            <span className="absolute bottom-2 left-3 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+              {prefs.appGradient ? "Gradient active" : "Flat background"}
+            </span>
+          </div>
+        </div>
       </div>
+
 
       <div className="flex flex-col gap-3 border-t border-border/60 pt-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-2 text-[11px] text-muted-foreground">
