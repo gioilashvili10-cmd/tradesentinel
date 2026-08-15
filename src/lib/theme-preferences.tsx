@@ -22,11 +22,11 @@ const DEFAULTS: ThemePrefs = {
   bgColor: "#08090b",
   bgAscent: "#141821",
   bgDescent: "#000000",
-  appGradient: false,
+  appGradient: true,
   neonGlow: true,
   showGrid: true,
 };
-const STORAGE_KEY = "ts:theme-prefs:v7";
+const STORAGE_KEY = "ts:theme-prefs:v8";
 
 function isHex(value: unknown): value is string {
   return typeof value === "string" && /^#[0-9A-Fa-f]{6}$/.test(value.trim());
@@ -42,7 +42,7 @@ function normalizePrefs(input?: Partial<ThemePrefs> | null): ThemePrefs {
     bgColor: isHex(next.bgColor) ? next.bgColor : DEFAULTS.bgColor,
     bgAscent: isHex(next.bgAscent) ? next.bgAscent : DEFAULTS.bgAscent,
     bgDescent: isHex(next.bgDescent) ? next.bgDescent : DEFAULTS.bgDescent,
-    appGradient: Boolean(next.appGradient),
+    appGradient: typeof next.appGradient === "boolean" ? next.appGradient : DEFAULTS.appGradient,
     neonGlow: Boolean(next.neonGlow),
     showGrid: Boolean(next.showGrid),
   };
@@ -182,7 +182,7 @@ function prefsFromRow(row: {
     bgColor: row.bg_color,
     bgAscent: row.bg_ascent ?? DEFAULTS.bgAscent,
     bgDescent: row.bg_descent ?? DEFAULTS.bgDescent,
-    appGradient: row.app_gradient ?? DEFAULTS.appGradient,
+    appGradient: typeof row.app_gradient === "boolean" ? row.app_gradient : DEFAULTS.appGradient,
     neonGlow: row.neon_glow,
     showGrid: row.show_grid,
   });

@@ -255,7 +255,7 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
   return (
     <SidebarProvider>
       <div
-        className="relative flex min-h-screen w-full overflow-x-hidden bg-background text-foreground"
+        className="app-shell relative flex min-h-screen w-full overflow-x-hidden bg-background text-foreground"
         onMouseMove={(e) => {
           const t = e.currentTarget as HTMLDivElement;
           const r = t.getBoundingClientRect();
