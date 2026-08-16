@@ -2,6 +2,7 @@ import { Check, Palette, Sparkles, Frame, Hash, Grid3x3, Paintbrush, Type, Trend
 import type { ReactNode } from "react";
 import { Switch } from "@/components/ui/switch";
 import { useThemePreferences } from "@/lib/theme-preferences";
+import { ThemeMockPreview } from "@/components/settings/ThemeMockPreview";
 import { cn } from "@/lib/utils";
 
 const ACCENT_PRESETS: { name: string; hex: string }[] = [
@@ -360,30 +361,8 @@ export function AppearanceSection() {
             />
           </div>
 
-          <div
-            className="relative h-24 w-full overflow-hidden rounded-xl border transition-all duration-500"
-            style={{
-              borderColor: prefs.appGradient ? "rgba(var(--theme-ui-rgb), 0.35)" : "rgba(255,255,255,0.08)",
-              background: prefs.appGradient
-                ? `linear-gradient(180deg, ${prefs.bgAscent} 0%, ${prefs.bgDescent} 100%)`
-                : prefs.bgColor,
-              boxShadow: prefs.appGradient ? "0 18px 50px -22px rgba(var(--theme-ui-rgb), 0.55)" : "none",
-            }}
-          >
+          <ThemeMockPreview prefs={prefs} />
 
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-0 transition-opacity duration-500"
-              style={{
-                opacity: prefs.appGradient ? 1 : 0,
-                background:
-                  "radial-gradient(120% 80% at 50% 0%, rgba(var(--theme-ui-rgb), 0.18), transparent 70%)",
-              }}
-            />
-            <span className="absolute bottom-2 left-3 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-              {prefs.appGradient ? "Gradient active" : "Flat background"}
-            </span>
-          </div>
         </div>
       </div>
 
