@@ -1,4 +1,4 @@
-import { Check, Palette, Sparkles, Frame, Hash, Grid3x3, Paintbrush, Type, TrendingDown, Save, Loader2, Cloud, Layers } from "lucide-react";
+import { Check, Palette, Sparkles, Frame, Hash, Grid3x3, Paintbrush, Type, TrendingDown, Save, Loader2, Cloud, Layers, ArrowUpNarrowWide, ArrowDownNarrowWide } from "lucide-react";
 import type { ReactNode } from "react";
 import { Switch } from "@/components/ui/switch";
 import { useThemePreferences } from "@/lib/theme-preferences";
@@ -29,6 +29,24 @@ const TEXT_PRESETS: { name: string; hex: string }[] = [
   { name: "Warm Cream", hex: "#f5e9d0" },
   { name: "Ice Blue", hex: "#dbeafe" },
   { name: "Ink Black", hex: "#0a0a0a" },
+];
+
+const ASCENT_PRESETS: { name: string; hex: string }[] = [
+  { name: "Obsidian", hex: "#141821" },
+  { name: "Graphite", hex: "#1c1f26" },
+  { name: "Deep Navy", hex: "#0b1220" },
+  { name: "Plum", hex: "#1a0f24" },
+  { name: "Forest", hex: "#0b1a14" },
+  { name: "Bone White", hex: "#f5f4ef" },
+];
+
+const DESCENT_PRESETS: { name: string; hex: string }[] = [
+  { name: "True Black", hex: "#000000" },
+  { name: "Matrix", hex: "#08090b" },
+  { name: "Ink", hex: "#0a0a0f" },
+  { name: "Midnight", hex: "#050914" },
+  { name: "Wine", hex: "#0d0409" },
+  { name: "Soft Grey", hex: "#e7e5df" },
 ];
 
 
@@ -319,16 +337,40 @@ export function AppearanceSection() {
             onChange={(v) => setPrefs({ appGradient: v })}
           />
 
+          <div className="grid gap-4 sm:grid-cols-2">
+            <ColorPicker
+              label="Ascent (Top)"
+              icon={<ArrowUpNarrowWide className="h-4 w-4" />}
+              description="Color at the top of the app-wide background gradient."
+              value={prefs.bgAscent}
+              onChange={(hex) => setPrefs({ bgAscent: hex })}
+              glow={false}
+              presets={ASCENT_PRESETS}
+              preview="bg"
+            />
+            <ColorPicker
+              label="Descent (Bottom)"
+              icon={<ArrowDownNarrowWide className="h-4 w-4" />}
+              description="Color at the bottom of the app-wide background gradient."
+              value={prefs.bgDescent}
+              onChange={(hex) => setPrefs({ bgDescent: hex })}
+              glow={false}
+              presets={DESCENT_PRESETS}
+              preview="bg"
+            />
+          </div>
+
           <div
             className="relative h-24 w-full overflow-hidden rounded-xl border transition-all duration-500"
             style={{
               borderColor: prefs.appGradient ? "rgba(var(--theme-ui-rgb), 0.35)" : "rgba(255,255,255,0.08)",
               background: prefs.appGradient
-                ? "linear-gradient(180deg, var(--app-bg-ascent, #141821) 0%, var(--app-bg-descent, #000) 100%)"
-                : "var(--theme-bg, #000)",
+                ? `linear-gradient(180deg, ${prefs.bgAscent} 0%, ${prefs.bgDescent} 100%)`
+                : prefs.bgColor,
               boxShadow: prefs.appGradient ? "0 18px 50px -22px rgba(var(--theme-ui-rgb), 0.55)" : "none",
             }}
           >
+
             <div
               aria-hidden
               className="pointer-events-none absolute inset-0 transition-opacity duration-500"
