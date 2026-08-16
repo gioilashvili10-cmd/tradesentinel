@@ -319,16 +319,40 @@ export function AppearanceSection() {
             onChange={(v) => setPrefs({ appGradient: v })}
           />
 
+          <div className="grid gap-4 sm:grid-cols-2">
+            <ColorPicker
+              label="Ascent (Top)"
+              icon={<ArrowUpNarrowWide className="h-4 w-4" />}
+              description="Color at the top of the app-wide background gradient."
+              value={prefs.bgAscent}
+              onChange={(hex) => setPrefs({ bgAscent: hex })}
+              glow={false}
+              presets={ASCENT_PRESETS}
+              preview="bg"
+            />
+            <ColorPicker
+              label="Descent (Bottom)"
+              icon={<ArrowDownNarrowWide className="h-4 w-4" />}
+              description="Color at the bottom of the app-wide background gradient."
+              value={prefs.bgDescent}
+              onChange={(hex) => setPrefs({ bgDescent: hex })}
+              glow={false}
+              presets={DESCENT_PRESETS}
+              preview="bg"
+            />
+          </div>
+
           <div
             className="relative h-24 w-full overflow-hidden rounded-xl border transition-all duration-500"
             style={{
               borderColor: prefs.appGradient ? "rgba(var(--theme-ui-rgb), 0.35)" : "rgba(255,255,255,0.08)",
               background: prefs.appGradient
-                ? "linear-gradient(180deg, var(--app-bg-ascent, #141821) 0%, var(--app-bg-descent, #000) 100%)"
-                : "var(--theme-bg, #000)",
+                ? `linear-gradient(180deg, ${prefs.bgAscent} 0%, ${prefs.bgDescent} 100%)`
+                : prefs.bgColor,
               boxShadow: prefs.appGradient ? "0 18px 50px -22px rgba(var(--theme-ui-rgb), 0.55)" : "none",
             }}
           >
+
             <div
               aria-hidden
               className="pointer-events-none absolute inset-0 transition-opacity duration-500"
