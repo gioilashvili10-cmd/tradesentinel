@@ -2,6 +2,7 @@ import { Check, Palette, Sparkles, Frame, Hash, Grid3x3, Paintbrush, Type, Trend
 import type { ReactNode } from "react";
 import { Switch } from "@/components/ui/switch";
 import { useThemePreferences } from "@/lib/theme-preferences";
+import { ThemeMockPreview } from "@/components/settings/ThemeMockPreview";
 import { cn } from "@/lib/utils";
 
 const ACCENT_PRESETS: { name: string; hex: string }[] = [
