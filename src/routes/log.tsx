@@ -45,6 +45,9 @@ import {
 import { useSubscription } from "@/hooks/useSubscription";
 import { triggerRenewFlow } from "@/components/SubscriptionGate";
 import { toast } from "sonner";
+import { PostTradeChecklist } from "@/components/discipline/PostTradeChecklist";
+import { DisciplineStreakCard } from "@/components/discipline/DisciplineStreakCard";
+import { RuleBreakdown } from "@/components/discipline/RuleBreakdown";
 
 
 import { z } from "zod";
@@ -78,6 +81,7 @@ function LogTradePage() {
   const [view, setView] = useState<"grid" | "list">("grid");
   const [outcome, setOutcome] = useState<"all" | "Win" | "Loss" | "Break-Even">("all");
   const [prefill, setPrefill] = useState<Partial<Trade> | undefined>();
+  const [reviewTrade, setReviewTrade] = useState<Trade | null>(null);
 
   const redirectTimer = useRef<number | null>(null);
   const sub = useSubscription();
@@ -218,13 +222,16 @@ function LogTradePage() {
     setAllTrades(next);
     setTrades(loadTrades(true));
     setAddOpen(false);
+    // Straight into the post-trade discipline checklist; we only jump to the
+    // trade page once the review is saved or skipped.
+    setReviewTrade(created[0]);
+  }
+
+  function finishReview(tradeId: string) {
+    setReviewTrade(null);
     if (redirectTimer.current) window.clearTimeout(redirectTimer.current);
     redirectTimer.current = window.setTimeout(() => {
-      navigate({
-        to: "/trade/$id",
-        params: { id: created[0].id },
-        replace: true,
-      });
+      navigate({ to: "/trade/$id", params: { id: tradeId }, replace: true });
     }, 160);
   }
 
@@ -481,6 +488,15 @@ function LogTradePage() {
 
         </DialogContent>
       </Dialog>
+
+      <PostTradeChecklist
+        trade={reviewTrade}
+        onClose={() => {
+          const id = reviewTrade?.id;
+          if (id) finishReview(id);
+          else setReviewTrade(null);
+        }}
+      />
     </div>
   );
 }
