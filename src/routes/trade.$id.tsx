@@ -6,6 +6,7 @@ import { loadAccounts } from "@/lib/accounts";
 import { fmtMoney } from "@/lib/format";
 import { shareTradeToDiscord } from "@/lib/share-trade";
 import { EditTradeModal } from "@/components/journal/EditTradeModal";
+import { TradeComplianceCard } from "@/components/discipline/TradeComplianceCard";
 import { toast } from "sonner";
 import {
   ArrowLeft,
@@ -196,6 +197,8 @@ function TradeDetailsPage() {
               </div>
             </div>
           </div>
+
+          <TradeComplianceCard trade={t} style={stagger(120)} />
 
           {/* Trade Metadata card */}
           <div className="animate-fade-in rounded-xl border border-border/60 bg-card/60 p-5" style={stagger(180)}>
