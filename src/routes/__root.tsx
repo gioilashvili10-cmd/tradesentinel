@@ -66,11 +66,8 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   );
 }
 
-const FAVICON =
-  "data:image/svg+xml;utf8," +
-  encodeURIComponent(
-    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230a0a0c'/><path d='M16 6 L26 11 V18 C26 23 21 27 16 28 C11 27 6 23 6 18 V11 Z' fill='none' stroke='%237ff2ff' stroke-width='2.4' stroke-linejoin='round'/><path d='M11 16 L15 20 L22 13' fill='none' stroke='%237ff2ff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/></svg>`,
-  );
+
+
 
 const PUBLIC_PATHS = new Set(["/", "/auth", "/reset-password", "/terms", "/privacy", "/refunds", "/thank-you"]);
 
