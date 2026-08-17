@@ -2,6 +2,7 @@ import { nsGet, nsSet } from "./storage";
 import { supabase } from "@/integrations/supabase/client";
 import type { Trade } from "./trades";
 import { computeMetrics } from "./trades";
+import { currentStreakValue } from "./discipline";
 
 export type GoalType =
   | "PnL Target"
@@ -10,6 +11,7 @@ export type GoalType =
   | "Profitable Days"
   | "Risk/Reward"
   | "Max Drawdown"
+  | "Discipline Streak"
   | "Custom";
 
 export type Timeframe = "Daily" | "Weekly" | "Monthly" | "All-Time";
@@ -88,6 +90,7 @@ export const AUTO_TRACKABLE_TYPES: GoalType[] = [
   "Profitable Days",
   "Risk/Reward",
   "Max Drawdown",
+  "Discipline Streak",
 ];
 
 export function isAutoTrackable(type: GoalType): boolean {
@@ -103,6 +106,7 @@ export function goalUnit(type: GoalType): string {
   if (type === "PnL Target" || type === "Max Drawdown") return "$";
   if (type === "Win Rate") return "%";
   if (type === "Risk/Reward") return "R";
+  if (type === "Discipline Streak") return " trades";
   return "";
 }
 
@@ -252,6 +256,10 @@ export function computeGoalProgress(goal: Goal, trades: Trade[]): { current: num
     }
     case "Risk/Reward":
       cur = m.avgRR;
+      break;
+    case "Discipline Streak":
+      // Streak is inherently all-time (consecutive clean trades), not scoped.
+      cur = currentStreakValue(trades);
       break;
     case "Max Drawdown": {
       // Largest peak-to-trough drawdown of the running equity curve.
