@@ -46,8 +46,6 @@ import { useSubscription } from "@/hooks/useSubscription";
 import { triggerRenewFlow } from "@/components/SubscriptionGate";
 import { toast } from "sonner";
 import { PostTradeChecklist } from "@/components/discipline/PostTradeChecklist";
-import { DisciplineStreakCard } from "@/components/discipline/DisciplineStreakCard";
-import { RuleBreakdown } from "@/components/discipline/RuleBreakdown";
 
 
 import { z } from "zod";
