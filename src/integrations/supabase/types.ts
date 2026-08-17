@@ -53,6 +53,39 @@ export type Database = {
         }
         Relationships: []
       }
+      discipline_rules: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          is_critical: boolean
+          label: string
+          sort_order: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          is_critical?: boolean
+          label: string
+          sort_order?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          is_critical?: boolean
+          label?: string
+          sort_order?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -198,6 +231,42 @@ export type Database = {
           show_grid?: boolean
           text_color?: string
           ui_accent?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      trade_reviews: {
+        Row: {
+          broken_rule_ids: string[]
+          compliant: boolean
+          created_at: string
+          followed_rule_ids: string[]
+          id: string
+          reflection: string | null
+          trade_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          broken_rule_ids?: string[]
+          compliant?: boolean
+          created_at?: string
+          followed_rule_ids?: string[]
+          id?: string
+          reflection?: string | null
+          trade_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          broken_rule_ids?: string[]
+          compliant?: boolean
+          created_at?: string
+          followed_rule_ids?: string[]
+          id?: string
+          reflection?: string | null
+          trade_id?: string
           updated_at?: string
           user_id?: string
         }
