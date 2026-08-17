@@ -27,7 +27,7 @@ function formatGoalValue(n: number, type: GoalType) {
 }
 
 
-const TYPES: GoalType[] = ["PnL Target", "Win Rate", "Trade Count", "Profitable Days", "Risk/Reward", "Max Drawdown", "Custom"];
+const TYPES: GoalType[] = ["PnL Target", "Win Rate", "Trade Count", "Profitable Days", "Risk/Reward", "Max Drawdown", "Discipline Streak", "Custom"];
 const TIMEFRAMES: Timeframe[] = ["Daily", "Weekly", "Monthly", "All-Time"];
 const ICONS = ["🎯", "💰", "🔥", "🏆", "⭐", "🚀", "💎", "🛡️"];
 
@@ -72,6 +72,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
     "Profitable Days": { placeholder: "15 green days", target: "15", icon: "🔥" },
     "Risk/Reward": { placeholder: "Average 2R per trade", target: "2", icon: "⭐" },
     "Max Drawdown": { placeholder: "Cap drawdown at $500", target: "500", icon: "🛡️" },
+    "Discipline Streak": { placeholder: "10 clean trades in a row", target: "10", icon: "🧠" },
     "Custom": { placeholder: "Watch 10 trading videos", target: "10", icon: "💎" },
   };
 

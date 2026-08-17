@@ -27,6 +27,7 @@ import { useIsBanned } from "@/hooks/use-is-banned";
 import { getSession, onAuthChange, startAuthSync, type Session } from "@/lib/auth";
 
 import { pullFromCloud, clearCloudState } from "@/lib/cloudSync";
+import { pullDisciplineFromCloud } from "@/lib/discipline";
 import { pullGoalsFromCloud } from "@/lib/goals";
 
 import { migrateLegacyKeysTo } from "@/lib/storage";
@@ -157,6 +158,7 @@ function RootComponent() {
       void Promise.all([
         pullFromCloud(session.userId),
         pullGoalsFromCloud(),
+        pullDisciplineFromCloud(),
       ]);
 
 

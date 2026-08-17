@@ -12,6 +12,9 @@ import { TraderRank } from "@/components/TraderRank";
 import { GroupPnLCard } from "@/components/dashboard/GroupPnLCard";
 import { TradingGoalsCard } from "@/components/dashboard/TradingGoalsCard";
 import { WeekdayBreakdown } from "@/components/dashboard/WeekdayBreakdown";
+import { DisciplineStreakCard } from "@/components/discipline/DisciplineStreakCard";
+import { RuleBreakdown } from "@/components/discipline/RuleBreakdown";
+import { PostTradeChecklist } from "@/components/discipline/PostTradeChecklist";
 import {
   computeMetrics,
   computeSessionStats,
@@ -46,6 +49,7 @@ function Index() {
   const [hydrated, setHydrated] = useState(false);
   const [fullName, setFullName] = useState("Trader");
   const [addOpen, setAddOpen] = useState(false);
+  const [reviewTrade, setReviewTrade] = useState<Trade | null>(null);
   const redirectTimer = useRef<number | null>(null);
   const [showCoach, setShowCoach] = useState(false);
 
@@ -218,12 +222,17 @@ function Index() {
         </section>
 
         <section className="mt-6">
+          <RuleBreakdown trades={trades} />
+        </section>
+
+        <section className="mt-6">
           <EquityCharts trades={trades} />
         </section>
 
         <section className="mt-6 grid gap-4 lg:grid-cols-[1fr_360px]">
           <PerformanceScore trades={trades} />
           <div className="space-y-4">
+            <DisciplineStreakCard trades={trades} />
             <TradingGoalsCard />
             <Card className="border-border/60 bg-card/80 p-5 backdrop-blur">
               <h3 className="text-sm font-semibold tracking-tight text-foreground">Session Breakdown</h3>
@@ -270,8 +279,7 @@ function Index() {
               saveTrades(next);
               setAllTrades(next);
               setAddOpen(false);
-              if (redirectTimer.current) window.clearTimeout(redirectTimer.current);
-              redirectTimer.current = window.setTimeout(() => navigate({ to: "/trade/$id", params: { id: t.id }, replace: true }), 120);
+              setReviewTrade(t);
             }}
             onAddMulti={(many) => {
               if (!many.length) return;
@@ -279,12 +287,25 @@ function Index() {
               saveTrades(next);
               setAllTrades(next);
               setAddOpen(false);
-              if (redirectTimer.current) window.clearTimeout(redirectTimer.current);
-              redirectTimer.current = window.setTimeout(() => navigate({ to: "/trade/$id", params: { id: many[0].id }, replace: true }), 120);
+              setReviewTrade(many[0]);
             }}
           />
         </DialogContent>
       </Dialog>
+
+      <PostTradeChecklist
+        trade={reviewTrade}
+        onClose={() => {
+          const id = reviewTrade?.id;
+          setReviewTrade(null);
+          if (!id) return;
+          if (redirectTimer.current) window.clearTimeout(redirectTimer.current);
+          redirectTimer.current = window.setTimeout(
+            () => navigate({ to: "/trade/$id", params: { id }, replace: true }),
+            140,
+          );
+        }}
+      />
     </div>
   );
 
