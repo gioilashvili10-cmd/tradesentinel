@@ -7,6 +7,8 @@ import {
   History,
   LayoutDashboard,
   Leaf,
+  ListChecks,
+
   PencilLine,
   ShieldCheck,
   Sparkles,
