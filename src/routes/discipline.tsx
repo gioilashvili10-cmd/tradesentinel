@@ -63,6 +63,7 @@ function DisciplinePage() {
   const [newCritical, setNewCritical] = useState(false);
   const [reviewTrade, setReviewTrade] = useState<Trade | null>(null);
   const [version, setVersion] = useState(0);
+  const [popId, setPopId] = useState<string | null>(null);
 
   useEffect(() => {
     const syncTrades = () => setTrades(loadTrades(false));
@@ -147,18 +148,20 @@ function DisciplinePage() {
   const activeCount = rules.filter((r) => r.active).length;
 
   return (
-    <div className="relative">
+    <div className="relative overflow-hidden">
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-[420px] opacity-50"
+        aria-hidden
+        className="dsc-aurora pointer-events-none absolute inset-x-0 -top-32 h-[520px]"
         style={{
           background:
-            "radial-gradient(ellipse 60% 60% at 50% 0%, rgba(var(--theme-ui-rgb),0.12), transparent 70%)",
+            "radial-gradient(ellipse 55% 55% at 50% 30%, rgba(var(--theme-ui-rgb),0.16), transparent 70%)",
         }}
       />
+      <div aria-hidden className="dsc-grid pointer-events-none absolute inset-x-0 top-0 h-[420px]" />
 
       <div className="relative mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-        <div className="mb-8 flex items-center gap-3">
-          <div className="icon-halo h-11 w-11 shrink-0">
+        <div className="dsc-row mb-8 flex items-center gap-3">
+          <div className="icon-halo dsc-halo h-11 w-11 shrink-0 rounded-xl">
             <ListChecks className="h-5 w-5" />
           </div>
           <div className="min-w-0">
@@ -172,18 +175,25 @@ function DisciplinePage() {
 
         <div className="grid gap-5 lg:grid-cols-[1.15fr_1fr]">
           {/* ------------------------------- Checklist -------------------------- */}
-          <Card className="border-border/60 bg-card/70 p-5 backdrop-blur">
+          <Card
+            className="dsc-row dsc-sheen relative border-border/60 bg-card/70 p-5 backdrop-blur"
+            style={{ animationDelay: "60ms" }}
+          >
+            <span aria-hidden className="dsc-scanline" />
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
-                  My rules
-                </h2>
-                <p className="metric-num mt-1 text-lg">
-                  {activeCount}
-                  <span className="text-sm text-muted-foreground"> / {rules.length} active</span>
-                </p>
+              <div className="flex items-center gap-3">
+                <ProgressRing value={activeCount} total={rules.length} />
+                <div>
+                  <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
+                    My rules
+                  </h2>
+                  <p className="metric-num mt-1 text-lg">
+                    {activeCount}
+                    <span className="text-sm text-muted-foreground"> / {rules.length} active</span>
+                  </p>
+                </div>
               </div>
-              <label className="flex items-center gap-2 rounded-xl border border-border/60 bg-background/40 px-3 py-2">
+              <label className="dsc-lift flex items-center gap-2 rounded-xl border border-border/60 bg-background/40 px-3 py-2">
                 <Switch
                   checked={strictMode}
                   onCheckedChange={(v) => {
@@ -258,25 +268,35 @@ function DisciplinePage() {
                 rules.map((rule, i) => (
                   <div
                     key={rule.id}
-                    style={{ animationDelay: `${i * 30}ms` }}
-                    className={`cal-pop group flex items-center gap-3 rounded-xl border p-3 transition-all ${
+                    style={{ animationDelay: `${i * 45}ms` }}
+                    className={`dsc-row dsc-lift dsc-sheen group flex items-center gap-3 rounded-xl border p-3 ${
                       rule.active
-                        ? "border-border/60 bg-background/40 hover:border-primary/40"
-                        : "border-border/40 bg-background/20 opacity-60"
+                        ? "border-border/60 bg-background/40 hover:border-primary/50"
+                        : "border-border/40 bg-background/20 opacity-60 hover:opacity-90"
                     }`}
                   >
                     <button
                       type="button"
-                      onClick={() => toggleActive(rule.id)}
+                      onClick={() => {
+                        setPopId(rule.id);
+                        window.setTimeout(() => setPopId((p) => (p === rule.id ? null : p)), 450);
+                        toggleActive(rule.id);
+                      }}
                       aria-pressed={rule.active}
                       aria-label={rule.active ? "Deactivate rule" : "Activate rule"}
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-all ${
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-all duration-300 ${
+                        popId === rule.id ? "dsc-checked" : ""
+                      } ${
                         rule.active
                           ? "border-primary bg-primary/20 text-primary shadow-[0_0_18px_-8px_rgba(var(--theme-ui-rgb),0.9)]"
-                          : "border-border/70 bg-background/60 text-transparent"
+                          : "border-border/70 bg-background/60 text-transparent hover:border-primary/50"
                       }`}
                     >
-                      <Check className="h-3.5 w-3.5" />
+                      <Check
+                        className={`h-3.5 w-3.5 transition-transform duration-300 ${
+                          rule.active ? "scale-100" : "scale-50"
+                        }`}
+                      />
                     </button>
                     <span className="min-w-0 flex-1">
                       <span
@@ -334,11 +354,16 @@ function DisciplinePage() {
 
           {/* -------------------------- Streak + review queue ------------------- */}
           <div className="space-y-5">
-            <DisciplineStreakCard trades={trades} />
+            <div className="dsc-row" style={{ animationDelay: "120ms" }}>
+              <DisciplineStreakCard trades={trades} />
+            </div>
 
-            <Card className="border-border/60 bg-card/70 p-5 backdrop-blur">
+            <Card
+              className="dsc-row border-border/60 bg-card/70 p-5 backdrop-blur"
+              style={{ animationDelay: "180ms" }}
+            >
               <div className="mb-4 flex items-center gap-2">
-                <ClipboardList className="h-4 w-4 text-primary" />
+                <ClipboardList className="h-4 w-4 animate-pulse text-primary" />
                 <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
                   Trades to review
                 </h2>
@@ -346,7 +371,7 @@ function DisciplinePage() {
               </div>
 
               {queue.todo.length === 0 ? (
-                <div className="flex items-center gap-2 rounded-xl border border-primary/40 bg-primary/[0.06] p-4 text-xs font-semibold text-primary">
+                <div className="dsc-halo flex items-center gap-2 rounded-xl border border-primary/40 bg-primary/[0.06] p-4 text-xs font-semibold text-primary">
                   <CheckCircle2 className="h-4 w-4 shrink-0" /> Every trade is reviewed. Inbox zero.
                 </div>
               ) : (
@@ -356,8 +381,8 @@ function DisciplinePage() {
                       key={item.trade.id}
                       type="button"
                       onClick={() => setReviewTrade(item.trade)}
-                      style={{ animationDelay: `${i * 30}ms` }}
-                      className="cal-pop flex w-full items-center gap-3 rounded-xl border border-border/60 bg-background/40 p-3 text-left transition-all hover:border-primary/40"
+                      style={{ animationDelay: `${i * 45}ms` }}
+                      className="dsc-row dsc-lift dsc-sheen flex w-full items-center gap-3 rounded-xl border border-border/60 bg-background/40 p-3 text-left hover:border-primary/50"
                     >
                       <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border/70 bg-background/60" />
                       <span className="min-w-0 flex-1">
@@ -420,12 +445,54 @@ function DisciplinePage() {
           </div>
         </div>
 
-        <div className="mt-5">
+        <div className="dsc-row mt-5" style={{ animationDelay: "240ms" }}>
           <RuleBreakdown trades={trades} />
         </div>
       </div>
 
       <PostTradeChecklist trade={reviewTrade} onClose={() => setReviewTrade(null)} />
+    </div>
+  );
+}
+
+/** Animated conic-free SVG ring showing how many rules are active. */
+function ProgressRing({ value, total }: { value: number; total: number }) {
+  const r = 20;
+  const circ = 2 * Math.PI * r;
+  const pct = total > 0 ? Math.min(1, value / total) : 0;
+  return (
+    <div className="relative h-12 w-12 shrink-0">
+      <svg viewBox="0 0 48 48" className="h-12 w-12 -rotate-90">
+        <circle
+          cx="24"
+          cy="24"
+          r={r}
+          fill="none"
+          strokeWidth="4"
+          className="stroke-border/60"
+        />
+        <circle
+          cx="24"
+          cy="24"
+          r={r}
+          fill="none"
+          strokeWidth="4"
+          strokeLinecap="round"
+          className="dsc-ring-anim stroke-primary"
+          style={
+            {
+              "--dsc-circ": `${circ}`,
+              strokeDasharray: circ,
+              strokeDashoffset: circ * (1 - pct),
+              filter: "drop-shadow(0 0 6px rgba(var(--theme-ui-rgb),0.6))",
+              transition: "stroke-dashoffset 700ms cubic-bezier(0.22,1,0.36,1)",
+            } as React.CSSProperties
+          }
+        />
+      </svg>
+      <span className="metric-num absolute inset-0 flex items-center justify-center text-[11px] text-primary">
+        {Math.round(pct * 100)}%
+      </span>
     </div>
   );
 }
