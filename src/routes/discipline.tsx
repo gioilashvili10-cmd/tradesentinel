@@ -267,25 +267,35 @@ function DisciplinePage() {
                 rules.map((rule, i) => (
                   <div
                     key={rule.id}
-                    style={{ animationDelay: `${i * 30}ms` }}
-                    className={`cal-pop group flex items-center gap-3 rounded-xl border p-3 transition-all ${
+                    style={{ animationDelay: `${i * 45}ms` }}
+                    className={`dsc-row dsc-lift dsc-sheen group flex items-center gap-3 rounded-xl border p-3 ${
                       rule.active
-                        ? "border-border/60 bg-background/40 hover:border-primary/40"
-                        : "border-border/40 bg-background/20 opacity-60"
+                        ? "border-border/60 bg-background/40 hover:border-primary/50"
+                        : "border-border/40 bg-background/20 opacity-60 hover:opacity-90"
                     }`}
                   >
                     <button
                       type="button"
-                      onClick={() => toggleActive(rule.id)}
+                      onClick={() => {
+                        setPopId(rule.id);
+                        window.setTimeout(() => setPopId((p) => (p === rule.id ? null : p)), 450);
+                        toggleActive(rule.id);
+                      }}
                       aria-pressed={rule.active}
                       aria-label={rule.active ? "Deactivate rule" : "Activate rule"}
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-all ${
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-all duration-300 ${
+                        popId === rule.id ? "dsc-checked" : ""
+                      } ${
                         rule.active
                           ? "border-primary bg-primary/20 text-primary shadow-[0_0_18px_-8px_rgba(var(--theme-ui-rgb),0.9)]"
-                          : "border-border/70 bg-background/60 text-transparent"
+                          : "border-border/70 bg-background/60 text-transparent hover:border-primary/50"
                       }`}
                     >
-                      <Check className="h-3.5 w-3.5" />
+                      <Check
+                        className={`h-3.5 w-3.5 transition-transform duration-300 ${
+                          rule.active ? "scale-100" : "scale-50"
+                        }`}
+                      />
                     </button>
                     <span className="min-w-0 flex-1">
                       <span
