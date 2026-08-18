@@ -147,18 +147,20 @@ function DisciplinePage() {
   const activeCount = rules.filter((r) => r.active).length;
 
   return (
-    <div className="relative">
+    <div className="relative overflow-hidden">
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-[420px] opacity-50"
+        aria-hidden
+        className="dsc-aurora pointer-events-none absolute inset-x-0 -top-32 h-[520px]"
         style={{
           background:
-            "radial-gradient(ellipse 60% 60% at 50% 0%, rgba(var(--theme-ui-rgb),0.12), transparent 70%)",
+            "radial-gradient(ellipse 55% 55% at 50% 30%, rgba(var(--theme-ui-rgb),0.16), transparent 70%)",
         }}
       />
+      <div aria-hidden className="dsc-grid pointer-events-none absolute inset-x-0 top-0 h-[420px]" />
 
       <div className="relative mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-        <div className="mb-8 flex items-center gap-3">
-          <div className="icon-halo h-11 w-11 shrink-0">
+        <div className="dsc-row mb-8 flex items-center gap-3">
+          <div className="icon-halo dsc-halo h-11 w-11 shrink-0 rounded-xl">
             <ListChecks className="h-5 w-5" />
           </div>
           <div className="min-w-0">
@@ -172,18 +174,25 @@ function DisciplinePage() {
 
         <div className="grid gap-5 lg:grid-cols-[1.15fr_1fr]">
           {/* ------------------------------- Checklist -------------------------- */}
-          <Card className="border-border/60 bg-card/70 p-5 backdrop-blur">
+          <Card
+            className="dsc-row dsc-sheen relative border-border/60 bg-card/70 p-5 backdrop-blur"
+            style={{ animationDelay: "60ms" }}
+          >
+            <span aria-hidden className="dsc-scanline" />
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
-                  My rules
-                </h2>
-                <p className="metric-num mt-1 text-lg">
-                  {activeCount}
-                  <span className="text-sm text-muted-foreground"> / {rules.length} active</span>
-                </p>
+              <div className="flex items-center gap-3">
+                <ProgressRing value={activeCount} total={rules.length} />
+                <div>
+                  <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
+                    My rules
+                  </h2>
+                  <p className="metric-num mt-1 text-lg">
+                    {activeCount}
+                    <span className="text-sm text-muted-foreground"> / {rules.length} active</span>
+                  </p>
+                </div>
               </div>
-              <label className="flex items-center gap-2 rounded-xl border border-border/60 bg-background/40 px-3 py-2">
+              <label className="dsc-lift flex items-center gap-2 rounded-xl border border-border/60 bg-background/40 px-3 py-2">
                 <Switch
                   checked={strictMode}
                   onCheckedChange={(v) => {
