@@ -354,11 +354,16 @@ function DisciplinePage() {
 
           {/* -------------------------- Streak + review queue ------------------- */}
           <div className="space-y-5">
-            <DisciplineStreakCard trades={trades} />
+            <div className="dsc-row" style={{ animationDelay: "120ms" }}>
+              <DisciplineStreakCard trades={trades} />
+            </div>
 
-            <Card className="border-border/60 bg-card/70 p-5 backdrop-blur">
+            <Card
+              className="dsc-row border-border/60 bg-card/70 p-5 backdrop-blur"
+              style={{ animationDelay: "180ms" }}
+            >
               <div className="mb-4 flex items-center gap-2">
-                <ClipboardList className="h-4 w-4 text-primary" />
+                <ClipboardList className="h-4 w-4 animate-pulse text-primary" />
                 <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
                   Trades to review
                 </h2>
@@ -366,7 +371,7 @@ function DisciplinePage() {
               </div>
 
               {queue.todo.length === 0 ? (
-                <div className="flex items-center gap-2 rounded-xl border border-primary/40 bg-primary/[0.06] p-4 text-xs font-semibold text-primary">
+                <div className="dsc-halo flex items-center gap-2 rounded-xl border border-primary/40 bg-primary/[0.06] p-4 text-xs font-semibold text-primary">
                   <CheckCircle2 className="h-4 w-4 shrink-0" /> Every trade is reviewed. Inbox zero.
                 </div>
               ) : (
@@ -376,8 +381,8 @@ function DisciplinePage() {
                       key={item.trade.id}
                       type="button"
                       onClick={() => setReviewTrade(item.trade)}
-                      style={{ animationDelay: `${i * 30}ms` }}
-                      className="cal-pop flex w-full items-center gap-3 rounded-xl border border-border/60 bg-background/40 p-3 text-left transition-all hover:border-primary/40"
+                      style={{ animationDelay: `${i * 45}ms` }}
+                      className="dsc-row dsc-lift dsc-sheen flex w-full items-center gap-3 rounded-xl border border-border/60 bg-background/40 p-3 text-left hover:border-primary/50"
                     >
                       <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border/70 bg-background/60" />
                       <span className="min-w-0 flex-1">
