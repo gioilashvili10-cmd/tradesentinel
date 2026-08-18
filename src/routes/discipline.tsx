@@ -445,12 +445,54 @@ function DisciplinePage() {
           </div>
         </div>
 
-        <div className="mt-5">
+        <div className="dsc-row mt-5" style={{ animationDelay: "240ms" }}>
           <RuleBreakdown trades={trades} />
         </div>
       </div>
 
       <PostTradeChecklist trade={reviewTrade} onClose={() => setReviewTrade(null)} />
+    </div>
+  );
+}
+
+/** Animated conic-free SVG ring showing how many rules are active. */
+function ProgressRing({ value, total }: { value: number; total: number }) {
+  const r = 20;
+  const circ = 2 * Math.PI * r;
+  const pct = total > 0 ? Math.min(1, value / total) : 0;
+  return (
+    <div className="relative h-12 w-12 shrink-0">
+      <svg viewBox="0 0 48 48" className="h-12 w-12 -rotate-90">
+        <circle
+          cx="24"
+          cy="24"
+          r={r}
+          fill="none"
+          strokeWidth="4"
+          className="stroke-border/60"
+        />
+        <circle
+          cx="24"
+          cy="24"
+          r={r}
+          fill="none"
+          strokeWidth="4"
+          strokeLinecap="round"
+          className="dsc-ring-anim stroke-primary"
+          style={
+            {
+              "--dsc-circ": `${circ}`,
+              strokeDasharray: circ,
+              strokeDashoffset: circ * (1 - pct),
+              filter: "drop-shadow(0 0 6px rgba(var(--theme-ui-rgb),0.6))",
+              transition: "stroke-dashoffset 700ms cubic-bezier(0.22,1,0.36,1)",
+            } as React.CSSProperties
+          }
+        />
+      </svg>
+      <span className="metric-num absolute inset-0 flex items-center justify-center text-[11px] text-primary">
+        {Math.round(pct * 100)}%
+      </span>
     </div>
   );
 }
