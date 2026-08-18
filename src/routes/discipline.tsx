@@ -63,6 +63,7 @@ function DisciplinePage() {
   const [newCritical, setNewCritical] = useState(false);
   const [reviewTrade, setReviewTrade] = useState<Trade | null>(null);
   const [version, setVersion] = useState(0);
+  const [popId, setPopId] = useState<string | null>(null);
 
   useEffect(() => {
     const syncTrades = () => setTrades(loadTrades(false));
