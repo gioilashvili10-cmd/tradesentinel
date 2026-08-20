@@ -12,6 +12,8 @@ export type ThemePrefs = {
   appGradient: boolean; // app-wide background gradient on/off
   neonGlow: boolean;
   showGrid: boolean;
+  /** Performance mode: drops ambient motion + heavy blur. Local-only. */
+  perfMode: boolean;
 };
 
 const DEFAULTS: ThemePrefs = {
@@ -25,8 +27,9 @@ const DEFAULTS: ThemePrefs = {
   appGradient: true,
   neonGlow: true,
   showGrid: true,
+  perfMode: false,
 };
-const STORAGE_KEY = "ts:theme-prefs:v8";
+const STORAGE_KEY = "ts:theme-prefs:v9";
 
 function isHex(value: unknown): value is string {
   return typeof value === "string" && /^#[0-9A-Fa-f]{6}$/.test(value.trim());
@@ -45,6 +48,7 @@ function normalizePrefs(input?: Partial<ThemePrefs> | null): ThemePrefs {
     appGradient: typeof next.appGradient === "boolean" ? next.appGradient : DEFAULTS.appGradient,
     neonGlow: Boolean(next.neonGlow),
     showGrid: Boolean(next.showGrid),
+    perfMode: Boolean(next.perfMode),
   };
 }
 
@@ -97,6 +101,7 @@ function apply(prefs: ThemePrefs) {
 
   root.classList.toggle("no-glow", !prefs.neonGlow);
   root.classList.toggle("no-grid", !prefs.showGrid);
+  root.classList.toggle("perf-lite", prefs.perfMode || root.classList.contains("perf-auto"));
 
   const ui = hexToRgb(prefs.uiAccent);
   const mc = hexToRgb(prefs.metricAccent);
@@ -254,7 +259,7 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
     }
 
     if (data) {
-      const next = prefsFromRow(data);
+      const next = { ...prefsFromRow(data), perfMode: prefsRef.current.perfMode };
       setState(next);
       setSavedPrefs(next);
       setSaveState("saved");

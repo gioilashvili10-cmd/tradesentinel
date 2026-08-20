@@ -19,6 +19,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { AccountSwitcher } from "@/components/AccountSwitcher";
 import { UserMenu } from "@/components/UserMenu";
 import { ThemePreferencesProvider } from "@/lib/theme-preferences";
+import { useAmbientPerf } from "@/hooks/use-ambient-perf";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { SuspendedScreen } from "@/components/SuspendedScreen";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
@@ -132,6 +133,8 @@ function RootComponent() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const sessionUserId = session?.userId ?? null;
+
+  useAmbientPerf();
 
   useEffect(() => {
     // Only mark ready after Supabase's initial getSession() resolves, so we
