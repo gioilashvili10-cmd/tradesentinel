@@ -58,6 +58,9 @@ export function BreathingExercise() {
     : current.phase === "Hold"
       ? "0.4s"
       : `${current.seconds}s`;
+  // Forceful exhale: fast initial release, then a long settle.
+  const transitionEasing =
+    current.phase === "Exhale" ? "cubic-bezier(0.16, 1, 0.3, 1)" : "ease-in-out";
 
   return (
     <div className="flex flex-col items-center gap-8">
