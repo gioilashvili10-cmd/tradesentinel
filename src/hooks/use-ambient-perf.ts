@@ -58,8 +58,9 @@ export function useAmbientPerf() {
     try {
       const cores = navigator.hardwareConcurrency ?? 8;
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (cores > 0 && cores <= 4) root.classList.add("perf-auto");
-      if (reduced) root.classList.add("perf-auto");
+      if ((cores > 0 && cores <= 4) || reduced) {
+        root.classList.add("perf-auto", "perf-lite");
+      }
     } catch {
       /* ignore */
     }
