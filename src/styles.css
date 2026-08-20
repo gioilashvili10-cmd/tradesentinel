@@ -1757,3 +1757,11 @@ html [class*="backdrop-blur-none"] {
 .ts-float {
   animation: none !important;
 }
+
+/* Gradient text sweeps repaint the whole text layer every frame */
+.ts-grad-green {
+  animation: none !important;
+  background-position: 35% 0 !important;
+}
+/* Ping rings on the marketing page: one static dot is enough */
+.ts-cursor-blink { animation-duration: 1.6s; }
