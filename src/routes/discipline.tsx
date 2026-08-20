@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { DisciplineStreakCard } from "@/components/discipline/DisciplineStreakCard";
 import { RuleBreakdown } from "@/components/discipline/RuleBreakdown";
+import { DisciplinePerformanceChart } from "@/components/discipline/DisciplinePerformanceChart";
 import { PostTradeChecklist } from "@/components/discipline/PostTradeChecklist";
 import { loadTrades, type Trade } from "@/lib/trades";
 import {
@@ -446,8 +447,13 @@ function DisciplinePage() {
         </div>
 
         <div className="dsc-row mt-5" style={{ animationDelay: "240ms" }}>
+          <DisciplinePerformanceChart trades={trades} />
+        </div>
+
+        <div className="dsc-row mt-5" style={{ animationDelay: "300ms" }}>
           <RuleBreakdown trades={trades} />
         </div>
+
       </div>
 
       <PostTradeChecklist trade={reviewTrade} onClose={() => setReviewTrade(null)} />
