@@ -1732,3 +1732,19 @@ html [class*="backdrop-blur-none"] {
   animation-duration: 9s;
   will-change: transform;
 }
+
+/* Ambient layer budget: keep the hero auroras + marquee alive, retire the
+   decorative loops that only added per-frame cost (beam rings, card scanlines,
+   duplicate floats, ticker column scroll, badge float, ping rings). */
+.ts-beam::before {
+  animation: none !important;
+  background: linear-gradient(135deg, rgba(var(--ts-green-rgb), 0.55), transparent 45%, rgba(var(--ts-green-rgb), 0.25));
+}
+.ts-scan::after,
+.ts-scanline,
+.ts-scroll-col,
+.ts-badge-float,
+.ts-float-alt,
+.ts-blink {
+  animation: none !important;
+}
