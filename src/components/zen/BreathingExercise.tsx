@@ -5,9 +5,9 @@ import { recordBreathingSession } from "@/lib/stats";
 
 type Phase = "Inhale" | "Hold" | "Exhale";
 const SEQUENCE: { phase: Phase; seconds: number; instruction: string }[] = [
-  { phase: "Inhale", seconds: 4, instruction: "Breathe in slowly through your nose" },
-  { phase: "Hold", seconds: 8, instruction: "Hold the breath — calm the system" },
-  { phase: "Exhale", seconds: 4, instruction: "Release fully through your mouth" },
+  { phase: "Inhale", seconds: 4, instruction: "Breathe in quietly through your nose" },
+  { phase: "Hold", seconds: 7, instruction: "Hold — let your system settle" },
+  { phase: "Exhale", seconds: 8, instruction: "Exhale forcefully through your mouth (whoosh)" },
 ];
 
 export function BreathingExercise() {
@@ -25,13 +25,11 @@ export function BreathingExercise() {
     const id = setInterval(() => {
       setRemaining((r) => {
         if (r > 1) return r - 1;
-        // advance phase next tick
-        setPhaseIdx((p) => {
-          const next = (p + 1) % SEQUENCE.length;
-          if (next === 0) setCycles((c) => c + 1);
-          return next;
-        });
-        return SEQUENCE[(phaseIdx + 1) % SEQUENCE.length].seconds;
+        // advance to the next phase, always starting at that phase's own duration
+        const next = (phaseIdx + 1) % SEQUENCE.length;
+        setPhaseIdx(next);
+        if (next === 0) setCycles((c) => c + 1);
+        return SEQUENCE[next].seconds;
       });
     }, 1000);
     return () => clearInterval(id);
@@ -60,6 +58,9 @@ export function BreathingExercise() {
     : current.phase === "Hold"
       ? "0.4s"
       : `${current.seconds}s`;
+  // Forceful exhale: fast initial release, then a long settle.
+  const transitionEasing =
+    current.phase === "Exhale" ? "cubic-bezier(0.16, 1, 0.3, 1)" : "ease-in-out";
 
   return (
     <div className="flex flex-col items-center gap-8">
@@ -78,7 +79,7 @@ export function BreathingExercise() {
           className="relative flex h-56 w-56 items-center justify-center rounded-full border border-primary/40 bg-gradient-to-br from-primary/25 to-primary/5 sm:h-72 sm:w-72"
           style={{
             transform: `scale(${targetScale})`,
-            transition: `transform ${transitionDuration} ease-in-out`,
+            transition: `transform ${transitionDuration} ${transitionEasing}`,
             boxShadow: "0 0 80px rgba(var(--theme-ui-rgb), 0.35), inset 0 0 44px rgba(var(--theme-ui-rgb), 0.12)",
           }}
         >
@@ -97,7 +98,9 @@ export function BreathingExercise() {
       </div>
 
       <div className="min-h-[2.5rem] max-w-sm text-center text-sm text-muted-foreground transition-opacity">
-        {running ? current.instruction : "4 seconds in · 8 seconds hold · 4 seconds out"}
+        {running
+          ? current.instruction
+          : "4s in through the nose · 7s hold · 8s forceful exhale"}
       </div>
 
       <div className="flex items-center gap-3">
@@ -118,7 +121,7 @@ export function BreathingExercise() {
         <div className="h-8 w-px bg-border" />
         <div>
           <div className="text-[11px] uppercase tracking-widest text-muted-foreground">Pattern</div>
-          <div className="mt-1 font-mono text-xl font-semibold tabular-nums">4 · 8 · 4</div>
+          <div className="mt-1 font-mono text-xl font-semibold tabular-nums">4 · 7 · 8</div>
         </div>
       </div>
     </div>

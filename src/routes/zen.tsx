@@ -50,7 +50,7 @@ function ZenPage() {
             <div className="mb-6 flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-primary" />
               <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
-                Box Breathing · 4 · 8 · 4
+                Relaxation Breathing · 4 · 7 · 8
               </h2>
             </div>
             <BreathingExercise />
