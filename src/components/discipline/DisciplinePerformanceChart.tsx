@@ -149,21 +149,21 @@ export function DisciplinePerformanceChart({ trades }: { trades: Trade[] }) {
               <ComposedChart data={rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="dscEquity" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.35} />
-                    <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                    <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.35} />
+                    <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.35} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.35} />
                 <XAxis
                   dataKey="label"
-                  tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
-                  stroke="hsl(var(--border))"
+                  tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
+                  stroke="var(--border)"
                   minTickGap={18}
                 />
                 <YAxis
                   yAxisId="left"
-                  tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
-                  stroke="hsl(var(--border))"
+                  tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
+                  stroke="var(--border)"
                   width={54}
                   tickFormatter={(v: number) => fmtMoney(v, { signed: false })}
                 />
@@ -171,15 +171,15 @@ export function DisciplinePerformanceChart({ trades }: { trades: Trade[] }) {
                   yAxisId="right"
                   orientation="right"
                   domain={[0, 100]}
-                  tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
-                  stroke="hsl(var(--border))"
+                  tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
+                  stroke="var(--border)"
                   width={34}
                   tickFormatter={(v: number) => `${v}%`}
                 />
                 <Tooltip
                   contentStyle={{
-                    background: "hsl(var(--popover))",
-                    border: "1px solid hsl(var(--border))",
+                    background: "var(--popover)",
+                    border: "1px solid var(--border)",
                     borderRadius: 12,
                     fontSize: 12,
                   }}
@@ -197,7 +197,7 @@ export function DisciplinePerformanceChart({ trades }: { trades: Trade[] }) {
                   yAxisId="left"
                   type="monotone"
                   dataKey="equity"
-                  stroke="hsl(var(--primary))"
+                  stroke="var(--primary)"
                   strokeWidth={2}
                   fill="url(#dscEquity)"
                   animationDuration={900}
@@ -206,7 +206,7 @@ export function DisciplinePerformanceChart({ trades }: { trades: Trade[] }) {
                   yAxisId="right"
                   type="monotone"
                   dataKey="compliance"
-                  stroke="hsl(var(--muted-foreground))"
+                  stroke="var(--muted-foreground)"
                   strokeWidth={1.5}
                   strokeDasharray="4 4"
                   dot={false}
