@@ -49,6 +49,7 @@ export function AccountSwitcher() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Account | null>(null);
   const [pnlByAccount, setPnlByAccount] = useState<Record<string, number>>({});
+  const [allTradesPnL, setAllTradesPnL] = useState(0);
 
   useEffect(() => {
     const sync = () => {
@@ -56,11 +57,16 @@ export function AccountSwitcher() {
       setAccounts(list);
       setActiveId(getActiveAccountId());
       const map: Record<string, number> = {};
+      let total = 0;
       for (const t of loadTrades()) {
+        total += t.returned;
         if (!t.accountId) continue;
         map[t.accountId] = (map[t.accountId] ?? 0) + t.returned;
       }
       setPnlByAccount(map);
+      // Overall scope counts every logged trade, including ones not attached to
+      // an account, so it always matches the journal's all-accounts view.
+      setAllTradesPnL(total);
     };
     sync();
     const off = onAccountsChange(sync);
@@ -74,7 +80,7 @@ export function AccountSwitcher() {
 
   const overall = overallAccount(accounts);
   const allActive = isAllAccounts(activeId);
-  const overallPnL = Object.values(pnlByAccount).reduce((s, v) => s + v, 0);
+  const overallPnL = allTradesPnL;
   const active = allActive
     ? overall
     : (accounts.find((a) => a.id === activeId) ?? accounts[0]);
