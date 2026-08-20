@@ -106,8 +106,8 @@ export function WeekdayBreakdown({ trades }: { trades: Trade[] }) {
                 </filter>
               </defs>
               <CartesianGrid stroke="rgba(255,255,255,0.065)" vertical={false} strokeDasharray="3 8" />
-              <XAxis dataKey="day" tick={{ fill: "#e8eef8", fontSize: 12, fontWeight: 700 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: "#a9b8cc", fontSize: 11, fontWeight: 700 }} axisLine={false} tickLine={false} width={42} />
+              <XAxis dataKey="day" tick={{ fill: "var(--foreground)", fontSize: 12, fontWeight: 700 }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fill: "var(--muted-foreground)", fontSize: 11, fontWeight: 700 }} axisLine={false} tickLine={false} width={42} />
               <Tooltip
                 content={<PnlTooltip />}
                 cursor={{ fill: "rgba(var(--theme-ui-rgb),0.12)" }}
@@ -149,8 +149,8 @@ export function WeekdayBreakdown({ trades }: { trades: Trade[] }) {
                   </filter>
                 </defs>
                 <CartesianGrid stroke="rgba(255,255,255,0.065)" vertical={false} strokeDasharray="3 8" />
-                <XAxis dataKey="day" tick={{ fill: "#e8eef8", fontSize: 10, fontWeight: 700 }} axisLine={false} tickLine={false} />
-                <YAxis domain={[0, 100]} tick={{ fill: "#a9b8cc", fontSize: 10, fontWeight: 700 }} axisLine={false} tickLine={false} width={28} />
+                <XAxis dataKey="day" tick={{ fill: "var(--foreground)", fontSize: 10, fontWeight: 700 }} axisLine={false} tickLine={false} />
+                <YAxis domain={[0, 100]} tick={{ fill: "var(--muted-foreground)", fontSize: 10, fontWeight: 700 }} axisLine={false} tickLine={false} width={28} />
                 <Tooltip
                   content={<WinRateTooltip />}
                   cursor={{ stroke: "rgba(var(--theme-ui-rgb),0.3)", strokeWidth: 1 }}
