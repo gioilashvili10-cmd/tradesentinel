@@ -9,6 +9,9 @@ import { toast } from "sonner";
 import { nsGet, nsSet } from "./storage";
 import { cacheTrades } from "./trade-cache";
 import type { Account, AccountType } from "./accounts";
+
+/** Mirror of ALL_ACCOUNTS_ID; duplicated to avoid a circular import. */
+const ALL_ACCOUNTS_ID = "__all__";
 import type { Trade, Direction, TradeStatus, Session as TradeSession } from "./trades";
 
 const ACC_KEY = "ts-accounts-v1";
