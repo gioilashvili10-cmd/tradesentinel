@@ -25,19 +25,22 @@ import {
 } from "@/components/ui/select";
 import {
   ACCOUNT_TYPE_STYLES,
+  ALL_ACCOUNTS_ID,
   accountEquity,
   type Account,
   type AccountType,
   deleteAccount,
   getActiveAccountId,
+  isAllAccounts,
   loadAccounts,
+  overallAccount,
   onAccountsChange,
   saveAccounts,
   setActiveAccountId,
   updateAccount,
 } from "@/lib/accounts";
 import { loadTrades } from "@/lib/trades";
-import { Banknote, ChevronDown, Pencil, Plus, Trash2 } from "lucide-react";
+import { Banknote, ChevronDown, Globe, Lock, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 export function AccountSwitcher() {
@@ -46,6 +49,7 @@ export function AccountSwitcher() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Account | null>(null);
   const [pnlByAccount, setPnlByAccount] = useState<Record<string, number>>({});
+  const [allTradesPnL, setAllTradesPnL] = useState(0);
 
   useEffect(() => {
     const sync = () => {
@@ -53,11 +57,16 @@ export function AccountSwitcher() {
       setAccounts(list);
       setActiveId(getActiveAccountId());
       const map: Record<string, number> = {};
+      let total = 0;
       for (const t of loadTrades()) {
+        total += t.returned;
         if (!t.accountId) continue;
         map[t.accountId] = (map[t.accountId] ?? 0) + t.returned;
       }
       setPnlByAccount(map);
+      // Overall scope counts every logged trade, including ones not attached to
+      // an account, so it always matches the journal's all-accounts view.
+      setAllTradesPnL(total);
     };
     sync();
     const off = onAccountsChange(sync);
@@ -69,7 +78,13 @@ export function AccountSwitcher() {
   }, []);
 
 
-  const active = accounts.find((a) => a.id === activeId) ?? accounts[0];
+  const overall = overallAccount(accounts);
+  const allActive = isAllAccounts(activeId);
+  const overallPnL = allTradesPnL;
+  const active = allActive
+    ? overall
+    : (accounts.find((a) => a.id === activeId) ?? accounts[0]);
+  const activePnL = allActive ? overallPnL : (pnlByAccount[active?.id ?? ""] ?? 0);
 
   if (!active) return null;
 
@@ -93,7 +108,7 @@ export function AccountSwitcher() {
             <span className="text-base leading-none">{active.icon ?? "💼"}</span>
             <div className="flex min-w-0 flex-col leading-tight">
               <span className="truncate text-[11px] font-semibold text-foreground">{active.name}</span>
-              <span className="hidden font-mono text-[10px] text-muted-foreground sm:inline">${accountEquity(active, pnlByAccount[active.id] ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
+              <span className="hidden font-mono text-[10px] text-muted-foreground sm:inline">${accountEquity(active, activePnL).toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
             </div>
             <span className={`hidden rounded-full border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider md:inline ${ACCOUNT_TYPE_STYLES[active.type]}`}>
               {active.type}
@@ -109,6 +124,49 @@ export function AccountSwitcher() {
               {accounts.length} Account{accounts.length === 1 ? "" : "s"}
             </span>
           </DropdownMenuLabel>
+          <DropdownMenuSeparator className="bg-border/40" />
+          <DropdownMenuItem
+            onSelect={(e) => {
+              e.preventDefault();
+              setActiveAccountId(ALL_ACCOUNTS_ID);
+            }}
+            className="relative cursor-pointer focus:bg-primary/5"
+          >
+            {allActive && (
+              <span className="absolute left-0 top-1/2 h-6 w-0.5 -translate-y-1/2 rounded-r-full bg-primary shadow-[0_0_8px_rgba(var(--theme-ui-rgb),0.7)]" />
+            )}
+            <div className="flex w-full items-center gap-2 pl-1.5">
+              <span className="flex h-7 w-7 items-center justify-center rounded-md border border-primary/30 bg-primary/10 text-primary">
+                <Globe className="h-4 w-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <span className="truncate text-sm font-semibold text-foreground">
+                    Overall Performance
+                  </span>
+                  {allActive && (
+                    <span className="rounded-full bg-primary/20 px-1.5 py-0.5 text-[9px] font-bold text-primary">
+                      ACTIVE
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="font-mono text-xs font-semibold text-amber-300">
+                    ${accountEquity(overall, overallPnL).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground">
+                    all {accounts.length} account{accounts.length === 1 ? "" : "s"}
+                  </span>
+                </div>
+              </div>
+              <span
+                title="Locked — this view is always available"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground/60"
+              >
+                <Lock className="h-3.5 w-3.5" />
+              </span>
+            </div>
+          </DropdownMenuItem>
           <DropdownMenuSeparator className="bg-border/40" />
           {accounts.map((a) => {
             const isActive = a.id === activeId;

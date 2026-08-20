@@ -1,5 +1,5 @@
 import { nsGet } from "./storage";
-import { getActiveAccountId } from "./accounts";
+import { getActiveAccountId, isAllAccounts } from "./accounts";
 import { pushTrades } from "./cloudSync";
 import { cacheTrades, hydrateTradeImages } from "./trade-cache";
 
@@ -152,7 +152,7 @@ export function loadTrades(filterByActiveAccount = false): Trade[] {
     const all = hydrateTradeImages(Array.from(byId.values()));
     if (!filterByActiveAccount) return all;
     const active = getActiveAccountId();
-    if (!active) return all;
+    if (!active || isAllAccounts(active)) return all;
     return all.filter((t) => t.accountId === active);
   } catch {
     return [];

@@ -27,7 +27,7 @@ import {
   type Trade,
 } from "@/lib/trades";
 import { fmtMoney } from "@/lib/format";
-import { getActiveAccountId, setActiveAccountId, onAccountsChange } from "@/lib/accounts";
+import { getActiveAccountId, isAllAccounts, setActiveAccountId, onAccountsChange } from "@/lib/accounts";
 import {
   Activity,
   ArrowUpRight,
@@ -152,7 +152,7 @@ function LogTradePage() {
   const persistScopedTrades = useCallback((nextScopedTrades: Trade[]) => {
     const activeId = getActiveAccountId();
     const inActiveScope = (t: Trade) =>
-      activeId ? t.accountId === activeId : true;
+      activeId && !isAllAccounts(activeId) ? t.accountId === activeId : true;
     const otherAccountTrades = allTrades.filter((t) => !inActiveScope(t));
     const merged = [...nextScopedTrades, ...otherAccountTrades];
     setTrades(nextScopedTrades);
