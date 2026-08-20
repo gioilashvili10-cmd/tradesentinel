@@ -446,8 +446,13 @@ function DisciplinePage() {
         </div>
 
         <div className="dsc-row mt-5" style={{ animationDelay: "240ms" }}>
+          <DisciplinePerformanceChart trades={trades} />
+        </div>
+
+        <div className="dsc-row mt-5" style={{ animationDelay: "300ms" }}>
           <RuleBreakdown trades={trades} />
         </div>
+
       </div>
 
       <PostTradeChecklist trade={reviewTrade} onClose={() => setReviewTrade(null)} />
