@@ -1714,7 +1714,7 @@ html [class*="backdrop-blur-none"] {
    These effects animated `background-position` / `box-shadow`, which forces a
    full repaint of the element every frame (measured: ~4fps vs ~52fps with them
    off). The gradients and glows stay — only the per-frame repaint is dropped. */
-.ts-grad-slide,
+.ts-grad-slide, html .ts-grad-green,
 .ts-shine {
   animation: none !important;
   background-position: 30% 0 !important;
