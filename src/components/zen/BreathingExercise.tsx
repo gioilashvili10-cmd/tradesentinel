@@ -121,7 +121,7 @@ export function BreathingExercise() {
         <div className="h-8 w-px bg-border" />
         <div>
           <div className="text-[11px] uppercase tracking-widest text-muted-foreground">Pattern</div>
-          <div className="mt-1 font-mono text-xl font-semibold tabular-nums">4 · 8 · 4</div>
+          <div className="mt-1 font-mono text-xl font-semibold tabular-nums">4 · 7 · 8</div>
         </div>
       </div>
     </div>
