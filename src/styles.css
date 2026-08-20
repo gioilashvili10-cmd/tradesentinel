@@ -1636,3 +1636,77 @@ html.no-glow .premium-card::after { display: none !important; }
     animation: none !important;
   }
 }
+
+/* ============================================================
+   PERFORMANCE LAYER
+   Keeps the visual direction intact while cutting paint cost:
+   - off-screen / hidden-tab animation pausing
+   - "performance mode" that drops ambient motion + heavy blur
+   ============================================================ */
+
+/* Paused decorative layers (set by useAmbientPerf) */
+.anim-paused,
+.anim-paused *,
+html.tab-hidden *,
+html.tab-hidden *::before,
+html.tab-hidden *::after {
+  animation-play-state: paused !important;
+}
+
+/* Ambient layers are composited so they never repaint the page behind them */
+.dash-aura,
+.goals-aura,
+.goals-aura-2,
+.dsc-aurora,
+.zen-glow,
+.auth-aura,
+.ts-aurora,
+.ts-float,
+.ts-float-alt,
+.ts-breathe {
+  contain: paint;
+  backface-visibility: hidden;
+}
+
+/* Performance mode — user toggle (html.perf-lite) or weak-device auto detect */
+html.perf-lite *,
+html.perf-lite *::before,
+html.perf-lite *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 120ms !important;
+}
+
+html.perf-lite [class*="backdrop-blur"],
+html.perf-lite [class*="backdrop-filter"] {
+  backdrop-filter: none !important;
+}
+
+html.perf-lite .dash-aura,
+html.perf-lite .goals-aura,
+html.perf-lite .goals-aura-2,
+html.perf-lite .dsc-aurora,
+html.perf-lite .dsc-grid,
+html.perf-lite .ts-aurora,
+html.perf-lite .ts-scanline,
+html.perf-lite .dsc-scan,
+html.perf-lite .goals-scan {
+  display: none !important;
+}
+
+html.perf-lite .metric-num,
+html.perf-lite [data-metric],
+html.perf-lite .neon-pos,
+html.perf-lite .neon-neg,
+html.perf-lite .font-mono,
+html.perf-lite .tabular-nums {
+  text-shadow: 0 0 8px rgba(var(--theme-metric-rgb), 0.28) !important;
+}
+
+html.perf-lite .neon-neg {
+  text-shadow: 0 0 8px rgba(var(--theme-neg-rgb), 0.28) !important;
+}
+
+html.perf-lite [class*="drop-shadow"] {
+  filter: none !important;
+}
