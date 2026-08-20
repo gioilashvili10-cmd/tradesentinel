@@ -532,18 +532,14 @@
 .neon-pos {
   color: color-mix(in srgb, var(--theme-metric-accent) 88%, white);
   text-shadow:
-    0 0 1px rgba(var(--theme-metric-rgb), 0.55),
-    0 0 8px rgba(var(--theme-metric-rgb), 0.28),
-    0 0 20px rgba(var(--theme-metric-rgb), 0.12),
-    0 0 38px rgba(var(--theme-metric-rgb), 0.06);
+    0 0 1px rgba(var(--theme-metric-rgb), 0.5),
+    0 0 14px rgba(var(--theme-metric-rgb), 0.24);
 }
 .neon-neg {
   color: color-mix(in srgb, var(--theme-neg-accent) 90%, white);
   text-shadow:
-    0 0 1px rgba(var(--theme-neg-rgb), 0.55),
-    0 0 8px rgba(var(--theme-neg-rgb), 0.28),
-    0 0 20px rgba(var(--theme-neg-rgb), 0.12),
-    0 0 38px rgba(var(--theme-neg-rgb), 0.06);
+    0 0 1px rgba(var(--theme-neg-rgb), 0.5),
+    0 0 14px rgba(var(--theme-neg-rgb), 0.24);
 }
 
 
@@ -866,10 +862,8 @@ html .tabular-nums,
 html [class*="tabular-nums"] {
   color: color-mix(in srgb, var(--theme-metric-accent) 88%, white);
   text-shadow:
-    0 0 1px rgba(var(--theme-metric-rgb), 0.55),
-    0 0 8px rgba(var(--theme-metric-rgb), 0.28),
-    0 0 20px rgba(var(--theme-metric-rgb), 0.12),
-    0 0 38px rgba(var(--theme-metric-rgb), 0.06);
+    0 0 1px rgba(var(--theme-metric-rgb), 0.5),
+    0 0 14px rgba(var(--theme-metric-rgb), 0.24);
 }
 /* Explicit semantic classes (win/loss) still win over the accent color */
 html .metric-num.neon-pos,
@@ -924,10 +918,8 @@ html [class*="text-rose"],
 html [class*="text-orange"] {
   color: color-mix(in srgb, var(--theme-neg-accent) 90%, white) !important;
   text-shadow:
-    0 0 1px rgba(var(--theme-neg-rgb), 0.55),
-    0 0 8px rgba(var(--theme-neg-rgb), 0.28),
-    0 0 20px rgba(var(--theme-neg-rgb), 0.12),
-    0 0 38px rgba(var(--theme-neg-rgb), 0.06) !important;
+    0 0 1px rgba(var(--theme-neg-rgb), 0.5),
+    0 0 14px rgba(var(--theme-neg-rgb), 0.24) !important;
 }
 
 html [class*="border-destructive"],
@@ -949,10 +941,8 @@ html .metric-num.neon-pos,
 html [data-metric].neon-pos {
   color: color-mix(in srgb, var(--theme-metric-accent) 88%, white) !important;
   text-shadow:
-    0 0 1px rgba(var(--theme-metric-rgb), 0.55),
-    0 0 8px rgba(var(--theme-metric-rgb), 0.28),
-    0 0 20px rgba(var(--theme-metric-rgb), 0.12),
-    0 0 38px rgba(var(--theme-metric-rgb), 0.06) !important;
+    0 0 1px rgba(var(--theme-metric-rgb), 0.5),
+    0 0 14px rgba(var(--theme-metric-rgb), 0.24) !important;
 }
 
 html svg[class*="text-primary"],
@@ -1321,7 +1311,7 @@ tbody tr { transition: background-color 180ms ease, box-shadow 220ms ease, trans
 tbody tr:hover { box-shadow: inset 2px 0 0 0 rgba(var(--theme-ui-rgb), 0.55); }
 
 /* Numbers land with a touch of weight when they mount */
-.metric-num { transition: color 220ms ease, text-shadow 220ms ease; }
+.metric-num { transition: color 220ms ease; }
 
 /* Charts fade in rather than snapping into place */
 .recharts-wrapper { animation: page-cascade-in 520ms cubic-bezier(.16,.9,.36,1.02) both; }
@@ -1636,3 +1626,142 @@ html.no-glow .premium-card::after { display: none !important; }
     animation: none !important;
   }
 }
+
+/* ============================================================
+   PERFORMANCE LAYER
+   Keeps the visual direction intact while cutting paint cost:
+   - off-screen / hidden-tab animation pausing
+   - "performance mode" that drops ambient motion + heavy blur
+   ============================================================ */
+
+/* Paused decorative layers (set by useAmbientPerf) */
+.anim-paused,
+.anim-paused *,
+html.tab-hidden *,
+html.tab-hidden *::before,
+html.tab-hidden *::after {
+  animation-play-state: paused !important;
+}
+
+/* Ambient layers are composited so they never repaint the page behind them */
+.dash-aura,
+.goals-aura,
+.goals-aura-2,
+.dsc-aurora,
+.zen-glow,
+.auth-aura,
+.ts-aurora,
+.ts-float,
+.ts-float-alt,
+.ts-breathe {
+  contain: paint;
+  backface-visibility: hidden;
+}
+
+/* Performance mode — user toggle (html.perf-lite) or weak-device auto detect */
+html.perf-lite *,
+html.perf-lite *::before,
+html.perf-lite *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 120ms !important;
+}
+
+html.perf-lite [class*="backdrop-blur"],
+html.perf-lite [class*="backdrop-filter"] {
+  backdrop-filter: none !important;
+}
+
+html.perf-lite .dash-aura,
+html.perf-lite .goals-aura,
+html.perf-lite .goals-aura-2,
+html.perf-lite .dsc-aurora,
+html.perf-lite .dsc-grid,
+html.perf-lite .ts-aurora,
+html.perf-lite .ts-scanline,
+html.perf-lite .dsc-scan,
+html.perf-lite .goals-scan {
+  display: none !important;
+}
+
+html.perf-lite .metric-num,
+html.perf-lite [data-metric],
+html.perf-lite .neon-pos,
+html.perf-lite .neon-neg,
+html.perf-lite .font-mono,
+html.perf-lite .tabular-nums {
+  text-shadow: 0 0 8px rgba(var(--theme-metric-rgb), 0.28) !important;
+}
+
+html.perf-lite .neon-neg {
+  text-shadow: 0 0 8px rgba(var(--theme-neg-rgb), 0.28) !important;
+}
+
+html.perf-lite [class*="drop-shadow"] {
+  filter: none !important;
+}
+
+/* Cap backdrop blur radius app-wide: the visual difference over the dark canvas
+   is negligible, the paint cost difference is large. */
+html [class*="backdrop-blur"] {
+  backdrop-filter: blur(6px) saturate(115%);
+}
+html [class*="backdrop-blur-none"] {
+  backdrop-filter: none;
+}
+
+/* --- Landing/marketing paint budget ---------------------------------------
+   These effects animated `background-position` / `box-shadow`, which forces a
+   full repaint of the element every frame (measured: ~4fps vs ~52fps with them
+   off). The gradients and glows stay — only the per-frame repaint is dropped. */
+.ts-grad-slide, html .ts-grad-green,
+.ts-shine {
+  animation: none !important;
+  background-position: 30% 0 !important;
+}
+.ts-cta {
+  animation: none !important;
+  box-shadow: 0 0 38px rgba(var(--theme-ui-rgb), 0.5);
+  transition: box-shadow 320ms ease, transform 320ms ease;
+}
+.ts-cta:hover {
+  box-shadow: 0 0 58px rgba(var(--theme-ui-rgb), 0.72);
+}
+/* Conic beam borders are expensive: one at a time, slower, composited. */
+.ts-beam::before {
+  animation-duration: 9s;
+  will-change: transform;
+}
+
+/* Ambient layer budget: keep the hero auroras + marquee alive, retire the
+   decorative loops that only added per-frame cost (beam rings, card scanlines,
+   duplicate floats, ticker column scroll, badge float, ping rings). */
+.ts-beam::before {
+  animation: none !important;
+  background: linear-gradient(135deg, rgba(var(--ts-green-rgb), 0.55), transparent 45%, rgba(var(--ts-green-rgb), 0.25));
+}
+.ts-scan::after,
+.ts-scanline,
+.ts-scroll-col,
+.ts-badge-float,
+.ts-float-alt,
+.ts-blink {
+  animation: none !important;
+}
+
+/* Large blurred glows are cheap when static and very expensive when animated:
+   every frame re-rasterizes the blur and forces the glass cards above it to
+   re-composite. Keep the glows, freeze their drift. */
+.ts-aurora,
+.ts-breathe,
+.ts-float {
+  animation: none !important;
+}
+
+/* Gradient text sweeps repaint the whole text layer every frame */
+.ts-grad-green {
+  animation: none !important;
+  background-position: 35% 0 !important;
+}
+/* Ping rings on the marketing page: one static dot is enough */
+.ts-cursor-blink { animation-duration: 1.6s; }

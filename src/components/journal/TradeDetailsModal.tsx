@@ -377,6 +377,8 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                       <img
                         src={src}
                         alt={`Trade chart screenshot ${i + 1}`}
+                        loading="lazy"
+                        decoding="async"
                         className="max-h-[22rem] w-full object-contain transition-transform duration-300 group-hover:scale-[1.01]"
                       />
                       <span className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-background/70 px-2 py-1 text-[11px] font-medium text-foreground/85 opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">
