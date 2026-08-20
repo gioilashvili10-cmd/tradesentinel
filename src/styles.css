@@ -1700,3 +1700,12 @@ html.perf-lite .neon-neg {
 html.perf-lite [class*="drop-shadow"] {
   filter: none !important;
 }
+
+/* Cap backdrop blur radius app-wide: the visual difference over the dark canvas
+   is negligible, the paint cost difference is large. */
+html [class*="backdrop-blur"] {
+  backdrop-filter: blur(6px) saturate(115%);
+}
+html [class*="backdrop-blur-none"] {
+  backdrop-filter: none;
+}
