@@ -56,7 +56,7 @@ export function RuleBreakdown({ trades }: { trades: Trade[] }) {
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              {tf === "All-Time" ? "All" : tf.slice(0, 1) + tf.slice(1, 3).toLowerCase()}
+              {tf === "All-Time" ? "All" : tf}
             </button>
           ))}
         </div>
