@@ -170,6 +170,8 @@ function ensureActiveAccount(accounts: Account[]) {
     nsSet("ts-accounts-active-v1", "");
     return;
   }
+  // "__all__" is the virtual Overall Performance scope — keep it selected.
+  if (current === ALL_ACCOUNTS_ID) return;
   if (!current || !accounts.some((a) => a.id === current)) {
     nsSet("ts-accounts-active-v1", accounts[0].id);
   }
@@ -278,7 +280,9 @@ export async function pullFromCloud(userId: string) {
     const cloudTradeModels = cloudTrades.map(rowToTrade);
     const cloudTradeIds = new Set(cloudTradeModels.map((t) => t.id));
     const validAccountIds = new Set(accounts.map((a) => a.id));
-    const fallbackAccountId = nsGet("ts-accounts-active-v1") || accounts[0]?.id;
+    const activeScope = nsGet("ts-accounts-active-v1");
+    const fallbackAccountId =
+      (activeScope && activeScope !== ALL_ACCOUNTS_ID ? activeScope : "") || accounts[0]?.id;
     const shouldBackfillTrades = cloudTradeModels.length === 0 && localTrades.length > 0;
     const localOnlyTrades = shouldBackfillTrades
       ? localTrades
