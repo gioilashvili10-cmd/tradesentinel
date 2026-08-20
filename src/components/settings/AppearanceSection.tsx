@@ -236,7 +236,15 @@ export function AppearanceSection() {
           checked={prefs.showGrid}
           onChange={(v) => setPrefs({ showGrid: v })}
         />
+        <ToggleRow
+          icon={<Gauge className="h-4 w-4" />}
+          title="Performance Mode"
+          description="Turns off ambient motion, heavy blur, and layered glow for maximum smoothness on slower machines."
+          checked={prefs.perfMode}
+          onChange={(v) => setPrefs({ perfMode: v })}
+        />
       </div>
+
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ColorPicker
