@@ -1,9 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { BreathingExercise } from "@/components/zen/BreathingExercise";
-import { startTiltLock, useTiltLock, formatRemaining } from "@/lib/tilt";
-import { Leaf, ShieldAlert, Sparkles } from "lucide-react";
+import { Leaf, Sparkles } from "lucide-react";
 
 export const Route = createFileRoute("/zen")({
   head: () => ({
@@ -12,7 +10,7 @@ export const Route = createFileRoute("/zen")({
       {
         name: "description",
         content:
-          "Box breathing, calm-down rituals, and an emergency tilt circuit breaker for traders.",
+          "Guided 4-7-8 breathing and calm-down rituals for traders.",
       },
     ],
   }),
@@ -20,8 +18,6 @@ export const Route = createFileRoute("/zen")({
 });
 
 function ZenPage() {
-  const { locked, remainingMs } = useTiltLock();
-
   return (
     <div className="relative">
       <div
