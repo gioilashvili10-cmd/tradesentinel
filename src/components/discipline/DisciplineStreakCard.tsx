@@ -117,8 +117,11 @@ export function DisciplineStreakCard({ trades }: { trades: Trade[] }) {
       {/* Last 20 trades strip */}
       <div className="relative mt-4">
         <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-          Last {Math.max(streak.recent.length, 1)} trades
+          {streak.recent.length === 0
+            ? "Recent trades"
+            : `Last ${streak.recent.length} trade${streak.recent.length === 1 ? "" : "s"}`}
         </div>
+
         <div className="flex flex-wrap gap-1">
           {streak.recent.length === 0 ? (
             <span className="text-[11px] text-muted-foreground/70">No trades yet.</span>
