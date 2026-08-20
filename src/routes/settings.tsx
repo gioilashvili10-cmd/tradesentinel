@@ -183,22 +183,19 @@ function SettingsPage() {
         onValueChange={(v) =>
           navigate({
             to: "/settings",
-            search: { tab: v as "profile" | "billing" | "appearance" | "discipline" },
+            search: { tab: v as "profile" | "billing" | "appearance" },
             replace: true,
           })
         }
         className="w-full"
       >
-        <TabsList className="mb-6 grid w-full grid-cols-2 gap-1 bg-white/[0.03] p-1 sm:grid-cols-4">
+        <TabsList className="mb-6 grid w-full grid-cols-3 gap-1 bg-white/[0.03] p-1">
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="appearance">Appearance</TabsTrigger>
-          <TabsTrigger value="discipline">Discipline</TabsTrigger>
           <TabsTrigger value="billing">Billing</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="discipline" className="mt-0">
-          <DisciplineSection />
-        </TabsContent>
+
 
         <TabsContent value="profile" className="mt-0">
 
