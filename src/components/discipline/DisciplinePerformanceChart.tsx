@@ -183,17 +183,15 @@ export function DisciplinePerformanceChart({ trades }: { trades: Trade[] }) {
                     borderRadius: 12,
                     fontSize: 12,
                   }}
-                  labelFormatter={(_l, payload) => {
-                    const p = payload?.[0]?.payload as Row | undefined;
+                  labelFormatter={(_l: unknown, payload: readonly { payload?: Row }[]) => {
+                    const p = payload?.[0]?.payload;
                     return p ? `${p.ticker} · ${p.label} · ${p.state}` : "";
                   }}
-                  formatter={(value: number, name) =>
-                    name === "compliance"
-                      ? [`${value}%`, "Rules followed"]
-                      : name === "pnl"
-                        ? [fmtMoney(value), "Trade P&L"]
-                        : [fmtMoney(value), "Cumulative P&L"]
-                  }
+                  formatter={(value: unknown, name: unknown) => {
+                    const n = Number(value);
+                    if (name === "compliance") return [`${n}%`, "Rules followed"] as [string, string];
+                    return [fmtMoney(n), "Cumulative P&L"] as [string, string];
+                  }}
                 />
                 <Area
                   yAxisId="left"
