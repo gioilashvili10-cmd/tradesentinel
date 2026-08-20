@@ -101,7 +101,7 @@ export function TradesTable({ trades, onDelete, onUpdate }: Props) {
                         aria-label={`View chart for ${t.ticker}`}
                       >
                         {t.chartImage ? (
-                          <img src={t.chartImage} alt="" className="h-full w-full object-cover transition-transform group-hover:scale-105" />
+                          <img src={t.chartImage} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform group-hover:scale-105" />
                         ) : (
                           <div className="flex h-full w-full items-center justify-center text-primary">
                             <ImageIcon className="h-4 w-4" />
