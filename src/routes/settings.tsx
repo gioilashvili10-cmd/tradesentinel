@@ -11,16 +11,15 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { BillingSection } from "@/components/settings/BillingSection";
 import { AppearanceSection } from "@/components/settings/AppearanceSection";
-import { DisciplineSection } from "@/components/settings/DisciplineSection";
 
 export const Route = createFileRoute("/settings")({
   validateSearch: (s: Record<string, unknown>) => {
     const v = s.tab as string;
     return {
-      tab:
-        v === "billing" || v === "appearance" || v === "discipline" ? v : "profile",
+      tab: v === "billing" || v === "appearance" ? v : "profile",
     };
   },
+
   head: () => ({
     meta: [
       { title: "Settings — Trade Sentinel" },
