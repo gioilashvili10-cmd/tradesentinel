@@ -21,7 +21,7 @@ import {
   type Trade,
   type TradeStatus,
 } from "@/lib/trades";
-import { ensureDefaultAccount, loadAccounts, getActiveAccountId, type Account } from "@/lib/accounts";
+import { loadAccounts, getLoggingAccountId, type Account } from "@/lib/accounts";
 import { Check, Newspaper, Plus, X } from "lucide-react";
 import { ChartUpload } from "./ChartUpload";
 import { DateTimePickerField } from "./DateTimePickerField";
@@ -180,7 +180,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
     if (copyMode && selectedAccounts.length > 0 && onAddMulti) {
       // Always include the active account and put it first, so the new trade is
       // guaranteed to be visible in the journal's current scope.
-      const activeId = getActiveAccountId() ?? ensureDefaultAccount().id;
+      const activeId = getLoggingAccountId();
       const targets = selectedAccounts.includes(activeId)
         ? [activeId, ...selectedAccounts.filter((id) => id !== activeId)]
         : selectedAccounts;
@@ -198,7 +198,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
     }
 
     if (onAdd) {
-      const activeAccountId = getActiveAccountId() ?? ensureDefaultAccount().id;
+      const activeAccountId = getLoggingAccountId();
       onAdd({
         ...base,
         id: crypto.randomUUID(),

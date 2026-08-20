@@ -21,6 +21,29 @@ export function accountEquity(account: Account, netPnL: number): number {
   return account.balance + netPnL - (account.payouts ?? 0);
 }
 
+/** Virtual, undeletable account representing every account combined. */
+export const ALL_ACCOUNTS_ID = "__all__";
+
+export function isAllAccounts(id: string | null | undefined): boolean {
+  return id === ALL_ACCOUNTS_ID;
+}
+
+/** Synthetic account aggregating starting capital and payouts across all accounts. */
+export function overallAccount(list: Account[] = loadAccounts()): Account {
+  return {
+    id: ALL_ACCOUNTS_ID,
+    name: "Overall Performance",
+    balance: list.reduce((s, a) => s + (a.balance || 0), 0),
+    payouts: list.reduce((s, a) => s + (a.payouts ?? 0), 0),
+    type: "Live",
+    icon: "🌐",
+    createdAt: list.reduce(
+      (min, a) => (a.createdAt && a.createdAt < min ? a.createdAt : min),
+      new Date().toISOString(),
+    ),
+  };
+}
+
 const KEY = "ts-accounts-v1";
 const ACTIVE_KEY = "ts-accounts-active-v1";
 const TRADES_KEY = "trading-journal-trades-v1";
@@ -67,6 +90,7 @@ export function recordPayout(id: string, amount: number) {
 export function getActiveAccountId(): string | null {
   const id = nsGet(ACTIVE_KEY);
   const accounts = loadAccounts();
+  if (isAllAccounts(id)) return ALL_ACCOUNTS_ID;
   if (id && id.trim() && accounts.some((a) => a.id === id)) return id;
   return accounts[0]?.id ?? null;
 }
@@ -77,7 +101,18 @@ export function setActiveAccountId(id: string | null) {
   window.dispatchEvent(new Event(EVT));
 }
 
+/**
+ * The account a newly logged trade should belong to. The virtual "Overall
+ * Performance" scope cannot own trades, so fall back to a real account.
+ */
+export function getLoggingAccountId(): string {
+  const active = getActiveAccountId();
+  if (active && !isAllAccounts(active)) return active;
+  return loadAccounts()[0]?.id ?? ensureDefaultAccount().id;
+}
+
 export function deleteAccount(id: string) {
+  if (isAllAccounts(id)) return;
   const list = loadAccounts().filter((a) => a.id !== id);
 
   // Remove the account locally first so trade sync cannot resurrect it while

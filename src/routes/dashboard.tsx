@@ -26,7 +26,7 @@ import { fmtMoney } from "@/lib/format";
 import { avgHoldMinutes, formatHoldMinutes, rrRealizationScore } from "@/lib/performance";
 import { getSession } from "@/lib/auth";
 import { consumeLogTradeCoach } from "@/lib/onboarding";
-import { getActiveAccountId, onAccountsChange } from "@/lib/accounts";
+import { getActiveAccountId, isAllAccounts, onAccountsChange } from "@/lib/accounts";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Clock, Compass, Percent, Plus, Scale, Target, Timer, Wallet,
 } from "lucide-react";
@@ -81,7 +81,7 @@ function Index() {
   const persistScopedTrades = useCallback((nextScopedTrades: Trade[]) => {
     const activeId = getActiveAccountId();
     const inActiveScope = (t: Trade) =>
-      activeId ? t.accountId === activeId : true;
+      activeId && !isAllAccounts(activeId) ? t.accountId === activeId : true;
     const otherAccountTrades = allTrades.filter((t) => !inActiveScope(t));
     const merged = [...nextScopedTrades, ...otherAccountTrades];
     setTrades(nextScopedTrades);
