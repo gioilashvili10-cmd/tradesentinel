@@ -1748,3 +1748,12 @@ html [class*="backdrop-blur-none"] {
 .ts-blink {
   animation: none !important;
 }
+
+/* Large blurred glows are cheap when static and very expensive when animated:
+   every frame re-rasterizes the blur and forces the glass cards above it to
+   re-composite. Keep the glows, freeze their drift. */
+.ts-aurora,
+.ts-breathe,
+.ts-float {
+  animation: none !important;
+}
