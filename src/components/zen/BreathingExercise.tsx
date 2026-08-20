@@ -98,7 +98,9 @@ export function BreathingExercise() {
       </div>
 
       <div className="min-h-[2.5rem] max-w-sm text-center text-sm text-muted-foreground transition-opacity">
-        {running ? current.instruction : "4 seconds in · 8 seconds hold · 4 seconds out"}
+        {running
+          ? current.instruction
+          : "4s in through the nose · 7s hold · 8s forceful exhale"}
       </div>
 
       <div className="flex items-center gap-3">
