@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { DisciplineStreakCard } from "@/components/discipline/DisciplineStreakCard";
 import { RuleBreakdown } from "@/components/discipline/RuleBreakdown";
+import { DisciplinePerformanceChart } from "@/components/discipline/DisciplinePerformanceChart";
 import { PostTradeChecklist } from "@/components/discipline/PostTradeChecklist";
 import { loadTrades, type Trade } from "@/lib/trades";
 import {
