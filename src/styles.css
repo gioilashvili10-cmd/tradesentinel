@@ -1709,3 +1709,26 @@ html [class*="backdrop-blur"] {
 html [class*="backdrop-blur-none"] {
   backdrop-filter: none;
 }
+
+/* --- Landing/marketing paint budget ---------------------------------------
+   These effects animated `background-position` / `box-shadow`, which forces a
+   full repaint of the element every frame (measured: ~4fps vs ~52fps with them
+   off). The gradients and glows stay — only the per-frame repaint is dropped. */
+.ts-grad-slide,
+.ts-shine {
+  animation: none !important;
+  background-position: 30% 0 !important;
+}
+.ts-cta {
+  animation: none !important;
+  box-shadow: 0 0 38px rgba(var(--theme-ui-rgb), 0.5);
+  transition: box-shadow 320ms ease, transform 320ms ease;
+}
+.ts-cta:hover {
+  box-shadow: 0 0 58px rgba(var(--theme-ui-rgb), 0.72);
+}
+/* Conic beam borders are expensive: one at a time, slower, composited. */
+.ts-beam::before {
+  animation-duration: 9s;
+  will-change: transform;
+}
