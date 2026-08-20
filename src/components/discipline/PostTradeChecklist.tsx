@@ -123,8 +123,7 @@ export function PostTradeChecklist({ trade, onClose, onSaved }: Props) {
                 You haven't created any rules yet.
               </p>
               <Link
-                to="/settings"
-                search={{ tab: "discipline" }}
+                to="/discipline"
                 onClick={onClose}
                 className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/20"
               >
@@ -238,8 +237,7 @@ export function PostTradeChecklist({ trade, onClose, onSaved }: Props) {
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 px-6 py-4">
           <Link
-            to="/settings"
-            search={{ tab: "discipline" }}
+            to="/discipline"
             onClick={onClose}
             className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground hover:text-primary"
           >

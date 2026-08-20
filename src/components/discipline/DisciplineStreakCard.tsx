@@ -85,8 +85,7 @@ export function DisciplineStreakCard({ trades }: { trades: Trade[] }) {
           Discipline Streak
         </div>
         <Link
-          to="/settings"
-          search={{ tab: "discipline" }}
+          to="/discipline"
           aria-label="Edit discipline rules"
           className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-background/50 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
         >
@@ -154,8 +153,7 @@ export function DisciplineStreakCard({ trades }: { trades: Trade[] }) {
         <div className="relative mt-4 rounded-lg border border-dashed border-border/60 bg-background/40 p-3 text-center text-[11px] text-muted-foreground">
           Create your rule checklist to start a streak.{" "}
           <Link
-            to="/settings"
-            search={{ tab: "discipline" }}
+            to="/discipline"
             className="font-semibold text-primary hover:underline"
           >
             Set it up
