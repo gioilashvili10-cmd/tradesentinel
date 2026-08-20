@@ -532,18 +532,14 @@
 .neon-pos {
   color: color-mix(in srgb, var(--theme-metric-accent) 88%, white);
   text-shadow:
-    0 0 1px rgba(var(--theme-metric-rgb), 0.55),
-    0 0 8px rgba(var(--theme-metric-rgb), 0.28),
-    0 0 20px rgba(var(--theme-metric-rgb), 0.12),
-    0 0 38px rgba(var(--theme-metric-rgb), 0.06);
+    0 0 1px rgba(var(--theme-metric-rgb), 0.5),
+    0 0 14px rgba(var(--theme-metric-rgb), 0.24);
 }
 .neon-neg {
   color: color-mix(in srgb, var(--theme-neg-accent) 90%, white);
   text-shadow:
-    0 0 1px rgba(var(--theme-neg-rgb), 0.55),
-    0 0 8px rgba(var(--theme-neg-rgb), 0.28),
-    0 0 20px rgba(var(--theme-neg-rgb), 0.12),
-    0 0 38px rgba(var(--theme-neg-rgb), 0.06);
+    0 0 1px rgba(var(--theme-neg-rgb), 0.5),
+    0 0 14px rgba(var(--theme-neg-rgb), 0.24);
 }
 
 
@@ -866,10 +862,8 @@ html .tabular-nums,
 html [class*="tabular-nums"] {
   color: color-mix(in srgb, var(--theme-metric-accent) 88%, white);
   text-shadow:
-    0 0 1px rgba(var(--theme-metric-rgb), 0.55),
-    0 0 8px rgba(var(--theme-metric-rgb), 0.28),
-    0 0 20px rgba(var(--theme-metric-rgb), 0.12),
-    0 0 38px rgba(var(--theme-metric-rgb), 0.06);
+    0 0 1px rgba(var(--theme-metric-rgb), 0.5),
+    0 0 14px rgba(var(--theme-metric-rgb), 0.24);
 }
 /* Explicit semantic classes (win/loss) still win over the accent color */
 html .metric-num.neon-pos,
@@ -924,10 +918,8 @@ html [class*="text-rose"],
 html [class*="text-orange"] {
   color: color-mix(in srgb, var(--theme-neg-accent) 90%, white) !important;
   text-shadow:
-    0 0 1px rgba(var(--theme-neg-rgb), 0.55),
-    0 0 8px rgba(var(--theme-neg-rgb), 0.28),
-    0 0 20px rgba(var(--theme-neg-rgb), 0.12),
-    0 0 38px rgba(var(--theme-neg-rgb), 0.06) !important;
+    0 0 1px rgba(var(--theme-neg-rgb), 0.5),
+    0 0 14px rgba(var(--theme-neg-rgb), 0.24) !important;
 }
 
 html [class*="border-destructive"],
@@ -949,10 +941,8 @@ html .metric-num.neon-pos,
 html [data-metric].neon-pos {
   color: color-mix(in srgb, var(--theme-metric-accent) 88%, white) !important;
   text-shadow:
-    0 0 1px rgba(var(--theme-metric-rgb), 0.55),
-    0 0 8px rgba(var(--theme-metric-rgb), 0.28),
-    0 0 20px rgba(var(--theme-metric-rgb), 0.12),
-    0 0 38px rgba(var(--theme-metric-rgb), 0.06) !important;
+    0 0 1px rgba(var(--theme-metric-rgb), 0.5),
+    0 0 14px rgba(var(--theme-metric-rgb), 0.24) !important;
 }
 
 html svg[class*="text-primary"],
@@ -1321,7 +1311,7 @@ tbody tr { transition: background-color 180ms ease, box-shadow 220ms ease, trans
 tbody tr:hover { box-shadow: inset 2px 0 0 0 rgba(var(--theme-ui-rgb), 0.55); }
 
 /* Numbers land with a touch of weight when they mount */
-.metric-num { transition: color 220ms ease, text-shadow 220ms ease; }
+.metric-num { transition: color 220ms ease; }
 
 /* Charts fade in rather than snapping into place */
 .recharts-wrapper { animation: page-cascade-in 520ms cubic-bezier(.16,.9,.36,1.02) both; }
