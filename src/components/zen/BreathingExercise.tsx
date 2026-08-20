@@ -5,9 +5,9 @@ import { recordBreathingSession } from "@/lib/stats";
 
 type Phase = "Inhale" | "Hold" | "Exhale";
 const SEQUENCE: { phase: Phase; seconds: number; instruction: string }[] = [
-  { phase: "Inhale", seconds: 4, instruction: "Breathe in slowly through your nose" },
-  { phase: "Hold", seconds: 8, instruction: "Hold the breath — calm the system" },
-  { phase: "Exhale", seconds: 4, instruction: "Release fully through your mouth" },
+  { phase: "Inhale", seconds: 4, instruction: "Breathe in quietly through your nose" },
+  { phase: "Hold", seconds: 7, instruction: "Hold — let your system settle" },
+  { phase: "Exhale", seconds: 8, instruction: "Exhale forcefully through your mouth (whoosh)" },
 ];
 
 export function BreathingExercise() {
