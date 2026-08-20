@@ -25,13 +25,11 @@ export function BreathingExercise() {
     const id = setInterval(() => {
       setRemaining((r) => {
         if (r > 1) return r - 1;
-        // advance phase next tick
-        setPhaseIdx((p) => {
-          const next = (p + 1) % SEQUENCE.length;
-          if (next === 0) setCycles((c) => c + 1);
-          return next;
-        });
-        return SEQUENCE[(phaseIdx + 1) % SEQUENCE.length].seconds;
+        // advance to the next phase, always starting at that phase's own duration
+        const next = (phaseIdx + 1) % SEQUENCE.length;
+        setPhaseIdx(next);
+        if (next === 0) setCycles((c) => c + 1);
+        return SEQUENCE[next].seconds;
       });
     }, 1000);
     return () => clearInterval(id);
