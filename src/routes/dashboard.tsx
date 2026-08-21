@@ -182,7 +182,7 @@ function Index() {
             <MetricCard label="Net P/L" value={fmtMoney(m.netPnL)} sub="All-time" tone={m.netPnL >= 0 ? "positive" : "negative"} icon={<Wallet className="h-4 w-4" />} />
             <MetricCard label="Max Win" value={fmtMoney(m.maxWin)} sub="Biggest gain" tone="positive" icon={<ArrowUpRight className="h-4 w-4" />} />
             <MetricCard label="Max Loss" value={fmtMoney(m.maxLoss)} sub="Biggest drawdown" tone="negative" icon={<ArrowDownRight className="h-4 w-4" />} />
-            <MetricCard label="Avg R:R" value={`${m.avgRR.toFixed(2)}R`} sub="Closed trades" icon={<Scale className="h-4 w-4" />} />
+            <MetricCard label="Avg R:R" value={`${m.avgRR.toFixed(2)}R`} sub="Wins & losses" icon={<Scale className="h-4 w-4" />} />
             <MetricCard label="Executed" value={m.total} sub="Total trades" icon={<Activity className="h-4 w-4" />} />
           </div>
         </section>

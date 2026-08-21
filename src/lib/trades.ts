@@ -86,10 +86,14 @@ export function computeMetrics(trades: Trade[]): Metrics {
 
   const maxWin = trades.reduce((m, t) => Math.max(m, t.returned), 0);
   const maxLoss = trades.reduce((m, t) => Math.min(m, t.returned), 0);
-  // Average R:R: ONLY winning trades contribute. Losses (-1R) and break-evens (0R)
-  // are excluded so the metric reflects the true reward multiple on winning setups.
-  const rrValues = wins.filter((t) => t.risked > 0).map((t) => t.returned / t.risked);
+  // Average R: expectancy per risk unit across DECIDED trades. Wins contribute a
+  // positive multiple, losses a negative one (a full stop-out = -1R). Break-evens
+  // are excluded, matching the win-rate denominator.
+  const rrValues = [...wins, ...losses]
+    .filter((t) => t.risked > 0)
+    .map((t) => t.returned / t.risked);
   const avgRR = rrValues.length ? rrValues.reduce((a, b) => a + b, 0) / rrValues.length : 0;
+
   const netPnL = trades.reduce((s, t) => s + t.returned, 0);
   const tagged = trades.filter((t) => typeof t.narrativeCorrect === "boolean");
   const narrativeRate = tagged.length
