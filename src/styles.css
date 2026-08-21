@@ -1658,14 +1658,20 @@ html.tab-hidden *::after {
   backface-visibility: hidden;
 }
 
-/* Performance mode — user toggle (html.perf-lite) or weak-device auto detect */
-html.perf-lite *,
-html.perf-lite *::before,
-html.perf-lite *::after {
+/* Performance mode — user toggle (html.perf-lite) or weak-device auto detect.
+   Progress/loading indicators are exempt: freezing them would hide async state. */
+html.perf-lite *:not(.animate-spin):not(.animate-pulse):not([data-loading]),
+html.perf-lite *:not(.animate-spin):not(.animate-pulse):not([data-loading])::before,
+html.perf-lite *:not(.animate-spin):not(.animate-pulse):not([data-loading])::after {
   animation-duration: 0.001ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 120ms !important;
 }
+
+html.perf-lite .animate-spin {
+  animation: ts-spin 1s linear infinite !important;
+}
+
 
 html.perf-lite [class*="backdrop-blur"],
 html.perf-lite [class*="backdrop-filter"] {
@@ -1765,3 +1771,10 @@ html [class*="backdrop-blur-none"] {
 }
 /* Ping rings on the marketing page: one static dot is enough */
 .ts-cursor-blink { animation-duration: 1.6s; }
+
+/* Ensure the spinner keyframes exist even when perf-lite overrides animations */
+@keyframes ts-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
