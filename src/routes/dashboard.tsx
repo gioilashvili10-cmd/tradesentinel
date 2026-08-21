@@ -49,6 +49,8 @@ function Index() {
   const [hydrated, setHydrated] = useState(false);
   const [fullName, setFullName] = useState("Trader");
   const [addOpen, setAddOpen] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
+
   const [reviewTrade, setReviewTrade] = useState<Trade | null>(null);
   const redirectTimer = useRef<number | null>(null);
   const [showCoach, setShowCoach] = useState(false);
