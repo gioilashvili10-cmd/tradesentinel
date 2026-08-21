@@ -504,7 +504,7 @@ export const ShareableTradeCard = memo(
             </>
           )}
           <span>🌐</span>
-          <span>tradesentinel.app</span>
+          <span>tradesentinel.co</span>
         </div>
       </div>
     );
