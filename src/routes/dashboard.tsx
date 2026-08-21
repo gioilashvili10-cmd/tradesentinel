@@ -312,6 +312,21 @@ function Index() {
 
       </div>
 
+      <Dialog open={logOpen} onOpenChange={setLogOpen}>
+        <DialogContent className="max-h-[92vh] w-[min(97vw,1200px)] max-w-none overflow-y-auto border-border/60 bg-card/95 p-6 backdrop-blur-xl sm:rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold tracking-tight">
+              Trade Log
+              <span className="ml-2 text-xs font-normal text-muted-foreground">
+                {trades.length} entr{trades.length === 1 ? "y" : "ies"}
+              </span>
+            </DialogTitle>
+          </DialogHeader>
+          <TradesTable trades={sorted} onDelete={handleDeleteTrade} onUpdate={handleUpdateTrade} />
+        </DialogContent>
+      </Dialog>
+
+
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
         <DialogContent className="max-h-[92vh] w-[min(96vw,760px)] max-w-none overflow-y-auto border-border/60 bg-card/95 p-6 backdrop-blur-xl sm:rounded-2xl">
           <DialogHeader>
