@@ -1669,7 +1669,7 @@ html.perf-lite *:not(.animate-spin):not(.animate-pulse):not([data-loading])::aft
 }
 
 html.perf-lite .animate-spin {
-  animation: spin 1s linear infinite !important;
+  animation: ts-spin 1s linear infinite !important;
 }
 
 
@@ -1771,3 +1771,10 @@ html [class*="backdrop-blur-none"] {
 }
 /* Ping rings on the marketing page: one static dot is enough */
 .ts-cursor-blink { animation-duration: 1.6s; }
+
+/* Ensure the spinner keyframes exist even when perf-lite overrides animations */
+@keyframes ts-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
