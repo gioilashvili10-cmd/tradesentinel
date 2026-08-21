@@ -258,25 +258,36 @@ function Index() {
         </section>
 
         <section className="mt-8">
-          <Card className="border-border/60 bg-card/80 p-5 backdrop-blur">
+          <div
+            role={trades.length ? "button" : undefined}
+            tabIndex={trades.length ? 0 : -1}
+            aria-label={trades.length ? "Open full trade log" : undefined}
+            onClick={trades.length ? () => setLogOpen(true) : undefined}
+            onKeyDown={
+              trades.length
+                ? (e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setLogOpen(true);
+                    }
+                  }
+                : undefined
+            }
+            className={`rounded-2xl border border-border/60 bg-card/80 p-5 backdrop-blur transition-colors ${trades.length ? "cursor-pointer hover:border-primary/50 hover:bg-card/90" : ""}`}
+          >
             <div className="flex items-baseline justify-between">
               <div>
                 <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">Trade Log</h2>
                 <p className="text-[11px] text-muted-foreground">
-                  {trades.length} entr{trades.length === 1 ? "y" : "ies"} · tap to open the full log
+                  {trades.length} entr{trades.length === 1 ? "y" : "ies"} · last 3 shown · tap to open full log
                 </p>
               </div>
-              <Button variant="outline" size="sm" onClick={() => setLogOpen(true)} disabled={!trades.length}>
-                View all
-              </Button>
             </div>
 
             <div className="mt-4 space-y-1.5">
-              {sorted.slice(0, 5).map((t) => (
-                <button
+              {sorted.slice(0, 3).map((t) => (
+                <div
                   key={t.id}
-                  type="button"
-                  onClick={() => setLogOpen(true)}
                   className="flex w-full items-center gap-3 rounded-md border border-border/50 bg-background/40 px-3 py-2 text-left transition-colors hover:border-primary/50 hover:bg-background/70"
                 >
                   <span className="metric-num w-16 shrink-0 text-[11px] text-muted-foreground">
@@ -301,13 +312,13 @@ function Index() {
                   <span className={`metric-num shrink-0 text-sm font-bold ${t.returned >= 0 ? "text-primary" : "text-destructive"}`}>
                     {fmtMoney(t.returned)}
                   </span>
-                </button>
+                </div>
               ))}
               {!trades.length && (
                 <p className="py-6 text-center text-xs text-muted-foreground">No trades logged yet.</p>
               )}
             </div>
-          </Card>
+          </div>
         </section>
 
       </div>
