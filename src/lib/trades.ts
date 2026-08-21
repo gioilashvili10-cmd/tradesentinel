@@ -77,11 +77,13 @@ export interface Metrics {
 }
 
 export function computeMetrics(trades: Trade[]): Metrics {
-  const wins = trades.filter((t) => t.status === "Win" && t.returned > 0);
+  const wins = trades.filter((t) => t.status === "Win");
   const losses = trades.filter((t) => t.status === "Loss");
-  // Win Rate: winning trades / total closed trades (wins + losses + break-evens count as executed,
-  // but break-evens are neither wins nor losses — they dilute WR naturally).
-  const winRate = trades.length ? (wins.length / trades.length) * 100 : 0;
+  // Win Rate: wins / decided trades (wins + losses). Break-evens are excluded from
+  // BOTH sides so this matches the Win Rate curve, calendar, session and weekday stats.
+  const decided = wins.length + losses.length;
+  const winRate = decided ? (wins.length / decided) * 100 : 0;
+
   const maxWin = trades.reduce((m, t) => Math.max(m, t.returned), 0);
   const maxLoss = trades.reduce((m, t) => Math.min(m, t.returned), 0);
   // Average R:R: ONLY winning trades contribute. Losses (-1R) and break-evens (0R)
