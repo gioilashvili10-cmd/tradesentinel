@@ -1658,14 +1658,20 @@ html.tab-hidden *::after {
   backface-visibility: hidden;
 }
 
-/* Performance mode — user toggle (html.perf-lite) or weak-device auto detect */
-html.perf-lite *,
-html.perf-lite *::before,
-html.perf-lite *::after {
+/* Performance mode — user toggle (html.perf-lite) or weak-device auto detect.
+   Progress/loading indicators are exempt: freezing them would hide async state. */
+html.perf-lite *:not(.animate-spin):not(.animate-pulse):not([data-loading]),
+html.perf-lite *:not(.animate-spin):not(.animate-pulse):not([data-loading])::before,
+html.perf-lite *:not(.animate-spin):not(.animate-pulse):not([data-loading])::after {
   animation-duration: 0.001ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 120ms !important;
 }
+
+html.perf-lite .animate-spin {
+  animation: spin 1s linear infinite !important;
+}
+
 
 html.perf-lite [class*="backdrop-blur"],
 html.perf-lite [class*="backdrop-filter"] {
