@@ -239,7 +239,7 @@ export function AppearanceSection() {
         <ToggleRow
           icon={<Gauge className="h-4 w-4" />}
           title="Performance Mode"
-          description="Turns off ambient motion, heavy blur, and layered glow for maximum smoothness on slower machines."
+          description="Stops ambient motion, drops backdrop blur, and thins neon glow down to a single soft layer — the look stays, it just renders cheaper on slower machines."
           checked={prefs.perfMode}
           onChange={(v) => setPrefs({ perfMode: v })}
         />

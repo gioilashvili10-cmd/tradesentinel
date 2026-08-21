@@ -1690,18 +1690,32 @@ html.perf-lite .goals-scan {
   display: none !important;
 }
 
-html.perf-lite .metric-num,
-html.perf-lite [data-metric],
-html.perf-lite .neon-pos,
-html.perf-lite .neon-neg,
+/* Performance mode must only ever REDUCE effects, never add them.
+   Plain numeric text (font-mono / tabular-nums) gets no glow at all here, and
+   the neon classes collapse to a single cheap layer. */
 html.perf-lite .font-mono,
 html.perf-lite .tabular-nums {
+  text-shadow: none !important;
+}
+
+html.perf-lite .metric-num,
+html.perf-lite [data-metric],
+html.perf-lite .neon-pos {
   text-shadow: 0 0 8px rgba(var(--theme-metric-rgb), 0.28) !important;
 }
 
 html.perf-lite .neon-neg {
   text-shadow: 0 0 8px rgba(var(--theme-neg-rgb), 0.28) !important;
 }
+
+/* Glow disabled by the user stays disabled in performance mode. */
+html.perf-lite.no-glow .metric-num,
+html.perf-lite.no-glow [data-metric],
+html.perf-lite.no-glow .neon-pos,
+html.perf-lite.no-glow .neon-neg {
+  text-shadow: none !important;
+}
+
 
 html.perf-lite [class*="drop-shadow"] {
   filter: none !important;
