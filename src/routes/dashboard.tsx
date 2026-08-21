@@ -256,16 +256,58 @@ function Index() {
         </section>
 
         <section className="mt-8">
-          <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">Trade Log</h2>
-            <span className="text-xs text-muted-foreground">{trades.length} entr{trades.length === 1 ? "y" : "ies"}</span>
-          </div>
-          <TradesTable
-            trades={sorted}
-            onDelete={handleDeleteTrade}
-            onUpdate={handleUpdateTrade}
-          />
+          <Card className="border-border/60 bg-card/80 p-5 backdrop-blur">
+            <div className="flex items-baseline justify-between">
+              <div>
+                <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">Trade Log</h2>
+                <p className="text-[11px] text-muted-foreground">
+                  {trades.length} entr{trades.length === 1 ? "y" : "ies"} · tap to open the full log
+                </p>
+              </div>
+              <Button variant="outline" size="sm" onClick={() => setLogOpen(true)} disabled={!trades.length}>
+                View all
+              </Button>
+            </div>
+
+            <div className="mt-4 space-y-1.5">
+              {sorted.slice(0, 5).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setLogOpen(true)}
+                  className="flex w-full items-center gap-3 rounded-md border border-border/50 bg-background/40 px-3 py-2 text-left transition-colors hover:border-primary/50 hover:bg-background/70"
+                >
+                  <span className="metric-num w-16 shrink-0 text-[11px] text-muted-foreground">
+                    {new Date(t.datetime).toLocaleDateString(undefined, { month: "short", day: "2-digit" })}
+                  </span>
+                  <span className="w-14 shrink-0 truncate text-sm font-semibold text-foreground">{t.ticker}</span>
+                  <span className={`w-12 shrink-0 text-[11px] font-semibold ${t.direction === "Long" ? "text-primary" : "text-destructive"}`}>
+                    {t.direction}
+                  </span>
+                  <span
+                    className={`shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                      t.status === "Win"
+                        ? "border-primary/40 text-primary"
+                        : t.status === "Loss"
+                          ? "border-destructive/40 text-destructive"
+                          : "border-border text-muted-foreground"
+                    }`}
+                  >
+                    {t.status === "Break-Even" ? "BE" : t.status}
+                  </span>
+                  <span className="flex-1 truncate text-[11px] text-muted-foreground">{t.session ?? ""}</span>
+                  <span className={`metric-num shrink-0 text-sm font-bold ${t.returned >= 0 ? "text-primary" : "text-destructive"}`}>
+                    {fmtMoney(t.returned)}
+                  </span>
+                </button>
+              ))}
+              {!trades.length && (
+                <p className="py-6 text-center text-xs text-muted-foreground">No trades logged yet.</p>
+              )}
+            </div>
+          </Card>
         </section>
+
       </div>
 
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
