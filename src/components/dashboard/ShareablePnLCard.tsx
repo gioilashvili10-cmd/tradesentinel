@@ -170,7 +170,7 @@ export const ShareablePnLCard = forwardRef<HTMLDivElement, Props>(function Share
           paddingTop: 24,
         }}
       >
-        <div style={{ fontWeight: 700, color: "#e6ffee" }}>tradesentinel.app</div>
+        <div style={{ fontWeight: 700, color: "#e6ffee" }}>tradesentinel.co</div>
         <div style={{ fontFamily: "'JetBrains Mono',monospace" }}>
           {new Date().toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
         </div>
