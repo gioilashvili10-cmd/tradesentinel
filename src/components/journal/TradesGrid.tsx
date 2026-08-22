@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Trade } from "@/lib/trades";
 import { fmtMoney } from "@/lib/format";
-import { ArrowUpRight, ArrowDownRight, ImageIcon, Pencil, Trash2 } from "lucide-react";
+import { ArrowUpRight, ArrowDownRight, Copy, ImageIcon, Pencil, Trash2 } from "lucide-react";
 import { TradeDetailsModal } from "./TradeDetailsModal";
 import { EditTradeModal } from "./EditTradeModal";
 
@@ -9,6 +9,7 @@ interface Props {
   trades: Trade[];
   onDelete: (id: string) => void;
   onUpdate?: (t: Trade) => void;
+  onDuplicate?: (t: Trade) => void;
 }
 
 function dateFmt(s: string) {
@@ -20,7 +21,7 @@ function dateFmt(s: string) {
   });
 }
 
-export function TradesGrid({ trades, onDelete, onUpdate }: Props) {
+export function TradesGrid({ trades, onDelete, onUpdate, onDuplicate }: Props) {
   const [details, setDetails] = useState<Trade | null>(null);
   const [editing, setEditing] = useState<Trade | null>(null);
 
@@ -110,6 +111,20 @@ export function TradesGrid({ trades, onDelete, onUpdate }: Props) {
                 <div className="mt-1 flex items-center justify-between border-t border-border/50 pt-3">
                   <span className="text-xs text-muted-foreground">1 contract</span>
                   <div className="flex items-center gap-1">
+                    {onDuplicate && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDuplicate(t);
+                        }}
+                        aria-label="Duplicate trade"
+                        title="Duplicate trade"
+                        className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                      >
+                        <Copy className="h-4 w-4" />
+                      </button>
+                    )}
                     {onUpdate && (
                       <button
                         type="button"
