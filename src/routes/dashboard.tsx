@@ -29,7 +29,7 @@ import { getSession } from "@/lib/auth";
 import { consumeLogTradeCoach } from "@/lib/onboarding";
 import { getActiveAccountId, isAllAccounts, onAccountsChange } from "@/lib/accounts";
 import {
-  Activity, ArrowDownRight, ArrowUpRight, Clock, Compass, Percent, Plus, Scale, Target, Timer, Wallet,
+  Activity, ArrowDownRight, ArrowUpRight, Clock, Compass, Percent, Plus, Scale, Share2, Target, Timer, Wallet,
 } from "lucide-react";
 
 
