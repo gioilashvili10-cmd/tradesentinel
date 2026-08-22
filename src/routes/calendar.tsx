@@ -177,8 +177,9 @@ function CalendarPage() {
                   const info = byDay.get(key);
                   const inMonth = c.inMonth;
                   const isToday = sameDay(c.date, new Date());
-                  const positive = info && info.pnl >= 0;
-                  const tone = !info ? "" : positive ? "has-pos" : "has-neg";
+                  const flat = !!info && Math.abs(info.pnl) < 0.005;
+                  const positive = !!info && info.pnl > 0;
+                  const tone = !info ? "is-empty" : flat ? "has-flat" : positive ? "has-pos" : "has-neg";
 
                   return (
                     <button
@@ -187,41 +188,41 @@ function CalendarPage() {
                       onClick={() => info && setOpenDay(c.date)}
                       disabled={!info}
                       style={{ animationDelay: `${(wi * 7 + i) * 12}ms` }}
-                      className={`cal-cell cal-pop group relative flex min-h-[84px] min-w-0 flex-col p-2 text-left sm:min-h-[116px] sm:p-3 ${tone} ${
-                        inMonth ? "" : "opacity-25"
+                      className={`cal-cell cal-pop group relative flex min-h-[76px] min-w-0 flex-col p-2 text-left sm:min-h-[112px] sm:p-3 ${tone} ${
+                        inMonth ? "" : "opacity-30"
                       } ${isToday ? "is-today" : ""} ${info ? "cursor-pointer" : "cursor-default"}`}
                     >
                       <div className="flex items-start justify-between gap-1">
                         <span
-                          className={`text-[12px] font-bold tabular-nums sm:text-[13px] ${
-                            isToday ? "text-primary" : info ? "text-foreground" : "text-muted-foreground/60"
+                          className={`text-[11px] font-bold tabular-nums sm:text-[12px] ${
+                            isToday
+                              ? "text-primary"
+                              : info
+                                ? "text-foreground/85"
+                                : "text-muted-foreground/35"
                           }`}
                         >
                           {c.date.getDate()}
                         </span>
                         {isToday && (
-                          <span className="rounded-full bg-primary/15 px-1.5 py-px text-[8px] font-bold uppercase tracking-wider text-primary">
-                            Now
-                          </span>
+                          <span className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_8px_rgba(var(--theme-ui-rgb),0.9)]" />
                         )}
                       </div>
-                      {info ? (
+                      {info && (
                         <div className="mt-auto min-w-0">
                           <div
-                            className={`metric-num text-[13px] font-extrabold leading-none tabular-nums sm:text-[17px] ${
-                              positive ? "text-primary" : "text-destructive"
+                            className={`metric-num truncate text-[13px] font-extrabold leading-none tabular-nums sm:text-[17px] ${
+                              flat ? "text-muted-foreground" : positive ? "text-primary" : "text-destructive"
                             }`}
                           >
                             {fmtCompactMoney(info.pnl)}
                           </div>
-                          <div className="mt-1 flex items-center gap-1 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
+                          <div className="mt-1.5 flex items-center gap-1 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground/70">
                             <span className="tabular-nums">{info.count}</span>
                             <span className="hidden sm:inline">trade{info.count === 1 ? "" : "s"}</span>
                             <span className="sm:hidden">T</span>
                           </div>
                         </div>
-                      ) : (
-                        <div className="mt-auto h-px w-4 rounded bg-border/60" />
                       )}
                     </button>
                   );
@@ -232,28 +233,26 @@ function CalendarPage() {
                   disabled={weekTrades.length === 0}
                   onClick={() => weekTrades.length && setOpenWeek(wi)}
                   style={{ animationDelay: `${(wi * 7 + 7) * 12}ms` }}
-                  className={`week-cell cal-pop flex min-h-[84px] min-w-0 flex-col justify-center gap-1 p-2 pl-3 text-left sm:min-h-[116px] sm:p-3 sm:pl-4 ${
+                  className={`week-cell cal-pop flex min-h-[76px] min-w-0 flex-col justify-center gap-1 p-2 pl-3 text-left sm:min-h-[112px] sm:p-3 sm:pl-4 ${
                     weekTrades.length === 0 ? "is-empty cursor-default" : weekPnl >= 0 ? "is-pos cursor-pointer" : "is-neg cursor-pointer"
                   }`}
                   aria-label={weekTrades.length ? `Open week ${wi + 1} recap` : undefined}
                 >
                   {weekTrades.length === 0 ? (
-                    <span className="text-[9px] uppercase tracking-widest text-muted-foreground/50 sm:text-[10px]">
-                      No trades
-                    </span>
+                    <span className="text-[10px] font-semibold text-muted-foreground/30">—</span>
                   ) : (
                     <>
-                      <span className="text-[8px] font-semibold uppercase tracking-widest text-muted-foreground sm:text-[9px]">
+                      <span className="text-[8px] font-semibold uppercase tracking-widest text-muted-foreground/70 sm:text-[9px]">
                         Week {wi + 1}
                       </span>
                       <span
-                        className={`metric-num text-[13px] font-extrabold leading-none tabular-nums sm:text-[17px] ${
+                        className={`metric-num truncate text-[13px] font-extrabold leading-none tabular-nums sm:text-[17px] ${
                           weekPnl >= 0 ? "text-primary" : "text-destructive"
                         }`}
                       >
                         {fmtCompactMoney(weekPnl)}
                       </span>
-                      <span className="text-[8px] uppercase tracking-wider text-muted-foreground sm:text-[9px]">
+                      <span className="text-[8px] uppercase tracking-wider text-muted-foreground/70 sm:text-[9px]">
                         {weekTrades.length}T · {weekWr.toFixed(0)}% WR
                       </span>
                     </>
