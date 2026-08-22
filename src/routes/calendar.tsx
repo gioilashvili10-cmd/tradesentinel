@@ -322,20 +322,24 @@ function useCountUp(target: number, active: boolean, duration = 900) {
 }
 
 
-function DayModal({
-  date,
-  info,
+function TradesModal({
+  open,
+  badge,
+  title,
+  trades,
+  groupByDay = false,
   onClose,
 }: {
-  date: Date | null;
-  info: { pnl: number; count: number; trades: Trade[] } | null;
+  open: boolean;
+  badge: string;
+  title: string;
+  trades: Trade[];
+  groupByDay?: boolean;
   onClose: () => void;
 }) {
-  const open = !!(date && info);
-
-  const wins = info ? info.trades.filter((t) => t.status === "Win").length : 0;
-  const losses = info ? info.trades.filter((t) => t.status === "Loss").length : 0;
-  const pnl = info ? info.pnl : 0;
+  const wins = trades.filter((t) => t.status === "Win").length;
+  const losses = trades.filter((t) => t.status === "Loss").length;
+  const pnl = trades.reduce((sum, t) => sum + t.returned, 0);
 
   const animPnl = useCountUp(pnl, open);
   const animWins = useCountUp(wins, open);
@@ -350,50 +354,62 @@ function DayModal({
     return () => window.clearTimeout(id);
   }, [open]);
 
-  if (!date || !info) {
-    return (
-      <Dialog open={false} onOpenChange={(o) => !o && onClose()}>
-        <DialogContent />
-      </Dialog>
-    );
-  }
-
   const closed = wins + losses;
   const winRate = closed ? (wins / closed) * 100 : 0;
-  const positive = info.pnl >= 0;
+  const positive = pnl >= 0;
 
   const performer =
-    info.pnl > 0 && winRate >= 70
+    pnl > 0 && winRate >= 70
       ? { label: "High Performer", tone: "amber" as const }
       : winRate >= 50
         ? { label: "Disciplined", tone: "primary" as const }
-        : info.pnl < 0
+        : pnl < 0
           ? { label: "Needs Review", tone: "destructive" as const }
           : null;
 
-  const dateLabel = date.toLocaleDateString(undefined, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
+  const sorted = [...trades].sort(
+    (a, b) => new Date(a.datetime).getTime() - new Date(b.datetime).getTime(),
+  );
+
+  const groups: Array<{ label: string; pnl: number; trades: Trade[] }> = [];
+  if (groupByDay) {
+    const map = new Map<string, Trade[]>();
+    for (const t of sorted) {
+      const d = new Date(t.datetime);
+      const key = dayKey(d);
+      map.set(key, [...(map.get(key) ?? []), t]);
+    }
+    for (const [, list] of map) {
+      groups.push({
+        label: new Date(list[0].datetime).toLocaleDateString(undefined, {
+          weekday: "long",
+          month: "short",
+          day: "numeric",
+        }),
+        pnl: list.reduce((sum, t) => sum + t.returned, 0),
+        trades: list,
+      });
+    }
+  }
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-2xl border-border/60 bg-card/95 p-0 backdrop-blur">
-        <DialogHeader className="border-b border-border/60 px-6 py-4">
-          <div className="flex items-center gap-3">
+      <DialogContent className="max-h-[92vh] w-[min(96vw,42rem)] max-w-none overflow-hidden border-border/60 bg-card/95 p-0 backdrop-blur">
+        <DialogHeader className="border-b border-border/60 px-4 py-4 sm:px-6">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
             <div
-              className="flex h-11 w-11 items-center justify-center rounded-lg border border-primary/40 bg-primary/15 text-primary font-bold tabular-nums"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/40 bg-primary/15 text-sm font-bold tabular-nums text-primary"
               style={{ boxShadow: "0 0 20px rgba(var(--theme-ui-rgb),0.3)" }}
             >
-              {date.getDate()}
+              {badge}
             </div>
-            <div className="flex-1">
-              <DialogTitle className="text-lg font-semibold tracking-tight">{dateLabel}</DialogTitle>
+            <div className="min-w-0">
+              <DialogTitle className="truncate text-base font-semibold tracking-tight sm:text-lg">
+                {title}
+              </DialogTitle>
               <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <span className="tabular-nums">
-                  {info.count} trade{info.count === 1 ? "" : "s"}
+                  {trades.length} trade{trades.length === 1 ? "" : "s"}
                 </span>
                 <span>•</span>
                 <span className="tabular-nums">{winRate.toFixed(1)}% win</span>
@@ -417,7 +433,7 @@ function DayModal({
           </div>
         </DialogHeader>
 
-        <div className="max-h-[70vh] space-y-4 overflow-y-auto px-6 py-4">
+        <div className="max-h-[70vh] space-y-4 overflow-y-auto px-4 py-4 sm:px-6">
           {/* Stats banner */}
           <Card
             className={`cal-pop border p-4 ${
@@ -466,24 +482,47 @@ function DayModal({
             </div>
           </Card>
 
-          {/* Filter row (visual only) */}
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Filter className="h-3.5 w-3.5" />
-            <span className="rounded-md border border-primary/40 bg-primary/10 px-2 py-1 text-primary">
-              All Trades
-            </span>
-            <span className="rounded-md border border-border/60 bg-background/60 px-2 py-1">By Time</span>
-          </div>
-
-          {/* Trades list */}
-          <div className="space-y-2">
-            {[...info.trades]
-              .sort((a, b) => new Date(a.datetime).getTime() - new Date(b.datetime).getTime())
-              .map((t, i) => (
-                <TradeRow key={t.id} trade={t} index={i} />
-
+          {groupByDay ? (
+            <div className="space-y-4">
+              {groups.map((g, gi) => (
+                <div key={g.label} className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                      {g.label}
+                    </span>
+                    <span className="h-px flex-1 bg-border/60" />
+                    <span
+                      className={`metric-num text-xs font-extrabold tabular-nums ${
+                        g.pnl >= 0 ? "text-primary" : "text-destructive"
+                      }`}
+                    >
+                      {fmtMoney(g.pnl)}
+                    </span>
+                  </div>
+                  <div className="space-y-2">
+                    {g.trades.map((t, i) => (
+                      <TradeRow key={t.id} trade={t} index={gi * 2 + i} />
+                    ))}
+                  </div>
+                </div>
               ))}
-          </div>
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Filter className="h-3.5 w-3.5" />
+                <span className="rounded-md border border-primary/40 bg-primary/10 px-2 py-1 text-primary">
+                  All Trades
+                </span>
+                <span className="rounded-md border border-border/60 bg-background/60 px-2 py-1">By Time</span>
+              </div>
+              <div className="space-y-2">
+                {sorted.map((t, i) => (
+                  <TradeRow key={t.id} trade={t} index={i} />
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </DialogContent>
     </Dialog>
