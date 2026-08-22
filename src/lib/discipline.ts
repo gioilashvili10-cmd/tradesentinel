@@ -545,3 +545,99 @@ export function currentStreakValue(trades: Trade[]): number {
   const settings = loadDisciplineSettings();
   return computeStreak(trades, loadReviews(), loadRules(), settings.strictMode).current;
 }
+
+/* ------------------------------------------------------------------ */
+/* Day-based streak: "5 days following risk rules"                     */
+/* ------------------------------------------------------------------ */
+
+export interface DayCompliance {
+  /** Local calendar day, YYYY-MM-DD. */
+  day: string;
+  state: ComplianceState;
+  compliant: number;
+  broken: number;
+}
+
+export interface DayStreakResult {
+  current: number;
+  best: number;
+  /** Newest → oldest, capped at `limit`. */
+  recent: DayCompliance[];
+}
+
+function dayKey(iso: string): string | null {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const m = `${d.getMonth() + 1}`.padStart(2, "0");
+  const day = `${d.getDate()}`.padStart(2, "0");
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+/**
+ * A day is clean when it has at least one reviewed trade and every reviewed
+ * trade that day is compliant. Days with no reviewed trades are neutral —
+ * they neither extend nor break the streak (weekends, no-trade days).
+ */
+export function computeDayStreak(
+  trades: Trade[],
+  reviews: TradeReview[],
+  rules: DisciplineRule[],
+  strictMode: boolean,
+  limit = 14,
+): DayStreakResult {
+  const items = buildCompliance(trades, reviews, rules, strictMode);
+  const byDay = new Map<string, { compliant: number; broken: number }>();
+  for (const it of items) {
+    const key = dayKey(it.trade.datetime);
+    if (!key) continue;
+    const bucket = byDay.get(key) ?? { compliant: 0, broken: 0 };
+    if (it.state === "compliant") bucket.compliant += 1;
+    else if (it.state === "broken") bucket.broken += 1;
+    byDay.set(key, bucket);
+  }
+
+  const days: DayCompliance[] = Array.from(byDay.entries())
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([day, b]) => ({
+      day,
+      compliant: b.compliant,
+      broken: b.broken,
+      state:
+        b.broken > 0
+          ? ("broken" as const)
+          : b.compliant > 0
+            ? ("compliant" as const)
+            : ("unreviewed" as const),
+    }));
+
+  let best = 0;
+  let run = 0;
+  for (const d of days) {
+    if (d.state === "compliant") {
+      run += 1;
+      best = Math.max(best, run);
+    } else if (d.state === "broken") {
+      run = 0;
+    }
+  }
+
+  let current = 0;
+  for (let i = days.length - 1; i >= 0; i -= 1) {
+    const state = days[i].state;
+    if (state === "compliant") current += 1;
+    else if (state === "broken") break;
+  }
+
+  return {
+    current,
+    best: Math.max(best, current),
+    recent: days.slice(-limit).reverse(),
+  };
+}
+
+/** Convenience wrapper that reads local rules/reviews/settings. */
+export function currentDayStreakValue(trades: Trade[]): number {
+  const settings = loadDisciplineSettings();
+  return computeDayStreak(trades, loadReviews(), loadRules(), settings.strictMode).current;
+}
+

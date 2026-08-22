@@ -11,6 +11,8 @@ import {
 import { MetricCard } from "@/components/journal/MetricCard";
 import { TradesTable } from "@/components/journal/TradesTable";
 import { TradesGrid } from "@/components/journal/TradesGrid";
+import { TradesMobileList } from "@/components/journal/TradesMobileList";
+import { MobileActionBar } from "@/components/journal/MobileActionBar";
 import { AddTradeForm } from "@/components/journal/AddTradeForm";
 import { Input } from "@/components/ui/input";
 import {
@@ -46,6 +48,8 @@ import { useSubscription } from "@/hooks/useSubscription";
 import { triggerRenewFlow } from "@/components/SubscriptionGate";
 import { toast } from "sonner";
 import { PostTradeChecklist } from "@/components/discipline/PostTradeChecklist";
+import { deleteReviewForTrade, loadReviews, onDisciplineChange } from "@/lib/discipline";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 
 import { z } from "zod";
@@ -80,6 +84,8 @@ function LogTradePage() {
   const [outcome, setOutcome] = useState<"all" | "Win" | "Loss" | "Break-Even">("all");
   const [prefill, setPrefill] = useState<Partial<Trade> | undefined>();
   const [reviewTrade, setReviewTrade] = useState<Trade | null>(null);
+  const [reviewVersion, setReviewVersion] = useState(0);
+  const isMobile = useIsMobile();
 
   const redirectTimer = useRef<number | null>(null);
   const sub = useSubscription();
@@ -132,11 +138,13 @@ function LogTradePage() {
     window.addEventListener("keydown", onKey);
     window.addEventListener("ts-trades-change", sync);
     const offAcc = onAccountsChange(sync);
+    const offDisc = onDisciplineChange(() => setReviewVersion((v) => v + 1));
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("ts-trades-change", sync);
       offAcc();
+      offDisc();
       if (redirectTimer.current) window.clearTimeout(redirectTimer.current);
     };
   }, []);
@@ -166,6 +174,24 @@ function LogTradePage() {
 
   const handleUpdateTrade = useCallback((updated: Trade) => {
     persistScopedTrades(trades.map((t) => (t.id === updated.id ? updated : t)));
+  }, [persistScopedTrades, trades]);
+
+  const handleBulkDelete = useCallback((ids: string[]) => {
+    const set = new Set(ids);
+    ids.forEach((id) => deleteReviewForTrade(id));
+    persistScopedTrades(trades.filter((t) => !set.has(t.id)));
+    toast.success(`Deleted ${ids.length} trade${ids.length === 1 ? "" : "s"}`);
+  }, [persistScopedTrades, trades]);
+
+  const handleDuplicateTrade = useCallback((trade: Trade) => {
+    const clone: Trade = {
+      ...trade,
+      id: crypto.randomUUID(),
+      datetime: new Date().toISOString(),
+      copyOf: undefined,
+    };
+    persistScopedTrades([clone, ...trades]);
+    toast.success(`Duplicated ${trade.ticker}`, { description: "Edit it to adjust the details." });
   }, [persistScopedTrades, trades]);
 
   const m = useMemo(() => computeMetrics(trades), [trades]);
@@ -206,6 +232,18 @@ function LogTradePage() {
   }, [trades, query, sortBy, outcome]);
 
 
+
+  const unreviewedCount = useMemo(() => {
+    const reviewed = new Set(loadReviews().map((r) => r.tradeId));
+    return trades.filter((t) => !reviewed.has(t.id)).length;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trades, reviewVersion]);
+
+  const oldestUnreviewed = useMemo(() => {
+    const reviewed = new Set(loadReviews().map((r) => r.tradeId));
+    return trades.find((t) => !reviewed.has(t.id)) ?? null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trades, reviewVersion]);
 
   function handleCreated(created: Trade[]) {
     if (!created.length) return;
@@ -248,7 +286,7 @@ function LogTradePage() {
       />
 
       <div
-        className={`relative mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 transition-all duration-500 ease-out ${
+        className={`relative mx-auto w-full max-w-7xl px-4 py-8 pb-28 sm:px-6 sm:pb-8 transition-all duration-500 ease-out ${
           mounted
             ? "opacity-100 translate-y-0"
             : "opacity-0 translate-y-4"
@@ -419,17 +457,28 @@ function LogTradePage() {
               {filtered.length} entr{filtered.length === 1 ? "y" : "ies"}
             </span>
           </div>
-          {view === "grid" ? (
+          {isMobile ? (
+            <TradesMobileList
+              trades={filtered}
+              onDelete={handleDeleteTrade}
+              onUpdate={handleUpdateTrade}
+              onDuplicate={handleDuplicateTrade}
+              onBulkDelete={handleBulkDelete}
+            />
+          ) : view === "grid" ? (
             <TradesGrid
               trades={filtered}
               onDelete={handleDeleteTrade}
               onUpdate={handleUpdateTrade}
+              onDuplicate={handleDuplicateTrade}
             />
           ) : (
             <TradesTable
               trades={filtered}
               onDelete={handleDeleteTrade}
               onUpdate={handleUpdateTrade}
+              onDuplicate={handleDuplicateTrade}
+              onBulkDelete={handleBulkDelete}
             />
           )}
         </section>
@@ -489,6 +538,12 @@ function LogTradePage() {
 
         </DialogContent>
       </Dialog>
+
+      <MobileActionBar
+        onLogTrade={handleAddClick}
+        unreviewed={unreviewedCount}
+        onReview={oldestUnreviewed ? () => setReviewTrade(oldestUnreviewed) : undefined}
+      />
 
       <PostTradeChecklist
         trade={reviewTrade}

@@ -10,6 +10,7 @@ import { EquityCharts } from "@/components/journal/EquityCharts";
 import { AddTradeForm } from "@/components/journal/AddTradeForm";
 import { TraderRank } from "@/components/TraderRank";
 import { GroupPnLCard } from "@/components/dashboard/GroupPnLCard";
+import { RecapShareDialog } from "@/components/dashboard/RecapShareDialog";
 import { TradingGoalsCard } from "@/components/dashboard/TradingGoalsCard";
 import { WeekdayBreakdown } from "@/components/dashboard/WeekdayBreakdown";
 import { DisciplineStreakCard } from "@/components/discipline/DisciplineStreakCard";
@@ -28,7 +29,7 @@ import { getSession } from "@/lib/auth";
 import { consumeLogTradeCoach } from "@/lib/onboarding";
 import { getActiveAccountId, isAllAccounts, onAccountsChange } from "@/lib/accounts";
 import {
-  Activity, ArrowDownRight, ArrowUpRight, Clock, Compass, Percent, Plus, Scale, Target, Timer, Wallet,
+  Activity, ArrowDownRight, ArrowUpRight, Clock, Compass, Percent, Plus, Scale, Share2, Target, Timer, Wallet,
 } from "lucide-react";
 
 
@@ -50,6 +51,7 @@ function Index() {
   const [fullName, setFullName] = useState("Trader");
   const [addOpen, setAddOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
+  const [recapOpen, setRecapOpen] = useState(false);
 
   const [reviewTrade, setReviewTrade] = useState<Trade | null>(null);
   const redirectTimer = useRef<number | null>(null);
@@ -166,6 +168,15 @@ function Index() {
 
         <section className="mb-6 rise-in" style={{ animationDelay: "60ms" }}>
           <GroupPnLCard />
+          <div className="mt-3 flex justify-end">
+            <button
+              type="button"
+              onClick={() => setRecapOpen(true)}
+              className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-4 py-2 text-xs font-bold text-primary transition-all hover:border-primary/60 hover:shadow-[0_0_24px_-8px_rgba(var(--theme-ui-rgb),0.7)]"
+            >
+              <Share2 className="h-3.5 w-3.5" /> Weekly / monthly recap card
+            </button>
+          </div>
         </section>
 
         <section aria-label="Analytics" className="rise-in" style={{ animationDelay: "120ms" }}>
@@ -362,6 +373,8 @@ function Index() {
           />
         </DialogContent>
       </Dialog>
+
+      <RecapShareDialog trades={trades} open={recapOpen} onClose={() => setRecapOpen(false)} />
 
       <PostTradeChecklist
         trade={reviewTrade}
