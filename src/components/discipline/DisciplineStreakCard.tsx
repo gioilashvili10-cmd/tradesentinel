@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Flame, Settings2, ShieldAlert, ShieldCheck, Trophy } from "lucide-react";
+import { CalendarCheck, Flame, Settings2, ShieldAlert, ShieldCheck, Trophy } from "lucide-react";
 import { fmtMoney } from "@/lib/format";
 import type { Trade } from "@/lib/trades";
 import {
   computeComplianceStats,
+  computeDayStreak,
   computeStreak,
   loadDisciplineSettings,
   loadReviews,
