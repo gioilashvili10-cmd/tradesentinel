@@ -92,15 +92,15 @@ function buildStats(trades: Trade[], period: Period): RecapStats {
 
   let bestDayLabel = "—";
   let bestDayPnl = 0;
+  let first = true;
   for (const [key, value] of byDay) {
-    if (value > bestDayPnl || bestDayLabel === "—") {
-      if (value >= bestDayPnl || bestDayLabel === "—") {
-        bestDayPnl = value;
-        bestDayLabel = new Date(`${key}T12:00:00`).toLocaleDateString(undefined, {
-          weekday: "short",
-          day: "numeric",
-        });
-      }
+    if (first || value > bestDayPnl) {
+      bestDayPnl = value;
+      bestDayLabel = new Date(`${key}T12:00:00`).toLocaleDateString(undefined, {
+        weekday: "short",
+        day: "numeric",
+      });
+      first = false;
     }
   }
 
