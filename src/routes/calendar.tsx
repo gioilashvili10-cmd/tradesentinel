@@ -36,6 +36,7 @@ function CalendarPage() {
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
   const [openDay, setOpenDay] = useState<Date | null>(null);
+  const [openWeek, setOpenWeek] = useState<number | null>(null);
 
   useEffect(() => {
     const load = () => setTrades(loadTrades(true));
@@ -78,6 +79,17 @@ function CalendarPage() {
   const weeks = useMemo(() => buildWeeks(cursor), [cursor]);
 
   const openInfo = openDay ? byDay.get(dayKey(openDay)) : null;
+
+  const weekInfo = useMemo(() => {
+    if (openWeek === null || !weeks[openWeek]) return { trades: [] as Trade[], label: "" };
+    const cells = weeks[openWeek];
+    const wTrades = cells.flatMap((c) => byDay.get(dayKey(c.date))?.trades ?? []);
+    const fmt = (d: Date) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    return {
+      trades: wTrades,
+      label: `Week ${openWeek + 1} · ${fmt(cells[0].date)} – ${fmt(cells[6].date)}`,
+    };
+  }, [openWeek, weeks, byDay]);
 
   return (
     <div className="relative mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-7xl flex-col px-4 py-5 sm:px-6 sm:py-6 rise-in">
@@ -175,58 +187,59 @@ function CalendarPage() {
                       onClick={() => info && setOpenDay(c.date)}
                       disabled={!info}
                       style={{ animationDelay: `${(wi * 7 + i) * 12}ms` }}
-                      className={`cal-cell cal-pop relative flex min-h-[74px] min-w-0 flex-col p-1.5 text-left sm:min-h-[112px] sm:p-2.5 ${tone} ${
-                        inMonth ? "" : "opacity-30"
+                      className={`cal-cell cal-pop group relative flex min-h-[84px] min-w-0 flex-col p-2 text-left sm:min-h-[116px] sm:p-3 ${tone} ${
+                        inMonth ? "" : "opacity-25"
                       } ${isToday ? "is-today" : ""} ${info ? "cursor-pointer" : "cursor-default"}`}
                     >
                       <div className="flex items-start justify-between gap-1">
                         <span
-                          className={`text-[12px] font-bold tabular-nums sm:text-sm ${
-                            isToday ? "text-primary" : "text-foreground"
+                          className={`text-[12px] font-bold tabular-nums sm:text-[13px] ${
+                            isToday ? "text-primary" : info ? "text-foreground" : "text-muted-foreground/60"
                           }`}
                         >
                           {c.date.getDate()}
                         </span>
-                        {info && (
-                          <span
-                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                              positive
-                                ? "bg-primary shadow-[0_0_8px_currentColor]"
-                                : "bg-destructive shadow-[0_0_8px_currentColor]"
-                            }`}
-                          />
+                        {isToday && (
+                          <span className="rounded-full bg-primary/15 px-1.5 py-px text-[8px] font-bold uppercase tracking-wider text-primary">
+                            Now
+                          </span>
                         )}
                       </div>
                       {info ? (
-                        <div className="mt-auto min-w-0 space-y-0.5">
+                        <div className="mt-auto min-w-0">
                           <div
-                            className={`metric-num truncate text-[10px] font-extrabold leading-tight tabular-nums sm:text-sm ${
+                            className={`metric-num text-[13px] font-extrabold leading-none tabular-nums sm:text-[17px] ${
                               positive ? "text-primary" : "text-destructive"
                             }`}
                           >
-                            {fmtMoney(info.pnl)}
+                            {fmtCompactMoney(info.pnl)}
                           </div>
-                          <div className="truncate text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            {info.count}
-                            <span className="hidden sm:inline"> trade{info.count === 1 ? "" : "s"}</span>
+                          <div className="mt-1 flex items-center gap-1 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
+                            <span className="tabular-nums">{info.count}</span>
+                            <span className="hidden sm:inline">trade{info.count === 1 ? "" : "s"}</span>
+                            <span className="sm:hidden">T</span>
                           </div>
                         </div>
                       ) : (
-                        <div className="mt-auto text-[10px] text-muted-foreground/40">—</div>
+                        <div className="mt-auto h-px w-4 rounded bg-border/60" />
                       )}
                     </button>
                   );
                 })}
 
-                <div
+                <button
+                  type="button"
+                  disabled={weekTrades.length === 0}
+                  onClick={() => weekTrades.length && setOpenWeek(wi)}
                   style={{ animationDelay: `${(wi * 7 + 7) * 12}ms` }}
-                  className={`week-cell cal-pop flex min-h-[74px] min-w-0 flex-col justify-center gap-0.5 p-1.5 sm:min-h-[112px] sm:p-2.5 ${
-                    weekTrades.length === 0 ? "is-empty" : weekPnl >= 0 ? "is-pos" : "is-neg"
+                  className={`week-cell cal-pop flex min-h-[84px] min-w-0 flex-col justify-center gap-1 p-2 pl-3 text-left sm:min-h-[116px] sm:p-3 sm:pl-4 ${
+                    weekTrades.length === 0 ? "is-empty cursor-default" : weekPnl >= 0 ? "is-pos cursor-pointer" : "is-neg cursor-pointer"
                   }`}
+                  aria-label={weekTrades.length ? `Open week ${wi + 1} recap` : undefined}
                 >
                   {weekTrades.length === 0 ? (
-                    <span className="text-center text-[9px] uppercase tracking-widest text-muted-foreground/60 sm:text-[10px]">
-                      No activity
+                    <span className="text-[9px] uppercase tracking-widest text-muted-foreground/50 sm:text-[10px]">
+                      No trades
                     </span>
                   ) : (
                     <>
@@ -234,18 +247,18 @@ function CalendarPage() {
                         Week {wi + 1}
                       </span>
                       <span
-                        className={`metric-num truncate text-[11px] font-extrabold tabular-nums sm:text-base ${
+                        className={`metric-num text-[13px] font-extrabold leading-none tabular-nums sm:text-[17px] ${
                           weekPnl >= 0 ? "text-primary" : "text-destructive"
                         }`}
                       >
-                        {fmtMoney(weekPnl)}
+                        {fmtCompactMoney(weekPnl)}
                       </span>
-                      <span className="truncate text-[8px] uppercase tracking-wider text-muted-foreground sm:text-[9px]">
+                      <span className="text-[8px] uppercase tracking-wider text-muted-foreground sm:text-[9px]">
                         {weekTrades.length}T · {weekWr.toFixed(0)}% WR
                       </span>
                     </>
                   )}
-                </div>
+                </button>
               </div>
             );
           })}
@@ -253,10 +266,30 @@ function CalendarPage() {
       </div>
 
 
-      <DayModal
-        date={openDay}
-        info={openInfo ?? null}
+      <TradesModal
+        open={!!(openDay && openInfo)}
+        badge={openDay ? String(openDay.getDate()) : ""}
+        title={
+          openDay
+            ? openDay.toLocaleDateString(undefined, {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+              })
+            : ""
+        }
+        trades={openInfo?.trades ?? []}
         onClose={() => setOpenDay(null)}
+      />
+
+      <TradesModal
+        open={openWeek !== null && weekInfo.trades.length > 0}
+        badge={openWeek !== null ? `W${openWeek + 1}` : ""}
+        title={weekInfo.label}
+        trades={weekInfo.trades}
+        groupByDay
+        onClose={() => setOpenWeek(null)}
       />
     </div>
   );
@@ -591,6 +624,15 @@ function sameDay(a: Date, b: Date) {
     a.getMonth() === b.getMonth() &&
     a.getDate() === b.getDate()
   );
+}
+
+/** Short form for tight calendar tiles: +$596, -$1.2k. */
+function fmtCompactMoney(n: number) {
+  const sign = n > 0 ? "+" : n < 0 ? "-" : "";
+  const abs = Math.abs(n);
+  if (abs >= 10000) return `${sign}$${(abs / 1000).toFixed(0)}k`;
+  if (abs >= 1000) return `${sign}$${(abs / 1000).toFixed(1)}k`;
+  return `${sign}$${Math.round(abs)}`;
 }
 
 function fmtMoney(n: number) {
