@@ -627,56 +627,109 @@
 /* Calendar day cell — glassmorphic */
 .cal-cell {
   position: relative;
-  background: rgba(var(--bg-rgb), 0.45);
-  backdrop-filter: blur(8px) saturate(130%);
-  border: 1px solid rgba(63,63,70,0.55);
-  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(var(--bg-rgb), 0.38);
+  border: 1px solid rgba(255,255,255,0.055);
+  border-radius: 18px;
   transition: border-color 220ms ease, box-shadow 260ms ease, transform 220ms ease, background-color 220ms ease;
 }
+/* soft top sheen keeps the tile from reading as a flat rectangle */
+.cal-cell::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 42%;
+  background: linear-gradient(180deg, rgba(255,255,255,0.045), transparent);
+  pointer-events: none;
+}
+/* accent underline instead of a full glowing outline */
+.cal-cell::after {
+  content: "";
+  position: absolute;
+  inset: auto 14% 0 14%;
+  height: 2px;
+  border-radius: 2px;
+  opacity: 0;
+  transition: opacity 220ms ease, inset 260ms ease;
+}
 .cal-cell:hover:not(:disabled) {
-  border-color: rgba(var(--theme-ui-rgb), 0.30);
-  box-shadow: 0 0 22px -6px rgba(var(--theme-ui-rgb), 0.28);
-  transform: translateY(-1px);
+  border-color: rgba(255,255,255,0.10);
+  transform: translateY(-2px);
 }
 .cal-cell.has-pos {
-  background: linear-gradient(180deg, rgba(var(--theme-ui-rgb), 0.06), rgba(var(--theme-ui-rgb), 0.02));
-  border-color: rgba(var(--theme-ui-rgb), 0.45);
-  box-shadow: 0 0 0 1px rgba(var(--theme-ui-rgb), 0.14) inset, 0 0 20px -8px rgba(var(--theme-ui-rgb), 0.35);
+  background:
+    radial-gradient(120% 80% at 50% 120%, rgba(var(--theme-ui-rgb), 0.14), transparent 70%),
+    rgba(var(--bg-rgb), 0.42);
+  border-color: rgba(var(--theme-ui-rgb), 0.18);
+}
+.cal-cell.has-pos::after {
+  opacity: 1;
+  background: rgba(var(--theme-ui-rgb), 0.85);
+  box-shadow: 0 0 12px rgba(var(--theme-ui-rgb), 0.6);
 }
 .cal-cell.has-pos:hover:not(:disabled) {
-  border-color: rgba(var(--theme-ui-rgb), 0.70);
-  box-shadow: 0 0 0 1px rgba(var(--theme-ui-rgb), 0.22) inset, 0 0 28px -6px rgba(var(--theme-ui-rgb), 0.55);
+  border-color: rgba(var(--theme-ui-rgb), 0.4);
+  box-shadow: 0 10px 30px -18px rgba(var(--theme-ui-rgb), 0.8);
 }
+.cal-cell.has-pos:hover::after { inset: auto 6% 0 6%; }
 .cal-cell.has-neg {
-  background: linear-gradient(180deg, rgba(var(--theme-neg-rgb),0.06), rgba(var(--theme-neg-rgb),0.02));
-  border-color: rgba(var(--theme-neg-rgb),0.40);
-  box-shadow: 0 0 0 1px rgba(var(--theme-neg-rgb),0.10) inset, 0 0 20px -10px rgba(var(--theme-neg-rgb),0.35);
+  background:
+    radial-gradient(120% 80% at 50% 120%, rgba(var(--theme-neg-rgb), 0.14), transparent 70%),
+    rgba(var(--bg-rgb), 0.42);
+  border-color: rgba(var(--theme-neg-rgb), 0.18);
 }
+.cal-cell.has-neg::after {
+  opacity: 1;
+  background: rgba(var(--theme-neg-rgb), 0.85);
+  box-shadow: 0 0 12px rgba(var(--theme-neg-rgb), 0.5);
+}
+.cal-cell.has-neg:hover:not(:disabled) {
+  border-color: rgba(var(--theme-neg-rgb), 0.4);
+  box-shadow: 0 10px 30px -18px rgba(var(--theme-neg-rgb), 0.7);
+}
+.cal-cell.has-neg:hover::after { inset: auto 6% 0 6%; }
 .cal-cell.is-today {
-  border-color: rgba(var(--theme-ui-rgb), 0.8);
-  box-shadow: 0 0 0 1px rgba(var(--theme-ui-rgb), 0.35) inset, 0 0 26px -8px rgba(var(--theme-ui-rgb), 0.5);
+  border-color: rgba(var(--theme-ui-rgb), 0.5);
+  box-shadow: 0 0 0 1px rgba(var(--theme-ui-rgb), 0.18) inset;
 }
 
 /* Weekly return column */
 .week-cell {
   position: relative;
-  border-radius: 12px;
-  border: 1px solid rgba(63,63,70,0.45);
-  background: linear-gradient(140deg, rgba(var(--tint-rgb), 0.035), rgba(var(--bg-rgb), 0.5));
-  backdrop-filter: blur(8px) saturate(130%);
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,0.06);
+  background: linear-gradient(155deg, rgba(var(--tint-rgb), 0.05), rgba(var(--bg-rgb), 0.44));
   transition: border-color 220ms ease, box-shadow 260ms ease, transform 220ms ease;
 }
+.week-cell::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: rgba(255,255,255,0.08);
+}
 .week-cell.is-pos {
-  border-color: rgba(var(--theme-ui-rgb), 0.4);
-  background: linear-gradient(140deg, rgba(var(--theme-ui-rgb), 0.14), rgba(var(--bg-rgb), 0.5));
-  box-shadow: 0 0 24px -10px rgba(var(--theme-ui-rgb), 0.5);
+  border-color: rgba(var(--theme-ui-rgb), 0.24);
+  background: linear-gradient(155deg, rgba(var(--theme-ui-rgb), 0.10), rgba(var(--bg-rgb), 0.46));
+}
+.week-cell.is-pos::before {
+  background: rgba(var(--theme-ui-rgb), 0.9);
+  box-shadow: 0 0 14px rgba(var(--theme-ui-rgb), 0.55);
 }
 .week-cell.is-neg {
-  border-color: rgba(var(--theme-neg-rgb), 0.4);
-  background: linear-gradient(140deg, rgba(var(--theme-neg-rgb), 0.14), rgba(var(--bg-rgb), 0.5));
-  box-shadow: 0 0 24px -10px rgba(var(--theme-neg-rgb), 0.45);
+  border-color: rgba(var(--theme-neg-rgb), 0.24);
+  background: linear-gradient(155deg, rgba(var(--theme-neg-rgb), 0.10), rgba(var(--bg-rgb), 0.46));
 }
-.week-cell:hover { transform: translateY(-1px); }
+.week-cell.is-neg::before {
+  background: rgba(var(--theme-neg-rgb), 0.9);
+  box-shadow: 0 0 14px rgba(var(--theme-neg-rgb), 0.5);
+}
+.week-cell:not(:disabled):hover {
+  transform: translateY(-2px);
+  border-color: rgba(var(--theme-ui-rgb), 0.4);
+  box-shadow: 0 10px 30px -20px rgba(var(--theme-ui-rgb), 0.8);
+}
 
 /* Staggered entrance for calendar cells / modal rows */
 @keyframes cal-pop-in {
