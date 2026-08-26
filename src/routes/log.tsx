@@ -339,9 +339,9 @@ function LogTradePage() {
               icon={<ArrowUpRight className="h-4 w-4" />}
             />
             <MetricCard
-              label="Avg R:R"
-              value={`${m.avgRR.toFixed(2)}R`}
-              sub="Realized"
+              label="Expectancy"
+              value={`${m.avgRR >= 0 ? "+" : ""}${m.avgRR.toFixed(2)}R`}
+              sub="Avg R per trade"
               icon={<Scale className="h-4 w-4" />}
             />
             <MetricCard
