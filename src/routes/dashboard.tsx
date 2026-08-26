@@ -19,7 +19,6 @@ import { RuleBreakdown } from "@/components/discipline/RuleBreakdown";
 import { PostTradeChecklist } from "@/components/discipline/PostTradeChecklist";
 import {
   computeMetrics,
-  computeSessionStats,
   loadTrades,
   saveTrades,
   type Trade,
