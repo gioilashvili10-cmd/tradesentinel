@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Globe2, Moon, Sun, Sunrise, Zap } from "lucide-react";
 import { computeSessionStats, type Session, type SessionStat } from "@/lib/trades";
@@ -14,6 +14,11 @@ const SESSION_META: Record<Session, { icon: typeof Sun; window: string }> = {
 
 export function SessionBreakdown({ trades }: { trades: Trade[] }) {
   const stats = useMemo(() => computeSessionStats(trades), [trades]);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    const t = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(t);
+  }, []);
   const active = stats.filter((s) => s.count > 0);
   const best: SessionStat | null = active.length
     ? active.reduce((a, b) => (b.netPnL > a.netPnL ? b : a))
@@ -57,7 +62,7 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
           return (
             <div
               key={s.session}
-              className={`session-tile rise-in relative overflow-hidden rounded-xl border p-4 transition-all duration-300 hover:-translate-y-0.5 ${
+              className={`session-tile rise-in relative overflow-hidden rounded-xl border p-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_32px_-12px_rgba(var(--theme-ui-rgb),0.4)] ${
                 isBest
                   ? "border-primary/60 bg-primary/[0.08] shadow-[0_0_28px_-8px_rgba(var(--theme-ui-rgb),0.55)]"
                   : "border-border/60 bg-background/50 hover:border-primary/40"
@@ -97,8 +102,11 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
               {/* win rate bar */}
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-border/40">
                 <div
-                  className={`h-full rounded-full transition-all duration-700 ${wr >= 50 ? "bg-primary shadow-[0_0_10px_rgba(var(--theme-ui-rgb),0.7)]" : "bg-destructive/80"}`}
-                  style={{ width: `${s.count ? Math.max(4, wr) : 0}%` }}
+                  className={`h-full rounded-full transition-[width] duration-1000 ease-out ${wr >= 50 ? "bg-primary shadow-[0_0_10px_rgba(var(--theme-ui-rgb),0.7)]" : "bg-destructive/80"}`}
+                  style={{
+                    width: mounted && s.count ? `${Math.max(4, wr)}%` : "0%",
+                    transitionDelay: `${300 + i * 120}ms`,
+                  }}
                 />
               </div>
 
@@ -114,12 +122,26 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
       </div>
 
       <style>{`
-        .session-orb { animation: sessionFloat 7s ease-in-out infinite; }
+        .session-orb { animation: sessionFloat 7s ease-in-out infinite; will-change: transform, opacity; }
         @keyframes sessionFloat {
           0%, 100% { transform: translate3d(0,0,0) scale(1); opacity: .4; }
           50% { transform: translate3d(-26px, 14px, 0) scale(1.1); opacity: .62; }
         }
-        @media (prefers-reduced-motion: reduce) { .session-orb { animation: none; } }
+        /* hover sheen sweep — transform-only, GPU cheap */
+        .session-tile::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(105deg, transparent 35%, rgba(var(--theme-ui-rgb), 0.12) 50%, transparent 65%);
+          transform: translateX(-120%);
+          transition: transform 0.7s ease;
+          pointer-events: none;
+        }
+        .session-tile:hover::after { transform: translateX(120%); }
+        @media (prefers-reduced-motion: reduce) {
+          .session-orb { animation: none; }
+          .session-tile::after { display: none; }
+        }
       `}</style>
     </Card>
   );
