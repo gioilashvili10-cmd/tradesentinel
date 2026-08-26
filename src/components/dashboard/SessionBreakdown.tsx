@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
-import { Globe2, Moon, Sun, Sunrise, Zap } from "lucide-react";
+import { CloudOff, Globe2, Moon, Sun, Sunrise, Sunset, Zap } from "lucide-react";
 import { computeSessionStats, type Session, type SessionStat } from "@/lib/trades";
 import type { Trade } from "@/lib/trades";
 import { fmtMoney } from "@/lib/format";
 
 const SESSION_META: Record<Session, { icon: typeof Sun; window: string }> = {
-  Asian: { icon: Moon, window: "00:00 – 07:00" },
-  London: { icon: Sunrise, window: "07:00 – 12:00" },
-  Overlap: { icon: Zap, window: "12:00 – 16:00" },
-  "New York": { icon: Sun, window: "13:30 – 21:00" },
+  Asian: { icon: Moon, window: "20:00 – 00:00" },
+  London: { icon: Sunrise, window: "02:00 – 05:00" },
+  "New York": { icon: Sun, window: "08:30 – 11:00" },
+  "New York PM": { icon: Sunset, window: "13:30 – 16:00" },
+  "Out of Session": { icon: CloudOff, window: "Any time" },
 };
 
 export function SessionBreakdown({ trades }: { trades: Trade[] }) {
