@@ -127,7 +127,9 @@ export function deleteAccount(id: string) {
   try {
     const trades = JSON.parse(nsGet(TRADES_KEY) || "[]") as Trade[];
     const cleaned = trades.map((t) => (t.accountId === id ? { ...t, accountId: undefined } : t));
-    nsSet(TRADES_KEY, JSON.stringify(cleaned));
+    // Route through cacheTrades so the in-memory mirror stays in sync and
+    // every stats view updates instantly.
+    cacheTrades(cleaned);
     pushTrades(cleaned);
     window.dispatchEvent(new Event(TRADES_EVT));
   } catch {
