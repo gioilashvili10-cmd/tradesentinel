@@ -183,7 +183,7 @@ function Index() {
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-widest text-muted-foreground">
             Performance Overview
           </h2>
-          <div className="stagger grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
+          <div className="stagger grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8">
             <MetricCard label="Win Rate" value={`${m.winRate.toFixed(1)}%`} sub={`${m.wins}W · ${m.losses}L`} tone="accent" icon={<Percent className="h-4 w-4" />} />
             <MetricCard
               label="Narrative Success"
