@@ -54,7 +54,7 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
         )}
       </div>
 
-      <div className="relative mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="relative mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {stats.map((s, i) => {
           const meta = SESSION_META[s.session];
           const Icon = meta.icon;
@@ -80,7 +80,7 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
                   </span>
                   <div>
                     <div className="text-sm font-bold text-foreground">{s.session}</div>
-                    <div className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">{meta.window} GMT</div>
+                    <div className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">{meta.window} ET</div>
                   </div>
                 </div>
                 {isBest && (
