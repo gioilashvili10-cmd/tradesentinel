@@ -37,8 +37,9 @@ function dateFmt(s: string) {
 const SESSION_COLORS: Record<Session, string> = {
   London: "border-amber-400/40 bg-amber-400/10 text-amber-300",
   "New York": "border-primary/40 bg-primary/10 text-primary",
+  "New York PM": "border-violet-400/40 bg-violet-400/10 text-violet-300",
   Asian: "border-sky-400/40 bg-sky-400/10 text-sky-300",
-  Overlap: "border-violet-400/40 bg-violet-400/10 text-violet-300",
+  "Out of Session": "border-border/60 bg-muted/20 text-muted-foreground",
 };
 
 const STATUSES: TradeStatus[] = ["Win", "Loss", "Break-Even"];
