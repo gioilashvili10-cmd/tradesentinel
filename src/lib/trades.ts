@@ -9,6 +9,63 @@ export type Emotion = "Patient" | "FOMO" | "Anxious" | "Disciplined" | "Confiden
 export type Session = "London" | "New York" | "New York PM" | "Asian" | "Out of Session";
 
 export const SESSIONS: Session[] = ["Asian", "London", "New York", "New York PM", "Out of Session"];
+
+/**
+ * Session windows in New York (Eastern) time, based on trade ENTRY time.
+ * A trade always counts toward the session it was OPENED in — even if it was
+ * closed after that session ended.
+ */
+export const SESSION_WINDOWS_ET: { session: Session; from: string; to: string; label: string }[] = [
+  { session: "Asian", from: "20:00", to: "24:00", label: "20:00–00:00 ET" },
+  { session: "London", from: "02:00", to: "05:00", label: "02:00–05:00 ET" },
+  { session: "New York", from: "08:30", to: "11:00", label: "08:30–11:00 ET" },
+  { session: "New York PM", from: "13:30", to: "16:00", label: "13:30–16:00 ET" },
+];
+
+const etTimeFmt = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+function toMinutesET(date: Date): number {
+  const parts = etTimeFmt.formatToParts(date);
+  const h = parseInt(parts.find((p) => p.type === "hour")?.value ?? "0", 10) % 24;
+  const m = parseInt(parts.find((p) => p.type === "minute")?.value ?? "0", 10);
+  return h * 60 + m;
+}
+
+/**
+ * Detect the trading session from the trade ENTRY time.
+ * Accepts an "HH:MM" entry time (assumed Eastern Time) or a full ISO datetime
+ * (converted to ET). Falls back to "Out of Session" outside every window.
+ */
+export function detectSession(entryTime?: string, datetime?: string): Session {
+  if (entryTime && /^\d{1,2}:\d{2}/.test(entryTime)) {
+    const [h, m] = entryTime.split(":").map((v) => parseInt(v, 10));
+    return sessionForMinutes(h * 60 + (m || 0));
+  }
+  if (datetime) {
+    // datetime-local values have no timezone; treat the wall-clock time as ET.
+    const m = datetime.match(/T(\d{2}):(\d{2})/);
+    if (m) return sessionForMinutes(parseInt(m[1], 10) * 60 + parseInt(m[2], 10));
+    const d = new Date(datetime);
+    if (!Number.isNaN(d.getTime())) return sessionForMinutes(toMinutesET(d));
+  }
+  return "Out of Session";
+}
+
+function sessionForMinutes(mins: number): Session {
+  for (const w of SESSION_WINDOWS_ET) {
+    const [fh, fm] = w.from.split(":").map((v) => parseInt(v, 10));
+    const [th, tm] = w.to.split(":").map((v) => parseInt(v, 10));
+    const from = fh * 60 + fm;
+    const to = th === 24 ? 24 * 60 : th * 60 + tm;
+    if (mins >= from && mins < to) return w.session;
+  }
+  return "Out of Session";
+}
 export const PSYCH_TAGS = [
   "#ValidSetup",
   "#Disciplined",
