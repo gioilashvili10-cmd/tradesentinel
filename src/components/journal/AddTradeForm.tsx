@@ -234,29 +234,16 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <Label>Trading Session</Label>
-            {sessionAuto && (
-              <span className="text-[10px] font-mono uppercase tracking-wider text-primary/80">Auto · entry time (ET)</span>
-            )}
+            <span className="text-[10px] font-mono uppercase tracking-wider text-primary/80">Auto · entry time</span>
           </div>
-          <Select
-            value={session}
-            onValueChange={(v) => { setSessionAuto(false); setSession(v as Session); }}
-          >
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {SESSIONS.map((s) => (
-                <SelectItem key={s} value={s}>
-                  {s}
-                  {SESSION_WINDOWS_ET.find((w) => w.session === s) && (
-                    <span className="ml-2 text-xs text-muted-foreground">
-                      {SESSION_WINDOWS_ET.find((w) => w.session === s)!.label}
-                    </span>
-                  )}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="flex h-10 items-center justify-between rounded-md border border-border/60 bg-muted/30 px-3">
+            <span className="text-sm font-semibold text-foreground">{session}</span>
+            <span className="text-xs text-muted-foreground">
+              {SESSION_WINDOWS_ET.find((w) => w.session === session)?.label ?? "Any time"}
+            </span>
+          </div>
         </div>
+
         <div className="space-y-2">
           <Label htmlFor="entryTime">Entry Time</Label>
           <TimeField id="entryTime" value={entryTime} onChange={setEntryTime} />
