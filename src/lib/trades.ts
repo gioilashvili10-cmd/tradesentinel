@@ -6,9 +6,9 @@ import { cacheTrades, hydrateTradeImages } from "./trade-cache";
 export type TradeStatus = "Win" | "Loss" | "Break-Even";
 export type Direction = "Long" | "Short";
 export type Emotion = "Patient" | "FOMO" | "Anxious" | "Disciplined" | "Confident" | "Greedy";
-export type Session = "London" | "New York" | "Asian" | "Overlap";
+export type Session = "London" | "New York" | "New York PM" | "Asian" | "Out of Session";
 
-export const SESSIONS: Session[] = ["London", "New York", "Asian", "Overlap"];
+export const SESSIONS: Session[] = ["Asian", "London", "New York", "New York PM", "Out of Session"];
 export const PSYCH_TAGS = [
   "#ValidSetup",
   "#Disciplined",
