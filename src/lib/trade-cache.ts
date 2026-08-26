@@ -42,19 +42,36 @@ export function hydrateTradeImages(list: Trade[]): Trade[] {
   });
 }
 
+// In-memory mirror of the last successfully written cache. Every read path
+// (loadTrades) prefers this over localStorage so edits/delete/add reflect
+// INSTANTLY on all stats — even when the localStorage write had to degrade
+// (quota) or a storage event races the UI update.
+let lastCache: Trade[] | null = null;
+
+/** The exact list currently in the cache (image-slimmed variant included). */
+export function readCachedTrades(): Trade[] | null {
+  return lastCache;
+}
+
 /** Write the trade cache, degrading gracefully instead of throwing. Returns success. */
 export function cacheTrades(list: Trade[]): boolean {
   try {
     nsSet(KEY, JSON.stringify(list));
+    lastCache = list;
     return true;
   } catch {
     /* quota — fall through */
   }
   try {
-    nsSet(KEY, JSON.stringify(list.map(slim)));
+    const slimmed = list.map(slim);
+    nsSet(KEY, JSON.stringify(slimmed));
+    lastCache = slimmed;
     return true;
   } catch (e) {
     console.error("trade cache write failed", e);
+    // Even with no localStorage at all, keep the session mirror so the UI
+    // never reverts to stale stats.
+    lastCache = list;
     return false;
   }
 }

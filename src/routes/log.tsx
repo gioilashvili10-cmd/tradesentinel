@@ -159,11 +159,17 @@ function LogTradePage() {
 
   const persistScopedTrades = useCallback((nextScopedTrades: Trade[]) => {
     const activeId = getActiveAccountId();
-    const inActiveScope = (t: Trade) =>
-      activeId && !isAllAccounts(activeId) ? t.accountId === activeId : true;
+    const scoped = activeId && !isAllAccounts(activeId);
+    const inActiveScope = (t: Trade) => (scoped ? t.accountId === activeId : true);
     const otherAccountTrades = allTrades.filter((t) => !inActiveScope(t));
-    const merged = [...nextScopedTrades, ...otherAccountTrades];
-    setTrades(nextScopedTrades);
+    // De-dupe by id (edited trades exist in both lists), then re-derive the
+    // visible scope from the merged truth so an account change on edit
+    // instantly moves the trade out of (or into) the current view.
+    const byId = new Map<string, Trade>();
+    for (const t of otherAccountTrades) byId.set(t.id, t);
+    for (const t of nextScopedTrades) byId.set(t.id, t);
+    const merged = Array.from(byId.values());
+    setTrades(scoped ? merged.filter(inActiveScope) : merged);
     setAllTrades(merged);
     if (hydrated) saveTrades(merged);
   }, [allTrades, hydrated]);

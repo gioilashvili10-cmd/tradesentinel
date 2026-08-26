@@ -1,7 +1,7 @@
 import { nsGet } from "./storage";
 import { getActiveAccountId, isAllAccounts } from "./accounts";
 import { pushTrades } from "./cloudSync";
-import { cacheTrades, hydrateTradeImages } from "./trade-cache";
+import { cacheTrades, hydrateTradeImages, readCachedTrades } from "./trade-cache";
 
 export type TradeStatus = "Win" | "Loss" | "Break-Even";
 export type Direction = "Long" | "Short";
@@ -160,8 +160,12 @@ const KEY = "trading-journal-trades-v1";
 export function loadTrades(filterByActiveAccount = false): Trade[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = nsGet(KEY);
-    const parsed = raw ? (JSON.parse(raw) as Trade[]) : [];
+    // Prefer the in-memory mirror (always current within the session); fall
+    // back to localStorage on fresh page loads.
+    const parsed = readCachedTrades() ?? (() => {
+      const raw = nsGet(KEY);
+      return raw ? (JSON.parse(raw) as Trade[]) : [];
+    })();
     // Defensive de-dupe: if the same trade id appears twice (partial-close
     // sync bug, storage race, imports, etc.) the calendar and metric
     // aggregations would double-count. Keep the last-written copy.
