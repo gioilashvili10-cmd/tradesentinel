@@ -69,6 +69,10 @@ export interface Metrics {
   maxWin: number;
   maxLoss: number;
   avgRR: number;
+  /** Average R multiple on winning trades only. */
+  avgWinRR: number;
+  /** Average R multiple on losing trades only (negative). */
+  avgLossRR: number;
   netPnL: number;
   total: number;
   wins: number;
