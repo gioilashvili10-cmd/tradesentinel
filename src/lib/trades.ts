@@ -69,6 +69,10 @@ export interface Metrics {
   maxWin: number;
   maxLoss: number;
   avgRR: number;
+  /** Average R multiple on winning trades only. */
+  avgWinRR: number;
+  /** Average R multiple on losing trades only (negative). */
+  avgLossRR: number;
   netPnL: number;
   total: number;
   wins: number;
@@ -89,10 +93,19 @@ export function computeMetrics(trades: Trade[]): Metrics {
   // Average R: expectancy per risk unit across DECIDED trades. Wins contribute a
   // positive multiple, losses a negative one (a full stop-out = -1R). Break-evens
   // are excluded, matching the win-rate denominator.
-  const rrValues = [...wins, ...losses]
-    .filter((t) => t.risked > 0)
-    .map((t) => t.returned / t.risked);
+  const decidedWithRisk = [...wins, ...losses].filter((t) => t.risked > 0);
+  const rrValues = decidedWithRisk.map((t) => t.returned / t.risked);
   const avgRR = rrValues.length ? rrValues.reduce((a, b) => a + b, 0) / rrValues.length : 0;
+
+  const winRRValues = wins.filter((t) => t.risked > 0).map((t) => t.returned / t.risked);
+  const avgWinRR = winRRValues.length
+    ? winRRValues.reduce((a, b) => a + b, 0) / winRRValues.length
+    : 0;
+
+  const lossRRValues = losses.filter((t) => t.risked > 0).map((t) => t.returned / t.risked);
+  const avgLossRR = lossRRValues.length
+    ? lossRRValues.reduce((a, b) => a + b, 0) / lossRRValues.length
+    : 0;
 
   const netPnL = trades.reduce((s, t) => s + t.returned, 0);
   const tagged = trades.filter((t) => typeof t.narrativeCorrect === "boolean");
@@ -104,6 +117,8 @@ export function computeMetrics(trades: Trade[]): Metrics {
     maxWin,
     maxLoss,
     avgRR,
+    avgWinRR,
+    avgLossRR,
     netPnL,
     total: trades.length,
     wins: wins.length,
