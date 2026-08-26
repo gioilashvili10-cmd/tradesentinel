@@ -15,6 +15,8 @@ import { toast } from "sonner";
 import {
   PSYCH_TAGS,
   SESSIONS,
+  detectSession,
+  SESSION_WINDOWS_ET,
   type Direction,
   type Emotion,
   type Session,
@@ -66,6 +68,14 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
   const [entryTime, setEntryTime] = useState(initial?.entryTime ?? prefill?.entryTime ?? "");
   const [exitTime, setExitTime] = useState(initial?.exitTime ?? prefill?.exitTime ?? "");
   const [session, setSession] = useState<Session>(initial?.session ?? prefill?.session ?? "London");
+  // Auto-detect session from entry time (ET windows) unless the user manually
+  // overrides it. Session is always based on the trade's OPEN time.
+  const [sessionAuto, setSessionAuto] = useState(!initial?.session && !prefill?.session);
+  useEffect(() => {
+    if (!sessionAuto) return;
+    const detected = detectSession(entryTime || undefined, datetime);
+    setSession(detected);
+  }, [entryTime, datetime, sessionAuto]);
   const [psychTags, setPsychTags] = useState<string[]>(initial?.psychTags ?? prefill?.psychTags ?? []);
   const [tagInput, setTagInput] = useState("");
   const [chartUrl, setChartUrl] = useState(initial?.chartUrl ?? prefill?.chartUrl ?? "");
@@ -221,12 +231,27 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
           <Input id="ticker" placeholder="EURUSD, BTC, AAPL" value={ticker} onChange={(e) => setTicker(e.target.value)} maxLength={16} />
         </div>
         <div className="space-y-2">
-          <Label>Trading Session</Label>
-          <Select value={session} onValueChange={(v) => setSession(v as Session)}>
+          <div className="flex items-center justify-between">
+            <Label>Trading Session</Label>
+            {sessionAuto && (
+              <span className="text-[10px] font-mono uppercase tracking-wider text-primary/80">Auto · entry time (ET)</span>
+            )}
+          </div>
+          <Select
+            value={session}
+            onValueChange={(v) => { setSessionAuto(false); setSession(v as Session); }}
+          >
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
               {SESSIONS.map((s) => (
-                <SelectItem key={s} value={s}>{s} Session</SelectItem>
+                <SelectItem key={s} value={s}>
+                  {s}
+                  {SESSION_WINDOWS_ET.find((w) => w.session === s) && (
+                    <span className="ml-2 text-xs text-muted-foreground">
+                      {SESSION_WINDOWS_ET.find((w) => w.session === s)!.label}
+                    </span>
+                  )}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
