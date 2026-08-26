@@ -195,8 +195,9 @@ function Index() {
             <MetricCard label="Net P/L" value={fmtMoney(m.netPnL)} sub="All-time" tone={m.netPnL >= 0 ? "positive" : "negative"} icon={<Wallet className="h-4 w-4" />} />
             <MetricCard label="Max Win" value={fmtMoney(m.maxWin)} sub="Biggest gain" tone="positive" icon={<ArrowUpRight className="h-4 w-4" />} />
             <MetricCard label="Max Loss" value={fmtMoney(m.maxLoss)} sub="Biggest drawdown" tone="negative" icon={<ArrowDownRight className="h-4 w-4" />} />
-            <MetricCard label="Avg R:R" value={`${m.avgRR.toFixed(2)}R`} sub="Wins & losses" icon={<Scale className="h-4 w-4" />} />
-            <MetricCard label="Executed" value={m.total} sub="Total trades" icon={<Activity className="h-4 w-4" />} />
+            <MetricCard label="Expectancy" value={`${m.avgRR >= 0 ? "+" : ""}${m.avgRR.toFixed(2)}R`} sub="Avg R per trade" icon={<Scale className="h-4 w-4" />} />
+            <MetricCard label="Avg Win R" value={`+${m.avgWinRR.toFixed(2)}R`} sub="Winners only" tone="positive" icon={<ArrowUpRight className="h-4 w-4" />} />
+            <MetricCard label="Avg Loss R" value={`${m.avgLossRR.toFixed(2)}R`} sub="Losers only" tone="negative" icon={<ArrowDownRight className="h-4 w-4" />} />
           </div>
         </section>
 
