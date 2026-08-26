@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Globe2, Moon, Sun, Sunrise, Zap } from "lucide-react";
 import { computeSessionStats, type Session, type SessionStat } from "@/lib/trades";
@@ -14,6 +14,11 @@ const SESSION_META: Record<Session, { icon: typeof Sun; window: string }> = {
 
 export function SessionBreakdown({ trades }: { trades: Trade[] }) {
   const stats = useMemo(() => computeSessionStats(trades), [trades]);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    const t = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(t);
+  }, []);
   const active = stats.filter((s) => s.count > 0);
   const best: SessionStat | null = active.length
     ? active.reduce((a, b) => (b.netPnL > a.netPnL ? b : a))
