@@ -110,6 +110,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
     setEntryTime("");
     setExitTime("");
     setSession("London");
+    setSessionAuto(true);
     setPsychTags([]);
     setTagInput("");
     setChartUrl("");
