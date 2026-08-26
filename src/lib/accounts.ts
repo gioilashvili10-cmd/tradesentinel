@@ -1,5 +1,6 @@
 import { nsGet, nsSet } from "./storage";
 import { pushAccounts, pushTrades } from "./cloudSync";
+import { cacheTrades } from "./trade-cache";
 import type { Trade } from "./trades";
 
 export type AccountType = "Live" | "Funded" | "Evaluation" | "Demo";
