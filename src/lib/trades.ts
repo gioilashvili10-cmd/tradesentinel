@@ -117,6 +117,8 @@ export function computeMetrics(trades: Trade[]): Metrics {
     maxWin,
     maxLoss,
     avgRR,
+    avgWinRR,
+    avgLossRR,
     netPnL,
     total: trades.length,
     wins: wins.length,
