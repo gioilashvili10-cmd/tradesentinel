@@ -286,7 +286,7 @@ function LogTradePage() {
       />
 
       <div
-        className={`relative mx-auto w-full max-w-7xl px-4 py-8 pb-28 sm:px-6 sm:pb-8 transition-all duration-500 ease-out ${
+        className={`relative mx-auto w-full max-w-7xl px-4 py-8 pb-28 sm:px-6 md:pb-8 transition-all duration-500 ease-out ${
           mounted
             ? "opacity-100 translate-y-0"
             : "opacity-0 translate-y-4"
