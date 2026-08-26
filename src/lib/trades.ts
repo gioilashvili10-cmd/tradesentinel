@@ -222,7 +222,7 @@ export function fileToCompressedBase64(file: File, maxDim = 1400, quality = 0.78
 }
 
 export function traderRank(total: number): { label: string; tier: "initiate" | "executor" | "invader" } {
-  if (total >= 51) return { label: "Natrix Invader Mode", tier: "invader" };
+  if (total >= 51) return { label: "Matrix Invader Mode", tier: "invader" };
   if (total >= 11) return { label: "Disciplined Executor", tier: "executor" };
   return { label: "Initiate Rank", tier: "initiate" };
 }
