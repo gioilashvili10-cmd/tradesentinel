@@ -13,12 +13,12 @@ import { GroupPnLCard } from "@/components/dashboard/GroupPnLCard";
 import { RecapShareDialog } from "@/components/dashboard/RecapShareDialog";
 import { TradingGoalsCard } from "@/components/dashboard/TradingGoalsCard";
 import { WeekdayBreakdown } from "@/components/dashboard/WeekdayBreakdown";
+import { SessionBreakdown } from "@/components/dashboard/SessionBreakdown";
 import { DisciplineStreakCard } from "@/components/discipline/DisciplineStreakCard";
 import { RuleBreakdown } from "@/components/discipline/RuleBreakdown";
 import { PostTradeChecklist } from "@/components/discipline/PostTradeChecklist";
 import {
   computeMetrics,
-  computeSessionStats,
   loadTrades,
   saveTrades,
   type Trade,
@@ -104,7 +104,6 @@ function Index() {
 
 
   const m = useMemo(() => computeMetrics(trades), [trades]);
-  const sessionStats = useMemo(() => computeSessionStats(trades), [trades]);
   const avgWinHold = useMemo(() => avgHoldMinutes(trades, "Win"), [trades]);
   const avgLossHold = useMemo(() => avgHoldMinutes(trades, "Loss"), [trades]);
   const rrScore = useMemo(() => rrRealizationScore(trades), [trades]);
@@ -236,6 +235,10 @@ function Index() {
         </section>
 
         <section className="mt-6">
+          <SessionBreakdown trades={trades} />
+        </section>
+
+        <section className="mt-6">
           <RuleBreakdown trades={trades} />
         </section>
 
@@ -248,24 +251,6 @@ function Index() {
           <div className="space-y-4">
             <DisciplineStreakCard trades={trades} />
             <TradingGoalsCard />
-            <Card className="border-border/60 bg-card/80 p-5 backdrop-blur">
-              <h3 className="text-sm font-semibold tracking-tight text-foreground">Session Breakdown</h3>
-              <p className="text-[11px] text-muted-foreground">Where your edge actually lives.</p>
-              <div className="mt-4 space-y-2">
-                {sessionStats.map((s) => (
-                  <div key={s.session} className="flex items-center justify-between rounded-md border border-border/60 bg-background/40 px-3 py-2">
-                    <div>
-                      <div className="text-sm font-semibold text-foreground">{s.session}</div>
-                      <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{s.count} trades</div>
-                    </div>
-                    <div className="text-right">
-                      <div className={`font-mono text-sm font-semibold ${s.netPnL >= 0 ? "text-primary" : "text-destructive"}`}>{fmtMoney(s.netPnL)}</div>
-                      <div className="font-mono text-[10px] text-foreground/70">{s.winRate.toFixed(0)}% WR</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </Card>
           </div>
         </section>
 
