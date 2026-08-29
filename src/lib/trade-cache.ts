@@ -30,6 +30,22 @@ function slim(t: Trade): Trade {
   };
 }
 
+/**
+ * Store screenshots fetched on demand (they are deliberately excluded from the
+ * bulk trade list query, which used to ship tens of megabytes on every load).
+ */
+export function setTradeImages(
+  id: string,
+  imgs: { chartImage?: string; chartImages?: string[] },
+) {
+  imageMem.set(id, imgs);
+}
+
+/** Screenshots already fetched for this trade in this session, if any. */
+export function getTradeImages(id: string) {
+  return imageMem.get(id);
+}
+
 /** Re-attach in-memory screenshots that were stripped from the cache. */
 export function hydrateTradeImages(list: Trade[]): Trade[] {
   if (imageMem.size === 0) return list;

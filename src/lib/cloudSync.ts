@@ -7,12 +7,20 @@
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { nsGet, nsSet } from "./storage";
-import { cacheTrades } from "./trade-cache";
+import { cacheTrades, getTradeImages, setTradeImages } from "./trade-cache";
 import type { Account, AccountType } from "./accounts";
 
 /** Mirror of ALL_ACCOUNTS_ID; duplicated to avoid a circular import. */
 const ALL_ACCOUNTS_ID = "__all__";
 import type { Trade, Direction, TradeStatus, Session as TradeSession } from "./trades";
+
+// Chart screenshots are stored inline as base64 on the trade row, so a
+// `select("*")` list query used to transfer every screenshot on every page
+// load (tens of MB) and regularly tripped the 8s Postgres statement timeout.
+// The list query now skips the image columns; screenshots load per trade on
+// demand via fetchTradeImages().
+const TRADE_LIST_COLUMNS =
+  "id,user_id,account_id,ticker,direction,status,session,datetime,entry_time,exit_time,quantity,entry_price,exit_price,risked,returned,emotion,psych_tags,confluences,notes,chart_url,narrative_correct,news,copy_of,created_at";
 
 const ACC_KEY = "ts-accounts-v1";
 const TRADES_KEY = "trading-journal-trades-v1";
@@ -230,6 +238,53 @@ async function resolveUserId(): Promise<string | null> {
   return null;
 }
 
+/**
+ * Ids of trades that have screenshots in the cloud. Cheap: only ids come back,
+ * never the base64 payloads.
+ */
+async function fetchImageFlags(userId: string): Promise<Set<string>> {
+  const { data, error } = await supabase
+    .from("trades")
+    .select("id")
+    .eq("user_id", userId)
+    .not("chart_image", "is", null);
+  if (error) return new Set();
+  return new Set((data ?? []).map((r) => r.id as string));
+}
+
+function markImageFlags(trades: Trade[], ids: Set<string>): Trade[] {
+  if (ids.size === 0) return trades;
+  return trades.map((t) =>
+    ids.has(t.id) && !t.chartImage && !(t.chartImages?.length ?? 0)
+      ? { ...t, hasImages: true }
+      : t,
+  );
+}
+
+/**
+ * Download the screenshots for a single trade. Cached in memory for the rest of
+ * the session so reopening a trade doesn't refetch.
+ */
+export async function fetchTradeImages(
+  tradeId: string,
+): Promise<{ chartImage?: string; chartImages?: string[] }> {
+  const cached = getTradeImages(tradeId);
+  if (cached) return cached;
+  const { data, error } = await supabase
+    .from("trades")
+    .select("chart_image,chart_images")
+    .eq("id", tradeId)
+    .maybeSingle();
+  if (error || !data) return {};
+  const row = data as { chart_image: string | null; chart_images: string[] | null };
+  const imgs = {
+    chartImage: row.chart_image ?? undefined,
+    chartImages: row.chart_images && row.chart_images.length > 0 ? row.chart_images : undefined,
+  };
+  setTradeImages(tradeId, imgs);
+  return imgs;
+}
+
 /** Pull all cloud data for the user into the local cache. Cloud is authoritative. */
 export async function pullFromCloud(userId: string) {
   if (typeof window === "undefined") return;
@@ -237,7 +292,7 @@ export async function pullFromCloud(userId: string) {
   try {
     const [accRes, trRes] = await Promise.all([
       supabase.from("accounts").select("*").eq("user_id", userId),
-      supabase.from("trades").select("*").eq("user_id", userId),
+      supabase.from("trades").select(TRADE_LIST_COLUMNS).eq("user_id", userId),
     ]);
 
     if (accRes.error) {
@@ -303,7 +358,10 @@ export async function pullFromCloud(userId: string) {
         .upsert(localOnlyTrades.map((t) => tradeToRow(t, userId)));
       if (error) console.error("backfill trades", error);
     }
-    const trades = [...localOnlyTrades, ...cloudTradeModels];
+    const trades = markImageFlags(
+      [...localOnlyTrades, ...cloudTradeModels],
+      await fetchImageFlags(userId),
+    );
     prevTradeIds = new Set(trades.map((t) => t.id));
     cacheTrades(trades);
 
@@ -320,7 +378,7 @@ async function refetchSilent(userId: string) {
   try {
     const [accRes, trRes] = await Promise.all([
       supabase.from("accounts").select("*").eq("user_id", userId),
-      supabase.from("trades").select("*").eq("user_id", userId),
+      supabase.from("trades").select(TRADE_LIST_COLUMNS).eq("user_id", userId),
     ]);
     if (!accRes.error) {
       const accts = filterTombstoned(((accRes.data ?? []) as AccountRow[]), deletedAccountIds).map(rowToAccount);
@@ -329,7 +387,10 @@ async function refetchSilent(userId: string) {
       ensureActiveAccount(accts);
     }
     if (!trRes.error) {
-      const trades = filterTombstoned(((trRes.data ?? []) as TradeRow[]), deletedTradeIds).map(rowToTrade);
+      const trades = markImageFlags(
+        filterTombstoned(((trRes.data ?? []) as unknown as TradeRow[]), deletedTradeIds).map(rowToTrade),
+        await fetchImageFlags(userId),
+      );
       prevTradeIds = new Set(trades.map((t) => t.id));
       cacheTrades(trades);
     }
