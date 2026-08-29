@@ -82,16 +82,24 @@ export function useSubscription(): SubscriptionState {
         return;
       }
 
-      const [{ data: profile }, { data: adminFlag }] = await Promise.all([
+      // Read the role row directly instead of rpc("has_role"): the RPC has no
+      // EXECUTE grant for `anon`, so a stale/expired token turns a benign
+      // "not an admin" into a hard "permission denied for function has_role".
+      const [{ data: profile }, { data: adminRow }] = await Promise.all([
         supabase
           .from("profiles")
           .select("subscription_tier, pro_access_until, has_used_trial")
           .eq("id", user.id)
           .maybeSingle(),
-        supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }),
+        supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", user.id)
+          .eq("role", "admin")
+          .maybeSingle(),
       ]);
 
-      const isAdmin = Boolean(adminFlag);
+      const isAdmin = Boolean(adminRow);
       const tier = ((profile?.subscription_tier as string) || "free") as SubscriptionState["tier"];
       const proUntilStr = (profile as { pro_access_until?: string | null } | null)?.pro_access_until ?? null;
       const hasUsedTrial = Boolean(profile?.has_used_trial);
