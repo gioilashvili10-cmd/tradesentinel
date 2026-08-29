@@ -104,6 +104,11 @@ export interface Trade {
   chartImage?: string;
   /** Multiple attached chart screenshots (base64 data URLs). Preferred over chartImage. */
   chartImages?: string[];
+  /**
+   * True when the cloud row carries screenshots that have not been downloaded
+   * yet. Images are fetched per trade on demand instead of in the list query.
+   */
+  hasImages?: boolean;
   entryTime?: string;
   exitTime?: string;
   session?: Session;
