@@ -7,7 +7,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { nsGet, nsSet } from "./storage";
-import { cacheTrades, setTradeImages } from "./trade-cache";
+import { cacheTrades, getTradeImages, setTradeImages } from "./trade-cache";
 import type { Account, AccountType } from "./accounts";
 
 /** Mirror of ALL_ACCOUNTS_ID; duplicated to avoid a circular import. */
