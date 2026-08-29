@@ -34,6 +34,7 @@ function dateFmt(s: string) {
   });
 }
 
+const SESSION_FALLBACK_COLOR = "border-border/60 bg-muted/20 text-muted-foreground";
 const SESSION_COLORS: Record<Session, string> = {
   London: "border-amber-400/40 bg-amber-400/10 text-amber-300",
   "New York": "border-primary/40 bg-primary/10 text-primary",
