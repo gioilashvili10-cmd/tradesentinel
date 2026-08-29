@@ -70,7 +70,9 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
   const [session, setSession] = useState<Session>(initial?.session ?? prefill?.session ?? "London");
   // Auto-detect session from entry time (ET windows) unless the user manually
   // overrides it. Session is always based on the trade's OPEN time.
-  const [sessionAuto, setSessionAuto] = useState(!initial?.session && !prefill?.session);
+  // The session field is read-only in the form, so it always tracks entry time —
+  // including when an existing trade's entry time is corrected in the edit form.
+  const [sessionAuto, setSessionAuto] = useState(true);
   useEffect(() => {
     if (!sessionAuto) return;
     const detected = detectSession(entryTime || undefined, datetime);
