@@ -325,7 +325,7 @@ export function TradesTable({ trades, onDelete, onUpdate, onDuplicate, onBulkDel
                         onDone={(dir) => (dir ? advance(t.id, "session", dir === "prev") : setCell(null))}
                       />
                     ) : t.session ? (
-                      <span className={`inline-flex rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${SESSION_COLORS[t.session]}`}>
+                      <span className={`inline-flex rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${SESSION_COLORS[t.session] ?? SESSION_FALLBACK_COLOR}`}>
                         {t.session}
                       </span>
                     ) : (
