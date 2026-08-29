@@ -245,7 +245,7 @@ export async function pullFromCloud(userId: string) {
   try {
     const [accRes, trRes] = await Promise.all([
       supabase.from("accounts").select("*").eq("user_id", userId),
-      supabase.from("trades").select("*").eq("user_id", userId),
+      supabase.from("trades").select(TRADE_LIST_COLUMNS).eq("user_id", userId),
     ]);
 
     if (accRes.error) {
@@ -328,7 +328,7 @@ async function refetchSilent(userId: string) {
   try {
     const [accRes, trRes] = await Promise.all([
       supabase.from("accounts").select("*").eq("user_id", userId),
-      supabase.from("trades").select("*").eq("user_id", userId),
+      supabase.from("trades").select(TRADE_LIST_COLUMNS).eq("user_id", userId),
     ]);
     if (!accRes.error) {
       const accts = filterTombstoned(((accRes.data ?? []) as AccountRow[]), deletedAccountIds).map(rowToAccount);
