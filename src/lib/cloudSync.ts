@@ -358,7 +358,10 @@ export async function pullFromCloud(userId: string) {
         .upsert(localOnlyTrades.map((t) => tradeToRow(t, userId)));
       if (error) console.error("backfill trades", error);
     }
-    const trades = [...localOnlyTrades, ...cloudTradeModels];
+    const trades = markImageFlags(
+      [...localOnlyTrades, ...cloudTradeModels],
+      await fetchImageFlags(userId),
+    );
     prevTradeIds = new Set(trades.map((t) => t.id));
     cacheTrades(trades);
 
@@ -384,7 +387,10 @@ async function refetchSilent(userId: string) {
       ensureActiveAccount(accts);
     }
     if (!trRes.error) {
-      const trades = filterTombstoned(((trRes.data ?? []) as TradeRow[]), deletedTradeIds).map(rowToTrade);
+      const trades = markImageFlags(
+        filterTombstoned(((trRes.data ?? []) as unknown as TradeRow[]), deletedTradeIds).map(rowToTrade),
+        await fetchImageFlags(userId),
+      );
       prevTradeIds = new Set(trades.map((t) => t.id));
       cacheTrades(trades);
     }
