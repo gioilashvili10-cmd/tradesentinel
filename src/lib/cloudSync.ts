@@ -238,6 +238,53 @@ async function resolveUserId(): Promise<string | null> {
   return null;
 }
 
+/**
+ * Ids of trades that have screenshots in the cloud. Cheap: only ids come back,
+ * never the base64 payloads.
+ */
+async function fetchImageFlags(userId: string): Promise<Set<string>> {
+  const { data, error } = await supabase
+    .from("trades")
+    .select("id")
+    .eq("user_id", userId)
+    .not("chart_image", "is", null);
+  if (error) return new Set();
+  return new Set((data ?? []).map((r) => r.id as string));
+}
+
+function markImageFlags(trades: Trade[], ids: Set<string>): Trade[] {
+  if (ids.size === 0) return trades;
+  return trades.map((t) =>
+    ids.has(t.id) && !t.chartImage && !(t.chartImages?.length ?? 0)
+      ? { ...t, hasImages: true }
+      : t,
+  );
+}
+
+/**
+ * Download the screenshots for a single trade. Cached in memory for the rest of
+ * the session so reopening a trade doesn't refetch.
+ */
+export async function fetchTradeImages(
+  tradeId: string,
+): Promise<{ chartImage?: string; chartImages?: string[] }> {
+  const cached = getTradeImages(tradeId);
+  if (cached) return cached;
+  const { data, error } = await supabase
+    .from("trades")
+    .select("chart_image,chart_images")
+    .eq("id", tradeId)
+    .maybeSingle();
+  if (error || !data) return {};
+  const row = data as { chart_image: string | null; chart_images: string[] | null };
+  const imgs = {
+    chartImage: row.chart_image ?? undefined,
+    chartImages: row.chart_images && row.chart_images.length > 0 ? row.chart_images : undefined,
+  };
+  setTradeImages(tradeId, imgs);
+  return imgs;
+}
+
 /** Pull all cloud data for the user into the local cache. Cloud is authoritative. */
 export async function pullFromCloud(userId: string) {
   if (typeof window === "undefined") return;
