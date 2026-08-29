@@ -14,6 +14,14 @@ import type { Account, AccountType } from "./accounts";
 const ALL_ACCOUNTS_ID = "__all__";
 import type { Trade, Direction, TradeStatus, Session as TradeSession } from "./trades";
 
+// Chart screenshots are stored inline as base64 on the trade row, so a
+// `select("*")` list query used to transfer every screenshot on every page
+// load (tens of MB) and regularly tripped the 8s Postgres statement timeout.
+// The list query now skips the image columns; screenshots load per trade on
+// demand via fetchTradeImages().
+const TRADE_LIST_COLUMNS =
+  "id,user_id,account_id,ticker,direction,status,session,datetime,entry_time,exit_time,quantity,entry_price,exit_price,risked,returned,emotion,psych_tags,confluences,notes,chart_url,narrative_correct,news,copy_of,created_at";
+
 const ACC_KEY = "ts-accounts-v1";
 const TRADES_KEY = "trading-journal-trades-v1";
 
