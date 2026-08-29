@@ -231,7 +231,7 @@ export function loadTrades(filterByActiveAccount = false): Trade[] {
       if (!t || !t.id) continue;
       byId.set(t.id, t);
     }
-    const all = hydrateTradeImages(Array.from(byId.values()));
+    const all = hydrateTradeImages(Array.from(byId.values())).map(normalizeSession);
     if (!filterByActiveAccount) return all;
     const active = getActiveAccountId();
     if (!active || isAllAccounts(active)) return all;
