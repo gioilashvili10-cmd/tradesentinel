@@ -213,6 +213,21 @@ export function computeSessionStats(trades: Trade[]): SessionStat[] {
 
 const KEY = "trading-journal-trades-v1";
 
+const LEGACY_SESSIONS = new Set(["Overlap"]);
+
+/**
+ * Trades logged before the ET session rework can carry retired labels such as
+ * "Overlap". Those values match no current session bucket, so they vanish from
+ * the Session Breakdown and render an unstyled badge. Re-derive them from the
+ * trade's entry time on read.
+ */
+function normalizeSession(t: Trade): Trade {
+  const s = t.session as string | undefined;
+  if (!s) return t;
+  if (!LEGACY_SESSIONS.has(s) && SESSIONS.includes(s as Session)) return t;
+  return { ...t, session: detectSession(t.entryTime, t.datetime) };
+}
+
 /** Load all trades for the active user. If filterByActiveAccount=true, scoped to active account. */
 export function loadTrades(filterByActiveAccount = false): Trade[] {
   if (typeof window === "undefined") return [];
@@ -231,7 +246,7 @@ export function loadTrades(filterByActiveAccount = false): Trade[] {
       if (!t || !t.id) continue;
       byId.set(t.id, t);
     }
-    const all = hydrateTradeImages(Array.from(byId.values()));
+    const all = hydrateTradeImages(Array.from(byId.values())).map(normalizeSession);
     if (!filterByActiveAccount) return all;
     const active = getActiveAccountId();
     if (!active || isAllAccounts(active)) return all;
