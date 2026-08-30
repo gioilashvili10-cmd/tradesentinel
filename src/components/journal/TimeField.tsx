@@ -25,32 +25,27 @@ function parse24(v: string) {
   };
 }
 
-/** 12-hour display, AM/PM derived automatically from the stored 24h value. */
+/** 24-hour time field. */
 export function TimeField({ value, onChange, className, id }: Props) {
   const [open, setOpen] = useState(false);
   const { h, m } = parse24(value || "09:30");
-  const meridiem = h >= 12 ? "PM" : "AM";
-  const h12 = h % 12 === 0 ? 12 : h % 12;
 
-  const [hText, setHText] = useState(pad(h12));
+  const [hText, setHText] = useState(pad(h));
   const [mText, setMText] = useState(pad(m));
   const mmRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    setHText(pad(h12));
+    setHText(pad(h));
     setMText(pad(m));
-  }, [h12, m]);
+  }, [h, m]);
 
-  const commit = (nextH12: number, nextM: number, nextMeridiem: string) => {
-    const base = ((nextH12 % 12) + 12) % 12;
-    const h24 = nextMeridiem === "PM" ? base + 12 : base;
-    onChange(`${pad(h24)}:${pad(((nextM % 60) + 60) % 60)}`);
+  const commit = (nextH: number, nextM: number) => {
+    onChange(`${pad(((nextH % 24) + 24) % 24)}:${pad(((nextM % 60) + 60) % 60)}`);
   };
 
   const step = (which: "h" | "m", delta: number) => {
     if (which === "h") {
-      const next = (h + delta + 24) % 24;
-      onChange(`${pad(next)}:${pad(m)}`);
+      onChange(`${pad((h + delta + 24) % 24)}:${pad(m)}`);
     } else {
       const nextM = m + delta;
       const carry = nextM < 0 ? -1 : nextM > 59 ? 1 : 0;
@@ -73,10 +68,10 @@ export function TimeField({ value, onChange, className, id }: Props) {
           <span className="flex items-center gap-2">
             <Clock className="h-3.5 w-3.5 text-primary" />
             <span className="metric-num tabular-nums text-sm">
-              {pad(h12)}:{pad(m)}
+              {pad(h)}:{pad(m)}
             </span>
             <span className="rounded-md border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-primary">
-              {meridiem}
+              24H
             </span>
           </span>
         </Button>
@@ -101,14 +96,14 @@ export function TimeField({ value, onChange, className, id }: Props) {
               if (v.length === 2) {
                 const n = Number.parseInt(v, 10);
                 if (Number.isFinite(n)) {
-                  commit(Math.max(1, Math.min(12, n)), m, meridiem);
+                  commit(Math.max(0, Math.min(23, n)), m);
                   mmRef.current?.select();
                 }
               }
             }}
             onBlur={() => {
               const n = Number.parseInt(hText || "0", 10);
-              commit(Number.isFinite(n) ? Math.max(1, Math.min(12, n)) : h12, m, meridiem);
+              commit(Number.isFinite(n) ? Math.max(0, Math.min(23, n)) : h, m);
             }}
             onStep={(d) => step("h", d)}
           />
@@ -121,33 +116,15 @@ export function TimeField({ value, onChange, className, id }: Props) {
               setMText(v);
               if (v.length === 2) {
                 const n = Number.parseInt(v, 10);
-                if (Number.isFinite(n)) commit(h12, Math.min(59, n), meridiem);
+                if (Number.isFinite(n)) commit(h, Math.min(59, n));
               }
             }}
             onBlur={() => {
               const n = Number.parseInt(mText || "0", 10);
-              commit(h12, Number.isFinite(n) ? Math.min(59, n) : m, meridiem);
+              commit(h, Number.isFinite(n) ? Math.min(59, n) : m);
             }}
             onStep={(d) => step("m", d)}
           />
-
-          <div className="ml-1 flex flex-col gap-1 pb-6">
-            {(["AM", "PM"] as const).map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => commit(h12, m, p)}
-                className={cn(
-                  "rounded-md border px-2.5 py-1 text-[11px] font-bold tracking-wider transition-all",
-                  meridiem === p
-                    ? "border-primary/60 bg-primary/15 text-primary shadow-[0_0_16px_-4px_rgba(var(--theme-ui-rgb),0.6)]"
-                    : "border-border/60 text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {p}
-              </button>
-            ))}
-          </div>
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
@@ -158,11 +135,7 @@ export function TimeField({ value, onChange, className, id }: Props) {
               onClick={() => onChange(t)}
               className="metric-num rounded-md border border-border/60 bg-background/60 px-2 py-1 text-[10px] text-foreground/80 transition-colors hover:border-primary/50 hover:text-primary"
             >
-              {(() => {
-                const p = parse24(t);
-                const hh = p.h % 12 === 0 ? 12 : p.h % 12;
-                return `${pad(hh)}:${pad(p.m)} ${p.h >= 12 ? "PM" : "AM"}`;
-              })()}
+              {t}
             </button>
           ))}
           <button
