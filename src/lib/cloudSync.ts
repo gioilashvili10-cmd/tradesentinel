@@ -7,7 +7,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { nsGet, nsSet } from "./storage";
-import { cacheTrades, getTradeImages, setTradeImages } from "./trade-cache";
+import { cacheTrades, getTradeImages, hydrateTradeImages, readCachedTrades, setTradeImages } from "./trade-cache";
 import type { Account, AccountType } from "./accounts";
 
 /** Mirror of ALL_ACCOUNTS_ID; duplicated to avoid a circular import. */
@@ -398,12 +398,11 @@ export async function pullFromCloud(userId: string) {
         .upsert(localOnlyTrades.map((t) => tradeToRow(t, userId)));
       if (error) console.error("backfill trades", error);
     }
-    const trades = markImageFlags(
-      [...localOnlyTrades, ...cloudTradeModels],
-      await fetchImageFlags(userId),
-    );
+    const imageIds = await fetchImageFlags(userId);
+    const trades = markImageFlags([...localOnlyTrades, ...cloudTradeModels], imageIds);
     prevTradeIds = new Set(trades.map((t) => t.id));
     cacheTrades(trades);
+    void hydrateImagesInBackground([...imageIds]);
 
     setupRealtime(userId);
     setupFocusRefetch();
@@ -427,12 +426,14 @@ async function refetchSilent(userId: string) {
       ensureActiveAccount(accts);
     }
     if (!trRes.error) {
+      const imageIds = await fetchImageFlags(userId);
       const trades = markImageFlags(
         filterTombstoned(((trRes.data ?? []) as unknown as TradeRow[]), deletedTradeIds).map(rowToTrade),
-        await fetchImageFlags(userId),
+        imageIds,
       );
       prevTradeIds = new Set(trades.map((t) => t.id));
-      cacheTrades(trades);
+      cacheTrades(hydrateTradeImages(trades));
+      void hydrateImagesInBackground([...imageIds]);
     }
     window.dispatchEvent(new Event("ts-trades-change"));
     window.dispatchEvent(new Event("ts-accounts-change"));
