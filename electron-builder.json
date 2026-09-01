@@ -1,0 +1,24 @@
+{
+  "appId": "co.tradesentinel.desktop",
+  "productName": "Trade Sentinel",
+  "directories": { "output": "electron-release" },
+  "files": ["electron/**/*", "public/trade-sentinel-shield-v2.png", "package.json"],
+  "win": {
+    "target": ["nsis", "portable"],
+    "icon": "public/trade-sentinel-touch-v2.png"
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true
+  },
+  "mac": {
+    "target": ["dmg", "zip"],
+    "category": "public.app-category.finance",
+    "icon": "public/trade-sentinel-touch-v2.png"
+  },
+  "linux": {
+    "target": ["AppImage"],
+    "category": "Office",
+    "icon": "public/trade-sentinel-touch-v2.png"
+  }
+}
