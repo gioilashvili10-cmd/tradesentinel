@@ -166,6 +166,8 @@ function Spinner({
   onStep: (delta: number) => void;
   inputRef?: React.RefObject<HTMLInputElement | null>;
 }) {
+  const freshRef = useRef(true);
+
   return (
     <div className="flex flex-col items-center">
       <button
@@ -179,17 +181,43 @@ function Spinner({
       <input
         ref={inputRef}
         inputMode="numeric"
-        maxLength={2}
         value={text}
-        onChange={(e) => onText(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))}
-        onBlur={onBlur}
-        onFocus={(e) => e.currentTarget.select()}
+        onChange={(e) => {
+          // Fallback for input methods that don't emit keydown (mobile/IME):
+          // always keep the last two digits typed.
+          const digits = e.target.value.replace(/[^0-9]/g, "");
+          onText(digits.length > 2 ? digits.slice(-2) : digits);
+          freshRef.current = false;
+        }}
+        onBlur={() => {
+          freshRef.current = true;
+          onBlur();
+        }}
+        onFocus={(e) => {
+          freshRef.current = true;
+          e.currentTarget.select();
+        }}
         onKeyDown={(e) => {
+          if (/^[0-9]$/.test(e.key) && !e.metaKey && !e.ctrlKey) {
+            e.preventDefault();
+            const base = freshRef.current || text.length >= 2 ? "" : text;
+            freshRef.current = false;
+            onText((base + e.key).slice(-2));
+            return;
+          }
+          if (e.key === "Backspace") {
+            e.preventDefault();
+            freshRef.current = false;
+            onText(text.slice(0, -1));
+            return;
+          }
           if (e.key === "ArrowUp") {
             e.preventDefault();
+            freshRef.current = true;
             onStep(1);
           } else if (e.key === "ArrowDown") {
             e.preventDefault();
+            freshRef.current = true;
             onStep(-1);
           } else if (e.key === "Enter") {
             e.currentTarget.blur();
@@ -198,6 +226,7 @@ function Spinner({
         aria-label={label}
         className="metric-num h-12 w-14 rounded-lg border border-border/60 bg-background/80 text-center text-2xl tabular-nums text-foreground outline-none transition-all focus:border-primary/60 focus:shadow-[0_0_18px_-4px_rgba(var(--theme-ui-rgb),0.5)]"
       />
+
       <button
         type="button"
         onClick={() => onStep(-1)}
