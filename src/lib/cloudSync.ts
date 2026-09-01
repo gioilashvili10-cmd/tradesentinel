@@ -401,7 +401,7 @@ export async function pullFromCloud(userId: string) {
     const imageIds = await fetchImageFlags(userId);
     const trades = markImageFlags([...localOnlyTrades, ...cloudTradeModels], imageIds);
     prevTradeIds = new Set(trades.map((t) => t.id));
-    cacheTrades(trades);
+    cacheTrades(hydrateTradeImages(trades));
     void hydrateImagesInBackground([...imageIds]);
 
     setupRealtime(userId);
