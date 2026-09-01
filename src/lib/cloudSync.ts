@@ -285,6 +285,46 @@ export async function fetchTradeImages(
   return imgs;
 }
 
+// Background screenshot hydration.
+// The list query intentionally omits the base64 image columns (they used to
+// trip the 8s statement timeout). Consumers still read trade.chartImage(s)
+// directly, so once the fast list has rendered we pull the screenshots in small
+// batches and re-attach them to the cache. Small batches keep every request far
+// away from the statement timeout.
+let hydrationToken = 0;
+const IMAGE_BATCH = 4;
+
+async function hydrateImagesInBackground(ids: string[]) {
+  if (typeof window === "undefined" || ids.length === 0) return;
+  const token = ++hydrationToken;
+  const pending = ids.filter((id) => !getTradeImages(id));
+  for (let i = 0; i < pending.length; i += IMAGE_BATCH) {
+    if (token !== hydrationToken) return;
+    const batch = pending.slice(i, i + IMAGE_BATCH);
+    const { data, error } = await supabase
+      .from("trades")
+      .select("id,chart_image,chart_images")
+      .in("id", batch);
+    if (error) {
+      console.error("hydrate trade images", error);
+      return;
+    }
+    for (const row of (data ?? []) as {
+      id: string;
+      chart_image: string | null;
+      chart_images: string[] | null;
+    }[]) {
+      setTradeImages(row.id, {
+        chartImage: row.chart_image ?? undefined,
+        chartImages: row.chart_images && row.chart_images.length > 0 ? row.chart_images : undefined,
+      });
+    }
+    const cached = readCachedTrades();
+    if (cached) cacheTrades(hydrateTradeImages(cached));
+    window.dispatchEvent(new Event("ts-trades-change"));
+  }
+}
+
 /** Pull all cloud data for the user into the local cache. Cloud is authoritative. */
 export async function pullFromCloud(userId: string) {
   if (typeof window === "undefined") return;
