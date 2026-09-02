@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
-import { ShieldAlert, TrendingDown } from "lucide-react";
+import { ShieldAlert, ShieldCheck, TrendingDown, Flame } from "lucide-react";
 import { fmtMoney } from "@/lib/format";
 import type { Trade } from "@/lib/trades";
 import {
@@ -20,28 +20,45 @@ export function RuleBreakdown({ trades }: { trades: Trade[] }) {
   const [timeframe, setTimeframe] = useState<ComplianceTimeframe>("All-Time");
   useEffect(() => onDisciplineChange(() => setVersion((v) => v + 1)), []);
 
-  const { rows, stats, hasData } = useMemo(() => {
+  const { rows, stats, hasData, worstId } = useMemo(() => {
     const rules = loadRules();
     const reviews = loadReviews();
     const { strictMode } = loadDisciplineSettings();
+    const breakdown = perRuleBreakdown(trades, reviews, rules);
+    const worst = breakdown
+      .filter((r) => r.broken > 0 && r.costPerBreak < 0)
+      .sort((a, b) => a.costPerBreak - b.costPerBreak)[0];
     return {
-      rows: perRuleBreakdown(trades, reviews, rules),
+      rows: breakdown,
       stats: computeComplianceStats(trades, reviews, rules, strictMode, timeframe),
       hasData: reviews.length > 0,
+      worstId: worst?.rule.id ?? null,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trades, timeframe, version]);
 
+  const rate = Math.max(0, Math.min(100, stats.rate));
+
   return (
-    <Card className="border-border/60 bg-card/80 p-5 backdrop-blur">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="text-sm font-semibold tracking-tight text-foreground">
-            Rule Compliance
-          </h3>
-          <p className="text-[11px] text-muted-foreground">
-            Which broken rule actually costs you money.
-          </p>
+    <Card className="dsc-sheen relative overflow-hidden border-border/60 bg-card/80 p-5 backdrop-blur">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-24 -top-24 h-56 w-56 rounded-full bg-primary/10 blur-3xl"
+      />
+
+      <div className="relative flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-primary/30 bg-primary/10">
+            <ShieldCheck className="h-4 w-4 text-primary" />
+          </span>
+          <div>
+            <h3 className="text-sm font-semibold tracking-tight text-foreground">
+              Rule Compliance
+            </h3>
+            <p className="text-[11px] text-muted-foreground">
+              Which broken rule actually costs you money.
+            </p>
+          </div>
         </div>
         <div className="inline-flex overflow-hidden rounded-lg border border-border/60 bg-background/50">
           {TIMEFRAMES.map((tf) => (
@@ -62,45 +79,70 @@ export function RuleBreakdown({ trades }: { trades: Trade[] }) {
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Mini label="Compliance" value={`${stats.rate.toFixed(0)}%`} tone="accent" />
-        <Mini label="Clean" value={String(stats.compliant)} tone="accent" />
-        <Mini label="Broken" value={String(stats.broken)} tone="negative" />
-        <Mini label="Unreviewed" value={String(stats.unreviewed)} tone="muted" />
+      {/* Hero compliance */}
+      <div className="relative mt-5 flex flex-wrap items-center gap-5 rounded-2xl border border-border/60 bg-background/40 p-4">
+        <Ring value={rate} />
+        <div className="grid min-w-[180px] flex-1 grid-cols-3 gap-2">
+          <Mini label="Clean" value={String(stats.compliant)} tone="accent" />
+          <Mini label="Broken" value={String(stats.broken)} tone="negative" />
+          <Mini label="Unreviewed" value={String(stats.unreviewed)} tone="muted" />
+        </div>
       </div>
 
-      <div className="mt-4 space-y-2">
+      <div className="relative mt-4 space-y-2.5">
         {!hasData ? (
-          <div className="rounded-lg border border-dashed border-border/60 bg-background/40 p-6 text-center text-xs text-muted-foreground">
+          <div className="rounded-xl border border-dashed border-border/60 bg-background/40 p-8 text-center text-xs text-muted-foreground">
             Complete a post-trade checklist to unlock your rule breakdown.
           </div>
         ) : (
           rows.map((row, i) => {
             const costly = row.broken > 0 && row.costPerBreak < 0;
+            const isWorst = row.rule.id === worstId;
             return (
               <div
                 key={row.rule.id}
-                style={{ animationDelay: `${i * 30}ms` }}
-                className="cal-pop rounded-lg border border-border/60 bg-background/40 p-3"
+                style={{ animationDelay: `${i * 40}ms` }}
+                className={`cal-pop dsc-lift rounded-xl border p-3.5 ${
+                  isWorst
+                    ? "border-destructive/40 bg-destructive/[0.06]"
+                    : "border-border/60 bg-background/40"
+                }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="truncate text-sm font-semibold text-foreground">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="truncate text-sm font-semibold tracking-tight text-foreground">
                         {row.rule.label}
                       </span>
                       {row.rule.isCritical && (
-                        <ShieldAlert className="h-3 w-3 shrink-0 text-destructive" />
+                        <span className="inline-flex items-center gap-1 rounded-full border border-destructive/40 bg-destructive/10 px-1.5 py-[1px] text-[9px] font-bold uppercase tracking-wider text-destructive">
+                          <ShieldAlert className="h-2.5 w-2.5" />
+                          Critical
+                        </span>
+                      )}
+                      {isWorst && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-destructive/40 bg-destructive/15 px-1.5 py-[1px] text-[9px] font-bold uppercase tracking-wider text-destructive">
+                          <Flame className="h-2.5 w-2.5" />
+                          Biggest leak
+                        </span>
                       )}
                     </div>
-                    <div className="mt-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">
-                      <span className="metric-num tabular-nums">{row.followed}</span> followed ·{" "}
-                      <span className="metric-num tabular-nums">{row.broken}</span> broken
+                    <div className="mt-1 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      <span className="inline-flex items-center gap-1">
+                        <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                        <span className="metric-num tabular-nums text-primary">{row.followed}</span>
+                        followed
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span className="h-1.5 w-1.5 rounded-full bg-destructive" />
+                        <span className="metric-num tabular-nums text-destructive">{row.broken}</span>
+                        broken
+                      </span>
                     </div>
                   </div>
                   <div className="shrink-0 text-right">
                     <div
-                      className={`metric-num text-sm tabular-nums ${
+                      className={`metric-num text-lg tabular-nums ${
                         row.breakRate > 25 ? "neon-neg" : "text-foreground/90"
                       }`}
                       style={{ fontWeight: 700 }}
@@ -113,40 +155,39 @@ export function RuleBreakdown({ trades }: { trades: Trade[] }) {
                   </div>
                 </div>
 
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-foreground/10">
+                <div className="mt-2.5 flex h-1.5 overflow-hidden rounded-full bg-foreground/10">
                   <div
-                    className="h-full rounded-full bg-destructive/80 transition-[width] duration-700 ease-out"
+                    className="h-full bg-primary/70 transition-[width] duration-700 ease-out"
+                    style={{ width: `${Math.max(0, 100 - Math.min(100, row.breakRate))}%` }}
+                  />
+                  <div
+                    className="h-full bg-destructive transition-[width] duration-700 ease-out"
                     style={{ width: `${Math.min(100, row.breakRate)}%` }}
                   />
                 </div>
 
-                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-muted-foreground">
-                  <span>
-                    Avg when followed:{" "}
-                    <span
-                      className={`metric-num tabular-nums ${
-                        row.avgPnLFollowed >= 0 ? "text-primary" : "text-destructive"
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  <PnLTile label="Avg followed" value={row.avgPnLFollowed} />
+                  <PnLTile label="Avg broken" value={row.broken ? row.avgPnLBroken : null} />
+                  <div
+                    className={`rounded-lg border px-2.5 py-1.5 ${
+                      costly
+                        ? "border-destructive/40 bg-destructive/10"
+                        : "border-border/60 bg-background/30"
+                    }`}
+                  >
+                    <div className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">
+                      Cost / break
+                    </div>
+                    <div
+                      className={`metric-num mt-0.5 inline-flex items-center gap-1 text-sm tabular-nums ${
+                        costly ? "text-destructive" : "text-foreground/60"
                       }`}
                     >
-                      {fmtMoney(row.avgPnLFollowed)}
-                    </span>
-                  </span>
-                  <span>
-                    Avg when broken:{" "}
-                    <span
-                      className={`metric-num tabular-nums ${
-                        row.avgPnLBroken >= 0 ? "text-primary" : "text-destructive"
-                      }`}
-                    >
-                      {row.broken ? fmtMoney(row.avgPnLBroken) : "—"}
-                    </span>
-                  </span>
-                  {costly && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-destructive/40 bg-destructive/10 px-2 py-0.5 font-semibold text-destructive">
-                      <TrendingDown className="h-2.5 w-2.5" />
-                      {fmtMoney(row.costPerBreak)} / break
-                    </span>
-                  )}
+                      {costly && <TrendingDown className="h-3 w-3" />}
+                      {costly ? fmtMoney(row.costPerBreak) : "—"}
+                    </div>
+                  </div>
                 </div>
               </div>
             );
@@ -154,6 +195,57 @@ export function RuleBreakdown({ trades }: { trades: Trade[] }) {
         )}
       </div>
     </Card>
+  );
+}
+
+function Ring({ value }: { value: number }) {
+  const r = 34;
+  const c = 2 * Math.PI * r;
+  const tone = value >= 80 ? "var(--primary)" : value >= 50 ? "var(--primary)" : "var(--destructive)";
+  return (
+    <div className="relative h-[92px] w-[92px] shrink-0">
+      <svg viewBox="0 0 80 80" className="h-full w-full -rotate-90">
+        <circle cx="40" cy="40" r={r} fill="none" stroke="var(--border)" strokeWidth="7" opacity={0.5} />
+        <circle
+          cx="40"
+          cy="40"
+          r={r}
+          fill="none"
+          stroke={tone}
+          strokeWidth="7"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c - (c * value) / 100}
+          style={{ transition: "stroke-dashoffset 900ms cubic-bezier(0.22,1,0.36,1)" }}
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="metric-num text-xl leading-none tabular-nums text-foreground">
+          {value.toFixed(0)}%
+        </span>
+        <span className="mt-1 text-[8px] font-semibold uppercase tracking-widest text-muted-foreground">
+          Compliance
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function PnLTile({ label, value }: { label: string; value: number | null }) {
+  const pos = (value ?? 0) >= 0;
+  return (
+    <div className="rounded-lg border border-border/60 bg-background/30 px-2.5 py-1.5">
+      <div className="truncate text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">
+        {label}
+      </div>
+      <div
+        className={`metric-num mt-0.5 text-sm tabular-nums ${
+          value === null ? "text-foreground/50" : pos ? "text-primary" : "text-destructive"
+        }`}
+      >
+        {value === null ? "—" : fmtMoney(value)}
+      </div>
+    </div>
   );
 }
 
@@ -172,8 +264,14 @@ function Mini({
       : tone === "negative"
         ? "text-destructive"
         : "text-foreground/70";
+  const border =
+    tone === "accent"
+      ? "border-primary/25"
+      : tone === "negative"
+        ? "border-destructive/25"
+        : "border-border/60";
   return (
-    <div className="rounded-lg border border-border/60 bg-background/40 p-2.5">
+    <div className={`dsc-lift rounded-xl border ${border} bg-background/40 px-3 py-2`}>
       <div className="truncate text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">
         {label}
       </div>
