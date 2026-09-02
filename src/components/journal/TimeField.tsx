@@ -151,6 +151,18 @@ function Spinner({
   onStep: (delta: number) => void;
   inputRef?: React.RefObject<HTMLInputElement | null>;
 }) {
+  const replaceOnNextDigitRef = useRef(true);
+  const textRef = useRef(text);
+
+  useEffect(() => {
+    textRef.current = text;
+  }, [text]);
+
+  const updateText = (next: string) => {
+    textRef.current = next;
+    onText(next);
+  };
+
   return (
     <div className="flex flex-col items-center">
       <button
@@ -169,16 +181,37 @@ function Spinner({
         value={text}
         onChange={(e) => {
           const digits = e.target.value.replace(/[^0-9]/g, "");
-          onText(digits.slice(0, 2));
+          updateText(digits.slice(-2));
+          replaceOnNextDigitRef.current = false;
         }}
-        onBlur={onBlur}
-        onFocus={(e) => e.currentTarget.select()}
+        onBlur={() => {
+          replaceOnNextDigitRef.current = true;
+          onBlur();
+        }}
+        onFocus={(e) => {
+          replaceOnNextDigitRef.current = true;
+          e.currentTarget.select();
+        }}
         onKeyDown={(e) => {
-          if (e.key === "ArrowUp") {
+          if (/^[0-9]$/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey) {
             e.preventDefault();
+            const current = textRef.current;
+            const next = replaceOnNextDigitRef.current || current.length >= 2
+              ? e.key
+              : `${current}${e.key}`;
+            replaceOnNextDigitRef.current = false;
+            updateText(next);
+          } else if (e.key === "Backspace" || e.key === "Delete") {
+            e.preventDefault();
+            replaceOnNextDigitRef.current = false;
+            updateText("");
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            replaceOnNextDigitRef.current = true;
             onStep(1);
           } else if (e.key === "ArrowDown") {
             e.preventDefault();
+            replaceOnNextDigitRef.current = true;
             onStep(-1);
           } else if (e.key === "Enter") {
             e.currentTarget.blur();
