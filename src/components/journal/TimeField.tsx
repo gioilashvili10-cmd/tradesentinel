@@ -166,18 +166,6 @@ function Spinner({
   onStep: (delta: number) => void;
   inputRef?: React.RefObject<HTMLInputElement | null>;
 }) {
-  const freshRef = useRef(true);
-  const textRef = useRef(text);
-
-  useEffect(() => {
-    textRef.current = text;
-  }, [text]);
-
-  const updateText = (next: string) => {
-    textRef.current = next;
-    onText(next);
-  };
-
   return (
     <div className="flex flex-col items-center">
       <button
@@ -191,45 +179,21 @@ function Spinner({
       <input
         ref={inputRef}
         inputMode="numeric"
+        pattern="[0-9]*"
+        maxLength={2}
         value={text}
         onChange={(e) => {
-          // Fallback for input methods that don't emit keydown (mobile/IME):
-          // always keep the last two digits typed.
           const digits = e.target.value.replace(/[^0-9]/g, "");
-          updateText(digits.length > 2 ? digits.slice(-2) : digits);
-          freshRef.current = false;
+          onText(digits.slice(0, 2));
         }}
-        onBlur={() => {
-          freshRef.current = true;
-          onBlur();
-        }}
-        onFocus={(e) => {
-          freshRef.current = true;
-          e.currentTarget.select();
-        }}
+        onBlur={onBlur}
+        onFocus={(e) => e.currentTarget.select()}
         onKeyDown={(e) => {
-          if (/^[0-9]$/.test(e.key) && !e.metaKey && !e.ctrlKey) {
-            e.preventDefault();
-            const currentText = textRef.current;
-            const base = freshRef.current || currentText.length >= 2 ? "" : currentText;
-            const next = (base + e.key).slice(-2);
-            freshRef.current = false;
-            updateText(next);
-            return;
-          }
-          if (e.key === "Backspace") {
-            e.preventDefault();
-            freshRef.current = false;
-            updateText(textRef.current.slice(0, -1));
-            return;
-          }
           if (e.key === "ArrowUp") {
             e.preventDefault();
-            freshRef.current = true;
             onStep(1);
           } else if (e.key === "ArrowDown") {
             e.preventDefault();
-            freshRef.current = true;
             onStep(-1);
           } else if (e.key === "Enter") {
             e.currentTarget.blur();
