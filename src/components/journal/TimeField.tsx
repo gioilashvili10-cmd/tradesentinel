@@ -91,16 +91,7 @@ export function TimeField({ value, onChange, className, id }: Props) {
           <Spinner
             label="Hour"
             text={hText}
-            onText={(v) => {
-              setHText(v);
-              if (v.length === 2) {
-                const n = Number.parseInt(v, 10);
-                if (Number.isFinite(n)) {
-                  commit(Math.max(0, Math.min(23, n)), m);
-                  mmRef.current?.select();
-                }
-              }
-            }}
+            onText={setHText}
             onBlur={() => {
               const n = Number.parseInt(hText || "0", 10);
               commit(Number.isFinite(n) ? Math.max(0, Math.min(23, n)) : h, m);
@@ -112,13 +103,7 @@ export function TimeField({ value, onChange, className, id }: Props) {
             label="Min"
             inputRef={mmRef}
             text={mText}
-            onText={(v) => {
-              setMText(v);
-              if (v.length === 2) {
-                const n = Number.parseInt(v, 10);
-                if (Number.isFinite(n)) commit(h, Math.min(59, n));
-              }
-            }}
+            onText={setMText}
             onBlur={() => {
               const n = Number.parseInt(mText || "0", 10);
               commit(h, Number.isFinite(n) ? Math.min(59, n) : m);
