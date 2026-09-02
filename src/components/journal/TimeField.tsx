@@ -167,6 +167,16 @@ function Spinner({
   inputRef?: React.RefObject<HTMLInputElement | null>;
 }) {
   const freshRef = useRef(true);
+  const textRef = useRef(text);
+
+  useEffect(() => {
+    textRef.current = text;
+  }, [text]);
+
+  const updateText = (next: string) => {
+    textRef.current = next;
+    onText(next);
+  };
 
   return (
     <div className="flex flex-col items-center">
@@ -186,7 +196,7 @@ function Spinner({
           // Fallback for input methods that don't emit keydown (mobile/IME):
           // always keep the last two digits typed.
           const digits = e.target.value.replace(/[^0-9]/g, "");
-          onText(digits.length > 2 ? digits.slice(-2) : digits);
+          updateText(digits.length > 2 ? digits.slice(-2) : digits);
           freshRef.current = false;
         }}
         onBlur={() => {
@@ -200,15 +210,17 @@ function Spinner({
         onKeyDown={(e) => {
           if (/^[0-9]$/.test(e.key) && !e.metaKey && !e.ctrlKey) {
             e.preventDefault();
-            const base = freshRef.current || text.length >= 2 ? "" : text;
+            const currentText = textRef.current;
+            const base = freshRef.current || currentText.length >= 2 ? "" : currentText;
+            const next = (base + e.key).slice(-2);
             freshRef.current = false;
-            onText((base + e.key).slice(-2));
+            updateText(next);
             return;
           }
           if (e.key === "Backspace") {
             e.preventDefault();
             freshRef.current = false;
-            onText(text.slice(0, -1));
+            updateText(textRef.current.slice(0, -1));
             return;
           }
           if (e.key === "ArrowUp") {
