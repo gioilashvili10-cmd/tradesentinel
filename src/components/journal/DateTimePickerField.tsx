@@ -103,11 +103,6 @@ function TimePicker24({
             onChange={(v) => {
               const next = v.replace(/[^0-9]/g, "").slice(0, 2);
               setHh(next);
-              if (next.length === 2) {
-                commit(next, mm);
-                mmRef.current?.focus();
-                mmRef.current?.select();
-              }
             }}
             onBlur={() => commit(hh, mm)}
             onStep={(d) => adjust("h", d)}
@@ -121,7 +116,6 @@ function TimePicker24({
             onChange={(v) => {
               const next = v.replace(/[^0-9]/g, "").slice(0, 2);
               setMm(next);
-              if (next.length === 2) commit(hh, next);
             }}
             onBlur={() => commit(hh, mm)}
             onStep={(d) => adjust("m", d)}
