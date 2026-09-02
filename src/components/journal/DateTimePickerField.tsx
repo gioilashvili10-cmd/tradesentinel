@@ -165,6 +165,18 @@ function TimeSpinner({
   onStep: (delta: number) => void;
   max: number;
 }) {
+  const replaceOnNextDigitRef = useRef(true);
+  const valueRef = useRef(value);
+
+  useEffect(() => {
+    valueRef.current = value;
+  }, [value]);
+
+  const updateValue = (next: string) => {
+    valueRef.current = next;
+    onChange(next);
+  };
+
   return (
     <div className="flex flex-col items-center">
       <button
@@ -181,18 +193,42 @@ function TimeSpinner({
         pattern="[0-9]*"
         maxLength={2}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onBlur={onBlur}
-        onFocus={(e) => e.currentTarget.select()}
+        onChange={(e) => {
+          const digits = e.target.value.replace(/[^0-9]/g, "");
+          updateValue(digits.slice(-2));
+          replaceOnNextDigitRef.current = false;
+        }}
+        onBlur={() => {
+          replaceOnNextDigitRef.current = true;
+          onBlur();
+        }}
+        onFocus={(e) => {
+          replaceOnNextDigitRef.current = true;
+          e.currentTarget.select();
+        }}
         onKeyDown={(e) => {
-          if (e.key === "ArrowUp") {
+          if (/^[0-9]$/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey) {
             e.preventDefault();
+            const current = valueRef.current;
+            const next = replaceOnNextDigitRef.current || current.length >= 2
+              ? e.key
+              : `${current}${e.key}`;
+            replaceOnNextDigitRef.current = false;
+            updateValue(next);
+          } else if (e.key === "Backspace" || e.key === "Delete") {
+            e.preventDefault();
+            replaceOnNextDigitRef.current = false;
+            updateValue("");
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            replaceOnNextDigitRef.current = true;
             onStep(1);
           } else if (e.key === "ArrowDown") {
             e.preventDefault();
+            replaceOnNextDigitRef.current = true;
             onStep(-1);
           } else if (e.key === "Enter") {
-            (e.currentTarget as HTMLInputElement).blur();
+            e.currentTarget.blur();
           }
         }}
         aria-label={`${label} 00-${pad(max)}`}
