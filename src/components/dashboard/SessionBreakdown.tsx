@@ -89,14 +89,32 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
                         <i className="sparkle sparkle-3" />
                       </span>
                     )}
-                    {(key === "london" || key === "new-york-pm") && (
-                      <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-1 h-px bg-current opacity-40" />
+                    {key === "london" && (
+                      <span aria-hidden className="pointer-events-none absolute inset-0">
+                        <i className="ldn-mist ldn-mist-1" />
+                        <i className="ldn-mist ldn-mist-2" />
+                        <i className="ldn-mist ldn-mist-3" />
+                        <i className="ldn-dawn" />
+                        <span className="ldn-horizon" />
+                      </span>
                     )}
                     {key === "new-york" && (
                       <span aria-hidden className="ny-rays pointer-events-none absolute inset-0 rounded-lg" />
                     )}
+                    {key === "new-york-pm" && (
+                      <span aria-hidden className="pointer-events-none absolute inset-0">
+                        <i className="pm-dusk" />
+                        <i className="pm-star pm-star-1" />
+                        <i className="pm-star pm-star-2" />
+                        <span className="pm-horizon" />
+                      </span>
+                    )}
                     {key === "out-of-session" && (
-                      <span aria-hidden className="oos-sweep pointer-events-none absolute inset-0" />
+                      <span aria-hidden className="pointer-events-none absolute inset-0">
+                        <i className="oos-z oos-z-1">z</i>
+                        <i className="oos-z oos-z-2">z</i>
+                        <span className="oos-sweep absolute inset-0" />
+                      </span>
                     )}
                     <Icon className={`session-icon-glyph relative h-4 w-4 session-anim-${key}`} />
                   </span>
