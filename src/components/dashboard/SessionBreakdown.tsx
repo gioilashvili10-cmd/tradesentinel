@@ -193,14 +193,11 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
         }
         .session-icon-glyph { will-change: transform, opacity; }
 
-        /* Asian — moon rises from bottom, arcs up, tilts */
-        .session-anim-asian { animation: moonRise 7s cubic-bezier(.4,0,.3,1) infinite; }
-        @keyframes moonRise {
-          0%   { transform: translate(-3px, 7px) rotate(-25deg) scale(.75); opacity: 0; }
-          22%  { opacity: 1; }
-          50%  { transform: translate(0, -2px) rotate(0deg) scale(1.1); opacity: 1; }
-          78%  { opacity: 1; }
-          100% { transform: translate(3px, 7px) rotate(25deg) scale(.75); opacity: 0; }
+        /* Asian — still moon that softly fades in/out, surrounded by twinkling stars */
+        .session-anim-asian { animation: moonGlow 4s ease-in-out infinite; }
+        @keyframes moonGlow {
+          0%, 100% { transform: scale(.92); opacity: .45; }
+          50%      { transform: scale(1.08); opacity: 1; }
         }
         /* twinkling stars around the moon */
         .sparkle {
