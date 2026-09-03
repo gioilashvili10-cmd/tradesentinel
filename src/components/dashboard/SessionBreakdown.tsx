@@ -75,8 +75,12 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
               )}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className={`flex h-8 w-8 items-center justify-center rounded-lg border ${isBest ? "border-primary/50 bg-primary/15 text-primary" : "border-border/60 bg-background/60 text-muted-foreground"}`}>
-                    <Icon className="h-4 w-4" />
+                  <span
+                    data-ambient
+                    className={`session-icon relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg border ${isBest ? "border-primary/50 bg-primary/15 text-primary" : "border-border/60 bg-background/60 text-muted-foreground"}`}
+                  >
+                    <span aria-hidden className="session-icon-halo pointer-events-none absolute inset-0 rounded-lg" />
+                    <Icon className={`session-icon-glyph relative h-4 w-4 session-anim-${s.session.replace(/\s+/g, "-").toLowerCase()}`} />
                   </span>
                   <div>
                     <div className="text-sm font-bold text-foreground">{s.session}</div>
@@ -139,9 +143,54 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
           pointer-events: none;
         }
         .session-tile:hover::after { transform: translateX(120%); }
+
+        /* --- animated session icons --- */
+        .session-icon-halo {
+          background: radial-gradient(circle at 50% 50%, rgba(var(--theme-ui-rgb),0.35), transparent 70%);
+          opacity: 0;
+          animation: iconHalo 4.5s ease-in-out infinite;
+          will-change: opacity, transform;
+        }
+        @keyframes iconHalo {
+          0%, 100% { opacity: 0; transform: scale(.7); }
+          50% { opacity: .9; transform: scale(1.15); }
+        }
+        .session-icon-glyph { will-change: transform, opacity; }
+
+        /* Asian — moon rocking + soft glow */
+        .session-anim-asian { animation: moonSway 6s ease-in-out infinite; }
+        @keyframes moonSway {
+          0%, 100% { transform: rotate(-12deg) translateY(0); }
+          50% { transform: rotate(10deg) translateY(-1.5px); }
+        }
+        /* London — sunrise lifting up */
+        .session-anim-london { animation: sunRise 4.5s ease-in-out infinite; }
+        @keyframes sunRise {
+          0%, 100% { transform: translateY(2px) scale(.92); opacity: .75; }
+          50% { transform: translateY(-1.5px) scale(1.06); opacity: 1; }
+        }
+        /* New York — sun spinning + pulsing */
+        .session-anim-new-york { animation: sunSpin 9s linear infinite, sunPulse 3s ease-in-out infinite; }
+        @keyframes sunSpin { to { transform: rotate(360deg); } }
+        @keyframes sunPulse { 0%,100% { opacity: .8; } 50% { opacity: 1; } }
+        /* New York PM — sunset settling down */
+        .session-anim-new-york-pm { animation: sunSet 5s ease-in-out infinite; }
+        @keyframes sunSet {
+          0%, 100% { transform: translateY(-1.5px) scale(1.04); opacity: 1; }
+          50% { transform: translateY(2.5px) scale(.9); opacity: .7; }
+        }
+        /* Out of Session — drifting cloud, faded */
+        .session-anim-out-of-session { animation: cloudDrift 7s ease-in-out infinite; }
+        @keyframes cloudDrift {
+          0%, 100% { transform: translateX(-2px); opacity: .55; }
+          50% { transform: translateX(2px); opacity: .85; }
+        }
+        .session-tile:hover .session-icon-glyph { animation-duration: 1.6s; }
+
         @media (prefers-reduced-motion: reduce) {
           .session-orb { animation: none; }
           .session-tile::after { display: none; }
+          .session-icon-halo, .session-icon-glyph { animation: none !important; }
         }
       `}</style>
     </Card>
