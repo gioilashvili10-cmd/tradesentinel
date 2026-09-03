@@ -222,11 +222,47 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
           70%      { opacity: .2; transform: scale(.7); }
         }
 
-        /* London — sun climbs above the horizon line and brightens */
-        .session-anim-london { animation: sunUp 5.5s ease-in-out infinite; }
-        @keyframes sunUp {
-          0%, 100% { transform: translateY(5px) scale(.8); opacity: .35; filter: brightness(.8); }
-          45%, 60% { transform: translateY(-2px) scale(1.12); opacity: 1; filter: brightness(1.35); }
+        /* London — foggy dawn: mist rolls through, first light warms up */
+        .session-anim-london { animation: ldnDawnGlow 5.5s ease-in-out infinite; }
+        @keyframes ldnDawnGlow {
+          0%, 100% { transform: scale(.94); opacity: .5; filter: brightness(.8); }
+          50%      { transform: scale(1.06); opacity: 1; filter: brightness(1.4); }
+        }
+        .ldn-mist {
+          position: absolute;
+          height: 1.5px;
+          border-radius: 9999px;
+          background: currentColor;
+          opacity: 0;
+          animation: mistRoll 4.6s linear infinite;
+          will-change: transform, opacity;
+        }
+        .ldn-mist-1 { top: 9px;  left: -8px; width: 9px; animation-delay: 0s; }
+        .ldn-mist-2 { top: 16px; left: -10px; width: 12px; animation-delay: 1.5s; }
+        .ldn-mist-3 { top: 23px; left: -7px; width: 7px; animation-delay: 3s; }
+        @keyframes mistRoll {
+          0%   { transform: translateX(0); opacity: 0; }
+          25%  { opacity: .55; }
+          75%  { opacity: .45; }
+          100% { transform: translateX(42px); opacity: 0; }
+        }
+        .ldn-dawn {
+          position: absolute;
+          inset: auto 0 -6px 0;
+          height: 16px;
+          background: radial-gradient(ellipse at 50% 100%, rgba(var(--theme-ui-rgb),.5), transparent 70%);
+          animation: dawnLift 5.5s ease-in-out infinite;
+        }
+        @keyframes dawnLift {
+          0%, 100% { opacity: .15; transform: translateY(4px); }
+          50%      { opacity: .75; transform: translateY(0); }
+        }
+        .ldn-horizon {
+          position: absolute;
+          left: 4px; right: 4px; bottom: 5px;
+          height: 1px;
+          background: currentColor;
+          opacity: .35;
         }
 
         /* New York — sun spins with sweeping rays behind it */
