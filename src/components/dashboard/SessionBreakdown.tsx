@@ -255,7 +255,7 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
         @media (prefers-reduced-motion: reduce) {
           .session-orb { animation: none; }
           .session-tile::after { display: none; }
-          .session-icon-halo, .session-icon-glyph { animation: none !important; }
+          .session-icon-halo, .session-icon-glyph, .sparkle, .ny-rays, .oos-sweep { animation: none !important; opacity: 1; }
         }
       `}</style>
     </Card>
