@@ -175,35 +175,82 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
         }
         .session-icon-glyph { will-change: transform, opacity; }
 
-        /* Asian — moon rocking + soft glow */
-        .session-anim-asian { animation: moonSway 6s ease-in-out infinite; }
-        @keyframes moonSway {
-          0%, 100% { transform: rotate(-12deg) translateY(0); }
-          50% { transform: rotate(10deg) translateY(-1.5px); }
+        /* Asian — moon rises from bottom, arcs up, tilts */
+        .session-anim-asian { animation: moonRise 7s cubic-bezier(.4,0,.3,1) infinite; }
+        @keyframes moonRise {
+          0%   { transform: translate(-3px, 7px) rotate(-25deg) scale(.75); opacity: 0; }
+          22%  { opacity: 1; }
+          50%  { transform: translate(0, -2px) rotate(0deg) scale(1.1); opacity: 1; }
+          78%  { opacity: 1; }
+          100% { transform: translate(3px, 7px) rotate(25deg) scale(.75); opacity: 0; }
         }
-        /* London — sunrise lifting up */
-        .session-anim-london { animation: sunRise 4.5s ease-in-out infinite; }
-        @keyframes sunRise {
-          0%, 100% { transform: translateY(2px) scale(.92); opacity: .75; }
-          50% { transform: translateY(-1.5px) scale(1.06); opacity: 1; }
+        /* twinkling stars around the moon */
+        .sparkle {
+          position: absolute;
+          width: 2px; height: 2px;
+          border-radius: 9999px;
+          background: currentColor;
+          box-shadow: 0 0 5px currentColor;
+          opacity: 0;
+          animation: twinkle 2.6s ease-in-out infinite;
+          will-change: opacity, transform;
         }
-        /* New York — sun spinning + pulsing */
-        .session-anim-new-york { animation: sunSpin 9s linear infinite, sunPulse 3s ease-in-out infinite; }
+        .sparkle-1 { top: 4px;  left: 5px;  animation-delay: 0s; }
+        .sparkle-2 { top: 6px;  right: 4px; animation-delay: .8s; }
+        .sparkle-3 { bottom: 5px; left: 10px; animation-delay: 1.6s; }
+        @keyframes twinkle {
+          0%, 100% { opacity: 0; transform: scale(.4); }
+          45%      { opacity: 1; transform: scale(1.4); }
+          70%      { opacity: .2; transform: scale(.7); }
+        }
+
+        /* London — sun climbs above the horizon line and brightens */
+        .session-anim-london { animation: sunUp 5.5s ease-in-out infinite; }
+        @keyframes sunUp {
+          0%, 100% { transform: translateY(5px) scale(.8); opacity: .35; filter: brightness(.8); }
+          45%, 60% { transform: translateY(-2px) scale(1.12); opacity: 1; filter: brightness(1.35); }
+        }
+
+        /* New York — sun spins with sweeping rays behind it */
+        .session-anim-new-york { animation: sunSpin 10s linear infinite, sunBeat 2.4s ease-in-out infinite; }
         @keyframes sunSpin { to { transform: rotate(360deg); } }
-        @keyframes sunPulse { 0%,100% { opacity: .8; } 50% { opacity: 1; } }
-        /* New York PM — sunset settling down */
-        .session-anim-new-york-pm { animation: sunSet 5s ease-in-out infinite; }
-        @keyframes sunSet {
-          0%, 100% { transform: translateY(-1.5px) scale(1.04); opacity: 1; }
-          50% { transform: translateY(2.5px) scale(.9); opacity: .7; }
+        @keyframes sunBeat { 0%,100% { filter: brightness(.9); } 50% { filter: brightness(1.5); } }
+        .ny-rays {
+          background: conic-gradient(from 0deg, transparent 0 12%, rgba(var(--theme-ui-rgb),.3) 18%, transparent 26% 50%, rgba(var(--theme-ui-rgb),.3) 68%, transparent 76%);
+          animation: raySweep 6s linear infinite;
+          opacity: .7;
+          will-change: transform;
         }
-        /* Out of Session — drifting cloud, faded */
-        .session-anim-out-of-session { animation: cloudDrift 7s ease-in-out infinite; }
-        @keyframes cloudDrift {
-          0%, 100% { transform: translateX(-2px); opacity: .55; }
-          50% { transform: translateX(2px); opacity: .85; }
+        @keyframes raySweep { to { transform: rotate(-360deg); } }
+
+        /* New York PM — sun sinks below the horizon and dims */
+        .session-anim-new-york-pm { animation: sunDown 6s ease-in-out infinite; }
+        @keyframes sunDown {
+          0%, 100% { transform: translateY(-3px) scale(1.12); opacity: 1; filter: brightness(1.3); }
+          50%      { transform: translateY(6px) scale(.8); opacity: .3; filter: brightness(.75); }
         }
-        .session-tile:hover .session-icon-glyph { animation-duration: 1.6s; }
+
+        /* Out of Session — cloud drifts across and dissolves */
+        .session-anim-out-of-session { animation: cloudPass 6.5s ease-in-out infinite; }
+        @keyframes cloudPass {
+          0%   { transform: translateX(-7px) scale(.9); opacity: 0; }
+          25%  { opacity: .8; }
+          50%  { transform: translateX(0) scale(1); opacity: .95; }
+          75%  { opacity: .8; }
+          100% { transform: translateX(7px) scale(.9); opacity: 0; }
+        }
+        .oos-sweep {
+          background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.07) 50%, transparent 70%);
+          transform: translateX(-120%);
+          animation: oosSweep 5s ease-in-out infinite;
+        }
+        @keyframes oosSweep {
+          0%, 20% { transform: translateX(-120%); }
+          80%, 100% { transform: translateX(120%); }
+        }
+
+        .session-tile:hover .session-icon-glyph,
+        .session-tile:hover .sparkle { animation-duration: 2s; }
 
         @media (prefers-reduced-motion: reduce) {
           .session-orb { animation: none; }
