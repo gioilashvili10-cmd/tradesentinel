@@ -77,10 +77,27 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
                 <div className="flex items-center gap-2">
                   <span
                     data-ambient
+                    data-session={key}
                     className={`session-icon relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg border ${isBest ? "border-primary/50 bg-primary/15 text-primary" : "border-border/60 bg-background/60 text-muted-foreground"}`}
                   >
                     <span aria-hidden className="session-icon-halo pointer-events-none absolute inset-0 rounded-lg" />
-                    <Icon className={`session-icon-glyph relative h-4 w-4 session-anim-${s.session.replace(/\s+/g, "-").toLowerCase()}`} />
+                    {key === "asian" && (
+                      <span aria-hidden className="pointer-events-none absolute inset-0">
+                        <i className="sparkle sparkle-1" />
+                        <i className="sparkle sparkle-2" />
+                        <i className="sparkle sparkle-3" />
+                      </span>
+                    )}
+                    {(key === "london" || key === "new-york-pm") && (
+                      <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-1 h-px bg-current opacity-40" />
+                    )}
+                    {key === "new-york" && (
+                      <span aria-hidden className="ny-rays pointer-events-none absolute inset-0 rounded-lg" />
+                    )}
+                    {key === "out-of-session" && (
+                      <span aria-hidden className="oos-sweep pointer-events-none absolute inset-0" />
+                    )}
+                    <Icon className={`session-icon-glyph relative h-4 w-4 session-anim-${key}`} />
                   </span>
                   <div>
                     <div className="text-sm font-bold text-foreground">{s.session}</div>
