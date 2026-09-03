@@ -89,14 +89,32 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
                         <i className="sparkle sparkle-3" />
                       </span>
                     )}
-                    {(key === "london" || key === "new-york-pm") && (
-                      <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-1 h-px bg-current opacity-40" />
+                    {key === "london" && (
+                      <span aria-hidden className="pointer-events-none absolute inset-0">
+                        <i className="ldn-mist ldn-mist-1" />
+                        <i className="ldn-mist ldn-mist-2" />
+                        <i className="ldn-mist ldn-mist-3" />
+                        <i className="ldn-dawn" />
+                        <span className="ldn-horizon" />
+                      </span>
                     )}
                     {key === "new-york" && (
                       <span aria-hidden className="ny-rays pointer-events-none absolute inset-0 rounded-lg" />
                     )}
+                    {key === "new-york-pm" && (
+                      <span aria-hidden className="pointer-events-none absolute inset-0">
+                        <i className="pm-dusk" />
+                        <i className="pm-star pm-star-1" />
+                        <i className="pm-star pm-star-2" />
+                        <span className="pm-horizon" />
+                      </span>
+                    )}
                     {key === "out-of-session" && (
-                      <span aria-hidden className="oos-sweep pointer-events-none absolute inset-0" />
+                      <span aria-hidden className="pointer-events-none absolute inset-0">
+                        <i className="oos-z oos-z-1">z</i>
+                        <i className="oos-z oos-z-2">z</i>
+                        <span className="oos-sweep absolute inset-0" />
+                      </span>
                     )}
                     <Icon className={`session-icon-glyph relative h-4 w-4 session-anim-${key}`} />
                   </span>
@@ -204,11 +222,47 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
           70%      { opacity: .2; transform: scale(.7); }
         }
 
-        /* London — sun climbs above the horizon line and brightens */
-        .session-anim-london { animation: sunUp 5.5s ease-in-out infinite; }
-        @keyframes sunUp {
-          0%, 100% { transform: translateY(5px) scale(.8); opacity: .35; filter: brightness(.8); }
-          45%, 60% { transform: translateY(-2px) scale(1.12); opacity: 1; filter: brightness(1.35); }
+        /* London — foggy dawn: mist rolls through, first light warms up */
+        .session-anim-london { animation: ldnDawnGlow 5.5s ease-in-out infinite; }
+        @keyframes ldnDawnGlow {
+          0%, 100% { transform: scale(.94); opacity: .5; filter: brightness(.8); }
+          50%      { transform: scale(1.06); opacity: 1; filter: brightness(1.4); }
+        }
+        .ldn-mist {
+          position: absolute;
+          height: 1.5px;
+          border-radius: 9999px;
+          background: currentColor;
+          opacity: 0;
+          animation: mistRoll 4.6s linear infinite;
+          will-change: transform, opacity;
+        }
+        .ldn-mist-1 { top: 9px;  left: -8px; width: 9px; animation-delay: 0s; }
+        .ldn-mist-2 { top: 16px; left: -10px; width: 12px; animation-delay: 1.5s; }
+        .ldn-mist-3 { top: 23px; left: -7px; width: 7px; animation-delay: 3s; }
+        @keyframes mistRoll {
+          0%   { transform: translateX(0); opacity: 0; }
+          25%  { opacity: .55; }
+          75%  { opacity: .45; }
+          100% { transform: translateX(42px); opacity: 0; }
+        }
+        .ldn-dawn {
+          position: absolute;
+          inset: auto 0 -6px 0;
+          height: 16px;
+          background: radial-gradient(ellipse at 50% 100%, rgba(var(--theme-ui-rgb),.5), transparent 70%);
+          animation: dawnLift 5.5s ease-in-out infinite;
+        }
+        @keyframes dawnLift {
+          0%, 100% { opacity: .15; transform: translateY(4px); }
+          50%      { opacity: .75; transform: translateY(0); }
+        }
+        .ldn-horizon {
+          position: absolute;
+          left: 4px; right: 4px; bottom: 5px;
+          height: 1px;
+          background: currentColor;
+          opacity: .35;
         }
 
         /* New York — sun spins with sweeping rays behind it */
@@ -223,24 +277,72 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
         }
         @keyframes raySweep { to { transform: rotate(-360deg); } }
 
-        /* New York PM — sun sinks below the horizon and dims */
-        .session-anim-new-york-pm { animation: sunDown 6s ease-in-out infinite; }
-        @keyframes sunDown {
-          0%, 100% { transform: translateY(-3px) scale(1.12); opacity: 1; filter: brightness(1.3); }
-          50%      { transform: translateY(6px) scale(.8); opacity: .3; filter: brightness(.75); }
+        /* New York PM — closing bell: sun cools to dusk, first stars appear */
+        .session-anim-new-york-pm { animation: pmCool 6s ease-in-out infinite; }
+        @keyframes pmCool {
+          0%, 100% { transform: translateY(-1px) scale(1.08); opacity: 1; filter: brightness(1.35) saturate(1.2); }
+          55%      { transform: translateY(3px) scale(.9); opacity: .55; filter: brightness(.75) saturate(.6); }
+        }
+        .pm-dusk {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(to bottom, transparent 20%, rgba(var(--theme-ui-rgb),.22) 100%);
+          transform: translateY(100%);
+          animation: duskFall 6s ease-in-out infinite;
+        }
+        @keyframes duskFall {
+          0%, 100% { transform: translateY(100%); opacity: 0; }
+          55%      { transform: translateY(0); opacity: 1; }
+        }
+        .pm-star {
+          position: absolute;
+          width: 2px; height: 2px;
+          border-radius: 9999px;
+          background: currentColor;
+          box-shadow: 0 0 4px currentColor;
+          opacity: 0;
+          animation: pmStar 6s ease-in-out infinite;
+        }
+        .pm-star-1 { top: 5px; left: 6px; animation-delay: .3s; }
+        .pm-star-2 { top: 8px; right: 5px; animation-delay: .9s; }
+        @keyframes pmStar {
+          0%, 30%, 100% { opacity: 0; transform: scale(.4); }
+          55%, 70%      { opacity: 1; transform: scale(1.2); }
+        }
+        .pm-horizon {
+          position: absolute;
+          left: 4px; right: 4px; bottom: 5px;
+          height: 1px;
+          background: currentColor;
+          opacity: .3;
         }
 
-        /* Out of Session — cloud drifts across and dissolves */
-        .session-anim-out-of-session { animation: cloudPass 6.5s ease-in-out infinite; }
-        @keyframes cloudPass {
-          0%   { transform: translateX(-7px) scale(.9); opacity: 0; }
-          25%  { opacity: .8; }
-          50%  { transform: translateX(0) scale(1); opacity: .95; }
-          75%  { opacity: .8; }
-          100% { transform: translateX(7px) scale(.9); opacity: 0; }
+        /* Out of Session — market asleep: dim cloud breathing with drifting z's */
+        .session-anim-out-of-session { animation: cloudSnooze 6.5s ease-in-out infinite; }
+        @keyframes cloudSnooze {
+          0%, 100% { transform: translateX(-2px) scale(.94); opacity: .4; }
+          50%      { transform: translateX(2px) scale(1.02); opacity: .8; }
+        }
+        .oos-z {
+          position: absolute;
+          top: 12px; right: 3px;
+          font-size: 7px;
+          font-weight: 800;
+          font-style: normal;
+          line-height: 1;
+          color: currentColor;
+          opacity: 0;
+          animation: zFloat 3.4s ease-out infinite;
+          will-change: transform, opacity;
+        }
+        .oos-z-2 { animation-delay: 1.7s; }
+        @keyframes zFloat {
+          0%   { transform: translate(0, 4px) scale(.6) rotate(-8deg); opacity: 0; }
+          30%  { opacity: .85; }
+          100% { transform: translate(-6px, -10px) scale(1.1) rotate(10deg); opacity: 0; }
         }
         .oos-sweep {
-          background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.07) 50%, transparent 70%);
+          background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.06) 50%, transparent 70%);
           transform: translateX(-120%);
           animation: oosSweep 5s ease-in-out infinite;
         }
@@ -255,7 +357,8 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
         @media (prefers-reduced-motion: reduce) {
           .session-orb { animation: none; }
           .session-tile::after { display: none; }
-          .session-icon-halo, .session-icon-glyph, .sparkle, .ny-rays, .oos-sweep { animation: none !important; opacity: 1; }
+          .session-icon-halo, .session-icon-glyph, .sparkle, .ny-rays, .oos-sweep,
+          .ldn-mist, .ldn-dawn, .pm-dusk, .pm-star, .oos-z { animation: none !important; }
         }
       `}</style>
     </Card>
