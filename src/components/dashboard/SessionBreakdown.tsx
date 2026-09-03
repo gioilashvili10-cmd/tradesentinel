@@ -60,6 +60,7 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
           const Icon = meta.icon;
           const isBest = best?.session === s.session && s.count > 0;
           const wr = s.winRate;
+          const key = s.session.replace(/\s+/g, "-").toLowerCase();
           return (
             <div
               key={s.session}
