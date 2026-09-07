@@ -171,11 +171,19 @@ function Index() {
             <button
               type="button"
               onClick={() => setRecapOpen(true)}
-              className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-4 py-2 text-xs font-bold text-primary transition-all hover:border-primary/60 hover:shadow-[0_0_24px_-8px_rgba(var(--theme-ui-rgb),0.7)]"
+              className="group relative inline-flex items-center gap-2.5 overflow-hidden rounded-full border border-primary/25 bg-gradient-to-r from-primary/12 via-primary/5 to-transparent px-5 py-2.5 text-xs font-bold tracking-wide text-primary transition-all duration-300 hover:border-primary/60 hover:from-primary/20 hover:shadow-[0_0_30px_-8px_rgba(var(--theme-ui-rgb),0.75)] active:scale-[0.98]"
             >
-              <Share2 className="h-3.5 w-3.5" /> Weekly / monthly recap card
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/10 to-transparent transition-transform duration-700 group-hover:translate-x-full"
+              />
+              <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-primary/15 ring-1 ring-primary/25 transition-transform duration-300 group-hover:scale-110 group-hover:ring-primary/50">
+                <Share2 className="h-3 w-3" />
+              </span>
+              <span className="relative">Weekly / monthly recap card</span>
             </button>
           </div>
+
         </section>
 
         <section aria-label="Analytics" className="rise-in" style={{ animationDelay: "120ms" }}>
