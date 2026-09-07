@@ -303,7 +303,7 @@ function Index() {
                           : "border-border text-muted-foreground"
                     }`}
                   >
-                    {t.status === "Break-Even" ? "BE" : t.status}
+                    {t.status === "Break-Even" ? "BE" : t.status === "Partials" ? "PART" : t.status}
                   </span>
                   <span className="flex-1 truncate text-[11px] text-muted-foreground">{t.session ?? ""}</span>
                   <span className={`metric-num shrink-0 text-sm font-bold ${t.returned >= 0 ? "text-primary" : "text-destructive"}`}>

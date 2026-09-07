@@ -81,7 +81,7 @@ function LogTradePage() {
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState<"date" | "pnl" | "rr">("date");
   const [view, setView] = useState<"grid" | "list">("grid");
-  const [outcome, setOutcome] = useState<"all" | "Win" | "Loss" | "Break-Even">("all");
+  const [outcome, setOutcome] = useState<"all" | "Win" | "Loss" | "Break-Even" | "Partials">("all");
   const [prefill, setPrefill] = useState<Partial<Trade> | undefined>();
   const [reviewTrade, setReviewTrade] = useState<Trade | null>(null);
   const [reviewVersion, setReviewVersion] = useState(0);
@@ -211,6 +211,7 @@ function LogTradePage() {
       Win: trades.filter((t) => t.status === "Win").length,
       Loss: trades.filter((t) => t.status === "Loss").length,
       "Break-Even": trades.filter((t) => t.status === "Break-Even").length,
+      Partials: trades.filter((t) => t.status === "Partials").length,
     }),
     [trades],
   );
@@ -428,10 +429,10 @@ function LogTradePage() {
 
         {/* Outcome filters */}
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          {(["all", "Win", "Loss", "Break-Even"] as const).map((key) => {
+          {(["all", "Win", "Loss", "Break-Even", "Partials"] as const).map((key) => {
             const active = outcome === key;
             const label =
-              key === "all" ? "All" : key === "Break-Even" ? "Break-Even" : key + "s";
+              key === "all" ? "All" : key === "Break-Even" || key === "Partials" ? key : key + "s";
             return (
               <button
                 key={key}

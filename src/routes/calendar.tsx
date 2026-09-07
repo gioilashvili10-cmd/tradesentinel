@@ -15,7 +15,7 @@ import {
   FileText,
   Filter,
 } from "lucide-react";
-import { computeMetrics, loadTrades, type Trade } from "@/lib/trades";
+import { computeMetrics, countsInRR, loadTrades, type Trade } from "@/lib/trades";
 
 export const Route = createFileRoute("/calendar")({
   head: () => ({
@@ -164,7 +164,7 @@ function CalendarPage() {
             const weekTrades = week.flatMap((c) => byDay.get(dayKey(c.date))?.trades ?? []);
             const weekPnl = weekTrades.reduce((s, t) => s + t.returned, 0);
             const weekWins = weekTrades.filter((t) => t.status === "Win").length;
-            const weekClosed = weekTrades.filter((t) => t.status !== "Break-Even").length;
+            const weekClosed = weekTrades.filter((t) => countsInRR(t.status)).length;
             const weekWr = weekClosed ? (weekWins / weekClosed) * 100 : 0;
 
             return (

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Brain, Flame, Sparkles, ShieldCheck, AlertTriangle, Clock, Tag } from "lucide-react";
-import { computeMetrics, computeSessionStats, loadTrades, type Trade } from "@/lib/trades";
+import { computeMetrics, computeSessionStats, countsInRR, loadTrades, type Trade } from "@/lib/trades";
 
 export const Route = createFileRoute("/insights")({
   head: () => ({
@@ -158,7 +158,7 @@ function buildReport(trades: Trade[]) {
   // Top leak — emotion with worst WR
   const byEmotion = new Map<string, { w: number; l: number }>();
   for (const t of trades) {
-    if (!t.emotion || t.status === "Break-Even") continue;
+    if (!t.emotion || !countsInRR(t.status)) continue;
     const e = byEmotion.get(t.emotion) ?? { w: 0, l: 0 };
     if (t.status === "Win") e.w++;
     else e.l++;
@@ -189,7 +189,7 @@ function buildReport(trades: Trade[]) {
   for (const t of trades) {
     const v = byTicker.get(t.ticker) ?? { trades: [], rr: [] };
     v.trades.push(t);
-    if (t.risked > 0 && t.status !== "Break-Even") v.rr.push(t.returned / t.risked);
+    if (t.risked > 0 && countsInRR(t.status)) v.rr.push(t.returned / t.risked);
     byTicker.set(t.ticker, v);
   }
   type Best = { ticker: string; avgRR: number; count: number };
@@ -263,7 +263,7 @@ function buildReport(trades: Trade[]) {
   // Psychology tag analysis
   const tagStats = new Map<string, { w: number; l: number; pnl: number }>();
   for (const t of trades) {
-    if (!t.psychTags || t.status === "Break-Even") continue;
+    if (!t.psychTags || !countsInRR(t.status)) continue;
     for (const tag of t.psychTags) {
       const v = tagStats.get(tag) ?? { w: 0, l: 0, pnl: 0 };
       if (t.status === "Win") v.w++; else v.l++;

@@ -1,5 +1,5 @@
 import type { TradeStatus } from "@/lib/trades";
-import { Check, Minus, X } from "lucide-react";
+import { Check, Minus, PieChart, X } from "lucide-react";
 
 interface Props {
   status: TradeStatus;
@@ -27,6 +27,7 @@ export function OutcomeBadge({ status, size = "md", withLabel, className = "" }:
         {conf.icon === "check" && <Check className={`${ICON[size]} stroke-[3]`} />}
         {conf.icon === "x" && <X className={`${ICON[size]} stroke-[3]`} />}
         {conf.icon === "minus" && <Minus className={`${ICON[size]} stroke-[3]`} />}
+      {conf.icon === "pie" && <PieChart className={`${ICON[size]} stroke-[3]`} />}
       </span>
       {withLabel && (
         <span className={`text-xs font-semibold uppercase tracking-wider ${conf.text}`}>
@@ -52,6 +53,13 @@ function getConf(status: TradeStatus) {
       glow: "0 0 12px rgba(255,51,68,0.7), 0 0 24px rgba(255,51,68,0.35)",
       text: "text-[#ff5566]",
     };
+  if (status === "Partials")
+    return {
+      icon: "pie" as const,
+      cls: "bg-[#8b5cf6] border-[#8b5cf6]",
+      glow: "0 0 12px rgba(139,92,246,0.65), 0 0 22px rgba(139,92,246,0.3)",
+      text: "text-[#a78bfa]",
+    };
   return {
     icon: "minus" as const,
     cls: "bg-[#ffa033] border-[#ffa033]",
@@ -66,9 +74,9 @@ interface SelectorProps {
 }
 
 export function OutcomeSelector({ value, onChange }: SelectorProps) {
-  const opts: TradeStatus[] = ["Win", "Loss", "Break-Even"];
+  const opts: TradeStatus[] = ["Win", "Loss", "Break-Even", "Partials"];
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {opts.map((s) => {
         const active = value === s;
         return (

@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { fmtMoney } from "@/lib/format";
-import type { Trade } from "@/lib/trades";
+import { countsInRR, type Trade } from "@/lib/trades";
 import { Copy, ImageIcon, Pencil, Trash2, TrendingDown, TrendingUp, X } from "lucide-react";
 import { TradeDetailsModal } from "./TradeDetailsModal";
 import { EditTradeModal } from "./EditTradeModal";
@@ -44,7 +44,7 @@ export function TradesMobileList({ trades, onDelete, onUpdate, onDuplicate, onBu
     <>
       <ul className="flex flex-col gap-2.5">
         {trades.map((t) => {
-          const rr = t.risked > 0 && t.status !== "Break-Even" ? t.returned / t.risked : 0;
+          const rr = t.risked > 0 && countsInRR(t.status) ? t.returned / t.risked : 0;
           const chartSrc = t.chartImage || t.chartUrl;
           const isSelected = selectedSet.has(t.id);
           const tone =

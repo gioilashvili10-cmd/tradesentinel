@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import type { Trade } from "@/lib/trades";
+import { countsInRR, type Trade } from "@/lib/trades";
 import { loadAccounts } from "@/lib/accounts";
 import { fmtMoney } from "@/lib/format";
 import { shareTradeToDiscord } from "@/lib/share-trade";
@@ -103,7 +103,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
 
   if (!trade) return null;
   const t = trade;
-  const rr = t.risked > 0 && t.status !== "Break-Even" ? t.returned / t.risked : 0;
+  const rr = t.risked > 0 && countsInRR(t.status) ? t.returned / t.risked : 0;
   const isWin = t.returned > 0;
   const isLoss = t.returned < 0;
   const dirLabel = t.direction === "Long" ? "BUY" : "SELL";

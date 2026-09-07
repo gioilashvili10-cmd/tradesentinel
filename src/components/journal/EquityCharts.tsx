@@ -13,7 +13,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { Trade } from "@/lib/trades";
+import { countsInRR, type Trade } from "@/lib/trades";
 import { TrendingUp } from "lucide-react";
 
 type Tab = "equity" | "winrate" | "daily";
@@ -55,7 +55,7 @@ export function EquityCharts({ trades }: { trades: Trade[] }) {
   const winRateData = useMemo(() => {
     let w = 0, c = 0;
     return sorted
-      .filter((t) => t.status !== "Break-Even")
+      .filter((t) => countsInRR(t.status))
       .map((t, i) => {
         c++;
         if (t.status === "Win") w++;

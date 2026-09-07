@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { SESSIONS, type Session, type Trade, type TradeStatus } from "@/lib/trades";
+import { countsInRR, SESSIONS, type Session, type Trade, type TradeStatus } from "@/lib/trades";
 import { Copy, ImageIcon, Pencil, Share2, Trash2, TrendingDown, TrendingUp, X } from "lucide-react";
 import { ChartModal } from "./ChartModal";
 import { EditTradeModal } from "./EditTradeModal";
@@ -43,7 +43,7 @@ const SESSION_COLORS: Record<Session, string> = {
   "Out of Session": "border-border/60 bg-muted/20 text-muted-foreground",
 };
 
-const STATUSES: TradeStatus[] = ["Win", "Loss", "Break-Even"];
+const STATUSES: TradeStatus[] = ["Win", "Loss", "Break-Even", "Partials"];
 
 /** Fields editable directly in the table, in Tab order. */
 const EDIT_FIELDS = ["ticker", "status", "session", "risked", "returned", "notes"] as const;
@@ -217,7 +217,7 @@ export function TradesTable({ trades, onDelete, onUpdate, onDuplicate, onBulkDel
           <TableBody>
             {trades.map((t, idx) => {
               // Signed R multiple: negative for losses, positive for wins, 0 for break-even.
-              const rr = t.risked > 0 && t.status !== "Break-Even" ? t.returned / t.risked : 0;
+              const rr = t.risked > 0 && countsInRR(t.status) ? t.returned / t.risked : 0;
               const isWin = t.status === "Win";
               const isLoss = t.status === "Loss";
               const chartSrc = t.chartImage || t.chartUrl;
