@@ -93,14 +93,20 @@ export function TradesTable({ trades, onDelete, onUpdate, onDuplicate, onBulkDel
         const n = Number(raw);
         if (!Number.isFinite(n)) return;
         next.returned = n;
-        next.status = n > 0 ? "Win" : n < 0 ? "Loss" : "Break-Even";
+        // Partials stay Partials — only auto-derive the outcome for the
+        // decided/break-even statuses.
+        if (next.status !== "Partials") {
+          next.status = n > 0 ? "Win" : n < 0 ? "Loss" : "Break-Even";
+        }
       } else if (field === "status") {
         const v = raw as TradeStatus;
         if (!STATUSES.includes(v)) return;
         next.status = v;
         // Keep P&L sign consistent with the chosen outcome.
         const mag = Math.abs(next.returned);
-        next.returned = v === "Win" ? mag : v === "Loss" ? -mag : 0;
+        // Partials keep their P&L (a partial exit still books money).
+        next.returned =
+          v === "Win" ? mag : v === "Loss" ? -mag : v === "Partials" ? next.returned : 0;
       } else if (field === "session") {
         next.session = raw ? (raw as Session) : undefined;
       }
