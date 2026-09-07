@@ -273,6 +273,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
               <SelectItem value="Win">Win</SelectItem>
               <SelectItem value="Loss">Loss</SelectItem>
               <SelectItem value="Break-Even">Break-Even</SelectItem>
+              <SelectItem value="Partials">Partials</SelectItem>
             </SelectContent>
           </Select>
         </div>

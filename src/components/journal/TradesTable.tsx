@@ -43,7 +43,7 @@ const SESSION_COLORS: Record<Session, string> = {
   "Out of Session": "border-border/60 bg-muted/20 text-muted-foreground",
 };
 
-const STATUSES: TradeStatus[] = ["Win", "Loss", "Break-Even"];
+const STATUSES: TradeStatus[] = ["Win", "Loss", "Break-Even", "Partials"];
 
 /** Fields editable directly in the table, in Tab order. */
 const EDIT_FIELDS = ["ticker", "status", "session", "risked", "returned", "notes"] as const;
