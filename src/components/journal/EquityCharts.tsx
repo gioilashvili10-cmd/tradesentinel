@@ -13,7 +13,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { Trade } from "@/lib/trades";
+import { countsInRR, type Trade } from "@/lib/trades";
 import { TrendingUp } from "lucide-react";
 
 type Tab = "equity" | "winrate" | "daily";

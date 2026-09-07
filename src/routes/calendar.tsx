@@ -15,7 +15,7 @@ import {
   FileText,
   Filter,
 } from "lucide-react";
-import { computeMetrics, loadTrades, type Trade } from "@/lib/trades";
+import { computeMetrics, countsInRR, loadTrades, type Trade } from "@/lib/trades";
 
 export const Route = createFileRoute("/calendar")({
   head: () => ({

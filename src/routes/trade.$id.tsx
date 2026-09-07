@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { loadTrades, saveTrades, type Trade } from "@/lib/trades";
+import { countsInRR, loadTrades, saveTrades, type Trade } from "@/lib/trades";
 import { loadAccounts } from "@/lib/accounts";
 import { fmtMoney } from "@/lib/format";
 import { shareTradeToDiscord } from "@/lib/share-trade";

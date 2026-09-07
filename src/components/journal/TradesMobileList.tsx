@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { fmtMoney } from "@/lib/format";
-import type { Trade } from "@/lib/trades";
+import { countsInRR, type Trade } from "@/lib/trades";
 import { Copy, ImageIcon, Pencil, Trash2, TrendingDown, TrendingUp, X } from "lucide-react";
 import { TradeDetailsModal } from "./TradeDetailsModal";
 import { EditTradeModal } from "./EditTradeModal";

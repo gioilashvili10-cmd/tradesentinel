@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import type { Trade } from "./trades";
+import { countsInRR, type Trade } from "./trades";
 import { fmtMoney } from "./format";
 
 /** Build a privacy-safe, Discord-ready markdown block for a single trade. */

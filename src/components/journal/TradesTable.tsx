@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { SESSIONS, type Session, type Trade, type TradeStatus } from "@/lib/trades";
+import { countsInRR, SESSIONS, type Session, type Trade, type TradeStatus } from "@/lib/trades";
 import { Copy, ImageIcon, Pencil, Share2, Trash2, TrendingDown, TrendingUp, X } from "lucide-react";
 import { ChartModal } from "./ChartModal";
 import { EditTradeModal } from "./EditTradeModal";

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Brain, Flame, Sparkles, ShieldCheck, AlertTriangle, Clock, Tag } from "lucide-react";
-import { computeMetrics, computeSessionStats, loadTrades, type Trade } from "@/lib/trades";
+import { computeMetrics, computeSessionStats, countsInRR, loadTrades, type Trade } from "@/lib/trades";
 
 export const Route = createFileRoute("/insights")({
   head: () => ({

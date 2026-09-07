@@ -1,4 +1,4 @@
-import { computeMetrics, type Trade, type TradeStatus } from "./trades";
+import { computeMetrics, countsInRR, type Trade, type TradeStatus } from "./trades";
 
 export interface PerfDimension {
   key: string;
