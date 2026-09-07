@@ -210,7 +210,7 @@ export interface SessionStat {
 export function computeSessionStats(trades: Trade[]): SessionStat[] {
   return SESSIONS.map((s) => {
     const list = trades.filter((t) => t.session === s);
-    const closed = list.filter((t) => t.status !== "Break-Even");
+    const closed = list.filter((t) => countsInRR(t.status));
     const wins = list.filter((t) => t.status === "Win").length;
     const losses = list.filter((t) => t.status === "Loss").length;
     return {
