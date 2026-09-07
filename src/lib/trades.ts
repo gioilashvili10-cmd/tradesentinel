@@ -3,7 +3,15 @@ import { getActiveAccountId, isAllAccounts } from "./accounts";
 import { pushTrades } from "./cloudSync";
 import { cacheTrades, hydrateTradeImages, readCachedTrades } from "./trade-cache";
 
-export type TradeStatus = "Win" | "Loss" | "Break-Even";
+export type TradeStatus = "Win" | "Loss" | "Break-Even" | "Partials";
+
+/**
+ * Only fully decided trades (Win / Loss) count toward R:R, win rate and
+ * expectancy. Break-evens and partial exits are excluded from BOTH sides.
+ */
+export function countsInRR(status: TradeStatus): boolean {
+  return status === "Win" || status === "Loss";
+}
 export type Direction = "Long" | "Short";
 export type Emotion = "Patient" | "FOMO" | "Anxious" | "Disciplined" | "Confident" | "Greedy";
 export type Session = "London" | "New York" | "New York PM" | "Asian" | "Out of Session";
