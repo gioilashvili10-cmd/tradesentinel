@@ -3,7 +3,7 @@ import { toPng } from "html-to-image";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Copy, Download, FileText, Loader2 } from "lucide-react";
+import { Copy, Download, FileText, Loader2, Sparkles } from "lucide-react";
 import { computeMetrics, type Trade } from "@/lib/trades";
 import { fmtMoney } from "@/lib/format";
 import { getSession } from "@/lib/auth";
@@ -214,25 +214,47 @@ export function RecapShareDialog({ trades, open, onClose }: Props) {
     }
   };
 
+  const positive = stats.netPnl >= 0;
+
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="flex max-h-[92vh] w-[min(96vw,720px)] max-w-none flex-col overflow-hidden border-border/60 bg-card/95 p-0 backdrop-blur-xl sm:rounded-2xl">
-        <DialogHeader className="shrink-0 border-b border-border/60 px-5 py-4">
-          <DialogTitle className="text-base font-bold tracking-tight">Recap card</DialogTitle>
+        <DialogHeader className="relative shrink-0 overflow-hidden border-b border-border/60 px-5 py-4">
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-primary/10 via-primary/[0.03] to-transparent" />
+          <div className="relative flex items-center gap-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-primary/30 bg-primary/10 text-primary">
+              <Sparkles className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <DialogTitle className="text-base font-bold tracking-tight">Recap card</DialogTitle>
+              <p className="truncate text-[11px] font-medium text-muted-foreground">
+                {stats.periodLabel} · {stats.rangeLabel}
+              </p>
+            </div>
+            <span
+              className={`ml-auto shrink-0 rounded-full border px-3 py-1 text-sm font-bold tracking-tight metric-num ${
+                positive
+                  ? "border-primary/40 bg-primary/12 text-primary"
+                  : "border-destructive/40 bg-destructive/10 text-destructive"
+              }`}
+            >
+              {fmtMoney(stats.netPnl)}
+            </span>
+          </div>
         </DialogHeader>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-          <div className="mb-4 flex flex-wrap gap-2">
+          <div className="mb-4 inline-flex rounded-full border border-border/60 bg-background/60 p-1">
             {PERIODS.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 onClick={() => setPeriod(p.id)}
                 aria-pressed={period === p.id}
-                className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
                   period === p.id
-                    ? "border-primary/50 bg-primary/15 text-primary"
-                    : "border-border/60 bg-card/50 text-muted-foreground hover:text-foreground"
+                    ? "bg-primary/18 text-primary shadow-[0_0_18px_-6px_rgba(var(--theme-ui-rgb),0.9)]"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {p.label}
@@ -240,12 +262,22 @@ export function RecapShareDialog({ trades, open, onClose }: Props) {
             ))}
           </div>
 
+          <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <MiniStat label="Win rate" value={`${stats.winRate.toFixed(0)}%`} />
+            <MiniStat label="Trades" value={String(stats.trades)} sub={`${stats.wins}W · ${stats.losses}L`} />
+            <MiniStat
+              label="Avg R"
+              value={`${stats.avgRR >= 0 ? "+" : ""}${stats.avgRR.toFixed(2)}R`}
+            />
+            <MiniStat label="Clean days" value={`${stats.dayStreak}d`} sub="rules kept" />
+          </div>
+
           <div className="flex justify-center">
             <div
-              className="overflow-hidden rounded-xl border border-border/60"
-              style={{ width: 340, height: 425 }}
+              className="relative overflow-hidden rounded-2xl border border-primary/20 shadow-[0_0_60px_-24px_rgba(var(--theme-ui-rgb),0.8)]"
+              style={{ width: 380, height: 475 }}
             >
-              <div style={{ transform: "scale(0.3148)", transformOrigin: "top left" }}>
+              <div style={{ transform: "scale(0.35185)", transformOrigin: "top left" }}>
                 <RecapCard
                   ref={cardRef}
                   displayName={username.toUpperCase()}
@@ -255,6 +287,9 @@ export function RecapShareDialog({ trades, open, onClose }: Props) {
               </div>
             </div>
           </div>
+          <p className="mt-3 text-center text-[11px] text-muted-foreground">
+            Exports at 1080 × 1350 — perfect for X, Discord and Instagram.
+          </p>
         </div>
 
         <div className="shrink-0 border-t border-border/60 px-5 py-3">
@@ -275,3 +310,14 @@ export function RecapShareDialog({ trades, open, onClose }: Props) {
     </Dialog>
   );
 }
+
+function MiniStat({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="rounded-xl border border-border/60 bg-background/40 px-3 py-2">
+      <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</div>
+      <div className="mt-0.5 text-lg font-bold tracking-tight metric-num">{value}</div>
+      {sub && <div className="text-[10px] font-medium text-primary/80">{sub}</div>}
+    </div>
+  );
+}
+
