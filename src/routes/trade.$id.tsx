@@ -91,7 +91,7 @@ function TradeDetailsPage() {
     );
   }
 
-  const rr = t.risked > 0 && t.status !== "Break-Even" ? t.returned / t.risked : 0;
+  const rr = t.risked > 0 && countsInRR(t.status) ? t.returned / t.risked : 0;
   const isWin = t.returned > 0;
   const isLoss = t.returned < 0;
   const dirLabel = t.direction === "Long" ? "BUY" : "SELL";

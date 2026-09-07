@@ -125,7 +125,7 @@ export function weekdayBreakdown(trades: Trade[]): WeekdayStat[] {
   }
   return WEEKDAYS.map((day) => {
     const list = buckets[day];
-    const closed = list.filter((t) => t.status !== "Break-Even");
+    const closed = list.filter((t) => countsInRR(t.status));
     const wins = list.filter((t) => t.status === "Win").length;
     return {
       day,

@@ -217,7 +217,7 @@ export function TradesTable({ trades, onDelete, onUpdate, onDuplicate, onBulkDel
           <TableBody>
             {trades.map((t, idx) => {
               // Signed R multiple: negative for losses, positive for wins, 0 for break-even.
-              const rr = t.risked > 0 && t.status !== "Break-Even" ? t.returned / t.risked : 0;
+              const rr = t.risked > 0 && countsInRR(t.status) ? t.returned / t.risked : 0;
               const isWin = t.status === "Win";
               const isLoss = t.status === "Loss";
               const chartSrc = t.chartImage || t.chartUrl;

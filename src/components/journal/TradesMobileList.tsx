@@ -44,7 +44,7 @@ export function TradesMobileList({ trades, onDelete, onUpdate, onDuplicate, onBu
     <>
       <ul className="flex flex-col gap-2.5">
         {trades.map((t) => {
-          const rr = t.risked > 0 && t.status !== "Break-Even" ? t.returned / t.risked : 0;
+          const rr = t.risked > 0 && countsInRR(t.status) ? t.returned / t.risked : 0;
           const chartSrc = t.chartImage || t.chartUrl;
           const isSelected = selectedSet.has(t.id);
           const tone =
