@@ -101,7 +101,9 @@ function apply(prefs: ThemePrefs) {
 
   root.classList.toggle("no-glow", !prefs.neonGlow);
   root.classList.toggle("no-grid", !prefs.showGrid);
-  root.classList.toggle("perf-lite", prefs.perfMode || root.classList.contains("perf-auto"));
+  // The explicit user toggle always wins over weak-device auto detection.
+  root.classList.toggle("perf-lite", prefs.perfMode);
+  if (!prefs.perfMode) root.classList.remove("perf-auto");
 
   const ui = hexToRgb(prefs.uiAccent);
   const mc = hexToRgb(prefs.metricAccent);
