@@ -29,7 +29,7 @@ import { getSession } from "@/lib/auth";
 import { consumeLogTradeCoach } from "@/lib/onboarding";
 import { getActiveAccountId, isAllAccounts, onAccountsChange } from "@/lib/accounts";
 import {
-  Activity, ArrowDownRight, ArrowUpRight, Clock, Compass, Percent, Plus, Scale, Share2, Target, Timer, Wallet,
+  Activity, ArrowDownRight, ArrowUpRight, Clock, Percent, Plus, Scale, Share2, Target, Timer, Wallet,
 } from "lucide-react";
 
 
@@ -107,7 +107,6 @@ function Index() {
   const avgWinHold = useMemo(() => avgHoldMinutes(trades, "Win"), [trades]);
   const avgLossHold = useMemo(() => avgHoldMinutes(trades, "Loss"), [trades]);
   const rrScore = useMemo(() => rrRealizationScore(trades), [trades]);
-  const narrativeTagged = trades.filter((t) => typeof t.narrativeCorrect === "boolean").length;
 
   const sorted = useMemo(
     () => [...trades].sort((a, b) => b.datetime.localeCompare(a.datetime)),
@@ -190,7 +189,7 @@ function Index() {
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-widest text-muted-foreground">
             Performance Overview
           </h2>
-          <div className="stagger grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8">
+          <div className="stagger grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
             <MetricCard label="Win Rate" value={`${m.winRate.toFixed(1)}%`} sub={`${m.wins}W · ${m.losses}L`} tone="accent" icon={<Percent className="h-4 w-4" />} />
             <MetricCard
               label="Narrative Success"
