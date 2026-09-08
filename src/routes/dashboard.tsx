@@ -190,7 +190,7 @@ function Index() {
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-widest text-muted-foreground">
             Performance Overview
           </h2>
-          <div className="stagger grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8">
+          <div className="stagger grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
             <MetricCard label="Win Rate" value={`${m.winRate.toFixed(1)}%`} sub={`${m.wins}W · ${m.losses}L`} tone="accent" icon={<Percent className="h-4 w-4" />} />
             <MetricCard
               label="Narrative Success"
@@ -204,7 +204,6 @@ function Index() {
             <MetricCard label="Max Loss" value={fmtMoney(m.maxLoss)} sub="Biggest drawdown" tone="negative" icon={<ArrowDownRight className="h-4 w-4" />} />
             <MetricCard label="Expectancy" value={`${m.avgRR >= 0 ? "+" : ""}${m.avgRR.toFixed(2)}R`} sub="Avg R per trade" icon={<Scale className="h-4 w-4" />} />
             <MetricCard label="Avg Win R" value={`+${m.avgWinRR.toFixed(2)}R`} sub="Winners only" tone="positive" icon={<ArrowUpRight className="h-4 w-4" />} />
-            <MetricCard label="Avg Loss R" value={`${m.avgLossRR.toFixed(2)}R`} sub="Losers only" tone="negative" icon={<ArrowDownRight className="h-4 w-4" />} />
           </div>
         </section>
 
