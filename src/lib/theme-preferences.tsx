@@ -52,6 +52,18 @@ function normalizePrefs(input?: Partial<ThemePrefs> | null): ThemePrefs {
   };
 }
 
+/** True when the user has already made an explicit Performance Mode choice. */
+export function hasStoredPerfPreference(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    return typeof (JSON.parse(raw) as Partial<ThemePrefs>)?.perfMode === "boolean";
+  } catch {
+    return false;
+  }
+}
+
 function read(): ThemePrefs {
   if (typeof window === "undefined") return DEFAULTS;
   try {
