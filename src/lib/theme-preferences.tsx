@@ -52,6 +52,18 @@ function normalizePrefs(input?: Partial<ThemePrefs> | null): ThemePrefs {
   };
 }
 
+/** True when the user has already made an explicit Performance Mode choice. */
+export function hasStoredPerfPreference(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    return typeof (JSON.parse(raw) as Partial<ThemePrefs>)?.perfMode === "boolean";
+  } catch {
+    return false;
+  }
+}
+
 function read(): ThemePrefs {
   if (typeof window === "undefined") return DEFAULTS;
   try {
@@ -101,7 +113,9 @@ function apply(prefs: ThemePrefs) {
 
   root.classList.toggle("no-glow", !prefs.neonGlow);
   root.classList.toggle("no-grid", !prefs.showGrid);
-  root.classList.toggle("perf-lite", prefs.perfMode || root.classList.contains("perf-auto"));
+  // The explicit user toggle always wins over weak-device auto detection.
+  root.classList.toggle("perf-lite", prefs.perfMode);
+  if (!prefs.perfMode) root.classList.remove("perf-auto");
 
   const ui = hexToRgb(prefs.uiAccent);
   const mc = hexToRgb(prefs.metricAccent);

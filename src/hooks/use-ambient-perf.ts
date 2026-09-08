@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { hasStoredPerfPreference } from "@/lib/theme-preferences";
 
 /**
  * Ambient animation budget.
@@ -56,6 +57,7 @@ export function useAmbientPerf() {
 
     // 2. Auto performance mode for weak devices (user can still override).
     try {
+      if (hasStoredPerfPreference()) throw new Error("user-choice");
       const cores = navigator.hardwareConcurrency ?? 8;
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if ((cores > 0 && cores <= 4) || reduced) {
