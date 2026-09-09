@@ -303,12 +303,14 @@ function RuleRow({
 }
 
 
-function Ring({ value }: { value: number }) {
+function Ring({ value, size = 92 }: { value: number; size?: number }) {
   const r = 34;
   const c = 2 * Math.PI * r;
+  const small = size < 70;
   const tone = value >= 80 ? "var(--primary)" : value >= 50 ? "var(--primary)" : "var(--destructive)";
   return (
-    <div className="relative h-[92px] w-[92px] shrink-0">
+    <div className="relative shrink-0" style={{ height: size, width: size }}>
+
       <svg viewBox="0 0 80 80" className="h-full w-full -rotate-90">
         <circle cx="40" cy="40" r={r} fill="none" stroke="var(--border)" strokeWidth="7" opacity={0.5} />
         <circle
