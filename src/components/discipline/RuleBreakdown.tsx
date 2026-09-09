@@ -47,82 +47,81 @@ export function RuleBreakdown({ trades }: { trades: Trade[] }) {
 
   const rate = Math.max(0, Math.min(100, stats.rate));
 
+  const extras = useMemo(() => {
+    const totalBreaks = rows.reduce((s, r) => s + r.broken, 0);
+    const totalCost = rows.reduce(
+      (s, r) => s + (r.costPerBreak < 0 ? r.costPerBreak * r.broken : 0),
+      0,
+    );
+    const criticalBroken = rows.filter((r) => r.rule.isCritical && r.broken > 0).length;
+    const best = [...rows].sort((a, b) => a.breakRate - b.breakRate)[0] ?? null;
+    return { totalBreaks, totalCost, criticalBroken, best };
+  }, [rows]);
+
   return (
-    <Card className="dsc-sheen relative overflow-hidden border-border/60 bg-card/80 p-5 backdrop-blur">
+    <Card className="dsc-sheen relative overflow-hidden border-border/60 bg-card/80 p-4 backdrop-blur">
       <div
         aria-hidden
         className="pointer-events-none absolute -right-24 -top-24 h-56 w-56 rounded-full bg-primary/10 blur-3xl"
       />
 
-      <div className="relative flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-primary/30 bg-primary/10">
-            <ShieldCheck className="h-4 w-4 text-primary" />
-          </span>
-          <div>
-            <h3 className="text-sm font-semibold tracking-tight text-foreground">
-              Rule Compliance
-            </h3>
-            <p className="text-[11px] text-muted-foreground">
-              Which broken rule actually costs you money.
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="relative block w-full text-left"
+        aria-label="Open full rule compliance breakdown"
+      >
+        <div className="flex items-center gap-3">
+          <Ring value={rate} size={54} />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-primary" />
+              <h3 className="truncate text-sm font-semibold tracking-tight text-foreground">
+                Rule Compliance
+              </h3>
+            </div>
+            <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="metric-num tabular-nums text-primary">{stats.compliant}</span> clean
+              {" · "}
+              <span className="metric-num tabular-nums text-destructive">{stats.broken}</span> broken
+              {" · "}
+              <span className="metric-num tabular-nums">{stats.unreviewed}</span> unreviewed
             </p>
           </div>
+          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
         </div>
-        <div className="inline-flex overflow-hidden rounded-lg border border-border/60 bg-background/50">
-          {TIMEFRAMES.map((tf) => (
-            <button
-              key={tf}
-              type="button"
-              onClick={() => setTimeframe(tf)}
-              aria-pressed={timeframe === tf}
-              className={`px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider transition-colors ${
-                timeframe === tf
-                  ? "bg-primary/15 text-primary"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {tf === "All-Time" ? "All" : tf}
-            </button>
-          ))}
-        </div>
-      </div>
 
-      {/* Hero compliance */}
-      <div className="relative mt-5 flex flex-wrap items-center gap-5 rounded-2xl border border-border/60 bg-background/40 p-4">
-        <Ring value={rate} />
-        <div className="grid min-w-[180px] flex-1 grid-cols-3 gap-2">
-          <Mini label="Clean" value={String(stats.compliant)} tone="accent" />
-          <Mini label="Broken" value={String(stats.broken)} tone="negative" />
-          <Mini label="Unreviewed" value={String(stats.unreviewed)} tone="muted" />
-        </div>
-      </div>
-
-      <div className="relative mt-4 space-y-2.5">
-        {!hasData ? (
-          <div className="rounded-xl border border-dashed border-border/60 bg-background/40 p-8 text-center text-xs text-muted-foreground">
-            Complete a post-trade checklist to unlock your rule breakdown.
-          </div>
-        ) : (
-          <>
-            {rows.slice(0, 3).map((row, i) => (
-              <RuleRow key={row.rule.id} row={row} index={i} worstId={worstId} compact />
-            ))}
-            {rows.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setOpen(true)}
-                className="dsc-lift flex w-full items-center justify-between rounded-xl border border-border/60 bg-background/40 px-3.5 py-2.5 text-left transition-colors hover:border-primary/40 hover:bg-primary/[0.06]"
-              >
-                <span className="text-xs font-semibold tracking-tight text-foreground">
-                  View all rules
-                  <span className="ml-1.5 text-muted-foreground">({rows.length})</span>
+        {hasData && rows.length > 0 && (
+          <div className="mt-3 space-y-1.5">
+            {rows.slice(0, 3).map((row) => (
+              <div key={row.rule.id} className="flex items-center gap-2">
+                <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-foreground/85">
+                  {row.rule.label}
                 </span>
-                <ChevronRight className="h-4 w-4 text-muted-foreground" />
-              </button>
-            )}
-          </>
+                <span className="h-1 w-16 overflow-hidden rounded-full bg-foreground/10">
+                  <span
+                    className="block h-full bg-destructive transition-[width] duration-700 ease-out"
+                    style={{ width: `${Math.min(100, row.breakRate)}%` }}
+                  />
+                </span>
+                <span
+                  className={`metric-num w-9 shrink-0 text-right text-[11px] tabular-nums ${
+                    row.breakRate > 25 ? "text-destructive" : "text-foreground/70"
+                  }`}
+                >
+                  {row.breakRate.toFixed(0)}%
+                </span>
+              </div>
+            ))}
+          </div>
         )}
-      </div>
+
+        {!hasData && (
+          <p className="mt-3 text-[11px] text-muted-foreground">
+            Complete a post-trade checklist to unlock your rule breakdown.
+          </p>
+        )}
+      </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
@@ -132,6 +131,58 @@ export function RuleBreakdown({ trades }: { trades: Trade[] }) {
               Full breakdown of every rule and what breaking it costs you.
             </DialogDescription>
           </DialogHeader>
+
+          <div className="inline-flex overflow-hidden rounded-lg border border-border/60 bg-background/50">
+            {TIMEFRAMES.map((tf) => (
+              <button
+                key={tf}
+                type="button"
+                onClick={() => setTimeframe(tf)}
+                aria-pressed={timeframe === tf}
+                className={`px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider transition-colors ${
+                  timeframe === tf
+                    ? "bg-primary/15 text-primary"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {tf === "All-Time" ? "All" : tf}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-border/60 bg-background/40 p-4">
+            <Ring value={rate} />
+            <div className="grid min-w-[180px] flex-1 grid-cols-3 gap-2">
+              <Mini label="Clean" value={String(stats.compliant)} tone="accent" />
+              <Mini label="Broken" value={String(stats.broken)} tone="negative" />
+              <Mini label="Unreviewed" value={String(stats.unreviewed)} tone="muted" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <Mini label="Total breaks" value={String(extras.totalBreaks)} tone="muted" />
+            <Mini
+              label="Leaked P&L"
+              value={extras.totalCost < 0 ? fmtMoney(extras.totalCost) : "—"}
+              tone={extras.totalCost < 0 ? "negative" : "muted"}
+            />
+            <Mini
+              label="Critical broken"
+              value={String(extras.criticalBroken)}
+              tone={extras.criticalBroken > 0 ? "negative" : "accent"}
+            />
+            <Mini
+              label="Most respected"
+              value={extras.best ? `${(100 - extras.best.breakRate).toFixed(0)}%` : "—"}
+              tone="accent"
+            />
+          </div>
+          {extras.best && (
+            <p className="-mt-1 truncate text-[10px] text-muted-foreground">
+              Most respected rule: {extras.best.rule.label}
+            </p>
+          )}
+
           <div className="space-y-2.5">
             {rows.map((row, i) => (
               <RuleRow key={row.rule.id} row={row} index={i} worstId={worstId} />
@@ -142,6 +193,7 @@ export function RuleBreakdown({ trades }: { trades: Trade[] }) {
     </Card>
   );
 }
+
 
 type Row = ReturnType<typeof perRuleBreakdown>[number];
 
@@ -251,12 +303,14 @@ function RuleRow({
 }
 
 
-function Ring({ value }: { value: number }) {
+function Ring({ value, size = 92 }: { value: number; size?: number }) {
   const r = 34;
   const c = 2 * Math.PI * r;
+  const small = size < 70;
   const tone = value >= 80 ? "var(--primary)" : value >= 50 ? "var(--primary)" : "var(--destructive)";
   return (
-    <div className="relative h-[92px] w-[92px] shrink-0">
+    <div className="relative shrink-0" style={{ height: size, width: size }}>
+
       <svg viewBox="0 0 80 80" className="h-full w-full -rotate-90">
         <circle cx="40" cy="40" r={r} fill="none" stroke="var(--border)" strokeWidth="7" opacity={0.5} />
         <circle
@@ -273,13 +327,18 @@ function Ring({ value }: { value: number }) {
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="metric-num text-xl leading-none tabular-nums text-foreground">
+        <span
+          className={`metric-num leading-none tabular-nums text-foreground ${small ? "text-sm" : "text-xl"}`}
+        >
           {value.toFixed(0)}%
         </span>
-        <span className="mt-1 text-[8px] font-semibold uppercase tracking-widest text-muted-foreground">
-          Compliance
-        </span>
+        {!small && (
+          <span className="mt-1 text-[8px] font-semibold uppercase tracking-widest text-muted-foreground">
+            Compliance
+          </span>
+        )}
       </div>
+
     </div>
   );
 }
