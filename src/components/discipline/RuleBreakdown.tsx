@@ -327,13 +327,18 @@ function Ring({ value, size = 92 }: { value: number; size?: number }) {
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="metric-num text-xl leading-none tabular-nums text-foreground">
+        <span
+          className={`metric-num leading-none tabular-nums text-foreground ${small ? "text-sm" : "text-xl"}`}
+        >
           {value.toFixed(0)}%
         </span>
-        <span className="mt-1 text-[8px] font-semibold uppercase tracking-widest text-muted-foreground">
-          Compliance
-        </span>
+        {!small && (
+          <span className="mt-1 text-[8px] font-semibold uppercase tracking-widest text-muted-foreground">
+            Compliance
+          </span>
+        )}
       </div>
+
     </div>
   );
 }
