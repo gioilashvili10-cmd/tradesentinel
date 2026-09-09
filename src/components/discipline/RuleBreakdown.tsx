@@ -342,26 +342,32 @@ function Ring({ value, size = 92 }: { value: number; size?: number }) {
     <div className="relative shrink-0" style={{ height: size, width: size }}>
 
       <svg viewBox="0 0 80 80" className="h-full w-full -rotate-90">
-        <circle cx="40" cy="40" r={r} fill="none" stroke="var(--border)" strokeWidth="7" opacity={0.5} />
+        <circle cx="40" cy="40" r={r} fill="none" stroke="var(--border)" strokeWidth={small ? 5 : 7} opacity={0.5} />
         <circle
           cx="40"
           cy="40"
           r={r}
           fill="none"
           stroke={tone}
-          strokeWidth="7"
+          strokeWidth={small ? 5 : 7}
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={c - (c * value) / 100}
-          style={{ transition: "stroke-dashoffset 900ms cubic-bezier(0.22,1,0.36,1)" }}
+          style={{
+            transition: "stroke-dashoffset 900ms cubic-bezier(0.22,1,0.36,1)",
+            filter: `drop-shadow(0 0 6px color-mix(in oklab, ${tone} 45%, transparent))`,
+          }}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span
-          className={`metric-num leading-none tabular-nums text-foreground ${small ? "text-sm" : "text-xl"}`}
+          className={`metric-num leading-none tabular-nums ${
+            small ? "text-[13px] font-bold text-primary" : "text-xl text-foreground"
+          }`}
         >
           {value.toFixed(0)}%
         </span>
+
         {!small && (
           <span className="mt-1 text-[8px] font-semibold uppercase tracking-widest text-muted-foreground">
             Compliance
