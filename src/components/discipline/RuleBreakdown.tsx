@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
-import { ShieldAlert, ShieldCheck, TrendingDown, Flame } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { ShieldAlert, ShieldCheck, TrendingDown, Flame, ChevronRight } from "lucide-react";
 import { fmtMoney } from "@/lib/format";
 import type { Trade } from "@/lib/trades";
 import {
