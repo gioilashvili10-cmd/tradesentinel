@@ -59,10 +59,10 @@ export function RuleBreakdown({ trades }: { trades: Trade[] }) {
   }, [rows]);
 
   return (
-    <Card className="dsc-sheen relative overflow-hidden border-border/60 bg-card/80 p-4 backdrop-blur">
+    <Card className="dsc-sheen group relative overflow-hidden border-border/60 bg-card/80 p-4 backdrop-blur transition-transform active:scale-[0.99]">
       <div
         aria-hidden
-        className="pointer-events-none absolute -right-24 -top-24 h-56 w-56 rounded-full bg-primary/10 blur-3xl"
+        className="pointer-events-none absolute -left-24 -top-24 h-56 w-56 rounded-full bg-primary/10 blur-3xl"
       />
 
       <button
@@ -71,48 +71,66 @@ export function RuleBreakdown({ trades }: { trades: Trade[] }) {
         className="relative block w-full text-left"
         aria-label="Open full rule compliance breakdown"
       >
-        <div className="flex items-center gap-3">
-          <Ring value={rate} size={54} />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-primary" />
-              <h3 className="truncate text-sm font-semibold tracking-tight text-foreground">
-                Rule Compliance
-              </h3>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <Ring value={rate} size={56} />
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <h3 className="truncate text-xs font-semibold uppercase tracking-widest text-foreground/90">
+                  Rule Compliance
+                </h3>
+              </div>
+              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-medium uppercase tracking-tight">
+                <span className="inline-flex items-center gap-1 text-primary">
+                  <span className="h-1 w-1 rounded-full bg-primary" />
+                  <span className="metric-num tabular-nums">{stats.compliant}</span> clean
+                </span>
+                <span className="text-foreground/20">/</span>
+                <span className="inline-flex items-center gap-1 text-destructive">
+                  <span className="h-1 w-1 rounded-full bg-destructive" />
+                  <span className="metric-num tabular-nums">{stats.broken}</span> broken
+                </span>
+                <span className="text-foreground/20">/</span>
+                <span className="inline-flex items-center gap-1 text-muted-foreground">
+                  <span className="h-1 w-1 rounded-full bg-muted-foreground" />
+                  <span className="metric-num tabular-nums">{stats.unreviewed}</span> unreviewed
+                </span>
+              </div>
             </div>
-            <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              <span className="metric-num tabular-nums text-primary">{stats.compliant}</span> clean
-              {" · "}
-              <span className="metric-num tabular-nums text-destructive">{stats.broken}</span> broken
-              {" · "}
-              <span className="metric-num tabular-nums">{stats.unreviewed}</span> unreviewed
-            </p>
           </div>
-          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
         </div>
 
         {hasData && rows.length > 0 && (
-          <div className="mt-3 space-y-1.5">
-            {rows.slice(0, 3).map((row) => (
-              <div key={row.rule.id} className="flex items-center gap-2">
-                <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-foreground/85">
-                  {row.rule.label}
-                </span>
-                <span className="h-1 w-16 overflow-hidden rounded-full bg-foreground/10">
-                  <span
-                    className="block h-full bg-destructive transition-[width] duration-700 ease-out"
-                    style={{ width: `${Math.min(100, row.breakRate)}%` }}
-                  />
-                </span>
-                <span
-                  className={`metric-num w-9 shrink-0 text-right text-[11px] tabular-nums ${
-                    row.breakRate > 25 ? "text-destructive" : "text-foreground/70"
-                  }`}
-                >
-                  {row.breakRate.toFixed(0)}%
-                </span>
-              </div>
-            ))}
+          <div className="mt-4 space-y-2.5">
+            {rows.slice(0, 3).map((row) => {
+              const broken = row.breakRate > 0;
+              return (
+                <div key={row.rule.id} className="flex items-center justify-between gap-3">
+                  <span className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground transition-colors group-hover:text-foreground/85">
+                    {row.rule.label}
+                  </span>
+                  <div className="flex w-28 shrink-0 items-center gap-3">
+                    <span className="h-1 flex-1 overflow-hidden rounded-full bg-foreground/[0.07]">
+                      <span
+                        className={`block h-full rounded-full transition-[width] duration-700 ease-out ${
+                          broken ? "bg-destructive" : "bg-primary/25"
+                        }`}
+                        style={{ width: `${Math.max(broken ? 8 : 100, Math.min(100, row.breakRate))}%` }}
+                      />
+                    </span>
+                    <span
+                      className={`metric-num w-8 text-right text-[11px] font-bold tabular-nums ${
+                        broken ? "text-destructive" : "text-primary"
+                      }`}
+                    >
+                      {row.breakRate.toFixed(0)}%
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
 
@@ -121,7 +139,19 @@ export function RuleBreakdown({ trades }: { trades: Trade[] }) {
             Complete a post-trade checklist to unlock your rule breakdown.
           </p>
         )}
+
+        <div className="mt-4 flex items-center justify-between border-t border-border/40 pt-3">
+          <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-muted-foreground/70">
+            {rows.length} rules tracked · tap for detail
+          </span>
+          <span className="flex gap-0.5">
+            <span className="h-1 w-1 animate-pulse rounded-[1px] bg-primary" />
+            <span className="h-1 w-1 rounded-[1px] bg-foreground/15" />
+            <span className="h-1 w-1 rounded-[1px] bg-foreground/15" />
+          </span>
+        </div>
       </button>
+
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
@@ -312,26 +342,32 @@ function Ring({ value, size = 92 }: { value: number; size?: number }) {
     <div className="relative shrink-0" style={{ height: size, width: size }}>
 
       <svg viewBox="0 0 80 80" className="h-full w-full -rotate-90">
-        <circle cx="40" cy="40" r={r} fill="none" stroke="var(--border)" strokeWidth="7" opacity={0.5} />
+        <circle cx="40" cy="40" r={r} fill="none" stroke="var(--border)" strokeWidth={small ? 5 : 7} opacity={0.5} />
         <circle
           cx="40"
           cy="40"
           r={r}
           fill="none"
           stroke={tone}
-          strokeWidth="7"
+          strokeWidth={small ? 5 : 7}
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={c - (c * value) / 100}
-          style={{ transition: "stroke-dashoffset 900ms cubic-bezier(0.22,1,0.36,1)" }}
+          style={{
+            transition: "stroke-dashoffset 900ms cubic-bezier(0.22,1,0.36,1)",
+            filter: `drop-shadow(0 0 6px color-mix(in oklab, ${tone} 45%, transparent))`,
+          }}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span
-          className={`metric-num leading-none tabular-nums text-foreground ${small ? "text-sm" : "text-xl"}`}
+          className={`metric-num leading-none tabular-nums ${
+            small ? "text-[13px] font-bold text-primary" : "text-xl text-foreground"
+          }`}
         >
           {value.toFixed(0)}%
         </span>
+
         {!small && (
           <span className="mt-1 text-[8px] font-semibold uppercase tracking-widest text-muted-foreground">
             Compliance
