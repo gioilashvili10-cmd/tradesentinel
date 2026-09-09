@@ -37,7 +37,7 @@ export function RuleBreakdown({ trades }: { trades: Trade[] }) {
       .filter((r) => r.broken > 0 && r.costPerBreak < 0)
       .sort((a, b) => a.costPerBreak - b.costPerBreak)[0];
     return {
-      rows: breakdown,
+      rows: [...breakdown].sort((a, b) => b.breakRate - a.breakRate || b.broken - a.broken),
       stats: computeComplianceStats(trades, reviews, rules, strictMode, timeframe),
       hasData: reviews.length > 0,
       worstId: worst?.rule.id ?? null,
