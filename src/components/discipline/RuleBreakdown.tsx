@@ -25,6 +25,7 @@ const TIMEFRAMES: ComplianceTimeframe[] = ["Daily", "Weekly", "Monthly", "All-Ti
 export function RuleBreakdown({ trades }: { trades: Trade[] }) {
   const [version, setVersion] = useState(0);
   const [timeframe, setTimeframe] = useState<ComplianceTimeframe>("All-Time");
+  const [open, setOpen] = useState(false);
   useEffect(() => onDisciplineChange(() => setVersion((v) => v + 1)), []);
 
   const { rows, stats, hasData, worstId } = useMemo(() => {
