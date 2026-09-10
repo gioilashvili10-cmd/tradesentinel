@@ -172,28 +172,62 @@ function TradeDetailsPage() {
       </div>
 
       {/* Body */}
-      <div className="mx-auto grid max-w-6xl gap-5 px-6 py-6 lg:grid-cols-[1fr_320px]">
+      <div className="mx-auto grid max-w-6xl gap-5 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         {/* LEFT column */}
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           {/* Hero P&L */}
           <div
-            className={`animate-fade-in rounded-xl border p-5 ${
+            className={`animate-fade-in relative overflow-hidden rounded-2xl border p-6 ${
               isWin
-                ? "border-primary/30 bg-primary/5 shadow-[0_0_32px_-8px_rgba(var(--theme-ui-rgb),0.35)]"
+                ? "border-primary/30 bg-gradient-to-br from-primary/12 via-card/60 to-card/40 shadow-[0_0_48px_-16px_rgba(var(--theme-ui-rgb),0.45)]"
                 : isLoss
-                  ? "border-destructive/30 bg-destructive/5"
+                  ? "border-destructive/30 bg-gradient-to-br from-destructive/12 via-card/60 to-card/40"
                   : "border-border/60 bg-card/60"
             }`}
             style={stagger(80)}
           >
-            <div className="text-xs font-medium text-muted-foreground">Total P&amp;L</div>
-            <div className="mt-1 flex items-center gap-3">
-              <TrendingUp className={`h-6 w-6 ${isWin ? "text-primary" : isLoss ? "text-destructive" : "text-foreground/60"}`} />
-              <div
-                className={`metric-num text-4xl tracking-tight ${isWin ? "text-primary" : isLoss ? "text-destructive" : "text-foreground"}`}
-                style={{ fontWeight: 800 }}
-              >
-                {fmtMoney(t.returned)}
+            <div
+              className={`pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full blur-3xl ${
+                isWin ? "bg-primary/20" : isLoss ? "bg-destructive/20" : "bg-foreground/5"
+              }`}
+            />
+            <div className="relative">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                Net Result
+              </div>
+              <div className="mt-2 flex items-center gap-3">
+                {isLoss ? (
+                  <TrendingDown className="h-7 w-7 shrink-0 text-destructive" />
+                ) : (
+                  <TrendingUp className={`h-7 w-7 shrink-0 ${isWin ? "text-primary" : "text-foreground/60"}`} />
+                )}
+                <div
+                  className={`metric-num text-3xl leading-none tracking-tight sm:text-[2.75rem] ${isWin ? "text-primary" : isLoss ? "text-destructive" : "text-foreground"}`}
+                  style={{ fontWeight: 800 }}
+                >
+                  {fmtMoney(t.returned)}
+                </div>
+              </div>
+
+              {/* Stat strip */}
+              <div className="mt-6 grid grid-cols-3 gap-3">
+                <StatTile
+                  label="Risk"
+                  value={fmtMoney(t.risked, { signed: false })}
+                  icon={<AlertTriangle className="h-3.5 w-3.5 text-amber-400" />}
+                />
+                <StatTile
+                  label="R Multiple"
+                  value={rr ? `${rr > 0 ? "+" : ""}${rr.toFixed(2)}R` : "—"}
+                  icon={<Target className="h-3.5 w-3.5 text-primary" />}
+                  tone={rr > 0 ? "pos" : rr < 0 ? "neg" : "flat"}
+                />
+                <StatTile
+                  label="Outcome"
+                  value={t.status ?? (isWin ? "Win" : isLoss ? "Loss" : "—")}
+                  icon={<DollarSign className="h-3.5 w-3.5 text-primary" />}
+                  tone={isWin ? "pos" : isLoss ? "neg" : "flat"}
+                />
               </div>
             </div>
           </div>
@@ -201,13 +235,13 @@ function TradeDetailsPage() {
           <TradeComplianceCard trade={t} style={stagger(120)} />
 
           {/* Trade Metadata card */}
-          <div className="animate-fade-in rounded-xl border border-border/60 bg-card/60 p-5" style={stagger(180)}>
-            <div className="mb-4 flex items-center gap-2">
+          <div className="animate-fade-in rounded-2xl border border-border/60 bg-card/60 p-5 sm:p-6" style={stagger(180)}>
+            <div className="mb-5 flex items-center gap-2">
               <BarChart3 className="h-4 w-4 text-primary" />
-              <h3 className="text-base font-semibold">Trade Metadata</h3>
+              <h3 className="text-sm font-semibold uppercase tracking-[0.08em]">Trade Metadata</h3>
             </div>
 
-            <div className="grid grid-cols-2 gap-x-6 gap-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <MetaField icon={<BarChart3 className="h-3.5 w-3.5 text-primary" />} label="Setup" value={strategy} />
               <MetaField
                 icon={<MapPin className="h-3.5 w-3.5 text-primary" />}
@@ -220,45 +254,21 @@ function TradeDetailsPage() {
                   ) : "—"
                 }
               />
-            </div>
-
-            <div className="my-4 h-px bg-border/60" />
-
-            <div className="grid grid-cols-2 gap-x-6 gap-y-4">
               <MetaField
                 icon={<Calendar className="h-3.5 w-3.5 text-primary" />}
-                label="Entry Date"
-                value={<span className="metric-num" style={{ fontWeight: 700 }}>{combineDateAndTime(t.datetime, t.entryTime)}</span>}
-              />
-              <MetaField
-                icon={<Calendar className="h-3.5 w-3.5 text-primary" />}
-                label="Exit Date"
-                value={<span className="metric-num" style={{ fontWeight: 700 }}>{t.exitTime ? combineDateAndTime(t.datetime, t.exitTime) : "—"}</span>}
-              />
-            </div>
-
-            <div className="my-4 h-px bg-border/60" />
-
-            <div className="grid grid-cols-3 gap-x-6 gap-y-4">
-              <MetaField
-                icon={<AlertTriangle className="h-3.5 w-3.5 text-amber-400" />}
-                label="Risk"
-                value={<span className="metric-num text-lg" style={{ fontWeight: 700 }}>{fmtMoney(t.risked, { signed: false })}</span>}
-              />
-              <MetaField
-                icon={<Target className="h-3.5 w-3.5 text-primary" />}
-                label="Risk/Reward Ratio"
-                value={<span className="metric-num text-lg" style={{ fontWeight: 700 }}>{rr ? `${rr > 0 ? "+" : ""}${rr.toFixed(2)}R` : "—"}</span>}
-              />
-              <MetaField
-                icon={<DollarSign className="h-3.5 w-3.5 text-primary" />}
-                label="Realized P&L"
+                label="Entry"
                 value={
-                  <span
-                    className={`metric-num text-lg ${isWin ? "text-primary" : isLoss ? "text-destructive" : "text-foreground"}`}
-                    style={{ fontWeight: 700 }}
-                  >
-                    {fmtMoney(t.returned)}
+                  <span className="metric-num text-foreground" style={{ fontWeight: 700 }}>
+                    {combineDateAndTime(t.datetime, t.entryTime)}
+                  </span>
+                }
+              />
+              <MetaField
+                icon={<Calendar className="h-3.5 w-3.5 text-primary" />}
+                label="Exit"
+                value={
+                  <span className="metric-num text-foreground" style={{ fontWeight: 700 }}>
+                    {t.exitTime ? combineDateAndTime(t.datetime, t.exitTime) : "—"}
                   </span>
                 }
               />
@@ -266,11 +276,11 @@ function TradeDetailsPage() {
           </div>
 
           {t.notes && (
-            <div className="animate-fade-in rounded-xl border border-border/60 bg-card/60 p-5" style={stagger(320)}>
-              <div className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">
+            <div className="animate-fade-in rounded-2xl border border-border/60 bg-card/60 p-5 sm:p-6" style={stagger(320)}>
+              <div className="mb-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                 <BarChart3 className="h-3.5 w-3.5 text-primary" /> Strategy Notes
               </div>
-              <div className="rounded-lg border border-border/40 bg-background/40 p-3 text-sm leading-relaxed text-foreground/90">
+              <div className="rounded-xl border border-border/40 bg-background/40 p-4 text-sm leading-relaxed text-foreground/90">
                 {t.notes}
               </div>
             </div>
@@ -278,13 +288,24 @@ function TradeDetailsPage() {
 
           {(t.chartImage || t.chartUrl) && (
             <div
-              className="animate-fade-in overflow-hidden rounded-xl border border-border/60 bg-black"
+              className="animate-fade-in overflow-hidden rounded-2xl border border-border/60 bg-card/40"
               style={stagger(420)}
             >
-              <div className="border-b border-border/60 bg-card/60 px-5 py-3 text-xs font-medium text-muted-foreground">
-                Trade Screenshots (1)
+              <div className="flex items-center justify-between border-b border-border/60 bg-card/60 px-5 py-3">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  Chart Screenshot
+                </span>
+                <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
+                  1
+                </span>
               </div>
-              <img src={t.chartImage || t.chartUrl} alt="chart" className="max-h-[520px] w-full object-contain" />
+              <div className="bg-black/80 p-2 sm:p-3">
+                <img
+                  src={t.chartImage || t.chartUrl}
+                  alt={`${t.ticker} chart screenshot`}
+                  className="max-h-[520px] w-full rounded-lg object-contain"
+                />
+              </div>
             </div>
           )}
         </div>
