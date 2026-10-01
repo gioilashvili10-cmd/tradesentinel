@@ -17,6 +17,7 @@ import {
   Pencil,
   Tag,
   Target,
+  TrendingDown,
   TrendingUp,
   Trash2,
   AlertTriangle,
@@ -400,6 +401,38 @@ function MetaField({
         {label}
       </div>
       <div className="text-sm font-medium text-foreground/90">{value}</div>
+    </div>
+  );
+}
+
+function StatTile({
+  label,
+  value,
+  icon,
+  tone = "flat",
+}: {
+  label: string;
+  value: React.ReactNode;
+  icon: React.ReactNode;
+  tone?: "pos" | "neg" | "flat";
+}) {
+  const toneClass =
+    tone === "pos"
+      ? "text-primary"
+      : tone === "neg"
+        ? "text-destructive"
+        : "text-foreground";
+  return (
+    <div className="rounded-xl border border-border/50 bg-background/40 px-3 py-2.5">
+      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+        {icon}
+        {label}
+      </div>
+      <div
+        className={`metric-num mt-1 truncate font-mono text-base font-bold tracking-tight tabular-nums ${toneClass}`}
+      >
+        {value}
+      </div>
     </div>
   );
 }
