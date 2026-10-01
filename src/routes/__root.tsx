@@ -9,7 +9,7 @@ import {
   Scripts,
   useNavigate,
 } from "@tanstack/react-router";
-import { memo, useEffect, useState } from "react";
+import { lazy, memo, useEffect, useState } from "react";
 
 import appCss from "../styles.css?url";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -111,7 +111,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
-  errorComponent: ErrorComponent,
+  errorComponent: lazy(async () => ({ default: ErrorComponent })),
 });
 
 function RootShell({ children }: { children: React.ReactNode }) {
@@ -243,7 +243,7 @@ function AuthLoadingScreen() {
 const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: Session; pathname: string }) {
   const ban = useIsBanned();
   const isRouting = useRouterState({
-    select: (s) => s.isLoading || s.isTransitioning || s.status === "pending",
+    select: (s) => s.isLoading || s.status === "pending",
   });
 
   // Render the suspension overlay as soon as we know the user is banned.
