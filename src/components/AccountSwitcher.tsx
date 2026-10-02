@@ -58,14 +58,14 @@ export function AccountSwitcher() {
       setActiveId(getActiveAccountId());
       const map: Record<string, number> = {};
       let total = 0;
+      const valid = new Set(list.map((a) => a.id));
       for (const t of loadTrades()) {
+        // Trades from deleted accounts must not inflate current balances.
+        if (!t.accountId || !valid.has(t.accountId)) continue;
         total += t.returned;
-        if (!t.accountId) continue;
         map[t.accountId] = (map[t.accountId] ?? 0) + t.returned;
       }
       setPnlByAccount(map);
-      // Overall scope counts every logged trade, including ones not attached to
-      // an account, so it always matches the journal's all-accounts view.
       setAllTradesPnL(total);
     };
     sync();
