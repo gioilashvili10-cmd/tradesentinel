@@ -32,17 +32,11 @@ export function GroupPnLCard() {
       setAccounts(accs);
       const validIds = new Set(accs.map((a) => a.id));
       const all = loadTrades();
-      // Trades whose account was deleted are dropped (they would inflate the
-      // per-account rows), but trades never attached to an account are real
-      // logged trades and still belong in the group totals.
+      // Only trades belonging to existing accounts count toward balances;
+      // trades from deleted accounts must not inflate totals.
       const trades = all.filter((t) => !!t.accountId && validIds.has(t.accountId));
-      const unattached = all.filter((t) => !t.accountId);
       const todays = trades.filter((t) => isToday(t.datetime));
-      const unattachedToday = unattached.filter((t) => isToday(t.datetime));
-      setTodayPnl(
-        todays.reduce((s, t) => s + t.returned, 0) +
-          unattachedToday.reduce((s, t) => s + t.returned, 0),
-      );
+      setTodayPnl(todays.reduce((s, t) => s + t.returned, 0));
       const per = accs.map((a) => {
         const accTrades = trades.filter((t) => t.accountId === a.id);
         const netPnl = accTrades.reduce((s, t) => s + t.returned, 0);
@@ -52,10 +46,7 @@ export function GroupPnLCard() {
         return { id: a.id, pnl: todayForAcc, equity: accountEquity(a, netPnl) };
       });
       setPerAccount(per);
-      setTotalBalance(
-        per.reduce((s, p) => s + p.equity, 0) +
-          unattached.reduce((s, t) => s + t.returned, 0),
-      );
+      setTotalBalance(per.reduce((s, p) => s + p.equity, 0));
 
     };
     sync();
