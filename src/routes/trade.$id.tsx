@@ -129,7 +129,7 @@ function TradeDetailsPage() {
     <div className="min-h-screen bg-background">
       {/* Top bar */}
       <div
-        className="sticky top-0 z-20 border-b border-border/60 bg-background/95 px-6 py-4 backdrop-blur animate-fade-in"
+        className="td-pop-in sticky top-0 z-20 border-b border-border/60 bg-background/95 px-6 py-4 backdrop-blur"
         style={stagger(0)}
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
@@ -178,7 +178,7 @@ function TradeDetailsPage() {
         <div className="min-w-0 space-y-5">
           {/* Hero P&L */}
           <div
-            className={`animate-fade-in relative overflow-hidden rounded-2xl border p-6 ${
+            className={`td-pop-in td-shine-wrap relative overflow-hidden rounded-2xl border p-6 ${
               isWin
                 ? "border-primary/30 bg-gradient-to-br from-primary/12 via-card/60 to-card/40 shadow-[0_0_48px_-16px_rgba(var(--theme-ui-rgb),0.45)]"
                 : isLoss
@@ -188,7 +188,7 @@ function TradeDetailsPage() {
             style={stagger(80)}
           >
             <div
-              className={`pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full blur-3xl ${
+              className={`td-glow-breathe pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full blur-3xl ${
                 isWin ? "bg-primary/20" : isLoss ? "bg-destructive/20" : "bg-foreground/5"
               }`}
             />
@@ -198,15 +198,15 @@ function TradeDetailsPage() {
               </div>
               <div className="mt-2 flex items-center gap-3">
                 {isLoss ? (
-                  <TrendingDown className="h-7 w-7 shrink-0 text-destructive" />
+                  <TrendingDown className="td-icon-pulse h-7 w-7 shrink-0 text-destructive" />
                 ) : (
-                  <TrendingUp className={`h-7 w-7 shrink-0 ${isWin ? "text-primary" : "text-foreground/60"}`} />
+                  <TrendingUp className={`td-icon-pulse h-7 w-7 shrink-0 ${isWin ? "text-primary" : "text-foreground/60"}`} />
                 )}
                 <div
                   className={`metric-num text-3xl leading-none tracking-tight sm:text-[2.75rem] ${isWin ? "text-primary" : isLoss ? "text-destructive" : "text-foreground"}`}
                   style={{ fontWeight: 800 }}
                 >
-                  {fmtMoney(t.returned)}
+                  <CountUpMoney value={t.returned} />
                 </div>
               </div>
 
@@ -236,7 +236,7 @@ function TradeDetailsPage() {
           <TradeComplianceCard trade={t} style={stagger(120)} />
 
           {/* Trade Metadata card */}
-          <div className="animate-fade-in rounded-2xl border border-border/60 bg-card/60 p-5 sm:p-6" style={stagger(180)}>
+          <div className="td-pop-in rounded-2xl border border-border/60 bg-card/60 p-5 sm:p-6" style={stagger(180)}>
             <div className="mb-5 flex items-center gap-2">
               <BarChart3 className="h-4 w-4 text-primary" />
               <h3 className="text-sm font-semibold uppercase tracking-[0.08em]">Trade Metadata</h3>
@@ -277,7 +277,7 @@ function TradeDetailsPage() {
           </div>
 
           {t.notes && (
-            <div className="animate-fade-in rounded-2xl border border-border/60 bg-card/60 p-5 sm:p-6" style={stagger(320)}>
+            <div className="td-pop-in rounded-2xl border border-border/60 bg-card/60 p-5 sm:p-6" style={stagger(320)}>
               <div className="mb-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                 <BarChart3 className="h-3.5 w-3.5 text-primary" /> Strategy Notes
               </div>
@@ -289,7 +289,7 @@ function TradeDetailsPage() {
 
           {(t.chartImage || t.chartUrl) && (
             <div
-              className="animate-fade-in overflow-hidden rounded-2xl border border-border/60 bg-card/40"
+              className="td-pop-in overflow-hidden rounded-2xl border border-border/60 bg-card/40"
               style={stagger(420)}
             >
               <div className="flex items-center justify-between border-b border-border/60 bg-card/60 px-5 py-3">
@@ -313,7 +313,7 @@ function TradeDetailsPage() {
 
         {/* RIGHT sidebar */}
         <div className="space-y-5">
-          <div className="animate-fade-in rounded-xl border border-border/60 bg-card/60 p-5" style={stagger(180)}>
+          <div className="td-pop-in td-lift rounded-xl border border-border/60 bg-card/60 p-5" style={stagger(180)}>
             <div className="mb-4 flex items-center gap-2">
               <Info className="h-4 w-4 text-primary" />
               <h3 className="text-base font-semibold">Trade Info</h3>
@@ -345,7 +345,7 @@ function TradeDetailsPage() {
             </div>
           </div>
 
-          <div className="animate-fade-in rounded-xl border border-border/60 bg-card/60 p-5" style={stagger(280)}>
+          <div className="td-pop-in td-lift rounded-xl border border-border/60 bg-card/60 p-5" style={stagger(280)}>
             <div className="mb-4 flex items-center gap-2">
               <Tag className="h-4 w-4 text-primary" />
               <h3 className="text-base font-semibold">Tags</h3>
@@ -353,7 +353,7 @@ function TradeDetailsPage() {
             <div className="flex flex-wrap gap-1.5">
               {tags.length === 0 && <span className="text-xs text-muted-foreground">No tags</span>}
               {tags.map((tag) => (
-                <span key={tag} className="rounded-full border border-border/60 bg-background/60 px-2.5 py-1 font-mono text-[11px] text-foreground/85">
+                <span key={tag} className="td-lift cursor-default rounded-full border border-border/60 bg-background/60 px-2.5 py-1 font-mono text-[11px] text-foreground/85">
                   {tag}
                 </span>
               ))}
@@ -361,7 +361,7 @@ function TradeDetailsPage() {
           </div>
 
           {t.emotion && (
-            <div className="animate-fade-in rounded-xl border border-border/60 bg-card/60 p-5" style={stagger(360)}>
+            <div className="td-pop-in td-lift rounded-xl border border-border/60 bg-card/60 p-5" style={stagger(360)}>
               <div className="mb-4 flex items-center gap-2">
                 <Heart className="h-4 w-4 text-primary" />
                 <h3 className="text-base font-semibold">Emotions</h3>
@@ -423,7 +423,7 @@ function StatTile({
         ? "text-destructive"
         : "text-foreground";
   return (
-    <div className="rounded-xl border border-border/50 bg-background/40 px-3 py-2.5">
+    <div className="td-lift rounded-xl border border-border/50 bg-background/40 px-3 py-2.5">
       <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
         {icon}
         {label}
@@ -435,4 +435,22 @@ function StatTile({
       </div>
     </div>
   );
+}
+
+function CountUpMoney({ value }: { value: number }) {
+  const [display, setDisplay] = useState(0);
+  useEffect(() => {
+    const duration = 900;
+    const start = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setDisplay(value * eased);
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return <>{fmtMoney(display)}</>;
 }
