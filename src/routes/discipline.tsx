@@ -67,7 +67,12 @@ function DisciplinePage() {
   const [popId, setPopId] = useState<string | null>(null);
 
   useEffect(() => {
-    const syncTrades = () => setTrades(loadTrades(false));
+    const syncTrades = () => {
+      // Only trades on accounts that still exist — trades left behind by
+      // deleted accounts must not linger as "unreviewed".
+      const ids = new Set(loadAccounts().map((a) => a.id));
+      setTrades(loadTrades(false).filter((t) => t.accountId && ids.has(t.accountId)));
+    };
     const syncRules = () => {
       setRules(loadRules());
       setStrictMode(loadDisciplineSettings().strictMode);
@@ -76,10 +81,12 @@ function DisciplinePage() {
     syncTrades();
     syncRules();
     window.addEventListener("ts-trades-change", syncTrades);
+    window.addEventListener("ts-accounts-change", syncTrades);
     window.addEventListener("storage", syncTrades);
     const off = onDisciplineChange(syncRules);
     return () => {
       window.removeEventListener("ts-trades-change", syncTrades);
+      window.removeEventListener("ts-accounts-change", syncTrades);
       window.removeEventListener("storage", syncTrades);
       off();
     };
