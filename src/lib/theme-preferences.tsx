@@ -17,12 +17,12 @@ export type ThemePrefs = {
 };
 
 const DEFAULTS: ThemePrefs = {
-  uiAccent: "#00ff88",
-  metricAccent: "#00ff88",
-  negColor: "#ff4d6d",
-  textColor: "#f5f7fa",
-  bgColor: "#08090b",
-  bgAscent: "#141821",
+  uiAccent: "#30d158",
+  metricAccent: "#30d158",
+  negColor: "#ff453a",
+  textColor: "#ffffff",
+  bgColor: "#000000",
+  bgAscent: "#090a0f",
   bgDescent: "#000000",
   appGradient: true,
   neonGlow: true,

@@ -26,7 +26,7 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
     : null;
 
   return (
-    <Card className="session-card group relative overflow-hidden border-primary/25 bg-card/85 p-5 shadow-[0_0_0_1px_rgba(var(--theme-ui-rgb),0.06),0_28px_80px_rgba(0,0,0,0.35)] backdrop-blur-xl transition-all duration-500 hover:border-primary/45">
+    <Card className="dashboard-widget session-card group relative overflow-hidden p-5 sm:p-6">
       <div
         aria-hidden
         className="session-orb pointer-events-none absolute -top-24 right-1/4 h-72 w-72 rounded-full opacity-50 blur-3xl"

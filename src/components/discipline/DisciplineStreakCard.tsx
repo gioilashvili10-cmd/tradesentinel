@@ -66,7 +66,7 @@ export function DisciplineStreakCard({ trades }: { trades: Trade[] }) {
   const clean = streak.current > 0;
 
   return (
-    <div className="premium-card relative overflow-hidden p-5">
+    <div className="premium-card dashboard-widget relative overflow-hidden p-5">
       <div
         aria-hidden
         className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full opacity-70"

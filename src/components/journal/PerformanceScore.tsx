@@ -44,7 +44,7 @@ export function PerformanceScore({ trades }: { trades: Trade[] }) {
   const pct = Math.max(0, Math.min(100, score));
 
   return (
-    <Card className="relative overflow-hidden border-primary/25 bg-gradient-to-b from-card/85 to-background/90 p-6 backdrop-blur shadow-[0_0_60px_rgba(var(--theme-ui-rgb),0.08)]">
+    <Card className="dashboard-widget relative h-full overflow-hidden p-6">
       {/* Ambient auras */}
       <div className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-primary/15 blur-3xl goals-aura" />
       <div className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-primary/10 blur-3xl goals-aura-2" />

@@ -100,7 +100,7 @@ export function GroupPnLCard() {
   };
 
   return (
-    <div className="premium-card overflow-hidden p-0">
+    <div className="premium-card dashboard-widget overflow-hidden p-0">
       {/* Off-screen shareable card */}
       <div
         aria-hidden
