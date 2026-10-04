@@ -59,7 +59,7 @@ export function RuleBreakdown({ trades }: { trades: Trade[] }) {
   }, [rows]);
 
   return (
-    <Card className="dsc-sheen group relative overflow-hidden border-border/60 bg-card/80 p-4 backdrop-blur transition-transform active:scale-[0.99]">
+    <Card className="dashboard-widget dsc-sheen group relative overflow-hidden p-4 active:scale-[0.99]">
       <div
         aria-hidden
         className="pointer-events-none absolute -left-24 -top-24 h-56 w-56 rounded-full bg-primary/10 blur-3xl"

@@ -31,7 +31,7 @@ export function WeekdayBreakdown({ trades }: { trades: Trade[] }) {
     : null;
 
   return (
-    <Card className="weekday-breakdown-card group relative overflow-hidden border-primary/25 bg-card/85 p-5 shadow-[0_0_0_1px_rgba(var(--theme-ui-rgb),0.06),0_28px_80px_rgba(0,0,0,0.35)] backdrop-blur-xl transition-all duration-500 hover:border-primary/45 hover:shadow-[0_0_0_1px_rgba(var(--theme-ui-rgb),0.16),0_35px_110px_rgba(var(--theme-ui-rgb),0.12)]">
+    <Card className="dashboard-widget weekday-breakdown-card group relative overflow-hidden p-5 sm:p-6">
       {/* ambient glow */}
       <div
         aria-hidden

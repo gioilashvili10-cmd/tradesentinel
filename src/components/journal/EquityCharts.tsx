@@ -82,7 +82,7 @@ export function EquityCharts({ trades }: { trades: Trade[] }) {
   const ranges: Range[] = ["7D", "30D", "90D", "1Y"];
 
   return (
-    <Card className="border-border/60 bg-card/80 p-5 backdrop-blur">
+    <Card className="dashboard-widget p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-md border border-primary/40 bg-primary/10 text-primary">

@@ -36,7 +36,7 @@ export function TradingGoalsCard() {
 
   return (
     <>
-      <Card className="goals-card relative overflow-hidden border-border/60 bg-card/80 p-5 backdrop-blur">
+      <Card className="dashboard-widget goals-card relative overflow-hidden p-5">
         {/* Ambient aura */}
         <div className="pointer-events-none absolute -top-24 -right-16 h-64 w-64 rounded-full bg-primary/15 blur-3xl goals-aura" />
         <div className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-primary/10 blur-3xl goals-aura-2" />
