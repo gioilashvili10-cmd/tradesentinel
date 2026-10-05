@@ -998,6 +998,15 @@ html [class*="text-stone"] {
   color: var(--theme-text-accent) !important;
 }
 
+/* Foreground-on-accent classes must keep their contrast color, not the theme text color. */
+html [class~="text-primary-foreground"] {
+  color: var(--primary-foreground) !important;
+}
+
+html [class~="text-destructive-foreground"] {
+  color: var(--destructive-foreground) !important;
+}
+
 html .auth-cta,
 html .auth-tab-slider,
 html .goals-cta {
