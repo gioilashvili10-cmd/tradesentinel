@@ -229,6 +229,7 @@ type Ctx = {
   prefs: ThemePrefs;
   setPrefs: (p: Partial<ThemePrefs>) => void;
   savePrefs: () => Promise<void>;
+  resetToDefaults: () => Promise<void>;
   hasPendingChanges: boolean;
   isSaving: boolean;
   saveState: SaveState;
