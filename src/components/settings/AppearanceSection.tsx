@@ -1,4 +1,4 @@
-import { Check, Palette, Sparkles, Frame, Hash, Grid3x3, Paintbrush, Type, TrendingDown, Save, Loader2, Cloud, Layers, ArrowUpNarrowWide, ArrowDownNarrowWide, Gauge } from "lucide-react";
+import { Check, Palette, Sparkles, Frame, Hash, Grid3x3, Paintbrush, Type, TrendingDown, Save, Loader2, Cloud, Layers, ArrowUpNarrowWide, ArrowDownNarrowWide, Gauge, RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
 import { Switch } from "@/components/ui/switch";
 import { useThemePreferences } from "@/lib/theme-preferences";
@@ -210,7 +210,7 @@ function ColorPicker({
 }
 
 export function AppearanceSection() {
-  const { prefs, setPrefs, savePrefs, hasPendingChanges, isSaving, saveState, saveError } = useThemePreferences();
+  const { prefs, setPrefs, savePrefs, resetToDefaults, hasPendingChanges, isSaving, saveState, saveError } = useThemePreferences();
 
   return (
     <section className="space-y-6 rounded-2xl border border-border/60 bg-card/60 p-6 backdrop-blur">
@@ -383,6 +383,15 @@ export function AppearanceSection() {
           </span>
         </div>
         <div className="flex flex-col items-stretch gap-2 sm:items-end">
+          <button
+            type="button"
+            onClick={() => void resetToDefaults()}
+            disabled={isSaving}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border/60 bg-black/30 px-5 text-sm font-semibold text-muted-foreground transition-all hover:border-white/25 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
+            Set as Default
+          </button>
           <button
             type="button"
             onClick={() => void savePrefs()}

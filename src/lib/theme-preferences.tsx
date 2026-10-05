@@ -229,6 +229,7 @@ type Ctx = {
   prefs: ThemePrefs;
   setPrefs: (p: Partial<ThemePrefs>) => void;
   savePrefs: () => Promise<void>;
+  resetToDefaults: () => Promise<void>;
   hasPendingChanges: boolean;
   isSaving: boolean;
   saveState: SaveState;
@@ -348,8 +349,35 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
     setState((s) => normalizePrefs({ ...s, ...p }));
   }, []);
 
+  const resetToDefaults = useCallback(async () => {
+    const next = normalizePrefs({ ...DEFAULTS, perfMode: prefsRef.current.perfMode });
+    setIsSaving(true);
+    setSaveState("idle");
+    setSaveError(null);
+    try {
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      }
+      if (userId) {
+        const { error } = await supabase
+          .from("theme_preferences")
+          .upsert(prefsToRow(userId, next), { onConflict: "user_id" });
+        if (error) throw error;
+      }
+      setState(next);
+      setSavedPrefs(next);
+      setSaveState("saved");
+    } catch (error) {
+      console.error("theme preferences reset failed", error);
+      setSaveState("error");
+      setSaveError("Reset failed. Try again.");
+    } finally {
+      setIsSaving(false);
+    }
+  }, [userId]);
+
   return (
-    <ThemeCtx.Provider value={{ prefs, setPrefs, savePrefs, hasPendingChanges, isSaving, saveState, saveError }}>
+    <ThemeCtx.Provider value={{ prefs, setPrefs, savePrefs, resetToDefaults, hasPendingChanges, isSaving, saveState, saveError }}>
       {children}
     </ThemeCtx.Provider>
   );
