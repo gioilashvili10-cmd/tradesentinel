@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Switch } from "@/components/ui/switch";
 import { useThemePreferences } from "@/lib/theme-preferences";
 import { ThemeMockPreview } from "@/components/settings/ThemeMockPreview";
+import { SavedThemes } from "@/components/settings/SavedThemes";
 import { cn } from "@/lib/utils";
 
 const ACCENT_PRESETS: { name: string; hex: string }[] = [
