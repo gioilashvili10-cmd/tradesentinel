@@ -372,6 +372,7 @@ export function AppearanceSection() {
 
           <ThemeMockPreview prefs={prefs} />
 
+        </div>
       </div>
       <SavedThemes />
 
