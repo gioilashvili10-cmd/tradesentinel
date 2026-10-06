@@ -236,6 +236,30 @@ export type Database = {
         }
         Relationships: []
       }
+      theme_presets: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          prefs: Json
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          prefs: Json
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          prefs?: Json
+          user_id?: string
+        }
+        Relationships: []
+      }
       trade_reviews: {
         Row: {
           broken_rule_ids: string[]
