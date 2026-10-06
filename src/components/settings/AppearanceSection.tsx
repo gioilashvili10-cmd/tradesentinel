@@ -372,8 +372,9 @@ export function AppearanceSection() {
 
           <ThemeMockPreview prefs={prefs} />
 
-        </div>
       </div>
+      <SavedThemes />
+
 
 
       <div className="flex flex-col gap-3 border-t border-border/60 pt-5 sm:flex-row sm:items-center sm:justify-between">
