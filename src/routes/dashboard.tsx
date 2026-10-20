@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { MetricCard } from "@/components/journal/MetricCard";
+import { MetricCard, MetricCell, MetricGroup } from "@/components/journal/MetricCard";
 import { TradesTable } from "@/components/journal/TradesTable";
 import { PerformanceScore } from "@/components/journal/PerformanceScore";
 import { EquityCharts } from "@/components/journal/EquityCharts";
@@ -190,21 +190,26 @@ function Index() {
           <h2 className="dashboard-section-title mb-4">
             Performance Overview
           </h2>
-          <div className="stagger grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-12">
-            <MetricCard className="lg:col-span-4" featured label="Net P/L" value={fmtMoney(m.netPnL)} sub="All-time performance" tone={m.netPnL >= 0 ? "positive" : "negative"} icon={<Wallet className="h-[18px] w-[18px]" />} />
-            <MetricCard className="lg:col-span-4" featured label="Win Rate" value={`${m.winRate.toFixed(1)}%`} sub={`${m.wins} wins · ${m.losses} losses`} tone="accent" icon={<Percent className="h-[18px] w-[18px]" />} />
-            <MetricCard className="lg:col-span-4" featured label="Expectancy" value={`${m.avgRR >= 0 ? "+" : ""}${m.avgRR.toFixed(2)}R`} sub="Average R per reviewed trade" icon={<Scale className="h-[18px] w-[18px]" />} />
-            <MetricCard
-              className="lg:col-span-3"
-              label="Narrative Success"
-              value={`${m.narrativeRate.toFixed(1)}%`}
-              sub={narrativeTagged ? "Direction vs. execution" : "Tag trades to track"}
-              tone="accent"
-              icon={<Compass className="h-4 w-4" />}
-            />
-            <MetricCard className="lg:col-span-3" label="Max Win" value={fmtMoney(m.maxWin)} sub="Biggest gain" tone="positive" icon={<ArrowUpRight className="h-4 w-4" />} />
-            <MetricCard className="lg:col-span-3" label="Max Loss" value={fmtMoney(m.maxLoss)} sub="Biggest drawdown" tone="negative" icon={<ArrowDownRight className="h-4 w-4" />} />
-            <MetricCard className="lg:col-span-3" label="Avg Win R" value={`+${m.avgWinRR.toFixed(2)}R`} sub="Winning trades only" tone="positive" icon={<ArrowUpRight className="h-4 w-4" />} />
+          <div className="space-y-4">
+            {/* Anchor row: Net P/L is structurally dominant (6 of 12 columns). */}
+            <div className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-12">
+              <MetricCard className="sm:col-span-2 lg:col-span-6" hero label="Net P/L" value={fmtMoney(m.netPnL)} sub="All-time performance" tone={m.netPnL >= 0 ? "positive" : "negative"} icon={<Wallet className="h-[18px] w-[18px]" />} />
+              <MetricCard className="lg:col-span-3" featured label="Win Rate" value={`${m.winRate.toFixed(1)}%`} sub={`${m.wins} wins · ${m.losses} losses`} tone="accent" icon={<Percent className="h-[18px] w-[18px]" />} />
+              <MetricCard className="lg:col-span-3" featured label="Expectancy" value={`${m.avgRR >= 0 ? "+" : ""}${m.avgRR.toFixed(2)}R`} sub="Average R per reviewed trade" icon={<Scale className="h-[18px] w-[18px]" />} />
+            </div>
+            {/* Supporting row: four equal tiles that line up with the 3-column rhythm above. */}
+            <div className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <MetricCard
+                label="Narrative Success"
+                value={`${m.narrativeRate.toFixed(1)}%`}
+                sub={narrativeTagged ? "Direction vs. execution" : "Tag trades to track"}
+                tone="accent"
+                icon={<Compass className="h-4 w-4" />}
+              />
+              <MetricCard label="Max Win" value={fmtMoney(m.maxWin)} sub="Biggest gain" tone="positive" icon={<ArrowUpRight className="h-4 w-4" />} />
+              <MetricCard label="Max Loss" value={fmtMoney(m.maxLoss)} sub="Biggest drawdown" tone="negative" icon={<ArrowDownRight className="h-4 w-4" />} />
+              <MetricCard label="Avg Win R" value={`+${m.avgWinRR.toFixed(2)}R`} sub="Winning trades only" tone="positive" icon={<ArrowUpRight className="h-4 w-4" />} />
+            </div>
           </div>
         </section>
 
@@ -212,29 +217,29 @@ function Index() {
           <h2 className="dashboard-section-title mb-4">
             Institutional Analytics
           </h2>
-          <div className="stagger grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <MetricCard
+          <MetricGroup>
+            <MetricCell
               label="Avg Win Hold Time"
               value={formatHoldMinutes(avgWinHold)}
               sub="Across winning trades"
               tone="positive"
               icon={<Clock className="h-4 w-4" />}
             />
-            <MetricCard
+            <MetricCell
               label="Avg Loss Hold Time"
               value={formatHoldMinutes(avgLossHold)}
               sub="Across losing trades"
               tone="negative"
               icon={<Timer className="h-4 w-4" />}
             />
-            <MetricCard
+            <MetricCell
               label="RR Realization Score"
               value={`${rrScore.toFixed(0)}%`}
               sub={rrScore >= 100 ? "Letting winners run" : "Cutting too early"}
               tone={rrScore >= 100 ? "positive" : "accent"}
               icon={<Target className="h-4 w-4" />}
             />
-          </div>
+          </MetricGroup>
         </section>
 
 
@@ -278,7 +283,7 @@ function Index() {
                   }
                 : undefined
             }
-            className={`dashboard-widget rounded-2xl p-5 sm:p-6 ${trades.length ? "cursor-pointer hover:border-primary/35" : ""}`}
+            className={`dashboard-widget rounded-2xl p-5 sm:p-6 ${trades.length ? "cursor-pointer" : ""}`}
           >
             <div className="flex items-baseline justify-between">
               <div>
@@ -293,7 +298,7 @@ function Index() {
               {sorted.slice(0, 3).map((t) => (
                 <div
                   key={t.id}
-                  className="flex w-full items-center gap-3 rounded-md border border-border/50 bg-background/40 px-3 py-2 text-left transition-colors hover:border-primary/50 hover:bg-background/70"
+                  className="flex w-full items-center gap-3 rounded-xl bg-foreground/[0.04] px-3.5 py-2.5 text-left transition-colors hover:bg-foreground/[0.08]"
                 >
                   <span className="metric-num w-16 shrink-0 text-[11px] text-muted-foreground">
                     {new Date(t.datetime).toLocaleDateString(undefined, { month: "short", day: "2-digit" })}

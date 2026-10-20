@@ -1937,3 +1937,158 @@ html [class*="backdrop-blur-none"] {
 }
 .td-lift { transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease; }
 .td-lift:hover { transform: translateY(-2px); border-color: var(--primary); box-shadow: 0 6px 24px -12px color-mix(in oklab, var(--primary) 40%, transparent); }
+
+/* ==========================================================================
+   APPLE GLASS SYSTEM — dashboard
+   Every color comes from the live Appearance variables (--theme-*, --tint-rgb,
+   --muted-foreground). Their defaults are Apple Electric Green #30d158, Apple
+   Crimson #ff453a, OLED black #000000 and Apple Gray #8e8e93, so a saved custom
+   theme still wins over these defaults.
+   ========================================================================== */
+
+:root {
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Micro-hierarchy shared by every MetricCard / MetricCell:
+   quiet label, dominant value, lighter and smaller gray description. */
+.metric-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1rem;
+  letter-spacing: 0.01em;
+  color: var(--muted-foreground);
+}
+.metric-sub {
+  font-size: 0.6875rem;
+  font-weight: 400;
+  line-height: 1rem;
+  color: var(--muted-foreground);
+}
+:where(.dashboard-metric) { min-height: 148px; }
+
+.dashboard-shell {
+  --apple-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Plus Jakarta Sans", system-ui, sans-serif;
+  --glass-fill: linear-gradient(180deg, rgba(var(--tint-rgb), 0.075) 0%, rgba(var(--tint-rgb), 0.03) 100%);
+  --glass-edge: rgba(var(--tint-rgb), 0.08);
+  --glass-shadow: inset 0 1px 0 rgba(var(--tint-rgb), 0.06), 0 1px 2px rgba(0, 0, 0, 0.5), 0 22px 44px -22px rgba(0, 0, 0, 0.9);
+  --glass-shadow-hover: inset 0 1px 0 rgba(var(--tint-rgb), 0.09), 0 2px 4px rgba(0, 0, 0, 0.5), 0 30px 60px -24px rgba(0, 0, 0, 1);
+  font-family: var(--apple-font);
+}
+.dashboard-shell .metric-num,
+.dashboard-shell .tabular-nums,
+.dashboard-shell [class*="tabular-nums"],
+.dashboard-shell .font-mono {
+  font-family: var(--apple-font);
+}
+
+/* Pure OLED background on the dashboard: hide the global accent aura/blobs. */
+.app-shell:has(.dashboard-shell) .app-atmosphere { display: none; }
+
+/* Frosted glass tiles floating over the black. */
+.dashboard-shell .premium-card,
+.dashboard-shell .dashboard-widget {
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  backdrop-filter: blur(40px) saturate(180%);
+  border: 1px solid var(--glass-edge);
+  border-radius: 1rem;
+  box-shadow: var(--glass-shadow);
+  transition: transform 520ms var(--spring), box-shadow 320ms ease, border-color 240ms ease;
+}
+/* Neutral top-light edge instead of the old accent-colored ring. */
+.dashboard-shell .premium-card::before {
+  background: linear-gradient(180deg, rgba(var(--tint-rgb), 0.16) 0%, rgba(var(--tint-rgb), 0) 38%);
+  opacity: 1;
+}
+
+/* Spring hover + press. */
+.dashboard-shell .premium-card:hover,
+.dashboard-shell .dashboard-widget:hover {
+  transform: translateY(-2px) scale(1.004);
+  border-color: rgba(var(--tint-rgb), 0.14);
+  box-shadow: var(--glass-shadow-hover);
+}
+.dashboard-shell .dashboard-metric:hover { transform: translateY(-3px) scale(1.02); }
+.dashboard-shell .premium-card:active,
+.dashboard-shell .dashboard-widget:active {
+  transform: scale(0.995);
+  transition-duration: 140ms;
+}
+.dashboard-shell .dashboard-metric:active { transform: scale(0.975); }
+/* The entrance animation must not keep holding its final transform, otherwise
+   it overrides the hover/press transforms above. */
+.dashboard-shell .rise-in,
+.dashboard-shell .stagger > * { animation-fill-mode: backwards; }
+
+/* Card heights: hero + featured row is taller, everything else shares one height. */
+.dashboard-shell .dashboard-metric-featured,
+.dashboard-shell .dashboard-metric-hero { min-height: 200px; }
+.dashboard-shell .dashboard-metric-hero .metric-label { font-size: 0.8125rem; }
+
+/* Values: flat, crisp Apple green / crimson, no neon glow. */
+.dashboard-shell .neon-pos { color: var(--theme-metric-accent); text-shadow: none; }
+.dashboard-shell .neon-neg { color: var(--theme-neg-accent); text-shadow: none; }
+
+/* Icons: small tinted squircle tiles. */
+.dashboard-shell .icon-halo {
+  width: 32px;
+  height: 32px;
+  border-radius: 0.625rem;
+  border: 0;
+  background: rgba(var(--theme-ui-rgb), 0.14);
+  box-shadow: none;
+}
+.dashboard-shell .icon-halo.tone-negative { border: 0; background: rgba(var(--theme-neg-rgb), 0.14); box-shadow: none; }
+.dashboard-shell .icon-halo.tone-neutral { border: 0; background: rgba(var(--tint-rgb), 0.08); }
+.dashboard-shell .premium-card:hover .icon-halo { box-shadow: none; transform: scale(1.08); }
+
+/* Section headers in the iOS grouped-list style. */
+.dashboard-shell .dashboard-section-title {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding-inline: 0.25rem;
+}
+
+/* One glass tile holding several stats, divided by hairlines. */
+.apple-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0;
+}
+.apple-cell { position: relative; min-height: 148px; }
+.apple-cell + .apple-cell::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 1.25rem;
+  bottom: 1.25rem;
+  width: 1px;
+  background: rgba(var(--tint-rgb), 0.08);
+}
+@media (max-width: 767px) {
+  .apple-group { grid-template-columns: minmax(0, 1fr); }
+  .apple-cell { min-height: 120px; }
+  .apple-cell + .apple-cell::before { left: 1.25rem; right: 1.25rem; top: 0; bottom: auto; width: auto; height: 1px; }
+}
+
+/* iOS squircle corners where the browser supports them. */
+@supports (corner-shape: squircle) {
+  .dashboard-shell .premium-card,
+  .dashboard-shell .dashboard-widget {
+    corner-shape: squircle;
+    border-radius: 1.5rem;
+  }
+  .dashboard-shell .premium-card::before { corner-shape: inherit; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-shell .premium-card,
+  .dashboard-shell .dashboard-widget { transition: none !important; }
+  .dashboard-shell .premium-card:hover,
+  .dashboard-shell .dashboard-widget:hover,
+  .dashboard-shell .premium-card:active,
+  .dashboard-shell .dashboard-widget:active { transform: none !important; }
+}

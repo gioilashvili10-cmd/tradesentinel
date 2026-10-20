@@ -56,7 +56,15 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
   const [direction, setDirection] = useState<Direction>(initial?.direction ?? prefill?.direction ?? "Long");
   const [status, setStatus] = useState<TradeStatus>(initial?.status ?? prefill?.status ?? "Win");
   const [risked, setRisked] = useState(initial ? String(initial.risked) : prefill?.risked != null ? String(prefill.risked) : "");
-  const [returned, setReturned] = useState(initial ? String(Math.abs(initial.returned)) : prefill?.returned != null ? String(Math.abs(prefill.returned)) : "");
+  // Partials keep their sign when a trade is re-opened for editing, so a small
+  // net loss is not silently flipped to a profit on the next save.
+  const [returned, setReturned] = useState(
+    initial
+      ? String(initial.status === "Partials" ? initial.returned : Math.abs(initial.returned))
+      : prefill?.returned != null
+        ? String(prefill.status === "Partials" ? prefill.returned : Math.abs(prefill.returned))
+        : "",
+  );
   const [entryPrice, setEntryPrice] = useState(initial?.entryPrice != null ? String(initial.entryPrice) : prefill?.entryPrice != null ? String(prefill.entryPrice) : "");
   const [exitPrice, setExitPrice] = useState(initial?.exitPrice != null ? String(initial.exitPrice) : prefill?.exitPrice != null ? String(prefill.exitPrice) : "");
   const [quantity, setQuantity] = useState(initial?.quantity != null ? String(initial.quantity) : prefill?.quantity != null ? String(prefill.quantity) : "");
@@ -155,9 +163,13 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
     const ret = parseFloat(returned);
     if (Number.isNaN(r) || r < 0) return toast.error("Enter a valid risked amount");
     if (Number.isNaN(ret)) return toast.error("Enter a valid return amount");
+    // Win is always positive, Loss always negative. Partials keeps the amount
+    // exactly as typed (positive = banked profit, e.g. -20 for a small net loss).
+    // Only Break-Even is forced to zero.
     let signed = ret;
     if (status === "Win") signed = Math.abs(ret);
     else if (status === "Loss") signed = -Math.abs(ret);
+    else if (status === "Partials") signed = ret;
     else signed = 0;
 
     const base: Omit<Trade, "id" | "accountId"> = {
