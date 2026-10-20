@@ -19,7 +19,7 @@ function createWindow() {
     backgroundColor: "#000000",
     title: "Trade Sentinel",
     autoHideMenuBar: true,
-    icon: path.join(__dirname, "..", "public", "trade-sentinel-shield-v2.png"),
+    icon: path.join(__dirname, "..", "public", "app-icon-512.png"),
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,

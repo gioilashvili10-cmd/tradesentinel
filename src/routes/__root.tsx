@@ -93,8 +93,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:title", content: "Trade Sentinel — Trading Journal" },
       { property: "og:description", content: "Premium trading journal for disciplined traders." },
       { property: "og:type", content: "website" },
+      { name: "theme-color", content: "#000000" },
     ],
     links: [
+      { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "icon", type: "image/png", sizes: "64x64", href: "/trade-sentinel-shield-v2.png" },
       { rel: "shortcut icon", type: "image/png", href: "/trade-sentinel-shield-v2.png" },
       { rel: "apple-touch-icon", sizes: "180x180", href: "/trade-sentinel-touch-v2.png" },
@@ -135,6 +137,12 @@ function RootComponent() {
   const sessionUserId = session?.userId ?? null;
 
   useAmbientPerf();
+
+  // Register the service worker that makes the site installable as an app.
+  useEffect(() => {
+    if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }, []);
 
   useEffect(() => {
     // Only mark ready after Supabase's initial getSession() resolves, so we
