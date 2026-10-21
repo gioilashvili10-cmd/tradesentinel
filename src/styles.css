@@ -1937,3 +1937,135 @@ html [class*="backdrop-blur-none"] {
 }
 .td-lift { transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease; }
 .td-lift:hover { transform: translateY(-2px); border-color: var(--primary); box-shadow: 0 6px 24px -12px color-mix(in oklab, var(--primary) 40%, transparent); }
+
+/* ==========================================================================
+   APPLE POLISH
+   Keeps the site's identity (neon accent, deep black, accent glow) and adds the
+   Apple feel on top: calm hierarchy, soft layered depth, spring motion.
+   Every color still comes from the live Appearance variables (--theme-*), so a
+   saved custom theme remains authoritative. Scoped to the signed-in app shell.
+   ========================================================================== */
+
+:root { --spring: cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+/* ---- Micro-hierarchy: quiet label, dominant value, light gray description -- */
+.metric-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1rem;
+  letter-spacing: 0.01em;
+  color: var(--muted-foreground);
+}
+.metric-sub {
+  font-size: 0.6875rem;
+  font-weight: 400;
+  line-height: 1rem;
+  color: var(--muted-foreground);
+}
+:where(.dashboard-metric) { min-height: 148px; }
+
+/* ---- Depth: soft, layered floating shadow on every glass widget ----------- */
+.app-shell .premium-card,
+.app-shell .dashboard-widget,
+.app-shell .glass-card {
+  -webkit-backdrop-filter: blur(32px) saturate(180%);
+  backdrop-filter: blur(32px) saturate(180%);
+  box-shadow:
+    0 1px 0 rgba(var(--tint-rgb), 0.05) inset,
+    0 1px 2px rgba(0, 0, 0, 0.45),
+    0 24px 48px -26px rgba(0, 0, 0, 0.95);
+  transition: transform 520ms var(--spring), box-shadow 320ms ease, border-color 240ms ease;
+}
+.app-shell .glass-card { border-color: rgba(var(--tint-rgb), 0.08); border-radius: 1rem; }
+
+/* ---- Spring hover + press (the original accent border/glow on hover stays) */
+.app-shell .premium-card:hover,
+.app-shell .dashboard-widget:hover { transform: translateY(-2px) scale(1.004); }
+.app-shell .dashboard-metric:hover { transform: translateY(-3px) scale(1.02); }
+.app-shell .premium-card:active,
+.app-shell .dashboard-widget:active { transform: scale(0.995); transition-duration: 140ms; }
+.app-shell .dashboard-metric:active { transform: scale(0.975); }
+/* The entrance animation must not keep holding its final transform, otherwise
+   it overrides the hover/press transforms above. */
+.app-shell .rise-in,
+.app-shell .stagger > * { animation-fill-mode: backwards; }
+
+/* ---- Dashboard anchor tiles: taller, with colored light under the glass ---- */
+.dashboard-shell .dashboard-metric-featured,
+.dashboard-shell .dashboard-metric-hero { min-height: 200px; }
+.dashboard-shell .dashboard-metric-hero .metric-label { font-size: 0.8125rem; }
+.dashboard-shell .dashboard-metric-hero[data-tone="positive"],
+.dashboard-shell .dashboard-metric-hero[data-tone="accent"] {
+  background:
+    radial-gradient(120% 95% at 100% 0%, rgba(var(--theme-metric-rgb), 0.16), transparent 58%),
+    linear-gradient(180deg, rgba(var(--bg-elev-rgb), 0.76) 0%, rgba(var(--bg-rgb), 0.9) 100%);
+}
+.dashboard-shell .dashboard-metric-hero[data-tone="negative"] {
+  background:
+    radial-gradient(120% 95% at 100% 0%, rgba(var(--theme-neg-rgb), 0.16), transparent 58%),
+    linear-gradient(180deg, rgba(var(--bg-elev-rgb), 0.76) 0%, rgba(var(--bg-rgb), 0.9) 100%);
+}
+.dashboard-shell .dashboard-metric-featured[data-tone="positive"],
+.dashboard-shell .dashboard-metric-featured[data-tone="accent"] {
+  background:
+    radial-gradient(110% 90% at 100% 0%, rgba(var(--theme-metric-rgb), 0.09), transparent 60%),
+    linear-gradient(180deg, rgba(var(--bg-elev-rgb), 0.76) 0%, rgba(var(--bg-rgb), 0.9) 100%);
+}
+.dashboard-shell .dashboard-metric-featured[data-tone="negative"] {
+  background:
+    radial-gradient(110% 90% at 100% 0%, rgba(var(--theme-neg-rgb), 0.09), transparent 60%),
+    linear-gradient(180deg, rgba(var(--bg-elev-rgb), 0.76) 0%, rgba(var(--bg-rgb), 0.9) 100%);
+}
+
+/* ---- iOS grouped-list section headers ------------------------------------- */
+.dashboard-shell .dashboard-section-title {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding-inline: 0.25rem;
+}
+
+/* ---- One glass tile holding several stats, divided by hairlines ----------- */
+.apple-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0; }
+.apple-cell { position: relative; min-height: 148px; }
+.apple-cell + .apple-cell::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 1.25rem; bottom: 1.25rem;
+  width: 1px;
+  background: rgba(var(--tint-rgb), 0.08);
+}
+@media (max-width: 767px) {
+  .apple-group { grid-template-columns: minmax(0, 1fr); }
+  .apple-cell { min-height: 120px; }
+  .apple-cell + .apple-cell::before { left: 1.25rem; right: 1.25rem; top: 0; bottom: auto; width: auto; height: 1px; }
+}
+
+/* ---- App chrome: frosted top bar, calmer selection, soft table hover ------- */
+.app-shell header.sticky {
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  border-bottom-color: rgba(var(--tint-rgb), 0.06);
+}
+.app-shell ::selection { background: rgba(var(--theme-ui-rgb), 0.28); }
+.app-shell tbody tr { transition: background-color 180ms ease; }
+.app-shell tbody tr:hover { background-color: rgba(var(--tint-rgb), 0.035); }
+
+/* ---- iOS squircle corners where the browser supports them ------------------ */
+@supports (corner-shape: squircle) {
+  .app-shell .premium-card,
+  .app-shell .dashboard-widget,
+  .app-shell .glass-card { corner-shape: squircle; border-radius: 1.5rem; }
+  .app-shell .premium-card::before { corner-shape: inherit; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .premium-card,
+  .app-shell .dashboard-widget,
+  .app-shell .glass-card { transition: none !important; }
+  .app-shell .premium-card:hover,
+  .app-shell .dashboard-widget:hover,
+  .app-shell .premium-card:active,
+  .app-shell .dashboard-widget:active { transform: none !important; }
+}

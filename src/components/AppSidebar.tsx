@@ -91,7 +91,7 @@ function AppSidebarComponent() {
                       asChild
                       isActive={active}
                       tooltip={item.title}
-                      className="relative h-10 data-[active=true]:bg-primary/8 data-[active=true]:text-primary"
+                      className="relative h-10 rounded-xl data-[active=true]:bg-primary/8 data-[active=true]:text-primary"
                     >
                       <Link to={item.url} className="flex items-center gap-3">
                         {active && (
