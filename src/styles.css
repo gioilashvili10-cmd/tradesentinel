@@ -2069,3 +2069,12 @@ html [class*="backdrop-blur-none"] {
   .app-shell .premium-card:active,
   .app-shell .dashboard-widget:active { transform: none !important; }
 }
+
+/* ---- Apple typography detail: tighter, calmer page titles ------------------ */
+.app-shell h1 { letter-spacing: -0.03em; font-weight: 700; }
+/* Frosted menus/popovers also get a thin top highlight like real glass. */
+[data-radix-popper-content-wrapper] > [role="menu"],
+[data-radix-popper-content-wrapper] > [role="listbox"],
+[data-radix-popper-content-wrapper] > [role="dialog"] {
+  box-shadow: 0 1px 0 rgba(var(--tint-rgb), 0.06) inset, 0 20px 50px -16px rgba(0, 0, 0, 0.85);
+}
