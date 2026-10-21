@@ -210,14 +210,14 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
         aria-modal="true"
         aria-labelledby="goals-modal-title"
         aria-describedby="goals-modal-description"
-        className="relative mx-auto my-0 w-full max-w-3xl overflow-hidden rounded-xl border border-primary/30 bg-card p-5 shadow-[0_0_60px_rgba(var(--theme-ui-rgb),0.25)] sm:p-6 goals-modal-panel"
+        className="relative mx-auto my-0 w-full max-w-3xl overflow-hidden rounded-xl border border-primary/30 bg-card p-5 shadow-[0_0_60px_rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))] sm:p-6 goals-modal-panel"
       >
 
         <button
           type="button"
           aria-label="Close goals modal"
           onClick={() => onOpenChange(false)}
-          className="absolute right-4 top-4 z-20 flex h-8 w-8 items-center justify-center rounded-lg border border-border/60 bg-background/70 text-muted-foreground transition-all hover:border-primary/40 hover:bg-primary/10 hover:text-primary hover:shadow-[0_0_16px_rgba(var(--theme-ui-rgb),0.3)]"
+          className="absolute right-4 top-4 z-20 flex h-8 w-8 items-center justify-center rounded-lg border border-border/60 bg-background/70 text-muted-foreground transition-all hover:border-primary/40 hover:bg-primary/10 hover:text-primary hover:shadow-[0_0_16px_rgba(var(--theme-ui-rgb),calc(0.3*var(--glow)))]"
         >
           <X className="h-4 w-4" />
         </button>
@@ -239,7 +239,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
 
         <div className="relative flex flex-col space-y-1.5 pr-10 text-left">
           <div className="flex items-center gap-3">
-            <div className="relative flex h-12 w-12 items-center justify-center rounded-xl border border-primary/50 bg-primary/10 text-primary shadow-[0_0_30px_rgba(var(--theme-ui-rgb),0.5)] goals-icon-halo">
+            <div className="relative flex h-12 w-12 items-center justify-center rounded-xl border border-primary/50 bg-primary/10 text-primary shadow-[0_0_30px_rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))] goals-icon-halo">
               <Target className="h-6 w-6 goals-target-spin" />
               <span className="absolute inset-0 rounded-xl ring-1 ring-primary/40 goals-icon-pulse" />
             </div>
@@ -259,7 +259,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
           {/* Current goals */}
           <section>
             <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
-              <span className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_8px_rgba(var(--theme-ui-rgb),0.8)] animate-pulse" />
+              <span className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_8px_rgba(var(--theme-ui-rgb),calc(0.8*var(--glow)))] animate-pulse" />
               Current Goals
               <span className="text-muted-foreground">({goals.length})</span>
             </div>
@@ -274,7 +274,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
                 {goals.map((g, i) => (
                   <div
                     key={g.id}
-                    className={`group relative flex flex-wrap items-center justify-between gap-2 overflow-hidden rounded-md border px-3 py-2 text-xs transition-all hover:bg-background/60 hover:shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.15)] goals-row ${
+                    className={`group relative flex flex-wrap items-center justify-between gap-2 overflow-hidden rounded-md border px-3 py-2 text-xs transition-all hover:bg-background/60 hover:shadow-[0_0_18px_rgba(var(--theme-ui-rgb),calc(0.15*var(--glow)))] goals-row ${
                       editingId === g.id
                         ? "border-primary/60 bg-primary/[0.07]"
                         : "border-border/60 bg-background/40 hover:border-primary/40"
@@ -362,7 +362,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
           </section>
 
           {/* Create new */}
-          <section className="relative overflow-hidden rounded-xl border border-primary/20 bg-gradient-to-b from-background/40 to-primary/[0.03] p-5 shadow-[inset_0_0_30px_rgba(var(--theme-ui-rgb),0.05)]">
+          <section className="relative overflow-hidden rounded-xl border border-primary/20 bg-gradient-to-b from-background/40 to-primary/[0.03] p-5 shadow-[inset_0_0_30px_rgba(var(--theme-ui-rgb),calc(0.05*var(--glow)))]">
             <div className="pointer-events-none absolute -top-16 -right-16 h-40 w-40 rounded-full bg-primary/10 blur-3xl goals-aura" />
             <div className="relative mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
               {editingId ? <Pencil className="h-4 w-4 text-primary" /> : <Plus className="h-4 w-4 text-primary" />}
@@ -382,8 +382,8 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
                         onClick={() => handleTypeChange(t)}
                         className={`group relative overflow-hidden rounded-lg border px-3 py-2.5 text-left text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 ${
                           active
-                            ? "border-primary bg-primary/15 text-primary shadow-[0_0_20px_rgba(var(--theme-ui-rgb),0.45)]"
-                            : "border-border/60 bg-background/50 text-muted-foreground hover:border-primary/40 hover:text-foreground hover:shadow-[0_0_14px_rgba(var(--theme-ui-rgb),0.2)]"
+                            ? "border-primary bg-primary/15 text-primary shadow-[0_0_20px_rgba(var(--theme-ui-rgb),calc(0.45*var(--glow)))]"
+                            : "border-border/60 bg-background/50 text-muted-foreground hover:border-primary/40 hover:text-foreground hover:shadow-[0_0_14px_rgba(var(--theme-ui-rgb),calc(0.2*var(--glow)))]"
                         }`}
                       >
                         {active && (
@@ -435,7 +435,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
                   type="number"
                   value={target}
                   onChange={(e) => setTarget(e.target.value)}
-                  className="border-border/60 bg-background/60 focus-visible:border-primary/50 focus-visible:shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.25)] font-mono transition-all"
+                  className="border-border/60 bg-background/60 focus-visible:border-primary/50 focus-visible:shadow-[0_0_18px_rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))] font-mono transition-all"
                 />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
@@ -444,7 +444,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder={TYPE_META[type].placeholder}
-                  className="border-border/60 bg-background/60 focus-visible:border-primary/50 focus-visible:shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.25)] transition-all"
+                  className="border-border/60 bg-background/60 focus-visible:border-primary/50 focus-visible:shadow-[0_0_18px_rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))] transition-all"
                 />
               </div>
 
@@ -467,7 +467,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
                       onClick={() => setIcon(e)}
                       className={`flex h-10 w-10 items-center justify-center rounded-lg border text-lg transition-all duration-200 hover:scale-110 ${
                         icon === e
-                          ? "border-primary bg-primary/15 shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.5)] scale-110"
+                          ? "border-primary bg-primary/15 shadow-[0_0_18px_rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))] scale-110"
                           : "border-border/60 bg-background/40 hover:border-primary/40 hover:bg-primary/5"
                       }`}
                     >
@@ -483,7 +483,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
                   onChange={(e) => setDescription(e.target.value)}
                   rows={3}
                   placeholder="e.g. Manually log each YouTube video watched"
-                  className="border-border/60 bg-background/60 focus-visible:border-primary/50 focus-visible:shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.25)] transition-all"
+                  className="border-border/60 bg-background/60 focus-visible:border-primary/50 focus-visible:shadow-[0_0_18px_rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))] transition-all"
                 />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
@@ -492,7 +492,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
                   placeholder="Custom"
-                  className="border-border/60 bg-background/60 focus-visible:border-primary/50 focus-visible:shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.25)] transition-all"
+                  className="border-border/60 bg-background/60 focus-visible:border-primary/50 focus-visible:shadow-[0_0_18px_rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))] transition-all"
                 />
               </div>
             </div>
@@ -507,7 +507,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
               <Button
                 onClick={create}
                 disabled={!title.trim()}
-                className="relative overflow-hidden gap-2 bg-primary text-primary-foreground shadow-[0_0_28px_rgba(var(--theme-ui-rgb),0.5)] hover:shadow-[0_0_44px_rgba(var(--theme-ui-rgb),0.75)] hover:bg-primary transition-all goals-cta disabled:opacity-50 disabled:shadow-none"
+                className="relative overflow-hidden gap-2 bg-primary text-primary-foreground shadow-[0_0_28px_rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))] hover:shadow-[0_0_44px_rgba(var(--theme-ui-rgb),calc(0.75*var(--glow)))] hover:bg-primary transition-all goals-cta disabled:opacity-50 disabled:shadow-none"
               >
                 <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent goals-cta-shine" />
                 {editingId ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}

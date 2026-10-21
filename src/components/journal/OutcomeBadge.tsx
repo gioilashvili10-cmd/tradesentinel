@@ -43,27 +43,27 @@ function getConf(status: TradeStatus) {
     return {
       icon: "check" as const,
       cls: "bg-[var(--theme-ui-accent)] border-[var(--theme-ui-accent)]",
-      glow: "0 0 12px rgba(var(--theme-ui-rgb),0.65), 0 0 24px rgba(var(--theme-ui-rgb),0.35)",
+      glow: "0 0 12px rgba(var(--theme-ui-rgb),calc(0.65*var(--glow))), 0 0 24px rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))",
       text: "text-[var(--theme-ui-accent)]",
     };
   if (status === "Loss")
     return {
       icon: "x" as const,
       cls: "bg-[#ff3344] border-[#ff3344]",
-      glow: "0 0 12px rgba(255,51,68,0.7), 0 0 24px rgba(255,51,68,0.35)",
+      glow: "0 0 12px rgba(255,51,68,calc(0.7*var(--glow))), 0 0 24px rgba(255,51,68,calc(0.35*var(--glow)))",
       text: "text-[#ff5566]",
     };
   if (status === "Partials")
     return {
       icon: "pie" as const,
       cls: "bg-[#8b5cf6] border-[#8b5cf6]",
-      glow: "0 0 12px rgba(139,92,246,0.65), 0 0 22px rgba(139,92,246,0.3)",
+      glow: "0 0 12px rgba(139,92,246,calc(0.65*var(--glow))), 0 0 22px rgba(139,92,246,calc(0.3*var(--glow)))",
       text: "text-[#a78bfa]",
     };
   return {
     icon: "minus" as const,
     cls: "bg-[#ffa033] border-[#ffa033]",
-    glow: "0 0 12px rgba(255,160,51,0.65), 0 0 22px rgba(255,160,51,0.3)",
+    glow: "0 0 12px rgba(255,160,51,calc(0.65*var(--glow))), 0 0 22px rgba(255,160,51,calc(0.3*var(--glow)))",
     text: "text-[#ffb35a]",
   };
 }
@@ -86,7 +86,7 @@ export function OutcomeSelector({ value, onChange }: SelectorProps) {
             onClick={() => onChange(s)}
             className={`flex flex-col items-center gap-2 rounded-lg border px-3 py-3 text-xs font-semibold transition-all ${
               active
-                ? "border-primary bg-primary/10 text-primary shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.15)]"
+                ? "border-primary bg-primary/10 text-primary shadow-[0_0_18px_rgba(var(--theme-ui-rgb),calc(0.15*var(--glow)))]"
                 : "border-border/60 bg-background/40 text-foreground/70 hover:border-foreground/30"
             }`}
           >

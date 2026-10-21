@@ -43,7 +43,7 @@ export function TradesGrid({ trades, onDelete, onUpdate, onDuplicate }: Props) {
           return (
             <div
               key={t.id}
-              className="group relative flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-card/60 backdrop-blur transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_0_32px_-10px_rgba(var(--theme-ui-rgb),0.4)]"
+              className="group relative flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-card/60 backdrop-blur transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_0_32px_-10px_rgba(var(--theme-ui-rgb),calc(0.4*var(--glow)))]"
             >
               {/* Chart (clickable → details) */}
               <button

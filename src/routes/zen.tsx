@@ -33,7 +33,7 @@ function ZenPage() {
           <div className="flex min-w-0 items-center gap-3">
           <div
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-primary/40 bg-primary/10 text-primary"
-            style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),0.28)" }}
+            style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),calc(0.28*var(--glow)))" }}
           >
             <Leaf className="h-5 w-5" />
           </div>
@@ -48,7 +48,7 @@ function ZenPage() {
 
         <div className="grid gap-6">
           <Card
-            className="zen-card-in border-border/60 bg-card/70 p-8 backdrop-blur transition-shadow duration-500 hover:shadow-[0_0_60px_-20px_rgba(var(--theme-ui-rgb),0.45)]"
+            className="zen-card-in border-border/60 bg-card/70 p-8 backdrop-blur transition-shadow duration-500 hover:shadow-[0_0_60px_-20px_rgba(var(--theme-ui-rgb),calc(0.45*var(--glow)))]"
             style={{ animationDelay: "80ms" }}
           >
             <div className="mb-6 flex items-center gap-2">

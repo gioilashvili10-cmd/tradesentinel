@@ -221,7 +221,7 @@ export function BillingSection() {
               <Button
                 onClick={handleManage}
                 disabled={busy}
-                className="gap-2 bg-primary text-primary-foreground hover:bg-primary shadow-[0_0_22px_-4px_rgba(var(--theme-ui-rgb),0.7)]"
+                className="gap-2 bg-primary text-primary-foreground hover:bg-primary shadow-[0_0_22px_-4px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]"
               >
                 {busy ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -234,7 +234,7 @@ export function BillingSection() {
               canStartCheckout && (
                 <Button
                   onClick={() => triggerRenewFlow()}
-                  className="gap-2 bg-primary text-primary-foreground hover:bg-primary shadow-[0_0_22px_-4px_rgba(var(--theme-ui-rgb),0.7)]"
+                  className="gap-2 bg-primary text-primary-foreground hover:bg-primary shadow-[0_0_22px_-4px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]"
                 >
                   <Sparkles className="h-4 w-4" />
                   {checkoutLabel}

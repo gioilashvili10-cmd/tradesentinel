@@ -40,7 +40,7 @@ function useCountUp(target: number, duration = 700) {
 }
 
 const DOT_CLASS: Record<ComplianceState, string> = {
-  compliant: "bg-primary shadow-[0_0_8px_rgba(var(--theme-ui-rgb),0.9)]",
+  compliant: "bg-primary shadow-[0_0_8px_rgba(var(--theme-ui-rgb),calc(0.9*var(--glow)))]",
   broken: "bg-destructive shadow-[0_0_8px_currentColor]",
   unreviewed: "bg-foreground/15",
 };
@@ -112,7 +112,7 @@ export function DisciplineStreakCard({ trades }: { trades: Trade[] }) {
           </div>
         </div>
         {clean && (
-          <Flame className="ml-auto h-8 w-8 shrink-0 animate-pulse text-primary drop-shadow-[0_0_10px_rgba(var(--theme-ui-rgb),0.7)]" />
+          <Flame className="ml-auto h-8 w-8 shrink-0 animate-pulse text-primary drop-shadow-[0_0_10px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]" />
         )}
       </div>
 

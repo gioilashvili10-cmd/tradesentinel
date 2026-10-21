@@ -24,7 +24,7 @@ export function MobileActionBar({ onLogTrade, unreviewed = 0, onReview }: Props)
         <button
           type="button"
           onClick={onLogTrade}
-          className="inline-flex h-11 min-w-0 items-center justify-center gap-2 rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-[0_0_24px_-6px_rgba(var(--theme-ui-rgb),0.7)] active:scale-[0.99]"
+          className="inline-flex h-11 min-w-0 items-center justify-center gap-2 rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-[0_0_24px_-6px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))] active:scale-[0.99]"
         >
           <Plus className="h-4 w-4 shrink-0" /> Log trade
         </button>

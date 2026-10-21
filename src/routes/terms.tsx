@@ -50,7 +50,7 @@ function TermsPage() {
 
       <div
         className="rounded-xl border border-primary/30 bg-primary/10 p-5"
-        style={{ boxShadow: "0 0 25px rgba(var(--theme-ui-rgb), 0.15)" }}
+        style={{ boxShadow: "0 0 25px rgba(var(--theme-ui-rgb),calc(0.15*var(--glow)))" }}
       >
         <p className="font-bold text-primary">
           Trading Risk Disclaimer: Trade Sentinel is an analytical tool and software service. We do not

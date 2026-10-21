@@ -116,14 +116,14 @@ function AuthPage() {
 
       <Card className="auth-card animate-auth-in relative z-10 w-full max-w-md rounded-2xl p-8">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-primary/40 bg-primary/10 text-primary" style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),0.4)" }}>
+          <div className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-primary/40 bg-primary/10 text-primary" style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),calc(0.4*var(--glow)))" }}>
             <Activity className="h-6 w-6" />
           </div>
           <div>
             <div className="text-xl font-bold tracking-tight text-foreground">Trade Sentinel</div>
             <div
               className="text-[10px] font-bold uppercase tracking-widest text-primary"
-              style={{ textShadow: "0 0 10px rgba(var(--theme-ui-rgb),0.5)" }}
+              style={{ textShadow: "0 0 10px rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))" }}
             >
               ✦ Premium Trading Journal
             </div>
@@ -202,7 +202,7 @@ function AuthPage() {
                   type="button"
                   onClick={() => { setForgotEmail(email); setForgotMsg(null); setForgotOpen(true); }}
                   className="text-[10px] font-semibold uppercase tracking-widest text-primary/80 transition-colors hover:text-primary"
-                  style={{ textShadow: "0 0 10px rgba(var(--theme-ui-rgb),0.4)" }}
+                  style={{ textShadow: "0 0 10px rgba(var(--theme-ui-rgb),calc(0.4*var(--glow)))" }}
                 >
                   Forgot Password?
                 </button>

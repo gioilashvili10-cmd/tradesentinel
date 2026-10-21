@@ -133,14 +133,14 @@ function Index() {
                   setShowCoach(false);
                   setAddOpen(true);
                 }}
-                className={`shrink-0 bg-primary text-primary-foreground shadow-[0_8px_24px_-10px_rgba(var(--theme-ui-rgb),0.55)] hover:bg-primary/90 ${showCoach ? "animate-pulse ring-2 ring-primary/70 ring-offset-2 ring-offset-background" : ""}`}
+                className={`shrink-0 bg-primary text-primary-foreground shadow-[0_8px_24px_-10px_rgba(var(--theme-ui-rgb),calc(0.55*var(--glow)))] hover:bg-primary/90 ${showCoach ? "animate-pulse ring-2 ring-primary/70 ring-offset-2 ring-offset-background" : ""}`}
               >
                 <Plus className="h-4 w-4" /> Add Trade
               </Button>
               {showCoach && (
                 <div
                   role="status"
-                  className="rise-in absolute right-0 top-full z-30 mt-3 w-64 rounded-xl border border-primary/50 bg-card/95 p-3 text-left shadow-[0_0_44px_-14px_rgba(var(--theme-ui-rgb),0.75)] backdrop-blur"
+                  className="rise-in absolute right-0 top-full z-30 mt-3 w-64 rounded-xl border border-primary/50 bg-card/95 p-3 text-left shadow-[0_0_44px_-14px_rgba(var(--theme-ui-rgb),calc(0.75*var(--glow)))] backdrop-blur"
                 >
                   <div
                     className="absolute -top-1.5 right-6 h-3 w-3 rotate-45 border-l border-t border-primary/50 bg-card/95"

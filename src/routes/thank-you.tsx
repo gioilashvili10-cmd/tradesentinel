@@ -54,7 +54,7 @@ function ThankYouPage() {
         <div className="mb-6 flex flex-col items-center gap-3">
           <div
             className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-primary/40 bg-primary/10 text-primary"
-            style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),0.4)" }}
+            style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),calc(0.4*var(--glow)))" }}
           >
             <Activity className="h-6 w-6" />
           </div>
@@ -62,14 +62,14 @@ function ThankYouPage() {
             <div className="text-xl font-bold tracking-tight text-foreground">Trade Sentinel</div>
             <div
               className="text-[10px] font-bold uppercase tracking-widest text-primary"
-              style={{ textShadow: "0 0 10px rgba(var(--theme-ui-rgb),0.5)" }}
+              style={{ textShadow: "0 0 10px rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))" }}
             >
               ✦ Premium Trading Journal
             </div>
           </div>
         </div>
 
-        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl border border-primary/30 bg-primary/10 text-primary shadow-[0_0_40px_-10px_rgba(var(--theme-ui-rgb),0.6)]">
+        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl border border-primary/30 bg-primary/10 text-primary shadow-[0_0_40px_-10px_rgba(var(--theme-ui-rgb),calc(0.6*var(--glow)))]">
           <CheckCircle2 className="h-8 w-8" />
         </div>
 

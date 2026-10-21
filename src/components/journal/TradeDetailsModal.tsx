@@ -148,7 +148,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
               <Button
                 size="sm"
                 onClick={() => setShareOpen(true)}
-                className="gap-1 bg-primary/15 text-primary border border-primary/40 hover:bg-primary/25 hover:text-primary shadow-[0_0_18px_-6px_rgba(var(--theme-ui-rgb),0.55)]"
+                className="gap-1 bg-primary/15 text-primary border border-primary/40 hover:bg-primary/25 hover:text-primary shadow-[0_0_18px_-6px_rgba(var(--theme-ui-rgb),calc(0.55*var(--glow)))]"
               >
                 <Share2 className="h-4 w-4" />
                 Share Card
@@ -222,7 +222,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
             <div
               className={`rounded-xl border p-5 ${
                 isWin
-                  ? "border-primary/30 bg-primary/5 shadow-[0_0_32px_-8px_rgba(var(--theme-ui-rgb),0.35)]"
+                  ? "border-primary/30 bg-primary/5 shadow-[0_0_32px_-8px_rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))]"
                   : isLoss
                     ? "border-destructive/30 bg-destructive/5"
                     : "border-border/60 bg-card/60"
@@ -371,7 +371,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                       key={i}
                       type="button"
                       onClick={() => setLightboxIndex(i)}
-                      className="group relative block w-full overflow-hidden rounded-xl border border-border bg-black transition-all hover:border-primary/50 hover:shadow-[0_0_28px_-8px_rgba(var(--theme-ui-rgb),0.45)]"
+                      className="group relative block w-full overflow-hidden rounded-xl border border-border bg-black transition-all hover:border-primary/50 hover:shadow-[0_0_28px_-8px_rgba(var(--theme-ui-rgb),calc(0.45*var(--glow)))]"
                       aria-label={`Expand chart screenshot ${i + 1}`}
                     >
                       <img
@@ -531,7 +531,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
             src={images[lightboxIndex]}
             alt="Trade chart full preview"
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[92vh] max-w-[95vw] rounded-xl border border-border object-contain shadow-[0_0_60px_-10px_rgba(var(--theme-ui-rgb),0.35)]"
+            className="max-h-[92vh] max-w-[95vw] rounded-xl border border-border object-contain shadow-[0_0_60px_-10px_rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))]"
           />
         </div>,
         document.body,

@@ -62,9 +62,9 @@ function AppSidebarComponent() {
             <span
               aria-hidden
               className="absolute inset-0 rounded-[14px] border border-primary/40 bg-gradient-to-br from-primary/20 to-primary/5"
-              style={{ boxShadow: "0 0 18px rgba(var(--theme-ui-rgb),0.35), inset 0 0 12px rgba(var(--theme-ui-rgb),0.15)" }}
+              style={{ boxShadow: "0 0 18px rgba(var(--theme-ui-rgb),calc(0.35*var(--glow))), inset 0 0 12px rgba(var(--theme-ui-rgb),calc(0.15*var(--glow)))" }}
             />
-            <Activity className="relative h-5 w-5 text-primary drop-shadow-[0_0_6px_rgba(var(--theme-ui-rgb),0.7)]" />
+            <Activity className="relative h-5 w-5 text-primary drop-shadow-[0_0_6px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]" />
           </div>
           <div className="min-w-0 group-data-[collapsible=icon]:hidden">
             <div className="truncate text-sm font-semibold tracking-tight text-foreground">Trade Sentinel</div>
@@ -93,11 +93,11 @@ function AppSidebarComponent() {
                         {active && (
                           <span
                             className="absolute left-0 top-1/2 h-6 w-[2px] -translate-y-1/2 rounded-r bg-primary"
-                            style={{ boxShadow: "0 0 10px rgba(var(--theme-ui-rgb),0.8)" }}
+                            style={{ boxShadow: "0 0 10px rgba(var(--theme-ui-rgb),calc(0.8*var(--glow)))" }}
                           />
                         )}
                         <item.icon
-                          className={`h-4 w-4 shrink-0 ${active ? "text-primary drop-shadow-[0_0_6px_rgba(var(--theme-ui-rgb),0.7)]" : ""}`}
+                          className={`h-4 w-4 shrink-0 ${active ? "text-primary drop-shadow-[0_0_6px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]" : ""}`}
                         />
                         <span className={`truncate ${active ? "font-semibold" : "text-foreground/85"}`}>{item.title}</span>
                       </Link>

@@ -11,6 +11,8 @@ export type ThemePrefs = {
   bgDescent: string; // hex — global gradient bottom color
   appGradient: boolean; // app-wide background gradient on/off
   neonGlow: boolean;
+  /** Glow strength 0–100 (100 = original full neon). Stored on this device. */
+  glowIntensity: number;
   showGrid: boolean;
   /** Performance mode: drops ambient motion + heavy blur. Local-only. */
   perfMode: boolean;
@@ -26,6 +28,7 @@ const DEFAULTS: ThemePrefs = {
   bgDescent: "#000000",
   appGradient: true,
   neonGlow: true,
+  glowIntensity: 55,
   showGrid: true,
   perfMode: false,
 };
@@ -67,6 +70,10 @@ function normalizePrefs(input?: Partial<ThemePrefs> | null): ThemePrefs {
     bgDescent: isHex(next.bgDescent) ? next.bgDescent : DEFAULTS.bgDescent,
     appGradient: typeof next.appGradient === "boolean" ? next.appGradient : DEFAULTS.appGradient,
     neonGlow: Boolean(next.neonGlow),
+    glowIntensity:
+      typeof next.glowIntensity === "number" && Number.isFinite(next.glowIntensity)
+        ? Math.min(100, Math.max(0, Math.round(next.glowIntensity)))
+        : DEFAULTS.glowIntensity,
     showGrid: Boolean(next.showGrid),
     perfMode: Boolean(next.perfMode),
   };
@@ -132,6 +139,7 @@ function apply(prefs: ThemePrefs) {
   const root = document.documentElement;
 
   root.classList.toggle("no-glow", !prefs.neonGlow);
+  root.style.setProperty("--glow", String(prefs.neonGlow ? prefs.glowIntensity / 100 : 0));
   root.classList.toggle("no-grid", !prefs.showGrid);
   // The explicit user toggle always wins over weak-device auto detection.
   root.classList.toggle("perf-lite", prefs.perfMode);
@@ -308,7 +316,7 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
     }
 
     if (data) {
-      const next = { ...prefsFromRow(data), perfMode: prefsRef.current.perfMode };
+      const next = { ...prefsFromRow(data), perfMode: prefsRef.current.perfMode, glowIntensity: prefsRef.current.glowIntensity };
       setState(next);
       setSavedPrefs(next);
       setSaveState("saved");
@@ -466,4 +474,10 @@ export function useThemePreferences() {
   const ctx = useContext(ThemeCtx);
   if (!ctx) throw new Error("useThemePreferences must be used inside ThemePreferencesProvider");
   return ctx;
+}
+
+/** Current glow multiplier 0–1 (0 when neon glow is off). For SVG filters that CSS vars can't reach. */
+export function useGlowK(): number {
+  const { prefs } = useThemePreferences();
+  return prefs.neonGlow ? prefs.glowIntensity / 100 : 0;
 }

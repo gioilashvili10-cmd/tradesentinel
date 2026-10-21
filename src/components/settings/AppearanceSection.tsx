@@ -1,6 +1,7 @@
 import { Check, Palette, Sparkles, Frame, Hash, Grid3x3, Paintbrush, Type, TrendingDown, Save, Loader2, Cloud, Layers, ArrowUpNarrowWide, ArrowDownNarrowWide, Gauge, RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
 import { Switch } from "@/components/ui/switch";
+import { Slider } from "@/components/ui/slider";
 import { useThemePreferences } from "@/lib/theme-preferences";
 import { ThemeMockPreview } from "@/components/settings/ThemeMockPreview";
 import { SavedThemes } from "@/components/settings/SavedThemes";
@@ -164,7 +165,7 @@ function ColorPicker({
               )}
               style={{
                 background: p.hex,
-                boxShadow: glow && preview === "text" ? `0 0 14px ${p.hex}88` : undefined,
+                boxShadow: glow && preview === "text" ? `0 0 14px ${p.hex}55` : undefined,
               }}
               title={p.name}
               aria-label={p.name}
@@ -244,6 +245,58 @@ export function AppearanceSection() {
           checked={prefs.perfMode}
           onChange={(v) => setPrefs({ perfMode: v })}
         />
+      </div>
+
+      <div
+        className={cn(
+          "rounded-xl border border-border/60 bg-background/40 p-4 transition-opacity",
+          !prefs.neonGlow && "opacity-60",
+        )}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-sm font-semibold text-foreground">Glow Intensity</div>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Controls how strongly everything glows across the whole app. Saved on this device.
+            </p>
+          </div>
+          <div className="shrink-0 rounded-md border border-border/60 px-2 py-1 text-xs font-semibold tabular-nums text-foreground">
+            {prefs.neonGlow ? `${prefs.glowIntensity}%` : "Off"}
+          </div>
+        </div>
+        <Slider
+          className="mt-4"
+          min={0}
+          max={100}
+          step={1}
+          value={[prefs.glowIntensity]}
+          disabled={!prefs.neonGlow}
+          aria-label="Glow intensity"
+          onValueChange={(v) => setPrefs({ glowIntensity: v[0] ?? 0 })}
+        />
+        <div className="mt-3 flex flex-wrap gap-2">
+          {[
+            { label: "Subtle", value: 25 },
+            { label: "Soft", value: 55 },
+            { label: "Vivid", value: 80 },
+            { label: "Full neon", value: 100 },
+          ].map((o) => (
+            <button
+              key={o.label}
+              type="button"
+              disabled={!prefs.neonGlow}
+              onClick={() => setPrefs({ glowIntensity: o.value })}
+              className={cn(
+                "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed",
+                prefs.glowIntensity === o.value
+                  ? "border-primary/60 bg-primary/15 text-foreground"
+                  : "border-border/60 text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
       </div>
 
 
@@ -405,7 +458,7 @@ export function AppearanceSection() {
               background: hasPendingChanges
                 ? "linear-gradient(135deg, rgba(var(--theme-ui-rgb), 0.28), rgba(var(--theme-ui-rgb), 0.12))"
                 : "rgba(var(--theme-ui-rgb), 0.08)",
-              boxShadow: hasPendingChanges && prefs.neonGlow ? "0 0 24px rgba(var(--theme-ui-rgb), 0.28)" : "none",
+              boxShadow: hasPendingChanges && prefs.neonGlow ? "0 0 24px rgba(var(--theme-ui-rgb), calc(0.28 * var(--glow)))" : "none",
               color: "var(--theme-text-accent)",
             }}
           >

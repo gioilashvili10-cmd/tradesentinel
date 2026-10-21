@@ -355,7 +355,7 @@ function Ring({ value, size = 92 }: { value: number; size?: number }) {
           strokeDashoffset={c - (c * value) / 100}
           style={{
             transition: "stroke-dashoffset 900ms cubic-bezier(0.22,1,0.36,1)",
-            filter: `drop-shadow(0 0 6px color-mix(in oklab, ${tone} 45%, transparent))`,
+            filter: `drop-shadow(0 0 6px color-mix(in oklab, ${tone} calc(45% * var(--glow)), transparent))`,
           }}
         />
       </svg>

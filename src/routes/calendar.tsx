@@ -103,7 +103,7 @@ function CalendarPage() {
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_rgba(var(--theme-ui-rgb),0.35)] sm:h-10 sm:w-10">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))] sm:h-10 sm:w-10">
             <CalendarDays className="h-4 w-4 sm:h-5 sm:w-5" />
           </div>
           <h1 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">{monthLabel}</h1>
@@ -205,7 +205,7 @@ function CalendarPage() {
                           {c.date.getDate()}
                         </span>
                         {isToday && (
-                          <span className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_8px_rgba(var(--theme-ui-rgb),0.9)]" />
+                          <span className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_8px_rgba(var(--theme-ui-rgb),calc(0.9*var(--glow)))]" />
                         )}
                       </div>
                       {info && (
@@ -398,7 +398,7 @@ function TradesModal({
           <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
             <div
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/40 bg-primary/15 text-sm font-bold tabular-nums text-primary"
-              style={{ boxShadow: "0 0 20px rgba(var(--theme-ui-rgb),0.3)" }}
+              style={{ boxShadow: "0 0 20px rgba(var(--theme-ui-rgb),calc(0.3*var(--glow)))" }}
             >
               {badge}
             </div>
@@ -474,7 +474,7 @@ function TradesModal({
                   className="h-full rounded-full bg-gradient-to-r from-primary to-primary/60 transition-[width] duration-[900ms] ease-out"
                   style={{
                     width: `${revealed ? Math.max(2, winRate) : 0}%`,
-                    boxShadow: "0 0 10px rgba(var(--theme-ui-rgb),0.6)",
+                    boxShadow: "0 0 10px rgba(var(--theme-ui-rgb),calc(0.6*var(--glow)))",
                   }}
                 />
               </div>
@@ -619,7 +619,7 @@ function SummaryPill({
     tone === "positive" ? "text-primary" : tone === "negative" ? "text-destructive" : "text-foreground";
   const wrap = filled
     ? tone === "positive"
-      ? "border-primary/40 bg-primary/10 shadow-[0_0_18px_-6px_rgba(var(--theme-ui-rgb),0.45)]"
+      ? "border-primary/40 bg-primary/10 shadow-[0_0_18px_-6px_rgba(var(--theme-ui-rgb),calc(0.45*var(--glow)))]"
       : tone === "negative"
         ? "border-destructive/40 bg-destructive/10 shadow-[0_0_18px_-6px_rgba(239,68,68,0.45)]"
         : "glass-card border-0"

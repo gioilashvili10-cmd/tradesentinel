@@ -236,7 +236,7 @@ function Landing() {
       {/* Nav */}
       <header className="relative z-20 mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-5">
         <div className="flex items-center gap-2">
-          <div className="grid h-8 w-8 place-items-center rounded-md bg-gradient-to-br from-primary to-primary/70 shadow-[0_0_20px_rgba(var(--theme-ui-rgb),0.6)]">
+          <div className="grid h-8 w-8 place-items-center rounded-md bg-gradient-to-br from-primary to-primary/70 shadow-[0_0_20px_rgba(var(--theme-ui-rgb),calc(0.6*var(--glow)))]">
             <ShieldCheck className="h-4 w-4 text-black" />
           </div>
           <span className="text-lg font-extrabold tracking-tight text-white">Trade Sentinel</span>
@@ -248,10 +248,10 @@ function Landing() {
               onClick={() => smoothTo(l.id)}
               className="group relative text-sm text-foreground/70 transition hover:text-primary"
             >
-              <span className="drop-shadow-[0_0_6px_rgba(var(--theme-ui-rgb),0)] group-hover:drop-shadow-[0_0_8px_rgba(var(--theme-ui-rgb),0.6)] transition">
+              <span className="drop-shadow-[0_0_6px_rgba(var(--theme-ui-rgb),calc(0*var(--glow)))] group-hover:drop-shadow-[0_0_8px_rgba(var(--theme-ui-rgb),calc(0.6*var(--glow)))] transition">
                 {l.label}
               </span>
-              <span className="pointer-events-none absolute -bottom-1 left-0 h-[2px] w-full origin-left scale-x-0 bg-primary shadow-[0_0_8px_rgba(var(--theme-ui-rgb),0.7)] transition-transform duration-300 group-hover:scale-x-100" />
+              <span className="pointer-events-none absolute -bottom-1 left-0 h-[2px] w-full origin-left scale-x-0 bg-primary shadow-[0_0_8px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))] transition-transform duration-300 group-hover:scale-x-100" />
             </button>
           ))}
         </nav>
@@ -260,7 +260,7 @@ function Landing() {
             <Globe className="h-4 w-4" /> EN
           </button>
           <button onClick={() => navigate({ to: "/auth" })} className="text-sm font-medium text-white/80 hover:text-white">Log In</button>
-          <Button onClick={goStart} className="rounded-full bg-primary px-5 font-semibold text-primary-foreground shadow-[0_0_25px_rgba(var(--theme-ui-rgb),0.55)] hover:bg-primary/90">
+          <Button onClick={goStart} className="rounded-full bg-primary px-5 font-semibold text-primary-foreground shadow-[0_0_25px_rgba(var(--theme-ui-rgb),calc(0.55*var(--glow)))] hover:bg-primary/90">
             Get Started
           </Button>
         </div>
@@ -270,7 +270,7 @@ function Landing() {
       <section className="relative z-10 mx-auto grid w-full max-w-7xl gap-12 px-6 pb-24 pt-10 lg:grid-cols-2 lg:items-center">
         <div>
           <div className="ts-rise mb-5 flex flex-wrap items-center gap-2" style={{ "--d": "60ms" } as CSSProperties}>
-            <div className="ts-badge-float inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.35)]">
+            <div className="ts-badge-float inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary shadow-[0_0_18px_rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))]">
               <span className="relative inline-flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-70" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
@@ -342,7 +342,7 @@ function Landing() {
           className="relative animate-scale-in ts-tilt-card"
         >
           <div className="ts-breathe absolute inset-0 -m-6 rounded-3xl bg-gradient-to-br from-primary/25 via-primary/10 to-primary/25 blur-3xl" />
-          <div className="ts-beam relative rounded-2xl border border-primary/20 bg-card/90 p-6 shadow-[0_0_60px_rgba(var(--theme-ui-rgb),0.30)] backdrop-blur overflow-hidden">
+          <div className="ts-beam relative rounded-2xl border border-primary/20 bg-card/90 p-6 shadow-[0_0_60px_rgba(var(--theme-ui-rgb),calc(0.30*var(--glow)))] backdrop-blur overflow-hidden">
             <span className="pointer-events-none absolute right-5 top-5 z-10 inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.18em] text-primary">
               <span className="ts-blink h-1.5 w-1.5 rounded-full bg-primary" /> Live
             </span>
@@ -409,17 +409,17 @@ function Landing() {
           </div>
 
           {/* floating chips */}
-          <div className="ts-float absolute -left-4 top-6 hidden rounded-xl border border-primary/30 bg-background/70 px-3 py-2 shadow-[0_0_25px_rgba(var(--theme-ui-rgb),0.30)] backdrop-blur sm:block">
+          <div className="ts-float absolute -left-4 top-6 hidden rounded-xl border border-primary/30 bg-background/70 px-3 py-2 shadow-[0_0_25px_rgba(var(--theme-ui-rgb),calc(0.30*var(--glow)))] backdrop-blur sm:block">
             <div className="text-[10px] font-semibold uppercase tracking-widest text-white/40">Today's P&amp;L</div>
             <div className="text-lg font-black text-primary tabular-nums">
               +$<span ref={pnl.ref}>{fmt(pnl.value)}</span>
             </div>
           </div>
-          <div className="ts-float-alt absolute -right-3 top-1/3 hidden rounded-xl border border-primary/30 bg-background/70 px-3 py-2 shadow-[0_0_25px_rgba(var(--theme-ui-rgb),0.25)] backdrop-blur sm:block">
+          <div className="ts-float-alt absolute -right-3 top-1/3 hidden rounded-xl border border-primary/30 bg-background/70 px-3 py-2 shadow-[0_0_25px_rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))] backdrop-blur sm:block">
             <div className="text-[10px] font-semibold uppercase tracking-widest text-white/40">Streak</div>
             <div className="text-lg font-black text-primary">12W</div>
           </div>
-          <div className="ts-float absolute -bottom-3 right-6 hidden rounded-xl border border-primary/20 bg-background/70 px-3 py-2 shadow-[0_0_25px_rgba(var(--theme-ui-rgb),0.20)] backdrop-blur sm:block" style={{ animationDelay: "-3s" }}>
+          <div className="ts-float absolute -bottom-3 right-6 hidden rounded-xl border border-primary/20 bg-background/70 px-3 py-2 shadow-[0_0_25px_rgba(var(--theme-ui-rgb),calc(0.20*var(--glow)))] backdrop-blur sm:block" style={{ animationDelay: "-3s" }}>
             <div className="text-[10px] font-semibold uppercase tracking-widest text-white/40">Max DD</div>
             <div className="text-lg font-black text-white tabular-nums">
               <span ref={dd.ref}>{dd.value.toFixed(1)}</span>%
@@ -453,7 +453,7 @@ function Landing() {
                 return (
                   <div key={idx} className="flex flex-none items-center gap-3 text-xs">
                     <span className="font-bold tracking-widest text-primary">{sym}</span>
-                    <span className={cn("font-black tabular-nums", isLoss ? "text-red-400" : "text-primary drop-shadow-[0_0_8px_rgba(var(--theme-ui-rgb),0.6)]")}>{pnl}</span>
+                    <span className={cn("font-black tabular-nums", isLoss ? "text-red-400" : "text-primary drop-shadow-[0_0_8px_rgba(var(--theme-ui-rgb),calc(0.6*var(--glow)))]")}>{pnl}</span>
                     <span className="text-white/50">· {tag}</span>
                     <span className="text-white/20">•</span>
                   </div>
@@ -474,7 +474,7 @@ function Landing() {
             ["4.9/5", "Trader rating"],
           ].map(([v, l], i) => (
             <div key={l} data-reveal style={{ transitionDelay: `${i * 90}ms` }} className="bg-card/60 px-6 py-7 text-center">
-              <div className="text-3xl font-black tracking-tight text-primary tabular-nums drop-shadow-[0_0_14px_rgba(var(--theme-ui-rgb),0.45)] sm:text-4xl">{v}</div>
+              <div className="text-3xl font-black tracking-tight text-primary tabular-nums drop-shadow-[0_0_14px_rgba(var(--theme-ui-rgb),calc(0.45*var(--glow)))] sm:text-4xl">{v}</div>
               <div className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">{l}</div>
             </div>
           ))}
@@ -503,9 +503,9 @@ function Landing() {
             data-reveal
             style={{ transitionDelay: `${i * 120}ms` }}
             onMouseMove={spotlightMove}
-            className="ts-spotlight ts-lift group rounded-2xl border border-primary/10 bg-card/40 p-6 backdrop-blur hover:border-primary/50 hover:shadow-[0_0_50px_rgba(var(--theme-ui-rgb),0.28)]"
+            className="ts-spotlight ts-lift group rounded-2xl border border-primary/10 bg-card/40 p-6 backdrop-blur hover:border-primary/50 hover:shadow-[0_0_50px_rgba(var(--theme-ui-rgb),calc(0.28*var(--glow)))]"
           >
-            <div className="grid h-11 w-11 place-items-center rounded-lg bg-gradient-to-br from-primary/30 to-primary/10 transition-transform duration-500 group-hover:rotate-6 group-hover:scale-110 group-hover:shadow-[0_0_25px_rgba(var(--theme-ui-rgb),0.5)]">
+            <div className="grid h-11 w-11 place-items-center rounded-lg bg-gradient-to-br from-primary/30 to-primary/10 transition-transform duration-500 group-hover:rotate-6 group-hover:scale-110 group-hover:shadow-[0_0_25px_rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))]">
               <f.i className="h-5 w-5 text-primary" />
             </div>
             <h3 className="mt-4 text-lg font-bold text-white transition-colors group-hover:text-primary">{f.t}</h3>
@@ -535,9 +535,9 @@ function Landing() {
               data-reveal
               style={{ transitionDelay: `${i * 140}ms` }}
               onMouseMove={spotlightMove}
-              className="ts-spotlight group relative rounded-2xl border border-primary/10 bg-card/80 p-6 backdrop-blur transition-all duration-500 hover:-translate-y-1 hover:border-primary/50 hover:shadow-[0_0_50px_rgba(var(--theme-ui-rgb),0.28)]"
+              className="ts-spotlight group relative rounded-2xl border border-primary/10 bg-card/80 p-6 backdrop-blur transition-all duration-500 hover:-translate-y-1 hover:border-primary/50 hover:shadow-[0_0_50px_rgba(var(--theme-ui-rgb),calc(0.28*var(--glow)))]"
             >
-              <div className="grid h-11 w-11 place-items-center rounded-xl bg-primary/15 shadow-[0_0_20px_rgba(var(--theme-ui-rgb),0.25)] transition-transform duration-500 group-hover:-translate-y-1 group-hover:scale-110 group-hover:shadow-[0_0_35px_rgba(var(--theme-ui-rgb),0.6)]">
+              <div className="grid h-11 w-11 place-items-center rounded-xl bg-primary/15 shadow-[0_0_20px_rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))] transition-transform duration-500 group-hover:-translate-y-1 group-hover:scale-110 group-hover:shadow-[0_0_35px_rgba(var(--theme-ui-rgb),calc(0.6*var(--glow)))]">
                 <s.i className="h-5 w-5 text-primary" />
               </div>
               <h3 className="mt-4 text-lg font-bold text-white transition-colors group-hover:text-primary">{s.t}</h3>
@@ -566,7 +566,7 @@ function Landing() {
                 >
                   <div className="mb-3 flex gap-0.5 text-primary">
                     {Array.from({ length: 5 }).map((_, s) => (
-                      <Star key={s} className="h-3.5 w-3.5 fill-current drop-shadow-[0_0_6px_rgba(var(--theme-ui-rgb),0.6)]" />
+                      <Star key={s} className="h-3.5 w-3.5 fill-current drop-shadow-[0_0_6px_rgba(var(--theme-ui-rgb),calc(0.6*var(--glow)))]" />
                     ))}
                   </div>
                   <blockquote className="text-sm leading-relaxed text-white/75">“{t.q}”</blockquote>
@@ -641,12 +641,12 @@ function Landing() {
                 className={cn(
                   "ts-spotlight relative flex flex-col rounded-2xl border p-6 backdrop-blur transition-all duration-500 hover:-translate-y-1 sm:p-7",
                   plan.featured
-                    ? "ts-beam border-primary/60 bg-gradient-to-b from-primary/10 via-card/80 to-card/80 shadow-[0_0_50px_-10px_rgba(var(--theme-ui-rgb),0.55)] hover:shadow-[0_0_70px_-5px_rgba(var(--theme-ui-rgb),0.7)]"
-                    : "border-primary/15 bg-card/70 hover:border-primary/40 hover:shadow-[0_0_40px_rgba(var(--theme-ui-rgb),0.25)]",
+                    ? "ts-beam border-primary/60 bg-gradient-to-b from-primary/10 via-card/80 to-card/80 shadow-[0_0_50px_-10px_rgba(var(--theme-ui-rgb),calc(0.55*var(--glow)))] hover:shadow-[0_0_70px_-5px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]"
+                    : "border-primary/15 bg-card/70 hover:border-primary/40 hover:shadow-[0_0_40px_rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))]",
                 )}
               >
                 {plan.featured && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full border border-primary/60 bg-primary/20 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-primary shadow-[0_0_20px_rgba(var(--theme-ui-rgb),0.55)]">
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full border border-primary/60 bg-primary/20 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-primary shadow-[0_0_20px_rgba(var(--theme-ui-rgb),calc(0.55*var(--glow)))]">
                     <span className="inline-flex items-center gap-1"><Crown className="h-3 w-3" /> Most Popular</span>
                   </div>
                 )}
@@ -674,7 +674,7 @@ function Landing() {
                 <ul className="mt-6 space-y-2.5 text-sm">
                   {plan.features.map((f) => (
                     <li key={f} className="flex items-start gap-2.5 text-white/80">
-                      <Check className="mt-0.5 h-4 w-4 flex-none text-primary drop-shadow-[0_0_6px_rgba(var(--theme-ui-rgb),0.6)]" />
+                      <Check className="mt-0.5 h-4 w-4 flex-none text-primary drop-shadow-[0_0_6px_rgba(var(--theme-ui-rgb),calc(0.6*var(--glow)))]" />
                       <span>{f}</span>
                     </li>
                   ))}
@@ -687,7 +687,7 @@ function Landing() {
                   className={cn(
                     "mt-7 h-12 w-full rounded-full font-semibold",
                     plan.featured
-                      ? "bg-primary text-primary-foreground shadow-[0_0_30px_rgba(var(--theme-ui-rgb),0.55)] hover:bg-primary/90"
+                      ? "bg-primary text-primary-foreground shadow-[0_0_30px_rgba(var(--theme-ui-rgb),calc(0.55*var(--glow)))] hover:bg-primary/90"
                       : "bg-white/10 text-white hover:bg-white/15",
                   )}
                 >
@@ -709,7 +709,7 @@ function Landing() {
         <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-20 mx-auto h-64 w-[80%] rounded-full bg-primary/10 blur-3xl" />
 
         <div className="mb-12 text-center rise-in">
-          <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-3 py-1 text-xs uppercase tracking-[0.2em] text-primary shadow-[0_0_20px_rgba(var(--theme-ui-rgb),0.25)]">
+          <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-3 py-1 text-xs uppercase tracking-[0.2em] text-primary shadow-[0_0_20px_rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))]">
             <span className="relative flex h-1.5 w-1.5">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
               <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
@@ -761,7 +761,7 @@ function Landing() {
               key={i}
               value={`item-${i}`}
               style={{ animationDelay: `${i * 70}ms` }}
-              className="group rise-in overflow-hidden rounded-xl border border-primary/15 bg-card/60 px-4 backdrop-blur-xl transition-all duration-500 hover:border-primary/50 hover:bg-card/80 hover:shadow-[0_0_40px_-5px_rgba(var(--theme-ui-rgb),0.35)] hover:-translate-y-0.5 data-[state=open]:border-primary/60 data-[state=open]:bg-card/90 data-[state=open]:shadow-[0_0_50px_-5px_rgba(var(--theme-ui-rgb),0.4)]"
+              className="group rise-in overflow-hidden rounded-xl border border-primary/15 bg-card/60 px-4 backdrop-blur-xl transition-all duration-500 hover:border-primary/50 hover:bg-card/80 hover:shadow-[0_0_40px_-5px_rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))] hover:-translate-y-0.5 data-[state=open]:border-primary/60 data-[state=open]:bg-card/90 data-[state=open]:shadow-[0_0_50px_-5px_rgba(var(--theme-ui-rgb),calc(0.4*var(--glow)))]"
             >
               <AccordionTrigger className="text-left font-semibold text-white hover:no-underline group-hover:text-primary transition-colors [&[data-state=open]]:text-primary">
                 {item.q}

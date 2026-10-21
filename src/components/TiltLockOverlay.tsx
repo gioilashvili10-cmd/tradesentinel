@@ -34,7 +34,7 @@ export function TiltLockOverlay() {
       />
       <div
         className="relative mx-4 w-full max-w-xl rounded-2xl border border-primary/30 bg-card/80 p-8 text-center"
-        style={{ boxShadow: "0 0 60px rgba(var(--theme-ui-rgb), 0.15)" }}
+        style={{ boxShadow: "0 0 60px rgba(var(--theme-ui-rgb),calc(0.15*var(--glow)))" }}
       >
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-primary/40 bg-primary/10 text-primary">
           <ShieldAlert className="h-8 w-8 animate-pulse" />

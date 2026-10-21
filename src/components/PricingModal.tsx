@@ -46,7 +46,7 @@ function PlanCard({ cycle, featured, loading, trialEligible, onCheckout }: PlanP
       className={cn(
         "relative flex flex-col rounded-2xl border p-5 sm:p-6 transition",
         featured
-          ? "border-primary/50 bg-gradient-to-b from-primary/10 to-transparent shadow-[0_0_40px_-10px_rgba(var(--theme-ui-rgb),0.55)]"
+          ? "border-primary/50 bg-gradient-to-b from-primary/10 to-transparent shadow-[0_0_40px_-10px_rgba(var(--theme-ui-rgb),calc(0.55*var(--glow)))]"
           : "border-white/10 bg-white/[0.02]",
       )}
     >
@@ -99,7 +99,7 @@ function PlanCard({ cycle, featured, loading, trialEligible, onCheckout }: PlanP
         className={cn(
           "mt-6 h-11 w-full font-semibold",
           featured
-            ? "bg-primary text-black hover:bg-primary shadow-[0_0_30px_rgba(var(--theme-ui-rgb),0.45)]"
+            ? "bg-primary text-black hover:bg-primary shadow-[0_0_30px_rgba(var(--theme-ui-rgb),calc(0.45*var(--glow)))]"
             : "bg-white/10 text-white hover:bg-white/15",
         )}
       >
@@ -198,7 +198,7 @@ export function PricingModal({
         className="max-w-2xl w-full mx-auto max-h-[90vh] overflow-y-auto overscroll-contain border border-border bg-background/80 p-6 rounded-2xl backdrop-blur-xl sm:p-8"
       >
         <DialogHeader className="text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/40 bg-primary/10 shadow-[0_0_40px_rgba(var(--theme-ui-rgb),0.35)]">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/40 bg-primary/10 shadow-[0_0_40px_rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))]">
             <Sparkles className="h-6 w-6 text-primary" />
           </div>
           <DialogTitle className="text-3xl font-bold tracking-tight">

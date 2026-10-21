@@ -180,7 +180,7 @@ function TradeDetailsPage() {
           <div
             className={`td-pop-in td-shine-wrap relative overflow-hidden rounded-2xl border p-6 ${
               isWin
-                ? "border-primary/30 bg-gradient-to-br from-primary/12 via-card/60 to-card/40 shadow-[0_0_48px_-16px_rgba(var(--theme-ui-rgb),0.45)]"
+                ? "border-primary/30 bg-gradient-to-br from-primary/12 via-card/60 to-card/40 shadow-[0_0_48px_-16px_rgba(var(--theme-ui-rgb),calc(0.45*var(--glow)))]"
                 : isLoss
                   ? "border-destructive/30 bg-gradient-to-br from-destructive/12 via-card/60 to-card/40"
                   : "border-border/60 bg-card/60"

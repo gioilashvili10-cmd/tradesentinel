@@ -15,12 +15,14 @@ import {
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { weekdayBreakdown, type WeekdayStat } from "@/lib/performance";
 import type { Trade } from "@/lib/trades";
+import { useGlowK } from "@/lib/theme-preferences";
 
 function fmt(n: number) {
   return `${n >= 0 ? "+" : "-"}$${Math.abs(n).toFixed(0)}`;
 }
 
 export function WeekdayBreakdown({ trades }: { trades: Trade[] }) {
+  const glowK = useGlowK();
   const data = useMemo(() => weekdayBreakdown(trades), [trades]);
   const withData = data.filter((d) => d.count > 0);
   const best: WeekdayStat | null = withData.length
@@ -75,7 +77,7 @@ export function WeekdayBreakdown({ trades }: { trades: Trade[] }) {
       </div>
 
       <div className="relative mt-4 grid gap-4 lg:grid-cols-[1fr_280px]">
-        <div className="chart-shell h-[240px] rounded-lg border border-primary/25 bg-background/60 p-2 shadow-[inset_0_0_52px_rgba(var(--theme-ui-rgb),0.07),0_0_38px_rgba(var(--theme-ui-rgb),0.05)] transition-all duration-500 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-[inset_0_0_80px_rgba(var(--theme-ui-rgb),0.15),0_0_46px_rgba(var(--theme-ui-rgb),0.12)]">
+        <div className="chart-shell h-[240px] rounded-lg border border-primary/25 bg-background/60 p-2 shadow-[inset_0_0_52px_rgba(var(--theme-ui-rgb),calc(0.07*var(--glow))),0_0_38px_rgba(var(--theme-ui-rgb),calc(0.05*var(--glow)))] transition-all duration-500 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-[inset_0_0_80px_rgba(var(--theme-ui-rgb),calc(0.15*var(--glow))),0_0_46px_rgba(var(--theme-ui-rgb),calc(0.12*var(--glow)))]">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} margin={{ top: 10, right: 8, left: -8, bottom: 4 }}>
               <defs>
@@ -91,16 +93,18 @@ export function WeekdayBreakdown({ trades }: { trades: Trade[] }) {
                 </linearGradient>
                 <filter id="wbGlow" x="-50%" y="-50%" width="200%" height="200%">
                   <feGaussianBlur stdDeviation="5" result="blur" />
+<feComponentTransfer in="blur" result="blurS"><feFuncA type="linear" slope={glowK} /></feComponentTransfer>
                   <feMerge>
-                    <feMergeNode in="blur" />
-                    <feMergeNode in="blur" />
+                    <feMergeNode in="blurS" />
+                    <feMergeNode in="blurS" />
                     <feMergeNode in="SourceGraphic" />
                   </feMerge>
                 </filter>
                 <filter id="wbHotGlow" x="-80%" y="-80%" width="260%" height="260%">
                   <feGaussianBlur stdDeviation="8" result="blur" />
+<feComponentTransfer in="blur" result="blurS"><feFuncA type="linear" slope={glowK} /></feComponentTransfer>
                   <feMerge>
-                    <feMergeNode in="blur" />
+                    <feMergeNode in="blurS" />
                     <feMergeNode in="SourceGraphic" />
                   </feMerge>
                 </filter>
@@ -125,10 +129,10 @@ export function WeekdayBreakdown({ trades }: { trades: Trade[] }) {
             </BarChart>
           </ResponsiveContainer>
         </div>
-        <div className="chart-shell rounded-lg border border-primary/25 bg-background/60 p-3 shadow-[inset_0_0_52px_rgba(var(--theme-ui-rgb),0.07),0_0_38px_rgba(var(--theme-ui-rgb),0.05)] transition-all duration-500 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-[inset_0_0_80px_rgba(var(--theme-ui-rgb),0.15),0_0_46px_rgba(var(--theme-ui-rgb),0.12)]">
+        <div className="chart-shell rounded-lg border border-primary/25 bg-background/60 p-3 shadow-[inset_0_0_52px_rgba(var(--theme-ui-rgb),calc(0.07*var(--glow))),0_0_38px_rgba(var(--theme-ui-rgb),calc(0.05*var(--glow)))] transition-all duration-500 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-[inset_0_0_80px_rgba(var(--theme-ui-rgb),calc(0.15*var(--glow))),0_0_46px_rgba(var(--theme-ui-rgb),calc(0.12*var(--glow)))]">
           <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
             <span>Win Rate %</span>
-            <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-primary shadow-[0_0_16px_rgba(var(--theme-ui-rgb),0.18)]">Live</span>
+            <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-primary shadow-[0_0_16px_rgba(var(--theme-ui-rgb),calc(0.18*var(--glow)))]">Live</span>
           </div>
           <div className="h-[180px]">
             <ResponsiveContainer width="100%" height="100%">
@@ -141,9 +145,10 @@ export function WeekdayBreakdown({ trades }: { trades: Trade[] }) {
                   </linearGradient>
                   <filter id="wbLineGlow" x="-50%" y="-50%" width="200%" height="200%">
                     <feGaussianBlur stdDeviation="4" result="blur" />
+<feComponentTransfer in="blur" result="blurS"><feFuncA type="linear" slope={glowK} /></feComponentTransfer>
                     <feMerge>
-                      <feMergeNode in="blur" />
-                      <feMergeNode in="blur" />
+                      <feMergeNode in="blurS" />
+                      <feMergeNode in="blurS" />
                       <feMergeNode in="SourceGraphic" />
                     </feMerge>
                   </filter>
@@ -227,9 +232,9 @@ function PnlTooltip({ active, payload, label }: { active?: boolean; payload?: To
   const isProfit = value >= 0;
 
   return (
-    <div className="rounded-lg border border-primary/45 bg-background/95 px-4 py-3 text-foreground shadow-[0_0_34px_rgba(var(--theme-ui-rgb),0.28)] backdrop-blur-xl">
+    <div className="rounded-lg border border-primary/45 bg-background/95 px-4 py-3 text-foreground shadow-[0_0_34px_rgba(var(--theme-ui-rgb),calc(0.28*var(--glow)))] backdrop-blur-xl">
       <div className="mb-2 flex items-center gap-2">
-        <span className="h-2 w-2 rounded-full bg-primary shadow-[0_0_14px_rgba(var(--theme-ui-rgb),0.9)]" />
+        <span className="h-2 w-2 rounded-full bg-primary shadow-[0_0_14px_rgba(var(--theme-ui-rgb),calc(0.9*var(--glow)))]" />
         <span className="text-sm font-extrabold text-foreground">{label}</span>
       </div>
       <div className="text-[10px] font-bold uppercase tracking-widest text-primary/80">Net P/L</div>
@@ -247,9 +252,9 @@ function WinRateTooltip({ active, payload, label }: { active?: boolean; payload?
   const stat = payload[0]?.payload;
 
   return (
-    <div className="rounded-lg border border-primary/45 bg-background/95 px-4 py-3 text-foreground shadow-[0_0_34px_rgba(var(--theme-ui-rgb),0.28)] backdrop-blur-xl">
+    <div className="rounded-lg border border-primary/45 bg-background/95 px-4 py-3 text-foreground shadow-[0_0_34px_rgba(var(--theme-ui-rgb),calc(0.28*var(--glow)))] backdrop-blur-xl">
       <div className="mb-2 flex items-center gap-2">
-        <span className="h-2 w-2 rounded-full bg-primary shadow-[0_0_14px_rgba(var(--theme-ui-rgb),0.9)]" />
+        <span className="h-2 w-2 rounded-full bg-primary shadow-[0_0_14px_rgba(var(--theme-ui-rgb),calc(0.9*var(--glow)))]" />
         <span className="text-sm font-extrabold text-foreground">{label}</span>
       </div>
       <div className="text-[10px] font-bold uppercase tracking-widest text-primary/80">Win Rate</div>
@@ -265,7 +270,7 @@ function DayBadge({ tone, label, day, pnl }: { tone: "best" | "worst"; label: st
     <div
       className={`flex items-center gap-2 rounded-md border px-3 py-1.5 ${
         isBest
-          ? "border-primary/50 bg-primary/10 shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.25)]"
+          ? "border-primary/50 bg-primary/10 shadow-[0_0_18px_rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))]"
           : "border-destructive/50 bg-destructive/10 shadow-[0_0_14px_rgba(255,51,68,0.25)]"
       }`}
     >

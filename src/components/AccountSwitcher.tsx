@@ -104,7 +104,7 @@ export function AccountSwitcher() {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="group flex max-w-[52vw] items-center gap-2 rounded-md border border-border/60 bg-background/60 px-2.5 py-1.5 text-left transition-all hover:border-primary/40 hover:shadow-[0_0_16px_rgba(var(--theme-ui-rgb),0.15)] sm:max-w-none sm:px-3">
+          <button className="group flex max-w-[52vw] items-center gap-2 rounded-md border border-border/60 bg-background/60 px-2.5 py-1.5 text-left transition-all hover:border-primary/40 hover:shadow-[0_0_16px_rgba(var(--theme-ui-rgb),calc(0.15*var(--glow)))] sm:max-w-none sm:px-3">
             <span className="text-base leading-none">{active.icon ?? "💼"}</span>
             <div className="flex min-w-0 flex-col leading-tight">
               <span className="truncate text-[11px] font-semibold text-foreground">{active.name}</span>
@@ -133,7 +133,7 @@ export function AccountSwitcher() {
             className="relative cursor-pointer focus:bg-primary/5"
           >
             {allActive && (
-              <span className="absolute left-0 top-1/2 h-6 w-0.5 -translate-y-1/2 rounded-r-full bg-primary shadow-[0_0_8px_rgba(var(--theme-ui-rgb),0.7)]" />
+              <span className="absolute left-0 top-1/2 h-6 w-0.5 -translate-y-1/2 rounded-r-full bg-primary shadow-[0_0_8px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]" />
             )}
             <div className="flex w-full items-center gap-2 pl-1.5">
               <span className="flex h-7 w-7 items-center justify-center rounded-md border border-primary/30 bg-primary/10 text-primary">
@@ -180,7 +180,7 @@ export function AccountSwitcher() {
                 className="relative cursor-pointer focus:bg-primary/5"
               >
                 {isActive && (
-                  <span className="absolute left-0 top-1/2 h-6 w-0.5 -translate-y-1/2 rounded-r-full bg-primary shadow-[0_0_8px_rgba(var(--theme-ui-rgb),0.7)]" />
+                  <span className="absolute left-0 top-1/2 h-6 w-0.5 -translate-y-1/2 rounded-r-full bg-primary shadow-[0_0_8px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]" />
                 )}
                 <div className="flex w-full items-center gap-2 pl-1.5">
                   <span className="text-lg">{a.icon ?? "💼"}</span>
@@ -321,7 +321,7 @@ function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                   type="button"
                   onClick={() => setIcon(e)}
                   className={`flex h-9 w-9 items-center justify-center rounded-md border text-lg transition-all ${
-                    icon === e ? "border-primary bg-primary/15 shadow-[0_0_12px_rgba(var(--theme-ui-rgb),0.3)]" : "border-border/60 bg-background/40"
+                    icon === e ? "border-primary bg-primary/15 shadow-[0_0_12px_rgba(var(--theme-ui-rgb),calc(0.3*var(--glow)))]" : "border-border/60 bg-background/40"
                   }`}
                 >
                   {e}
@@ -439,7 +439,7 @@ function EditAccountDialog({
                   onClick={() => setIcon(e)}
                   className={`flex h-9 w-9 items-center justify-center rounded-md border text-lg transition-all ${
                     icon === e
-                      ? "border-primary bg-primary/15 shadow-[0_0_12px_rgba(var(--theme-ui-rgb),0.3)]"
+                      ? "border-primary bg-primary/15 shadow-[0_0_12px_rgba(var(--theme-ui-rgb),calc(0.3*var(--glow)))]"
                       : "border-border/60 bg-background/40"
                   }`}
                 >

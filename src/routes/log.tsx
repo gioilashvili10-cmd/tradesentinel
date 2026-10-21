@@ -302,8 +302,8 @@ function LogTradePage() {
         {/* Header */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="relative flex h-12 w-12 items-center justify-center rounded-[14px] border border-primary/40 bg-primary/10 text-primary shadow-[0_0_28px_rgba(var(--theme-ui-rgb),0.35)]">
-              <BarChart3 className="h-5 w-5 drop-shadow-[0_0_6px_rgba(var(--theme-ui-rgb),0.7)]" />
+            <div className="relative flex h-12 w-12 items-center justify-center rounded-[14px] border border-primary/40 bg-primary/10 text-primary shadow-[0_0_28px_rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))]">
+              <BarChart3 className="h-5 w-5 drop-shadow-[0_0_6px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]" />
             </div>
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
@@ -316,7 +316,7 @@ function LogTradePage() {
           </div>
           <Button
             onClick={handleAddClick}
-            className="bg-primary text-primary-foreground shadow-[0_0_20px_-4px_rgba(var(--theme-ui-rgb),0.5)] hover:bg-primary/90"
+            className="bg-primary text-primary-foreground shadow-[0_0_20px_-4px_rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))] hover:bg-primary/90"
           >
             <Plus className="h-4 w-4" /> Add Trade
           </Button>
@@ -441,7 +441,7 @@ function LogTradePage() {
                 aria-pressed={active}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${
                   active
-                    ? "border-primary/50 bg-primary/15 text-primary shadow-[0_0_18px_-6px_rgba(var(--theme-ui-rgb),0.7)]"
+                    ? "border-primary/50 bg-primary/15 text-primary shadow-[0_0_18px_-6px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]"
                     : "border-border/60 bg-card/50 text-muted-foreground hover:border-primary/30 hover:text-foreground"
                 }`}
               >

@@ -12,6 +12,7 @@ import { Activity, Sparkles } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { computePerformanceScore } from "@/lib/performance";
 import type { Trade } from "@/lib/trades";
+import { useGlowK } from "@/lib/theme-preferences";
 
 interface TooltipPayload {
   payload: { subject: string; value: number };
@@ -22,7 +23,7 @@ function RadarTooltip({ active, payload }: { active?: boolean; payload?: Tooltip
   const { subject, value } = payload[0].payload;
   return (
     <div
-        className="rounded-md border border-primary/40 bg-card/95 px-3 py-2 shadow-[0_0_28px_rgba(var(--theme-ui-rgb),0.35)] backdrop-blur"
+        className="rounded-md border border-primary/40 bg-card/95 px-3 py-2 shadow-[0_0_28px_rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))] backdrop-blur"
       style={{ animation: "page-fade-in 150ms ease-out both" }}
     >
       <div className="text-[10px] font-semibold uppercase tracking-widest text-primary/80">
@@ -39,6 +40,7 @@ function RadarTooltip({ active, payload }: { active?: boolean; payload?: Tooltip
 }
 
 export function PerformanceScore({ trades }: { trades: Trade[] }) {
+  const glowK = useGlowK();
   const { dimensions, score } = useMemo(() => computePerformanceScore(trades), [trades]);
   const data = dimensions.map((d) => ({ subject: d.label, value: Math.round(d.value) }));
   const pct = Math.max(0, Math.min(100, score));
@@ -62,7 +64,7 @@ export function PerformanceScore({ trades }: { trades: Trade[] }) {
       data-theme-grid />
 
       <div className="relative mb-5 flex items-center gap-3">
-        <div className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-primary/50 bg-primary/10 text-primary shadow-[0_0_28px_rgba(var(--theme-ui-rgb),0.5)] goals-icon-halo">
+        <div className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-primary/50 bg-primary/10 text-primary shadow-[0_0_28px_rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))] goals-icon-halo">
           <Activity className="h-5 w-5" />
           <span className="absolute inset-0 rounded-xl ring-1 ring-primary/40 goals-icon-pulse" />
         </div>
@@ -77,7 +79,7 @@ export function PerformanceScore({ trades }: { trades: Trade[] }) {
         </div>
       </div>
 
-      <div className="relative overflow-hidden rounded-xl border border-primary/20 bg-gradient-to-b from-background/40 to-primary/[0.04] p-3 shadow-[inset_0_0_30px_rgba(var(--theme-ui-rgb),0.06)]">
+      <div className="relative overflow-hidden rounded-xl border border-primary/20 bg-gradient-to-b from-background/40 to-primary/[0.04] p-3 shadow-[inset_0_0_30px_rgba(var(--theme-ui-rgb),calc(0.06*var(--glow)))]">
         <div className="pointer-events-none absolute left-1/2 top-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-3xl goals-empty-glow" />
         <div className="radar-pulse relative h-[280px] w-full">
           <ResponsiveContainer width="100%" height="100%">
@@ -89,8 +91,9 @@ export function PerformanceScore({ trades }: { trades: Trade[] }) {
                 </radialGradient>
                 <filter id="radarGlow" x="-50%" y="-50%" width="200%" height="200%">
                   <feGaussianBlur stdDeviation="3" result="b" />
+<feComponentTransfer in="b" result="bS"><feFuncA type="linear" slope={glowK} /></feComponentTransfer>
                   <feMerge>
-                    <feMergeNode in="b" />
+                    <feMergeNode in="bS" />
                     <feMergeNode in="SourceGraphic" />
                   </feMerge>
                 </filter>
@@ -125,7 +128,7 @@ export function PerformanceScore({ trades }: { trades: Trade[] }) {
         </div>
       </div>
 
-      <div className="relative mt-5 overflow-hidden rounded-xl border border-primary/25 bg-gradient-to-b from-background/40 to-primary/[0.04] p-5 shadow-[inset_0_0_30px_rgba(var(--theme-ui-rgb),0.06)]">
+      <div className="relative mt-5 overflow-hidden rounded-xl border border-primary/25 bg-gradient-to-b from-background/40 to-primary/[0.04] p-5 shadow-[inset_0_0_30px_rgba(var(--theme-ui-rgb),calc(0.06*var(--glow)))]">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/70 to-transparent goals-scan" />
         <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary/80">
           Your Performance Score
@@ -133,14 +136,14 @@ export function PerformanceScore({ trades }: { trades: Trade[] }) {
         <div className="mt-2 flex items-end justify-between gap-3">
           <div
             className="metric-num font-mono text-5xl font-extrabold tracking-tight tabular-nums text-primary"
-            style={{ textShadow: "0 0 22px rgba(var(--theme-ui-rgb),0.55)" }}
+            style={{ textShadow: "0 0 22px rgba(var(--theme-ui-rgb),calc(0.55*var(--glow)))" }}
           >
             {score.toFixed(2)}
           </div>
           <div className="flex flex-col items-end gap-1.5">
             <div className="relative h-2 w-28 overflow-hidden rounded-full border border-primary/25 bg-background/60">
               <div
-                className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-primary via-primary to-primary shadow-[0_0_14px_rgba(var(--theme-ui-rgb),0.7)]"
+                className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-primary via-primary to-primary shadow-[0_0_14px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]"
                 style={{ width: `${pct}%` }}
               />
               <div

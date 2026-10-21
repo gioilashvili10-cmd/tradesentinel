@@ -167,7 +167,7 @@ export function UserMenu({ session }: Props) {
             aria-label="Open account menu"
             className={cn(
               "group flex items-center gap-2 rounded-full border border-transparent bg-transparent px-1.5 py-1 text-left transition-all",
-              "hover:border-primary/30 hover:bg-primary/[0.04] hover:shadow-[0_0_14px_rgba(var(--theme-ui-rgb),0.14)]",
+              "hover:border-primary/30 hover:bg-primary/[0.04] hover:shadow-[0_0_14px_rgba(var(--theme-ui-rgb),calc(0.14*var(--glow)))]",
               "data-[state=open]:border-primary/40 data-[state=open]:bg-primary/[0.06]",
             )}
           >

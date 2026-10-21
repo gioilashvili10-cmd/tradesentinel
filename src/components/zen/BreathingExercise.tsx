@@ -157,7 +157,7 @@ export function BreathingExercise() {
             strokeDasharray={RING}
             strokeDashoffset={RING * (1 - (running ? cycleProgress : 0))}
             style={{
-              filter: "drop-shadow(0 0 6px rgba(var(--theme-ui-rgb),0.55))",
+              filter: "drop-shadow(0 0 6px rgba(var(--theme-ui-rgb),calc(0.55*var(--glow))))",
               opacity: running ? 1 : 0.25,
               transition: running ? "none" : "stroke-dashoffset 0.5s ease-out",
             }}
@@ -169,9 +169,9 @@ export function BreathingExercise() {
           className="relative flex h-56 w-56 items-center justify-center rounded-full border border-primary/40 bg-gradient-to-br from-primary/25 to-primary/5 sm:h-72 sm:w-72"
           style={{
             transform: `scale(${scale})`,
-            boxShadow: `0 0 ${60 + swell * 70}px rgba(var(--theme-ui-rgb), ${glow}), inset 0 0 ${
+            boxShadow: `0 0 ${60 + swell * 70}px rgba(var(--theme-ui-rgb), calc(${glow}*var(--glow))), inset 0 0 ${
               36 + swell * 40
-            }px rgba(var(--theme-ui-rgb), ${0.10 + swell * 0.14})`,
+            }px rgba(var(--theme-ui-rgb), calc(${0.10 + swell * 0.14}*var(--glow)))`,
             animation: running ? "none" : "zen-idle-breathe 6s ease-in-out infinite",
           }}
         >
@@ -209,7 +209,7 @@ export function BreathingExercise() {
                   style={{
                     width: done ? "100%" : active ? `${progress * 100}%` : "0%",
                     boxShadow: active
-                      ? "0 0 12px rgba(var(--theme-ui-rgb),0.7)"
+                      ? "0 0 12px rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))"
                       : "none",
                   }}
                 />

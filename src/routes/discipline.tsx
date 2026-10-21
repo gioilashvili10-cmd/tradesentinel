@@ -250,7 +250,7 @@ function DisciplinePage() {
               <button
                 type="button"
                 onClick={addRule}
-                className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-primary transition-all hover:bg-primary/20 hover:shadow-[0_0_18px_-6px_rgba(var(--theme-ui-rgb),0.7)]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-primary transition-all hover:bg-primary/20 hover:shadow-[0_0_18px_-6px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]"
               >
                 <Plus className="h-3.5 w-3.5" /> Add
               </button>
@@ -297,7 +297,7 @@ function DisciplinePage() {
                         popId === rule.id ? "dsc-checked" : ""
                       } ${
                         rule.active
-                          ? "border-primary bg-primary/20 text-primary shadow-[0_0_18px_-8px_rgba(var(--theme-ui-rgb),0.9)]"
+                          ? "border-primary bg-primary/20 text-primary shadow-[0_0_18px_-8px_rgba(var(--theme-ui-rgb),calc(0.9*var(--glow)))]"
                           : "border-border/70 bg-background/60 text-transparent hover:border-primary/50"
                       }`}
                     >
@@ -498,7 +498,7 @@ function ProgressRing({ value, total }: { value: number; total: number }) {
               "--dsc-circ": `${circ}`,
               strokeDasharray: circ,
               strokeDashoffset: circ * (1 - pct),
-              filter: "drop-shadow(0 0 6px rgba(var(--theme-ui-rgb),0.6))",
+              filter: "drop-shadow(0 0 6px rgba(var(--theme-ui-rgb),calc(0.6*var(--glow))))",
               transition: "stroke-dashoffset 700ms cubic-bezier(0.22,1,0.36,1)",
             } as React.CSSProperties
           }

@@ -253,7 +253,7 @@ export function RecapShareDialog({ trades, open, onClose }: Props) {
                 aria-pressed={period === p.id}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
                   period === p.id
-                    ? "bg-primary/18 text-primary shadow-[0_0_18px_-6px_rgba(var(--theme-ui-rgb),0.9)]"
+                    ? "bg-primary/18 text-primary shadow-[0_0_18px_-6px_rgba(var(--theme-ui-rgb),calc(0.9*var(--glow)))]"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -274,7 +274,7 @@ export function RecapShareDialog({ trades, open, onClose }: Props) {
 
           <div className="flex justify-center">
             <div
-              className="relative overflow-hidden rounded-2xl border border-primary/20 shadow-[0_0_60px_-24px_rgba(var(--theme-ui-rgb),0.8)]"
+              className="relative overflow-hidden rounded-2xl border border-primary/20 shadow-[0_0_60px_-24px_rgba(var(--theme-ui-rgb),calc(0.8*var(--glow)))]"
               style={{ width: 380, height: 475 }}
             >
               <div style={{ transform: "scale(0.35185)", transformOrigin: "top left" }}>

@@ -168,7 +168,7 @@ function AdminPage() {
         <div className="flex items-center gap-3">
           <div
             className="flex h-11 w-11 items-center justify-center rounded-xl border border-primary/40 bg-primary/10 text-primary"
-            style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb), 0.25)" }}
+            style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))" }}
           >
             <ShieldCheck className="h-5 w-5" />
           </div>

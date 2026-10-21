@@ -31,7 +31,7 @@ function Insights() {
       <div className="mb-6 flex items-center gap-3">
         <div
           className="flex h-10 w-10 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary"
-          style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb), 0.25)" }}
+          style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))" }}
         >
           <Brain className="h-5 w-5" />
         </div>

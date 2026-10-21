@@ -42,7 +42,7 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
           <p className="text-[11px] text-muted-foreground">Win rate & net P/L by trading session</p>
         </div>
         {best && (
-          <div className="flex items-center gap-2 rounded-md border border-primary/50 bg-primary/10 px-3 py-1.5 shadow-[0_0_18px_rgba(var(--theme-ui-rgb),0.25)]">
+          <div className="flex items-center gap-2 rounded-md border border-primary/50 bg-primary/10 px-3 py-1.5 shadow-[0_0_18px_rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))]">
             <Zap className="h-4 w-4 text-primary" />
             <div>
               <div className="text-[9px] font-semibold uppercase tracking-widest text-primary/80">Best Session</div>
@@ -64,9 +64,9 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
           return (
             <div
               key={s.session}
-              className={`session-tile rise-in relative overflow-hidden rounded-xl border p-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_32px_-12px_rgba(var(--theme-ui-rgb),0.4)] ${
+              className={`session-tile rise-in relative overflow-hidden rounded-xl border p-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_32px_-12px_rgba(var(--theme-ui-rgb),calc(0.4*var(--glow)))] ${
                 isBest
-                  ? "border-primary/60 bg-primary/[0.08] shadow-[0_0_28px_-8px_rgba(var(--theme-ui-rgb),0.55)]"
+                  ? "border-primary/60 bg-primary/[0.08] shadow-[0_0_28px_-8px_rgba(var(--theme-ui-rgb),calc(0.55*var(--glow)))]"
                   : "border-border/60 bg-background/50 hover:border-primary/40"
               }`}
               style={{ animationDelay: `${i * 70}ms` }}
@@ -143,7 +143,7 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
               {/* win rate bar */}
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-border/40">
                 <div
-                  className={`h-full rounded-full transition-[width] duration-1000 ease-out ${wr >= 50 ? "bg-primary shadow-[0_0_10px_rgba(var(--theme-ui-rgb),0.7)]" : "bg-destructive/80"}`}
+                  className={`h-full rounded-full transition-[width] duration-1000 ease-out ${wr >= 50 ? "bg-primary shadow-[0_0_10px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]" : "bg-destructive/80"}`}
                   style={{
                     width: mounted && s.count ? `${Math.max(4, wr)}%` : "0%",
                     transitionDelay: `${300 + i * 120}ms`,

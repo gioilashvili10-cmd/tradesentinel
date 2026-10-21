@@ -71,7 +71,7 @@ function VisionPage() {
   return (
     <div className="relative mx-auto max-w-6xl px-6 py-8">
       <div className="mb-6 flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary" style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),0.25)" }}>
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary" style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))" }}>
           <Sparkles className="h-5 w-5" />
         </div>
         <div>
@@ -109,7 +109,7 @@ function VisionPage() {
             {goals.map((g) => {
               const done = g.status === "manifested";
               return (
-                <Card key={g.id} className={`group relative overflow-hidden border-border/60 bg-card/80 p-5 backdrop-blur transition-all ${done ? "border-primary/40" : ""}`} style={done ? { boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),0.2)" } : undefined}>
+                <Card key={g.id} className={`group relative overflow-hidden border-border/60 bg-card/80 p-5 backdrop-blur transition-all ${done ? "border-primary/40" : ""}`} style={done ? { boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),calc(0.2*var(--glow)))" } : undefined}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="text-base font-semibold tracking-tight text-foreground">{g.title}</div>

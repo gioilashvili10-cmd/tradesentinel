@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
+import { useGlowK } from "@/lib/theme-preferences";
 import {
   Area,
   AreaChart,
@@ -27,6 +28,7 @@ const TEXT = "var(--theme-text-accent)";
 const MUTED_TEXT = "rgba(var(--theme-text-rgb), 0.65)";
 
 export function EquityCharts({ trades }: { trades: Trade[] }) {
+  const glowK = useGlowK();
   const [tab, setTab] = useState<Tab>("equity");
   const [range, setRange] = useState<Range>("30D");
 
@@ -140,8 +142,9 @@ export function EquityCharts({ trades }: { trades: Trade[] }) {
                   </linearGradient>
                   <filter id="eqGlow" x="-20%" y="-20%" width="140%" height="140%">
                     <feGaussianBlur stdDeviation="3" result="blur" />
+<feComponentTransfer in="blur" result="blurS"><feFuncA type="linear" slope={glowK} /></feComponentTransfer>
                     <feMerge>
-                      <feMergeNode in="blur" />
+                      <feMergeNode in="blurS" />
                       <feMergeNode in="SourceGraphic" />
                     </feMerge>
                   </filter>
@@ -206,7 +209,7 @@ function DarkTooltip({ active, payload, label, suffix }: any) {
       style={{
         background: "rgba(var(--bg-rgb), 0.94)",
         borderColor: pos ? "rgba(var(--theme-ui-rgb),0.35)" : "rgba(var(--theme-neg-rgb),0.35)",
-        boxShadow: pos ? "0 0 24px rgba(var(--theme-ui-rgb),0.15)" : "0 0 24px rgba(var(--theme-neg-rgb),0.15)",
+        boxShadow: pos ? "0 0 24px rgba(var(--theme-ui-rgb),calc(0.15*var(--glow)))" : "0 0 24px rgba(var(--theme-neg-rgb),calc(0.15*var(--glow)))",
         animation: "page-fade-in 150ms ease-out both",
       }}
     >

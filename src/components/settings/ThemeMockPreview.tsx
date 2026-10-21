@@ -17,14 +17,20 @@ export function ThemeMockPreview({ prefs }: { prefs: ThemePrefs }) {
     bgDescent,
     appGradient,
     neonGlow,
+    glowIntensity,
     showGrid,
   } = prefs;
+  const k = glowIntensity / 100;
+  const alpha = (base: number) =>
+    Math.round(Math.min(1, base * k) * 255)
+      .toString(16)
+      .padStart(2, "0");
 
   const surface = appGradient
     ? `linear-gradient(180deg, ${bgAscent} 0%, ${bgDescent} 100%)`
     : bgColor;
-  const glow = (hex: string, px: number) => (neonGlow ? `0 0 ${px}px ${hex}66` : "none");
-  const textGlow = (hex: string) => (neonGlow ? `0 0 12px ${hex}59` : "none");
+  const glow = (hex: string, px: number) => (neonGlow ? `0 0 ${px}px ${hex}${alpha(0.4)}` : "none");
+  const textGlow = (hex: string) => (neonGlow ? `0 0 12px ${hex}${alpha(0.35)}` : "none");
 
   const rows = [
     { sym: "MNQ", side: "BUY", pnl: "+$440.00", pos: true },
@@ -39,7 +45,7 @@ export function ThemeMockPreview({ prefs }: { prefs: ThemePrefs }) {
         borderColor: `${uiAccent}44`,
         background: surface,
         color: textColor,
-        boxShadow: appGradient ? `0 18px 50px -22px ${uiAccent}66` : "none",
+        boxShadow: appGradient ? `0 18px 50px -22px ${uiAccent}${alpha(0.4)}` : "none",
       }}
     >
       {/* accent aura + optional grid, mirroring the real app atmosphere */}

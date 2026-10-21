@@ -78,7 +78,7 @@ export function TimeField({ value, onChange, className, id }: Props) {
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-auto rounded-xl border-primary/25 bg-background/95 p-3 backdrop-blur-xl shadow-[0_0_40px_-8px_rgba(var(--theme-ui-rgb),0.35)]"
+        className="w-auto rounded-xl border-primary/25 bg-background/95 p-3 backdrop-blur-xl shadow-[0_0_40px_-8px_rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))]"
       >
         <div className="mb-2 flex items-center justify-between gap-6">
           <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -218,7 +218,7 @@ function Spinner({
           }
         }}
         aria-label={label}
-        className="metric-num h-12 w-14 rounded-lg border border-border/60 bg-background/80 text-center text-2xl tabular-nums text-foreground outline-none transition-all focus:border-primary/60 focus:shadow-[0_0_18px_-4px_rgba(var(--theme-ui-rgb),0.5)]"
+        className="metric-num h-12 w-14 rounded-lg border border-border/60 bg-background/80 text-center text-2xl tabular-nums text-foreground outline-none transition-all focus:border-primary/60 focus:shadow-[0_0_18px_-4px_rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))]"
       />
 
       <button

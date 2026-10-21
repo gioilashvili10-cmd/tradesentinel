@@ -253,7 +253,7 @@ function CheckoutPage() {
 
       <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-12">
         <div className="text-center">
-          <div className="mx-auto mb-5 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-primary/30 bg-primary/10 shadow-[0_0_40px_-10px_rgba(var(--theme-ui-rgb),0.6)]">
+          <div className="mx-auto mb-5 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-primary/30 bg-primary/10 shadow-[0_0_40px_-10px_rgba(var(--theme-ui-rgb),calc(0.6*var(--glow)))]">
             <Sparkles className="h-6 w-6 text-primary" />
           </div>
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
@@ -282,7 +282,7 @@ function CheckoutPage() {
           </p>
         </div>
 
-        <div className="mt-8 rounded-2xl border border-white/10 bg-background/60 p-3 shadow-[0_0_60px_-20px_rgba(var(--theme-ui-rgb),0.4)] sm:p-5">
+        <div className="mt-8 rounded-2xl border border-white/10 bg-background/60 p-3 shadow-[0_0_60px_-20px_rgba(var(--theme-ui-rgb),calc(0.4*var(--glow)))] sm:p-5">
           <div className="relative min-h-[620px] overflow-hidden rounded-xl bg-black/60">
             {status === "loading" && (
               <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-xl bg-background/80 text-center text-muted-foreground backdrop-blur-sm">
@@ -293,7 +293,7 @@ function CheckoutPage() {
 
             {status === "success" && (
               <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 rounded-xl bg-background/95 text-center backdrop-blur-sm">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/40 bg-primary/10 text-primary shadow-[0_0_40px_-8px_rgba(var(--theme-ui-rgb),0.6)]">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/40 bg-primary/10 text-primary shadow-[0_0_40px_-8px_rgba(var(--theme-ui-rgb),calc(0.6*var(--glow)))]">
                   <ShieldCheck className="h-6 w-6" />
                 </div>
                 <div className="text-base font-semibold text-white">Payment confirmed</div>

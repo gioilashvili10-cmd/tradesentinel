@@ -77,18 +77,18 @@ function ResetPasswordPage() {
       />
       <Card
         className="relative w-full max-w-md border-primary/20 bg-card/90 p-8 backdrop-blur"
-        style={{ boxShadow: "0 0 60px rgba(var(--theme-ui-rgb), 0.08)" }}
+        style={{ boxShadow: "0 0 60px rgba(var(--theme-ui-rgb),calc(0.08*var(--glow)))" }}
       >
         <div className="mb-6 flex items-center gap-3">
           <div
             className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-primary/40 bg-primary/10 text-primary"
-            style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb), 0.4)" }}
+            style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),calc(0.4*var(--glow)))" }}
           >
             <Activity className="h-6 w-6" />
           </div>
           <div>
             <div className="text-xl font-bold tracking-tight text-foreground">Set a new password</div>
-            <div className="text-[10px] font-bold uppercase tracking-widest text-primary" style={{ textShadow: "0 0 10px rgba(var(--theme-ui-rgb),0.5)" }}>
+            <div className="text-[10px] font-bold uppercase tracking-widest text-primary" style={{ textShadow: "0 0 10px rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))" }}>
               ✦ Secure recovery
             </div>
           </div>
@@ -157,7 +157,7 @@ function ResetPasswordPage() {
             type="submit"
             disabled={busy || !ready}
             className="mt-2 w-full bg-primary text-primary-foreground hover:bg-primary/90"
-            style={{ boxShadow: "0 0 28px rgba(var(--theme-ui-rgb), 0.4)" }}
+            style={{ boxShadow: "0 0 28px rgba(var(--theme-ui-rgb),calc(0.4*var(--glow)))" }}
           >
             {busy ? "Updating…" : "Update Password"}
           </Button>

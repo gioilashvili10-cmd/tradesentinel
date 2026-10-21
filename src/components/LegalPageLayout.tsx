@@ -60,7 +60,7 @@ export function LegalPageLayout({ title, subtitle, icon, lastUpdated = "July 19,
         {/* Hero card */}
         <div
           className="relative mb-12 overflow-hidden rounded-2xl border border-primary/20 bg-card/50 p-8 shadow-2xl backdrop-blur-xl md:p-12"
-          style={{ boxShadow: "0 0 60px rgba(var(--theme-ui-rgb), 0.12), inset 0 1px 0 rgba(255,255,255,0.06)" }}
+          style={{ boxShadow: "0 0 60px rgba(var(--theme-ui-rgb),calc(0.12*var(--glow))), inset 0 1px 0 rgba(255,255,255,0.06)" }}
         >
           <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-primary/10 blur-3xl" />
           <div className="absolute -bottom-8 -left-8 h-32 w-32 rounded-full bg-primary/10 blur-3xl" />
@@ -68,7 +68,7 @@ export function LegalPageLayout({ title, subtitle, icon, lastUpdated = "July 19,
           <div className="relative flex flex-col items-start gap-5">
             <div
               className="flex h-14 w-14 items-center justify-center rounded-xl border border-primary/30 bg-primary/10"
-              style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb), 0.25)" }}
+              style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))" }}
             >
               <Icon className="h-7 w-7 text-primary" />
             </div>
@@ -101,7 +101,7 @@ export function LegalPageLayout({ title, subtitle, icon, lastUpdated = "July 19,
           <Link
             to="/"
             className="inline-flex items-center justify-center rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90"
-            style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb), 0.35)" }}
+            style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))" }}
           >
             Contact support via the app
           </Link>

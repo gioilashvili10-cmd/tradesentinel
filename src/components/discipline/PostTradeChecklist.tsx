@@ -139,7 +139,7 @@ export function PostTradeChecklist({ trade, onClose, onSaved }: Props) {
                 <button
                   type="button"
                   onClick={() => setFollowed(new Set(rules.map((r) => r.id)))}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-primary transition-all hover:bg-primary/20 hover:shadow-[0_0_18px_-6px_rgba(var(--theme-ui-rgb),0.7)]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-primary transition-all hover:bg-primary/20 hover:shadow-[0_0_18px_-6px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" /> All followed
                 </button>
@@ -157,7 +157,7 @@ export function PostTradeChecklist({ trade, onClose, onSaved }: Props) {
                       style={{ animationDelay: `${i * 35}ms` }}
                       className={`cal-pop flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-all ${
                         on
-                          ? "border-primary/50 bg-primary/[0.07] shadow-[0_0_22px_-10px_rgba(var(--theme-ui-rgb),0.8)]"
+                          ? "border-primary/50 bg-primary/[0.07] shadow-[0_0_22px_-10px_rgba(var(--theme-ui-rgb),calc(0.8*var(--glow)))]"
                           : "border-border/60 bg-background/40 hover:border-primary/30"
                       }`}
                     >
@@ -251,7 +251,7 @@ export function PostTradeChecklist({ trade, onClose, onSaved }: Props) {
               size="sm"
               onClick={handleSave}
               disabled={rules.length === 0}
-              className="gap-1.5 bg-primary text-primary-foreground shadow-[0_0_20px_-4px_rgba(var(--theme-ui-rgb),0.5)] hover:bg-primary/90"
+              className="gap-1.5 bg-primary text-primary-foreground shadow-[0_0_20px_-4px_rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))] hover:bg-primary/90"
             >
               <Check className="h-3.5 w-3.5" /> Save review
             </Button>
