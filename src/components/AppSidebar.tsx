@@ -4,7 +4,6 @@ import {
   Activity,
   Brain,
   CalendarDays,
-  History,
   LayoutDashboard,
   Leaf,
   ListChecks,
@@ -12,7 +11,6 @@ import {
   PencilLine,
   ShieldCheck,
   Sparkles,
-  Trophy,
 } from "lucide-react";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 import {
@@ -36,8 +34,6 @@ const items = [
 
   { title: "Vision Board", url: "/vision", icon: Sparkles },
   { title: "Zen Zone", url: "/zen", icon: Leaf },
-  { title: "Milestones", url: "/milestones", icon: Trophy },
-  { title: "Backtest", url: "/backtest", icon: History },
 ] as const;
 
 

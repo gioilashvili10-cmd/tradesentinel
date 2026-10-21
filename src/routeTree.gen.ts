@@ -12,13 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
-import { Route as BacktestRouteImport } from './routes/backtest'
 import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DisciplineRouteImport } from './routes/discipline'
 import { Route as InsightsRouteImport } from './routes/insights'
 import { Route as LogRouteImport } from './routes/log'
-import { Route as MilestonesRouteImport } from './routes/milestones'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RefundsRouteImport } from './routes/refunds'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -46,11 +44,6 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BacktestRoute = BacktestRouteImport.update({
-  id: '/backtest',
-  path: '/backtest',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const CalendarRoute = CalendarRouteImport.update({
   id: '/calendar',
   path: '/calendar',
@@ -74,11 +67,6 @@ const InsightsRoute = InsightsRouteImport.update({
 const LogRoute = LogRouteImport.update({
   id: '/log',
   path: '/log',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MilestonesRoute = MilestonesRouteImport.update({
-  id: '/milestones',
-  path: '/milestones',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -142,13 +130,11 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
-  '/backtest': typeof BacktestRoute
   '/calendar': typeof CalendarRoute
   '/dashboard': typeof DashboardRoute
   '/discipline': typeof DisciplineRoute
   '/insights': typeof InsightsRoute
   '/log': typeof LogRoute
-  '/milestones': typeof MilestonesRoute
   '/privacy': typeof PrivacyRoute
   '/refunds': typeof RefundsRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -165,13 +151,11 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
-  '/backtest': typeof BacktestRoute
   '/calendar': typeof CalendarRoute
   '/dashboard': typeof DashboardRoute
   '/discipline': typeof DisciplineRoute
   '/insights': typeof InsightsRoute
   '/log': typeof LogRoute
-  '/milestones': typeof MilestonesRoute
   '/privacy': typeof PrivacyRoute
   '/refunds': typeof RefundsRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -189,13 +173,11 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
-  '/backtest': typeof BacktestRoute
   '/calendar': typeof CalendarRoute
   '/dashboard': typeof DashboardRoute
   '/discipline': typeof DisciplineRoute
   '/insights': typeof InsightsRoute
   '/log': typeof LogRoute
-  '/milestones': typeof MilestonesRoute
   '/privacy': typeof PrivacyRoute
   '/refunds': typeof RefundsRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -214,13 +196,11 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/auth'
-    | '/backtest'
     | '/calendar'
     | '/dashboard'
     | '/discipline'
     | '/insights'
     | '/log'
-    | '/milestones'
     | '/privacy'
     | '/refunds'
     | '/reset-password'
@@ -237,13 +217,11 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/auth'
-    | '/backtest'
     | '/calendar'
     | '/dashboard'
     | '/discipline'
     | '/insights'
     | '/log'
-    | '/milestones'
     | '/privacy'
     | '/refunds'
     | '/reset-password'
@@ -260,13 +238,11 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/auth'
-    | '/backtest'
     | '/calendar'
     | '/dashboard'
     | '/discipline'
     | '/insights'
     | '/log'
-    | '/milestones'
     | '/privacy'
     | '/refunds'
     | '/reset-password'
@@ -284,13 +260,11 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
-  BacktestRoute: typeof BacktestRoute
   CalendarRoute: typeof CalendarRoute
   DashboardRoute: typeof DashboardRoute
   DisciplineRoute: typeof DisciplineRoute
   InsightsRoute: typeof InsightsRoute
   LogRoute: typeof LogRoute
-  MilestonesRoute: typeof MilestonesRoute
   PrivacyRoute: typeof PrivacyRoute
   RefundsRoute: typeof RefundsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -327,13 +301,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/backtest': {
-      id: '/backtest'
-      path: '/backtest'
-      fullPath: '/backtest'
-      preLoaderRoute: typeof BacktestRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/calendar': {
       id: '/calendar'
       path: '/calendar'
@@ -367,13 +334,6 @@ declare module '@tanstack/react-router' {
       path: '/log'
       fullPath: '/log'
       preLoaderRoute: typeof LogRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/milestones': {
-      id: '/milestones'
-      path: '/milestones'
-      fullPath: '/milestones'
-      preLoaderRoute: typeof MilestonesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -460,13 +420,11 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
-  BacktestRoute: BacktestRoute,
   CalendarRoute: CalendarRoute,
   DashboardRoute: DashboardRoute,
   DisciplineRoute: DisciplineRoute,
   InsightsRoute: InsightsRoute,
   LogRoute: LogRoute,
-  MilestonesRoute: MilestonesRoute,
   PrivacyRoute: PrivacyRoute,
   RefundsRoute: RefundsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
