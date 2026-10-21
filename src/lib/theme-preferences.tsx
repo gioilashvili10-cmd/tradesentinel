@@ -30,6 +30,26 @@ const DEFAULTS: ThemePrefs = {
   perfMode: false,
 };
 const STORAGE_KEY = "ts:theme-prefs:v9";
+/** "1" while local appearance edits have not reached the cloud yet (never let a cloud read overwrite them). */
+const UNSYNCED_KEY = "ts:theme-prefs:unsynced";
+
+function setUnsynced(on: boolean) {
+  if (typeof window === "undefined") return;
+  try {
+    if (on) window.localStorage.setItem(UNSYNCED_KEY, "1");
+    else window.localStorage.removeItem(UNSYNCED_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+}
+function isUnsynced(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(UNSYNCED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 function isHex(value: unknown): value is string {
   return typeof value === "string" && /^#[0-9A-Fa-f]{6}$/.test(value.trim());
@@ -244,6 +264,11 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
   const prefsRef = useRef(prefs);
+  // True from the moment the user edits a color until that edit has been saved.
+  // While true, a cloud refresh (tab focus, minimize/restore) must NOT overwrite the edit.
+  const userEditedRef = useRef(false);
+  const savingRef = useRef(false);
+  const savePrefsRef = useRef<() => Promise<void>>(async () => {});
 
   useEffect(() => {
     prefsRef.current = prefs;
@@ -270,6 +295,15 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
       setSaveState("error");
       setSaveError("Could not load saved theme.");
       setSavedPrefs(prefsRef.current);
+      return;
+    }
+
+    // Local edits that have not reached the cloud always win over a cloud read.
+    // Without this, minimizing/restoring the browser reloaded the OLD cloud colors
+    // over what the user had just picked.
+    if (userEditedRef.current || savingRef.current) return;
+    if (isUnsynced()) {
+      void savePrefsRef.current();
       return;
     }
 
@@ -318,6 +352,8 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
 
   const savePrefs = useCallback(async () => {
     const next = normalizePrefs(prefsRef.current);
+    userEditedRef.current = false;
+    savingRef.current = true;
     setIsSaving(true);
     setSaveState("idle");
     setSaveError(null);
@@ -325,13 +361,16 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
       if (typeof window !== "undefined") {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       }
+      setUnsynced(true);
       if (userId) {
         const { error } = await supabase
           .from("theme_preferences")
           .upsert(prefsToRow(userId, next), { onConflict: "user_id" });
         if (error) throw error;
       }
-      setState(next);
+      setUnsynced(false);
+      // Keep whatever the user picked while this save was in flight.
+      setState((cur) => (userEditedRef.current ? cur : next));
       setSavedPrefs(next);
       setSaveState("saved");
     } catch (error) {
@@ -339,11 +378,17 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
       setSaveState("error");
       setSaveError("Theme save failed. Try again.");
     } finally {
+      savingRef.current = false;
       setIsSaving(false);
     }
   }, [userId]);
 
+  useEffect(() => {
+    savePrefsRef.current = savePrefs;
+  }, [savePrefs]);
+
   const setPrefs = useCallback((p: Partial<ThemePrefs>) => {
+    userEditedRef.current = true;
     setSaveState("idle");
     setSaveError(null);
     setState((s) => normalizePrefs({ ...s, ...p }));
@@ -351,6 +396,8 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
 
   const resetToDefaults = useCallback(async () => {
     const next = normalizePrefs({ ...DEFAULTS, perfMode: prefsRef.current.perfMode });
+    userEditedRef.current = false;
+    savingRef.current = true;
     setIsSaving(true);
     setSaveState("idle");
     setSaveError(null);
@@ -358,12 +405,14 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
       if (typeof window !== "undefined") {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       }
+      setUnsynced(true);
       if (userId) {
         const { error } = await supabase
           .from("theme_preferences")
           .upsert(prefsToRow(userId, next), { onConflict: "user_id" });
         if (error) throw error;
       }
+      setUnsynced(false);
       setState(next);
       setSavedPrefs(next);
       setSaveState("saved");
@@ -372,9 +421,39 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
       setSaveState("error");
       setSaveError("Reset failed. Try again.");
     } finally {
+      savingRef.current = false;
       setIsSaving(false);
     }
   }, [userId]);
+
+  // Auto-save: colors persist on their own a moment after the last change, and
+  // immediately when the tab is hidden/minimized. The "Save Appearance" button
+  // still works, but forgetting it no longer loses the edit.
+  useEffect(() => {
+    if (!userEditedRef.current) return;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+    } catch {
+      /* storage unavailable */
+    }
+    setUnsynced(true);
+    const t = window.setTimeout(() => {
+      void savePrefsRef.current();
+    }, 800);
+    return () => window.clearTimeout(t);
+  }, [prefs]);
+
+  useEffect(() => {
+    const flush = () => {
+      if (document.visibilityState === "hidden" && userEditedRef.current) void savePrefsRef.current();
+    };
+    document.addEventListener("visibilitychange", flush);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      document.removeEventListener("visibilitychange", flush);
+      window.removeEventListener("pagehide", flush);
+    };
+  }, []);
 
   return (
     <ThemeCtx.Provider value={{ prefs, setPrefs, savePrefs, resetToDefaults, hasPendingChanges, isSaving, saveState, saveError }}>
