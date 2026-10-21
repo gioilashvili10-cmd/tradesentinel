@@ -277,6 +277,12 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
   const userEditedRef = useRef(false);
   const savingRef = useRef(false);
   const savePrefsRef = useRef<() => Promise<void>>(async () => {});
+  // Bumped on every local edit/save. A cloud read that began before the bump is stale and must be dropped.
+  const seqRef = useRef(0);
+  // Wall-clock of the last local change; cloud reads right after it are ignored (replication lag).
+  const lastLocalChangeRef = useRef(0);
+  // A save was requested while another was in flight — run once more afterwards with the newest values.
+  const resaveRef = useRef(false);
 
   useEffect(() => {
     prefsRef.current = prefs;
@@ -292,6 +298,7 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
       return;
     }
 
+    const seqAtStart = seqRef.current;
     const { data, error } = await supabase
       .from("theme_preferences")
       .select("ui_accent, metric_accent, neg_color, text_color, bg_color, bg_ascent, bg_descent, app_gradient, neon_glow, show_grid")
@@ -310,6 +317,9 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
     // Without this, minimizing/restoring the browser reloaded the OLD cloud colors
     // over what the user had just picked.
     if (userEditedRef.current || savingRef.current) return;
+    // Anything saved/edited after this read started (or very recently) is newer than what we just fetched.
+    if (seqRef.current !== seqAtStart) return;
+    if (Date.now() - lastLocalChangeRef.current < 60_000) return;
     if (isUnsynced()) {
       void savePrefsRef.current();
       return;
@@ -359,8 +369,14 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
   );
 
   const savePrefs = useCallback(async () => {
+    if (savingRef.current) {
+      resaveRef.current = true;
+      return;
+    }
     const next = normalizePrefs(prefsRef.current);
     userEditedRef.current = false;
+    seqRef.current += 1;
+    lastLocalChangeRef.current = Date.now();
     savingRef.current = true;
     setIsSaving(true);
     setSaveState("idle");
@@ -376,7 +392,8 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
           .upsert(prefsToRow(userId, next), { onConflict: "user_id" });
         if (error) throw error;
       }
-      setUnsynced(false);
+      // Only mark clean if nothing newer was picked while this save was in flight.
+      if (!userEditedRef.current && !resaveRef.current) setUnsynced(false);
       // Keep whatever the user picked while this save was in flight.
       setState((cur) => (userEditedRef.current ? cur : next));
       setSavedPrefs(next);
@@ -388,6 +405,10 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
     } finally {
       savingRef.current = false;
       setIsSaving(false);
+      if (resaveRef.current) {
+        resaveRef.current = false;
+        void savePrefsRef.current();
+      }
     }
   }, [userId]);
 
@@ -397,6 +418,8 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
 
   const setPrefs = useCallback((p: Partial<ThemePrefs>) => {
     userEditedRef.current = true;
+    seqRef.current += 1;
+    lastLocalChangeRef.current = Date.now();
     setSaveState("idle");
     setSaveError(null);
     setState((s) => normalizePrefs({ ...s, ...p }));
@@ -405,6 +428,8 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
   const resetToDefaults = useCallback(async () => {
     const next = normalizePrefs({ ...DEFAULTS, perfMode: prefsRef.current.perfMode });
     userEditedRef.current = false;
+    seqRef.current += 1;
+    lastLocalChangeRef.current = Date.now();
     savingRef.current = true;
     setIsSaving(true);
     setSaveState("idle");
