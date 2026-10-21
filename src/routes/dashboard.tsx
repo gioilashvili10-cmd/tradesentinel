@@ -133,7 +133,7 @@ function Index() {
                   setShowCoach(false);
                   setAddOpen(true);
                 }}
-                className={`shrink-0 bg-primary text-primary-foreground shadow-[0_0_20px_-4px_rgba(var(--theme-ui-rgb),0.5)] hover:bg-primary/90 ${showCoach ? "animate-pulse ring-2 ring-primary/70 ring-offset-2 ring-offset-background" : ""}`}
+                className={`shrink-0 bg-primary text-primary-foreground shadow-[0_8px_24px_-10px_rgba(var(--theme-ui-rgb),0.55)] hover:bg-primary/90 ${showCoach ? "animate-pulse ring-2 ring-primary/70 ring-offset-2 ring-offset-background" : ""}`}
               >
                 <Plus className="h-4 w-4" /> Add Trade
               </Button>

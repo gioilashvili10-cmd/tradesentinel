@@ -42,9 +42,9 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
   /* All numeric metrics now use the same clean sans-serif — no monospace look. */
-  --font-mono: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-terminal: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
 }
@@ -2078,3 +2078,31 @@ html [class*="backdrop-blur-none"] {
 [data-radix-popper-content-wrapper] > [role="dialog"] {
   box-shadow: 0 1px 0 rgba(var(--tint-rgb), 0.06) inset, 0 20px 50px -16px rgba(0, 0, 0, 0.85);
 }
+
+/* ==========================================================================
+   REFINED DEFAULT LOOK ("calm premium")
+   Same colors, calmer light: the accent still glows, but as a soft ambient tint
+   rather than a neon halo. Works with every saved theme, no setting required.
+   ========================================================================== */
+html { font-optical-sizing: auto; }
+.app-shell .neon-pos {
+  text-shadow: 0 0 22px rgba(var(--theme-metric-rgb), 0.16);
+}
+.app-shell .neon-neg {
+  text-shadow: 0 0 22px rgba(var(--theme-neg-rgb), 0.14);
+}
+/* Icon chips: a quiet ring instead of stacked glows. */
+.app-shell .icon-halo {
+  box-shadow: inset 0 0 0 1px rgba(var(--theme-ui-rgb), 0.10);
+}
+.app-shell .premium-card:hover .icon-halo {
+  box-shadow: inset 0 0 0 1px rgba(var(--theme-ui-rgb), 0.18);
+  transform: scale(1.06);
+}
+.app-shell .icon-halo.tone-negative { box-shadow: inset 0 0 0 1px rgba(var(--theme-neg-rgb), 0.12); }
+.app-shell .icon-halo.tone-neutral { box-shadow: none; }
+/* Accent edge on glass cards: present but whisper-quiet. */
+.app-shell .premium-card::before { opacity: 0.45; }
+.app-shell .premium-card:hover::before { opacity: 0.8; }
+/* Ambient background blobs: softer. */
+.app-shell .app-atmosphere-blob { opacity: 0.6; }
