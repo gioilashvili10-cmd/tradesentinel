@@ -238,6 +238,65 @@ async function resolveUserId(): Promise<string | null> {
   return null;
 }
 
+// ---------------------------------------------------------------------------
+// Change tracking, so every save only uploads what actually changed.
+//
+// The old push re-uploaded EVERY trade (including every base64 screenshot) on
+// each save. That request grew huge, hit timeouts and failed, and the next
+// refetch then replaced the local list with the cloud copy, so the freshly
+// saved trade or screenshot appeared to vanish.
+// ---------------------------------------------------------------------------
+
+/** Last confirmed column values (screenshots excluded) per trade id. */
+const syncedFields = new Map<string, string>();
+/** Last confirmed screenshot fingerprint per trade id. */
+const syncedImages = new Map<string, string>();
+
+function imgFp(chartImage?: string, chartImages?: string[]): string {
+  const list = chartImages && chartImages.length > 0 ? chartImages : chartImage ? [chartImage] : [];
+  return list.map((s) => `${s.length}:${s.slice(0, 24)}:${s.slice(-24)}`).join("|");
+}
+
+function fieldsSig(row: Omit<TradeRow, "created_at">): string {
+  const { chart_image: _ci, chart_images: _cis, ...rest } = row;
+  return JSON.stringify(rest);
+}
+
+function recordCloudTrades(models: Trade[], userId: string) {
+  for (const t of models) syncedFields.set(t.id, fieldsSig(tradeToRow(t, userId)));
+}
+
+// Trades saved locally whose cloud write is still running, failed, or so recent
+// that a refetch snapshot cannot be trusted yet. Refetches merge these back in,
+// so a just-saved trade never flickers away or gets replaced by a stale copy.
+const pendingTrades = new Map<string, { trade: Trade; confirmedAt: number | null }>();
+const PENDING_GRACE_MS = 30_000;
+
+function mergePending(cloud: Trade[]): Trade[] {
+  const now = Date.now();
+  for (const [id, p] of pendingTrades) {
+    if (p.confirmedAt !== null && now - p.confirmedAt > PENDING_GRACE_MS) pendingTrades.delete(id);
+  }
+  if (pendingTrades.size === 0) return cloud;
+  const seen = new Set<string>();
+  const merged = cloud.map((c) => {
+    const p = pendingTrades.get(c.id);
+    if (!p) return c;
+    seen.add(c.id);
+    return p.trade;
+  });
+  for (const [id, p] of pendingTrades) {
+    if (!seen.has(id) && !deletedTradeIds.has(id)) merged.push(p.trade);
+  }
+  return merged;
+}
+
+/** Newest trades first, so the screenshots people look at first load first. */
+function newestFirst(ids: Set<string>, trades: Trade[]): string[] {
+  const when = new Map(trades.map((t) => [t.id, t.datetime]));
+  return [...ids].sort((a, b) => (when.get(b) ?? "").localeCompare(when.get(a) ?? ""));
+}
+
 /**
  * Ids of trades that have screenshots in the cloud. Cheap: only ids come back,
  * never the base64 payloads.
@@ -282,6 +341,7 @@ export async function fetchTradeImages(
     chartImages: row.chart_images && row.chart_images.length > 0 ? row.chart_images : undefined,
   };
   setTradeImages(tradeId, imgs);
+  syncedImages.set(tradeId, imgFp(imgs.chartImage, imgs.chartImages));
   return imgs;
 }
 
@@ -292,37 +352,51 @@ export async function fetchTradeImages(
 // batches and re-attach them to the cache. Small batches keep every request far
 // away from the statement timeout.
 let hydrationToken = 0;
-const IMAGE_BATCH = 4;
+const IMAGE_BATCH = 3;
+// Several small requests in flight at once: each stays far from the statement
+// timeout, but the whole set finishes much sooner than one-by-one.
+const IMAGE_CONCURRENCY = 4;
 
 async function hydrateImagesInBackground(ids: string[]) {
   if (typeof window === "undefined" || ids.length === 0) return;
   const token = ++hydrationToken;
   const pending = ids.filter((id) => !getTradeImages(id));
-  for (let i = 0; i < pending.length; i += IMAGE_BATCH) {
-    if (token !== hydrationToken) return;
-    const batch = pending.slice(i, i + IMAGE_BATCH);
-    const { data, error } = await supabase
-      .from("trades")
-      .select("id,chart_image,chart_images")
-      .in("id", batch);
-    if (error) {
-      console.error("hydrate trade images", error);
-      return;
+  const batches: string[][] = [];
+  for (let i = 0; i < pending.length; i += IMAGE_BATCH) batches.push(pending.slice(i, i + IMAGE_BATCH));
+
+  let next = 0;
+  async function worker() {
+    while (next < batches.length) {
+      if (token !== hydrationToken) return;
+      const batch = batches[next++];
+      const { data, error } = await supabase
+        .from("trades")
+        .select("id,chart_image,chart_images")
+        .in("id", batch);
+      if (error) {
+        console.error("hydrate trade images", error);
+        continue; // keep going: one slow batch must not block every other photo
+      }
+      for (const row of (data ?? []) as {
+        id: string;
+        chart_image: string | null;
+        chart_images: string[] | null;
+      }[]) {
+        const imgs = {
+          chartImage: row.chart_image ?? undefined,
+          chartImages: row.chart_images && row.chart_images.length > 0 ? row.chart_images : undefined,
+        };
+        setTradeImages(row.id, imgs);
+        // Already in the cloud: a later save must not upload these again.
+        syncedImages.set(row.id, imgFp(imgs.chartImage, imgs.chartImages));
+      }
+      if (token !== hydrationToken) return;
+      const cached = readCachedTrades();
+      if (cached) cacheTrades(hydrateTradeImages(cached));
+      window.dispatchEvent(new Event("ts-trades-change"));
     }
-    for (const row of (data ?? []) as {
-      id: string;
-      chart_image: string | null;
-      chart_images: string[] | null;
-    }[]) {
-      setTradeImages(row.id, {
-        chartImage: row.chart_image ?? undefined,
-        chartImages: row.chart_images && row.chart_images.length > 0 ? row.chart_images : undefined,
-      });
-    }
-    const cached = readCachedTrades();
-    if (cached) cacheTrades(hydrateTradeImages(cached));
-    window.dispatchEvent(new Event("ts-trades-change"));
   }
+  await Promise.all(Array.from({ length: Math.min(IMAGE_CONCURRENCY, batches.length) }, worker));
 }
 
 /** Pull all cloud data for the user into the local cache. Cloud is authoritative. */
@@ -399,10 +473,11 @@ export async function pullFromCloud(userId: string) {
       if (error) console.error("backfill trades", error);
     }
     const imageIds = await fetchImageFlags(userId);
-    const trades = markImageFlags([...localOnlyTrades, ...cloudTradeModels], imageIds);
+    recordCloudTrades(cloudTradeModels, userId);
+    const trades = mergePending(markImageFlags([...localOnlyTrades, ...cloudTradeModels], imageIds));
     prevTradeIds = new Set(trades.map((t) => t.id));
     cacheTrades(hydrateTradeImages(trades));
-    void hydrateImagesInBackground([...imageIds]);
+    void hydrateImagesInBackground(newestFirst(imageIds, trades));
 
     setupRealtime(userId);
     setupFocusRefetch();
@@ -427,13 +502,12 @@ async function refetchSilent(userId: string) {
     }
     if (!trRes.error) {
       const imageIds = await fetchImageFlags(userId);
-      const trades = markImageFlags(
-        filterTombstoned(((trRes.data ?? []) as unknown as TradeRow[]), deletedTradeIds).map(rowToTrade),
-        imageIds,
-      );
+      const cloudModels = filterTombstoned(((trRes.data ?? []) as unknown as TradeRow[]), deletedTradeIds).map(rowToTrade);
+      recordCloudTrades(cloudModels, userId);
+      const trades = mergePending(markImageFlags(cloudModels, imageIds));
       prevTradeIds = new Set(trades.map((t) => t.id));
       cacheTrades(hydrateTradeImages(trades));
-      void hydrateImagesInBackground([...imageIds]);
+      void hydrateImagesInBackground(newestFirst(imageIds, trades));
     }
     window.dispatchEvent(new Event("ts-trades-change"));
     window.dispatchEvent(new Event("ts-accounts-change"));
@@ -511,79 +585,128 @@ export async function pushAccounts(list: Account[]) {
   }
 }
 
-/** Push trades to cloud. Diffs against previous snapshot. Awaits + toasts on error. */
+/**
+ * Push trades to cloud. Only trades that actually changed are uploaded (and
+ * screenshots only when they changed), so a save is a tiny request instead of
+ * re-sending the whole journal. Unsaved/failed trades stay in `pendingTrades`,
+ * so a refetch can never wipe a trade or photo that is still being saved.
+ */
 export async function pushTrades(list: Trade[]) {
   const userId = await resolveUserId();
   if (!userId) return;
   const nextIds = new Set(list.map((t) => t.id));
   const toDelete = [...prevTradeIds].filter((id) => !nextIds.has(id));
-  if (toDelete.length > 0) markDeleted(deletedTradeIds, toDelete);
-  prevTradeIds = nextIds;
-  try {
-    const localAccounts: Account[] = (() => {
-      try { return JSON.parse(nsGet(ACC_KEY) || "[]"); } catch { return []; }
-    })();
-    const localAccountIds = new Set(localAccounts.map((a) => a.id));
-
-    // Ensure every still-local referenced account exists in the cloud first;
-    // otherwise the FK constraint (trades_account_id_fkey) blows up on insert.
-    // Deleted local accounts are intentionally not resurrected.
-    const referencedAccountIds = new Set(
-      list
-        .map((t) => t.accountId)
-        .filter((v): v is string => typeof v === "string" && v.length > 0 && localAccountIds.has(v)),
-    );
-    if (referencedAccountIds.size > 0) {
-      try {
-        const missing = localAccounts.filter((a) => referencedAccountIds.has(a.id));
-        if (missing.length > 0) {
-          const { error: accErr } = await supabase
-            .from("accounts")
-            .upsert(missing.map((a) => accountToRow(a, userId)));
-          if (accErr) console.error("pre-push accounts upsert", accErr);
-          else missing.forEach((a) => prevAccountIds.add(a.id));
-        }
-      } catch (e) {
-        console.error("pre-push accounts failed", e);
-      }
+  if (toDelete.length > 0) {
+    markDeleted(deletedTradeIds, toDelete);
+    for (const id of toDelete) {
+      pendingTrades.delete(id);
+      syncedFields.delete(id);
+      syncedImages.delete(id);
     }
+  }
+  prevTradeIds = nextIds;
 
-    // Drop account_id references that still don't exist in the cloud so the
-    // trade insert doesn't fail on the FK.
-    const { data: existingAccts } = await supabase
-      .from("accounts")
-      .select("id")
-      .eq("user_id", userId);
-    // A valid trade account must exist BOTH locally and in the cloud. This
-    // kills the account-delete race where a just-deleted account is still
-    // visible for a moment in the cloud and then causes an FK failure.
-    const validAccountIds = new Set(
-      (existingAccts ?? [])
-        .map((r) => r.id as string)
-        .filter((id) => localAccountIds.has(id)),
-    );
-    const rows = list.map((t) => {
-      const row = tradeToRow(t, userId);
-      if (row.account_id && !validAccountIds.has(row.account_id)) {
-        row.account_id = null;
+  // 1) Work out what changed, and protect it from refetches right away.
+  type Change = { trade: Trade; row: Omit<TradeRow, "created_at">; sig: string; writeImages: boolean; fp: string };
+  const changes: Change[] = [];
+  for (const t of list) {
+    const row = tradeToRow(t, userId);
+    const sig = fieldsSig(row);
+    const hasLocalImages = !!row.chart_image || (row.chart_images?.length ?? 0) > 0;
+    const fp = hasLocalImages ? imgFp(t.chartImage, t.chartImages) : "";
+    const fieldsChanged = syncedFields.get(t.id) !== sig;
+    const imagesChanged = hasLocalImages && syncedImages.get(t.id) !== fp;
+    if (fieldsChanged || imagesChanged) {
+      changes.push({ trade: t, row, sig, writeImages: imagesChanged, fp });
+      pendingTrades.set(t.id, { trade: t, confirmedAt: null });
+    }
+  }
+  if (changes.length === 0 && toDelete.length === 0) return;
+
+  try {
+    if (changes.length > 0) {
+      const localAccounts: Account[] = (() => {
+        try { return JSON.parse(nsGet(ACC_KEY) || "[]"); } catch { return []; }
+      })();
+      const localAccountIds = new Set(localAccounts.map((a) => a.id));
+
+      // Ensure every still-local referenced account exists in the cloud first;
+      // otherwise the FK constraint (trades_account_id_fkey) blows up on insert.
+      // Deleted local accounts are intentionally not resurrected.
+      const referencedAccountIds = new Set(
+        changes
+          .map((c) => c.trade.accountId)
+          .filter((v): v is string => typeof v === "string" && v.length > 0 && localAccountIds.has(v)),
+      );
+      if (referencedAccountIds.size > 0) {
+        try {
+          const missing = localAccounts.filter((a) => referencedAccountIds.has(a.id));
+          if (missing.length > 0) {
+            const { error: accErr } = await supabase
+              .from("accounts")
+              .upsert(missing.map((a) => accountToRow(a, userId)));
+            if (accErr) console.error("pre-push accounts upsert", accErr);
+            else missing.forEach((a) => prevAccountIds.add(a.id));
+          }
+        } catch (e) {
+          console.error("pre-push accounts failed", e);
+        }
       }
-      return row;
-    });
 
-    // CRITICAL: the local cache strips large inline screenshots when it hits the
-    // browser quota, so a locally-cached trade can look image-less even though
-    // the cloud has the screenshots. Never send NULL image columns for those —
-    // an upsert only writes the columns it includes, so omitting them keeps the
-    // cloud copy intact. Only trades that actually carry images write them.
-    const withImages = rows.filter((r) => r.chart_image || (r.chart_images?.length ?? 0) > 0);
-    const withoutImages = rows
-      .filter((r) => !r.chart_image && (r.chart_images?.length ?? 0) === 0)
-      .map(({ chart_image: _ci, chart_images: _cis, ...rest }) => rest);
+      // Drop account_id references that still don't exist in the cloud so the
+      // trade insert doesn't fail on the FK.
+      const { data: existingAccts } = await supabase
+        .from("accounts")
+        .select("id")
+        .eq("user_id", userId);
+      // A valid trade account must exist BOTH locally and in the cloud. This
+      // kills the account-delete race where a just-deleted account is still
+      // visible for a moment in the cloud and then causes an FK failure.
+      const validAccountIds = new Set(
+        (existingAccts ?? [])
+          .map((r) => r.id as string)
+          .filter((id) => localAccountIds.has(id)),
+      );
+      for (const c of changes) {
+        if (c.row.account_id && !validAccountIds.has(c.row.account_id)) c.row.account_id = null;
+      }
 
-    for (const batch of [withImages, withoutImages]) {
-      if (batch.length === 0) continue;
-      const { error } = await supabase.from("trades").upsert(batch as never);
-      if (error) { console.error("push trades upsert", error); toast.error(`Cloud save failed: ${error.message}`); }
+      // Screenshot columns are only written for trades whose screenshots changed.
+      // Omitting them keeps the cloud copy intact (an upsert only writes the
+      // columns it includes), which also protects trades whose local copy had
+      // its inline images stripped by the browser quota.
+      const withImages = changes.filter((c) => c.writeImages);
+      const withoutImages = changes.filter((c) => !c.writeImages);
+
+      // One trade per request when screenshots are attached: keeps every request
+      // small enough to finish, and a single failure can't take the others down.
+      const groups: Change[][] = [
+        ...withImages.map((c) => [c]),
+        ...(withoutImages.length ? [withoutImages] : []),
+      ];
+      for (const group of groups) {
+        const payload = group.map((c) =>
+          c.writeImages
+            ? c.row
+            : (({ chart_image: _a, chart_images: _b, ...rest }) => rest)(c.row),
+        );
+        const { error } = await supabase.from("trades").upsert(payload as never);
+        if (error) {
+          console.error("push trades upsert", error);
+          toast.error(`Cloud save failed: ${error.message}`);
+          continue; // stays in pendingTrades, retried on the next save
+        }
+        const now = Date.now();
+        for (const c of group) {
+          syncedFields.set(c.trade.id, c.sig);
+          if (c.writeImages) {
+            syncedImages.set(c.trade.id, c.fp);
+            // Keep the screenshots in memory so they never blink out after a refetch.
+            setTradeImages(c.trade.id, { chartImage: c.trade.chartImage, chartImages: c.trade.chartImages });
+          }
+          pendingTrades.set(c.trade.id, { trade: c.trade, confirmedAt: now });
+        }
+      }
     }
 
     if (toDelete.length > 0) {
@@ -594,5 +717,4 @@ export async function pushTrades(list: Trade[]) {
     console.error("push trades failed", e);
     toast.error("Couldn't sync trades to cloud");
   }
-
 }
