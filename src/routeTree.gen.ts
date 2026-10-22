@@ -15,7 +15,6 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DisciplineRouteImport } from './routes/discipline'
-import { Route as InsightsRouteImport } from './routes/insights'
 import { Route as LogRouteImport } from './routes/log'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RefundsRouteImport } from './routes/refunds'
@@ -57,11 +56,6 @@ const DashboardRoute = DashboardRouteImport.update({
 const DisciplineRoute = DisciplineRouteImport.update({
   id: '/discipline',
   path: '/discipline',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const InsightsRoute = InsightsRouteImport.update({
-  id: '/insights',
-  path: '/insights',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LogRoute = LogRouteImport.update({
@@ -133,7 +127,6 @@ export interface FileRoutesByFullPath {
   '/calendar': typeof CalendarRoute
   '/dashboard': typeof DashboardRoute
   '/discipline': typeof DisciplineRoute
-  '/insights': typeof InsightsRoute
   '/log': typeof LogRoute
   '/privacy': typeof PrivacyRoute
   '/refunds': typeof RefundsRoute
@@ -154,7 +147,6 @@ export interface FileRoutesByTo {
   '/calendar': typeof CalendarRoute
   '/dashboard': typeof DashboardRoute
   '/discipline': typeof DisciplineRoute
-  '/insights': typeof InsightsRoute
   '/log': typeof LogRoute
   '/privacy': typeof PrivacyRoute
   '/refunds': typeof RefundsRoute
@@ -176,7 +168,6 @@ export interface FileRoutesById {
   '/calendar': typeof CalendarRoute
   '/dashboard': typeof DashboardRoute
   '/discipline': typeof DisciplineRoute
-  '/insights': typeof InsightsRoute
   '/log': typeof LogRoute
   '/privacy': typeof PrivacyRoute
   '/refunds': typeof RefundsRoute
@@ -199,7 +190,6 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/dashboard'
     | '/discipline'
-    | '/insights'
     | '/log'
     | '/privacy'
     | '/refunds'
@@ -220,7 +210,6 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/dashboard'
     | '/discipline'
-    | '/insights'
     | '/log'
     | '/privacy'
     | '/refunds'
@@ -241,7 +230,6 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/dashboard'
     | '/discipline'
-    | '/insights'
     | '/log'
     | '/privacy'
     | '/refunds'
@@ -263,7 +251,6 @@ export interface RootRouteChildren {
   CalendarRoute: typeof CalendarRoute
   DashboardRoute: typeof DashboardRoute
   DisciplineRoute: typeof DisciplineRoute
-  InsightsRoute: typeof InsightsRoute
   LogRoute: typeof LogRoute
   PrivacyRoute: typeof PrivacyRoute
   RefundsRoute: typeof RefundsRoute
@@ -320,13 +307,6 @@ declare module '@tanstack/react-router' {
       path: '/discipline'
       fullPath: '/discipline'
       preLoaderRoute: typeof DisciplineRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/insights': {
-      id: '/insights'
-      path: '/insights'
-      fullPath: '/insights'
-      preLoaderRoute: typeof InsightsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/log': {
@@ -423,7 +403,6 @@ const rootRouteChildren: RootRouteChildren = {
   CalendarRoute: CalendarRoute,
   DashboardRoute: DashboardRoute,
   DisciplineRoute: DisciplineRoute,
-  InsightsRoute: InsightsRoute,
   LogRoute: LogRoute,
   PrivacyRoute: PrivacyRoute,
   RefundsRoute: RefundsRoute,

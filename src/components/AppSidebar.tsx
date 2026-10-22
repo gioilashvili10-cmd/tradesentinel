@@ -2,7 +2,6 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { memo, useMemo } from "react";
 import {
   Activity,
-  Brain,
   CalendarDays,
   LayoutDashboard,
   Leaf,
@@ -30,7 +29,6 @@ const items = [
   { title: "Log Trade", url: "/log", icon: PencilLine },
   { title: "Calendar", url: "/calendar", icon: CalendarDays },
   { title: "Discipline", url: "/discipline", icon: ListChecks },
-  { title: "AI Insights", url: "/insights", icon: Brain },
 
   { title: "Vision Board", url: "/vision", icon: Sparkles },
   { title: "Zen Zone", url: "/zen", icon: Leaf },
