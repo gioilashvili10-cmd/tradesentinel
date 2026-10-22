@@ -17,9 +17,9 @@ import {
   Maximize2,
   Pencil,
   Share2,
-  Tag,
   Target,
   TrendingUp,
+  TrendingDown,
   Trash2,
   AlertTriangle,
   DollarSign,
@@ -134,21 +134,21 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
         }}
       >
         {/* Top bar */}
-        <div className="sticky top-0 z-10 border-b border-border/60 bg-background/95 px-6 py-4 backdrop-blur">
+        <div className="sticky top-0 z-10 border-b border-foreground/[0.07] bg-background/70 px-4 py-4 backdrop-blur-2xl sm:px-6">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex items-center gap-2 text-sm font-medium text-foreground/80 hover:text-primary"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-foreground/[0.06] pl-2.5 pr-4 text-sm font-medium text-foreground/85 transition-all hover:bg-foreground/[0.1] hover:text-foreground active:scale-95"
             >
               <ArrowLeft className="h-4 w-4" />
               Back
             </button>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               <Button
                 size="sm"
                 onClick={() => setShareOpen(true)}
-                className="gap-1 bg-primary/15 text-primary border border-primary/40 hover:bg-primary/25 hover:text-primary shadow-[0_0_18px_-6px_rgba(var(--theme-ui-rgb),calc(0.55*var(--glow)))]"
+                className="h-9 gap-1.5 rounded-full border border-primary/40 bg-primary/15 px-4 text-primary shadow-[0_0_22px_-8px_rgba(var(--theme-ui-rgb),calc(0.6*var(--glow)))] hover:bg-primary/25 hover:text-primary"
               >
                 <Share2 className="h-4 w-4" />
                 Share Card
@@ -157,12 +157,11 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                 size="sm"
                 variant="outline"
                 onClick={() => void shareTradeToDiscord(t)}
-                className="border-border/60"
+                className="h-9 rounded-full border-foreground/10 bg-foreground/[0.04] px-4"
               >
                 <Download className="h-4 w-4" />
                 Export
               </Button>
-
               {onEdit && (
                 <Button
                   size="sm"
@@ -171,7 +170,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                     onEdit(t);
                     onClose();
                   }}
-                  className="border-border/60"
+                  className="h-9 rounded-full border-foreground/10 bg-foreground/[0.04] px-4"
                 >
                   <Pencil className="h-4 w-4" />
                   Edit
@@ -184,7 +183,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                     onDelete(t.id);
                     onClose();
                   }}
-                  className="bg-destructive/90 text-destructive-foreground hover:bg-destructive"
+                  className="h-9 rounded-full border border-destructive/30 bg-destructive/15 px-4 text-destructive hover:bg-destructive/25 hover:text-destructive"
                 >
                   <Trash2 className="h-4 w-4" />
                   Delete
@@ -194,20 +193,20 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
           </div>
 
           {/* Ticker header */}
-          <div className="mx-auto mt-4 flex max-w-7xl items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-violet-400/40 bg-violet-500/15 text-[11px] font-bold tracking-wide text-violet-300">
+          <div className="mx-auto mt-4 flex max-w-7xl items-center gap-3.5">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-violet-300/25 bg-gradient-to-br from-violet-500/30 to-violet-500/10 text-xs font-bold tracking-wide text-violet-200 shadow-[0_8px_24px_-12px_rgba(139,92,246,calc(0.9*var(--glow)))]">
               {t.ticker.slice(0, 3).toUpperCase()}
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h2 className="text-xl font-bold tracking-tight">{t.ticker}</h2>
+                <h2 className="text-2xl font-bold tracking-tight">{t.ticker}</h2>
                 <span
-                  className={`inline-flex rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${dirBadgeClass}`}
+                  className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${dirBadgeClass}`}
                 >
                   {dirLabel}
                 </span>
               </div>
-              <div className="text-xs text-muted-foreground">
+              <div className="text-[13px] text-muted-foreground">
                 {t.session ? `${t.session} session` : "—"} • {fmtDateShort(t.datetime)}
               </div>
             </div>
@@ -215,163 +214,134 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
         </div>
 
         {/* Body */}
-        <div className="mx-auto grid max-w-7xl gap-5 px-6 py-6 lg:grid-cols-[1fr_360px]">
+        <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           {/* LEFT column */}
-          <div className="space-y-5">
+          <div className="min-w-0 space-y-6">
             {/* Hero P&L */}
             <div
-              className={`rounded-xl border p-5 ${
-                isWin
-                  ? "border-primary/30 bg-primary/5 shadow-[0_0_32px_-8px_rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))]"
+              className="rise-in relative overflow-hidden rounded-[1.75rem] border border-foreground/10"
+              style={{
+                background: isWin
+                  ? "radial-gradient(120% 150% at 0% 0%, rgba(var(--theme-ui-rgb), calc(0.05 + 0.15 * var(--glow))), transparent 62%), rgba(var(--tint-rgb), 0.03)"
                   : isLoss
-                    ? "border-destructive/30 bg-destructive/5"
-                    : "border-border/60 bg-card/60"
-              }`}
+                    ? "radial-gradient(120% 150% at 0% 0%, rgba(var(--theme-neg-rgb), calc(0.05 + 0.15 * var(--glow))), transparent 62%), rgba(var(--tint-rgb), 0.03)"
+                    : "rgba(var(--tint-rgb), 0.035)",
+                boxShadow: "0 1px 0 rgba(var(--tint-rgb), 0.06) inset",
+              }}
             >
-              <div className="text-xs font-medium text-muted-foreground">Total P&amp;L</div>
-              <div className="mt-1 flex items-center gap-3">
-                <TrendingUp
-                  className={`h-6 w-6 ${
-                    isWin ? "text-primary" : isLoss ? "text-destructive" : "text-foreground/60"
-                  }`}
-                />
-                <div
-                  className={`metric-num text-4xl tracking-tight ${
-                    isWin ? "text-primary" : isLoss ? "text-destructive" : "text-foreground"
-                  }`}
-                  style={{ fontWeight: 800 }}
-                >
-                  {fmtMoney(t.returned)}
+              <div className="px-6 pb-5 pt-6 sm:px-8 sm:pt-7">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    Total P&amp;L
+                  </div>
+                  <span
+                    className={`rounded-full border px-3 py-1 text-[11px] font-semibold ${
+                      isWin
+                        ? "border-primary/30 bg-primary/10 text-primary"
+                        : isLoss
+                          ? "border-destructive/30 bg-destructive/10 text-destructive"
+                          : "border-foreground/10 bg-foreground/[0.05] text-foreground/70"
+                    }`}
+                  >
+                    {t.status}
+                  </span>
                 </div>
+                <div className="mt-3 flex items-center gap-3.5">
+                  {isLoss ? (
+                    <TrendingDown className="h-8 w-8 shrink-0 text-destructive" />
+                  ) : (
+                    <TrendingUp className={`h-8 w-8 shrink-0 ${isWin ? "text-primary" : "text-foreground/60"}`} />
+                  )}
+                  <div
+                    className={`metric-num text-5xl leading-none tracking-tight sm:text-6xl ${
+                      isWin ? "text-primary" : isLoss ? "text-destructive" : "text-foreground"
+                    }`}
+                    style={{ fontWeight: 800 }}
+                  >
+                    {fmtMoney(t.returned)}
+                  </div>
+                </div>
+              </div>
+              <div className="grid grid-cols-3 border-t border-foreground/[0.08] bg-black/15">
+                <HeroTile
+                  icon={<AlertTriangle className="h-3.5 w-3.5 text-amber-400" />}
+                  label="Risk"
+                  value={fmtMoney(t.risked, { signed: false })}
+                />
+                <HeroTile
+                  icon={<Target className="h-3.5 w-3.5 text-primary" />}
+                  label="R Multiple"
+                  value={rr ? `${rr > 0 ? "+" : ""}${rr.toFixed(2)}R` : "—"}
+                  tone={rr > 0 ? "pos" : rr < 0 ? "neg" : "flat"}
+                />
+                <HeroTile
+                  icon={<DollarSign className="h-3.5 w-3.5 text-primary" />}
+                  label="Realized"
+                  value={fmtMoney(t.returned)}
+                  tone={isWin ? "pos" : isLoss ? "neg" : "flat"}
+                />
               </div>
             </div>
 
-            {/* Trade Metadata card */}
-            <div className="rounded-xl border border-border/60 bg-card/60 p-5">
-              <div className="mb-4 flex items-center gap-2">
-                <BarChart3 className="h-4 w-4 text-primary" />
-                <h3 className="text-base font-semibold">Trade Metadata</h3>
-              </div>
-
-              <div className="grid grid-cols-2 gap-x-6 gap-y-4">
-                <MetaField
-                  icon={<BarChart3 className="h-3.5 w-3.5 text-primary" />}
-                  label="Setup"
-                  value={strategy}
-                />
-                <MetaField
-                  icon={<MapPin className="h-3.5 w-3.5 text-primary" />}
-                  label="Session"
-                  value={
-                    t.session ? (
-                      <span className="inline-flex rounded-full border border-border/60 bg-background/60 px-2.5 py-0.5 text-[11px] font-medium">
-                        {t.session}
-                      </span>
-                    ) : (
-                      "—"
-                    )
-                  }
-                />
-                <MetaField
-                  icon={<Newspaper className="h-3.5 w-3.5 text-primary" />}
-                  label="News"
-                  value={
-                    <span
-                      className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${
-                        t.news
-                          ? "border-primary/50 bg-primary/10 text-primary"
-                          : "border-border/60 bg-background/60 text-muted-foreground"
-                      }`}
-                    >
-                      {t.news ? "On" : "Off"}
+            {/* Trade Metadata — grouped list */}
+            <div className="rise-in" style={{ animationDelay: "80ms" }}>
+              <div className="td-caption">Trade Metadata</div>
+              <div className="td-group">
+                <ListRow icon={<BarChart3 className="h-4 w-4 text-primary" />} label="Setup">
+                  {strategy}
+                </ListRow>
+                <ListRow icon={<MapPin className="h-4 w-4 text-primary" />} label="Session">
+                  {t.session ? (
+                    <span className="inline-flex rounded-full bg-foreground/[0.07] px-2.5 py-0.5 text-[12px] font-medium">
+                      {t.session}
                     </span>
-                  }
-                />
-              </div>
-
-
-              <div className="my-4 h-px bg-border/60" />
-
-              <div className="grid grid-cols-2 gap-x-6 gap-y-4">
-                <MetaField
-                  icon={<Calendar className="h-3.5 w-3.5 text-primary" />}
-                  label="Entry Date"
-                  value={
-                    <span className="metric-num" style={{ fontWeight: 700 }}>
-                      {combineDateAndTime(t.datetime, t.entryTime)}
-                    </span>
-                  }
-                />
-                <MetaField
-                  icon={<Calendar className="h-3.5 w-3.5 text-primary" />}
-                  label="Exit Date"
-                  value={
-                    <span className="metric-num" style={{ fontWeight: 700 }}>
-                      {t.exitTime ? combineDateAndTime(t.datetime, t.exitTime) : "—"}
-                    </span>
-                  }
-                />
-              </div>
-
-              <div className="my-4 h-px bg-border/60" />
-
-              <div className="grid grid-cols-3 gap-x-6 gap-y-4">
-                <MetaField
-                  icon={<AlertTriangle className="h-3.5 w-3.5 text-amber-400" />}
-                  label="Risk"
-                  value={
-                    <span className="metric-num text-lg" style={{ fontWeight: 700 }}>
-                      {fmtMoney(t.risked, { signed: false })}
-                    </span>
-                  }
-                />
-                <MetaField
-                  icon={<Target className="h-3.5 w-3.5 text-primary" />}
-                  label="Risk/Reward Ratio"
-                  value={
-                    <span className="metric-num text-lg" style={{ fontWeight: 700 }}>
-                      {rr ? `${rr > 0 ? "+" : ""}${rr.toFixed(2)}R` : "—"}
-                    </span>
-                  }
-                />
-                <MetaField
-                  icon={<DollarSign className="h-3.5 w-3.5 text-primary" />}
-                  label="Realized P&L"
-                  value={
-                    <span
-                      className={`metric-num text-lg ${
-                        isWin ? "text-primary" : isLoss ? "text-destructive" : "text-foreground"
-                      }`}
-                      style={{ fontWeight: 700 }}
-                    >
-                      {fmtMoney(t.returned)}
-                    </span>
-                  }
-                />
+                  ) : (
+                    "—"
+                  )}
+                </ListRow>
+                <ListRow icon={<Newspaper className="h-4 w-4 text-primary" />} label="News">
+                  <span
+                    className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${
+                      t.news ? "bg-primary/15 text-primary" : "bg-foreground/[0.07] text-muted-foreground"
+                    }`}
+                  >
+                    {t.news ? "On" : "Off"}
+                  </span>
+                </ListRow>
+                <ListRow icon={<Calendar className="h-4 w-4 text-primary" />} label="Entry">
+                  <span className="metric-num" style={{ fontWeight: 600 }}>
+                    {combineDateAndTime(t.datetime, t.entryTime)}
+                  </span>
+                </ListRow>
+                <ListRow icon={<Calendar className="h-4 w-4 text-primary" />} label="Exit">
+                  <span className="metric-num" style={{ fontWeight: 600 }}>
+                    {t.exitTime ? combineDateAndTime(t.datetime, t.exitTime) : "—"}
+                  </span>
+                </ListRow>
               </div>
             </div>
 
             {/* Chart Screenshots section */}
-            <div className="rounded-xl border border-border/60 bg-card/60 p-5">
-              <div className="mb-4 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <ImageIcon className="h-4 w-4 text-primary" />
-                  <h3 className="text-base font-semibold">Chart Screenshots</h3>
-                </div>
+            <div className="rise-in" style={{ animationDelay: "140ms" }}>
+              <div className="td-caption flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <ImageIcon className="h-3.5 w-3.5" />
+                  Chart Screenshots
+                </span>
                 {images.length > 0 && (
-                  <span className="rounded-full border border-border/60 bg-background/60 px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
+                  <span className="rounded-full bg-foreground/[0.08] px-2 py-0.5 font-mono text-[10px] normal-case tracking-normal">
                     {images.length}
                   </span>
                 )}
               </div>
               {images.length > 0 ? (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className={`grid grid-cols-1 gap-4 ${images.length > 1 ? "sm:grid-cols-2" : ""}`}>
                   {images.map((src, i) => (
                     <button
                       key={i}
                       type="button"
                       onClick={() => setLightboxIndex(i)}
-                      className="group relative block w-full overflow-hidden rounded-xl border border-border bg-black transition-all hover:border-primary/50 hover:shadow-[0_0_28px_-8px_rgba(var(--theme-ui-rgb),calc(0.45*var(--glow)))]"
+                      className="group relative block w-full overflow-hidden rounded-[1.4rem] border border-foreground/10 bg-black transition-all duration-500 hover:border-primary/40 hover:shadow-[0_0_44px_-18px_rgba(var(--theme-ui-rgb),calc(0.6*var(--glow)))]"
                       aria-label={`Expand chart screenshot ${i + 1}`}
                     >
                       <img
@@ -379,94 +349,71 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                         alt={`Trade chart screenshot ${i + 1}`}
                         loading="lazy"
                         decoding="async"
-                        className="max-h-[22rem] w-full object-contain transition-transform duration-300 group-hover:scale-[1.01]"
+                        className={`w-full object-contain transition-transform duration-500 group-hover:scale-[1.015] ${
+                          images.length > 1 ? "max-h-[22rem]" : "max-h-[36rem]"
+                        }`}
                       />
-                      <span className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-background/70 px-2 py-1 text-[11px] font-medium text-foreground/85 opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">
+                      <span className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-foreground/10 bg-background/60 px-3 py-1.5 text-[11px] font-medium text-foreground/90 opacity-0 backdrop-blur-md transition-opacity group-hover:opacity-100">
                         <Maximize2 className="h-3 w-3" />
                         Expand
                       </span>
-                      <span className="absolute bottom-2 left-2 rounded bg-black/60 px-1.5 py-0.5 font-mono text-[10px] text-white/90">
+                      <span className="absolute bottom-3 left-3 rounded-full bg-black/55 px-2 py-0.5 font-mono text-[10px] text-white/90 backdrop-blur">
                         #{i + 1}
                       </span>
                     </button>
                   ))}
                 </div>
               ) : (
-                <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border/60 bg-background/40 px-4 py-10 text-center">
+                <div className="flex flex-col items-center justify-center gap-2 rounded-[1.4rem] border border-dashed border-foreground/15 bg-foreground/[0.02] px-4 py-12 text-center">
                   <ImageIcon className="h-5 w-5 text-muted-foreground/70" />
-                  <p className="text-xs text-muted-foreground">
-                    No screenshot attached to this trade.
-                  </p>
+                  <p className="text-xs text-muted-foreground">No screenshot attached to this trade.</p>
                 </div>
               )}
             </div>
 
             {t.notes && (
-              <div className="rounded-xl border border-border/60 bg-card/60 p-5">
-                <div className="mb-2 text-xs font-medium text-muted-foreground">Notes</div>
-                <div className="text-sm leading-relaxed text-foreground/90">{t.notes}</div>
+              <div className="rise-in" style={{ animationDelay: "200ms" }}>
+                <div className="td-caption">Notes</div>
+                <div className="td-group px-5 py-4 text-[15px] leading-relaxed text-foreground/90">{t.notes}</div>
               </div>
             )}
-
           </div>
 
           {/* RIGHT sidebar */}
-          <div className="space-y-5">
-            <div className="rounded-xl border border-border/60 bg-card/60 p-5">
-              <div className="mb-4 flex items-center gap-2">
-                <Info className="h-4 w-4 text-primary" />
-                <h3 className="text-base font-semibold">Trade Info</h3>
-              </div>
-
-              <div className="space-y-4">
-                <div>
-                  <div className="mb-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Target className="h-3.5 w-3.5 text-primary" />
-                    Strategy
-                  </div>
-                  <span className="inline-flex rounded-full border border-border/60 bg-background/60 px-3 py-1 text-xs font-medium">
-                    {strategy}
-                  </span>
-                </div>
-
-                <div>
-                  <div className="mb-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <MapPin className="h-3.5 w-3.5 text-primary" />
-                    Account
-                  </div>
-                  <div className="text-sm font-medium text-foreground/90">
-                    {accountName || "—"}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="mb-1.5 text-xs text-muted-foreground">Trade Type</div>
+          <div className="min-w-0 space-y-6 lg:sticky lg:top-40 lg:self-start">
+            <div className="rise-in" style={{ animationDelay: "100ms" }}>
+              <div className="td-caption">Trade Info</div>
+              <div className="td-group">
+                <ListRow icon={<Target className="h-4 w-4 text-primary" />} label="Strategy">
+                  {strategy}
+                </ListRow>
+                <ListRow icon={<MapPin className="h-4 w-4 text-primary" />} label="Account">
+                  {accountName || "—"}
+                </ListRow>
+                <ListRow icon={<Info className="h-4 w-4 text-primary" />} label="Trade Type">
                   <span
-                    className={`inline-flex rounded-md border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider ${dirBadgeClass}`}
+                    className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${dirBadgeClass}`}
                   >
                     {dirLabel}
                   </span>
-                </div>
+                </ListRow>
               </div>
             </div>
 
-            <div className="rounded-xl border border-border/60 bg-card/60 p-5">
-              <div className="mb-4 flex items-center gap-2">
-                <Tag className="h-4 w-4 text-primary" />
-                <h3 className="text-base font-semibold">Tags</h3>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {tags.length === 0 && (
-                  <span className="text-xs text-muted-foreground">No tags</span>
-                )}
-                {tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-full border border-border/60 bg-background/60 px-2.5 py-1 font-mono text-[11px] text-foreground/85"
-                  >
-                    {tag}
-                  </span>
-                ))}
+            <div className="rise-in" style={{ animationDelay: "160ms" }}>
+              <div className="td-caption">Tags</div>
+              <div className="td-group px-5 py-4">
+                <div className="flex flex-wrap gap-2">
+                  {tags.length === 0 && <span className="text-xs text-muted-foreground">No tags</span>}
+                  {tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-full bg-foreground/[0.07] px-3 py-1 font-mono text-[11px] text-foreground/85"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
@@ -541,22 +488,45 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
 }
 
 
-function MetaField({
+function ListRow({
+  icon,
+  label,
+  children,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="td-row">
+      <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
+        {icon}
+        {label}
+      </div>
+      <div className="min-w-0 truncate text-right text-sm font-medium text-foreground/95">{children}</div>
+    </div>
+  );
+}
+
+function HeroTile({
   icon,
   label,
   value,
+  tone = "flat",
 }: {
   icon: React.ReactNode;
   label: string;
   value: React.ReactNode;
+  tone?: "pos" | "neg" | "flat";
 }) {
+  const toneClass = tone === "pos" ? "text-primary" : tone === "neg" ? "text-destructive" : "text-foreground";
   return (
-    <div>
-      <div className="mb-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+    <div className="td-hero-tile min-w-0 px-5 py-3.5 sm:px-8">
+      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
         {icon}
         {label}
       </div>
-      <div className="text-sm font-medium text-foreground/90">{value}</div>
+      <div className={`metric-num mt-1 truncate text-lg font-bold tabular-nums ${toneClass}`}>{value}</div>
     </div>
   );
 }

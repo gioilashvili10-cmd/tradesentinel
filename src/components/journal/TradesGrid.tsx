@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Trade } from "@/lib/trades";
+import { countsInRR } from "@/lib/trades";
 import { fmtMoney } from "@/lib/format";
 import { ArrowUpRight, ArrowDownRight, Copy, ImageIcon, Pencil, Trash2 } from "lucide-react";
 import { TradeDetailsModal } from "./TradeDetailsModal";
@@ -29,86 +30,102 @@ export function TradesGrid({ trades, onDelete, onUpdate, onDuplicate }: Props) {
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="stagger grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
         {trades.map((t) => {
           const chartSrc = t.chartImage || t.chartUrl;
           const setup = t.confluences?.[0];
-          const pnlTone =
-            t.returned > 0
-              ? "neon-pos"
-              : t.returned < 0
-                ? "neon-neg"
-                : "";
+          const isWin = t.returned > 0;
+          const isLoss = t.returned < 0;
+          const pnlTone = isWin ? "neon-pos" : isLoss ? "neon-neg" : "";
+          const toneText = isWin ? "text-primary" : isLoss ? "text-destructive" : "text-foreground/70";
+          const toneChip = isWin
+            ? "bg-primary/15 text-primary"
+            : isLoss
+              ? "bg-destructive/15 text-destructive"
+              : "bg-foreground/[0.08] text-foreground/70";
+          const rr = t.risked > 0 && countsInRR(t.status) ? t.returned / t.risked : 0;
 
           return (
-            <div
-              key={t.id}
-              className="group relative flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-card/60 backdrop-blur transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_0_32px_-10px_rgba(var(--theme-ui-rgb),calc(0.4*var(--glow)))]"
-            >
+            <article key={t.id} className="trade-card group relative flex flex-col overflow-hidden">
               {/* Chart (clickable → details) */}
               <button
                 type="button"
                 onClick={() => setDetails(t)}
-                className="relative block aspect-[16/9] w-full overflow-hidden bg-muted/30"
+                className="relative block aspect-[16/10] w-full overflow-hidden bg-black/40"
                 aria-label={`Open ${t.ticker} trade details`}
               >
                 {chartSrc ? (
                   <img
                     src={chartSrc}
                     alt=""
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center text-muted-foreground/40">
+                  <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(60%_60%_at_50%_40%,rgba(var(--tint-rgb),0.06),transparent)] text-muted-foreground/40">
                     <ImageIcon className="h-8 w-8" />
                   </div>
                 )}
-              </button>
-
-              {/* Meta */}
-              <div className="flex flex-col gap-3 border-t border-border/60 p-5">
-                {/* Ticker + side */}
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex h-7 items-center rounded-full border border-violet-400/40 bg-violet-500/20 px-3 text-[11px] font-bold uppercase tracking-wider text-violet-200">
+                {/* soft fade into the card body */}
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-card via-card/40 to-transparent"
+                />
+                {/* glass chips over the image */}
+                <span className="absolute left-3.5 top-3.5 flex items-center gap-1.5">
+                  <span className="inline-flex h-7 items-center rounded-full border border-violet-300/25 bg-violet-500/25 px-3 text-[11px] font-bold uppercase tracking-wider text-violet-100 backdrop-blur-md">
                     {t.ticker}
                   </span>
                   <span
-                    className={`inline-flex h-7 items-center rounded-full px-3 text-[11px] font-bold uppercase tracking-wider ${
-                      t.direction === "Long"
-                        ? "bg-primary/15 text-primary"
-                        : "bg-white/5 text-foreground/85"
+                    className={`inline-flex h-7 items-center rounded-full border border-foreground/10 px-3 text-[11px] font-bold uppercase tracking-wider backdrop-blur-md ${
+                      t.direction === "Long" ? "bg-black/45 text-primary" : "bg-black/45 text-foreground/85"
                     }`}
                   >
                     {t.direction === "Long" ? "BUY" : "SELL"}
                   </span>
-                </div>
+                </span>
+                <span
+                  className={`absolute right-3.5 top-3.5 inline-flex h-7 items-center rounded-full border border-foreground/10 bg-black/45 px-3 text-[11px] font-semibold backdrop-blur-md ${toneText}`}
+                >
+                  {t.status}
+                </span>
+              </button>
 
-                <div className="text-sm text-muted-foreground">
-                  {dateFmt(t.datetime)}
-                </div>
-
-                {setup && (
-                  <div>
-                    <span className="inline-flex items-center rounded-full border border-border/60 bg-background/50 px-3 py-1 text-xs font-medium text-foreground/90">
+              {/* Meta */}
+              <div className="flex flex-1 flex-col gap-3 px-5 pb-4 pt-1">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[13px] font-medium text-muted-foreground">{dateFmt(t.datetime)}</span>
+                  {setup && (
+                    <span className="max-w-[55%] truncate rounded-full bg-foreground/[0.06] px-2.5 py-1 text-[11px] font-medium text-foreground/85">
                       {setup}
                     </span>
-                  </div>
-                )}
-
-                <div
-                  className={`metric-num flex items-center gap-2 font-mono text-2xl font-extrabold tabular-nums tracking-tight ${pnlTone}`}
-                >
-
-                  {t.returned >= 0 ? (
-                    <ArrowUpRight className="h-5 w-5" />
-                  ) : (
-                    <ArrowDownRight className="h-5 w-5" />
                   )}
-                  {fmtMoney(t.returned)}
+                </div>
+
+                <div className="flex items-end justify-between gap-3">
+                  <div
+                    className={`metric-num flex items-center gap-2.5 font-mono text-[1.9rem] font-bold leading-none tabular-nums tracking-tight ${pnlTone}`}
+                  >
+                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${toneChip}`}>
+                      {t.returned >= 0 ? (
+                        <ArrowUpRight className="h-[18px] w-[18px]" />
+                      ) : (
+                        <ArrowDownRight className="h-[18px] w-[18px]" />
+                      )}
+                    </span>
+                    {fmtMoney(t.returned)}
+                  </div>
+                  {rr !== 0 && (
+                    <span className={`mb-0.5 shrink-0 rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold tabular-nums ${toneChip}`}>
+                      {rr > 0 ? "+" : ""}
+                      {rr.toFixed(2)}R
+                    </span>
+                  )}
                 </div>
 
                 {/* Bottom row */}
-                <div className="mt-1 flex items-center justify-between border-t border-border/50 pt-3">
+                <div className="mt-auto flex items-center justify-between border-t border-foreground/[0.07] pt-3">
                   <span className="text-xs text-muted-foreground">1 contract</span>
                   <div className="flex items-center gap-1">
                     {onDuplicate && (
@@ -120,7 +137,7 @@ export function TradesGrid({ trades, onDelete, onUpdate, onDuplicate }: Props) {
                         }}
                         aria-label="Duplicate trade"
                         title="Duplicate trade"
-                        className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                        className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-all duration-200 hover:bg-foreground/[0.08] hover:text-foreground active:scale-90"
                       >
                         <Copy className="h-4 w-4" />
                       </button>
@@ -133,7 +150,8 @@ export function TradesGrid({ trades, onDelete, onUpdate, onDuplicate }: Props) {
                           setEditing(t);
                         }}
                         aria-label="Edit trade"
-                        className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                        title="Edit trade"
+                        className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-all duration-200 hover:bg-foreground/[0.08] hover:text-foreground active:scale-90"
                       >
                         <Pencil className="h-4 w-4" />
                       </button>
@@ -145,14 +163,15 @@ export function TradesGrid({ trades, onDelete, onUpdate, onDuplicate }: Props) {
                         onDelete(t.id);
                       }}
                       aria-label="Delete trade"
-                      className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                      title="Delete trade"
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-all duration-200 hover:bg-destructive/15 hover:text-destructive active:scale-90"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
               </div>
-            </div>
+            </article>
           );
         })}
       </div>

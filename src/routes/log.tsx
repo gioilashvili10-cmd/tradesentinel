@@ -369,7 +369,7 @@ function LogTradePage() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search trades, symbols, tags…"
-              className="h-10 rounded-xl border-border/60 bg-card/60 pl-9 pr-9 backdrop-blur"
+              className="h-11 rounded-full border-foreground/10 bg-foreground/[0.05] pl-10 pr-9 backdrop-blur-xl"
             />
             {query && (
               <button
@@ -387,7 +387,7 @@ function LogTradePage() {
               Sort by
             </span>
             <Select value={sortBy} onValueChange={(v) => setSortBy(v as typeof sortBy)}>
-              <SelectTrigger className="h-9 w-[130px] rounded-lg border-border/60 bg-card/60 backdrop-blur">
+              <SelectTrigger className="h-10 w-[130px] rounded-full border-foreground/10 bg-foreground/[0.05] backdrop-blur-xl">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -396,13 +396,13 @@ function LogTradePage() {
                 <SelectItem value="rr">R:R</SelectItem>
               </SelectContent>
             </Select>
-            <div className="ml-2 inline-flex overflow-hidden rounded-lg border border-border/60 bg-card/60 backdrop-blur">
+            <div className="ml-2 inline-flex overflow-hidden rounded-full border border-foreground/10 bg-foreground/[0.05] backdrop-blur-xl">
               <button
                 type="button"
                 onClick={() => changeView("grid")}
                 aria-label="Grid view"
                 aria-pressed={view === "grid"}
-                className={`flex h-9 w-9 items-center justify-center transition-colors ${
+                className={`flex h-10 w-10 items-center justify-center transition-colors ${
                   view === "grid"
                     ? "bg-primary/15 text-primary"
                     : "text-muted-foreground hover:text-foreground"
@@ -415,7 +415,7 @@ function LogTradePage() {
                 onClick={() => changeView("list")}
                 aria-label="List view"
                 aria-pressed={view === "list"}
-                className={`flex h-9 w-9 items-center justify-center transition-colors ${
+                className={`flex h-10 w-10 items-center justify-center transition-colors ${
                   view === "list"
                     ? "bg-primary/15 text-primary"
                     : "text-muted-foreground hover:text-foreground"
@@ -439,10 +439,10 @@ function LogTradePage() {
                 type="button"
                 onClick={() => setOutcome(key)}
                 aria-pressed={active}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-95 ${
                   active
-                    ? "border-primary/50 bg-primary/15 text-primary shadow-[0_0_18px_-6px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]"
-                    : "border-border/60 bg-card/50 text-muted-foreground hover:border-primary/30 hover:text-foreground"
+                    ? "border-primary/40 bg-primary/15 text-primary shadow-[0_0_18px_-6px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]"
+                    : "border-foreground/10 bg-foreground/[0.04] text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground"
                 }`}
               >
                 {label}

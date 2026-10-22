@@ -2119,3 +2119,52 @@ html { font-optical-sizing: auto; }
 html [class*="pointer-events-none"][class*="rounded-full"][class*="blur-"]:not([class*="opacity-"]) {
   opacity: var(--glow);
 }
+
+/* ───────── Trade Log cards + Trade Details (Apple-style) ───────── */
+.trade-card {
+  border-radius: 1.4rem;
+  border: 1px solid rgba(var(--tint-rgb), 0.09);
+  background: linear-gradient(180deg, rgba(var(--tint-rgb), 0.045), rgba(var(--tint-rgb), 0.02)), rgb(var(--bg-elev-rgb));
+  box-shadow:
+    0 1px 0 rgba(var(--tint-rgb), 0.06) inset,
+    0 22px 44px -30px rgba(0, 0, 0, 0.95);
+  transition: transform 520ms var(--spring), box-shadow 320ms ease, border-color 240ms ease;
+}
+.trade-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(var(--theme-ui-rgb), calc(0.18 + 0.2 * var(--glow)));
+  box-shadow:
+    0 1px 0 rgba(var(--tint-rgb), 0.08) inset,
+    0 28px 54px -28px rgba(0, 0, 0, 0.98),
+    0 0 44px -22px rgba(var(--theme-ui-rgb), calc(0.55 * var(--glow)));
+}
+.trade-card:active { transform: scale(0.992); transition-duration: 140ms; }
+.app-shell .trade-card, .stagger > .trade-card { animation-fill-mode: backwards; }
+
+/* iOS-style grouped list used by Trade Details */
+.td-group {
+  overflow: hidden;
+  border-radius: 1.4rem;
+  border: 1px solid rgba(var(--tint-rgb), 0.09);
+  background: rgba(var(--tint-rgb), 0.035);
+  box-shadow: 0 1px 0 rgba(var(--tint-rgb), 0.05) inset;
+  backdrop-filter: blur(20px) saturate(160%);
+}
+.td-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 0.85rem 1.25rem;
+}
+.td-row + .td-row { border-top: 1px solid rgba(var(--tint-rgb), 0.07); }
+.td-caption {
+  margin: 0 0.5rem 0.55rem;
+  font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.td-hero-tile + .td-hero-tile { border-left: 1px solid rgba(var(--tint-rgb), 0.08); }
+@media (max-width: 520px) { .td-hero-tile { padding-left: 0.75rem !important; } }
+@supports (corner-shape: squircle) {
+  .trade-card, .td-group { corner-shape: squircle; border-radius: 2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trade-card, .trade-card:hover, .trade-card:active { transition: none; transform: none; }
+}
