@@ -8,6 +8,7 @@ import {
   ListChecks,
 
   PencilLine,
+  PenTool,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
@@ -31,6 +32,7 @@ const items = [
   { title: "Discipline", url: "/discipline", icon: ListChecks },
 
   { title: "Vision Board", url: "/vision", icon: Sparkles },
+  { title: "Whiteboard", url: "/board", icon: PenTool },
   { title: "Zen Zone", url: "/zen", icon: Leaf },
 ] as const;
 

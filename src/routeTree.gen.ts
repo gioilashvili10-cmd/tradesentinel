@@ -24,6 +24,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ThankYouRouteImport } from './routes/thank-you'
 import { Route as VisionRouteImport } from './routes/vision'
 import { Route as ZenRouteImport } from './routes/zen'
+import { Route as BoardRouteImport } from './routes/board'
 import { Route as CheckoutCycleRouteImport } from './routes/checkout.$cycle'
 import { Route as TradeIdRouteImport } from './routes/trade.$id'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
@@ -98,6 +99,11 @@ const VisionRoute = VisionRouteImport.update({
   path: '/vision',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BoardRoute = BoardRouteImport.update({
+  id: '/board',
+  path: '/board',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ZenRoute = ZenRouteImport.update({
   id: '/zen',
   path: '/zen',
@@ -136,6 +142,7 @@ export interface FileRoutesByFullPath {
   '/thank-you': typeof ThankYouRoute
   '/vision': typeof VisionRoute
   '/zen': typeof ZenRoute
+  '/board': typeof BoardRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -156,6 +163,7 @@ export interface FileRoutesByTo {
   '/thank-you': typeof ThankYouRoute
   '/vision': typeof VisionRoute
   '/zen': typeof ZenRoute
+  '/board': typeof BoardRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -177,6 +185,7 @@ export interface FileRoutesById {
   '/thank-you': typeof ThankYouRoute
   '/vision': typeof VisionRoute
   '/zen': typeof ZenRoute
+  '/board': typeof BoardRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -199,6 +208,7 @@ export interface FileRouteTypes {
     | '/thank-you'
     | '/vision'
     | '/zen'
+    | '/board'
     | '/checkout/$cycle'
     | '/trade/$id'
     | '/api/public/payments/webhook'
@@ -219,6 +229,7 @@ export interface FileRouteTypes {
     | '/thank-you'
     | '/vision'
     | '/zen'
+    | '/board'
     | '/checkout/$cycle'
     | '/trade/$id'
     | '/api/public/payments/webhook'
@@ -239,6 +250,7 @@ export interface FileRouteTypes {
     | '/thank-you'
     | '/vision'
     | '/zen'
+    | '/board'
     | '/checkout/$cycle'
     | '/trade/$id'
     | '/api/public/payments/webhook'
@@ -260,6 +272,7 @@ export interface RootRouteChildren {
   ThankYouRoute: typeof ThankYouRoute
   VisionRoute: typeof VisionRoute
   ZenRoute: typeof ZenRoute
+  BoardRoute: typeof BoardRoute
   CheckoutCycleRoute: typeof CheckoutCycleRoute
   TradeIdRoute: typeof TradeIdRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
@@ -365,6 +378,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VisionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/board': {
+      id: '/board'
+      path: '/board'
+      fullPath: '/board'
+      preLoaderRoute: typeof BoardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/zen': {
       id: '/zen'
       path: '/zen'
@@ -412,6 +432,7 @@ const rootRouteChildren: RootRouteChildren = {
   ThankYouRoute: ThankYouRoute,
   VisionRoute: VisionRoute,
   ZenRoute: ZenRoute,
+  BoardRoute: BoardRoute,
   CheckoutCycleRoute: CheckoutCycleRoute,
   TradeIdRoute: TradeIdRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
