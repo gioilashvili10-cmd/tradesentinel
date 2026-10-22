@@ -82,7 +82,7 @@ const SIZES: { id: Size; label: string }[] = [
 
 type Drag =
   | { kind: "pan"; sx: number; sy: number; cx: number; cy: number }
-  | { kind: "draw"; ox: number; oy: number; before: Shape[] }
+  | { kind: "draw"; ox: number; oy: number; before: Shape[]; raw?: [number, number][]; last?: [number, number] }
   | { kind: "erase"; before: Shape[]; removed: boolean }
   | { kind: "move"; id: string; lastX: number; lastY: number; before: Shape[]; moved: boolean }
   | { kind: "resize"; id: string; before: Shape[]; aspect: number; moved: boolean }
@@ -101,6 +101,19 @@ const TOOL_CURSOR: Record<Tool, string> = {
   text: "text",
   eraser: "cell",
 };
+
+/** Snap the end of a segment so its angle is a multiple of `stepDeg` (only when within `tolDeg` of it if given). */
+function snapEnd(a: [number, number], b: [number, number], stepDeg: number, tolDeg = 180): [number, number] {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const len = Math.hypot(dx, dy);
+  if (len === 0) return b;
+  const step = (stepDeg * Math.PI) / 180;
+  const ang = Math.atan2(dy, dx);
+  const snapped = Math.round(ang / step) * step;
+  if (Math.abs(ang - snapped) > (tolDeg * Math.PI) / 180) return b;
+  return [a[0] + len * Math.cos(snapped), a[1] + len * Math.sin(snapped)];
+}
 
 export function DrawBoard() {
   const { prefs } = useThemePreferences();
@@ -586,9 +599,22 @@ export function DrawBoard() {
     return () => el.removeEventListener("wheel", onWheel);
   }, [requestDraw, scheduleSave, zoomAt]);
 
+  // Pressing/releasing Shift mid-stroke immediately straightens / restores the pen stroke.
+  const refreshPenForShift = useCallback(
+    (shift: boolean) => {
+      const d = dragRef.current;
+      const dr = draftRef.current;
+      if (!d || d.kind !== "draw" || !d.raw || !d.last || !dr || dr.type !== "pen") return;
+      dr.pts = shift && d.raw.length > 0 ? [d.raw[0], snapEnd(d.raw[0], d.last, 45, 7)] : d.raw;
+      requestDraw();
+    },
+    [requestDraw],
+  );
+
   // ── keyboard ──
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Shift") refreshPenForShift(true);
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.isContentEditable)) return;
       const mod = e.ctrlKey || e.metaKey;
@@ -627,6 +653,7 @@ export function DrawBoard() {
       if (map[k]) setTool(map[k]);
     };
     const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === "Shift") refreshPenForShift(false);
       if (e.key === " ") {
         spaceRef.current = false;
         if (canvasRef.current) canvasRef.current.style.cursor = TOOL_CURSOR[toolRef.current];
@@ -638,7 +665,7 @@ export function DrawBoard() {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
     };
-  }, [deleteSelected, redo, select, setTool, undo]);
+  }, [deleteSelected, redo, refreshPenForShift, select, setTool, undo]);
 
   // ── pointer interaction ──
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -662,8 +689,11 @@ export function DrawBoard() {
     const before = shapesRef.current;
     switch (t) {
       case "pen":
-        draftRef.current = { id: uid(), type: "pen", pts: [[p.x, p.y]], color: st.color, size: st.size };
-        dragRef.current = { kind: "draw", ox: p.x, oy: p.y, before };
+        {
+          const raw: [number, number][] = [[p.x, p.y]];
+          draftRef.current = { id: uid(), type: "pen", pts: raw, color: st.color, size: st.size };
+          dragRef.current = { kind: "draw", ox: p.x, oy: p.y, before, raw, last: [p.x, p.y] };
+        }
         break;
       case "line":
       case "arrow":
@@ -724,12 +754,22 @@ export function DrawBoard() {
       case "draw": {
         const dr = draftRef.current;
         if (!dr) break;
-        if (dr.type === "pen") {
-          const last = dr.pts[dr.pts.length - 1];
-          if (Math.hypot(p.x - last[0], p.y - last[1]) * camRef.current.z >= 1.5) dr.pts.push([p.x, p.y]);
+        if (dr.type === "pen" && d.raw) {
+          const raw = d.raw;
+          const last = raw[raw.length - 1];
+          if (Math.hypot(p.x - last[0], p.y - last[1]) * camRef.current.z >= 1.5) raw.push([p.x, p.y]);
+          d.last = [p.x, p.y];
+          // Holding Shift straightens the stroke into a line (soft-snapped to 0/45/90°).
+          dr.pts = e.shiftKey ? [raw[0], snapEnd(raw[0], d.last, 45, 7)] : raw;
         } else if (dr.type === "line" || dr.type === "arrow") {
-          dr.x2 = p.x;
-          dr.y2 = p.y;
+          if (e.shiftKey) {
+            const [sx, sy] = snapEnd([dr.x1, dr.y1], [p.x, p.y], 15);
+            dr.x2 = sx;
+            dr.y2 = sy;
+          } else {
+            dr.x2 = p.x;
+            dr.y2 = p.y;
+          }
         } else if (dr.type === "rect" || dr.type === "ellipse") {
           let w = p.x - d.ox;
           let h = p.y - d.oy;
@@ -796,6 +836,9 @@ export function DrawBoard() {
         const z = camRef.current.z;
         let keep = true;
         let shape: Shape = dr;
+        if (dr.type === "pen" && d.raw && d.last) {
+          dr.pts = e.shiftKey && d.raw.length > 1 ? [d.raw[0], snapEnd(d.raw[0], d.last, 45, 7)] : d.raw;
+        }
         if (dr.type === "pen" && dr.pts.length === 1) {
           /* a single click draws a dot */
         } else if (dr.type === "line" || dr.type === "arrow") {
@@ -897,6 +940,12 @@ export function DrawBoard() {
               "--foreground": "#1d1d1f",
               "--background": "#ffffff",
               "--muted-foreground": "rgba(29,29,31,0.6)",
+              "--color-foreground": "#1d1d1f",
+              "--color-background": "#ffffff",
+              "--color-muted-foreground": "rgba(29,29,31,0.6)",
+              // the app forces every text node to the user's global text colour; re-point it for the white board
+              "--theme-text-accent": "#1d1d1f",
+              "--theme-text-rgb": "29, 29, 31",
             } as React.CSSProperties)
       }
       onDragOver={(e) => e.preventDefault()}
