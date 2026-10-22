@@ -26,6 +26,11 @@ import {
   Info,
   X,
   Newspaper,
+  Clock,
+  Timer,
+  Crosshair,
+  Layers,
+  Compass,
 } from "lucide-react";
 
 interface Props {
@@ -52,6 +57,31 @@ function fmtDateShort(iso?: string) {
     day: "2-digit",
     year: "numeric",
   });
+}
+
+/** "03:19" → minutes since midnight (supports optional AM/PM). */
+function toMinutes(v?: string): number | null {
+  if (!v) return null;
+  const m = /(\d{1,2}):(\d{2})\s*(am|pm)?/i.exec(v);
+  if (!m) return null;
+  let h = Number(m[1]);
+  const min = Number(m[2]);
+  const ap = m[3]?.toLowerCase();
+  if (ap === "pm" && h < 12) h += 12;
+  if (ap === "am" && h === 12) h = 0;
+  return h * 60 + min;
+}
+
+function holdDuration(entry?: string, exit?: string): string {
+  const a = toMinutes(entry);
+  const b = toMinutes(exit);
+  if (a === null || b === null) return "—";
+  let diff = b - a;
+  if (diff < 0) diff += 24 * 60; // crossed midnight
+  if (diff < 60) return `${diff} min`;
+  const h = Math.floor(diff / 60);
+  const r = diff % 60;
+  return r ? `${h}h ${r}m` : `${h}h`;
 }
 
 function combineDateAndTime(iso?: string, time?: string) {
@@ -112,6 +142,8 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
       ? "border-primary/40 bg-primary/15 text-primary"
       : "border-destructive/40 bg-destructive/15 text-destructive";
   const strategy = t.confluences?.[0] || "—";
+  const weekday = t.datetime ? new Date(t.datetime).toLocaleDateString(undefined, { weekday: "long" }) : "—";
+  const duration = holdDuration(t.entryTime, t.exitTime);
   const tags = [
     ...(t.psychTags ?? []),
     `result:${t.status.toLowerCase().replace(/[^a-z]/g, "")}`,
@@ -308,16 +340,40 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                     {t.news ? "On" : "Off"}
                   </span>
                 </ListRow>
-                <ListRow icon={<Calendar className="h-4 w-4 text-primary" />} label="Entry">
+                <ListRow icon={<Calendar className="h-4 w-4 text-primary" />} label="Day">
+                  {weekday}
+                </ListRow>
+                <ListRow icon={<Clock className="h-4 w-4 text-primary" />} label="Time">
                   <span className="metric-num" style={{ fontWeight: 600 }}>
-                    {combineDateAndTime(t.datetime, t.entryTime)}
+                    {t.entryTime ? `${t.entryTime}${t.exitTime ? ` → ${t.exitTime}` : ""}` : "—"}
                   </span>
                 </ListRow>
-                <ListRow icon={<Calendar className="h-4 w-4 text-primary" />} label="Exit">
-                  <span className="metric-num" style={{ fontWeight: 600 }}>
-                    {t.exitTime ? combineDateAndTime(t.datetime, t.exitTime) : "—"}
-                  </span>
+                <ListRow icon={<Timer className="h-4 w-4 text-primary" />} label="Duration">
+                  <span className="metric-num" style={{ fontWeight: 600 }}>{duration}</span>
                 </ListRow>
+                {(t.entryPrice !== undefined || t.exitPrice !== undefined) && (
+                  <ListRow icon={<Crosshair className="h-4 w-4 text-primary" />} label="Entry → Exit price">
+                    <span className="metric-num" style={{ fontWeight: 600 }}>
+                      {t.entryPrice ?? "—"} → {t.exitPrice ?? "—"}
+                    </span>
+                  </ListRow>
+                )}
+                {t.quantity ? (
+                  <ListRow icon={<Layers className="h-4 w-4 text-primary" />} label="Contracts">
+                    <span className="metric-num" style={{ fontWeight: 600 }}>{t.quantity}</span>
+                  </ListRow>
+                ) : null}
+                {typeof t.narrativeCorrect === "boolean" && (
+                  <ListRow icon={<Compass className="h-4 w-4 text-primary" />} label="Narrative">
+                    <span
+                      className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${
+                        t.narrativeCorrect ? "bg-primary/15 text-primary" : "bg-foreground/[0.07] text-muted-foreground"
+                      }`}
+                    >
+                      {t.narrativeCorrect ? "Correct" : "Wrong"}
+                    </span>
+                  </ListRow>
+                )}
               </div>
             </div>
 
