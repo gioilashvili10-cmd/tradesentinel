@@ -72,6 +72,7 @@ export function WeekdayBreakdown({ trades }: { trades: Trade[] }) {
             label="Worst Trading Day"
             day={worst ? worst.day : "—"}
             pnl={worst ? fmt(worst.netPnL) : ""}
+            profitable={worst ? worst.netPnL >= 0 : false}
           />
         </div>
       </div>
@@ -264,19 +265,34 @@ function WinRateTooltip({ active, payload, label }: { active?: boolean; payload?
   );
 }
 
-function DayBadge({ tone, label, day, pnl }: { tone: "best" | "worst"; label: string; day: string; pnl: string }) {
+function DayBadge({
+  tone,
+  label,
+  day,
+  pnl,
+  profitable = false,
+}: {
+  tone: "best" | "worst";
+  label: string;
+  day: string;
+  pnl: string;
+  /** Worst day that still made money: weakest, but not a loss — shown amber instead of red. */
+  profitable?: boolean;
+}) {
   const isBest = tone === "best";
+  const isAmber = !isBest && profitable;
+  const box = isBest
+    ? "border-primary/50 bg-primary/10 shadow-[0_0_18px_rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))]"
+    : isAmber
+      ? "border-amber-400/45 bg-amber-400/10 shadow-[0_0_16px_rgba(251,191,36,calc(0.22*var(--glow)))]"
+      : "border-destructive/50 bg-destructive/10 shadow-[0_0_14px_rgba(255,51,68,calc(0.25*var(--glow)))]";
+  const iconCls = isBest ? "text-primary" : isAmber ? "text-amber-400" : "text-destructive";
+  const labelCls = isBest ? "text-primary/80" : isAmber ? "text-amber-400/90" : "text-destructive/80";
   return (
-    <div
-      className={`flex items-center gap-2 rounded-md border px-3 py-1.5 ${
-        isBest
-          ? "border-primary/50 bg-primary/10 shadow-[0_0_18px_rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))]"
-          : "border-destructive/50 bg-destructive/10 shadow-[0_0_14px_rgba(255,51,68,0.25)]"
-      }`}
-    >
-      {isBest ? <ArrowUpRight className="h-4 w-4 text-primary" /> : <ArrowDownRight className="h-4 w-4 text-destructive" />}
+    <div className={`flex items-center gap-2 rounded-md border px-3 py-1.5 ${box}`}>
+      {isBest ? <ArrowUpRight className={`h-4 w-4 ${iconCls}`} /> : <ArrowDownRight className={`h-4 w-4 ${iconCls}`} />}
       <div>
-        <div className={`text-[9px] font-semibold uppercase tracking-widest ${isBest ? "text-primary/80" : "text-destructive/80"}`}>{label}</div>
+        <div className={`text-[9px] font-semibold uppercase tracking-widest ${labelCls}`}>{label}</div>
         <div className="text-sm font-bold text-foreground">
           {day} <span className="font-mono text-xs text-foreground/70">{pnl}</span>
         </div>

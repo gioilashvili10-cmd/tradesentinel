@@ -128,20 +128,23 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
                 )}
               </div>
 
-              <div className="mt-3 flex items-end justify-between">
-                <div className={`metric-num text-xl font-extrabold tracking-tight ${s.count === 0 ? "text-muted-foreground" : s.netPnL >= 0 ? "text-primary" : "text-destructive"}`}>
-                  {s.count ? fmtMoney(s.netPnL) : "—"}
+              <div className="mt-4 grid grid-cols-2 items-start gap-3">
+                <div className="min-w-0">
+                  <div className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">net p/l</div>
+                  <div className={`metric-num mt-1 truncate text-xl font-extrabold leading-none tracking-tight tabular-nums ${s.count === 0 ? "text-muted-foreground" : s.netPnL >= 0 ? "text-primary" : "text-destructive"}`}>
+                    {s.count ? fmtMoney(s.netPnL) : "—"}
+                  </div>
                 </div>
-                <div className="text-right">
-                  <div className={`metric-num text-lg font-extrabold ${s.count === 0 ? "text-muted-foreground" : "text-foreground"}`}>
+                <div className="min-w-0 text-right">
+                  <div className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">win rate</div>
+                  <div className={`metric-num mt-1 text-xl font-extrabold leading-none tracking-tight tabular-nums ${s.count === 0 ? "text-muted-foreground" : "text-foreground"}`}>
                     {s.count ? `${wr.toFixed(0)}%` : "—"}
                   </div>
-                  <div className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">win rate</div>
                 </div>
               </div>
 
               {/* win rate bar */}
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-border/40">
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-border/40">
                 <div
                   className={`h-full rounded-full transition-[width] duration-1000 ease-out ${wr >= 50 ? "bg-primary shadow-[0_0_10px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]" : "bg-destructive/80"}`}
                   style={{
