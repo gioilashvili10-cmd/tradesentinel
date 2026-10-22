@@ -1,16 +1,18 @@
 /** Pure geometry + rendering helpers for the drawing board (no React). */
 
-export type Tool = "select" | "hand" | "pen" | "line" | "arrow" | "rect" | "ellipse" | "text" | "eraser";
+export type Tool = "select" | "hand" | "pen" | "highlighter" | "line" | "arrow" | "rect" | "ellipse" | "text" | "eraser";
 export type Size = "s" | "m" | "l" | "xl";
+export type Dash = "solid" | "dashed" | "dotted";
 
 export const STROKE_PX: Record<Size, number> = { s: 2, m: 4, l: 7, xl: 11 };
 export const FONT_PX: Record<Size, number> = { s: 20, m: 28, l: 44, xl: 68 };
 
 type Base = { id: string; color: string; size: Size };
-export type PenShape = Base & { type: "pen"; pts: [number, number][] };
-export type LineShape = Base & { type: "line" | "arrow"; x1: number; y1: number; x2: number; y2: number };
-export type BoxShape = Base & { type: "rect" | "ellipse"; x: number; y: number; w: number; h: number; fill: boolean };
-export type TextShape = Base & { type: "text"; x: number; y: number; text: string };
+export type PenShape = Base & { type: "pen"; pts: [number, number][]; hl?: boolean; dash?: Dash };
+export type LineShape = Base & { type: "line" | "arrow"; x1: number; y1: number; x2: number; y2: number; dash?: Dash };
+export type BoxShape = Base & { type: "rect" | "ellipse"; x: number; y: number; w: number; h: number; fill: boolean; dash?: Dash };
+/** `fs` overrides the preset font size once a text box has been resized by hand. */
+export type TextShape = Base & { type: "text"; x: number; y: number; text: string; fs?: number };
 export type ImageShape = { id: string; color: string; size: Size; type: "image"; x: number; y: number; w: number; h: number; src: string };
 export type Shape = PenShape | LineShape | BoxShape | TextShape | ImageShape;
 
@@ -24,6 +26,11 @@ export function resolveColor(c: string, dark: boolean): string {
   if (c === "ink") return dark ? "#f5f5f7" : "#1d1d1f";
   return c;
 }
+
+export const fontPx = (s: { size: Size; fs?: number }) => s.fs ?? FONT_PX[s.size];
+/** Highlighter strokes are 3.5× wider than the pen of the same size. */
+export const strokeWidth = (s: { size: Size; type: string; hl?: boolean }) =>
+  STROKE_PX[s.size] * (s.type === "pen" && s.hl ? 3.5 : 1);
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
@@ -50,7 +57,7 @@ export function normBox(s: { x: number; y: number; w: number; h: number }): Box 
   };
 }
 
-export function boxOf(s: Shape): Box {
+export function boxOf(s: Shape, padded = true): Box {
   switch (s.type) {
     case "pen": {
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
@@ -60,12 +67,12 @@ export function boxOf(s: Shape): Box {
         if (x > maxX) maxX = x;
         if (y > maxY) maxY = y;
       }
-      const pad = STROKE_PX[s.size] / 2;
+      const pad = padded ? strokeWidth(s) / 2 : 0;
       return { x: minX - pad, y: minY - pad, w: maxX - minX + pad * 2, h: maxY - minY + pad * 2 };
     }
     case "line":
     case "arrow": {
-      const pad = STROKE_PX[s.size] / 2;
+      const pad = padded ? STROKE_PX[s.size] / 2 : 0;
       const x = Math.min(s.x1, s.x2), y = Math.min(s.y1, s.y2);
       return { x: x - pad, y: y - pad, w: Math.abs(s.x2 - s.x1) + pad * 2, h: Math.abs(s.y2 - s.y1) + pad * 2 };
     }
@@ -74,7 +81,7 @@ export function boxOf(s: Shape): Box {
     case "image":
       return normBox(s);
     case "text": {
-      const m = measureText(s.text, FONT_PX[s.size]);
+      const m = measureText(s.text, fontPx(s));
       return { x: s.x, y: s.y, w: m.w, h: m.h };
     }
   }
@@ -103,7 +110,7 @@ function distToSegment(px: number, py: number, x1: number, y1: number, x2: numbe
 export function hitShape(s: Shape, x: number, y: number, tol: number): boolean {
   switch (s.type) {
     case "pen": {
-      const r = STROKE_PX[s.size] / 2 + tol;
+      const r = strokeWidth(s) / 2 + tol;
       if (s.pts.length === 1) return Math.hypot(x - s.pts[0][0], y - s.pts[0][1]) <= r;
       for (let i = 0; i < s.pts.length - 1; i++) {
         if (distToSegment(x, y, s.pts[i][0], s.pts[i][1], s.pts[i + 1][0], s.pts[i + 1][1]) <= r) return true;
@@ -154,6 +161,12 @@ export function drawGrid(ctx: CanvasRenderingContext2D, w: number, h: number, dp
   }
 }
 
+function applyDash(ctx: CanvasRenderingContext2D, dash: Dash | undefined, w: number) {
+  if (dash === "dashed") ctx.setLineDash([w * 2.6, w * 2]);
+  else if (dash === "dotted") ctx.setLineDash([0.01, w * 2.2]);
+  else ctx.setLineDash([]);
+}
+
 export function drawShape(
   ctx: CanvasRenderingContext2D,
   s: Shape,
@@ -170,13 +183,17 @@ export function drawShape(
   switch (s.type) {
     case "pen": {
       const p = s.pts;
-      ctx.lineWidth = STROKE_PX[s.size];
+      const lw = strokeWidth(s);
+      ctx.lineWidth = lw;
+      if (s.hl) ctx.globalAlpha = 0.38;
       if (p.length === 1) {
         ctx.beginPath();
-        ctx.arc(p[0][0], p[0][1], STROKE_PX[s.size] / 2, 0, Math.PI * 2);
+        ctx.arc(p[0][0], p[0][1], lw / 2, 0, Math.PI * 2);
         ctx.fill();
+        ctx.globalAlpha = 1;
         return;
       }
+      applyDash(ctx, s.dash, lw);
       ctx.beginPath();
       ctx.moveTo(p[0][0], p[0][1]);
       for (let i = 1; i < p.length - 1; i++) {
@@ -186,16 +203,20 @@ export function drawShape(
       }
       ctx.lineTo(p[p.length - 1][0], p[p.length - 1][1]);
       ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
       return;
     }
     case "line":
     case "arrow": {
       const lw = STROKE_PX[s.size];
       ctx.lineWidth = lw;
+      applyDash(ctx, s.dash, lw);
       ctx.beginPath();
       ctx.moveTo(s.x1, s.y1);
       ctx.lineTo(s.x2, s.y2);
       ctx.stroke();
+      ctx.setLineDash([]);
       if (s.type === "arrow") {
         const ang = Math.atan2(s.y2 - s.y1, s.x2 - s.x1);
         const head = Math.max(12, lw * 3.2);
@@ -211,6 +232,7 @@ export function drawShape(
     case "ellipse": {
       const b = normBox(s);
       ctx.lineWidth = STROKE_PX[s.size];
+      applyDash(ctx, s.dash, STROKE_PX[s.size]);
       ctx.beginPath();
       if (s.type === "rect") {
         const r = Math.min(10, b.w / 4, b.h / 4);
@@ -225,10 +247,11 @@ export function drawShape(
         ctx.globalAlpha = 1;
       }
       ctx.stroke();
+      ctx.setLineDash([]);
       return;
     }
     case "text": {
-      const fs = FONT_PX[s.size];
+      const fs = fontPx(s);
       ctx.font = `${fs}px ${FONT_FAMILY}`;
       ctx.textBaseline = "top";
       const lines = s.text.split("\n");
@@ -275,4 +298,104 @@ export function unionBox(shapes: Shape[]): Box | null {
     maxY = Math.max(maxY, b.y + b.h);
   }
   return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+}
+
+/** Geometric (un-padded) bounding box of a set of shapes. */
+export function geomBox(shapes: Shape[]): Box | null {
+  if (shapes.length === 0) return null;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const s of shapes) {
+    const b = boxOf(s, false);
+    minX = Math.min(minX, b.x);
+    minY = Math.min(minY, b.y);
+    maxX = Math.max(maxX, b.x + b.w);
+    maxY = Math.max(maxY, b.y + b.h);
+  }
+  return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+}
+
+/** Scale a shape about the point (ox, oy). Stroke widths are intentionally not scaled. */
+export function scaleShape(s: Shape, sx: number, sy: number, ox: number, oy: number): Shape {
+  const X = (v: number) => ox + (v - ox) * sx;
+  const Y = (v: number) => oy + (v - oy) * sy;
+  switch (s.type) {
+    case "pen":
+      return { ...s, pts: s.pts.map(([x, y]) => [X(x), Y(y)] as [number, number]) };
+    case "line":
+    case "arrow":
+      return { ...s, x1: X(s.x1), y1: Y(s.y1), x2: X(s.x2), y2: Y(s.y2) };
+    case "rect":
+    case "ellipse":
+    case "image": {
+      const nb = normBox(s);
+      return { ...s, x: X(nb.x), y: Y(nb.y), w: nb.w * sx, h: nb.h * sy };
+    }
+    case "text": {
+      const k = Math.max(0.05, (Math.abs(sx) + Math.abs(sy)) / 2);
+      return { ...s, x: X(s.x), y: Y(s.y), fs: Math.max(6, fontPx(s) * k) };
+    }
+  }
+}
+
+export type HandleId = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "p1" | "p2";
+export type Handle = { id: HandleId; x: number; y: number };
+
+/** Which resize handles to show for a selection. */
+export function handlesFor(sel: Shape[]): Handle[] {
+  if (sel.length === 0) return [];
+  if (sel.length === 1 && (sel[0].type === "line" || sel[0].type === "arrow")) {
+    const l = sel[0];
+    return [
+      { id: "p1", x: l.x1, y: l.y1 },
+      { id: "p2", x: l.x2, y: l.y2 },
+    ];
+  }
+  const b = geomBox(sel);
+  if (!b) return [];
+  const corners: Handle[] = [
+    { id: "nw", x: b.x, y: b.y },
+    { id: "ne", x: b.x + b.w, y: b.y },
+    { id: "se", x: b.x + b.w, y: b.y + b.h },
+    { id: "sw", x: b.x, y: b.y + b.h },
+  ];
+  if (sel.length === 1 && (sel[0].type === "rect" || sel[0].type === "ellipse")) {
+    return [
+      ...corners,
+      { id: "n", x: b.x + b.w / 2, y: b.y },
+      { id: "e", x: b.x + b.w, y: b.y + b.h / 2 },
+      { id: "s", x: b.x + b.w / 2, y: b.y + b.h },
+      { id: "w", x: b.x, y: b.y + b.h / 2 },
+    ];
+  }
+  return corners;
+}
+
+export const HANDLE_CURSOR: Record<HandleId, string> = {
+  nw: "nwse-resize",
+  se: "nwse-resize",
+  ne: "nesw-resize",
+  sw: "nesw-resize",
+  n: "ns-resize",
+  s: "ns-resize",
+  e: "ew-resize",
+  w: "ew-resize",
+  p1: "crosshair",
+  p2: "crosshair",
+};
+
+export function boxesOverlap(a: Box, b: Box): boolean {
+  return a.x <= b.x + b.w && a.x + a.w >= b.x && a.y <= b.y + b.h && a.y + a.h >= b.y;
+}
+
+/** Snap the end of a segment so its angle is a multiple of `stepDeg` (only when within `tolDeg` of it). */
+export function snapEnd(a: [number, number], b: [number, number], stepDeg: number, tolDeg = 180): [number, number] {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const len = Math.hypot(dx, dy);
+  if (len === 0) return b;
+  const step = (stepDeg * Math.PI) / 180;
+  const ang = Math.atan2(dy, dx);
+  const snapped = Math.round(ang / step) * step;
+  if (Math.abs(ang - snapped) > (tolDeg * Math.PI) / 180) return b;
+  return [a[0] + len * Math.cos(snapped), a[1] + len * Math.sin(snapped)];
 }

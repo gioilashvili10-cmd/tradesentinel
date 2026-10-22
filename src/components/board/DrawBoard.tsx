@@ -2,10 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowUpRight,
+  BringToFront,
   Circle,
+  Clipboard,
+  Copy,
   Download,
   Eraser,
   Hand,
+  Highlighter,
   ImagePlus,
   Maximize,
   Minus,
@@ -13,6 +17,7 @@ import {
   Moon,
   Pencil,
   Redo2,
+  SendToBack,
   Square,
   Sun,
   Trash2,
@@ -25,26 +30,67 @@ import { useThemePreferences } from "@/lib/theme-preferences";
 import {
   FONT_FAMILY,
   FONT_PX,
+  HANDLE_CURSOR,
   LINE_HEIGHT,
   STROKE_PX,
   boxOf,
+  boxesOverlap,
   drawShape,
+  fontPx,
+  geomBox,
+  handlesFor,
   hitShape,
-  isResizable,
   measureText,
   normBox,
   resolveColor,
+  scaleShape,
+  snapEnd,
   translate,
   uid,
   unionBox,
+  type Box,
   type Cam,
+  type Dash,
+  type Handle,
+  type HandleId,
   type Shape,
   type Size,
   type Tool,
 } from "./geometry";
 
-const STORAGE_KEY = "ts:board:v1";
+const DB_NAME = "ts-board";
+const STORE = "kv";
+const BOARD_KEY = "board";
+const LEGACY_KEY = "ts:board:v1";
 const PREFS_KEY = "ts:board:prefs:v2"; // v2: board defaults to a clean white canvas
+
+/** IndexedDB holds far more than localStorage's ~5 MB, so screenshots no longer fill the board. */
+function idbOpen(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(STORE);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function idbGet<T>(key: string): Promise<T | undefined> {
+  const db = await idbOpen();
+  return new Promise((resolve, reject) => {
+    const r = db.transaction(STORE, "readonly").objectStore(STORE).get(key);
+    r.onsuccess = () => resolve(r.result as T | undefined);
+    r.onerror = () => reject(r.error);
+  });
+}
+async function idbSet(key: string, value: unknown): Promise<void> {
+  const db = await idbOpen();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).put(value, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}
 
 const PALETTE: { key: string; hex: string; name: string }[] = [
   { key: "ink", hex: "ink", name: "Ink" },
@@ -65,6 +111,7 @@ const TOOLS: { id: Tool; label: string; key: string; icon: typeof Pencil; rotate
   { id: "select", label: "Select", key: "V", icon: MousePointer2 },
   { id: "hand", label: "Hand (pan)", key: "H", icon: Hand },
   { id: "pen", label: "Draw", key: "P", icon: Pencil },
+  { id: "highlighter", label: "Highlighter", key: "M", icon: Highlighter },
   { id: "eraser", label: "Eraser", key: "E", icon: Eraser },
   { id: "line", label: "Line", key: "L", icon: Minus, rotate: true },
   { id: "arrow", label: "Arrow", key: "A", icon: ArrowUpRight },
@@ -80,20 +127,31 @@ const SIZES: { id: Size; label: string }[] = [
   { id: "xl", label: "XL" },
 ];
 
+const DASHES: { id: Dash; label: string; glyph: string }[] = [
+  { id: "solid", label: "Solid", glyph: "———" },
+  { id: "dashed", label: "Dashed", glyph: "– – –" },
+  { id: "dotted", label: "Dotted", glyph: "· · · ·" },
+];
+
+type Pt = [number, number];
+
 type Drag =
   | { kind: "pan"; sx: number; sy: number; cx: number; cy: number }
-  | { kind: "draw"; ox: number; oy: number; before: Shape[]; raw?: [number, number][]; last?: [number, number] }
-  | { kind: "erase"; before: Shape[]; removed: boolean }
-  | { kind: "move"; id: string; lastX: number; lastY: number; before: Shape[]; moved: boolean }
-  | { kind: "resize"; id: string; before: Shape[]; aspect: number; moved: boolean }
+  | { kind: "pinch"; d0: number; z0: number; wx: number; wy: number }
+  | { kind: "draw"; ox: number; oy: number; before: Shape[]; raw?: Pt[]; last?: Pt }
+  | { kind: "erase"; before: Shape[]; removed: boolean; last: Pt }
+  | { kind: "move"; lastX: number; lastY: number; before: Shape[]; moved: boolean }
+  | { kind: "resize"; handle: HandleId; before: Shape[]; orig: Shape[]; box: Box; lock: boolean; moved: boolean }
+  | { kind: "marquee"; x0: number; y0: number; additive: boolean; base: string[] }
   | { kind: "text"; x: number; y: number; hitId: string | null };
 
-type EditState = { id: string | null; x: number; y: number; text: string; color: string; size: Size };
+type EditState = { id: string | null; x: number; y: number; text: string; color: string; size: Size; fs?: number };
 
 const TOOL_CURSOR: Record<Tool, string> = {
   select: "default",
   hand: "grab",
   pen: "crosshair",
+  highlighter: "crosshair",
   line: "crosshair",
   arrow: "crosshair",
   rect: "crosshair",
@@ -101,19 +159,6 @@ const TOOL_CURSOR: Record<Tool, string> = {
   text: "text",
   eraser: "cell",
 };
-
-/** Snap the end of a segment so its angle is a multiple of `stepDeg` (only when within `tolDeg` of it if given). */
-function snapEnd(a: [number, number], b: [number, number], stepDeg: number, tolDeg = 180): [number, number] {
-  const dx = b[0] - a[0];
-  const dy = b[1] - a[1];
-  const len = Math.hypot(dx, dy);
-  if (len === 0) return b;
-  const step = (stepDeg * Math.PI) / 180;
-  const ang = Math.atan2(dy, dx);
-  const snapped = Math.round(ang / step) * step;
-  if (Math.abs(ang - snapped) > (tolDeg * Math.PI) / 180) return b;
-  return [a[0] + len * Math.cos(snapped), a[1] + len * Math.sin(snapped)];
-}
 
 export function DrawBoard() {
   const { prefs } = useThemePreferences();
@@ -127,8 +172,13 @@ export function DrawBoard() {
   const undoRef = useRef<Shape[][]>([]);
   const redoRef = useRef<Shape[][]>([]);
   const draftRef = useRef<Shape | null>(null);
+  const marqueeRef = useRef<Box | null>(null);
   const dragRef = useRef<Drag | null>(null);
+  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const imgsRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  const clipRef = useRef<Shape[]>([]);
+  const pasteCountRef = useRef(0);
+  const nudgeRef = useRef(0);
   const sizeRef = useRef({ w: 0, h: 0, dpr: 1 });
   const rafRef = useRef(0);
   const drawRef = useRef<() => void>(() => {});
@@ -137,6 +187,7 @@ export function DrawBoard() {
   const editingRef = useRef<EditState | null>(null);
   const finishingRef = useRef(false);
   const saveTimerRef = useRef<number | null>(null);
+  const loadedRef = useRef(false);
   const quotaWarnedRef = useRef(false);
   const accentRef = useRef("#00ff88");
 
@@ -145,8 +196,9 @@ export function DrawBoard() {
   const [color, setColor] = useState("ink");
   const [size, setSize] = useState<Size>("m");
   const [fill, setFill] = useState(false);
+  const [dash, setDash] = useState<Dash>("solid");
   const [dark, setDark] = useState(false);
-  const [selected, setSelectedState] = useState<string | null>(null);
+  const [selectedIds, setSelectedState] = useState<string[]>([]);
   const [editing, setEditingState] = useState<EditState | null>(null);
   const [zoomPct, setZoomPct] = useState(100);
   const [, setRev] = useState(0);
@@ -154,10 +206,10 @@ export function DrawBoard() {
 
   const toolRef = useRef(tool);
   toolRef.current = tool;
-  const selectedRef = useRef(selected);
-  selectedRef.current = selected;
-  const styleRef = useRef({ color, size, fill, dark });
-  styleRef.current = { color, size, fill, dark };
+  const selectedRef = useRef(selectedIds);
+  selectedRef.current = selectedIds;
+  const styleRef = useRef({ color, size, fill, dash, dark });
+  styleRef.current = { color, size, fill, dash, dark };
   accentRef.current = prefs.uiAccent;
 
   const requestDraw = useCallback(() => {
@@ -167,22 +219,23 @@ export function DrawBoard() {
 
   // ── persistence ──
   const saveNow = useCallback(() => {
-    try {
-      window.localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ v: 1, shapes: shapesRef.current, cam: camRef.current }),
-      );
-    } catch {
-      if (!quotaWarnedRef.current) {
-        quotaWarnedRef.current = true;
-        toast.error("Board is too large to auto-save. Export a PNG or remove some images.");
+    if (!loadedRef.current) return; // never overwrite a board that has not finished loading
+    const payload = { v: 2, shapes: shapesRef.current, cam: camRef.current };
+    idbSet(BOARD_KEY, payload).catch(() => {
+      try {
+        window.localStorage.setItem(LEGACY_KEY, JSON.stringify(payload));
+      } catch {
+        if (!quotaWarnedRef.current) {
+          quotaWarnedRef.current = true;
+          toast.error("Could not auto-save the board (storage is full). Export a PNG to keep your work.");
+        }
       }
-    }
+    });
   }, []);
 
   const scheduleSave = useCallback(() => {
     if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = window.setTimeout(saveNow, 500);
+    saveTimerRef.current = window.setTimeout(saveNow, 400);
   }, [saveNow]);
 
   const setShapes = useCallback(
@@ -213,19 +266,28 @@ export function DrawBoard() {
   const setTool = useCallback((t: Tool) => {
     setToolState(t);
     toolRef.current = t;
+    if (t === "highlighter") setColor((c) => (c === "ink" ? "#facc15" : c));
   }, []);
 
-  const select = useCallback((id: string | null) => {
-    setSelectedState(id);
-    selectedRef.current = id;
-    if (!id) return;
-    const s = shapesRef.current.find((x) => x.id === id);
-    if (s) {
-      setColor(s.color);
-      setSize(s.size);
-      if (s.type === "rect" || s.type === "ellipse") setFill(s.fill);
+  const selectIds = useCallback((ids: string[]) => {
+    setSelectedState(ids);
+    selectedRef.current = ids;
+    if (ids.length === 1) {
+      const s = shapesRef.current.find((x) => x.id === ids[0]);
+      if (s) {
+        setColor(s.color);
+        setSize(s.size);
+        if (s.type === "rect" || s.type === "ellipse") setFill(s.fill);
+        if (s.type !== "image" && s.type !== "text") setDash(s.dash ?? "solid");
+      }
     }
-  }, []);
+    requestDraw();
+  }, [requestDraw]);
+
+  const getSelected = () => {
+    const ids = selectedRef.current;
+    return shapesRef.current.filter((s) => ids.includes(s.id));
+  };
 
   // ── drawing ──
   drawRef.current = () => {
@@ -245,24 +307,53 @@ export function DrawBoard() {
     }
     if (draftRef.current) drawShape(ctx, draftRef.current, isDark, imgsRef.current, requestDraw);
 
-    const sel = selectedRef.current ? shapesRef.current.find((s) => s.id === selectedRef.current) : null;
-    if (sel && sel.id !== editingIdRef.current) {
-      const b = boxOf(sel);
-      const pad = 6 / cam.z;
+    const sel = getSelected().filter((s) => s.id !== editingIdRef.current);
+    const accent = accentRef.current;
+    if (sel.length > 0) {
       ctx.save();
-      ctx.strokeStyle = accentRef.current;
-      ctx.lineWidth = 1.5 / cam.z;
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1.25 / cam.z;
       ctx.setLineDash([6 / cam.z, 4 / cam.z]);
-      ctx.strokeRect(b.x - pad, b.y - pad, b.w + pad * 2, b.h + pad * 2);
+      const single = sel.length === 1;
+      const isLine = single && (sel[0].type === "line" || sel[0].type === "arrow");
+      if (!isLine) {
+        const gb = single ? boxOf(sel[0]) : unionBox(sel);
+        if (gb) {
+          const pad = 6 / cam.z;
+          ctx.strokeRect(gb.x - pad, gb.y - pad, gb.w + pad * 2, gb.h + pad * 2);
+        }
+      }
+      if (!single) {
+        ctx.globalAlpha = 0.5;
+        for (const s of sel) {
+          const b = boxOf(s);
+          ctx.strokeRect(b.x, b.y, b.w, b.h);
+        }
+        ctx.globalAlpha = 1;
+      }
       ctx.setLineDash([]);
-      if (isResizable(sel)) {
-        const nb = normBox(sel);
-        ctx.fillStyle = isDark ? "#0b0b0d" : "#ffffff";
+      ctx.lineWidth = 1.5 / cam.z;
+      ctx.fillStyle = isDark ? "#0b0b0d" : "#ffffff";
+      for (const h of handlesFor(sel)) {
         ctx.beginPath();
-        ctx.arc(nb.x + nb.w, nb.y + nb.h, 6 / cam.z, 0, Math.PI * 2);
+        if (h.id === "p1" || h.id === "p2") ctx.arc(h.x, h.y, 6 / cam.z, 0, Math.PI * 2);
+        else if (typeof ctx.roundRect === "function") ctx.roundRect(h.x - 5 / cam.z, h.y - 5 / cam.z, 10 / cam.z, 10 / cam.z, 3 / cam.z);
+        else ctx.rect(h.x - 5 / cam.z, h.y - 5 / cam.z, 10 / cam.z, 10 / cam.z);
         ctx.fill();
         ctx.stroke();
       }
+      ctx.restore();
+    }
+    const mq = marqueeRef.current;
+    if (mq) {
+      ctx.save();
+      ctx.fillStyle = accent;
+      ctx.globalAlpha = 0.09;
+      ctx.fillRect(mq.x, mq.y, mq.w, mq.h);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1 / cam.z;
+      ctx.strokeRect(mq.x, mq.y, mq.w, mq.h);
       ctx.restore();
     }
   };
@@ -300,32 +391,54 @@ export function DrawBoard() {
 
   // ── load saved board + prefs ──
   useEffect(() => {
+    let alive = true;
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const data = JSON.parse(raw) as { shapes?: Shape[]; cam?: Cam };
-        if (Array.isArray(data.shapes)) shapesRef.current = data.shapes;
-        if (data.cam && Number.isFinite(data.cam.z)) {
-          camRef.current = data.cam;
-          setZoomPct(Math.round(data.cam.z * 100));
-        }
-      }
       const p = window.localStorage.getItem(PREFS_KEY);
       if (p) {
-        const v = JSON.parse(p) as { dark?: boolean; color?: string; size?: Size; fill?: boolean };
+        const v = JSON.parse(p) as { dark?: boolean; color?: string; size?: Size; fill?: boolean; dash?: Dash };
         if (typeof v.dark === "boolean") setDark(v.dark);
         if (typeof v.color === "string") setColor(v.color);
         if (v.size && v.size in STROKE_PX) setSize(v.size);
         if (typeof v.fill === "boolean") setFill(v.fill);
+        if (v.dash === "solid" || v.dash === "dashed" || v.dash === "dotted") setDash(v.dash);
       }
     } catch {
-      /* corrupted or unavailable storage → start with an empty board */
+      /* ignore */
     }
-    bump();
-    requestDraw();
+    (async () => {
+      let data: { shapes?: Shape[]; cam?: Cam } | undefined;
+      try {
+        data = await idbGet<{ shapes?: Shape[]; cam?: Cam }>(BOARD_KEY);
+      } catch {
+        /* IndexedDB unavailable → fall back below */
+      }
+      if (!data) {
+        try {
+          const raw = window.localStorage.getItem(LEGACY_KEY); // boards saved by the first version
+          if (raw) data = JSON.parse(raw);
+        } catch {
+          /* corrupted → empty board */
+        }
+      }
+      if (!alive) return;
+      if (data && Array.isArray(data.shapes)) shapesRef.current = data.shapes;
+      if (data?.cam && Number.isFinite(data.cam.z)) {
+        camRef.current = data.cam;
+        setZoomPct(Math.round(data.cam.z * 100));
+      }
+      loadedRef.current = true;
+      bump();
+      requestDraw();
+    })();
     // The handwriting font loads lazily; redraw once it is ready so text metrics are right.
     void document.fonts?.load(`28px ${FONT_FAMILY}`).then(() => requestDraw());
+    const flush = () => {
+      if (document.visibilityState === "hidden") saveNow();
+    };
+    document.addEventListener("visibilitychange", flush);
     return () => {
+      alive = false;
+      document.removeEventListener("visibilitychange", flush);
       if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
       saveNow();
     };
@@ -333,16 +446,16 @@ export function DrawBoard() {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(PREFS_KEY, JSON.stringify({ dark, color, size, fill }));
+      window.localStorage.setItem(PREFS_KEY, JSON.stringify({ dark, color, size, fill, dash }));
     } catch {
       /* ignore */
     }
     requestDraw();
-  }, [dark, color, size, fill, requestDraw]);
+  }, [dark, color, size, fill, dash, requestDraw]);
 
   useEffect(() => {
     requestDraw();
-  }, [prefs.uiAccent, selected, requestDraw]);
+  }, [prefs.uiAccent, selectedIds, requestDraw]);
 
   // ── helpers ──
   const toWorld = (e: { clientX: number; clientY: number }) => {
@@ -359,6 +472,16 @@ export function DrawBoard() {
     for (let i = list.length - 1; i >= 0; i--) {
       if (only && list[i].type !== only) continue;
       if (hitShape(list[i], x, y, tol)) return list[i];
+    }
+    return null;
+  };
+
+  const hitHandle = (x: number, y: number): Handle | null => {
+    const sel = getSelected();
+    if (sel.length === 0) return null;
+    const r = 11 / camRef.current.z;
+    for (const h of handlesFor(sel)) {
+      if (Math.hypot(x - h.x, y - h.y) <= r) return h;
     }
     return null;
   };
@@ -384,7 +507,8 @@ export function DrawBoard() {
 
   const fitToContent = useCallback(() => {
     const { w, h } = sizeRef.current;
-    const u = unionBox(shapesRef.current);
+    const sel = getSelected();
+    const u = unionBox(sel.length ? sel : shapesRef.current);
     if (!u) {
       camRef.current = { x: 0, y: 0, z: 1 };
     } else {
@@ -394,6 +518,7 @@ export function DrawBoard() {
     setZoomPct(Math.round(camRef.current.z * 100));
     scheduleSave();
     requestDraw();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestDraw, scheduleSave]);
 
   // ── text editing ──
@@ -428,13 +553,12 @@ export function DrawBoard() {
     editingIdRef.current = null;
     setEditing(null);
     if (createdId) {
-      select(createdId);
+      selectIds([createdId]);
       setTool("select");
     }
     requestDraw();
     finishingRef.current = false;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pushHistory, requestDraw, select, setShapes, setTool]);
+  }, [pushHistory, requestDraw, selectIds, setShapes, setTool]);
   const finishEditRef = useRef(finishEdit);
   finishEditRef.current = finishEdit;
 
@@ -442,8 +566,8 @@ export function DrawBoard() {
     const st = styleRef.current;
     if (shape && shape.type === "text") {
       editingIdRef.current = shape.id;
-      select(null);
-      setEditing({ id: shape.id, x: shape.x, y: shape.y, text: shape.text, color: shape.color, size: shape.size });
+      selectIds([]);
+      setEditing({ id: shape.id, x: shape.x, y: shape.y, text: shape.text, color: shape.color, size: shape.size, fs: shape.fs });
     } else {
       editingIdRef.current = null;
       setEditing({ id: null, x, y, text: "", color: st.color, size: st.size });
@@ -452,62 +576,123 @@ export function DrawBoard() {
   };
 
   // ── history ──
+  const dropMissingSelection = useCallback(
+    (list: Shape[]) => {
+      const keep = selectedRef.current.filter((id) => list.some((s) => s.id === id));
+      if (keep.length !== selectedRef.current.length) selectIds(keep);
+    },
+    [selectIds],
+  );
+
   const undo = useCallback(() => {
     const prev = undoRef.current.pop();
     if (!prev) return;
     redoRef.current.push(shapesRef.current);
     shapesRef.current = prev;
-    if (selectedRef.current && !prev.some((s) => s.id === selectedRef.current)) select(null);
+    dropMissingSelection(prev);
     scheduleSave();
     bump();
     requestDraw();
-  }, [bump, requestDraw, scheduleSave, select]);
+  }, [bump, dropMissingSelection, requestDraw, scheduleSave]);
 
   const redo = useCallback(() => {
     const next = redoRef.current.pop();
     if (!next) return;
     undoRef.current.push(shapesRef.current);
     shapesRef.current = next;
-    if (selectedRef.current && !next.some((s) => s.id === selectedRef.current)) select(null);
+    dropMissingSelection(next);
     scheduleSave();
     bump();
     requestDraw();
-  }, [bump, requestDraw, scheduleSave, select]);
+  }, [bump, dropMissingSelection, requestDraw, scheduleSave]);
 
   const deleteSelected = useCallback(() => {
-    const id = selectedRef.current;
-    if (!id) return;
+    const ids = selectedRef.current;
+    if (ids.length === 0) return;
     pushHistory(shapesRef.current);
-    setShapes(shapesRef.current.filter((s) => s.id !== id));
-    select(null);
-  }, [pushHistory, select, setShapes]);
+    setShapes(shapesRef.current.filter((s) => !ids.includes(s.id)));
+    selectIds([]);
+  }, [pushHistory, selectIds, setShapes]);
 
   const clearAll = () => {
     if (shapesRef.current.length === 0) return;
     pushHistory(shapesRef.current);
     setShapes([]);
-    select(null);
+    selectIds([]);
     toast("Board cleared", { action: { label: "Undo", onClick: () => undo() } });
   };
 
-  /** Style panel edits also restyle the selected shape. */
-  const applyStyle = (patch: { color?: string; size?: Size; fill?: boolean }) => {
+  const cloneShapes = (list: Shape[], dx: number, dy: number): Shape[] =>
+    list.map((s) => ({ ...translate(s, dx, dy), id: uid() }) as Shape);
+
+  const duplicateSelected = useCallback(() => {
+    const sel = getSelected();
+    if (sel.length === 0) return;
+    const copies = cloneShapes(sel, 24 / camRef.current.z, 24 / camRef.current.z);
+    pushHistory(shapesRef.current);
+    setShapes([...shapesRef.current, ...copies]);
+    selectIds(copies.map((c) => c.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pushHistory, selectIds, setShapes]);
+
+  const copySelected = useCallback((cut: boolean) => {
+    const sel = getSelected();
+    if (sel.length === 0) return;
+    clipRef.current = sel.map((s) => ({ ...s }) as Shape);
+    pasteCountRef.current = 0;
+    if (cut) deleteSelected();
+    else toast("Copied");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deleteSelected]);
+
+  const pasteClipboardShapes = useCallback(() => {
+    if (clipRef.current.length === 0) return false;
+    pasteCountRef.current += 1;
+    const off = (24 * pasteCountRef.current) / camRef.current.z;
+    const copies = cloneShapes(clipRef.current, off, off);
+    pushHistory(shapesRef.current);
+    setShapes([...shapesRef.current, ...copies]);
+    selectIds(copies.map((c) => c.id));
+    setTool("select");
+    return true;
+  }, [pushHistory, selectIds, setShapes, setTool]);
+
+  const reorder = (toFront: boolean) => {
+    const ids = selectedRef.current;
+    if (ids.length === 0) return;
+    const cur = shapesRef.current;
+    const picked = cur.filter((s) => ids.includes(s.id));
+    const rest = cur.filter((s) => !ids.includes(s.id));
+    pushHistory(cur);
+    setShapes(toFront ? [...rest, ...picked] : [...picked, ...rest]);
+  };
+
+  const selectAll = () => {
+    selectIds(shapesRef.current.map((s) => s.id));
+    setTool("select");
+  };
+
+  /** Style panel edits also restyle every selected shape. */
+  const applyStyle = (patch: { color?: string; size?: Size; fill?: boolean; dash?: Dash }) => {
     if (patch.color !== undefined) setColor(patch.color);
     if (patch.size !== undefined) setSize(patch.size);
     if (patch.fill !== undefined) setFill(patch.fill);
-    const id = selectedRef.current;
-    if (!id) return;
+    if (patch.dash !== undefined) setDash(patch.dash);
+    const ids = selectedRef.current;
+    if (ids.length === 0) return;
     const before = shapesRef.current;
-    const cur = before.find((s) => s.id === id);
-    if (!cur) return;
     pushHistory(before);
     setShapes(
       before.map((s) => {
-        if (s.id !== id) return s;
-        const next: Shape = { ...s };
-        if (patch.color !== undefined && s.type !== "image") next.color = patch.color;
-        if (patch.size !== undefined) next.size = patch.size;
+        if (!ids.includes(s.id)) return s;
+        const next = { ...s } as Shape;
+        if (patch.color !== undefined && next.type !== "image") next.color = patch.color;
+        if (patch.size !== undefined) {
+          next.size = patch.size;
+          if (next.type === "text") delete next.fs; // back to the preset size
+        }
         if (patch.fill !== undefined && (next.type === "rect" || next.type === "ellipse")) next.fill = patch.fill;
+        if (patch.dash !== undefined && next.type !== "text" && next.type !== "image") next.dash = patch.dash;
         return next;
       }),
     );
@@ -523,8 +708,8 @@ export function DrawBoard() {
         const img = new Image();
         img.onerror = () => toast.error("Could not load that image.");
         img.onload = () => {
-          // Downscale big screenshots so the board still fits in local storage.
-          const MAX = 1600;
+          // Downscale very large screenshots so the board stays light.
+          const MAX = 2200;
           const k = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
           const cw = Math.max(1, Math.round(img.naturalWidth * k));
           const ch = Math.max(1, Math.round(img.naturalHeight * k));
@@ -534,7 +719,7 @@ export function DrawBoard() {
           const cx = c.getContext("2d");
           if (!cx) return;
           cx.drawImage(img, 0, 0, cw, ch);
-          const src = c.toDataURL("image/jpeg", 0.86);
+          const src = c.toDataURL("image/jpeg", 0.88);
           const cam = camRef.current;
           const { w: vw, h: vh } = sizeRef.current;
           const maxW = (vw * 0.6) / cam.z;
@@ -546,39 +731,41 @@ export function DrawBoard() {
           const shape: Shape = { id: uid(), type: "image", x: cxw - w / 2, y: cyw - h / 2, w, h, src, color: "ink", size: "m" };
           pushHistory(shapesRef.current);
           setShapes([...shapesRef.current, shape]);
-          select(shape.id);
+          selectIds([shape.id]);
           setTool("select");
         };
         img.src = String(reader.result);
       };
       reader.readAsDataURL(file);
     },
-    [pushHistory, select, setShapes, setTool],
+    [pushHistory, selectIds, setShapes, setTool],
   );
 
-  // paste images from the clipboard (e.g. a TradingView screenshot)
+  // paste: images from the clipboard (e.g. a TradingView screenshot) or previously copied shapes
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.isContentEditable)) return;
       const items = e.clipboardData?.items;
-      if (!items) return;
-      for (const it of Array.from(items)) {
-        if (it.type.startsWith("image/")) {
-          const f = it.getAsFile();
-          if (f) {
-            e.preventDefault();
-            addImageFile(f);
-            return;
+      if (items) {
+        for (const it of Array.from(items)) {
+          if (it.type.startsWith("image/")) {
+            const f = it.getAsFile();
+            if (f) {
+              e.preventDefault();
+              addImageFile(f);
+              return;
+            }
           }
         }
       }
+      if (pasteClipboardShapes()) e.preventDefault();
     };
     window.addEventListener("paste", onPaste);
     return () => window.removeEventListener("paste", onPaste);
-  }, [addImageFile]);
+  }, [addImageFile, pasteClipboardShapes]);
 
-  // ── wheel: pan / pinch-zoom ──
+  // ── wheel: pan / zoom ──
   useEffect(() => {
     const el = canvasRef.current;
     if (!el) return;
@@ -611,6 +798,15 @@ export function DrawBoard() {
     [requestDraw],
   );
 
+  const nudge = (dx: number, dy: number) => {
+    const ids = selectedRef.current;
+    if (ids.length === 0) return;
+    const now = Date.now();
+    if (now - nudgeRef.current > 700) pushHistory(shapesRef.current); // one undo step per burst of key presses
+    nudgeRef.current = now;
+    setShapes(shapesRef.current.map((s) => (ids.includes(s.id) ? translate(s, dx, dy) : s)));
+  };
+
   // ── keyboard ──
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -619,18 +815,30 @@ export function DrawBoard() {
       if (t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.isContentEditable)) return;
       const mod = e.ctrlKey || e.metaKey;
       const k = e.key.toLowerCase();
-      if (mod && k === "z") {
-        e.preventDefault();
-        if (e.shiftKey) redo();
-        else undo();
+      if (mod) {
+        if (k === "z") {
+          e.preventDefault();
+          if (e.shiftKey) redo();
+          else undo();
+        } else if (k === "y") {
+          e.preventDefault();
+          redo();
+        } else if (k === "a") {
+          e.preventDefault();
+          selectAll();
+        } else if (k === "d") {
+          e.preventDefault();
+          duplicateSelected();
+        } else if (k === "c") {
+          if (selectedRef.current.length) copySelected(false);
+        } else if (k === "x") {
+          if (selectedRef.current.length) {
+            e.preventDefault();
+            copySelected(true);
+          }
+        }
         return;
       }
-      if (mod && k === "y") {
-        e.preventDefault();
-        redo();
-        return;
-      }
-      if (mod) return;
       if (k === " ") {
         spaceRef.current = true;
         if (canvasRef.current) canvasRef.current.style.cursor = "grab";
@@ -638,18 +846,40 @@ export function DrawBoard() {
         return;
       }
       if (k === "delete" || k === "backspace") {
-        if (selectedRef.current) {
+        if (selectedRef.current.length) {
           e.preventDefault();
           deleteSelected();
         }
         return;
       }
       if (k === "escape") {
-        select(null);
+        selectIds([]);
         setTool("select");
         return;
       }
-      const map: Record<string, Tool> = { v: "select", h: "hand", p: "pen", d: "pen", e: "eraser", l: "line", a: "arrow", r: "rect", o: "ellipse", t: "text" };
+      if (k === "enter" && selectedRef.current.length === 1) {
+        const s = getSelected()[0];
+        if (s?.type === "text") {
+          e.preventDefault();
+          startEdit(s, s.x, s.y);
+        }
+        return;
+      }
+      if (k.startsWith("arrow") && selectedRef.current.length) {
+        e.preventDefault();
+        const step = (e.shiftKey ? 10 : 1) / camRef.current.z;
+        nudge(k === "arrowleft" ? -step : k === "arrowright" ? step : 0, k === "arrowup" ? -step : k === "arrowdown" ? step : 0);
+        return;
+      }
+      if (k === "[" || k === "]") {
+        reorder(k === "]");
+        return;
+      }
+      if (k === "0" || k === "1") {
+        fitToContent();
+        return;
+      }
+      const map: Record<string, Tool> = { v: "select", h: "hand", p: "pen", d: "pen", m: "highlighter", e: "eraser", l: "line", a: "arrow", r: "rect", o: "ellipse", t: "text" };
       if (map[k]) setTool(map[k]);
     };
     const onKeyUp = (e: KeyboardEvent) => {
@@ -665,12 +895,42 @@ export function DrawBoard() {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
     };
-  }, [deleteSelected, redo, refreshPenForShift, select, setTool, undo]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [copySelected, deleteSelected, duplicateSelected, fitToContent, redo, refreshPenForShift, selectIds, setTool, undo]);
 
   // ── pointer interaction ──
+  const abortDrag = () => {
+    const d = dragRef.current;
+    if (d && (d.kind === "move" || d.kind === "resize" || d.kind === "erase")) shapesRef.current = d.before;
+    draftRef.current = null;
+    marqueeRef.current = null;
+    dragRef.current = null;
+  };
+
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const cv = canvasRef.current;
     if (!cv) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointersRef.current.size === 2) {
+      // two fingers → pinch-zoom (cancels whatever one finger had started)
+      abortDrag();
+      const [a, b] = Array.from(pointersRef.current.values()) as { x: number; y: number }[];
+      const r = cv.getBoundingClientRect();
+      const cam = camRef.current;
+      const mx = (a.x + b.x) / 2 - r.left;
+      const my = (a.y + b.y) / 2 - r.top;
+      dragRef.current = {
+        kind: "pinch",
+        d0: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+        z0: cam.z,
+        wx: (mx - cam.x) / cam.z,
+        wy: (my - cam.y) / cam.z,
+      };
+      requestDraw();
+      return;
+    }
+    if (pointersRef.current.size > 2) return;
+
     if (editingRef.current) finishEdit();
     const p = toWorld(e);
     const cam = camRef.current;
@@ -689,20 +949,28 @@ export function DrawBoard() {
     const before = shapesRef.current;
     switch (t) {
       case "pen":
-        {
-          const raw: [number, number][] = [[p.x, p.y]];
-          draftRef.current = { id: uid(), type: "pen", pts: raw, color: st.color, size: st.size };
-          dragRef.current = { kind: "draw", ox: p.x, oy: p.y, before, raw, last: [p.x, p.y] };
-        }
+      case "highlighter": {
+        const raw: Pt[] = [[p.x, p.y]];
+        draftRef.current = {
+          id: uid(),
+          type: "pen",
+          pts: raw,
+          color: st.color,
+          size: st.size,
+          dash: st.dash,
+          ...(t === "highlighter" ? { hl: true } : {}),
+        };
+        dragRef.current = { kind: "draw", ox: p.x, oy: p.y, before, raw, last: [p.x, p.y] };
         break;
+      }
       case "line":
       case "arrow":
-        draftRef.current = { id: uid(), type: t, x1: p.x, y1: p.y, x2: p.x, y2: p.y, color: st.color, size: st.size };
+        draftRef.current = { id: uid(), type: t, x1: p.x, y1: p.y, x2: p.x, y2: p.y, color: st.color, size: st.size, dash: st.dash };
         dragRef.current = { kind: "draw", ox: p.x, oy: p.y, before };
         break;
       case "rect":
       case "ellipse":
-        draftRef.current = { id: uid(), type: t, x: p.x, y: p.y, w: 0, h: 0, fill: st.fill, color: st.color, size: st.size };
+        draftRef.current = { id: uid(), type: t, x: p.x, y: p.y, w: 0, h: 0, fill: st.fill, color: st.color, size: st.size, dash: st.dash };
         dragRef.current = { kind: "draw", ox: p.x, oy: p.y, before };
         break;
       case "text": {
@@ -712,30 +980,58 @@ export function DrawBoard() {
         break;
       }
       case "eraser": {
-        dragRef.current = { kind: "erase", before, removed: false };
+        const d: Extract<Drag, { kind: "erase" }> = { kind: "erase", before, removed: false, last: [p.x, p.y] };
+        dragRef.current = d;
         const hit = hitTop(p.x, p.y);
         if (hit) {
           shapesRef.current = shapesRef.current.filter((s) => s.id !== hit.id);
-          (dragRef.current as Extract<Drag, { kind: "erase" }>).removed = true;
+          d.removed = true;
         }
         break;
       }
       case "select": {
-        const sel = selectedRef.current ? before.find((s) => s.id === selectedRef.current) : undefined;
-        if (sel && isResizable(sel)) {
-          const nb = normBox(sel);
-          if (Math.hypot(p.x - (nb.x + nb.w), p.y - (nb.y + nb.h)) <= 12 / cam.z) {
-            dragRef.current = { kind: "resize", id: sel.id, before, aspect: nb.w / Math.max(nb.h, 1), moved: false };
-            break;
+        const handle = hitHandle(p.x, p.y);
+        if (handle) {
+          const sel = getSelected();
+          const box = geomBox(sel);
+          if (box) {
+            const isCorner = handle.id.length === 2;
+            const single = sel.length === 1 ? sel[0] : null;
+            const freeShape = !!single && (single.type === "rect" || single.type === "ellipse");
+            dragRef.current = {
+              kind: "resize",
+              handle: handle.id,
+              before,
+              orig: sel,
+              box,
+              lock: isCorner && (!freeShape || e.shiftKey),
+              moved: false,
+            };
           }
+          break;
         }
         const hit = hitTop(p.x, p.y);
         if (hit) {
-          select(hit.id);
-          dragRef.current = { kind: "move", id: hit.id, lastX: p.x, lastY: p.y, before, moved: false };
+          const already = selectedRef.current.includes(hit.id);
+          if (e.shiftKey) {
+            selectIds(already ? selectedRef.current.filter((id) => id !== hit.id) : [...selectedRef.current, hit.id]);
+            break; // shift-click only edits the selection
+          }
+          if (!already) selectIds([hit.id]);
+          let baseBefore = before;
+          if (e.altKey) {
+            // Alt-drag duplicates: drag the copies, leave the originals in place.
+            const copies = cloneShapes(getSelected(), 0, 0);
+            shapesRef.current = [...before, ...copies];
+            selectIds(copies.map((c) => c.id));
+            baseBefore = before;
+          }
+          dragRef.current = { kind: "move", lastX: p.x, lastY: p.y, before: baseBefore, moved: e.altKey };
         } else {
-          select(null);
-          dragRef.current = { kind: "pan", sx: p.sx, sy: p.sy, cx: cam.x, cy: cam.y };
+          const base = e.shiftKey ? selectedRef.current : [];
+          if (!e.shiftKey) selectIds([]);
+          marqueeRef.current = { x: p.x, y: p.y, w: 0, h: 0 };
+          dragRef.current = { kind: "marquee", x0: p.x, y0: p.y, additive: e.shiftKey, base };
         }
         break;
       }
@@ -744,8 +1040,33 @@ export function DrawBoard() {
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const cv = canvasRef.current;
+    if (pointersRef.current.has(e.pointerId)) pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const d = dragRef.current;
-    if (!d) return;
+
+    if (d && d.kind === "pinch") {
+      if (pointersRef.current.size >= 2 && cv) {
+        const [a, b] = Array.from(pointersRef.current.values()) as { x: number; y: number }[];
+        const r = cv.getBoundingClientRect();
+        const z = Math.max(0.1, Math.min(8, d.z0 * (Math.hypot(a.x - b.x, a.y - b.y) / d.d0)));
+        const mx = (a.x + b.x) / 2 - r.left;
+        const my = (a.y + b.y) / 2 - r.top;
+        camRef.current = { x: mx - d.wx * z, y: my - d.wy * z, z };
+        setZoomPct(Math.round(z * 100));
+        requestDraw();
+      }
+      return;
+    }
+
+    if (!d) {
+      // hover feedback in select mode
+      if (cv && toolRef.current === "select" && !spaceRef.current && e.pointerType === "mouse") {
+        const p = toWorld(e);
+        const h = hitHandle(p.x, p.y);
+        cv.style.cursor = h ? HANDLE_CURSOR[h.id] : hitTop(p.x, p.y) ? "move" : "default";
+      }
+      return;
+    }
     const p = toWorld(e);
     switch (d.kind) {
       case "pan":
@@ -784,33 +1105,78 @@ export function DrawBoard() {
         break;
       }
       case "erase": {
-        const hit = hitTop(p.x, p.y);
-        if (hit) {
-          shapesRef.current = shapesRef.current.filter((s) => s.id !== hit.id);
-          d.removed = true;
+        // sample along the pointer path so fast strokes don't skip over thin shapes
+        const dist = Math.hypot(p.x - d.last[0], p.y - d.last[1]);
+        const steps = Math.max(1, Math.ceil(dist / (4 / camRef.current.z)));
+        for (let i = 1; i <= steps; i++) {
+          const x = d.last[0] + ((p.x - d.last[0]) * i) / steps;
+          const y = d.last[1] + ((p.y - d.last[1]) * i) / steps;
+          const hit = hitTop(x, y);
+          if (hit) {
+            shapesRef.current = shapesRef.current.filter((s) => s.id !== hit.id);
+            d.removed = true;
+          }
         }
+        d.last = [p.x, p.y];
         break;
       }
       case "move": {
         const dx = p.x - d.lastX;
         const dy = p.y - d.lastY;
         if (dx !== 0 || dy !== 0) {
+          const ids = selectedRef.current;
           d.lastX = p.x;
           d.lastY = p.y;
           d.moved = true;
-          shapesRef.current = shapesRef.current.map((s) => (s.id === d.id ? translate(s, dx, dy) : s));
+          shapesRef.current = shapesRef.current.map((s) => (ids.includes(s.id) ? translate(s, dx, dy) : s));
         }
         break;
       }
       case "resize": {
-        shapesRef.current = shapesRef.current.map((s) => {
-          if (s.id !== d.id || !isResizable(s)) return s;
-          let w = Math.max(12, p.x - s.x);
-          let h = Math.max(12, p.y - s.y);
-          if (s.type === "image" || e.shiftKey) h = w / d.aspect;
-          return { ...s, w, h };
-        });
+        const { handle, box, orig } = d;
         d.moved = true;
+        let next: Shape[];
+        if (handle === "p1" || handle === "p2") {
+          const l = orig[0];
+          if (l.type !== "line" && l.type !== "arrow") break;
+          const other: Pt = handle === "p1" ? [l.x2, l.y2] : [l.x1, l.y1];
+          const target: Pt = e.shiftKey ? snapEnd(other, [p.x, p.y], 15) : [p.x, p.y];
+          const moved: Shape =
+            handle === "p1" ? { ...l, x1: target[0], y1: target[1] } : { ...l, x2: target[0], y2: target[1] };
+          next = shapesRef.current.map((s) => (s.id === l.id ? moved : s));
+        } else {
+          const MIN = 8 / camRef.current.z;
+          let nw = box.w;
+          let nh = box.h;
+          if (handle.includes("e")) nw = Math.max(MIN, p.x - box.x);
+          if (handle.includes("w")) nw = Math.max(MIN, box.x + box.w - p.x);
+          if (handle.includes("s")) nh = Math.max(MIN, p.y - box.y);
+          if (handle.includes("n")) nh = Math.max(MIN, box.y + box.h - p.y);
+          if (d.lock) {
+            const u = Math.max(nw / Math.max(box.w, 1e-6), nh / Math.max(box.h, 1e-6));
+            nw = box.w * u;
+            nh = box.h * u;
+          }
+          const sx = box.w > 1e-6 ? nw / box.w : 1;
+          const sy = box.h > 1e-6 ? nh / box.h : 1;
+          const ax = handle.includes("w") ? box.x + box.w : box.x;
+          const ay = handle.includes("n") ? box.y + box.h : box.y;
+          const origById = new Map(orig.map((s) => [s.id, s] as const));
+          next = shapesRef.current.map((s) => {
+            const o = origById.get(s.id);
+            return o ? scaleShape(o, sx, sy, ax, ay) : s;
+          });
+        }
+        shapesRef.current = next;
+        break;
+      }
+      case "marquee": {
+        marqueeRef.current = {
+          x: Math.min(d.x0, p.x),
+          y: Math.min(d.y0, p.y),
+          w: Math.abs(p.x - d.x0),
+          h: Math.abs(p.y - d.y0),
+        };
         break;
       }
     }
@@ -819,7 +1185,15 @@ export function DrawBoard() {
 
   const onPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const cv = canvasRef.current;
+    pointersRef.current.delete(e.pointerId);
     const d = dragRef.current;
+    if (d && d.kind === "pinch") {
+      if (pointersRef.current.size < 2) {
+        dragRef.current = null;
+        scheduleSave();
+      }
+      return;
+    }
     dragRef.current = null;
     if (cv && cv.hasPointerCapture(e.pointerId)) cv.releasePointerCapture(e.pointerId);
     if (cv) cv.style.cursor = spaceRef.current ? "grab" : TOOL_CURSOR[toolRef.current];
@@ -851,7 +1225,7 @@ export function DrawBoard() {
           pushHistory(d.before);
           setShapes([...shapesRef.current, shape]);
           if (shape.type !== "pen") {
-            select(shape.id);
+            selectIds([shape.id]);
             setTool("select");
           }
         }
@@ -863,12 +1237,24 @@ export function DrawBoard() {
         break;
       }
       case "erase":
-        if (d.removed) commitLive(d.before);
+        if (d.removed) {
+          commitLive(d.before);
+          dropMissingSelection(shapesRef.current);
+        }
         break;
       case "move":
       case "resize":
         if (d.moved) commitLive(d.before);
         break;
+      case "marquee": {
+        const mq = marqueeRef.current;
+        marqueeRef.current = null;
+        if (mq && (mq.w * camRef.current.z > 3 || mq.h * camRef.current.z > 3)) {
+          const hit = shapesRef.current.filter((s) => boxesOverlap(mq, boxOf(s))).map((s) => s.id);
+          selectIds(d.additive ? Array.from(new Set([...d.base, ...hit])) : hit);
+        }
+        break;
+      }
     }
     requestDraw();
   };
@@ -881,39 +1267,65 @@ export function DrawBoard() {
   };
 
   // ── export ──
-  const exportPng = () => {
-    const shapes = shapesRef.current;
-    const u = unionBox(shapes);
-    if (!u) {
-      toast("Nothing to export yet.");
-      return;
-    }
+  const renderPng = (list: Shape[]): Promise<Blob | null> => {
+    const u = unionBox(list);
+    if (!u) return Promise.resolve(null);
     const pad = 48;
     const scale = Math.min(2, 4096 / Math.max(u.w + pad * 2, u.h + pad * 2));
     const c = document.createElement("canvas");
     c.width = Math.max(1, Math.round((u.w + pad * 2) * scale));
     c.height = Math.max(1, Math.round((u.h + pad * 2) * scale));
     const ctx = c.getContext("2d");
-    if (!ctx) return;
+    if (!ctx) return Promise.resolve(null);
     ctx.fillStyle = dark ? "#0b0b0d" : "#ffffff";
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.setTransform(scale, 0, 0, scale, (pad - u.x) * scale, (pad - u.y) * scale);
-    for (const s of shapes) drawShape(ctx, s, dark, imgsRef.current, () => {});
-    c.toBlob((blob) => {
-      if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "trade-sentinel-board.png";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-    }, "image/png");
+    for (const s of list) drawShape(ctx, s, dark, imgsRef.current, () => {});
+    return new Promise((resolve) => c.toBlob((b) => resolve(b), "image/png"));
+  };
+
+  const exportTarget = () => {
+    const sel = getSelected();
+    return sel.length ? sel : shapesRef.current;
+  };
+
+  const exportPng = async () => {
+    const blob = await renderPng(exportTarget());
+    if (!blob) {
+      toast("Nothing to export yet.");
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "trade-sentinel-board.png";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  };
+
+  const copyPng = async () => {
+    const blob = await renderPng(exportTarget());
+    if (!blob) {
+      toast("Nothing to copy yet.");
+      return;
+    }
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      toast.success("Image copied — paste it anywhere");
+    } catch {
+      toast.error("Your browser blocked copying. Use Export instead.");
+    }
   };
 
   // ── render ──
-  const selShape = selected ? shapesRef.current.find((s) => s.id === selected) : undefined;
-  const showFill = tool === "rect" || tool === "ellipse" || selShape?.type === "rect" || selShape?.type === "ellipse";
-  const showStyle = tool !== "hand" && tool !== "eraser" && !(tool === "select" && !selShape);
+  const selShapes = shapesRef.current.filter((s) => selectedIds.includes(s.id));
+  const hasSel = selShapes.length > 0;
+  const kinds = new Set(selShapes.map((s) => s.type));
+  const boxTool = tool === "rect" || tool === "ellipse";
+  const showFill = boxTool || kinds.has("rect") || kinds.has("ellipse");
+  const strokeTool = tool === "pen" || tool === "highlighter" || tool === "line" || tool === "arrow" || boxTool;
+  const showDash = strokeTool || [...kinds].some((k) => k !== "text" && k !== "image");
+  const showStyle = tool !== "hand" && tool !== "eraser" && (tool !== "select" || hasSel);
   const isEmpty = shapesRef.current.length === 0 && !editing && !draftRef.current;
   const cam = camRef.current;
   const glass = dark
@@ -921,11 +1333,13 @@ export function DrawBoard() {
     : "border border-black/[0.08] bg-white/85 backdrop-blur-2xl shadow-[0_14px_40px_-18px_rgba(0,0,0,0.28)]";
 
   const iconBtn = (active: boolean) =>
-    `flex h-10 w-10 items-center justify-center rounded-xl transition-all duration-200 active:scale-90 ${
+    `flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-all duration-200 active:scale-90 ${
       active
         ? "bg-primary/15 text-primary shadow-[inset_0_0_0_1px_rgba(var(--theme-ui-rgb),0.25)]"
         : "text-foreground/70 hover:bg-foreground/[0.07] hover:text-foreground"
     }`;
+  const smallBtn =
+    "flex h-9 flex-1 items-center justify-center rounded-lg text-foreground/70 transition-all hover:bg-foreground/[0.08] hover:text-foreground active:scale-90";
 
   return (
     <div
@@ -989,12 +1403,12 @@ export function DrawBoard() {
             left: editing.x * cam.z + cam.x,
             top: editing.y * cam.z + cam.y,
             fontFamily: FONT_FAMILY,
-            fontSize: FONT_PX[editing.size] * cam.z,
+            fontSize: fontPx(editing) * cam.z,
             lineHeight: LINE_HEIGHT,
             color: resolveColor(editing.color, dark),
             caretColor: resolveColor(editing.color, dark),
-            width: Math.max(160, measureText(editing.text || " ", FONT_PX[editing.size]).w * cam.z + 40),
-            height: Math.max(1, editing.text.split("\n").length) * FONT_PX[editing.size] * LINE_HEIGHT * cam.z + 4,
+            width: Math.max(160, measureText(editing.text || " ", fontPx(editing)).w * cam.z + 40),
+            height: Math.max(1, editing.text.split("\n").length) * fontPx(editing) * LINE_HEIGHT * cam.z + 4,
           }}
         />
       )}
@@ -1003,8 +1417,10 @@ export function DrawBoard() {
       {isEmpty && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 text-center">
           <div className="text-lg font-medium tracking-tight text-foreground/70">Your trading whiteboard</div>
-          <div className="max-w-xs text-sm text-muted-foreground">
-            Draw your levels and ideas, paste a chart screenshot with <kbd className="rounded bg-foreground/10 px-1.5 py-0.5 text-[11px]">Ctrl+V</kbd>, or drop an image here.
+          <div className="max-w-sm text-sm text-muted-foreground">
+            Draw your levels and ideas, paste a chart screenshot with{" "}
+            <kbd className="rounded bg-foreground/10 px-1.5 py-0.5 text-[11px]">Ctrl+V</kbd>, or drop an image here.
+            Hold <kbd className="rounded bg-foreground/10 px-1.5 py-0.5 text-[11px]">Shift</kbd> for straight lines.
           </div>
         </div>
       )}
@@ -1018,13 +1434,21 @@ export function DrawBoard() {
         <button type="button" title="Zoom out" className={iconBtn(false)} onClick={() => zoomBy(1 / 1.25)}>
           <ZoomOut className="h-[18px] w-[18px]" />
         </button>
-        <button type="button" title="Reset zoom" className="h-10 min-w-[3.25rem] rounded-xl px-1 text-xs font-semibold tabular-nums text-foreground/80 hover:bg-foreground/[0.07]" onClick={() => { const { w, h } = sizeRef.current; zoomAt(w / 2, h / 2, 1); }}>
+        <button
+          type="button"
+          title="Reset zoom to 100%"
+          className="h-10 min-w-[3.25rem] rounded-xl px-1 text-xs font-semibold tabular-nums text-foreground/80 hover:bg-foreground/[0.07]"
+          onClick={() => {
+            const { w, h } = sizeRef.current;
+            zoomAt(w / 2, h / 2, 1);
+          }}
+        >
           {zoomPct}%
         </button>
         <button type="button" title="Zoom in" className={iconBtn(false)} onClick={() => zoomBy(1.25)}>
           <ZoomIn className="h-[18px] w-[18px]" />
         </button>
-        <button type="button" title="Fit to content" className={iconBtn(false)} onClick={fitToContent}>
+        <button type="button" title="Fit to content (1)" className={iconBtn(false)} onClick={fitToContent}>
           <Maximize className="h-[18px] w-[18px]" />
         </button>
       </div>
@@ -1045,10 +1469,7 @@ export function DrawBoard() {
                   onClick={() => applyStyle({ color: c.hex })}
                   className={`flex h-8 w-full items-center justify-center rounded-lg transition-all active:scale-90 ${active ? "bg-foreground/[0.12]" : "hover:bg-foreground/[0.07]"}`}
                 >
-                  <span
-                    className="h-[18px] w-[18px] rounded-full border border-foreground/20"
-                    style={{ background: resolveColor(c.hex, dark) }}
-                  />
+                  <span className="h-[18px] w-[18px] rounded-full border border-foreground/20" style={{ background: resolveColor(c.hex, dark) }} />
                 </button>
               );
             })}
@@ -1066,6 +1487,23 @@ export function DrawBoard() {
               </button>
             ))}
           </div>
+          {showDash && (
+            <div className="grid grid-cols-3 gap-1 rounded-xl bg-foreground/[0.05] p-1">
+              {DASHES.map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  title={d.label}
+                  aria-label={d.label}
+                  aria-pressed={dash === d.id}
+                  onClick={() => applyStyle({ dash: d.id })}
+                  className={`h-8 rounded-lg text-[11px] font-bold tracking-tighter transition-all ${dash === d.id ? "bg-primary/20 text-primary" : "text-foreground/70 hover:text-foreground"}`}
+                >
+                  {d.glyph}
+                </button>
+              ))}
+            </div>
+          )}
           {showFill && (
             <button
               type="button"
@@ -1078,6 +1516,28 @@ export function DrawBoard() {
                 <span className={`block h-3 w-3 rounded-full bg-background transition-transform ${fill ? "translate-x-3" : ""}`} />
               </span>
             </button>
+          )}
+          {hasSel && (
+            <div className="flex items-center gap-1 rounded-xl bg-foreground/[0.05] p-1">
+              <button type="button" title="Duplicate (Ctrl+D)" aria-label="Duplicate" className={smallBtn} onClick={duplicateSelected}>
+                <Copy className="h-4 w-4" />
+              </button>
+              <button type="button" title="Bring to front (])" aria-label="Bring to front" className={smallBtn} onClick={() => reorder(true)}>
+                <BringToFront className="h-4 w-4" />
+              </button>
+              <button type="button" title="Send to back ([)" aria-label="Send to back" className={smallBtn} onClick={() => reorder(false)}>
+                <SendToBack className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                title="Delete (Del)"
+                aria-label="Delete selection"
+                className="flex h-9 flex-1 items-center justify-center rounded-lg text-foreground/70 transition-all hover:bg-destructive/15 hover:text-destructive active:scale-90"
+                onClick={deleteSelected}
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
           )}
         </div>
       )}
@@ -1095,7 +1555,7 @@ export function DrawBoard() {
               className={iconBtn(tool === t.id)}
               onClick={() => {
                 setTool(t.id);
-                if (t.id !== "select") select(null);
+                if (t.id !== "select") selectIds([]);
               }}
             >
               <t.icon className={`h-[18px] w-[18px] ${t.rotate ? "-rotate-45" : ""}`} />
@@ -1112,10 +1572,13 @@ export function DrawBoard() {
             <Redo2 className="h-[18px] w-[18px]" />
           </button>
           <span className="mx-1 h-6 w-px shrink-0 bg-foreground/10" />
-          <button type="button" title="Export PNG" aria-label="Export PNG" className={iconBtn(false)} onClick={exportPng}>
+          <button type="button" title={hasSel ? "Copy selection as image" : "Copy board as image"} aria-label="Copy as image" className={iconBtn(false)} onClick={() => void copyPng()}>
+            <Clipboard className="h-[18px] w-[18px]" />
+          </button>
+          <button type="button" title={hasSel ? "Export selection as PNG" : "Export board as PNG"} aria-label="Export PNG" className={iconBtn(false)} onClick={() => void exportPng()}>
             <Download className="h-[18px] w-[18px]" />
           </button>
-          <button type="button" title="Clear board" aria-label="Clear board" className="flex h-10 w-10 items-center justify-center rounded-xl text-foreground/70 transition-all hover:bg-destructive/15 hover:text-destructive active:scale-90" onClick={clearAll}>
+          <button type="button" title="Clear board" aria-label="Clear board" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-foreground/70 transition-all hover:bg-destructive/15 hover:text-destructive active:scale-90" onClick={clearAll}>
             <Trash2 className="h-[18px] w-[18px]" />
           </button>
         </div>
