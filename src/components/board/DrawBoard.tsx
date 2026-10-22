@@ -28,7 +28,6 @@ import {
   LINE_HEIGHT,
   STROKE_PX,
   boxOf,
-  drawGrid,
   drawShape,
   hitShape,
   isResizable,
@@ -45,7 +44,7 @@ import {
 } from "./geometry";
 
 const STORAGE_KEY = "ts:board:v1";
-const PREFS_KEY = "ts:board:prefs";
+const PREFS_KEY = "ts:board:prefs:v2"; // v2: board defaults to a clean white canvas
 
 const PALETTE: { key: string; hex: string; name: string }[] = [
   { key: "ink", hex: "ink", name: "Ink" },
@@ -133,7 +132,7 @@ export function DrawBoard() {
   const [color, setColor] = useState("ink");
   const [size, setSize] = useState<Size>("m");
   const [fill, setFill] = useState(false);
-  const [dark, setDark] = useState(true);
+  const [dark, setDark] = useState(false);
   const [selected, setSelectedState] = useState<string | null>(null);
   const [editing, setEditingState] = useState<EditState | null>(null);
   const [zoomPct, setZoomPct] = useState(100);
@@ -221,12 +220,11 @@ export function DrawBoard() {
     const cv = canvasRef.current;
     const ctx = cv?.getContext("2d");
     if (!cv || !ctx) return;
-    const { w, h, dpr } = sizeRef.current;
+    const { dpr } = sizeRef.current;
     const cam = camRef.current;
     const isDark = styleRef.current.dark;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, cv.width, cv.height);
-    drawGrid(ctx, w, h, dpr, cam, isDark);
     ctx.setTransform(dpr * cam.z, 0, 0, dpr * cam.z, dpr * cam.x, dpr * cam.y);
     for (const s of shapesRef.current) {
       if (s.id === editingIdRef.current) continue;
@@ -261,7 +259,13 @@ export function DrawBoard() {
     const wrap = wrapRef.current;
     const cv = canvasRef.current;
     if (!wrap || !cv) return;
+    const fitHeight = () => {
+      // Fill exactly the space below whatever is above the board (header, banners…).
+      const top = wrap.getBoundingClientRect().top + window.scrollY;
+      wrap.style.height = `${Math.max(320, window.innerHeight - top)}px`;
+    };
     const resize = () => {
+      fitHeight();
       const r = wrap.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
       sizeRef.current = { w: r.width, h: r.height, dpr };
@@ -270,9 +274,15 @@ export function DrawBoard() {
       requestDraw();
     };
     resize();
+    const late = window.setTimeout(resize, 400); // banners can mount after first paint
+    window.addEventListener("resize", resize);
     const ro = new ResizeObserver(resize);
     ro.observe(wrap);
-    return () => ro.disconnect();
+    return () => {
+      window.clearTimeout(late);
+      window.removeEventListener("resize", resize);
+      ro.disconnect();
+    };
   }, [requestDraw]);
 
   // ── load saved board + prefs ──
@@ -842,7 +852,7 @@ export function DrawBoard() {
     c.height = Math.max(1, Math.round((u.h + pad * 2) * scale));
     const ctx = c.getContext("2d");
     if (!ctx) return;
-    ctx.fillStyle = dark ? "#0b0b0d" : "#fafafa";
+    ctx.fillStyle = dark ? "#0b0b0d" : "#ffffff";
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.setTransform(scale, 0, 0, scale, (pad - u.x) * scale, (pad - u.y) * scale);
     for (const s of shapes) drawShape(ctx, s, dark, imgsRef.current, () => {});
@@ -863,8 +873,9 @@ export function DrawBoard() {
   const showStyle = tool !== "hand" && tool !== "eraser" && !(tool === "select" && !selShape);
   const isEmpty = shapesRef.current.length === 0 && !editing && !draftRef.current;
   const cam = camRef.current;
-  const glass =
-    "border border-foreground/10 bg-background/70 backdrop-blur-2xl shadow-[0_18px_50px_-22px_rgba(0,0,0,0.9)]";
+  const glass = dark
+    ? "border border-foreground/10 bg-background/70 backdrop-blur-2xl shadow-[0_18px_50px_-22px_rgba(0,0,0,0.9)]"
+    : "border border-black/[0.08] bg-white/85 backdrop-blur-2xl shadow-[0_14px_40px_-18px_rgba(0,0,0,0.28)]";
 
   const iconBtn = (active: boolean) =>
     `flex h-10 w-10 items-center justify-center rounded-xl transition-all duration-200 active:scale-90 ${
@@ -877,7 +888,17 @@ export function DrawBoard() {
     <div
       ref={wrapRef}
       className="relative h-[calc(100dvh-3.5rem)] w-full touch-none select-none overflow-hidden"
-      style={{ background: dark ? "#0b0b0d" : "#fafafa" }}
+      style={
+        dark
+          ? { background: "#0b0b0d" }
+          : ({
+              background: "#ffffff",
+              // light board: flip the theme tokens locally so the floating panels read dark-on-white
+              "--foreground": "#1d1d1f",
+              "--background": "#ffffff",
+              "--muted-foreground": "rgba(29,29,31,0.6)",
+            } as React.CSSProperties)
+      }
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         const f = Array.from(e.dataTransfer.files).find((x: File) => x.type.startsWith("image/"));
@@ -1013,7 +1034,7 @@ export function DrawBoard() {
       )}
 
       {/* bottom: toolbar */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-5 flex justify-center px-3">
+      <div className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center px-3">
         <div className={`pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-2xl p-1.5 ${glass}`}>
           {TOOLS.map((t) => (
             <button
