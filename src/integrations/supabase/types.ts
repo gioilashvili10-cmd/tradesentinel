@@ -397,6 +397,51 @@ export type Database = {
           },
         ]
       }
+      period_reviews: {
+        Row: {
+          created_at: string
+          id: string
+          lessons: string
+          mistakes: string
+          mood: string | null
+          period_start: string
+          period_type: string
+          plan: string
+          rating: number | null
+          updated_at: string
+          user_id: string
+          went_well: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          lessons?: string
+          mistakes?: string
+          mood?: string | null
+          period_start: string
+          period_type: string
+          plan?: string
+          rating?: number | null
+          updated_at?: string
+          user_id: string
+          went_well?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          lessons?: string
+          mistakes?: string
+          mood?: string | null
+          period_start?: string
+          period_type?: string
+          plan?: string
+          rating?: number | null
+          updated_at?: string
+          user_id?: string
+          went_well?: string
+        }
+        Relationships: []
+      }
       trading_goals: {
         Row: {
           auto_track: boolean

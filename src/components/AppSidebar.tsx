@@ -9,6 +9,7 @@ import {
 
   PencilLine,
   PenTool,
+  NotebookPen,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
@@ -30,6 +31,7 @@ const items = [
   { title: "Log Trade", url: "/log", icon: PencilLine },
   { title: "Calendar", url: "/calendar", icon: CalendarDays },
   { title: "Discipline", url: "/discipline", icon: ListChecks },
+  { title: "Reviews", url: "/reviews", icon: NotebookPen },
 
   { title: "Vision Board", url: "/vision", icon: Sparkles },
   { title: "Whiteboard", url: "/board", icon: PenTool },
