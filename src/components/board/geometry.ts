@@ -9,7 +9,8 @@ export const FONT_PX: Record<Size, number> = { s: 20, m: 28, l: 44, xl: 68 };
 
 type Base = { id: string; color: string; size: Size };
 export type PenShape = Base & { type: "pen"; pts: [number, number][]; hl?: boolean; dash?: Dash };
-export type LineShape = Base & { type: "line" | "arrow"; x1: number; y1: number; x2: number; y2: number; dash?: Dash };
+/** `bend` = how far (world px, signed, along the segment normal) the curve bulges away from the straight line. */
+export type LineShape = Base & { type: "line" | "arrow"; x1: number; y1: number; x2: number; y2: number; dash?: Dash; bend?: number };
 export type BoxShape = Base & { type: "rect" | "ellipse"; x: number; y: number; w: number; h: number; fill: boolean; dash?: Dash };
 /** `fs` overrides the preset font size once a text box has been resized by hand. */
 export type TextShape = Base & { type: "text"; x: number; y: number; text: string; fs?: number };
@@ -46,6 +47,40 @@ export function measureText(text: string, fontPx: number): { w: number; h: numbe
   return { w, h: lines.length * fontPx * LINE_HEIGHT };
 }
 
+/** Quadratic control point + apex for a (possibly bent) line. */
+export function lineCurve(s: { x1: number; y1: number; x2: number; y2: number; bend?: number }) {
+  const mx = (s.x1 + s.x2) / 2;
+  const my = (s.y1 + s.y2) / 2;
+  const dx = s.x2 - s.x1;
+  const dy = s.y2 - s.y1;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+  const b = s.bend ?? 0;
+  return {
+    mx,
+    my,
+    nx,
+    ny,
+    cx: mx + nx * b * 2, // control point (curve apex sits halfway between it and the chord)
+    cy: my + ny * b * 2,
+    ax: mx + nx * b, // apex (where the bend handle lives)
+    ay: my + ny * b,
+  };
+}
+
+function curvePoints(s: LineShape, n = 24): [number, number][] {
+  if (!s.bend) return [[s.x1, s.y1], [s.x2, s.y2]];
+  const { cx, cy } = lineCurve(s);
+  const pts: [number, number][] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const u = 1 - t;
+    pts.push([u * u * s.x1 + 2 * u * t * cx + t * t * s.x2, u * u * s.y1 + 2 * u * t * cy + t * t * s.y2]);
+  }
+  return pts;
+}
+
 export type Box = { x: number; y: number; w: number; h: number };
 
 export function normBox(s: { x: number; y: number; w: number; h: number }): Box {
@@ -73,8 +108,14 @@ export function boxOf(s: Shape, padded = true): Box {
     case "line":
     case "arrow": {
       const pad = padded ? STROKE_PX[s.size] / 2 : 0;
-      const x = Math.min(s.x1, s.x2), y = Math.min(s.y1, s.y2);
-      return { x: x - pad, y: y - pad, w: Math.abs(s.x2 - s.x1) + pad * 2, h: Math.abs(s.y2 - s.y1) + pad * 2 };
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const [px, py] of curvePoints(s, 12)) {
+        minX = Math.min(minX, px);
+        minY = Math.min(minY, py);
+        maxX = Math.max(maxX, px);
+        maxY = Math.max(maxY, py);
+      }
+      return { x: minX - pad, y: minY - pad, w: maxX - minX + pad * 2, h: maxY - minY + pad * 2 };
     }
     case "rect":
     case "ellipse":
@@ -118,8 +159,14 @@ export function hitShape(s: Shape, x: number, y: number, tol: number): boolean {
       return false;
     }
     case "line":
-    case "arrow":
-      return distToSegment(x, y, s.x1, s.y1, s.x2, s.y2) <= STROKE_PX[s.size] / 2 + tol;
+    case "arrow": {
+      const r = STROKE_PX[s.size] / 2 + tol;
+      const pts = curvePoints(s);
+      for (let i = 0; i < pts.length - 1; i++) {
+        if (distToSegment(x, y, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]) <= r) return true;
+      }
+      return false;
+    }
     case "rect": {
       const b = normBox(s);
       const inOuter = x >= b.x - tol && x <= b.x + b.w + tol && y >= b.y - tol && y <= b.y + b.h + tol;
@@ -212,13 +259,16 @@ export function drawShape(
       const lw = STROKE_PX[s.size];
       ctx.lineWidth = lw;
       applyDash(ctx, s.dash, lw);
+      const cv = lineCurve(s);
       ctx.beginPath();
       ctx.moveTo(s.x1, s.y1);
-      ctx.lineTo(s.x2, s.y2);
+      if (s.bend) ctx.quadraticCurveTo(cv.cx, cv.cy, s.x2, s.y2);
+      else ctx.lineTo(s.x2, s.y2);
       ctx.stroke();
       ctx.setLineDash([]);
       if (s.type === "arrow") {
-        const ang = Math.atan2(s.y2 - s.y1, s.x2 - s.x1);
+        // head follows the curve's tangent at the tip
+        const ang = s.bend ? Math.atan2(s.y2 - cv.cy, s.x2 - cv.cx) : Math.atan2(s.y2 - s.y1, s.x2 - s.x1);
         const head = Math.max(12, lw * 3.2);
         ctx.beginPath();
         ctx.moveTo(s.x2 - head * Math.cos(ang - 0.45), s.y2 - head * Math.sin(ang - 0.45));
@@ -323,7 +373,14 @@ export function scaleShape(s: Shape, sx: number, sy: number, ox: number, oy: num
       return { ...s, pts: s.pts.map(([x, y]) => [X(x), Y(y)] as [number, number]) };
     case "line":
     case "arrow":
-      return { ...s, x1: X(s.x1), y1: Y(s.y1), x2: X(s.x2), y2: Y(s.y2) };
+      return {
+        ...s,
+        x1: X(s.x1),
+        y1: Y(s.y1),
+        x2: X(s.x2),
+        y2: Y(s.y2),
+        ...(s.bend ? { bend: s.bend * ((Math.abs(sx) + Math.abs(sy)) / 2) } : {}),
+      };
     case "rect":
     case "ellipse":
     case "image": {
@@ -337,7 +394,7 @@ export function scaleShape(s: Shape, sx: number, sy: number, ox: number, oy: num
   }
 }
 
-export type HandleId = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "p1" | "p2";
+export type HandleId = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "p1" | "p2" | "mid";
 export type Handle = { id: HandleId; x: number; y: number };
 
 /** Which resize handles to show for a selection. */
@@ -345,9 +402,11 @@ export function handlesFor(sel: Shape[]): Handle[] {
   if (sel.length === 0) return [];
   if (sel.length === 1 && (sel[0].type === "line" || sel[0].type === "arrow")) {
     const l = sel[0];
+    const c = lineCurve(l);
     return [
       { id: "p1", x: l.x1, y: l.y1 },
       { id: "p2", x: l.x2, y: l.y2 },
+      { id: "mid", x: c.ax, y: c.ay }, // drag to bend the line into a curve
     ];
   }
   const b = geomBox(sel);
@@ -381,6 +440,7 @@ export const HANDLE_CURSOR: Record<HandleId, string> = {
   w: "ew-resize",
   p1: "crosshair",
   p2: "crosshair",
+  mid: "grab",
 };
 
 export function boxesOverlap(a: Box, b: Box): boolean {

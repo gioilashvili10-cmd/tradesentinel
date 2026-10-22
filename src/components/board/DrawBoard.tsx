@@ -39,6 +39,7 @@ import {
   fontPx,
   geomBox,
   handlesFor,
+  lineCurve,
   hitShape,
   measureText,
   normBox,
@@ -308,37 +309,38 @@ export function DrawBoard() {
     if (draftRef.current) drawShape(ctx, draftRef.current, isDark, imgsRef.current, requestDraw);
 
     const sel = getSelected().filter((s) => s.id !== editingIdRef.current);
-    const accent = accentRef.current;
     if (sel.length > 0) {
       ctx.save();
-      ctx.strokeStyle = accent;
+      const SEL = "#3b82f6"; // conventional selection blue, independent of the app accent
+      ctx.strokeStyle = SEL;
       ctx.lineWidth = 1.25 / cam.z;
-      ctx.setLineDash([6 / cam.z, 4 / cam.z]);
       const single = sel.length === 1;
       const isLine = single && (sel[0].type === "line" || sel[0].type === "arrow");
-      if (!isLine) {
-        const gb = single ? boxOf(sel[0]) : unionBox(sel);
-        if (gb) {
-          const pad = 6 / cam.z;
-          ctx.strokeRect(gb.x - pad, gb.y - pad, gb.w + pad * 2, gb.h + pad * 2);
+      if (isLine) {
+        // a faint guide from the chord to the bend handle
+        const l = sel[0] as Extract<Shape, { type: "line" | "arrow" }>;
+        if (l.bend) {
+          const c = lineCurve(l);
+          ctx.globalAlpha = 0.45;
+          ctx.setLineDash([4 / cam.z, 4 / cam.z]);
+          ctx.beginPath();
+          ctx.moveTo(c.mx, c.my);
+          ctx.lineTo(c.ax, c.ay);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.globalAlpha = 1;
         }
+      } else {
+        const gb = single && sel[0].type !== "rect" && sel[0].type !== "ellipse" ? boxOf(sel[0]) : geomBox(sel);
+        if (gb) ctx.strokeRect(gb.x, gb.y, gb.w, gb.h);
       }
-      if (!single) {
-        ctx.globalAlpha = 0.5;
-        for (const s of sel) {
-          const b = boxOf(s);
-          ctx.strokeRect(b.x, b.y, b.w, b.h);
-        }
-        ctx.globalAlpha = 1;
-      }
-      ctx.setLineDash([]);
       ctx.lineWidth = 1.5 / cam.z;
-      ctx.fillStyle = isDark ? "#0b0b0d" : "#ffffff";
+      ctx.fillStyle = "#ffffff";
       for (const h of handlesFor(sel)) {
         ctx.beginPath();
-        if (h.id === "p1" || h.id === "p2") ctx.arc(h.x, h.y, 6 / cam.z, 0, Math.PI * 2);
-        else if (typeof ctx.roundRect === "function") ctx.roundRect(h.x - 5 / cam.z, h.y - 5 / cam.z, 10 / cam.z, 10 / cam.z, 3 / cam.z);
-        else ctx.rect(h.x - 5 / cam.z, h.y - 5 / cam.z, 10 / cam.z, 10 / cam.z);
+        if (h.id === "p1" || h.id === "p2" || h.id === "mid") ctx.arc(h.x, h.y, (h.id === "mid" ? 5 : 6) / cam.z, 0, Math.PI * 2);
+        else if (typeof ctx.roundRect === "function") ctx.roundRect(h.x - 4.5 / cam.z, h.y - 4.5 / cam.z, 9 / cam.z, 9 / cam.z, 2.5 / cam.z);
+        else ctx.rect(h.x - 4.5 / cam.z, h.y - 4.5 / cam.z, 9 / cam.z, 9 / cam.z);
         ctx.fill();
         ctx.stroke();
       }
@@ -347,11 +349,11 @@ export function DrawBoard() {
     const mq = marqueeRef.current;
     if (mq) {
       ctx.save();
-      ctx.fillStyle = accent;
+      ctx.fillStyle = "#3b82f6";
       ctx.globalAlpha = 0.09;
       ctx.fillRect(mq.x, mq.y, mq.w, mq.h);
       ctx.globalAlpha = 1;
-      ctx.strokeStyle = accent;
+      ctx.strokeStyle = "#3b82f6";
       ctx.lineWidth = 1 / cam.z;
       ctx.strokeRect(mq.x, mq.y, mq.w, mq.h);
       ctx.restore();
@@ -1136,7 +1138,15 @@ export function DrawBoard() {
         const { handle, box, orig } = d;
         d.moved = true;
         let next: Shape[];
-        if (handle === "p1" || handle === "p2") {
+        if (handle === "mid") {
+          const l = orig[0];
+          if (l.type !== "line" && l.type !== "arrow") break;
+          const c = lineCurve(l);
+          let bend = (p.x - c.mx) * c.nx + (p.y - c.my) * c.ny; // signed distance from the chord
+          if (Math.abs(bend) * camRef.current.z < 6) bend = 0; // snaps back to a straight line
+          const moved: Shape = { ...l, bend: bend === 0 ? undefined : bend };
+          next = shapesRef.current.map((s) => (s.id === l.id ? moved : s));
+        } else if (handle === "p1" || handle === "p2") {
           const l = orig[0];
           if (l.type !== "line" && l.type !== "arrow") break;
           const other: Pt = handle === "p1" ? [l.x2, l.y2] : [l.x1, l.y1];
