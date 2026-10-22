@@ -51,37 +51,23 @@ function AppSidebarComponent() {
 
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
-      <SidebarHeader className="border-b border-foreground/[0.07]">
-        <div className="flex items-center gap-3 px-3 py-4 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-          {/* Squircle logo with neon glow — smoothly scales with sidebar */}
-          <div className="relative flex h-10 w-10 shrink-0 items-center justify-center transition-all duration-300">
-            <span
-              aria-hidden
-              className="absolute inset-0 rounded-[14px] bg-primary/15 blur-[10px]"
-            />
-            <span
-              aria-hidden
-              className="absolute inset-0 rounded-[14px] border border-primary/30 bg-gradient-to-br from-primary/25 to-primary/5"
-              style={{ boxShadow: "0 0 18px rgba(var(--theme-ui-rgb),calc(0.35*var(--glow))), inset 0 0 12px rgba(var(--theme-ui-rgb),calc(0.15*var(--glow)))" }}
-            />
-            <Activity className="relative h-5 w-5 text-primary drop-shadow-[0_0_6px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]" />
-          </div>
-          <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-            <div className="truncate text-[15px] font-semibold tracking-tight text-foreground">Trade Sentinel</div>
-            <div className="truncate text-[10px] font-medium tracking-wide text-muted-foreground">
-              Made for disciplined traders.
-            </div>
+      <SidebarHeader className="border-b-0 pb-0">
+        <div className="flex items-center gap-2.5 px-3 pb-2 pt-5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+          <Activity
+            className="h-[22px] w-[22px] shrink-0 text-primary"
+            strokeWidth={2.2}
+            style={{ filter: "drop-shadow(0 0 8px rgba(var(--theme-ui-rgb),calc(0.55*var(--glow))))" }}
+          />
+          <div className="truncate text-[17px] font-semibold tracking-[-0.02em] text-foreground group-data-[collapsible=icon]:hidden">
+            Trade Sentinel
           </div>
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="px-2 py-4 group-data-[collapsible=icon]:px-1">
+      <SidebarContent className="px-3 pb-4 pt-4 group-data-[collapsible=icon]:px-1.5">
         <SidebarGroup className="p-0">
-          <div className="px-3 pb-2.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/70 group-data-[collapsible=icon]:hidden">
-            Menu
-          </div>
           <SidebarGroupContent>
-            <SidebarMenu className="gap-1">
+            <SidebarMenu className="gap-0.5">
               {visibleItems.map((item) => {
                 const active = isActive(item.url);
                 return (
@@ -90,23 +76,20 @@ function AppSidebarComponent() {
                       asChild
                       isActive={active}
                       tooltip={item.title}
-                      className={`nav-item group/nav relative h-11 rounded-2xl px-2 transition-[background-color,transform,box-shadow] duration-300 [transition-timing-function:var(--spring)] active:scale-[0.97] group-data-[collapsible=icon]:!size-11 group-data-[collapsible=icon]:!p-1.5 ${
+                      className={`group/nav h-10 rounded-xl px-3 transition-[background-color,color,transform] duration-300 [transition-timing-function:var(--spring)] active:scale-[0.98] group-data-[collapsible=icon]:!size-10 group-data-[collapsible=icon]:!px-0 group-data-[collapsible=icon]:justify-center ${
                         active
-                          ? "!bg-primary/[0.12] !text-foreground shadow-[inset_0_0_0_1px_rgba(var(--theme-ui-rgb),0.22),0_8px_24px_-14px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]"
-                          : "text-foreground/80 hover:!bg-foreground/[0.06] hover:!text-foreground hover:translate-x-0.5 group-data-[collapsible=icon]:hover:translate-x-0"
+                          ? "!bg-foreground/[0.08] !text-foreground"
+                          : "text-foreground/60 hover:!bg-foreground/[0.045] hover:!text-foreground"
                       }`}
                     >
-                      <Link to={item.url} className="flex items-center gap-3">
-                        <span
-                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] transition-all duration-300 ${
-                            active
-                              ? "bg-gradient-to-br from-primary to-primary/70 text-primary-foreground shadow-[0_4px_14px_-4px_rgba(var(--theme-ui-rgb),calc(0.8*var(--glow)))]"
-                              : "bg-foreground/[0.06] text-foreground/75 group-hover/nav:bg-primary/15 group-hover/nav:text-primary"
+                      <Link to={item.url} className="flex items-center gap-3 group-data-[collapsible=icon]:justify-center">
+                        <item.icon
+                          className={`!h-[18px] !w-[18px] shrink-0 transition-colors duration-300 ${
+                            active ? "text-primary" : "text-foreground/50 group-hover/nav:text-foreground/80"
                           }`}
-                        >
-                          <item.icon className="!h-[17px] !w-[17px]" strokeWidth={active ? 2.2 : 1.9} />
-                        </span>
-                        <span className={`truncate text-[14px] tracking-tight ${active ? "font-semibold" : "font-medium"}`}>
+                          strokeWidth={active ? 2.1 : 1.75}
+                        />
+                        <span className={`truncate text-[14px] tracking-[-0.01em] ${active ? "font-semibold" : "font-medium"}`}>
                           {item.title}
                         </span>
                       </Link>
