@@ -176,7 +176,7 @@ export function ReviewCaptureDialog({ image, entry, onClose }: { image: string; 
             type="button"
             disabled={busy}
             onClick={() => void save()}
-            className="rounded-xl bg-foreground px-4 py-2.5 text-sm font-semibold text-background transition hover:opacity-90 disabled:opacity-50"
+            className="rounded-xl border border-[#3b82f6]/50 bg-[#3b82f6]/20 px-4 py-2.5 text-sm font-semibold transition hover:bg-[#3b82f6]/30 disabled:opacity-50"
           >
             {busy ? "Saving…" : entry ? "Save prediction" : mode === "result" ? "Attach result" : "Save to review"}
           </button>

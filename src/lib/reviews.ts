@@ -1,4 +1,4 @@
-import { nsGet, nsSet } from "./storage";
+import { ns, nsGet, nsSet } from "./storage";
 import { supabase } from "@/integrations/supabase/client";
 
 export type ReviewType = "daily" | "weekly";
@@ -274,31 +274,117 @@ const E_KEY = "ts-review-entries-v1";
 const E_DEL = "ts-review-entries-del-v1";
 const E_EVT = "ts-review-entries-change";
 
+/* Screenshots live in IndexedDB (big, and localStorage is shared with trade screenshots and
+ * runs out of room — which used to silently drop every review screenshot after the first). */
+const IMG_DB = "ts-review-images";
+const memImages = new Map<string, string>();
+const imgKey = (id: string, kind: "i" | "r") => `${nsKeyPrefix()}${id}:${kind}`;
+function nsKeyPrefix(): string {
+  return ns("");
+}
+
+function openImgDb(): Promise<IDBDatabase | null> {
+  return new Promise((resolve) => {
+    if (typeof indexedDB === "undefined") return resolve(null);
+    try {
+      const req = indexedDB.open(IMG_DB, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore("img");
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+async function idbPut(key: string, val: string): Promise<void> {
+  memImages.set(key, val);
+  const db = await openImgDb();
+  if (!db) return;
+  await new Promise<void>((res) => {
+    const tx = db.transaction("img", "readwrite");
+    tx.objectStore("img").put(val, key);
+    tx.oncomplete = () => res();
+    tx.onerror = () => res();
+    tx.onabort = () => res();
+  });
+  db.close();
+}
+async function idbGet(key: string): Promise<string | undefined> {
+  const hit = memImages.get(key);
+  if (hit) return hit;
+  const db = await openImgDb();
+  if (!db) return undefined;
+  const val = await new Promise<string | undefined>((res) => {
+    const g = db.transaction("img").objectStore("img").get(key);
+    g.onsuccess = () => res(typeof g.result === "string" ? g.result : undefined);
+    g.onerror = () => res(undefined);
+  });
+  db.close();
+  if (val) memImages.set(key, val);
+  return val;
+}
+async function idbDel(key: string): Promise<void> {
+  memImages.delete(key);
+  const db = await openImgDb();
+  if (!db) return;
+  await new Promise<void>((res) => {
+    const tx = db.transaction("img", "readwrite");
+    tx.objectStore("img").delete(key);
+    tx.oncomplete = () => res();
+    tx.onerror = () => res();
+  });
+  db.close();
+}
+
+/** Metadata only — screenshots are kept out of localStorage. */
+function stripImages(e: ReviewEntry): ReviewEntry {
+  const { image: _i, resultImage: _r, ...rest } = e;
+  void _i;
+  void _r;
+  return rest as ReviewEntry;
+}
+
 function readEntries(): Record<string, ReviewEntry> {
+  let map: Record<string, ReviewEntry> = {};
   try {
-    return JSON.parse(nsGet(E_KEY) || "{}") as Record<string, ReviewEntry>;
+    map = JSON.parse(nsGet(E_KEY) || "{}") as Record<string, ReviewEntry>;
   } catch {
     return {};
   }
-}
-
-/** Returns false when the browser refused to store everything (quota). */
-function writeEntries(map: Record<string, ReviewEntry>): boolean {
-  let ok = true;
-  try {
-    nsSet(E_KEY, JSON.stringify(map));
-  } catch {
-    ok = false;
-    // Quota: keep the images of the newest few entries only (cloud has the rest).
-    const sorted = Object.values(map).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
-    const keep = new Set(sorted.slice(0, 6).map((e) => e.id));
+  // One-time migration of screenshots that older versions left inside localStorage.
+  let migrated = false;
+  for (const e of Object.values(map)) {
+    if (e.image) {
+      void idbPut(imgKey(e.id, "i"), e.image);
+      migrated = true;
+    }
+    if (e.resultImage) {
+      void idbPut(imgKey(e.id, "r"), e.resultImage);
+      e.hasResult = true;
+      migrated = true;
+    }
+  }
+  if (migrated) {
     const slim: Record<string, ReviewEntry> = {};
-    for (const e of sorted) slim[e.id] = keep.has(e.id) ? e : { ...e, image: undefined };
+    for (const e of Object.values(map)) slim[e.id] = stripImages(e);
     try {
       nsSet(E_KEY, JSON.stringify(slim));
     } catch {
-      /* give up on the local cache */
+      /* ignore */
     }
+    map = slim;
+  }
+  return map;
+}
+
+function writeEntries(map: Record<string, ReviewEntry>): boolean {
+  const slim: Record<string, ReviewEntry> = {};
+  for (const e of Object.values(map)) slim[e.id] = stripImages(e);
+  let ok = true;
+  try {
+    nsSet(E_KEY, JSON.stringify(slim));
+  } catch {
+    ok = false;
   }
   window.dispatchEvent(new Event(E_EVT));
   return ok;
@@ -321,7 +407,21 @@ function writeDeleted(ids: string[]) {
 
 export function loadEntries(): ReviewEntry[] {
   if (typeof window === "undefined") return [];
-  return Object.values(readEntries()).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  return Object.values(readEntries())
+    .map((e) => ({
+      ...e,
+      image: memImages.get(imgKey(e.id, "i")),
+      resultImage: memImages.get(imgKey(e.id, "r")),
+    }))
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+}
+
+async function withImages(e: ReviewEntry): Promise<ReviewEntry> {
+  return {
+    ...e,
+    image: e.image ?? (await idbGet(imgKey(e.id, "i"))),
+    resultImage: e.resultImage ?? (await idbGet(imgKey(e.id, "r"))),
+  };
 }
 export function onEntriesChange(fn: () => void): () => void {
   window.addEventListener(E_EVT, fn);
@@ -418,13 +518,16 @@ async function pushEntry(e: ReviewEntry): Promise<boolean> {
 
 /** Save (create or update). Local first, then cloud. Resolves false if only the cloud failed. */
 export async function saveEntry(e: ReviewEntry): Promise<boolean> {
+  const full = await withImages(e);
+  if (full.image) await idbPut(imgKey(e.id, "i"), full.image);
+  if (full.resultImage) await idbPut(imgKey(e.id, "r"), full.resultImage);
   const map = readEntries();
   const next: ReviewEntry = {
-    ...e,
-    image: e.image ?? map[e.id]?.image,
-    resultImage: e.resultImage ?? map[e.id]?.resultImage,
-    updatedAt: new Date().toISOString() };
-  map[next.id] = next;
+    ...full,
+    hasResult: !!full.resultImage || !!full.hasResult || !!map[e.id]?.hasResult,
+    updatedAt: new Date().toISOString(),
+  };
+  map[next.id] = stripImages(next);
   writeEntries(map);
   setStatus("syncing");
   const ok = await pushEntry(next);
@@ -436,6 +539,8 @@ export async function deleteEntry(id: string): Promise<void> {
   const map = readEntries();
   delete map[id];
   writeEntries(map);
+  void idbDel(imgKey(id, "i"));
+  void idbDel(imgKey(id, "r"));
   const uid = await userId();
   if (!uid) {
     writeDeleted([...new Set([...readDeleted(), id])]);
@@ -445,27 +550,34 @@ export async function deleteEntry(id: string): Promise<void> {
   if (error && !isMissingTable(error)) writeDeleted([...new Set([...readDeleted(), id])]);
 }
 
-/** Download the screenshots of one entry on demand (the list query skips images). */
+/** Screenshots of one entry: this device first, then the cloud (the list query skips images). */
 export async function fetchEntryImages(
   id: string,
 ): Promise<{ image?: string; resultImage?: string } | null> {
+  let image = await idbGet(imgKey(id, "i"));
+  let resultImage = await idbGet(imgKey(id, "r"));
+  if (image && resultImage) return { image, resultImage };
   const uid = await userId();
-  if (!uid) return null;
-  const { data, error } = await supabase
-    .from("review_entries")
-    .select("image,result_image")
-    .eq("id", id)
-    .eq("user_id", uid)
-    .maybeSingle();
-  if (error || !data) return null;
-  const row = data as { image: string | null; result_image: string | null };
-  const out = { image: row.image ?? undefined, resultImage: row.result_image ?? undefined };
-  const map = readEntries();
-  if (map[id]) {
-    map[id] = { ...map[id], image: map[id].image ?? out.image, resultImage: map[id].resultImage ?? out.resultImage };
-    writeEntries(map);
+  if (uid) {
+    const { data, error } = await supabase
+      .from("review_entries")
+      .select("image,result_image")
+      .eq("id", id)
+      .eq("user_id", uid)
+      .maybeSingle();
+    if (!error && data) {
+      const row = data as { image: string | null; result_image: string | null };
+      if (!image && row.image) {
+        image = row.image;
+        await idbPut(imgKey(id, "i"), image);
+      }
+      if (!resultImage && row.result_image) {
+        resultImage = row.result_image;
+        await idbPut(imgKey(id, "r"), resultImage);
+      }
+    }
   }
-  return out;
+  return image || resultImage ? { image, resultImage } : null;
 }
 
 export async function pullEntriesFromCloud(): Promise<void> {
@@ -501,12 +613,12 @@ export async function pullEntriesFromCloud(): Promise<void> {
     const c = rowToEntry(row);
     const l = map[c.id];
     if (!l) map[c.id] = c;
-    else if (new Date(c.updatedAt) > new Date(l.updatedAt)) map[c.id] = { ...c, image: l.image, resultImage: l.resultImage };
+    else if (new Date(c.updatedAt) > new Date(l.updatedAt)) map[c.id] = { ...c, hasResult: c.hasResult || l.hasResult };
     else if (new Date(c.updatedAt) < new Date(l.updatedAt)) toPush.push(l);
   }
   for (const l of Object.values(map)) if (!cloudIds.has(l.id)) toPush.push(l);
   writeEntries(map);
-  for (const e of toPush) await pushEntry(e);
+  for (const e of toPush) await pushEntry(await withImages(e));
 }
 
 export function accuracy(list: ReviewEntry[]): { pct: number | null; correct: number; decided: number } {

@@ -19,7 +19,6 @@ import {
   Star,
 } from "lucide-react";
 import { PredictionStats } from "@/components/reviews/PredictionStats";
-import { computeMetrics, loadTrades, type Trade } from "@/lib/trades";
 import {
   accuracy,
   deleteEntry,
@@ -74,15 +73,6 @@ const PROMPTS: { key: "wentWell" | "mistakes" | "lessons" | "plan"; label: strin
   { key: "plan", label: "Plan / focus next", hint: "What will you do differently next time?" },
 ];
 
-const fmtMoney = (n: number) =>
-  `${n < 0 ? "-" : n > 0 ? "+" : ""}$${Math.abs(n).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
-
-function pnlOf(t: Trade): number {
-  if (t.status === "Loss") return -Math.abs(t.returned);
-  if (t.status === "Break-Even") return 0;
-  return t.returned;
-}
-
 function periodLabel(type: ReviewType, start: string): string {
   const s = fromKey(start);
   if (type === "daily")
@@ -96,7 +86,6 @@ function ReviewsPage() {
   const [type, setType] = useState<ReviewType>("daily");
   const [start, setStart] = useState(() => periodStartFor("daily", new Date()));
   const [draft, setDraft] = useState<PeriodReview>(() => emptyReview("daily", start));
-  const [trades, setTrades] = useState<Trade[]>([]);
   const [all, setAll] = useState<PeriodReview[]>([]);
   const [cloud, setCloud] = useState<CloudStatus>(getCloudStatus());
   const [entries, setEntries] = useState<ReviewEntry[]>([]);
@@ -123,15 +112,11 @@ function ReviewsPage() {
   }, [type, start]);
 
   useEffect(() => {
-    const syncTrades = () => setTrades(loadTrades(true));
     const syncAll = () => {
       setAll(loadReviews());
       if (!dirty.current) setDraft(getReview(type, start));
     };
-    syncTrades();
     syncAll();
-    window.addEventListener("ts-trades-change", syncTrades);
-    window.addEventListener("ts-accounts-change", syncTrades);
     const offR = onReviewsChange(syncAll);
     const syncEntries = () => setEntries(loadEntries());
     syncEntries();
@@ -140,8 +125,6 @@ function ReviewsPage() {
     const offC = onCloudStatus(() => setCloud(getCloudStatus()));
     void pullReviewsFromCloud();
     return () => {
-      window.removeEventListener("ts-trades-change", syncTrades);
-      window.removeEventListener("ts-accounts-change", syncTrades);
       offR();
       offE();
       offC();
@@ -180,32 +163,6 @@ function ReviewsPage() {
     const s = fromKey(start);
     return { from: s, to: addDays(s, type === "weekly" ? 7 : 1) };
   }, [type, start]);
-
-  const scoped = useMemo(
-    () =>
-      trades
-        .filter((t) => {
-          const d = new Date(t.datetime);
-          return !Number.isNaN(d.getTime()) && d >= range.from && d < range.to;
-        })
-        .map((t) => ({ ...t, returned: pnlOf(t) })),
-    [trades, range],
-  );
-  const m = useMemo(() => computeMetrics(scoped), [scoped]);
-  const net = scoped.reduce((a, t) => a + t.returned, 0);
-  const best = scoped.reduce<Trade | null>((b, t) => (!b || t.returned > b.returned ? t : b), null);
-  const worst = scoped.reduce<Trade | null>((b, t) => (!b || t.returned < b.returned ? t : b), null);
-
-  const days = useMemo(() => {
-    if (type !== "weekly") return [];
-    return Array.from({ length: 7 }, (_, i) => {
-      const d = addDays(range.from, i);
-      const key = toKey(d);
-      const list = scoped.filter((t) => toKey(new Date(t.datetime)) === key);
-      return { d, pnl: list.reduce((a, t) => a + t.returned, 0), n: list.length };
-    });
-  }, [type, range, scoped]);
-  const maxAbs = Math.max(1, ...days.map((d) => Math.abs(d.pnl)));
 
   const periodEntries = useMemo(() => {
     const from = toKey(range.from);
@@ -359,58 +316,27 @@ function ReviewsPage() {
             </button>
           </Card>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Stat label="Net P&L" value={scoped.length ? fmtMoney(net) : "—"} tone={net > 0 ? "up" : net < 0 ? "down" : undefined} />
-            <Stat label="Trades" value={String(scoped.length)} />
-            <Stat label="Win rate" value={scoped.length ? `${m.winRate.toFixed(0)}%` : "—"} />
-            <Stat label="Avg R" value={scoped.length ? `${m.avgRR.toFixed(2)}R` : "—"} />
-          </div>
-
-          {scoped.length > 0 && (best || worst) && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {best && <TradeLine label="Best trade" t={best} />}
-              {worst && worst.id !== best?.id && <TradeLine label="Worst trade" t={worst} />}
-            </div>
-          )}
-
-          {type === "weekly" && (
-            <Card className="p-4">
-              <div className="mb-3 text-sm font-semibold">Day by day</div>
-              <div className="grid grid-cols-7 gap-2">
-                {days.map((d) => (
-                  <div key={toKey(d.d)} className="flex flex-col items-center gap-1.5">
-                    <div className="flex h-24 w-full items-end justify-center">
-                      <div
-                        className="w-full max-w-[28px] rounded-md"
-                        style={{
-                          height: `${d.n ? Math.max(6, (Math.abs(d.pnl) / maxAbs) * 100) : 4}%`,
-                          background: !d.n
-                            ? "rgba(255,255,255,0.1)"
-                            : d.pnl >= 0
-                              ? "rgba(52,211,153,0.85)"
-                              : "rgba(248,113,113,0.85)",
-                        }}
-                      />
-                    </div>
-                    <div className="text-[11px] opacity-70">
-                      {d.d.toLocaleDateString(undefined, { weekday: "short" })}
-                    </div>
-                    <div className="text-[11px]">{d.n ? fmtMoney(d.pnl) : "–"}</div>
-                  </div>
-                ))}
-              </div>
-            </Card>
-          )}
-
           <Card className="space-y-4 p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="text-sm font-semibold">Chart predictions</div>
-                <div className="text-xs opacity-60">
-                  {accPeriod.pct !== null
-                    ? `This ${type === "daily" ? "day" : "week"}: ${accPeriod.pct.toFixed(0)}% correct (${accPeriod.decided} decided)`
-                    : "Capture a chart on the board, write your prediction, tag it later."}
-                  {accAll.pct !== null ? ` · All-time ${accAll.pct.toFixed(0)}% (${accAll.decided})` : ""}
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5">
+                    <b className="tabular-nums">{periodEntries.length}</b> screenshot{periodEntries.length === 1 ? "" : "s"}
+                  </span>
+                  {(["correct", "partial", "wrong", "pending"] as const).map((k) => {
+                    const n = periodEntries.filter((e) => e.outcome === k).length;
+                    if (!n) return null;
+                    const c = { correct: "#34d399", partial: "#fbbf24", wrong: "#f87171", pending: "#94a3b8" }[k];
+                    return (
+                      <span key={k} className="rounded-full border px-2.5 py-0.5 capitalize" style={{ borderColor: `${c}55`, color: c }}>
+                        {n} {k}
+                      </span>
+                    );
+                  })}
+                  {accPeriod.pct !== null && (
+                    <span className="opacity-60">· {accPeriod.pct.toFixed(0)}% this {type === "daily" ? "day" : "week"}</span>
+                  )}
                 </div>
               </div>
               <div className="flex gap-2">
@@ -792,37 +718,4 @@ async function compressImage(file: File): Promise<string | null> {
   } catch {
     return null;
   }
-}
-
-function Stat({ label, value, tone }: { label: string; value: string; tone?: "up" | "down" }) {
-  return (
-    <Card className="p-4">
-      <div className="text-[11px] uppercase tracking-wider opacity-60">{label}</div>
-      <div
-        className="mt-1 text-xl font-semibold"
-        style={tone ? { color: tone === "up" ? "#34d399" : "#f87171" } : undefined}
-      >
-        {value}
-      </div>
-    </Card>
-  );
-}
-
-function TradeLine({ label, t }: { label: string; t: Trade }) {
-  return (
-    <Card className="flex items-center justify-between p-4">
-      <div>
-        <div className="text-[11px] uppercase tracking-wider opacity-60">{label}</div>
-        <div className="mt-0.5 text-sm font-semibold">
-          {t.ticker} · {t.direction}
-        </div>
-      </div>
-      <div
-        className="text-base font-semibold"
-        style={{ color: t.returned >= 0 ? "#34d399" : "#f87171" }}
-      >
-        {fmtMoney(t.returned)}
-      </div>
-    </Card>
-  );
 }

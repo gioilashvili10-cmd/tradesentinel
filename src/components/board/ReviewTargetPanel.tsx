@@ -125,7 +125,7 @@ export function ReviewTargetPanel({
             <button
               type="button"
               onClick={() => choose(type, periodStartFor(type, fromKey(day)))}
-              className="rounded-lg bg-foreground px-2.5 py-1 font-semibold text-background"
+              className="rounded-lg border border-[#3b82f6]/50 bg-[#3b82f6]/20 px-2.5 py-1 font-semibold hover:bg-[#3b82f6]/30"
             >
               Use
             </button>
@@ -152,7 +152,7 @@ export function ReviewTargetPanel({
       <button
         type="button"
         onClick={onCapture}
-        className="mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-foreground px-3 py-2 text-[13px] font-semibold text-background transition-all hover:opacity-90 active:scale-[0.98]"
+        className="mt-1 flex w-full items-center justify-center gap-2 rounded-xl border border-[#3b82f6]/50 bg-[#3b82f6]/20 px-3 py-2 text-[13px] font-semibold transition-all hover:bg-[#3b82f6]/30 active:scale-[0.98]"
         title="Screenshots the most recently added chart image — exactly its frame, with your drawings on top (S)"
       >
         <Camera className="h-4 w-4" /> Add to review
