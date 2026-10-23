@@ -20,7 +20,7 @@ import { toast } from "sonner";
 
 const FEATURES = [
   "Unlimited trades & accounts",
-  "Advanced analytics & AI insights",
+  "Advanced analytics, daily & weekly reviews",
   "Calendar heatmap & session breakdown",
   "Premium share cards for Discord / X",
   "Priority support",
