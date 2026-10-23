@@ -262,6 +262,10 @@ export interface ReviewEntry {
   result: string;
   /** Data URL of the cropped chart. May be absent until lazily fetched. */
   image?: string;
+  /** Screenshot of what price actually did (added after the fact). */
+  resultImage?: string;
+  /** Cloud says a result screenshot exists (it may not be downloaded yet). */
+  hasResult?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -355,6 +359,8 @@ type EntryRow = {
   outcome: string;
   result: string;
   image?: string | null;
+  result_image?: string | null;
+  has_result_image?: boolean | null;
   created_at: string;
   updated_at: string;
 };
@@ -372,6 +378,7 @@ function entryToRow(e: ReviewEntry, uid: string) {
     result: e.result,
     // Omit when unknown so an upsert never wipes a screenshot we simply haven't downloaded.
     ...(e.image ? { image: e.image } : {}),
+    ...(e.resultImage ? { result_image: e.resultImage } : {}),
     created_at: e.createdAt,
     updated_at: e.updatedAt,
   };
@@ -387,6 +394,8 @@ function rowToEntry(r: EntryRow): ReviewEntry {
     outcome: (["pending", "correct", "partial", "wrong"].includes(r.outcome) ? r.outcome : "pending") as Outcome,
     result: r.result ?? "",
     image: r.image ?? undefined,
+    resultImage: r.result_image ?? undefined,
+    hasResult: !!r.has_result_image || !!r.result_image,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };
@@ -410,7 +419,11 @@ async function pushEntry(e: ReviewEntry): Promise<boolean> {
 /** Save (create or update). Local first, then cloud. Resolves false if only the cloud failed. */
 export async function saveEntry(e: ReviewEntry): Promise<boolean> {
   const map = readEntries();
-  const next: ReviewEntry = { ...e, image: e.image ?? map[e.id]?.image, updatedAt: new Date().toISOString() };
+  const next: ReviewEntry = {
+    ...e,
+    image: e.image ?? map[e.id]?.image,
+    resultImage: e.resultImage ?? map[e.id]?.resultImage,
+    updatedAt: new Date().toISOString() };
   map[next.id] = next;
   writeEntries(map);
   setStatus("syncing");
@@ -432,25 +445,27 @@ export async function deleteEntry(id: string): Promise<void> {
   if (error && !isMissingTable(error)) writeDeleted([...new Set([...readDeleted(), id])]);
 }
 
-/** Download the screenshot of one entry on demand (the list query skips images). */
-export async function fetchEntryImage(id: string): Promise<string | null> {
+/** Download the screenshots of one entry on demand (the list query skips images). */
+export async function fetchEntryImages(
+  id: string,
+): Promise<{ image?: string; resultImage?: string } | null> {
   const uid = await userId();
   if (!uid) return null;
   const { data, error } = await supabase
     .from("review_entries")
-    .select("image")
+    .select("image,result_image")
     .eq("id", id)
     .eq("user_id", uid)
     .maybeSingle();
   if (error || !data) return null;
-  const img = (data as { image: string | null }).image;
-  if (!img) return null;
+  const row = data as { image: string | null; result_image: string | null };
+  const out = { image: row.image ?? undefined, resultImage: row.result_image ?? undefined };
   const map = readEntries();
   if (map[id]) {
-    map[id] = { ...map[id], image: img };
+    map[id] = { ...map[id], image: map[id].image ?? out.image, resultImage: map[id].resultImage ?? out.resultImage };
     writeEntries(map);
   }
-  return img;
+  return out;
 }
 
 export async function pullEntriesFromCloud(): Promise<void> {
@@ -470,7 +485,7 @@ export async function pullEntriesFromCloud(): Promise<void> {
   }
   const { data, error } = await supabase
     .from("review_entries")
-    .select("id,period_type,period_start,title,bias,prediction,outcome,result,created_at,updated_at")
+    .select("id,period_type,period_start,title,bias,prediction,outcome,result,created_at,updated_at,has_result_image")
     .eq("user_id", uid);
   if (error) {
     console.error("Failed to load review entries", error);
@@ -486,7 +501,7 @@ export async function pullEntriesFromCloud(): Promise<void> {
     const c = rowToEntry(row);
     const l = map[c.id];
     if (!l) map[c.id] = c;
-    else if (new Date(c.updatedAt) > new Date(l.updatedAt)) map[c.id] = { ...c, image: l.image };
+    else if (new Date(c.updatedAt) > new Date(l.updatedAt)) map[c.id] = { ...c, image: l.image, resultImage: l.resultImage };
     else if (new Date(c.updatedAt) < new Date(l.updatedAt)) toPush.push(l);
   }
   for (const l of Object.values(map)) if (!cloudIds.has(l.id)) toPush.push(l);
@@ -500,4 +515,19 @@ export function accuracy(list: ReviewEntry[]): { pct: number | null; correct: nu
   const wrong = list.filter((e) => e.outcome === "wrong").length;
   const decided = correct + partial + wrong;
   return { pct: decided ? ((correct + partial * 0.5) / decided) * 100 : null, correct, decided };
+}
+
+/** Consecutive days (ending today or yesterday) with a written daily review or a captured chart. */
+export function reviewStreak(reviews: PeriodReview[], entries: ReviewEntry[]): number {
+  const days = new Set<string>();
+  for (const r of reviews) if (r.type === "daily" && !isBlank(r)) days.add(r.start);
+  for (const e of entries) if (e.type === "daily") days.add(e.start);
+  let d = new Date();
+  if (!days.has(toKey(d))) d = addDays(d, -1);
+  let n = 0;
+  while (days.has(toKey(d))) {
+    n += 1;
+    d = addDays(d, -1);
+  }
+  return n;
 }

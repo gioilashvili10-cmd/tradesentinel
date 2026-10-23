@@ -5,6 +5,9 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Check,
   ImagePlus,
+  Flame,
+  Clock,
+  Quote,
   PenTool,
   Trash2,
   X,
@@ -20,7 +23,8 @@ import { computeMetrics, loadTrades, type Trade } from "@/lib/trades";
 import {
   accuracy,
   deleteEntry,
-  fetchEntryImage,
+  fetchEntryImages,
+  reviewStreak,
   loadEntries,
   newEntry,
   onEntriesChange,
@@ -147,6 +151,13 @@ function ReviewsPage() {
 
   useEffect(() => () => flush(), [flush]);
 
+  useEffect(() => {
+    if (!zoom) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setZoom(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [zoom]);
+
   function edit(patch: Partial<PeriodReview>) {
     const next = { ...draftRef.current, ...patch };
     draftRef.current = next;
@@ -228,6 +239,21 @@ function ReviewsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [type, start]);
 
+  const streak = useMemo(() => reviewStreak(all, entries), [all, entries]);
+  const todayKey = toKey(new Date());
+  const backlog = useMemo(
+    () =>
+      entries
+        .filter((e) => e.outcome === "pending" && (e.type === "weekly" ? toKey(addDays(fromKey(e.start), 7)) <= todayKey : e.start < todayKey))
+        .sort((a, b) => (a.start < b.start ? 1 : -1)),
+    [entries, todayKey],
+  );
+  const prevPlan = useMemo(() => {
+    const prev = toKey(addDays(fromKey(start), type === "weekly" ? -7 : -1));
+    const r = all.find((x) => x.type === type && x.start === prev);
+    return r?.plan.trim() ? r.plan.trim() : "";
+  }, [all, type, start]);
+
   const history = all.filter((r) => r.type === type && !isBlank(r)).slice(0, 14);
 
   const statusEl =
@@ -260,6 +286,12 @@ function ReviewsPage() {
             Close every day and week with a short reflection. Stats fill in automatically.
           </p>
         </div>
+        <div className="flex items-center gap-3">
+        {streak > 0 && (
+          <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs">
+            <Flame className="h-3.5 w-3.5 text-amber-400" /> <b>{streak}</b> day review streak
+          </span>
+        )}
         <div className="flex rounded-full border border-white/10 bg-white/5 p-1">
           {(["daily", "weekly"] as const).map((t) => (
             <button
@@ -273,11 +305,31 @@ function ReviewsPage() {
             </button>
           ))}
         </div>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_260px]">
         <div className="space-y-5">
           <PredictionStats entries={entries} />
+
+          {backlog.length > 0 && (
+            <Card className="p-4">
+              <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
+                <Clock className="h-4 w-4 text-amber-400" /> {backlog.length} prediction{backlog.length > 1 ? "s" : ""} waiting for a verdict
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {backlog.slice(0, 12).map((e) => (
+                  <button
+                    key={e.id}
+                    onClick={() => go(e.type, e.start)}
+                    className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs transition hover:bg-white/10"
+                  >
+                    {e.title || "Chart"} · {fromKey(e.start).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                  </button>
+                ))}
+              </div>
+            </Card>
+          )}
 
           <Card className="flex items-center justify-between gap-2 px-3 py-3">
             <button
@@ -401,6 +453,17 @@ function ReviewsPage() {
           </Card>
 
           <Card className="space-y-5 p-5">
+            {prevPlan && (
+              <div className="flex gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-3.5 text-sm">
+                <Quote className="mt-0.5 h-4 w-4 shrink-0 opacity-60" />
+                <div>
+                  <div className="mb-0.5 text-[11px] uppercase tracking-wider opacity-60">
+                    Your plan from {type === "daily" ? "yesterday" : "last week"}
+                  </div>
+                  <div className="whitespace-pre-wrap opacity-90">{prevPlan}</div>
+                </div>
+              </div>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="mb-1.5 text-sm font-semibold">
@@ -515,28 +578,35 @@ const BIAS_OPTS: Bias[] = ["Bullish", "Bearish", "Range"];
 function EntryCard({ entry, onZoom }: { entry: ReviewEntry; onZoom: (src: string) => void }) {
   const [e, setE] = useState(entry);
   const [img, setImg] = useState<string | undefined>(entry.image);
+  const [resImg, setResImg] = useState<string | undefined>(entry.resultImage);
+  const [tab, setTab] = useState<"prediction" | "result">("prediction");
   const eRef = useRef(e);
   eRef.current = e;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dirty = useRef(false);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   // Pick up remote/local changes unless the user is mid-edit.
   useEffect(() => {
     if (!dirty.current) setE(entry);
     if (entry.image) setImg(entry.image);
+    if (entry.resultImage) setResImg(entry.resultImage);
   }, [entry]);
 
   // Screenshots are not part of the list query — download on demand.
+  const needFetch = !img || (entry.hasResult && !resImg);
   useEffect(() => {
-    if (img) return;
+    if (!needFetch) return;
     let alive = true;
-    void fetchEntryImage(entry.id).then((r) => {
-      if (alive && r) setImg(r);
+    void fetchEntryImages(entry.id).then((r) => {
+      if (!alive || !r) return;
+      if (r.image) setImg(r.image);
+      if (r.resultImage) setResImg(r.resultImage);
     });
     return () => {
       alive = false;
     };
-  }, [entry.id, img]);
+  }, [entry.id, needFetch]);
 
   const flush = () => {
     if (timer.current) clearTimeout(timer.current);
@@ -558,30 +628,66 @@ function EntryCard({ entry, onZoom }: { entry: ReviewEntry; onZoom: (src: string
     else timer.current = setTimeout(flush, 900);
   }
 
+  async function attachResult(file: File) {
+    const data = await compressImage(file);
+    if (!data) return;
+    setResImg(data);
+    setTab("result");
+    edit({ resultImage: data, hasResult: true }, true);
+  }
+
   const outcome = OUTCOMES.find((o) => o.id === e.outcome) ?? OUTCOMES[0];
+  const shown = tab === "result" && resImg ? resImg : img;
 
   return (
     <div
       className="overflow-hidden rounded-2xl border bg-white/[0.03]"
       style={{ borderColor: e.outcome === "pending" ? "rgba(255,255,255,0.1)" : `${outcome.color}66` }}
     >
-      <button
-        type="button"
-        onClick={() => img && onZoom(img)}
-        className="relative block aspect-[16/10] w-full bg-black/20"
-      >
-        {img ? (
-          <img src={img} alt={e.title || "Chart"} className="h-full w-full object-contain" />
-        ) : (
-          <span className="flex h-full items-center justify-center text-xs opacity-50">Loading chart…</span>
-        )}
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => shown && onZoom(shown)}
+          className="relative block aspect-[16/10] w-full bg-black/20"
+        >
+          {shown ? (
+            <img src={shown} alt={e.title || "Chart"} className="h-full w-full object-contain" />
+          ) : (
+            <span className="flex h-full items-center justify-center text-xs opacity-50">Loading chart…</span>
+          )}
+        </button>
         <span
-          className="absolute left-2 top-2 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+          className="pointer-events-none absolute left-2 top-2 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
           style={{ background: outcome.color, color: "#0b0b0d" }}
         >
           {outcome.label}
         </span>
-      </button>
+        {(resImg || e.outcome !== "pending") && (
+          <div className="absolute bottom-2 left-2 flex rounded-full bg-black/60 p-0.5 text-[11px] backdrop-blur">
+            {(["prediction", "result"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => (t === "result" && !resImg ? fileRef.current?.click() : setTab(t))}
+                className={`rounded-full px-2.5 py-1 capitalize ${tab === t ? "bg-white/25 font-semibold" : "opacity-70"}`}
+              >
+                {t === "result" && !resImg ? "+ Result" : t}
+              </button>
+            ))}
+          </div>
+        )}
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(ev) => {
+            const f = ev.target.files?.[0];
+            if (f) void attachResult(f);
+            ev.target.value = "";
+          }}
+        />
+      </div>
       <div className="space-y-2.5 p-3">
         <div className="flex items-center gap-2">
           <input
@@ -590,6 +696,16 @@ function EntryCard({ entry, onZoom }: { entry: ReviewEntry; onZoom: (src: string
             onBlur={flush}
             placeholder="Title (NQ 15m…)"
             className="min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none placeholder:font-normal placeholder:opacity-50"
+          />
+          <input
+            type="date"
+            value={e.start}
+            aria-label="Review date"
+            onChange={(ev) => {
+              if (!ev.target.value) return;
+              edit({ start: periodStartFor(e.type, fromKey(ev.target.value)) }, true);
+            }}
+            className="w-[7.2rem] shrink-0 rounded-md bg-transparent text-[11px] opacity-60 outline-none hover:opacity-100"
           />
           <button
             type="button"

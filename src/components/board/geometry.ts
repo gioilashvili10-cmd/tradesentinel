@@ -7,14 +7,14 @@ export type Dash = "solid" | "dashed" | "dotted";
 export const STROKE_PX: Record<Size, number> = { s: 2, m: 4, l: 7, xl: 11 };
 export const FONT_PX: Record<Size, number> = { s: 20, m: 28, l: 44, xl: 68 };
 
-type Base = { id: string; color: string; size: Size };
+type Base = { id: string; color: string; size: Size; locked?: boolean };
 export type PenShape = Base & { type: "pen"; pts: [number, number][]; hl?: boolean; dash?: Dash };
 /** `bend` = how far (world px, signed, along the segment normal) the curve bulges away from the straight line. */
 export type LineShape = Base & { type: "line" | "arrow"; x1: number; y1: number; x2: number; y2: number; dash?: Dash; bend?: number };
 export type BoxShape = Base & { type: "rect" | "ellipse"; x: number; y: number; w: number; h: number; fill: boolean; dash?: Dash };
 /** `fs` overrides the preset font size once a text box has been resized by hand. */
 export type TextShape = Base & { type: "text"; x: number; y: number; text: string; fs?: number };
-export type ImageShape = { id: string; color: string; size: Size; type: "image"; x: number; y: number; w: number; h: number; src: string };
+export type ImageShape = { id: string; color: string; size: Size; locked?: boolean; type: "image"; x: number; y: number; w: number; h: number; src: string };
 export type Shape = PenShape | LineShape | BoxShape | TextShape | ImageShape;
 
 export type Cam = { x: number; y: number; z: number };

@@ -6,6 +6,17 @@ import {
   Circle,
   Clipboard,
   Crop,
+  Lock,
+  Unlock,
+  Keyboard,
+  AlignStartVertical,
+  AlignCenterVertical,
+  AlignEndVertical,
+  AlignStartHorizontal,
+  AlignCenterHorizontal,
+  AlignEndHorizontal,
+  AlignHorizontalSpaceBetween,
+  AlignVerticalSpaceBetween,
   Expand,
   Shrink,
   Scissors,
@@ -208,7 +219,8 @@ export function DrawBoard() {
   // ── UI state ──
   const [tool, setToolState] = useState<Tool>("pen");
   const [capture, setCapture] = useState<string | null>(null);
-  const [menu, setMenu] = useState<{ sx: number; sy: number; wx: number; wy: number } | null>(null);
+  const [menu, setMenu] = useState<{ sx: number; sy: number; wx: number; wy: number; lockedId: string | null } | null>(null);
+  const [help, setHelp] = useState(false);
   const [isFs, setIsFs] = useState(false);
   const [color, setColor] = useState("ink");
   const [size, setSize] = useState<Size>("m");
@@ -484,11 +496,12 @@ export function DrawBoard() {
     return { x: (sx - c.x) / c.z, y: (sy - c.y) / c.z, sx, sy };
   };
 
-  const hitTop = (x: number, y: number, only?: Shape["type"]): Shape | null => {
+  const hitTop = (x: number, y: number, only?: Shape["type"], withLocked = false): Shape | null => {
     const tol = 6 / camRef.current.z;
     const list = shapesRef.current;
     for (let i = list.length - 1; i >= 0; i--) {
       if (only && list[i].type !== only) continue;
+      if (list[i].locked && !withLocked) continue;
       if (hitShape(list[i], x, y, tol)) return list[i];
     }
     return null;
@@ -757,14 +770,86 @@ export function DrawBoard() {
     if (dragRef.current) return;
     const p = toWorld(e);
     const hit = hitTop(p.x, p.y);
+    const lockedHit = hit ? null : hitTop(p.x, p.y, undefined, true);
     if (hit && !selectedRef.current.includes(hit.id)) selectIds([hit.id]);
     else if (!hit && selectedRef.current.length) selectIds([]);
-    setMenu({ sx: p.sx, sy: p.sy, wx: p.x, wy: p.y });
+    setMenu({ sx: p.sx, sy: p.sy, wx: p.x, wy: p.y, lockedId: lockedHit?.id ?? null });
   };
 
   const selectAll = () => {
-    selectIds(shapesRef.current.map((s) => s.id));
+    selectIds(shapesRef.current.filter((s) => !s.locked).map((s) => s.id));
     setTool("select");
+  };
+
+  // ── lock / align ──
+  const lockSelected = () => {
+    const ids = selectedRef.current;
+    if (ids.length === 0) return;
+    pushHistory(shapesRef.current);
+    setShapes(shapesRef.current.map((s) => (ids.includes(s.id) ? ({ ...s, locked: true } as Shape) : s)));
+    selectIds([]);
+    toast(`Locked ${ids.length} item${ids.length > 1 ? "s" : ""} — right-click → Unlock to edit again`);
+  };
+  const unlock = (id?: string) => {
+    if (!shapesRef.current.some((s) => s.locked && (!id || s.id === id))) return;
+    pushHistory(shapesRef.current);
+    setShapes(
+      shapesRef.current.map((s) => {
+        if (!s.locked || (id && s.id !== id)) return s;
+        const { locked: _l, ...rest } = s as Shape & { locked?: boolean };
+        void _l;
+        return rest as Shape;
+      }),
+    );
+  };
+  type AlignMode = "left" | "hcenter" | "right" | "top" | "vcenter" | "bottom" | "hdist" | "vdist";
+  const alignSelected = (mode: AlignMode) => {
+    const sel = getSelected();
+    if (sel.length < 2 || ((mode === "hdist" || mode === "vdist") && sel.length < 3)) return;
+    const boxes = new Map(sel.map((s) => [s.id, boxOf(s, false)]));
+    const all = Array.from(boxes.values());
+    const minX = Math.min(...all.map((b) => b.x));
+    const maxX = Math.max(...all.map((b) => b.x + b.w));
+    const minY = Math.min(...all.map((b) => b.y));
+    const maxY = Math.max(...all.map((b) => b.y + b.h));
+    const delta = new Map<string, [number, number]>();
+    if (mode === "hdist" || mode === "vdist") {
+      const horiz = mode === "hdist";
+      const order = [...sel].sort((a, b) => {
+        const A = boxes.get(a.id)!;
+        const B = boxes.get(b.id)!;
+        return horiz ? A.x - B.x : A.y - B.y;
+      });
+      const total = horiz ? maxX - minX : maxY - minY;
+      const used = order.reduce((n, s) => n + (horiz ? boxes.get(s.id)!.w : boxes.get(s.id)!.h), 0);
+      const gap = (total - used) / (order.length - 1);
+      let cursor = horiz ? minX : minY;
+      for (const s of order) {
+        const b = boxes.get(s.id)!;
+        delta.set(s.id, horiz ? [cursor - b.x, 0] : [0, cursor - b.y]);
+        cursor += (horiz ? b.w : b.h) + gap;
+      }
+    } else {
+      for (const s of sel) {
+        const b = boxes.get(s.id)!;
+        let dx = 0;
+        let dy = 0;
+        if (mode === "left") dx = minX - b.x;
+        else if (mode === "right") dx = maxX - (b.x + b.w);
+        else if (mode === "hcenter") dx = (minX + maxX) / 2 - (b.x + b.w / 2);
+        else if (mode === "top") dy = minY - b.y;
+        else if (mode === "bottom") dy = maxY - (b.y + b.h);
+        else if (mode === "vcenter") dy = (minY + maxY) / 2 - (b.y + b.h / 2);
+        delta.set(s.id, [dx, dy]);
+      }
+    }
+    pushHistory(shapesRef.current);
+    setShapes(
+      shapesRef.current.map((s) => {
+        const d = delta.get(s.id);
+        return d && (d[0] || d[1]) ? translate(s, d[0], d[1]) : s;
+      }),
+    );
   };
 
   /** Style panel edits also restyle every selected shape. */
@@ -975,6 +1060,10 @@ export function DrawBoard() {
         return;
       }
       const map: Record<string, Tool> = { v: "select", h: "hand", p: "pen", d: "pen", m: "highlighter", e: "eraser", l: "line", a: "arrow", r: "rect", o: "ellipse", t: "text", c: "capture" };
+      if (e.key === "?") {
+        setHelp((h) => !h);
+        return;
+      }
       if (k === "f") {
         toggleFullscreen();
         return;
@@ -1370,7 +1459,7 @@ export function DrawBoard() {
         const mq = marqueeRef.current;
         marqueeRef.current = null;
         if (mq && (mq.w * camRef.current.z > 3 || mq.h * camRef.current.z > 3)) {
-          const hit = shapesRef.current.filter((s) => boxesOverlap(mq, boxOf(s))).map((s) => s.id);
+          const hit = shapesRef.current.filter((s) => !s.locked && boxesOverlap(mq, boxOf(s))).map((s) => s.id);
           selectIds(d.additive ? Array.from(new Set([...d.base, ...hit])) : hit);
         }
         break;
@@ -1668,8 +1757,29 @@ export function DrawBoard() {
               </span>
             </button>
           )}
+          {selShapes.length >= 2 && (
+            <div className="grid grid-cols-4 gap-1 rounded-xl bg-foreground/[0.05] p-1">
+              {([
+                ["left", AlignStartVertical, "Align left"],
+                ["hcenter", AlignCenterVertical, "Align centres horizontally"],
+                ["right", AlignEndVertical, "Align right"],
+                ["hdist", AlignHorizontalSpaceBetween, "Distribute horizontally (3+)"],
+                ["top", AlignStartHorizontal, "Align top"],
+                ["vcenter", AlignCenterHorizontal, "Align centres vertically"],
+                ["bottom", AlignEndHorizontal, "Align bottom"],
+                ["vdist", AlignVerticalSpaceBetween, "Distribute vertically (3+)"],
+              ] as const).map(([m, Icon, label]) => (
+                <button key={m} type="button" title={label} aria-label={label} className={smallBtn} onClick={() => alignSelected(m)}>
+                  <Icon className="h-4 w-4" />
+                </button>
+              ))}
+            </div>
+          )}
           {hasSel && (
             <div className="flex items-center gap-1 rounded-xl bg-foreground/[0.05] p-1">
+              <button type="button" title="Lock (can't be moved or selected)" aria-label="Lock" className={smallBtn} onClick={lockSelected}>
+                <Lock className="h-4 w-4" />
+              </button>
               <button type="button" title="Duplicate (Ctrl+D)" aria-label="Duplicate" className={smallBtn} onClick={duplicateSelected}>
                 <Copy className="h-4 w-4" />
               </button>
@@ -1736,11 +1846,52 @@ export function DrawBoard() {
             <Trash2 className="h-[18px] w-[18px]" />
           </button>
           <span className="mx-1 h-6 w-px shrink-0 bg-foreground/10" />
+          <button type="button" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" className={iconBtn(help)} onClick={() => setHelp((h) => !h)}>
+            <Keyboard className="h-[18px] w-[18px]" />
+          </button>
           <button type="button" title={isFs ? "Exit full screen (F)" : "Full screen (F)"} aria-label="Full screen" className={iconBtn(isFs)} onClick={toggleFullscreen}>
             {isFs ? <Shrink className="h-[18px] w-[18px]" /> : <Expand className="h-[18px] w-[18px]" />}
           </button>
         </div>
       </div>
+
+      {help && (
+        <div
+          className="absolute inset-0 z-40 flex items-center justify-center bg-black/30 p-4 backdrop-blur-[2px]"
+          onPointerDown={() => setHelp(false)}
+        >
+          <div
+            className={`max-h-full w-full max-w-lg overflow-y-auto rounded-2xl p-5 text-[13px] text-foreground ${glass}`}
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 text-sm font-semibold">Keyboard shortcuts</div>
+            <div className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+              {([
+                ["V / H", "Select / Hand (or hold Space to pan)"],
+                ["P / M / E", "Pen / Highlighter / Eraser"],
+                ["L / A / R / O / T", "Line / Arrow / Rectangle / Ellipse / Text"],
+                ["C", "Capture an area into a Review"],
+                ["Shift", "Straighten a pen stroke · lock aspect ratio"],
+                ["Alt + drag", "Duplicate while dragging"],
+                ["Ctrl C / X / V / D", "Copy / Cut / Paste / Duplicate"],
+                ["Ctrl A", "Select all"],
+                ["Ctrl Z / Ctrl ⇧ Z", "Undo / Redo"],
+                ["[ / ]", "Send to back / Bring to front"],
+                ["Arrows", "Nudge (Shift = ×10)"],
+                ["0 / 1", "Fit to content (or selection)"],
+                ["F", "Full screen"],
+                ["Right-click", "Context menu (paste, lock, export…)"],
+                ["Scroll / Ctrl+Scroll", "Pan / Zoom · pinch on touch"],
+              ] as const).map(([k, d]) => (
+                <div key={k} className="contents">
+                  <kbd className="whitespace-nowrap rounded-md bg-foreground/[0.08] px-2 py-0.5 text-[11px] font-semibold">{k}</kbd>
+                  <span className="opacity-80">{d}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {menu && (
         <div
@@ -1782,6 +1933,11 @@ export function DrawBoard() {
                 <Item icon={Trash2} label="Delete" hint="Del" disabled={!sel} danger onClick={deleteSelected} />
                 <Sep />
                 <Item icon={CheckSquare} label="Select all" hint="Ctrl A" disabled={shapesRef.current.length === 0} onClick={selectAll} />
+                <Item icon={Lock} label="Lock" disabled={!sel} onClick={lockSelected} />
+                {menu.lockedId && <Item icon={Unlock} label="Unlock this item" onClick={() => unlock(menu.lockedId!)} />}
+                {shapesRef.current.some((s) => s.locked) && (
+                  <Item icon={Unlock} label={`Unlock all (${shapesRef.current.filter((s) => s.locked).length})`} onClick={() => unlock()} />
+                )}
                 <Item icon={BringToFront} label="Bring to front" hint="]" disabled={!sel} onClick={() => reorder(true)} />
                 <Item icon={SendToBack} label="Send to back" hint="[" disabled={!sel} onClick={() => reorder(false)} />
                 <Sep />

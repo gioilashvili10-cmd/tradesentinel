@@ -10,6 +10,8 @@ CREATE TABLE IF NOT EXISTS public.review_entries (
   outcome text NOT NULL DEFAULT 'pending' CHECK (outcome IN ('pending', 'correct', 'partial', 'wrong')),
   result text NOT NULL DEFAULT '',
   image text,
+  result_image text,
+  has_result_image boolean GENERATED ALWAYS AS (result_image IS NOT NULL) STORED,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );

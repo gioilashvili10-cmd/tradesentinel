@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { NotebookPen, X } from "lucide-react";
 import {
+  loadEntries,
   newEntry,
   periodStartFor,
   fromKey,
@@ -23,8 +24,27 @@ export function ReviewCaptureDialog({ image, onClose }: { image: string; onClose
   const [bias, setBias] = useState<Bias | null>(null);
   const [prediction, setPrediction] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<"new" | "result">("new");
+  const [targetId, setTargetId] = useState("");
+  const candidates = useMemo(() => loadEntries().filter((e) => !e.resultImage && !e.hasResult).slice(0, 30), []);
 
   async function save() {
+    if (mode === "result") {
+      const target = candidates.find((c) => c.id === targetId);
+      if (!target) {
+        toast("Pick which prediction this result belongs to.");
+        return;
+      }
+      setBusy(true);
+      const ok = await saveEntry({ ...target, resultImage: image, hasResult: true });
+      setBusy(false);
+      toast.success("Result attached to your prediction", {
+        description: ok ? undefined : "Saved on this device — it will sync to your account later.",
+        action: { label: "Open", onClick: () => void navigate({ to: "/reviews" }) },
+      });
+      onClose();
+      return;
+    }
     setBusy(true);
     const start = periodStartFor(type, fromKey(day));
     const entry = newEntry(type, start, { title: title.trim(), bias, prediction: prediction.trim(), image });
@@ -59,6 +79,36 @@ export function ReviewCaptureDialog({ image, onClose }: { image: string; onClose
             </button>
           </div>
 
+          {candidates.length > 0 && (
+            <div className="flex rounded-lg bg-foreground/[0.06] p-0.5 text-xs">
+              {([["new", "New prediction"], ["result", "Result of…"]] as const).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setMode(id)}
+                  className={`flex-1 rounded-md py-1.5 transition ${mode === id ? "bg-background font-semibold shadow-sm" : "opacity-60"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {mode === "result" ? (
+            <select
+              value={targetId}
+              onChange={(e) => setTargetId(e.target.value)}
+              className="rounded-lg border border-foreground/10 bg-transparent px-3 py-2 text-sm"
+            >
+              <option value="">Choose a prediction…</option>
+              {candidates.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {(c.title || "Chart") + " · " + c.start + (c.outcome !== "pending" ? " · " + c.outcome : "")}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <>
           <div className="flex rounded-full border border-foreground/10 p-0.5">
             {(["daily", "weekly"] as const).map((t) => (
               <button
@@ -107,13 +157,15 @@ export function ReviewCaptureDialog({ image, onClose }: { image: string; onClose
             rows={4}
             className="resize-none rounded-lg border border-foreground/10 bg-transparent px-3 py-2 text-sm"
           />
+            </>
+          )}
           <button
             type="button"
             disabled={busy}
             onClick={() => void save()}
             className="rounded-xl bg-foreground px-4 py-2.5 text-sm font-semibold text-background transition hover:opacity-90 disabled:opacity-50"
           >
-            {busy ? "Saving…" : "Save to review"}
+            {busy ? "Saving…" : mode === "result" ? "Attach result" : "Save to review"}
           </button>
         </div>
       </div>

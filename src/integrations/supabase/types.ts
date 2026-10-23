@@ -446,6 +446,7 @@ export type Database = {
         Row: {
           bias: string | null
           created_at: string
+          has_result_image: boolean | null
           id: string
           image: string | null
           outcome: string
@@ -453,6 +454,7 @@ export type Database = {
           period_type: string
           prediction: string
           result: string
+          result_image: string | null
           title: string
           updated_at: string
           user_id: string
@@ -467,6 +469,7 @@ export type Database = {
           period_type: string
           prediction?: string
           result?: string
+          result_image?: string | null
           title?: string
           updated_at?: string
           user_id: string
@@ -481,6 +484,7 @@ export type Database = {
           period_type?: string
           prediction?: string
           result?: string
+          result_image?: string | null
           title?: string
           updated_at?: string
           user_id?: string
