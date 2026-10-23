@@ -1630,8 +1630,8 @@ export function DrawBoard() {
   const isEmpty = shapesRef.current.length === 0 && !editing && !draftRef.current;
   const cam = camRef.current;
   const glass = dark
-    ? "border border-foreground/10 bg-background/70 backdrop-blur-2xl shadow-[0_18px_50px_-22px_rgba(0,0,0,0.9)]"
-    : "border border-black/[0.08] bg-white/85 backdrop-blur-2xl shadow-[0_14px_40px_-18px_rgba(0,0,0,0.28)]";
+    ? "border border-foreground/10 bg-background/95 shadow-[0_18px_50px_-22px_rgba(0,0,0,0.9)]"
+    : "border border-black/[0.08] bg-white/96 shadow-[0_14px_40px_-18px_rgba(0,0,0,0.28)]";
 
   const iconBtn = (active: boolean) =>
     `flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-all duration-200 active:scale-90 ${
