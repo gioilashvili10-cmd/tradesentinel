@@ -386,7 +386,7 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
     let channel: ReturnType<typeof supabase.channel> | null = null;
     try {
       channel = supabase
-        .channel(`ts-theme-${userId}`)
+        .channel(`ts-theme-${userId}-${Math.random().toString(36).slice(2, 8)}`)
         .on("postgres_changes", { event: "*", schema: "public", table: "theme_preferences", filter: `user_id=eq.${userId}` }, () => {
           void loadCloudPrefs();
         })
@@ -400,7 +400,7 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
     return () => {
       window.clearInterval(poll);
       try {
-        void channel?.unsubscribe();
+        if (channel) void supabase.removeChannel(channel);
       } catch {
         /* ignore */
       }
