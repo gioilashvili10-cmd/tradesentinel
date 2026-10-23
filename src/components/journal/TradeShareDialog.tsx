@@ -14,7 +14,20 @@ import {
   type ShareTheme,
   type TradeShareOptions,
 } from "./ShareableTradeCard";
-import { Copy, Download, Loader2, RotateCcw, Share2, Video } from "lucide-react";
+import { Copy, Download, ImagePlus, Loader2, RotateCcw, Share2, Upload, Video, X } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { fetchMarketBars } from "@/lib/market.functions";
+import {
+  alignSeries,
+  buildChart,
+  clearSeries,
+  loadSeries,
+  parseBarsCsv,
+  saveSeries,
+  tradeTimesMs,
+  yahooSymbol,
+  type SeriesRecord,
+} from "@/lib/priceSeries";
 import { getSession } from "@/lib/auth";
 
 interface Props {
@@ -23,7 +36,8 @@ interface Props {
   onClose: () => void;
 }
 
-const ANIM_MS = 2600;
+const ANIM_BASE_MS = 2600;
+const ANIM_CHART_MS = 5200;
 const RATIO_LIST: ShareRatio[] = ["9:16", "4:5", "1:1", "16:9"];
 const THEME_LIST: Array<{ id: ShareTheme; label: string; swatch: string }> = [
   { id: "midnight", label: "Midnight", swatch: "#5ce39a" },
@@ -46,12 +60,27 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
   const [progress, setProgress] = useState(1);
   const shareRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef<number | null>(null);
+  const animMsRef = useRef(ANIM_BASE_MS);
+
+  // ── real price action ──
+  const fetchBars = useServerFn(fetchMarketBars);
+  const [series, setSeries] = useState<SeriesRecord | null>(null);
+  const [seriesBusy, setSeriesBusy] = useState(false);
+  const [seriesMsg, setSeriesMsg] = useState<string | null>(null);
+  const [useAnyway, setUseAnyway] = useState(false);
+  const csvRef = useRef<HTMLInputElement>(null);
+  // ── custom backdrop (photo / video) ──
+  const [bgImage, setBgImage] = useState<string | undefined>();
+  const [bgVideoUrl, setBgVideoUrl] = useState<string | undefined>();
+  const [bgFrame, setBgFrame] = useState<string | undefined>();
+  const bgFileRef = useRef<HTMLInputElement>(null);
+  const bgVideoRef = useRef<HTMLVideoElement | null>(null);
 
   const play = useCallback(() => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     const start = performance.now();
     const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / ANIM_MS);
+      const t = Math.min(1, (now - start) / animMsRef.current);
       setProgress(t);
       if (t < 1) rafRef.current = requestAnimationFrame(tick);
     };
@@ -78,6 +107,153 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
     return Math.min(bounds.w / CW, bounds.h / CH);
   }, [CW, CH, options.ratio]);
 
+  // Load saved price data for this trade; otherwise try the online source once.
+  const tradeId = trade?.id;
+  useEffect(() => {
+    if (!open || !trade) return;
+    let alive = true;
+    setSeries(null);
+    setSeriesMsg(null);
+    setUseAnyway(false);
+    void (async () => {
+      const saved = await loadSeries(trade.id);
+      if (!alive) return;
+      if (saved) {
+        setSeries(saved);
+        return;
+      }
+      await fetchOnline(true, () => alive);
+    })();
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, tradeId]);
+
+  const times = useMemo(() => (trade ? tradeTimesMs(trade) : null), [trade]);
+  const ep = trade?.entryPrice;
+  const xp = trade?.exitPrice;
+  const align = useMemo(() => {
+    if (!series || !times || !ep || !xp) return null;
+    return alignSeries(series.bars, series.interval, times, ep, xp);
+  }, [series, times, ep, xp]);
+  const matches = !!align && align.covered && align.entryOk && align.exitOk;
+  const chart = useMemo(() => {
+    if (!series || !times || !ep || !xp || !align || !align.covered) return null;
+    if (!matches && !useAnyway) return null;
+    return buildChart(series.bars, series.interval, times, ep, xp, align.offsetMs);
+  }, [series, times, ep, xp, align, matches, useAnyway]);
+  const hasChart = !!chart && options.showPriceLine;
+  animMsRef.current = hasChart ? ANIM_CHART_MS : ANIM_BASE_MS;
+
+  async function fetchOnline(silent: boolean, alive: () => boolean = () => true) {
+    if (!trade) return;
+    const sym = yahooSymbol(trade.ticker);
+    const tm = tradeTimesMs(trade);
+    if (!tm || !trade.entryPrice || !trade.exitPrice) {
+      if (!silent) setSeriesMsg("This trade needs entry/exit price and time to draw the price line.");
+      return;
+    }
+    if (!sym) {
+      if (!silent) setSeriesMsg(`No online source for “${trade.ticker}”. Import a CSV from your chart instead.`);
+      return;
+    }
+    setSeriesBusy(true);
+    if (!silent) setSeriesMsg(null);
+    try {
+      const r = await fetchBars({ data: { symbol: sym, fromMs: tm.entry - 3 * 3_600_000, toMs: tm.exit + 2 * 3_600_000 } });
+      if (!alive()) return;
+      if (!r.ok) {
+        if (!silent)
+          setSeriesMsg(
+            r.error === "too_old"
+              ? "Online data only covers the last ~2 months. Import a CSV from your chart for older trades."
+              : "Couldn't load online data. Import a CSV from your chart instead.",
+          );
+        else if (r.error === "too_old") setSeriesMsg("Older than the online data window — import a CSV to add the price line.");
+        return;
+      }
+      const rec: SeriesRecord = { bars: r.bars, source: "online", interval: r.interval, savedAt: Date.now() };
+      const al = alignSeries(rec.bars, rec.interval, tm, trade.entryPrice, trade.exitPrice);
+      if (!(al.covered && al.entryOk && al.exitOk)) {
+        setSeriesMsg("Online prices don't match your fills (different contract or feed). Import a CSV from your own chart for an exact line.");
+        return;
+      }
+      await saveSeries(trade.id, rec);
+      if (alive()) setSeries(rec);
+    } catch {
+      if (!silent && alive()) setSeriesMsg("Couldn't load online data. Import a CSV from your chart instead.");
+    } finally {
+      if (alive()) setSeriesBusy(false);
+    }
+  }
+
+  async function importCsv(file: File) {
+    if (!trade) return;
+    setSeriesBusy(true);
+    setSeriesMsg(null);
+    try {
+      const { bars, interval } = parseBarsCsv(await file.text());
+      const rec: SeriesRecord = { bars, source: "csv", interval, savedAt: Date.now() };
+      await saveSeries(trade.id, rec);
+      setSeries(rec);
+      setUseAnyway(false);
+    } catch (e) {
+      setSeriesMsg((e as Error).message || "Couldn't read that file.");
+    } finally {
+      setSeriesBusy(false);
+    }
+  }
+
+  function pickBackground(file: File) {
+    if (bgVideoUrl) URL.revokeObjectURL(bgVideoUrl);
+    setBgVideoUrl(undefined);
+    setBgImage(undefined);
+    const url = URL.createObjectURL(file);
+    if (file.type.startsWith("video/")) {
+      setBgVideoUrl(url);
+      const v = document.createElement("video");
+      v.src = url;
+      v.muted = true;
+      v.playsInline = true;
+      v.preload = "auto";
+      bgVideoRef.current = v;
+    } else {
+      bgVideoRef.current = null;
+      setBgImage(url);
+    }
+  }
+  function clearBackground() {
+    if (bgVideoUrl) URL.revokeObjectURL(bgVideoUrl);
+    if (bgImage) URL.revokeObjectURL(bgImage);
+    bgVideoRef.current = null;
+    setBgVideoUrl(undefined);
+    setBgImage(undefined);
+    setBgFrame(undefined);
+  }
+
+  /** Seek the hidden copy of the backdrop video and return that frame as a JPEG, cropped like object-fit: cover. */
+  async function grabVideoFrame(timeSec: number): Promise<string | undefined> {
+    const v = bgVideoRef.current;
+    if (!v) return undefined;
+    if (v.readyState < 2) await new Promise<void>((r) => { v.onloadeddata = () => r(); setTimeout(r, 2500); });
+    const dur = v.duration && Number.isFinite(v.duration) ? v.duration : 1;
+    v.currentTime = Math.min(dur - 0.05, Math.max(0, timeSec % dur));
+    await new Promise<void>((r) => { v.onseeked = () => r(); setTimeout(r, 1500); });
+    const vw = v.videoWidth || 1080;
+    const vh = v.videoHeight || 1920;
+    const c = document.createElement("canvas");
+    c.width = CW;
+    c.height = CH;
+    const g = c.getContext("2d");
+    if (!g) return undefined;
+    const k = Math.max(CW / vw, CH / vh);
+    const dw = vw * k;
+    const dh = vh * k;
+    g.drawImage(v, (CW - dw) / 2, (CH - dh) / 2, dw, dh);
+    return c.toDataURL("image/jpeg", 0.88);
+  }
+
   if (!trade) return null;
 
   const sess = getSession();
@@ -98,13 +274,23 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
 
   const capture = async (pixelRatio = 2) => {
     if (!shareRef.current) return null;
-    return toPng(shareRef.current, {
-      pixelRatio,
-      cacheBust: true,
-      backgroundColor: "#050708",
-      width: CW,
-      height: CH,
-    });
+    // <video> can't be rasterised by the DOM-to-image step — swap in a still frame first.
+    if (bgVideoRef.current) {
+      setBgFrame(await grabVideoFrame(1));
+      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+      await new Promise<void>((r) => setTimeout(r, 40));
+    }
+    try {
+      return await toPng(shareRef.current, {
+        pixelRatio,
+        cacheBust: true,
+        backgroundColor: "#050708",
+        width: CW,
+        height: CH,
+      });
+    } finally {
+      if (bgVideoRef.current) setBgFrame(undefined);
+    }
   };
 
   const fileBase = `trade-${trade.ticker}-${Date.now()}`;
@@ -169,7 +355,7 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
     const OUT_FPS = 60;
     const REPEAT = OUT_FPS / CAPTURE_FPS;
     const HOLD_MS = 1200;
-    const FRAMES = Math.round((ANIM_MS / 1000) * CAPTURE_FPS);
+    const FRAMES = Math.round((animMsRef.current / 1000) * CAPTURE_FPS);
     // Keep pixels sharp but stay inside canvas/encoder limits for 1080p+ cards.
     const SCALE = CW >= 1080 ? 1 : 1.5;
 
@@ -178,7 +364,12 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
       const shots: Array<ImageBitmap | HTMLImageElement> = [];
       for (let i = 0; i < FRAMES; i++) {
         setProgress(i / (FRAMES - 1));
+        if (bgVideoRef.current) {
+          const fr = await grabVideoFrame(i / CAPTURE_FPS);
+          setBgFrame(fr);
+        }
         await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+        if (bgVideoRef.current) await new Promise<void>((r) => setTimeout(r, 25));
         const url = await toPng(shareRef.current!, {
           pixelRatio: SCALE,
           cacheBust: i === 0,
@@ -278,6 +469,7 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
       toast.error("Couldn't render the video");
     } finally {
       setStatus(null);
+      setBgFrame(undefined);
       setBusy(false);
       setProgress(1);
     }
@@ -333,6 +525,10 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
                     handle={handle}
                     options={options}
                     progress={progress}
+                    chart={chart}
+                    bgImage={bgImage}
+                    bgVideoUrl={bgVideoUrl}
+                    bgFrame={bgFrame}
                   />
                 </div>
               </div>
@@ -382,6 +578,122 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
                   </button>
                 ))}
               </div>
+            </div>
+
+            <div className="glass-card rounded-2xl p-5">
+              <div className="mb-3 flex items-center justify-between">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
+                  Price action
+                </div>
+                {series && (
+                  <button
+                    onClick={async () => {
+                      await clearSeries(trade.id);
+                      setSeries(null);
+                      setSeriesMsg(null);
+                    }}
+                    className="text-[11px] text-muted-foreground hover:text-foreground"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+              <ToggleRow
+                label="Real price line"
+                hint="Animated line with exact entry & exit markers"
+                checked={options.showPriceLine}
+                onChange={(v) => set("showPriceLine", v)}
+              />
+              <div className="mt-3 rounded-lg border border-white/5 bg-black/30 px-3 py-2.5 text-[12px] leading-relaxed">
+                {seriesBusy ? (
+                  <span className="flex items-center gap-2 text-muted-foreground">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading price data…
+                  </span>
+                ) : series && align ? (
+                  <div className="space-y-1">
+                    <div className="text-foreground/90">
+                      {series.bars.length.toLocaleString()} bars · {Math.round(series.interval / 60000)}m ·{" "}
+                      {series.source === "csv" ? "your CSV" : "online"}
+                    </div>
+                    {!align.covered ? (
+                      <div className="text-amber-400">These bars don't cover the trade's time. Import a file that includes it.</div>
+                    ) : matches ? (
+                      <div className="text-emerald-400">
+                        ✓ Entry {ep?.toLocaleString()} and exit {xp?.toLocaleString()} found in the data
+                        {align.offsetMs ? ` (clock shifted ${align.offsetMs > 0 ? "+" : ""}${align.offsetMs / 3_600_000}h)` : ""}
+                      </div>
+                    ) : (
+                      <div className="text-amber-400">
+                        {align.entryOk ? "" : "Entry price isn't inside the bars at that time. "}
+                        {align.exitOk ? "" : "Exit price isn't inside the bars at that time. "}
+                        {useAnyway ? (
+                          "Drawing anyway — markers sit at your exact prices."
+                        ) : (
+                          <>
+                            Check the times/contract.{" "}
+                            <button className="underline" onClick={() => setUseAnyway(true)}>Use anyway</button>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <span className="text-muted-foreground">
+                    No price data yet. Import a CSV from your chart (TradingView → Export chart data, 1m bars) or fetch it online.
+                  </span>
+                )}
+                {seriesMsg && <div className="mt-1 text-amber-400">{seriesMsg}</div>}
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <Button type="button" variant="outline" size="sm" disabled={seriesBusy} onClick={() => csvRef.current?.click()} className="gap-1.5 border-border/60">
+                  <Upload className="h-3.5 w-3.5" /> Import CSV
+                </Button>
+                <Button type="button" variant="outline" size="sm" disabled={seriesBusy} onClick={() => void fetchOnline(false)} className="gap-1.5 border-border/60">
+                  Fetch online
+                </Button>
+                <input
+                  ref={csvRef}
+                  type="file"
+                  accept=".csv,text/csv,text/plain"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void importCsv(f);
+                    e.target.value = "";
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className="glass-card rounded-2xl p-5">
+              <div className="mb-3 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
+                Background
+              </div>
+              <div className="flex items-center gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => bgFileRef.current?.click()} className="flex-1 gap-1.5 border-border/60">
+                  <ImagePlus className="h-3.5 w-3.5" />
+                  {bgImage || bgVideoUrl ? "Change photo / video" : "Upload photo / video"}
+                </Button>
+                {(bgImage || bgVideoUrl) && (
+                  <Button type="button" variant="ghost" size="sm" onClick={clearBackground} aria-label="Remove background">
+                    <X className="h-4 w-4" />
+                  </Button>
+                )}
+                <input
+                  ref={bgFileRef}
+                  type="file"
+                  accept="image/*,video/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) pickBackground(f);
+                    e.target.value = "";
+                  }}
+                />
+              </div>
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                A video plays behind the card and is baked into the MP4 (without sound).
+              </p>
             </div>
 
             <div className="glass-card rounded-2xl p-5">
