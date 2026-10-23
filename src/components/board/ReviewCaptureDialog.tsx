@@ -10,25 +10,36 @@ import {
   toKey,
   saveEntry,
   type Bias,
+  type ReviewEntry,
+  getTarget,
   type ReviewType,
 } from "@/lib/reviews";
 
 const BIASES: Bias[] = ["Bullish", "Bearish", "Range"];
 
 /** Asks where a captured chart goes (daily / weekly review) and what the prediction is. */
-export function ReviewCaptureDialog({ image, onClose }: { image: string; onClose: () => void }) {
+export function ReviewCaptureDialog({ image, entry, onClose }: { image: string; entry?: ReviewEntry; onClose: () => void }) {
   const navigate = useNavigate();
-  const [type, setType] = useState<ReviewType>("daily");
-  const [day, setDay] = useState(() => toKey(new Date()));
-  const [title, setTitle] = useState("");
-  const [bias, setBias] = useState<Bias | null>(null);
-  const [prediction, setPrediction] = useState("");
+  const initial = useMemo(() => getTarget(), []);
+  const [type, setType] = useState<ReviewType>(initial.type);
+  const [day, setDay] = useState(() => initial.start);
+  const [title, setTitle] = useState(entry?.title ?? "");
+  const [bias, setBias] = useState<Bias | null>(entry?.bias ?? null);
+  const [prediction, setPrediction] = useState(entry?.prediction ?? "");
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"new" | "result">("new");
   const [targetId, setTargetId] = useState("");
   const candidates = useMemo(() => loadEntries().filter((e) => !e.resultImage && !e.hasResult).slice(0, 30), []);
 
   async function save() {
+    if (entry) {
+      setBusy(true);
+      await saveEntry({ ...entry, title: title.trim(), bias, prediction: prediction.trim() });
+      setBusy(false);
+      toast.success("Prediction saved");
+      onClose();
+      return;
+    }
     if (mode === "result") {
       const target = candidates.find((c) => c.id === targetId);
       if (!target) {
@@ -72,14 +83,14 @@ export function ReviewCaptureDialog({ image, onClose }: { image: string; onClose
         <div className="flex w-full flex-col gap-3 overflow-y-auto p-4 md:w-[340px]">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-semibold">
-              <NotebookPen className="h-4 w-4" /> Add to review
+              <NotebookPen className="h-4 w-4" /> {entry ? "Write your prediction" : "Add to review"}
             </div>
             <button type="button" aria-label="Close" onClick={onClose} className="rounded-full p-1 hover:bg-foreground/10">
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          {candidates.length > 0 && (
+          {candidates.length > 0 && !entry && (
             <div className="flex rounded-lg bg-foreground/[0.06] p-0.5 text-xs">
               {([["new", "New prediction"], ["result", "Result of…"]] as const).map(([id, label]) => (
                 <button
@@ -94,7 +105,7 @@ export function ReviewCaptureDialog({ image, onClose }: { image: string; onClose
             </div>
           )}
 
-          {mode === "result" ? (
+          {mode === "result" && !entry ? (
             <select
               value={targetId}
               onChange={(e) => setTargetId(e.target.value)}
@@ -109,6 +120,7 @@ export function ReviewCaptureDialog({ image, onClose }: { image: string; onClose
             </select>
           ) : (
             <>
+          {!entry && (<>
           <div className="flex rounded-full border border-foreground/10 p-0.5">
             {(["daily", "weekly"] as const).map((t) => (
               <button
@@ -130,6 +142,7 @@ export function ReviewCaptureDialog({ image, onClose }: { image: string; onClose
             onChange={(e) => e.target.value && setDay(e.target.value)}
             className="rounded-lg border border-foreground/10 bg-transparent px-3 py-2 text-sm"
           />
+          </>)}
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -165,7 +178,7 @@ export function ReviewCaptureDialog({ image, onClose }: { image: string; onClose
             onClick={() => void save()}
             className="rounded-xl bg-foreground px-4 py-2.5 text-sm font-semibold text-background transition hover:opacity-90 disabled:opacity-50"
           >
-            {busy ? "Saving…" : mode === "result" ? "Attach result" : "Save to review"}
+            {busy ? "Saving…" : entry ? "Save prediction" : mode === "result" ? "Attach result" : "Save to review"}
           </button>
         </div>
       </div>

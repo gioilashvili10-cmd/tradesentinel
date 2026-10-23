@@ -48,6 +48,8 @@ import {
 } from "lucide-react";
 import { useThemePreferences } from "@/lib/theme-preferences";
 import { ReviewCaptureDialog } from "./ReviewCaptureDialog";
+import { ReviewTargetPanel } from "./ReviewTargetPanel";
+import { getTarget, newEntry, saveEntry, targetLabel, type ReviewEntry } from "@/lib/reviews";
 import {
   FONT_FAMILY,
   FONT_PX,
@@ -218,7 +220,7 @@ export function DrawBoard() {
 
   // ── UI state ──
   const [tool, setToolState] = useState<Tool>("pen");
-  const [capture, setCapture] = useState<string | null>(null);
+  const [capture, setCapture] = useState<{ image: string; entry?: ReviewEntry } | null>(null);
   const [menu, setMenu] = useState<{ sx: number; sy: number; wx: number; wy: number; lockedId: string | null } | null>(null);
   const [help, setHelp] = useState(false);
   const [isFs, setIsFs] = useState(false);
@@ -654,7 +656,7 @@ export function DrawBoard() {
   };
 
   const cloneShapes = (list: Shape[], dx: number, dy: number): Shape[] =>
-    list.map((s) => ({ ...translate(s, dx, dy), id: uid() }) as Shape);
+    list.map((s) => ({ ...translate(s, dx, dy), id: uid(), ...(s.type === "image" ? { t: Date.now() } : {}) }) as Shape);
 
   const duplicateSelected = useCallback(() => {
     const sel = getSelected();
@@ -908,7 +910,7 @@ export function DrawBoard() {
           const h = ch * scale;
           const cxw = (vw / 2 - cam.x) / cam.z;
           const cyw = (vh / 2 - cam.y) / cam.z;
-          const shape: Shape = { id: uid(), type: "image", x: cxw - w / 2, y: cyw - h / 2, w, h, src, color: "ink", size: "m" };
+          const shape: Shape = { id: uid(), type: "image", x: cxw - w / 2, y: cyw - h / 2, w, h, src, color: "ink", size: "m", t: Date.now() };
           pushHistory(shapesRef.current);
           setShapes([...shapesRef.current, shape]);
           selectIds([shape.id]);
@@ -1062,6 +1064,10 @@ export function DrawBoard() {
       const map: Record<string, Tool> = { v: "select", h: "hand", p: "pen", d: "pen", m: "highlighter", e: "eraser", l: "line", a: "arrow", r: "rect", o: "ellipse", t: "text", c: "capture" };
       if (e.key === "?") {
         setHelp((h) => !h);
+        return;
+      }
+      if (k === "s") {
+        void captureLatest();
         return;
       }
       if (k === "f") {
@@ -1493,6 +1499,23 @@ export function DrawBoard() {
     return new Promise((resolve) => c.toBlob((b) => resolve(b), "image/png"));
   };
 
+  /** Render an exact world-space region of the given shapes into an image data URL. */
+  const renderRegionUrl = (box: Box, list: Shape[]): string | null => {
+    const scale = Math.min(3, 2600 / Math.max(box.w, box.h, 1));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(box.w * scale));
+    c.height = Math.max(1, Math.round(box.h * scale));
+    const ctx = c.getContext("2d");
+    if (!ctx) return null;
+    ctx.fillStyle = dark ? "#0b0b0d" : "#ffffff";
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.setTransform(scale, 0, 0, scale, -box.x * scale, -box.y * scale);
+    for (const s of list) drawShape(ctx, s, dark, imgsRef.current, () => {});
+    let url = c.toDataURL("image/webp", 0.9);
+    if (!url.startsWith("data:image/webp")) url = c.toDataURL("image/jpeg", 0.9);
+    return url;
+  };
+
   /** Render an exact world-space region (optionally only some shapes) and open the review dialog. */
   const captureRegion = async (box: Box, only: Shape[] | null) => {
     const list = (only ?? shapesRef.current).filter((s) => boxesOverlap(box, boxOf(s)));
@@ -1500,20 +1523,46 @@ export function DrawBoard() {
       toast("Nothing in that area — draw or drop a chart first.");
       return;
     }
-    const scale = Math.min(3, 2600 / Math.max(box.w, box.h, 1));
-    const c = document.createElement("canvas");
-    c.width = Math.max(1, Math.round(box.w * scale));
-    c.height = Math.max(1, Math.round(box.h * scale));
-    const ctx = c.getContext("2d");
-    if (!ctx) return;
-    ctx.fillStyle = dark ? "#0b0b0d" : "#ffffff";
-    ctx.fillRect(0, 0, c.width, c.height);
-    ctx.setTransform(scale, 0, 0, scale, -box.x * scale, -box.y * scale);
-    for (const s of list) drawShape(ctx, s, dark, imgsRef.current, () => {});
-    let url = c.toDataURL("image/webp", 0.9);
-    if (!url.startsWith("data:image/webp")) url = c.toDataURL("image/jpeg", 0.9);
-    setCapture(url);
+    const url = renderRegionUrl(box, list);
+    if (!url) return;
+    setCapture({ image: url });
     setTool("select");
+  };
+
+  /**
+   * One click: screenshot the most recently dropped chart image — exactly its frame, plus anything
+   * drawn on top of it — and file it straight into the active review.
+   */
+  const captureLatest = async () => {
+    const all = shapesRef.current;
+    let idx = -1;
+    let best = -Infinity;
+    all.forEach((s, i) => {
+      if (s.type !== "image") return;
+      const t = s.t ?? 0;
+      // newest drop wins; images without a timestamp fall back to z-order
+      if (t > best || (t === best && i > idx)) {
+        best = t;
+        idx = i;
+      }
+    });
+    if (idx < 0) {
+      toast("Paste or drop a chart screenshot on the board first (Ctrl+V).");
+      return;
+    }
+    const img = all[idx];
+    const box = boxOf(img, false);
+    // The chart itself + everything above it in z-order that touches its frame.
+    const list = all.slice(idx).filter((s) => boxesOverlap(box, boxOf(s, false)));
+    const url = renderRegionUrl(box, list);
+    if (!url) return;
+    const target = getTarget();
+    const entry = newEntry(target.type, target.start, { image: url });
+    const ok = await saveEntry(entry);
+    toast.success(`Added to ${targetLabel(target)}`, {
+      description: ok ? undefined : "Saved on this device — it will sync to your account later.",
+      action: { label: "Write prediction", onClick: () => setCapture({ image: url, entry }) },
+    });
   };
 
   const captureSelection = () => {
@@ -1806,6 +1855,12 @@ export function DrawBoard() {
         </div>
       )}
 
+      <ReviewTargetPanel
+        className={`absolute left-4 top-[72px] z-30 w-[236px] rounded-2xl p-1.5 text-foreground ${glass}`}
+        hasImage={shapesRef.current.some((s) => s.type === "image")}
+        onCapture={() => void captureLatest()}
+      />
+
       {/* bottom: toolbar */}
       <div className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center px-3">
         <div className={`pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-2xl p-1.5 ${glass}`}>
@@ -1870,7 +1925,8 @@ export function DrawBoard() {
                 ["V / H", "Select / Hand (or hold Space to pan)"],
                 ["P / M / E", "Pen / Highlighter / Eraser"],
                 ["L / A / R / O / T", "Line / Arrow / Rectangle / Ellipse / Text"],
-                ["C", "Capture an area into a Review"],
+                ["S", "Add the latest chart image to your active review"],
+                ["C", "Capture any area into a Review"],
                 ["Shift", "Straighten a pen stroke · lock aspect ratio"],
                 ["Alt + drag", "Duplicate while dragging"],
                 ["Ctrl C / X / V / D", "Copy / Cut / Paste / Duplicate"],
@@ -1955,7 +2011,7 @@ export function DrawBoard() {
         </div>
       )}
 
-      {capture && <ReviewCaptureDialog image={capture} onClose={() => setCapture(null)} />}
+      {capture && <ReviewCaptureDialog image={capture.image} entry={capture.entry} onClose={() => setCapture(null)} />}
 
       <input
         ref={fileRef}

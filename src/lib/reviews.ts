@@ -531,3 +531,47 @@ export function reviewStreak(reviews: PeriodReview[], entries: ReviewEntry[]): n
   }
   return n;
 }
+
+/* ----- "active review file": where the Whiteboard sends new screenshots ----- */
+export interface ReviewTarget {
+  type: ReviewType;
+  start: string;
+  /** true = follow "today's daily review" automatically */
+  auto: boolean;
+}
+const T_KEY = "ts-review-target-v1";
+const T_EVT = "ts-review-target-change";
+
+export function getTarget(): ReviewTarget {
+  const today = toKey(new Date());
+  try {
+    const t = JSON.parse(nsGet(T_KEY) || "null") as ReviewTarget | null;
+    if (t && (t.type === "daily" || t.type === "weekly") && typeof t.start === "string") {
+      return t.auto ? { type: "daily", start: today, auto: true } : t;
+    }
+  } catch {
+    /* fall through */
+  }
+  return { type: "daily", start: today, auto: true };
+}
+export function setTarget(t: ReviewTarget) {
+  try {
+    nsSet(T_KEY, JSON.stringify(t));
+  } catch {
+    /* ignore */
+  }
+  window.dispatchEvent(new Event(T_EVT));
+}
+export function onTargetChange(fn: () => void): () => void {
+  window.addEventListener(T_EVT, fn);
+  return () => window.removeEventListener(T_EVT, fn);
+}
+export function targetLabel(t: { type: ReviewType; start: string }): string {
+  const s = fromKey(t.start);
+  if (t.type === "daily") {
+    return `Daily · ${s.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`;
+  }
+  const e = addDays(s, 6);
+  const o: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
+  return `Weekly · ${s.toLocaleDateString(undefined, o)} – ${e.toLocaleDateString(undefined, o)}`;
+}

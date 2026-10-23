@@ -14,7 +14,7 @@ export type LineShape = Base & { type: "line" | "arrow"; x1: number; y1: number;
 export type BoxShape = Base & { type: "rect" | "ellipse"; x: number; y: number; w: number; h: number; fill: boolean; dash?: Dash };
 /** `fs` overrides the preset font size once a text box has been resized by hand. */
 export type TextShape = Base & { type: "text"; x: number; y: number; text: string; fs?: number };
-export type ImageShape = { id: string; color: string; size: Size; locked?: boolean; type: "image"; x: number; y: number; w: number; h: number; src: string };
+export type ImageShape = { id: string; color: string; size: Size; locked?: boolean; /** when it was dropped on the board (ms) */ t?: number; type: "image"; x: number; y: number; w: number; h: number; src: string };
 export type Shape = PenShape | LineShape | BoxShape | TextShape | ImageShape;
 
 export type Cam = { x: number; y: number; z: number };
