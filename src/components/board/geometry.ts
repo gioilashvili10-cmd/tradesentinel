@@ -1,6 +1,6 @@
 /** Pure geometry + rendering helpers for the drawing board (no React). */
 
-export type Tool = "select" | "hand" | "pen" | "highlighter" | "line" | "arrow" | "rect" | "ellipse" | "text" | "eraser";
+export type Tool = "select" | "hand" | "pen" | "highlighter" | "line" | "arrow" | "rect" | "ellipse" | "text" | "eraser" | "capture";
 export type Size = "s" | "m" | "l" | "xl";
 export type Dash = "solid" | "dashed" | "dotted";
 

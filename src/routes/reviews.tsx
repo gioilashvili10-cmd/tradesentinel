@@ -1,9 +1,13 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Check,
+  ImagePlus,
+  PenTool,
+  Trash2,
+  X,
   ChevronLeft,
   ChevronRight,
   CloudOff,
@@ -13,6 +17,17 @@ import {
 } from "lucide-react";
 import { computeMetrics, loadTrades, type Trade } from "@/lib/trades";
 import {
+  accuracy,
+  deleteEntry,
+  fetchEntryImage,
+  loadEntries,
+  newEntry,
+  onEntriesChange,
+  pullEntriesFromCloud,
+  saveEntry,
+  type Bias,
+  type Outcome,
+  type ReviewEntry,
   addDays,
   emptyReview,
   fromKey,
@@ -79,6 +94,9 @@ function ReviewsPage() {
   const [trades, setTrades] = useState<Trade[]>([]);
   const [all, setAll] = useState<PeriodReview[]>([]);
   const [cloud, setCloud] = useState<CloudStatus>(getCloudStatus());
+  const [entries, setEntries] = useState<ReviewEntry[]>([]);
+  const [zoom, setZoom] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const dirty = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const draftRef = useRef(draft);
@@ -110,12 +128,17 @@ function ReviewsPage() {
     window.addEventListener("ts-trades-change", syncTrades);
     window.addEventListener("ts-accounts-change", syncTrades);
     const offR = onReviewsChange(syncAll);
+    const syncEntries = () => setEntries(loadEntries());
+    syncEntries();
+    const offE = onEntriesChange(syncEntries);
+    void pullEntriesFromCloud();
     const offC = onCloudStatus(() => setCloud(getCloudStatus()));
     void pullReviewsFromCloud();
     return () => {
       window.removeEventListener("ts-trades-change", syncTrades);
       window.removeEventListener("ts-accounts-change", syncTrades);
       offR();
+      offE();
       offC();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -171,6 +194,38 @@ function ReviewsPage() {
     });
   }, [type, range, scoped]);
   const maxAbs = Math.max(1, ...days.map((d) => Math.abs(d.pnl)));
+
+  const periodEntries = useMemo(() => {
+    const from = toKey(range.from);
+    const to = toKey(range.to);
+    return entries
+      .filter((e) => (type === "daily" ? e.type === "daily" && e.start === start : e.start >= from && e.start < to))
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  }, [entries, type, start, range]);
+  const accPeriod = accuracy(periodEntries);
+  const accAll = accuracy(entries);
+
+  async function addScreenshot(file: File) {
+    const image = await compressImage(file);
+    if (!image) return;
+    await saveEntry(newEntry(type === "weekly" ? "weekly" : "daily", start, { image }));
+  }
+
+  // Paste a screenshot straight into the page.
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT")) return;
+      const f = Array.from(e.clipboardData?.files ?? []).find((x) => x.type.startsWith("image/"));
+      if (f) {
+        e.preventDefault();
+        void addScreenshot(f);
+      }
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [type, start]);
 
   const history = all.filter((r) => r.type === type && !isBlank(r)).slice(0, 14);
 
@@ -292,6 +347,56 @@ function ReviewsPage() {
             </Card>
           )}
 
+          <Card className="space-y-4 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-sm font-semibold">Chart predictions</div>
+                <div className="text-xs opacity-60">
+                  {accPeriod.pct !== null
+                    ? `This ${type === "daily" ? "day" : "week"}: ${accPeriod.pct.toFixed(0)}% correct (${accPeriod.decided} decided)`
+                    : "Capture a chart on the board, write your prediction, tag it later."}
+                  {accAll.pct !== null ? ` · All-time ${accAll.pct.toFixed(0)}% (${accAll.decided})` : ""}
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Link
+                  to="/board"
+                  className="flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs hover:bg-white/10"
+                >
+                  <PenTool className="h-3.5 w-3.5" /> Open board
+                </Link>
+                <button
+                  onClick={() => fileRef.current?.click()}
+                  className="flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs hover:bg-white/10"
+                >
+                  <ImagePlus className="h-3.5 w-3.5" /> Add screenshot
+                </button>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void addScreenshot(f);
+                    e.target.value = "";
+                  }}
+                />
+              </div>
+            </div>
+            {periodEntries.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-white/15 p-6 text-center text-xs opacity-60">
+                No charts yet. On the Whiteboard, use the crop tool (C) to cut out a chart — or paste a screenshot here (Ctrl+V).
+              </p>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2">
+                {periodEntries.map((e) => (
+                  <EntryCard key={e.id} entry={e} onZoom={setZoom} />
+                ))}
+              </div>
+            )}
+          </Card>
+
           <Card className="space-y-5 p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -381,8 +486,193 @@ function ReviewsPage() {
           </Card>
         </div>
       </div>
+      {zoom && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4"
+          onClick={() => setZoom(null)}
+        >
+          <button className="absolute right-4 top-4 rounded-full bg-white/10 p-2" aria-label="Close">
+            <X className="h-5 w-5" />
+          </button>
+          <img src={zoom} alt="Chart" className="max-h-full max-w-full rounded-lg object-contain" />
+        </div>
+      )}
     </div>
   );
+}
+
+const OUTCOMES: { id: Outcome; label: string; color: string }[] = [
+  { id: "pending", label: "Pending", color: "#94a3b8" },
+  { id: "correct", label: "Correct", color: "#34d399" },
+  { id: "partial", label: "Partial", color: "#fbbf24" },
+  { id: "wrong", label: "Wrong", color: "#f87171" },
+];
+const BIAS_OPTS: Bias[] = ["Bullish", "Bearish", "Range"];
+
+function EntryCard({ entry, onZoom }: { entry: ReviewEntry; onZoom: (src: string) => void }) {
+  const [e, setE] = useState(entry);
+  const [img, setImg] = useState<string | undefined>(entry.image);
+  const eRef = useRef(e);
+  eRef.current = e;
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dirty = useRef(false);
+
+  // Pick up remote/local changes unless the user is mid-edit.
+  useEffect(() => {
+    if (!dirty.current) setE(entry);
+    if (entry.image) setImg(entry.image);
+  }, [entry]);
+
+  // Screenshots are not part of the list query — download on demand.
+  useEffect(() => {
+    if (img) return;
+    let alive = true;
+    void fetchEntryImage(entry.id).then((r) => {
+      if (alive && r) setImg(r);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [entry.id, img]);
+
+  const flush = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    if (dirty.current) {
+      dirty.current = false;
+      void saveEntry(eRef.current);
+    }
+  };
+  useEffect(() => () => flush(), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function edit(patch: Partial<ReviewEntry>, now = false) {
+    const next = { ...eRef.current, ...patch };
+    eRef.current = next;
+    setE(next);
+    dirty.current = true;
+    if (timer.current) clearTimeout(timer.current);
+    if (now) flush();
+    else timer.current = setTimeout(flush, 900);
+  }
+
+  const outcome = OUTCOMES.find((o) => o.id === e.outcome) ?? OUTCOMES[0];
+
+  return (
+    <div
+      className="overflow-hidden rounded-2xl border bg-white/[0.03]"
+      style={{ borderColor: e.outcome === "pending" ? "rgba(255,255,255,0.1)" : `${outcome.color}66` }}
+    >
+      <button
+        type="button"
+        onClick={() => img && onZoom(img)}
+        className="relative block aspect-[16/10] w-full bg-black/20"
+      >
+        {img ? (
+          <img src={img} alt={e.title || "Chart"} className="h-full w-full object-contain" />
+        ) : (
+          <span className="flex h-full items-center justify-center text-xs opacity-50">Loading chart…</span>
+        )}
+        <span
+          className="absolute left-2 top-2 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+          style={{ background: outcome.color, color: "#0b0b0d" }}
+        >
+          {outcome.label}
+        </span>
+      </button>
+      <div className="space-y-2.5 p-3">
+        <div className="flex items-center gap-2">
+          <input
+            value={e.title}
+            onChange={(ev) => edit({ title: ev.target.value })}
+            onBlur={flush}
+            placeholder="Title (NQ 15m…)"
+            className="min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none placeholder:font-normal placeholder:opacity-50"
+          />
+          <button
+            type="button"
+            aria-label="Delete"
+            onClick={() => {
+              if (window.confirm("Delete this chart entry?")) void deleteEntry(e.id);
+            }}
+            className="rounded-full p-1.5 opacity-60 hover:bg-white/10 hover:opacity-100"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="flex gap-1.5">
+          {BIAS_OPTS.map((b) => (
+            <button
+              key={b}
+              type="button"
+              onClick={() => edit({ bias: e.bias === b ? null : b }, true)}
+              className={`rounded-full border px-2.5 py-0.5 text-[11px] transition ${
+                e.bias === b ? "border-white/40 bg-white/15 font-semibold" : "border-white/10 opacity-60 hover:opacity-100"
+              }`}
+            >
+              {b}
+            </button>
+          ))}
+        </div>
+        <Textarea
+          value={e.prediction}
+          onChange={(ev) => edit({ prediction: ev.target.value })}
+          onBlur={flush}
+          placeholder="My prediction…"
+          rows={2}
+        />
+        <div className="grid grid-cols-4 gap-1.5">
+          {OUTCOMES.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              onClick={() => edit({ outcome: o.id }, true)}
+              className="rounded-lg border py-1.5 text-[11px] font-semibold transition"
+              style={
+                e.outcome === o.id
+                  ? { background: o.color, borderColor: o.color, color: "#0b0b0d" }
+                  : { borderColor: "rgba(255,255,255,0.12)", opacity: 0.75 }
+              }
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+        {e.outcome !== "pending" && (
+          <Textarea
+            value={e.result}
+            onChange={(ev) => edit({ result: ev.target.value })}
+            onBlur={flush}
+            placeholder="What actually happened?"
+            rows={2}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Downscale + re-encode an uploaded screenshot so it stays small enough to sync. */
+async function compressImage(file: File): Promise<string | null> {
+  try {
+    const url = URL.createObjectURL(file);
+    const img = await new Promise<HTMLImageElement>((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = rej;
+      i.src = url;
+    });
+    URL.revokeObjectURL(url);
+    const k = Math.min(1, 2200 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * k);
+    c.height = Math.round(img.height * k);
+    c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
+    let out = c.toDataURL("image/webp", 0.9);
+    if (!out.startsWith("data:image/webp")) out = c.toDataURL("image/jpeg", 0.9);
+    return out;
+  } catch {
+    return null;
+  }
 }
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: "up" | "down" }) {

@@ -241,3 +241,263 @@ export async function pullReviewsFromCloud(): Promise<void> {
   for (const r of toPush) ok = (await pushOne(r)) && ok;
   if (ok) setStatus("synced");
 }
+
+/* ======================================================================
+ * Chart prediction entries — a cropped chart screenshot (usually captured
+ * from the Whiteboard) + the prediction made on it + the outcome later.
+ * ====================================================================== */
+
+export type Outcome = "pending" | "correct" | "partial" | "wrong";
+export type Bias = "Bullish" | "Bearish" | "Range";
+
+export interface ReviewEntry {
+  id: string;
+  type: ReviewType;
+  start: string;
+  title: string;
+  bias: Bias | null;
+  prediction: string;
+  outcome: Outcome;
+  /** What actually happened. */
+  result: string;
+  /** Data URL of the cropped chart. May be absent until lazily fetched. */
+  image?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const E_KEY = "ts-review-entries-v1";
+const E_DEL = "ts-review-entries-del-v1";
+const E_EVT = "ts-review-entries-change";
+
+function readEntries(): Record<string, ReviewEntry> {
+  try {
+    return JSON.parse(nsGet(E_KEY) || "{}") as Record<string, ReviewEntry>;
+  } catch {
+    return {};
+  }
+}
+
+/** Returns false when the browser refused to store everything (quota). */
+function writeEntries(map: Record<string, ReviewEntry>): boolean {
+  let ok = true;
+  try {
+    nsSet(E_KEY, JSON.stringify(map));
+  } catch {
+    ok = false;
+    // Quota: keep the images of the newest few entries only (cloud has the rest).
+    const sorted = Object.values(map).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+    const keep = new Set(sorted.slice(0, 6).map((e) => e.id));
+    const slim: Record<string, ReviewEntry> = {};
+    for (const e of sorted) slim[e.id] = keep.has(e.id) ? e : { ...e, image: undefined };
+    try {
+      nsSet(E_KEY, JSON.stringify(slim));
+    } catch {
+      /* give up on the local cache */
+    }
+  }
+  window.dispatchEvent(new Event(E_EVT));
+  return ok;
+}
+
+function readDeleted(): string[] {
+  try {
+    return JSON.parse(nsGet(E_DEL) || "[]") as string[];
+  } catch {
+    return [];
+  }
+}
+function writeDeleted(ids: string[]) {
+  try {
+    nsSet(E_DEL, JSON.stringify(ids));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function loadEntries(): ReviewEntry[] {
+  if (typeof window === "undefined") return [];
+  return Object.values(readEntries()).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+}
+export function onEntriesChange(fn: () => void): () => void {
+  window.addEventListener(E_EVT, fn);
+  return () => window.removeEventListener(E_EVT, fn);
+}
+
+export function newEntry(
+  type: ReviewType,
+  start: string,
+  init: Partial<ReviewEntry> = {},
+): ReviewEntry {
+  const now = new Date().toISOString();
+  return {
+    id: crypto.randomUUID(),
+    type,
+    start,
+    title: "",
+    bias: null,
+    prediction: "",
+    outcome: "pending",
+    result: "",
+    createdAt: now,
+    updatedAt: now,
+    ...init,
+  };
+}
+
+type EntryRow = {
+  id: string;
+  period_type: string;
+  period_start: string;
+  title: string;
+  bias: string | null;
+  prediction: string;
+  outcome: string;
+  result: string;
+  image?: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+function entryToRow(e: ReviewEntry, uid: string) {
+  return {
+    id: e.id,
+    user_id: uid,
+    period_type: e.type,
+    period_start: e.start,
+    title: e.title,
+    bias: e.bias,
+    prediction: e.prediction,
+    outcome: e.outcome,
+    result: e.result,
+    // Omit when unknown so an upsert never wipes a screenshot we simply haven't downloaded.
+    ...(e.image ? { image: e.image } : {}),
+    created_at: e.createdAt,
+    updated_at: e.updatedAt,
+  };
+}
+function rowToEntry(r: EntryRow): ReviewEntry {
+  return {
+    id: r.id,
+    type: r.period_type === "weekly" ? "weekly" : "daily",
+    start: r.period_start,
+    title: r.title ?? "",
+    bias: (r.bias as Bias | null) ?? null,
+    prediction: r.prediction ?? "",
+    outcome: (["pending", "correct", "partial", "wrong"].includes(r.outcome) ? r.outcome : "pending") as Outcome,
+    result: r.result ?? "",
+    image: r.image ?? undefined,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
+
+async function pushEntry(e: ReviewEntry): Promise<boolean> {
+  const uid = await userId();
+  if (!uid) {
+    setStatus("offline");
+    return false;
+  }
+  const { error } = await supabase.from("review_entries").upsert(entryToRow(e, uid));
+  if (error) {
+    console.error("Failed to save review entry", error);
+    setStatus(isMissingTable(error) ? "missing" : "offline");
+    return false;
+  }
+  return true;
+}
+
+/** Save (create or update). Local first, then cloud. Resolves false if only the cloud failed. */
+export async function saveEntry(e: ReviewEntry): Promise<boolean> {
+  const map = readEntries();
+  const next: ReviewEntry = { ...e, image: e.image ?? map[e.id]?.image, updatedAt: new Date().toISOString() };
+  map[next.id] = next;
+  writeEntries(map);
+  setStatus("syncing");
+  const ok = await pushEntry(next);
+  if (ok) setStatus("synced");
+  return ok;
+}
+
+export async function deleteEntry(id: string): Promise<void> {
+  const map = readEntries();
+  delete map[id];
+  writeEntries(map);
+  const uid = await userId();
+  if (!uid) {
+    writeDeleted([...new Set([...readDeleted(), id])]);
+    return;
+  }
+  const { error } = await supabase.from("review_entries").delete().eq("id", id).eq("user_id", uid);
+  if (error && !isMissingTable(error)) writeDeleted([...new Set([...readDeleted(), id])]);
+}
+
+/** Download the screenshot of one entry on demand (the list query skips images). */
+export async function fetchEntryImage(id: string): Promise<string | null> {
+  const uid = await userId();
+  if (!uid) return null;
+  const { data, error } = await supabase
+    .from("review_entries")
+    .select("image")
+    .eq("id", id)
+    .eq("user_id", uid)
+    .maybeSingle();
+  if (error || !data) return null;
+  const img = (data as { image: string | null }).image;
+  if (!img) return null;
+  const map = readEntries();
+  if (map[id]) {
+    map[id] = { ...map[id], image: img };
+    writeEntries(map);
+  }
+  return img;
+}
+
+export async function pullEntriesFromCloud(): Promise<void> {
+  const uid = await userId();
+  if (!uid) return;
+  const pendingDel = new Set(readDeleted());
+  if (pendingDel.size) {
+    const { error } = await supabase
+      .from("review_entries")
+      .delete()
+      .in("id", [...pendingDel])
+      .eq("user_id", uid);
+    if (!error) {
+      writeDeleted([]);
+      pendingDel.clear();
+    }
+  }
+  const { data, error } = await supabase
+    .from("review_entries")
+    .select("id,period_type,period_start,title,bias,prediction,outcome,result,created_at,updated_at")
+    .eq("user_id", uid);
+  if (error) {
+    console.error("Failed to load review entries", error);
+    setStatus(isMissingTable(error) ? "missing" : "offline");
+    return;
+  }
+  const map = readEntries();
+  const cloudIds = new Set<string>();
+  const toPush: ReviewEntry[] = [];
+  for (const row of (data ?? []) as EntryRow[]) {
+    if (pendingDel.has(row.id)) continue;
+    cloudIds.add(row.id);
+    const c = rowToEntry(row);
+    const l = map[c.id];
+    if (!l) map[c.id] = c;
+    else if (new Date(c.updatedAt) > new Date(l.updatedAt)) map[c.id] = { ...c, image: l.image };
+    else if (new Date(c.updatedAt) < new Date(l.updatedAt)) toPush.push(l);
+  }
+  for (const l of Object.values(map)) if (!cloudIds.has(l.id)) toPush.push(l);
+  writeEntries(map);
+  for (const e of toPush) await pushEntry(e);
+}
+
+export function accuracy(list: ReviewEntry[]): { pct: number | null; correct: number; decided: number } {
+  const correct = list.filter((e) => e.outcome === "correct").length;
+  const partial = list.filter((e) => e.outcome === "partial").length;
+  const wrong = list.filter((e) => e.outcome === "wrong").length;
+  const decided = correct + partial + wrong;
+  return { pct: decided ? ((correct + partial * 0.5) / decided) * 100 : null, correct, decided };
+}

@@ -5,6 +5,8 @@ import {
   BringToFront,
   Circle,
   Clipboard,
+  Crop,
+  NotebookPen,
   Copy,
   Download,
   Eraser,
@@ -27,6 +29,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { useThemePreferences } from "@/lib/theme-preferences";
+import { ReviewCaptureDialog } from "./ReviewCaptureDialog";
 import {
   FONT_FAMILY,
   FONT_PX,
@@ -119,6 +122,7 @@ const TOOLS: { id: Tool; label: string; key: string; icon: typeof Pencil; rotate
   { id: "rect", label: "Rectangle", key: "R", icon: Square },
   { id: "ellipse", label: "Ellipse", key: "O", icon: Circle },
   { id: "text", label: "Text", key: "T", icon: Type },
+  { id: "capture", label: "Capture area → Review", key: "C", icon: Crop },
 ];
 
 const SIZES: { id: Size; label: string }[] = [
@@ -144,6 +148,7 @@ type Drag =
   | { kind: "move"; lastX: number; lastY: number; before: Shape[]; moved: boolean }
   | { kind: "resize"; handle: HandleId; before: Shape[]; orig: Shape[]; box: Box; lock: boolean; moved: boolean }
   | { kind: "marquee"; x0: number; y0: number; additive: boolean; base: string[] }
+  | { kind: "capture"; x0: number; y0: number }
   | { kind: "text"; x: number; y: number; hitId: string | null };
 
 type EditState = { id: string | null; x: number; y: number; text: string; color: string; size: Size; fs?: number };
@@ -158,6 +163,7 @@ const TOOL_CURSOR: Record<Tool, string> = {
   rect: "crosshair",
   ellipse: "crosshair",
   text: "text",
+  capture: "crosshair",
   eraser: "cell",
 };
 
@@ -194,6 +200,7 @@ export function DrawBoard() {
 
   // ── UI state ──
   const [tool, setToolState] = useState<Tool>("pen");
+  const [capture, setCapture] = useState<string | null>(null);
   const [color, setColor] = useState("ink");
   const [size, setSize] = useState<Size>("m");
   const [fill, setFill] = useState(false);
@@ -881,7 +888,7 @@ export function DrawBoard() {
         fitToContent();
         return;
       }
-      const map: Record<string, Tool> = { v: "select", h: "hand", p: "pen", d: "pen", m: "highlighter", e: "eraser", l: "line", a: "arrow", r: "rect", o: "ellipse", t: "text" };
+      const map: Record<string, Tool> = { v: "select", h: "hand", p: "pen", d: "pen", m: "highlighter", e: "eraser", l: "line", a: "arrow", r: "rect", o: "ellipse", t: "text", c: "capture" };
       if (map[k]) setTool(map[k]);
     };
     const onKeyUp = (e: KeyboardEvent) => {
@@ -965,6 +972,10 @@ export function DrawBoard() {
         dragRef.current = { kind: "draw", ox: p.x, oy: p.y, before, raw, last: [p.x, p.y] };
         break;
       }
+      case "capture":
+        marqueeRef.current = { x: p.x, y: p.y, w: 0, h: 0 };
+        dragRef.current = { kind: "capture", x0: p.x, y0: p.y };
+        break;
       case "line":
       case "arrow":
         draftRef.current = { id: uid(), type: t, x1: p.x, y1: p.y, x2: p.x, y2: p.y, color: st.color, size: st.size, dash: st.dash };
@@ -1180,6 +1191,7 @@ export function DrawBoard() {
         shapesRef.current = next;
         break;
       }
+      case "capture":
       case "marquee": {
         marqueeRef.current = {
           x: Math.min(d.x0, p.x),
@@ -1256,6 +1268,14 @@ export function DrawBoard() {
       case "resize":
         if (d.moved) commitLive(d.before);
         break;
+      case "capture": {
+        const mq = marqueeRef.current;
+        marqueeRef.current = null;
+        if (mq && mq.w * camRef.current.z > 12 && mq.h * camRef.current.z > 12) {
+          void captureRegion(mq, null);
+        }
+        break;
+      }
       case "marquee": {
         const mq = marqueeRef.current;
         marqueeRef.current = null;
@@ -1292,6 +1312,37 @@ export function DrawBoard() {
     ctx.setTransform(scale, 0, 0, scale, (pad - u.x) * scale, (pad - u.y) * scale);
     for (const s of list) drawShape(ctx, s, dark, imgsRef.current, () => {});
     return new Promise((resolve) => c.toBlob((b) => resolve(b), "image/png"));
+  };
+
+  /** Render an exact world-space region (optionally only some shapes) and open the review dialog. */
+  const captureRegion = async (box: Box, only: Shape[] | null) => {
+    const list = (only ?? shapesRef.current).filter((s) => boxesOverlap(box, boxOf(s)));
+    if (list.length === 0) {
+      toast("Nothing in that area — draw or drop a chart first.");
+      return;
+    }
+    const scale = Math.min(3, 2600 / Math.max(box.w, box.h, 1));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(box.w * scale));
+    c.height = Math.max(1, Math.round(box.h * scale));
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
+    ctx.fillStyle = dark ? "#0b0b0d" : "#ffffff";
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.setTransform(scale, 0, 0, scale, -box.x * scale, -box.y * scale);
+    for (const s of list) drawShape(ctx, s, dark, imgsRef.current, () => {});
+    let url = c.toDataURL("image/webp", 0.9);
+    if (!url.startsWith("data:image/webp")) url = c.toDataURL("image/jpeg", 0.9);
+    setCapture(url);
+    setTool("select");
+  };
+
+  const captureSelection = () => {
+    const sel = getSelected();
+    const u = unionBox(sel);
+    if (!u) return;
+    const pad = 10;
+    void captureRegion({ x: u.x - pad, y: u.y - pad, w: u.w + pad * 2, h: u.h + pad * 2 }, sel);
   };
 
   const exportTarget = () => {
@@ -1532,6 +1583,9 @@ export function DrawBoard() {
               <button type="button" title="Duplicate (Ctrl+D)" aria-label="Duplicate" className={smallBtn} onClick={duplicateSelected}>
                 <Copy className="h-4 w-4" />
               </button>
+              <button type="button" title="Add selection to Review" aria-label="Add selection to Review" className={smallBtn} onClick={captureSelection}>
+                <NotebookPen className="h-4 w-4" />
+              </button>
               <button type="button" title="Bring to front (])" aria-label="Bring to front" className={smallBtn} onClick={() => reorder(true)}>
                 <BringToFront className="h-4 w-4" />
               </button>
@@ -1593,6 +1647,8 @@ export function DrawBoard() {
           </button>
         </div>
       </div>
+
+      {capture && <ReviewCaptureDialog image={capture} onClose={() => setCapture(null)} />}
 
       <input
         ref={fileRef}

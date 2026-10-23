@@ -442,6 +442,51 @@ export type Database = {
         }
         Relationships: []
       }
+      review_entries: {
+        Row: {
+          bias: string | null
+          created_at: string
+          id: string
+          image: string | null
+          outcome: string
+          period_start: string
+          period_type: string
+          prediction: string
+          result: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bias?: string | null
+          created_at?: string
+          id?: string
+          image?: string | null
+          outcome?: string
+          period_start: string
+          period_type: string
+          prediction?: string
+          result?: string
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bias?: string | null
+          created_at?: string
+          id?: string
+          image?: string | null
+          outcome?: string
+          period_start?: string
+          period_type?: string
+          prediction?: string
+          result?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       trading_goals: {
         Row: {
           auto_track: boolean
