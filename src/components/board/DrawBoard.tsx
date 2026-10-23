@@ -6,6 +6,13 @@ import {
   Circle,
   Clipboard,
   Crop,
+  Expand,
+  Shrink,
+  Scissors,
+  ClipboardPaste,
+  CopyPlus,
+  CheckSquare,
+  Undo,
   NotebookPen,
   Copy,
   Download,
@@ -201,6 +208,8 @@ export function DrawBoard() {
   // ── UI state ──
   const [tool, setToolState] = useState<Tool>("pen");
   const [capture, setCapture] = useState<string | null>(null);
+  const [menu, setMenu] = useState<{ sx: number; sy: number; wx: number; wy: number } | null>(null);
+  const [isFs, setIsFs] = useState(false);
   const [color, setColor] = useState("ink");
   const [size, setSize] = useState<Size>("m");
   const [fill, setFill] = useState(false);
@@ -676,6 +685,83 @@ export function DrawBoard() {
     setShapes(toFront ? [...rest, ...picked] : [...picked, ...rest]);
   };
 
+  /** Paste copied shapes centred on a world point (context-menu paste). */
+  const pasteAt = (wx: number, wy: number) => {
+    const clip = clipRef.current;
+    if (clip.length === 0) return false;
+    const u = unionBox(clip);
+    if (!u) return false;
+    const copies = cloneShapes(clip, wx - (u.x + u.w / 2), wy - (u.y + u.h / 2));
+    pushHistory(shapesRef.current);
+    setShapes([...shapesRef.current, ...copies]);
+    selectIds(copies.map((c) => c.id));
+    setTool("select");
+    return true;
+  };
+
+  /** Paste: board shapes first, otherwise an image from the system clipboard. */
+  const menuPaste = async (wx: number, wy: number) => {
+    if (pasteAt(wx, wy)) return;
+    try {
+      const items = await navigator.clipboard.read();
+      for (const it of items) {
+        const type = it.types.find((t) => t.startsWith("image/"));
+        if (type) {
+          const blob = await it.getType(type);
+          addImageFile(new File([blob], "pasted.png", { type }));
+          return;
+        }
+      }
+      toast("Nothing to paste yet.");
+    } catch {
+      toast("Use Ctrl+V to paste from your clipboard.");
+    }
+  };
+
+  const toggleFullscreen = () => {
+    const el = wrapRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else if (el.requestFullscreen) void el.requestFullscreen().catch(() => toast.error("Your browser blocked full screen."));
+    else toast.error("Full screen isn't supported in this browser.");
+  };
+
+  useEffect(() => {
+    const onFs = () => {
+      setIsFs(document.fullscreenElement === wrapRef.current);
+      // let the board re-measure itself
+      setTimeout(() => window.dispatchEvent(new Event("resize")), 60);
+    };
+    document.addEventListener("fullscreenchange", onFs);
+    return () => document.removeEventListener("fullscreenchange", onFs);
+  }, []);
+
+  useEffect(() => {
+    if (!menu) return;
+    const close = () => setMenu(null);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(null);
+    window.addEventListener("pointerdown", close);
+    window.addEventListener("wheel", close, { passive: true });
+    window.addEventListener("blur", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", close);
+      window.removeEventListener("wheel", close);
+      window.removeEventListener("blur", close);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menu]);
+
+  const onContextMenu = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    e.preventDefault();
+    if (dragRef.current) return;
+    const p = toWorld(e);
+    const hit = hitTop(p.x, p.y);
+    if (hit && !selectedRef.current.includes(hit.id)) selectIds([hit.id]);
+    else if (!hit && selectedRef.current.length) selectIds([]);
+    setMenu({ sx: p.sx, sy: p.sy, wx: p.x, wy: p.y });
+  };
+
   const selectAll = () => {
     selectIds(shapesRef.current.map((s) => s.id));
     setTool("select");
@@ -889,6 +975,10 @@ export function DrawBoard() {
         return;
       }
       const map: Record<string, Tool> = { v: "select", h: "hand", p: "pen", d: "pen", m: "highlighter", e: "eraser", l: "line", a: "arrow", r: "rect", o: "ellipse", t: "text", c: "capture" };
+      if (k === "f") {
+        toggleFullscreen();
+        return;
+      }
       if (map[k]) setTool(map[k]);
     };
     const onKeyUp = (e: KeyboardEvent) => {
@@ -1441,7 +1531,7 @@ export function DrawBoard() {
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         onDoubleClick={onDoubleClick}
-        onContextMenu={(e) => e.preventDefault()}
+        onContextMenu={onContextMenu}
       />
 
       {/* inline text editor */}
@@ -1645,8 +1735,69 @@ export function DrawBoard() {
           <button type="button" title="Clear board" aria-label="Clear board" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-foreground/70 transition-all hover:bg-destructive/15 hover:text-destructive active:scale-90" onClick={clearAll}>
             <Trash2 className="h-[18px] w-[18px]" />
           </button>
+          <span className="mx-1 h-6 w-px shrink-0 bg-foreground/10" />
+          <button type="button" title={isFs ? "Exit full screen (F)" : "Full screen (F)"} aria-label="Full screen" className={iconBtn(isFs)} onClick={toggleFullscreen}>
+            {isFs ? <Shrink className="h-[18px] w-[18px]" /> : <Expand className="h-[18px] w-[18px]" />}
+          </button>
         </div>
       </div>
+
+      {menu && (
+        <div
+          className={`absolute z-40 w-56 rounded-xl p-1.5 text-[13px] text-foreground ${glass}`}
+          style={{
+            left: Math.max(8, Math.min(menu.sx, (wrapRef.current?.clientWidth ?? 800) - 232)),
+            top: Math.max(8, Math.min(menu.sy, (wrapRef.current?.clientHeight ?? 600) - 430)),
+          }}
+          onPointerDown={(e) => e.stopPropagation()}
+          onContextMenu={(e) => e.preventDefault()}
+        >
+          {(() => {
+            const sel = selectedRef.current.length > 0;
+            const run = (fn: () => void) => () => {
+              setMenu(null);
+              fn();
+            };
+            const Item = ({ icon: Icon, label, hint, onClick, disabled, danger }: { icon: typeof Copy; label: string; hint?: string; onClick: () => void; disabled?: boolean; danger?: boolean }) => (
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={run(onClick)}
+                className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition-colors disabled:opacity-35 disabled:hover:bg-transparent ${
+                  danger ? "hover:bg-destructive/15 hover:text-destructive" : "hover:bg-foreground/[0.08]"
+                }`}
+              >
+                <Icon className="h-4 w-4 shrink-0 opacity-70" />
+                <span className="flex-1">{label}</span>
+                {hint && <span className="text-[11px] opacity-45">{hint}</span>}
+              </button>
+            );
+            const Sep = () => <div className="my-1 h-px bg-foreground/10" />;
+            return (
+              <>
+                <Item icon={Scissors} label="Cut" hint="Ctrl X" disabled={!sel} onClick={() => copySelected(true)} />
+                <Item icon={Copy} label="Copy" hint="Ctrl C" disabled={!sel} onClick={() => copySelected(false)} />
+                <Item icon={ClipboardPaste} label="Paste" hint="Ctrl V" onClick={() => void menuPaste(menu.wx, menu.wy)} />
+                <Item icon={CopyPlus} label="Duplicate" hint="Ctrl D" disabled={!sel} onClick={duplicateSelected} />
+                <Item icon={Trash2} label="Delete" hint="Del" disabled={!sel} danger onClick={deleteSelected} />
+                <Sep />
+                <Item icon={CheckSquare} label="Select all" hint="Ctrl A" disabled={shapesRef.current.length === 0} onClick={selectAll} />
+                <Item icon={BringToFront} label="Bring to front" hint="]" disabled={!sel} onClick={() => reorder(true)} />
+                <Item icon={SendToBack} label="Send to back" hint="[" disabled={!sel} onClick={() => reorder(false)} />
+                <Sep />
+                <Item icon={NotebookPen} label="Add selection to Review" disabled={!sel} onClick={captureSelection} />
+                <Item icon={Clipboard} label={sel ? "Copy selection as image" : "Copy board as image"} onClick={() => void copyPng()} />
+                <Item icon={Download} label={sel ? "Export selection as PNG" : "Export board as PNG"} onClick={() => void exportPng()} />
+                <Sep />
+                <Item icon={Undo} label="Undo" hint="Ctrl Z" disabled={undoRef.current.length === 0} onClick={undo} />
+                <Item icon={Redo2} label="Redo" hint="Ctrl ⇧Z" disabled={redoRef.current.length === 0} onClick={redo} />
+                <Item icon={Maximize} label="Fit to content" hint="1" onClick={fitToContent} />
+                <Item icon={Trash2} label="Delete all" disabled={shapesRef.current.length === 0} danger onClick={clearAll} />
+              </>
+            );
+          })()}
+        </div>
+      )}
 
       {capture && <ReviewCaptureDialog image={capture} onClose={() => setCapture(null)} />}
 
