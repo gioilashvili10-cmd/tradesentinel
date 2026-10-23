@@ -15,6 +15,7 @@ import {
   NotebookPen,
   Star,
 } from "lucide-react";
+import { PredictionStats } from "@/components/reviews/PredictionStats";
 import { computeMetrics, loadTrades, type Trade } from "@/lib/trades";
 import {
   accuracy,
@@ -276,6 +277,8 @@ function ReviewsPage() {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_260px]">
         <div className="space-y-5">
+          <PredictionStats entries={entries} />
+
           <Card className="flex items-center justify-between gap-2 px-3 py-3">
             <button
               onClick={() => step(-1)}
