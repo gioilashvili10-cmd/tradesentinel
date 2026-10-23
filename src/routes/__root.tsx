@@ -1,3 +1,4 @@
+import { BrandLoader } from "@/components/BrandLoader";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -153,7 +154,11 @@ function RootComponent() {
     });
     // Seed cached session immediately for the redirect check, but do NOT mark
     // ready yet — we still wait for Supabase to confirm.
-    setSession(getSession());
+    const cached = getSession();
+    setSession(cached);
+    // A cached session means we can show the app right away; Supabase confirms it in the background
+    // (and the auth listener below still signs us out if it turns out to be expired).
+    if (cached) setReady(true);
     const off = onAuthChange(() => setSession(getSession()));
     return () => { off(); stop(); };
   }, []);
@@ -231,19 +236,10 @@ function RootComponent() {
 function AuthLoadingScreen() {
   return (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-background"
-      aria-live="polite"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-background/40 backdrop-blur-2xl"
       aria-busy="true"
     >
-      <div className="flex flex-col items-center gap-5">
-        <div
-          className="h-12 w-12 animate-spin rounded-full border-[3px] border-primary/20 border-t-primary"
-          style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))" }}
-        />
-        <div className="text-xs font-semibold uppercase tracking-[0.35em] text-primary/80 animate-pulse">
-          Trade Sentinel
-        </div>
-      </div>
+      <BrandLoader />
     </div>
   );
 }
@@ -318,15 +314,7 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
           <main className="min-w-0 flex-1" data-route-scroll-container>
             {isRouting ? (
               <div className="flex min-h-[calc(100vh-3.5rem)] items-center justify-center">
-                <div className="flex flex-col items-center gap-4">
-                  <div
-                    className="h-10 w-10 animate-spin rounded-full border-[3px] border-primary/20 border-t-primary"
-                    style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))" }}
-                  />
-                  <div className="text-[10px] font-semibold uppercase tracking-[0.35em] text-primary/80">
-                    Loading
-                  </div>
-                </div>
+                <BrandLoader size={48} label="Loading" />
               </div>
             ) : (
               <div key={pathname} className="route-transition">
