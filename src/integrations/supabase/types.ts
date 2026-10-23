@@ -195,6 +195,7 @@ export type Database = {
           bg_color: string
           bg_descent: string
           created_at: string
+          glow_intensity: number
           metric_accent: string
           neg_color: string
           neon_glow: boolean
@@ -210,6 +211,7 @@ export type Database = {
           bg_color?: string
           bg_descent?: string
           created_at?: string
+          glow_intensity?: number
           metric_accent?: string
           neg_color?: string
           neon_glow?: boolean
@@ -225,6 +227,7 @@ export type Database = {
           bg_color?: string
           bg_descent?: string
           created_at?: string
+          glow_intensity?: number
           metric_accent?: string
           neg_color?: string
           neon_glow?: boolean

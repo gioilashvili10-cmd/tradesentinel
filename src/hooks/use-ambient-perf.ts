@@ -58,9 +58,10 @@ export function useAmbientPerf() {
     // 2. Auto performance mode for weak devices (user can still override).
     try {
       if (hasStoredPerfPreference()) throw new Error("user-choice");
-      const cores = navigator.hardwareConcurrency ?? 8;
+      // Only honour the OS "reduce motion" setting. Core-count guessing used to switch
+      // phones into performance mode, which silently changed their look vs. the desktop.
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if ((cores > 0 && cores <= 4) || reduced) {
+      if (reduced) {
         root.classList.add("perf-auto", "perf-lite");
       }
     } catch {

@@ -11,7 +11,7 @@ export type ThemePrefs = {
   bgDescent: string; // hex — global gradient bottom color
   appGradient: boolean; // app-wide background gradient on/off
   neonGlow: boolean;
-  /** Glow strength 0–100 (100 = original full neon). Stored on this device. */
+  /** Glow strength 0–100 (100 = original full neon). Synced to your account. */
   glowIntensity: number;
   showGrid: boolean;
   /** Performance mode: drops ambient motion + heavy blur. Local-only. */
@@ -220,6 +220,7 @@ function prefsFromRow(row: {
   app_gradient: boolean | null;
   neon_glow: boolean;
   show_grid: boolean;
+  glow_intensity?: number | null;
 }): ThemePrefs {
   return normalizePrefs({
     uiAccent: row.ui_accent,
@@ -232,6 +233,7 @@ function prefsFromRow(row: {
     appGradient: typeof row.app_gradient === "boolean" ? row.app_gradient : DEFAULTS.appGradient,
     neonGlow: row.neon_glow,
     showGrid: row.show_grid,
+    ...(typeof row.glow_intensity === "number" ? { glowIntensity: row.glow_intensity } : {}),
   });
 }
 
@@ -248,7 +250,33 @@ function prefsToRow(userId: string, prefs: ThemePrefs) {
     app_gradient: prefs.appGradient,
     neon_glow: prefs.neonGlow,
     show_grid: prefs.showGrid,
+    glow_intensity: prefs.glowIntensity,
   };
+}
+
+/** Older databases may not have the glow_intensity column yet — degrade gracefully instead of failing every save/load. */
+let noGlowColumn = false;
+const COLS = "ui_accent, metric_accent, neg_color, text_color, bg_color, bg_ascent, bg_descent, app_gradient, neon_glow, show_grid";
+
+async function selectRow(userId: string) {
+  if (!noGlowColumn) {
+    const r = await supabase.from("theme_preferences").select(`${COLS}, glow_intensity`).eq("user_id", userId).maybeSingle();
+    if (!r.error || !/glow_intensity/i.test(r.error.message ?? "")) return r;
+    noGlowColumn = true;
+  }
+  return supabase.from("theme_preferences").select(COLS).eq("user_id", userId).maybeSingle();
+}
+
+async function upsertRow(userId: string, prefs: ThemePrefs) {
+  const row = prefsToRow(userId, prefs);
+  if (!noGlowColumn) {
+    const r = await supabase.from("theme_preferences").upsert(row, { onConflict: "user_id" });
+    if (!r.error || !/glow_intensity/i.test(r.error.message ?? "")) return r;
+    noGlowColumn = true;
+  }
+  const { glow_intensity: _g, ...rest } = row;
+  void _g;
+  return supabase.from("theme_preferences").upsert(rest, { onConflict: "user_id" });
 }
 
 type SaveState = "idle" | "saved" | "error";
@@ -299,11 +327,7 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
     }
 
     const seqAtStart = seqRef.current;
-    const { data, error } = await supabase
-      .from("theme_preferences")
-      .select("ui_accent, metric_accent, neg_color, text_color, bg_color, bg_ascent, bg_descent, app_gradient, neon_glow, show_grid")
-      .eq("user_id", userId)
-      .maybeSingle();
+    const { data, error } = await selectRow(userId);
 
     if (error) {
       console.error("theme preferences load failed", error);
@@ -326,7 +350,8 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
     }
 
     if (data) {
-      const next = { ...prefsFromRow(data), perfMode: prefsRef.current.perfMode, glowIntensity: prefsRef.current.glowIntensity };
+      const next = { ...prefsFromRow(data as unknown as Parameters<typeof prefsFromRow>[0]), perfMode: prefsRef.current.perfMode };
+      if (typeof (data as unknown as { glow_intensity?: number | null }).glow_intensity !== "number") next.glowIntensity = prefsRef.current.glowIntensity;
       setState(next);
       setSavedPrefs(next);
       setSaveState("saved");
@@ -352,6 +377,33 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
     return () => {
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onFocus);
+    };
+  }, [loadCloudPrefs, userId]);
+
+  // Live sync between devices: push from realtime when available, plus a gentle poll as a safety net.
+  useEffect(() => {
+    if (!userId) return;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    try {
+      channel = supabase
+        .channel(`ts-theme-${userId}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "theme_preferences", filter: `user_id=eq.${userId}` }, () => {
+          void loadCloudPrefs();
+        })
+        .subscribe();
+    } catch {
+      /* realtime unavailable — polling still works */
+    }
+    const poll = window.setInterval(() => {
+      if (document.visibilityState === "visible") void loadCloudPrefs();
+    }, 30_000);
+    return () => {
+      window.clearInterval(poll);
+      try {
+        void channel?.unsubscribe();
+      } catch {
+        /* ignore */
+      }
     };
   }, [loadCloudPrefs, userId]);
 
@@ -387,9 +439,7 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
       }
       setUnsynced(true);
       if (userId) {
-        const { error } = await supabase
-          .from("theme_preferences")
-          .upsert(prefsToRow(userId, next), { onConflict: "user_id" });
+        const { error } = await upsertRow(userId, next);
         if (error) throw error;
       }
       // Only mark clean if nothing newer was picked while this save was in flight.
@@ -440,9 +490,7 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
       }
       setUnsynced(true);
       if (userId) {
-        const { error } = await supabase
-          .from("theme_preferences")
-          .upsert(prefsToRow(userId, next), { onConflict: "user_id" });
+        const { error } = await upsertRow(userId, next);
         if (error) throw error;
       }
       setUnsynced(false);
