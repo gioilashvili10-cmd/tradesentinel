@@ -445,6 +445,18 @@ export type Database = {
         }
         Relationships: []
       }
+      analyses: {
+        Row: { bias: string | null; created_at: string; day: string; id: string; name: string; notes: string; result: string; status: string; updated_at: string; user_id: string }
+        Insert: { bias?: string | null; created_at?: string; day?: string; id?: string; name?: string; notes?: string; result?: string; status?: string; updated_at?: string; user_id: string }
+        Update: { bias?: string | null; created_at?: string; day?: string; id?: string; name?: string; notes?: string; result?: string; status?: string; updated_at?: string; user_id?: string }
+        Relationships: []
+      }
+      analysis_shots: {
+        Row: { analysis_id: string; caption: string; created_at: string; id: string; image: string | null; position: number; user_id: string }
+        Insert: { analysis_id: string; caption?: string; created_at?: string; id?: string; image?: string | null; position?: number; user_id: string }
+        Update: { analysis_id?: string; caption?: string; created_at?: string; id?: string; image?: string | null; position?: number; user_id?: string }
+        Relationships: []
+      }
       review_entries: {
         Row: {
           bias: string | null

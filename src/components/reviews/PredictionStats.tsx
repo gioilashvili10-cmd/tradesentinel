@@ -1,7 +1,27 @@
 import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Flame, Minus, Target, TrendingDown, TrendingUp } from "lucide-react";
-import { accuracy, addDays, toKey, weekStart, type Bias, type ReviewEntry } from "@/lib/reviews";
+import { addDays, toKey, weekStart } from "@/lib/reviews";
+import { accuracyOf, type Analysis, type Bias } from "@/lib/analyses";
+
+type OutKeyT = "correct" | "partial" | "wrong" | "pending";
+interface E {
+  id: string;
+  title: string;
+  start: string;
+  createdAt: string;
+  bias: Bias | null;
+  outcome: OutKeyT;
+}
+const toE = (a: Analysis): E => ({
+  id: a.id,
+  title: a.name,
+  start: a.day,
+  createdAt: a.createdAt,
+  bias: a.bias,
+  outcome: a.status === "correct" ? "correct" : a.status === "incorrect" ? "wrong" : a.status === "partial" ? "partial" : "pending",
+});
+const accuracy = (list: E[]) => accuracyOf(list.map((e) => ({ status: e.outcome === "correct" ? "correct" : e.outcome === "wrong" ? "incorrect" : e.outcome === "partial" ? "partial" : "in_progress" })) as { status: Analysis["status"] }[]);
 
 type Range = "30d" | "all";
 
@@ -76,7 +96,8 @@ function Section({ title, children, aside }: { title: string; children: React.Re
   );
 }
 
-export function PredictionStats({ entries }: { entries: ReviewEntry[] }) {
+export function PredictionStats({ analyses }: { analyses: Analysis[] }) {
+  const entries = useMemo(() => analyses.filter((a) => a.status !== "no_prediction").map(toE), [analyses]);
   const [range, setRange] = useState<Range>("all");
 
   const scoped = useMemo(() => {
@@ -169,7 +190,7 @@ export function PredictionStats({ entries }: { entries: ReviewEntry[] }) {
         </div>
 
         {/* outcomes */}
-        <Section title={`Outcomes · ${total} chart${total === 1 ? "" : "s"}`}>
+        <Section title={`Outcomes · ${total} analys${total === 1 ? "is" : "es"}`}>
           <div className="space-y-2.5">
             {OUT_KEYS.map((k) => {
               const pct = total ? (counts[k] / total) * 100 : 0;
@@ -194,7 +215,7 @@ export function PredictionStats({ entries }: { entries: ReviewEntry[] }) {
           <div className="mt-4">
             <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] opacity-55">Recent form</div>
             {recent.length === 0 ? (
-              <p className="text-xs opacity-45">Tag predictions Correct / Partial / Wrong to see your form.</p>
+              <p className="text-xs opacity-45">Mark analyses Correct / Partial / Incorrect to see your form.</p>
             ) : (
               <div className="flex flex-wrap gap-1.5">
                 {recent.map((e) => (
@@ -224,7 +245,7 @@ export function PredictionStats({ entries }: { entries: ReviewEntry[] }) {
                         <Icon className="h-3.5 w-3.5 opacity-70" /> {b.bias}
                       </span>
                       <span className="tabular-nums opacity-70">
-                        {b.pct === null ? `${b.n} charts` : (<><b style={{ color: c }}>{Math.round(b.pct)}%</b> · {b.n}</>)}
+                        {b.pct === null ? `${b.n} analyses` : (<><b style={{ color: c }}>{Math.round(b.pct)}%</b> · {b.n}</>)}
                       </span>
                     </div>
                     <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.07]">

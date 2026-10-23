@@ -47,9 +47,8 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { useThemePreferences } from "@/lib/theme-preferences";
-import { ReviewCaptureDialog } from "./ReviewCaptureDialog";
-import { ReviewTargetPanel } from "./ReviewTargetPanel";
-import { getTarget, newEntry, saveEntry, targetLabel, type ReviewEntry } from "@/lib/reviews";
+import { AnalysisPanel } from "./AnalysisPanel";
+import { fileScreenshot, requestOpenAnalysis } from "@/lib/analyses";
 import {
   FONT_FAMILY,
   FONT_PX,
@@ -220,7 +219,6 @@ export function DrawBoard() {
 
   // ── UI state ──
   const [tool, setToolState] = useState<Tool>("pen");
-  const [capture, setCapture] = useState<{ image: string; entry?: ReviewEntry } | null>(null);
   const [menu, setMenu] = useState<{ sx: number; sy: number; wx: number; wy: number; lockedId: string | null } | null>(null);
   const [help, setHelp] = useState(false);
   const [isFs, setIsFs] = useState(false);
@@ -1516,7 +1514,27 @@ export function DrawBoard() {
     return url;
   };
 
-  /** Render an exact world-space region (optionally only some shapes) and open the review dialog. */
+  /** Put a rendered screenshot into the active analysis file (creates one if none is open). */
+  const fileToAnalysis = async (url: string) => {
+    try {
+      const r = await fileScreenshot(url);
+      toast.success(`Saved to "${r.analysis.name}"`, {
+        description: `${r.shotCount} screenshot${r.shotCount === 1 ? "" : "s"} in this analysis`,
+        action: {
+          label: "Open",
+          onClick: () => {
+            requestOpenAnalysis(r.analysis.id);
+            window.location.assign("/reviews");
+          },
+        },
+      });
+    } catch (e) {
+      console.error(e);
+      toast.error("Couldn't save the screenshot");
+    }
+  };
+
+  /** Render an exact world-space region (optionally only some shapes) and file it into the active analysis. */
   const captureRegion = async (box: Box, only: Shape[] | null) => {
     const list = (only ?? shapesRef.current).filter((s) => boxesOverlap(box, boxOf(s)));
     if (list.length === 0) {
@@ -1525,7 +1543,7 @@ export function DrawBoard() {
     }
     const url = renderRegionUrl(box, list);
     if (!url) return;
-    setCapture({ image: url });
+    void fileToAnalysis(url);
     setTool("select");
   };
 
@@ -1556,13 +1574,7 @@ export function DrawBoard() {
     const list = all.slice(idx).filter((s) => boxesOverlap(box, boxOf(s, false)));
     const url = renderRegionUrl(box, list);
     if (!url) return;
-    const target = getTarget();
-    const entry = newEntry(target.type, target.start, { image: url });
-    const ok = await saveEntry(entry);
-    toast.success(`Added to ${targetLabel(target)}`, {
-      description: ok ? undefined : "Saved on this device — it will sync to your account later.",
-      action: { label: "Write prediction", onClick: () => setCapture({ image: url, entry }) },
-    });
+    await fileToAnalysis(url);
   };
 
   const captureSelection = () => {
@@ -1855,7 +1867,7 @@ export function DrawBoard() {
         </div>
       )}
 
-      <ReviewTargetPanel
+      <AnalysisPanel
         className={`absolute left-4 top-[72px] z-30 w-[236px] rounded-2xl p-1.5 text-foreground ${glass}`}
         hasImage={shapesRef.current.some((s) => s.type === "image")}
         onCapture={() => void captureLatest()}
@@ -2011,7 +2023,6 @@ export function DrawBoard() {
         </div>
       )}
 
-      {capture && <ReviewCaptureDialog image={capture.image} entry={capture.entry} onClose={() => setCapture(null)} />}
 
       <input
         ref={fileRef}
