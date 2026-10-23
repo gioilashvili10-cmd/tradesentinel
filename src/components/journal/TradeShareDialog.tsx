@@ -14,7 +14,7 @@ import {
   type ShareTheme,
   type TradeShareOptions,
 } from "./ShareableTradeCard";
-import { Copy, Download, ImagePlus, Loader2, RotateCcw, Share2, Upload, Video, X } from "lucide-react";
+import { Copy, Download, ImagePlus, Loader2, Music, RotateCcw, Share2, Upload, Video, Volume2, X } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { fetchMarketBars } from "@/lib/market.functions";
 import {
@@ -75,6 +75,25 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
   const [bgFrame, setBgFrame] = useState<string | undefined>();
   const bgFileRef = useRef<HTMLInputElement>(null);
   const bgVideoRef = useRef<HTMLVideoElement | null>(null);
+  // ── sound (music file, or the backdrop video's own audio) ──
+  const [audioFile, setAudioFile] = useState<{ url: string; name: string } | undefined>();
+  const [useVideoSound, setUseVideoSound] = useState(true);
+  const [volume, setVolume] = useState(0.9);
+  const audioFileRef = useRef<HTMLInputElement>(null);
+  const previewAudioRef = useRef<HTMLAudioElement | null>(null);
+  const soundUrl = audioFile?.url ?? (bgVideoUrl && useVideoSound ? bgVideoUrl : undefined);
+
+  function playPreviewSound() {
+    previewAudioRef.current?.pause();
+    if (!soundUrl) return;
+    const a = new Audio(soundUrl);
+    a.volume = volume;
+    previewAudioRef.current = a;
+    void a.play().catch(() => {});
+    window.setTimeout(() => {
+      if (previewAudioRef.current === a) a.pause();
+    }, animMsRef.current + 1200);
+  }
 
   const play = useCallback(() => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
@@ -145,6 +164,15 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
   }, [series, times, ep, xp, align, matches, useAnyway]);
   const hasChart = !!chart && options.showPriceLine;
   animMsRef.current = hasChart ? ANIM_CHART_MS : ANIM_BASE_MS;
+  // Price data arrives after the dialog opens — replay so the line is seen drawing itself.
+  useEffect(() => {
+    if (hasChart && open) play();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasChart]);
+  useEffect(() => () => previewAudioRef.current?.pause(), []);
+  useEffect(() => {
+    if (!open) previewAudioRef.current?.pause();
+  }, [open]);
 
   async function fetchOnline(silent: boolean, alive: () => boolean = () => true) {
     if (!trade) return;
@@ -223,6 +251,11 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
       setBgImage(url);
     }
   }
+  function pickAudio(file: File) {
+    if (audioFile) URL.revokeObjectURL(audioFile.url);
+    setAudioFile({ url: URL.createObjectURL(file), name: file.name });
+  }
+
   function clearBackground() {
     if (bgVideoUrl) URL.revokeObjectURL(bgVideoUrl);
     if (bgImage) URL.revokeObjectURL(bgImage);
@@ -404,14 +437,55 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
         if (typeof track.requestFrame === "function") track.requestFrame();
       };
 
-      const mime = [
+      // Optional soundtrack: decode it and route it into the recording as an audio track.
+      const totalSec = FRAMES / CAPTURE_FPS + HOLD_MS / 1000;
+      let audioCtx: AudioContext | null = null;
+      let audioSrc: AudioBufferSourceNode | null = null;
+      let audioReady = false;
+      let fadeGain: GainNode | null = null;
+      if (soundUrl) {
+        try {
+          setStatus("Preparing sound…");
+          audioCtx = new AudioContext();
+          const buf = await audioCtx.decodeAudioData(await (await fetch(soundUrl)).arrayBuffer());
+          const dest = audioCtx.createMediaStreamDestination();
+          const gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+          audioSrc = audioCtx.createBufferSource();
+          audioSrc.buffer = buf;
+          audioSrc.loop = !!audioFile; // music loops; a video's own sound plays once
+          audioSrc.connect(gain);
+          gain.connect(dest);
+          const track = dest.stream.getAudioTracks()[0];
+          if (track) {
+            stream.addTrack(track);
+            audioReady = true;
+            fadeGain = gain;
+          }
+        } catch (err) {
+          console.error(err);
+          audioReady = false;
+          toast.warning("Couldn't read that audio — exporting without sound.");
+        }
+      }
+
+      const videoOnly = [
         "video/mp4;codecs=avc1.640028",
         "video/mp4;codecs=avc1.4D4028",
         "video/mp4;codecs=avc1.42E01E",
         "video/mp4",
         "video/webm;codecs=vp9",
         "video/webm",
-      ].find((m) => MediaRecorder.isTypeSupported(m));
+      ];
+      const withAudio = [
+        "video/mp4;codecs=avc1.640028,mp4a.40.2",
+        "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+        "video/mp4;codecs=avc1,mp4a.40.2",
+        "video/webm;codecs=vp9,opus",
+        "video/webm;codecs=vp8,opus",
+        "video/webm",
+      ];
+      const mime = (audioReady ? withAudio : videoOnly).find((m) => MediaRecorder.isTypeSupported(m));
       if (!mime) throw new Error("unsupported");
 
       // ~0.15 bits per pixel per frame keeps 1080x1920@60 visually lossless.
@@ -419,11 +493,17 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
         40_000_000,
         Math.max(12_000_000, Math.round(canvas.width * canvas.height * OUT_FPS * 0.15)),
       );
-      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bitrate });
+      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bitrate, ...(audioReady ? { audioBitsPerSecond: 192_000 } : {}) });
       const chunks: BlobPart[] = [];
       rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
       const done = new Promise<void>((r) => (rec.onstop = () => r()));
       rec.start();
+      if (audioSrc && audioReady && audioCtx && fadeGain) {
+        audioSrc.start();
+        const t0 = audioCtx.currentTime;
+        fadeGain.gain.setValueAtTime(volume, t0 + Math.max(0, totalSec - 0.9));
+        fadeGain.gain.linearRampToValueAtTime(0, t0 + totalSec);
+      }
 
       const frameMs = 1000 / OUT_FPS;
       const startedAt = performance.now();
@@ -453,6 +533,12 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
 
       rec.stop();
       await done;
+      try {
+        audioSrc?.stop();
+        void audioCtx?.close();
+      } catch {
+        /* ignore */
+      }
       shots.forEach((s) => "close" in s && s.close());
 
       const blob = new Blob(chunks, { type: mime });
@@ -692,8 +778,65 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
                 />
               </div>
               <p className="mt-2 text-[11px] text-muted-foreground">
-                A video plays behind the card and is baked into the MP4 (without sound).
+                A video plays behind the card and is baked into the MP4.
               </p>
+            </div>
+
+            <div className="glass-card rounded-2xl p-5">
+              <div className="mb-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
+                <Volume2 className="h-3.5 w-3.5" /> Sound
+              </div>
+              {bgVideoUrl && !audioFile && (
+                <ToggleRow
+                  label="Use the video's own sound"
+                  hint="Keeps the audio of your background video"
+                  checked={useVideoSound}
+                  onChange={setUseVideoSound}
+                />
+              )}
+              <div className={`flex items-center gap-2 ${bgVideoUrl && !audioFile ? "mt-3" : ""}`}>
+                <Button type="button" variant="outline" size="sm" onClick={() => audioFileRef.current?.click()} className="min-w-0 flex-1 gap-1.5 border-border/60">
+                  <Music className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{audioFile ? audioFile.name : "Add music / audio"}</span>
+                </Button>
+                {audioFile && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label="Remove audio"
+                    onClick={() => {
+                      URL.revokeObjectURL(audioFile.url);
+                      setAudioFile(undefined);
+                    }}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                )}
+                <input
+                  ref={audioFileRef}
+                  type="file"
+                  accept="audio/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) pickAudio(f);
+                    e.target.value = "";
+                  }}
+                />
+              </div>
+              {soundUrl && (
+                <div className="mt-3 rounded-lg border border-white/5 bg-black/30 px-3 py-3">
+                  <div className="mb-2 flex items-center justify-between text-sm">
+                    <span className="font-medium text-foreground/90">Volume</span>
+                    <span className="text-[11px] text-muted-foreground">{Math.round(volume * 100)}%</span>
+                  </div>
+                  <Slider value={[volume * 100]} min={0} max={100} step={5} onValueChange={([v]) => setVolume(v / 100)} />
+                  <p className="mt-2 text-[11px] text-muted-foreground">
+                    Press Replay to hear it. The sound is mixed into the downloaded MP4 and fades out at the end.
+                  </p>
+                </div>
+              )}
             </div>
 
             <div className="glass-card rounded-2xl p-5">
@@ -798,7 +941,10 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
               </Button>
               <div className="flex gap-2">
                 <Button
-                  onClick={play}
+                  onClick={() => {
+                    play();
+                    playPreviewSound();
+                  }}
                   disabled={busy}
                   variant="ghost"
                   className="flex-1 justify-center gap-2 text-muted-foreground"
