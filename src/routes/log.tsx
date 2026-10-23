@@ -1,3 +1,4 @@
+import { PartialsFixBanner } from "@/components/journal/PartialsFixBanner";
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
@@ -426,6 +427,8 @@ function LogTradePage() {
             </div>
           </div>
         </section>
+
+        <PartialsFixBanner trades={trades} onUpdate={handleUpdateTrade} />
 
         {/* Outcome filters */}
         <div className="mb-4 flex flex-wrap items-center gap-2">
