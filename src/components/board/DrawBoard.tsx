@@ -468,6 +468,8 @@ export function DrawBoard() {
     document.addEventListener("visibilitychange", flush);
     return () => {
       alive = false;
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
       document.removeEventListener("visibilitychange", flush);
       if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
       saveNow();

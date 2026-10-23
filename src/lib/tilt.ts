@@ -34,13 +34,22 @@ export function useTiltLock() {
     const onChange = () => setUntil(readUntil());
     window.addEventListener(EVT, onChange);
     window.addEventListener("storage", onChange);
-    const id = setInterval(() => setNow(Date.now()), 1000);
     return () => {
       window.removeEventListener(EVT, onChange);
       window.removeEventListener("storage", onChange);
-      clearInterval(id);
     };
   }, []);
+
+  // Tick once a second only while a lock is actually running (and the tab is visible).
+  const active = until > Date.now();
+  useEffect(() => {
+    setNow(Date.now());
+    if (!active) return;
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") setNow(Date.now());
+    }, 1000);
+    return () => clearInterval(id);
+  }, [active, until]);
 
   const remaining = Math.max(0, until - now);
   return { locked: remaining > 0, remainingMs: remaining };
