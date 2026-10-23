@@ -15,42 +15,61 @@ async function assertAdmin(userId: string) {
   return supabaseAdmin;
 }
 
+/** Page through a PostgREST query so big tables don't hit the 1000-row cap (and never build giant `in(...)` URLs). */
+async function fetchAll<T>(
+  build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+  cap = 50_000,
+): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; from < cap; from += 1000) {
+    const { data, error } = await build(from, from + 999);
+    if (error) throw new Error(error.message);
+    out.push(...(data ?? []));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+
 export const adminListUsers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const admin = await assertAdmin(context.userId);
 
-    // Fetch up to 1000 auth users
-    const { data: authData, error: authErr } = await admin.auth.admin.listUsers({
-      page: 1,
-      perPage: 1000,
-    });
-    if (authErr) throw new Error(authErr.message);
+    // Every auth user (paged), plus whole-table reads for the side data.
+    const authUsers: Awaited<ReturnType<typeof admin.auth.admin.listUsers>>["data"]["users"] = [];
+    for (let page = 1; page <= 50; page++) {
+      const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+      if (error) throw new Error(error.message);
+      authUsers.push(...data.users);
+      if (data.users.length < 1000) break;
+    }
 
-    const userIds = authData.users.map((u) => u.id);
-
-    const [{ data: profiles }, { data: roles }, { data: subs }] = await Promise.all([
-      admin
-        .from("profiles")
-        .select("id, full_name, avatar_url, username, subscription_tier, is_banned, banned_at, banned_reason")
-        .in("id", userIds),
-      admin.from("user_roles").select("user_id, role").in("user_id", userIds),
-      admin
-        .from("subscriptions")
-        .select("user_id, status, cancel_at_period_end, current_period_end, next_billed_at, environment")
-        .in("user_id", userIds),
+    const [profiles, roles, subs] = await Promise.all([
+      fetchAll((a, b) =>
+        admin
+          .from("profiles")
+          .select("id, full_name, username, subscription_tier, is_banned, banned_at, banned_reason, has_used_trial, pro_access_until")
+          .range(a, b),
+      ),
+      fetchAll((a, b) => admin.from("user_roles").select("user_id, role").range(a, b)),
+      fetchAll((a, b) =>
+        admin
+          .from("subscriptions")
+          .select("user_id, status, cancel_at_period_end, current_period_end, next_billed_at, environment")
+          .range(a, b),
+      ),
     ]);
 
-    const profileMap = new Map((profiles ?? []).map((p) => [p.id, p]));
+    const profileMap = new Map(profiles.map((p) => [p.id, p]));
     const rolesByUser = new Map<string, string[]>();
-    for (const r of roles ?? []) {
+    for (const r of roles) {
       const arr = rolesByUser.get(r.user_id) ?? [];
       arr.push(r.role);
       rolesByUser.set(r.user_id, arr);
     }
-    type SubRow = NonNullable<typeof subs>[number];
+    type SubRow = (typeof subs)[number];
     const subByUser = new Map<string, SubRow>();
-    for (const s of subs ?? []) {
+    for (const s of subs) {
       const prev = subByUser.get(s.user_id);
       if (!prev || (s.status === "active" && prev.status !== "active")) {
         subByUser.set(s.user_id, s);
@@ -58,21 +77,26 @@ export const adminListUsers = createServerFn({ method: "GET" })
     }
 
     return {
-      users: authData.users.map((u) => {
+      // NOTE: avatars are intentionally omitted — they are storage paths, and rendering
+      // hundreds of <img> tags for them used to freeze the page.
+      users: authUsers.map((u) => {
         const p = profileMap.get(u.id);
         const s = subByUser.get(u.id);
         const tier = p?.subscription_tier ?? "free";
         const isLifetime = tier === "lifetime_pro";
-        const isPaid = isLifetime || s?.status === "active" || s?.status === "trialing" || s?.status === "past_due";
+        const proUntil = p?.pro_access_until ?? null;
+        const hasGrantedPro = tier === "pro" && !!proUntil && new Date(proUntil).getTime() > Date.now();
+        const isPaid =
+          isLifetime || hasGrantedPro || s?.status === "active" || s?.status === "trialing" || s?.status === "past_due";
         return {
           id: u.id,
           email: u.email ?? "",
           fullName: p?.full_name ?? (u.user_metadata?.full_name as string | undefined) ?? null,
           username: p?.username ?? null,
-          avatarUrl: p?.avatar_url ?? null,
           createdAt: u.created_at,
           lastSignInAt: u.last_sign_in_at ?? null,
           emailConfirmed: Boolean(u.email_confirmed_at),
+          provider: (u.app_metadata?.provider as string | undefined) ?? "email",
           isBanned: Boolean(p?.is_banned),
           bannedAt: p?.banned_at ?? null,
           bannedReason: p?.banned_reason ?? null,
@@ -80,6 +104,9 @@ export const adminListUsers = createServerFn({ method: "GET" })
           tier,
           isLifetime,
           isPaid,
+          hasGrantedPro,
+          proAccessUntil: proUntil,
+          hasUsedTrial: Boolean(p?.has_used_trial),
           subStatus: s?.status ?? null,
           subCancelAtPeriodEnd: s?.cancel_at_period_end ?? null,
           subCurrentPeriodEnd: s?.next_billed_at ?? s?.current_period_end ?? null,
@@ -87,6 +114,35 @@ export const adminListUsers = createServerFn({ method: "GET" })
         };
       }),
     };
+  });
+
+/** Usage numbers (counts only — no trade contents) for the users currently on screen. */
+export const adminUsersActivity = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ userIds: z.array(z.string().uuid()).max(100) }))
+  .handler(async ({ data, context }) => {
+    const admin = await assertAdmin(context.userId);
+    const ids = data.userIds;
+    const out: Record<string, { trades: number; accounts: number; lastTradeAt: string | null }> = {};
+    for (const id of ids) out[id] = { trades: 0, accounts: 0, lastTradeAt: null };
+    if (ids.length === 0) return out;
+
+    const { data: accs } = await admin.from("accounts").select("user_id").in("user_id", ids);
+    for (const a of accs ?? []) if (out[a.user_id]) out[a.user_id].accounts += 1;
+
+    const queue = [...ids];
+    const worker = async () => {
+      for (let id = queue.pop(); id; id = queue.pop()) {
+        const [{ count }, { data: last }] = await Promise.all([
+          admin.from("trades").select("id", { count: "exact", head: true }).eq("user_id", id),
+          admin.from("trades").select("updated_at").eq("user_id", id).order("updated_at", { ascending: false }).limit(1).maybeSingle(),
+        ]);
+        out[id].trades = count ?? 0;
+        out[id].lastTradeAt = last?.updated_at ?? null;
+      }
+    };
+    await Promise.all(Array.from({ length: 8 }, worker));
+    return out;
   });
 
 export const adminGetUserDetail = createServerFn({ method: "GET" })
