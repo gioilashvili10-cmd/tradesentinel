@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/calendar")({
   component: CalendarPage,
 });
 
-const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 function CalendarPage() {
   const [trades, setTrades] = useState<Trade[]>([]);
@@ -77,6 +77,13 @@ function CalendarPage() {
   }, [monthTrades]);
 
   const weeks = useMemo(() => buildWeeks(cursor), [cursor]);
+  /* weekends only take space when something was actually traded on them */
+  const cols = useMemo(() => (monthTrades.some((t) => { const g = new Date(t.datetime).getDay(); return g === 0 || g === 6; }) ? 7 : 5), [monthTrades]);
+  const { greenDays, redDays, dayWinRate } = useMemo(() => {
+    let g = 0, r = 0;
+    byDay.forEach((v) => { if (v.pnl > 0.005) g++; else if (v.pnl < -0.005) r++; });
+    return { greenDays: g, redDays: r, dayWinRate: g + r ? (g / (g + r)) * 100 : null };
+  }, [byDay]);
 
   const openInfo = openDay ? byDay.get(dayKey(openDay)) : null;
 
@@ -87,183 +94,135 @@ function CalendarPage() {
     const fmt = (d: Date) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
     return {
       trades: wTrades,
-      label: `Week ${openWeek + 1} · ${fmt(cells[0].date)} – ${fmt(cells[6].date)}`,
+      label: `Week ${openWeek + 1} · ${fmt(cells[0].date)} – ${fmt(cells[cells.length - 1].date)}`,
     };
   }, [openWeek, weeks, byDay]);
 
   return (
-    <div className="relative mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-7xl flex-col px-4 py-5 sm:px-6 sm:py-6 rise-in">
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2 sm:gap-3">
-          <Button
-            variant="outline"
-            size="icon"
+    <div className="cj relative mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-6xl flex-col px-4 py-6 sm:px-6 sm:py-8 rise-in">
+      <div className="cj-topbar">
+        <span className="cj-mono cj-dim">P&amp;L Calendar</span>
+        <div className="cj-nav">
+          <button
+            type="button"
+            aria-label="Previous month"
             onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}
-            className="glass-card h-9 w-9 shrink-0 border-0 bg-transparent hover:text-primary"
+            className="cj-icon-btn"
           >
             <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary shadow-[0_0_24px_rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))] sm:h-10 sm:w-10">
-            <CalendarDays className="h-4 w-4 sm:h-5 sm:w-5" />
-          </div>
-          <h1 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">{monthLabel}</h1>
-          <Button
-            variant="outline"
-            size="icon"
+          </button>
+          <button
+            type="button"
+            aria-label="Next month"
             onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}
-            className="glass-card h-9 w-9 shrink-0 border-0 bg-transparent hover:text-primary"
+            className="cj-icon-btn"
           >
             <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <SummaryPill label="Trades" value={String(monthMetrics.total)} />
-          <SummaryPill
-            label="P&L"
-            value={fmtMoney(monthMetrics.netPnL)}
-            tone={monthMetrics.netPnL >= 0 ? "positive" : "negative"}
-            filled
-          />
-          <SummaryPill label="Win" value={`${monthMetrics.winRate.toFixed(0)}%`} />
-          <Button
-            variant="outline"
-            size="sm"
+          </button>
+          <button
+            type="button"
             onClick={() => {
               const d = new Date();
               setCursor(new Date(d.getFullYear(), d.getMonth(), 1));
             }}
-            className="glass-card gap-2 border-0 bg-transparent hover:text-primary"
+            className="cj-today cj-mono"
           >
-            <CalendarDays className="h-4 w-4" />
             Today
-          </Button>
+          </button>
         </div>
       </div>
 
-
-      <div key={monthLabel} className="glass-card flex flex-col overflow-hidden p-2 sm:p-3">
-        <div className="mb-1.5 grid grid-cols-[repeat(7,minmax(0,1fr))_minmax(0,0.9fr)] gap-1 px-0.5 sm:mb-2 sm:gap-1.5 sm:px-1">
-          {DAYS.map((d) => (
-            <div
-              key={d}
-              className="text-center text-[9px] font-semibold uppercase tracking-widest text-muted-foreground sm:text-left sm:text-[10px]"
-            >
-              <span className="sm:hidden">{d.charAt(0)}</span>
-              <span className="hidden sm:inline">{d}</span>
-            </div>
-          ))}
-          <div className="text-center text-[9px] font-semibold uppercase tracking-widest text-primary sm:text-[10px]">
-            <span className="sm:hidden">W</span>
-            <span className="hidden sm:inline">Week</span>
+      <div className="cj-head">
+        <div>
+          <h1 className="cj-title">
+            {cursor.toLocaleString(undefined, { month: "long" })} <span className="cj-year">{cursor.getFullYear()}</span>
+          </h1>
+          <div className="cj-statline">
+            <span className="cj-stat"><i className="cj-dot is-pos" /><b className="cj-strong">{greenDays}</b> green day{greenDays === 1 ? "" : "s"}</span>
+            <span className="cj-stat"><i className="cj-dot is-neg" /><b className="cj-strong">{redDays}</b> red day{redDays === 1 ? "" : "s"}</span>
+            <span className="cj-stat"><b className="cj-strong">{dayWinRate === null ? "—" : `${dayWinRate.toFixed(0)}%`}</b> day win rate</span>
           </div>
         </div>
-
-        <div className="grid gap-1 sm:gap-1.5">
-          {weeks.map((week, wi) => {
-            const weekTrades = week.flatMap((c) => byDay.get(dayKey(c.date))?.trades ?? []);
-            const weekPnl = weekTrades.reduce((s, t) => s + t.returned, 0);
-            const weekWins = weekTrades.filter((t) => t.status === "Win").length;
-            const weekClosed = weekTrades.filter((t) => countsInRR(t.status)).length;
-            const weekWr = weekClosed ? (weekWins / weekClosed) * 100 : 0;
-
-            return (
-              <div
-                key={wi}
-                className="grid min-h-0 grid-cols-[repeat(7,minmax(0,1fr))_minmax(0,0.9fr)] gap-1 sm:gap-1.5"
-              >
-                {week.map((c, i) => {
-                  const key = dayKey(c.date);
-                  const info = byDay.get(key);
-                  const inMonth = c.inMonth;
-                  const isToday = sameDay(c.date, new Date());
-                  const flat = !!info && Math.abs(info.pnl) < 0.005;
-                  const positive = !!info && info.pnl > 0;
-                  const tone = !info ? "is-empty" : flat ? "has-flat" : positive ? "has-pos" : "has-neg";
-
-                  return (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => info && setOpenDay(c.date)}
-                      disabled={!info}
-                      style={{ animationDelay: `${(wi * 7 + i) * 12}ms` }}
-                      className={`cal-cell cal-pop group relative flex min-h-[76px] min-w-0 flex-col p-2 text-left sm:min-h-[112px] sm:p-3 ${tone} ${
-                        inMonth ? "" : "opacity-30"
-                      } ${isToday ? "is-today" : ""} ${info ? "cursor-pointer" : "cursor-default"}`}
-                    >
-                      <div className="flex items-start justify-between gap-1">
-                        <span
-                          className={`text-[11px] font-bold tabular-nums sm:text-[12px] ${
-                            isToday
-                              ? "text-primary"
-                              : info
-                                ? "text-foreground/85"
-                                : "text-muted-foreground/35"
-                          }`}
-                        >
-                          {c.date.getDate()}
-                        </span>
-                        {isToday && (
-                          <span className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_8px_rgba(var(--theme-ui-rgb),calc(0.9*var(--glow)))]" />
-                        )}
-                      </div>
-                      {info && (
-                        <div className="mt-auto min-w-0">
-                          <div
-                            className={`metric-num truncate text-[13px] font-extrabold leading-none tabular-nums sm:text-[17px] ${
-                              flat ? "text-muted-foreground" : positive ? "text-primary" : "text-destructive"
-                            }`}
-                          >
-                            {fmtCompactMoney(info.pnl)}
-                          </div>
-                          <div className="mt-1.5 flex items-center gap-1 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-                            <span className="tabular-nums">{info.count}</span>
-                            <span className="hidden sm:inline">trade{info.count === 1 ? "" : "s"}</span>
-                            <span className="sm:hidden">T</span>
-                          </div>
-                        </div>
-                      )}
-                    </button>
-                  );
-                })}
-
-                <button
-                  type="button"
-                  disabled={weekTrades.length === 0}
-                  onClick={() => weekTrades.length && setOpenWeek(wi)}
-                  style={{ animationDelay: `${(wi * 7 + 7) * 12}ms` }}
-                  className={`week-cell cal-pop flex min-h-[76px] min-w-0 flex-col justify-center gap-1 p-2 pl-3 text-left sm:min-h-[112px] sm:p-3 sm:pl-4 ${
-                    weekTrades.length === 0 ? "is-empty cursor-default" : weekPnl >= 0 ? "is-pos cursor-pointer" : "is-neg cursor-pointer"
-                  }`}
-                  aria-label={weekTrades.length ? `Open week ${wi + 1} recap` : undefined}
-                >
-                  {weekTrades.length === 0 ? (
-                    <span className="text-[10px] font-semibold text-muted-foreground/30">—</span>
-                  ) : (
-                    <>
-                      <span className="text-[8px] font-semibold uppercase tracking-widest text-muted-foreground/70 sm:text-[9px]">
-                        Week {wi + 1}
-                      </span>
-                      <span
-                        className={`metric-num truncate text-[13px] font-extrabold leading-none tabular-nums sm:text-[17px] ${
-                          weekPnl >= 0 ? "text-primary" : "text-destructive"
-                        }`}
-                      >
-                        {fmtCompactMoney(weekPnl)}
-                      </span>
-                      <span className="text-[8px] uppercase tracking-wider text-muted-foreground/70 sm:text-[9px]">
-                        {weekTrades.length}T · {weekWr.toFixed(0)}% WR
-                      </span>
-                    </>
-                  )}
-                </button>
-              </div>
-            );
-          })}
+        <div className="cj-net">
+          <span className="cj-mono cj-dim">Net P&amp;L</span>
+          <span className={`cj-net-val ${monthMetrics.netPnL > 0 ? "is-pos" : monthMetrics.netPnL < 0 ? "is-neg" : ""}`}>{fmtMoney(monthMetrics.netPnL)}</span>
         </div>
       </div>
 
+      <div key={monthLabel} className="cj-board" style={{ "--cols": cols } as CSSProperties}>
+        <div className="cj-row cj-dow">
+          {DAYS.slice(0, cols).map((d) => (
+            <span key={d} className="cj-mono cj-dim">{d}</span>
+          ))}
+          <span className="cj-mono cj-dim cj-right">Week</span>
+        </div>
+
+        {weeks.map((week, wi) => {
+          const cells = week.slice(0, cols);
+          const weekTrades = week.flatMap((c) => byDay.get(dayKey(c.date))?.trades ?? []);
+          const weekPnl = weekTrades.reduce((sum, t) => sum + t.returned, 0);
+
+          return (
+            <div key={wi} className="cj-row">
+              {cells.map((c, i) => {
+                if (!c.inMonth) return <div key={i} className="cj-void" aria-hidden />;
+                const info = byDay.get(dayKey(c.date));
+                const isToday = sameDay(c.date, new Date());
+                const flat = !!info && Math.abs(info.pnl) < 0.005;
+                const positive = !!info && info.pnl > 0;
+                const tone = !info ? "is-empty" : flat ? "is-flat" : positive ? "is-pos" : "is-neg";
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => info && setOpenDay(c.date)}
+                    disabled={!info}
+                    style={{ animationDelay: `${(wi * 7 + i) * 14}ms` }}
+                    className={`cj-cell cal-pop ${tone} ${isToday ? "is-today" : ""}`}
+                  >
+                    <span className="cj-day">{c.date.getDate()}</span>
+                    {info && (
+                      <span className="cj-cellbody">
+                        <span className="cj-amt">
+                          <span className="cj-full">{fmtMoney(info.pnl)}</span>
+                          <span className="cj-short">{fmtCompactMoney(info.pnl)}</span>
+                        </span>
+                        <span className="cj-mono cj-dim cj-small">
+                          {info.count}<span className="cj-long"> trade{info.count === 1 ? "" : "s"}</span><span className="cj-tiny">T</span>
+                        </span>
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+
+              <button
+                type="button"
+                disabled={weekTrades.length === 0}
+                onClick={() => weekTrades.length && setOpenWeek(wi)}
+                style={{ animationDelay: `${(wi * 7 + 7) * 14}ms` }}
+                className={`cj-week cal-pop ${weekTrades.length === 0 ? "is-empty" : weekPnl >= 0 ? "is-pos" : "is-neg"}`}
+                aria-label={weekTrades.length ? `Open week ${wi + 1} recap` : undefined}
+              >
+                <span className="cj-mono cj-dim cj-tiny-label">Week {wi + 1}</span>
+                <span className="cj-weekamt">
+                  {weekTrades.length === 0 ? "—" : (
+                    <>
+                      <span className="cj-full">{fmtMoney(weekPnl)}</span>
+                      <span className="cj-short">{fmtCompactMoney(weekPnl)}</span>
+                    </>
+                  )}
+                </span>
+                <span className="cj-mono cj-faint cj-tiny-label">{weekTrades.length} trade{weekTrades.length === 1 ? "" : "s"}</span>
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="cj-foot cj-mono cj-dim">
+        <span>{byDay.size} trading day{byDay.size === 1 ? "" : "s"} · {monthTrades.length} trade{monthTrades.length === 1 ? "" : "s"}</span>
+      </div>
 
       <TradesModal
         open={!!(openDay && openInfo)}
@@ -637,8 +596,9 @@ function SummaryPill({
 
 function buildWeeks(cursor: Date) {
   const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
+  const last = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0);
   const start = new Date(first);
-  start.setDate(first.getDate() - first.getDay());
+  start.setDate(first.getDate() - ((first.getDay() + 6) % 7)); // weeks start on Monday
   const weeks: { date: Date; inMonth: boolean }[][] = [];
   for (let w = 0; w < 6; w++) {
     const week: { date: Date; inMonth: boolean }[] = [];
@@ -647,6 +607,7 @@ function buildWeeks(cursor: Date) {
       d.setDate(start.getDate() + w * 7 + i);
       week.push({ date: d, inMonth: d.getMonth() === cursor.getMonth() });
     }
+    if (week[0].date > last) break;
     weeks.push(week);
   }
   return weeks;
@@ -675,5 +636,5 @@ function fmtCompactMoney(n: number) {
 
 function fmtMoney(n: number) {
   const sign = n > 0 ? "+" : n < 0 ? "-" : "";
-  return `${sign}$${Math.abs(n).toFixed(2)}`;
+  return `${sign}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
