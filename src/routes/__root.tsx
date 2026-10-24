@@ -1,3 +1,4 @@
+import { Activity } from "lucide-react";
 import { BrandLoader } from "@/components/BrandLoader";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -13,8 +14,7 @@ import {
 import { lazy, memo, useEffect, useState } from "react";
 
 import appCss from "../styles.css?url";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { AppSidebar } from "@/components/AppSidebar";
+import { AppDock } from "@/components/AppDock";
 import { TiltLockOverlay } from "@/components/TiltLockOverlay";
 import { Toaster } from "@/components/ui/sonner";
 import { AccountSwitcher } from "@/components/AccountSwitcher";
@@ -262,7 +262,7 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
   }
 
   return (
-    <SidebarProvider>
+    <>
       <div
         className="app-shell relative flex min-h-screen w-full overflow-x-hidden bg-background text-foreground"
         onMouseMove={(e) => {
@@ -297,21 +297,22 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
           />
         </div>
 
-        <AppSidebar />
         <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-x-hidden">
           <PaymentTestModeBanner />
           <SubscriptionGate />
           <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border/60 bg-background/60 px-3 backdrop-blur-md">
-            <SidebarTrigger className="text-foreground/70 hover:text-foreground" />
-            <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-              Trade Sentinel
+            <div className="flex items-center gap-2.5">
+              <span className="grid h-6 w-6 place-items-center rounded-[7px] border border-border/70 bg-foreground/5">
+                <Activity className="h-3.5 w-3.5 text-foreground/80" />
+              </span>
+              <span className="text-[15px] font-semibold tracking-tight text-foreground">Trade Sentinel</span>
             </div>
             <div className="ml-auto flex items-center gap-2">
               <AccountSwitcher />
               <UserMenu session={session} />
             </div>
           </header>
-          <main className="min-w-0 flex-1" data-route-scroll-container>
+          <main className={`min-w-0 flex-1 ${pathname.startsWith("/board") ? "" : "pb-28"}`} data-route-scroll-container>
             {isRouting ? (
               <div className="flex min-h-[calc(100vh-3.5rem)] items-center justify-center">
                 <BrandLoader size={48} label="Loading" />
@@ -324,9 +325,10 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
           </main>
         </div>
       </div>
+      <AppDock />
       <TiltLockOverlay />
       <Toaster />
-    </SidebarProvider>
+    </>
   );
 });
 
