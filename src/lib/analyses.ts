@@ -465,16 +465,66 @@ export function takeOpenRequest(): string | null {
 }
 
 /** Add a screenshot to the active analysis (creating "Analysis #N" if none is active). */
-export async function fileScreenshot(image: string): Promise<{ analysis: Analysis; shotCount: number; synced: boolean }> {
+/** Which analysis shot came from which board chart, so re-capturing the same chart updates it instead of stacking a copy. */
+const SRC_KEY = "ts-board-shot-src-v1";
+const readSrc = (): Record<string, string> => {
+  try { return JSON.parse(localStorage.getItem(SRC_KEY) || "{}"); } catch { return {}; }
+};
+const writeSrc = (m: Record<string, string>) => { try { localStorage.setItem(SRC_KEY, JSON.stringify(m)); } catch { /* ignore */ } };
+
+/** Swap the picture of an existing shot (keeps its place, caption and id). */
+export async function replaceShotImage(analysisId: string, shotId: string, image: string): Promise<boolean> {
+  const cur = readStore()[analysisId];
+  if (!cur || !cur.shots.some((s) => s.id === shotId)) return false;
+  await idbPut(imgKey(analysisId, shotId), image);
+  writeList(SYNCED, readList(SYNCED).filter((x) => x !== shotId)); // force re-upload of the new picture
+  const a = commit({ ...cur });
+  await persist({ ...a, shots: a.shots.map((s) => (s.id === shotId ? { ...s, image } : s)) });
+  return true;
+}
+
+let lastFiled: { image: string; at: number } | null = null;
+let filing = false;
+
+/**
+ * Put a board screenshot into the open analysis. `sourceId` identifies the chart on the board:
+ * capturing the same chart again REPLACES its earlier shot (so you never get a blank copy plus a marked-up one).
+ */
+export async function fileScreenshot(
+  image: string,
+  sourceId?: string,
+): Promise<{ analysis: Analysis; shotCount: number; synced: boolean; replaced: boolean; skipped: boolean }> {
   let id = getActiveAnalysisId();
-  if (!id) {
-    const created = await createAnalysis();
-    id = created.id;
-    setActiveAnalysis(id);
+  // double-click / key-repeat guard: the very same picture within a few seconds is not added twice
+  if (filing || (lastFiled && lastFiled.image === image && Date.now() - lastFiled.at < 4000)) {
+    const a = id ? getAnalysis(id) : null;
+    if (a) return { analysis: a, shotCount: a.shots.length, synced: true, replaced: false, skipped: true };
   }
-  await addShot(id, image);
-  const analysis = getAnalysis(id)!;
-  return { analysis, shotCount: analysis.shots.length, synced: true };
+  filing = true;
+  try {
+    if (!id) {
+      const created = await createAnalysis();
+      id = created.id;
+      setActiveAnalysis(id);
+    }
+    const map = readSrc();
+    const key = sourceId ? `${id}|${sourceId}` : "";
+    const prev = key ? map[key] : undefined;
+    let replaced = false;
+    if (prev) replaced = await replaceShotImage(id, prev, image);
+    if (!replaced) {
+      const shot = await addShot(id, image);
+      if (shot && key) {
+        map[key] = shot.id;
+        writeSrc(map);
+      }
+    }
+    lastFiled = { image, at: Date.now() };
+    const analysis = getAnalysis(id)!;
+    return { analysis, shotCount: analysis.shots.length, synced: true, replaced, skipped: false };
+  } finally {
+    filing = false;
+  }
 }
 
 /* ------------------------------ stats helpers ------------------------------ */

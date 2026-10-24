@@ -1067,7 +1067,7 @@ export function DrawBoard() {
         return;
       }
       if (k === "s") {
-        void captureLatest();
+        if (!e.repeat) void captureLatest();
         return;
       }
       if (k === "f") {
@@ -1517,11 +1517,14 @@ export function DrawBoard() {
   };
 
   /** Put a rendered screenshot into the active analysis file (creates one if none is open). */
-  const fileToAnalysis = async (url: string) => {
+  const fileToAnalysis = async (url: string, sourceId?: string) => {
     try {
-      const r = await fileScreenshot(url);
-      toast.success(`Saved to "${r.analysis.name}"`, {
-        description: `${r.shotCount} screenshot${r.shotCount === 1 ? "" : "s"} in this analysis`,
+      const r = await fileScreenshot(url, sourceId);
+      if (r.skipped) return;
+      toast.success(r.replaced ? `Updated in "${r.analysis.name}"` : `Saved to "${r.analysis.name}"`, {
+        description: r.replaced
+          ? "Same chart — its screenshot was replaced, not duplicated"
+          : `${r.shotCount} screenshot${r.shotCount === 1 ? "" : "s"} in this analysis`,
         action: {
           label: "Open",
           onClick: () => {
@@ -1576,7 +1579,7 @@ export function DrawBoard() {
     const list = all.slice(idx).filter((s) => boxesOverlap(box, boxOf(s, false)));
     const url = renderRegionUrl(box, list);
     if (!url) return;
-    await fileToAnalysis(url);
+    await fileToAnalysis(url, img.id);
   };
 
   const captureSelection = () => {
