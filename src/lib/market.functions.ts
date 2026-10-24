@@ -19,8 +19,12 @@ export const fetchMarketBars = createServerFn({ method: "POST" })
     const p1 = Math.floor((data.fromMs - 6 * 3_600_000) / 1000);
     const p2 = Math.floor(Math.min(now, data.toMs + 6 * 3_600_000) / 1000);
     let lastErr: "source_error" | "no_data" = "no_data";
+    // If a micro contract feed is missing, fall back to its full-size twin (same price, different contract id).
+    const FALLBACK: Record<string, string> = { "MNQ=F": "NQ=F", "MES=F": "ES=F", "MYM=F": "YM=F", "M2K=F": "RTY=F", "MGC=F": "GC=F", "MCL=F": "CL=F" };
+    const syms = [data.symbol, ...(FALLBACK[data.symbol] ? [FALLBACK[data.symbol]] : [])];
+    for (const sym of syms)
     for (const interval of intervals) {
-      const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(data.symbol)}?period1=${p1}&period2=${p2}&interval=${interval}&includePrePost=true`;
+      const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?period1=${p1}&period2=${p2}&interval=${interval}&includePrePost=true`;
       try {
         const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" } });
         if (!res.ok) {

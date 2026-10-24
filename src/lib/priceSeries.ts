@@ -270,12 +270,13 @@ export function yahooSymbol(ticker: string): string | null {
   const t = ticker.toUpperCase().replace(/[^A-Z0-9!]/g, "");
   const root = (/^([A-Z0-9]{1,4}?)[FGHJKMNQUVXZ]\d{1,2}$/.exec(t)?.[1] ?? t.replace(/\d*!$/, "")).replace(/\d+$/, "");
   const map: Record<string, string> = {
-    NQ: "NQ=F", MNQ: "NQ=F", NAS100: "NQ=F", USTEC: "NQ=F", US100: "NQ=F",
-    ES: "ES=F", MES: "ES=F", SPX500: "ES=F", US500: "ES=F",
-    YM: "YM=F", MYM: "YM=F", US30: "YM=F",
-    RTY: "RTY=F", M2K: "RTY=F",
-    GC: "GC=F", MGC: "GC=F", XAUUSD: "GC=F",
-    SI: "SI=F", CL: "CL=F", MCL: "CL=F",
+    // micro contracts have their own continuous (front-month, "1!") feed
+    MNQ: "MNQ=F", NQ: "NQ=F", NAS100: "NQ=F", USTEC: "NQ=F", US100: "NQ=F",
+    MES: "MES=F", ES: "ES=F", SPX500: "ES=F", US500: "ES=F",
+    MYM: "MYM=F", YM: "YM=F", US30: "YM=F",
+    M2K: "M2K=F", RTY: "RTY=F",
+    MGC: "MGC=F", GC: "GC=F", XAUUSD: "GC=F",
+    SI: "SI=F", MCL: "MCL=F", CL: "CL=F",
     BTC: "BTC-USD", BTCUSD: "BTC-USD", ETH: "ETH-USD", ETHUSD: "ETH-USD",
   };
   if (map[root]) return map[root];
