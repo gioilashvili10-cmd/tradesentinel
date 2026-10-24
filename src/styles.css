@@ -2168,3 +2168,42 @@ html [class*="pointer-events-none"][class*="rounded-full"][class*="blur-"]:not([
 @media (prefers-reduced-motion: reduce) {
   .trade-card, .trade-card:hover, .trade-card:active { transition: none; transform: none; }
 }
+
+/* ==================== GLOW OFF / LOW: catch hard-coded decorative glows ====================
+   Many decorative layers (blurred orbs, radial sheens, scan lines, accent hairlines) were written with
+   fixed colours and never looked at --glow, so "Glowing effects: off" left them on. These rules make the
+   toggle and the slider drive them too. */
+html.no-glow [class*="pointer-events-none"][class*="blur-"],
+html.no-glow [class*="pointer-events-none"][style*="radial-gradient"],
+html.no-glow [class*="pointer-events-none"][style*="conic-gradient"],
+html.no-glow [aria-hidden="true"][class*="via-primary"],
+html.no-glow [aria-hidden][class*="via-primary"],
+html.no-glow .weekday-orb,
+html.no-glow .weekday-scan,
+html.no-glow .goals-aura,
+html.no-glow .goals-aura-2,
+html.no-glow .goals-empty-glow,
+html.no-glow .dash-aura {
+  display: none !important;
+}
+html.no-glow [class*="shadow-[0_0_"],
+html.no-glow [class*="shadow-[0_0_"]:hover {
+  box-shadow: none !important;
+}
+html.no-glow [class*="text-shadow"],
+html.no-glow [class*="blur-"][class*="bg-primary"] {
+  text-shadow: none !important;
+}
+/* in-between: the slider scales these layers instead of leaving them at full strength */
+html:not(.no-glow) [class*="pointer-events-none"][class*="blur-"],
+html:not(.no-glow) .weekday-orb,
+html:not(.no-glow) .weekday-scan,
+html:not(.no-glow) .goals-aura,
+html:not(.no-glow) .goals-aura-2,
+html:not(.no-glow) .goals-empty-glow {
+  opacity: var(--glow) !important;
+}
+html:not(.no-glow) [class*="pointer-events-none"][style*="radial-gradient"],
+html:not(.no-glow) [class*="pointer-events-none"][style*="conic-gradient"] {
+  opacity: var(--glow);
+}
