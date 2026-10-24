@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { toast } from "sonner";
-import type { Trade } from "@/lib/trades";
+import { loadTrades, saveTrades, type Trade } from "@/lib/trades";
 import {
   DEFAULT_SHARE_OPTIONS,
   RATIOS,
@@ -75,7 +75,17 @@ function computeSpan(trade: Trade, execs: Exec[]) {
   return { entry: tm.entry, exit: tm.exit, ep: trade.entryPrice, xp: trade.exitPrice };
 }
 
-export function TradeShareDialog({ trade, open, onClose }: Props) {
+export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
+  // Entry/exit details typed into this dialog are saved to the trade and applied immediately.
+  const [patch, setPatch] = useState<Partial<Trade>>({});
+  const patchFor = useRef<string | undefined>(undefined);
+  if (patchFor.current !== tradeIn?.id) {
+    patchFor.current = tradeIn?.id;
+    if (Object.keys(patch).length) setPatch({});
+  }
+  const trade = useMemo(() => (tradeIn ? ({ ...tradeIn, ...patch } as Trade) : null), [tradeIn, patch]);
+  const [quick, setQuick] = useState({ ep: "", et: "", xp: "", xt: "" });
+
   const [options, setOptions] = useState<TradeShareOptions>(DEFAULT_SHARE_OPTIONS);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
@@ -217,6 +227,12 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
       pv,
     );
   }, [series, times?.entry, times?.exit, ep, xp, align, matches, useAnyway, multi, execPts, pv]);
+  // Entry/exit just became known (typed in here) → fetch the price line right away.
+  const hasSpan = !!span;
+  useEffect(() => {
+    if (open && hasSpan && !series) void fetchOnline(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasSpan]);
   // Fills usually reach beyond the original window — refresh online data when multi mode switches on.
   useEffect(() => {
     if (open && multi && (!series || series.source === "online") && !(align && align.covered && matches)) void fetchOnline(true);
@@ -889,9 +905,41 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
                       </div>
                     )}
                   </div>
+                ) : !span ? (
+                  <div className="space-y-2">
+                    <div className="text-muted-foreground">
+                      Market data is fetched automatically — but this trade has no entry/exit price and time saved, so I don't know which candles to
+                      load. Enter them once:
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <input type="number" step="any" placeholder="Entry price" value={quick.ep} onChange={(e) => setQuick((q) => ({ ...q, ep: e.target.value }))} className="h-8 min-w-0 rounded-md border border-white/10 bg-black/30 px-2 text-xs" />
+                      <input type="time" value={quick.et} onChange={(e) => setQuick((q) => ({ ...q, et: e.target.value }))} className="h-8 min-w-0 rounded-md border border-white/10 bg-black/30 px-2 text-xs" />
+                      <input type="number" step="any" placeholder="Exit price" value={quick.xp} onChange={(e) => setQuick((q) => ({ ...q, xp: e.target.value }))} className="h-8 min-w-0 rounded-md border border-white/10 bg-black/30 px-2 text-xs" />
+                      <input type="time" value={quick.xt} onChange={(e) => setQuick((q) => ({ ...q, xt: e.target.value }))} className="h-8 min-w-0 rounded-md border border-white/10 bg-black/30 px-2 text-xs" />
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="auth-cta w-full"
+                      disabled={!(parseFloat(quick.ep) > 0 && parseFloat(quick.xp) > 0 && quick.et && quick.xt)}
+                      onClick={() => {
+                        const upd = {
+                          entryPrice: parseFloat(quick.ep),
+                          exitPrice: parseFloat(quick.xp),
+                          entryTime: quick.et,
+                          exitTime: quick.xt,
+                        };
+                        saveTrades(loadTrades().map((x) => (x.id === trade.id ? { ...x, ...upd } : x)));
+                        setPatch((p) => ({ ...p, ...upd }));
+                        setSeriesMsg(null);
+                      }}
+                    >
+                      Save to trade &amp; load price data
+                    </Button>
+                  </div>
                 ) : (
                   <span className="text-muted-foreground">
-                    No price data yet. Import a CSV from your chart (TradingView → Export chart data, 1m bars) or fetch it online.
+                    No price data yet — loading online. If it doesn't appear, import a CSV from your chart (TradingView → Export chart data, 1m bars).
                   </span>
                 )}
                 {seriesMsg && <div className="mt-1 text-amber-400">{seriesMsg}</div>}
