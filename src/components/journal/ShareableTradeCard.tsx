@@ -46,7 +46,7 @@ export const RATIOS: Record<ShareRatio, { w: number; h: number }> = {
   "16:9": { w: 1920, h: 1080 },
 };
 
-const THEMES: Record<
+export const THEMES: Record<
   ShareTheme,
   { base: string; glow: string; pos: string; neg: string; ink: string; aura: string }
 > = {
@@ -216,14 +216,14 @@ function fmtPrice(v: number | string | undefined): string | undefined {
   return `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n);
+export const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n);
 /** Map global progress onto a sub-range with ease-out cubic. */
-function phase(p: number, start: number, end: number) {
+export function phase(p: number, start: number, end: number) {
   const t = clamp01((p - start) / (end - start));
   return 1 - Math.pow(1 - t, 3);
 }
 /** Slight overshoot for hero elements. */
-function pop(p: number, start: number, end: number) {
+export function pop(p: number, start: number, end: number) {
   const t = clamp01((p - start) / (end - start));
   const e = 1 - Math.pow(1 - t, 3);
   return e + Math.sin(t * Math.PI) * 0.06 * (1 - t);
@@ -423,6 +423,7 @@ export const ShareableTradeCard = memo(
 
         {/* Brand row */}
         <div
+          data-g="brand"
           style={{
             position: "relative",
             display: "flex",
@@ -487,6 +488,7 @@ export const ShareableTradeCard = memo(
           }}
         >
           <div
+            data-g="head"
             style={{
               display: "flex",
               alignItems: "center",
@@ -532,6 +534,8 @@ export const ShareableTradeCard = memo(
           </div>
 
           <div
+            data-g="pill"
+            data-dyn="pnl"
             style={{
               position: "relative",
               alignSelf: "flex-start",
@@ -589,6 +593,7 @@ export const ShareableTradeCard = memo(
               return (
                 <div
                   key={label}
+                  data-g={`row-${i}`}
                   style={{
                     display: "flex",
                     alignItems: "center",
@@ -634,6 +639,7 @@ export const ShareableTradeCard = memo(
 
         {/* Footer */}
         <div
+          data-g="footer"
           style={{
             position: "relative",
             display: "flex",

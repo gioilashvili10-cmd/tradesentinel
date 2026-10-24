@@ -16,6 +16,8 @@ import {
 } from "./ShareableTradeCard";
 import { Copy, Download, ImagePlus, Loader2, Music, RotateCcw, Share2, Upload, Video, Volume2, X } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
+import { extractLayout, renderFrame, type RenderSpec } from "@/lib/shareCanvas";
+import { fmtMoney } from "@/lib/format";
 import { fetchMarketBars } from "@/lib/market.functions";
 import {
   alignSeries,
@@ -375,53 +377,49 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
   };
 
   /**
-   * Frame-accurate export: capture unique frames at CAPTURE_FPS at full card
-   * resolution, then push them into a manual-timing canvas stream at OUT_FPS
-   * (each capture repeated OUT_FPS / CAPTURE_FPS times) with drift-free pacing.
+   * Real-time export: the card is redrawn on a canvas every animation frame (60fps) and recorded
+   * as it plays, so the download takes only as long as the animation itself.
    */
   const handleVideo = async () => {
     if (busy) return;
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     setBusy(true);
 
-    const CAPTURE_FPS = 30;
     const OUT_FPS = 60;
-    const REPEAT = OUT_FPS / CAPTURE_FPS;
     const HOLD_MS = 1200;
-    const FRAMES = Math.round((animMsRef.current / 1000) * CAPTURE_FPS);
-    // Keep pixels sharp but stay inside canvas/encoder limits for 1080p+ cards.
     const SCALE = CW >= 1080 ? 1 : 1.5;
+    const animMs = animMsRef.current;
+    let audioCtx: AudioContext | null = null;
+    let audioSrc: AudioBufferSourceNode | null = null;
 
     try {
-      setStatus("Rendering frames…");
-      const shots: Array<ImageBitmap | HTMLImageElement> = [];
-      for (let i = 0; i < FRAMES; i++) {
-        setProgress(i / (FRAMES - 1));
-        if (bgVideoRef.current) {
-          const fr = await grabVideoFrame(i / CAPTURE_FPS);
-          setBgFrame(fr);
+      setStatus("Preparing…");
+      setProgress(1);
+      await (document.fonts?.ready ?? Promise.resolve());
+      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+      if (!shareRef.current) throw new Error("no card");
+      const items = extractLayout(shareRef.current, CW);
+
+      // backdrop: playing video, still image, or none
+      let bg: { el: CanvasImageSource; w: number; h: number } | null = null;
+      const vid = bgVideoRef.current;
+      if (vid) {
+        vid.muted = true;
+        vid.loop = true;
+        if (vid.readyState < 2) await new Promise<void>((r) => { vid.onloadeddata = () => r(); setTimeout(r, 3000); });
+        vid.currentTime = 0;
+        await new Promise<void>((r) => { vid.onseeked = () => r(); setTimeout(r, 1000); });
+        bg = { el: vid, w: vid.videoWidth || 1080, h: vid.videoHeight || 1920 };
+      } else {
+        const src = bgImage ?? (options.showChart ? trade.chartImages?.[0] || trade.chartImage : undefined);
+        if (src) {
+          const img = new Image();
+          img.src = src;
+          await img.decode();
+          bg = { el: img, w: img.naturalWidth, h: img.naturalHeight };
         }
-        await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-        if (bgVideoRef.current) await new Promise<void>((r) => setTimeout(r, 25));
-        const url = await toPng(shareRef.current!, {
-          pixelRatio: SCALE,
-          cacheBust: i === 0,
-          backgroundColor: "#050708",
-          width: CW,
-          height: CH,
-        });
-        const img = new Image();
-        img.src = url;
-        await img.decode();
-        if (typeof createImageBitmap === "function") {
-          shots.push(await createImageBitmap(img));
-        } else {
-          shots.push(img);
-        }
-        setStatus(`Rendering frames… ${Math.round(((i + 1) / FRAMES) * 100)}%`);
       }
 
-      setStatus("Encoding video…");
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(CW * SCALE);
       canvas.height = Math.round(CH * SCALE);
@@ -429,18 +427,32 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
 
-      // captureStream(0) => frames are emitted only when we ask for them,
-      // so playback timing can't drift or drop frames like a live 18fps grab.
-      const stream = canvas.captureStream(0);
-      const track = stream.getVideoTracks()[0] as MediaStreamTrack & { requestFrame?: () => void };
-      const requestFrame = () => {
-        if (typeof track.requestFrame === "function") track.requestFrame();
+      const positive = trade.returned >= 0;
+      const risk = trade.risked > 0 ? trade.risked : 0;
+      const spec: RenderSpec = {
+        W: CW,
+        H: CH,
+        S: SCALE,
+        ratio: options.ratio,
+        options,
+        items,
+        positive,
+        long: trade.direction === "Long",
+        returned: trade.returned,
+        rowCount: items.filter((i) => i.g.startsWith("row-")).length,
+        pnlText: (ph) =>
+          options.hideAmount
+            ? `${(risk ? (trade.returned / risk) * 100 * ph : 0) > 0 ? "+" : ""}${(risk ? (trade.returned / risk) * 100 * ph : 0).toFixed(1)}%`
+            : fmtMoney(trade.returned * ph),
+        chart,
+        bg,
       };
+      renderFrame(ctx, spec, 0);
 
-      // Optional soundtrack: decode it and route it into the recording as an audio track.
-      const totalSec = FRAMES / CAPTURE_FPS + HOLD_MS / 1000;
-      let audioCtx: AudioContext | null = null;
-      let audioSrc: AudioBufferSourceNode | null = null;
+      const stream = canvas.captureStream(OUT_FPS);
+
+      // optional soundtrack
+      const totalSec = (animMs + HOLD_MS) / 1000;
       let audioReady = false;
       let fadeGain: GainNode | null = null;
       if (soundUrl) {
@@ -488,16 +500,15 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
       const mime = (audioReady ? withAudio : videoOnly).find((m) => MediaRecorder.isTypeSupported(m));
       if (!mime) throw new Error("unsupported");
 
-      // ~0.15 bits per pixel per frame keeps 1080x1920@60 visually lossless.
-      const bitrate = Math.min(
-        40_000_000,
-        Math.max(12_000_000, Math.round(canvas.width * canvas.height * OUT_FPS * 0.15)),
-      );
+      const bitrate = Math.min(40_000_000, Math.max(12_000_000, Math.round(canvas.width * canvas.height * OUT_FPS * 0.15)));
       const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bitrate, ...(audioReady ? { audioBitsPerSecond: 192_000 } : {}) });
       const chunks: BlobPart[] = [];
       rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
       const done = new Promise<void>((r) => (rec.onstop = () => r()));
+
+      setStatus("Recording…");
       rec.start();
+      if (vid) void vid.play().catch(() => {});
       if (audioSrc && audioReady && audioCtx && fadeGain) {
         audioSrc.start();
         const t0 = audioCtx.currentTime;
@@ -505,41 +516,31 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
         fadeGain.gain.linearRampToValueAtTime(0, t0 + totalSec);
       }
 
-      const frameMs = 1000 / OUT_FPS;
-      const startedAt = performance.now();
-      let emitted = 0;
-      const waitFor = (target: number) =>
-        new Promise<void>((resolve) => {
-          const tick = () => {
-            if (performance.now() - startedAt >= target) resolve();
-            else requestAnimationFrame(tick);
-          };
-          tick();
-        });
-
-      const push = async (img: ImageBitmap | HTMLImageElement) => {
-        ctx.drawImage(img as CanvasImageSource, 0, 0, canvas.width, canvas.height);
-        requestFrame();
-        emitted += 1;
-        await waitFor(emitted * frameMs);
-      };
-
-      for (const img of shots) {
-        for (let r = 0; r < REPEAT; r++) await push(img);
-      }
-      const last = shots[shots.length - 1];
-      const holdFrames = Math.round((HOLD_MS / 1000) * OUT_FPS);
-      for (let i = 0; i < holdFrames; i++) await push(last);
+      const started = performance.now();
+      let lastStatus = 0;
+      await new Promise<void>((resolve) => {
+        const tick = () => {
+          const el = performance.now() - started;
+          renderFrame(ctx, spec, Math.min(1, el / animMs));
+          if (el - lastStatus > 300) {
+            lastStatus = el;
+            setStatus(`Recording… ${Math.min(100, Math.round((el / (animMs + HOLD_MS)) * 100))}%`);
+          }
+          if (el >= animMs + HOLD_MS) resolve();
+          else requestAnimationFrame(tick);
+        };
+        tick();
+      });
 
       rec.stop();
       await done;
+      vid?.pause();
       try {
         audioSrc?.stop();
         void audioCtx?.close();
       } catch {
         /* ignore */
       }
-      shots.forEach((s) => "close" in s && s.close());
 
       const blob = new Blob(chunks, { type: mime });
       const a = document.createElement("a");
@@ -554,13 +555,17 @@ export function TradeShareDialog({ trade, open, onClose }: Props) {
       console.error(e);
       toast.error("Couldn't render the video");
     } finally {
+      try {
+        audioSrc?.stop();
+        void audioCtx?.close();
+      } catch {
+        /* ignore */
+      }
       setStatus(null);
-      setBgFrame(undefined);
       setBusy(false);
       setProgress(1);
     }
   };
-
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
