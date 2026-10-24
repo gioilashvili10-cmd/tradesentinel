@@ -18,18 +18,20 @@ export type ThemePrefs = {
   perfMode: boolean;
 };
 
+/* Default look: quiet black & white. Gains/losses keep a soft sage / salmon so numbers stay readable;
+   everything else is neutral. People can recolour the app in Settings → Appearance. */
 const DEFAULTS: ThemePrefs = {
-  uiAccent: "#30d158",
-  metricAccent: "#30d158",
-  negColor: "#ff453a",
-  textColor: "#ffffff",
+  uiAccent: "#f2f2ee",
+  metricAccent: "#9be3b4",
+  negColor: "#ee8b8b",
+  textColor: "#f1f1ee",
   bgColor: "#000000",
-  bgAscent: "#090a0f",
-  bgDescent: "#000000",
+  bgAscent: "#0c0c0c",
+  bgDescent: "#030303",
   appGradient: true,
-  neonGlow: true,
-  glowIntensity: 55,
-  showGrid: true,
+  neonGlow: false,
+  glowIntensity: 30,
+  showGrid: false,
   perfMode: false,
 };
 const STORAGE_KEY = "ts:theme-prefs:v9";

@@ -15,6 +15,7 @@ uniform float u_time;
 uniform vec2 u_mouse;
 uniform float u_seed;
 uniform float u_calm;
+uniform float u_dim;
 
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p){
@@ -63,7 +64,7 @@ void main(){
   v *= mix(0.62, 1.0, wide); // portrait screens: keep it calmer behind the text
 
   float grain = (hash(gl_FragCoord.xy + fract(u_time) * 100.0) - 0.5) * 0.028;
-  float g = clamp(v + grain, 0.0, 1.0);
+  float g = clamp(v * u_dim + grain, 0.0, 1.0);
   gl_FragColor = vec4(vec3(g), 1.0);
 }`;
 
@@ -80,7 +81,7 @@ function compile(gl: WebGLRenderingContext, type: number, src: string) {
   return s;
 }
 
-export function SmokeBackground({ seed = 0, calm = 1, className = "" }: { seed?: number; calm?: number; className?: string }) {
+export function SmokeBackground({ seed = 0, calm = 1, dim = 1, className = "" }: { seed?: number; calm?: number; dim?: number; className?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
 
@@ -109,6 +110,7 @@ export function SmokeBackground({ seed = 0, calm = 1, className = "" }: { seed?:
     const uMouse = gl.getUniformLocation(prog, "u_mouse");
     gl.uniform1f(gl.getUniformLocation(prog, "u_seed"), seed);
     gl.uniform1f(gl.getUniformLocation(prog, "u_calm"), calm);
+    gl.uniform1f(gl.getUniformLocation(prog, "u_dim"), dim);
 
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("perf-lite");
     let raf = 0;
@@ -168,7 +170,7 @@ export function SmokeBackground({ seed = 0, calm = 1, className = "" }: { seed?:
       canvas.removeEventListener("webglcontextlost", onLost);
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     };
-  }, [seed, calm]);
+  }, [seed, calm, dim]);
 
   return (
     <div aria-hidden className={`lp-smoke ${className}`}>

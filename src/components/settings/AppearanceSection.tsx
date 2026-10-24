@@ -8,6 +8,8 @@ import { SavedThemes } from "@/components/settings/SavedThemes";
 import { cn } from "@/lib/utils";
 
 const ACCENT_PRESETS: { name: string; hex: string }[] = [
+  { name: "Ivory", hex: "#f2f2ee" },
+  { name: "Sage", hex: "#9be3b4" },
   { name: "Neon Green", hex: "#00ff88" },
   { name: "Cyan", hex: "#7ff2ff" },
   { name: "Sapphire", hex: "#38a5ff" },
@@ -54,6 +56,7 @@ const DESCENT_PRESETS: { name: string; hex: string }[] = [
 
 
 const NEG_PRESETS: { name: string; hex: string }[] = [
+  { name: "Salmon", hex: "#ee8b8b" },
   { name: "Crimson", hex: "#ff4d6d" },
   { name: "Blood", hex: "#e11d48" },
   { name: "Ember", hex: "#ff7043" },
