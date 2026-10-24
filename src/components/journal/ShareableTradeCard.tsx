@@ -1,7 +1,7 @@
 import { forwardRef, memo, useMemo } from "react";
 import { fmtMoney } from "@/lib/format";
 import type { Trade } from "@/lib/trades";
-import type { ChartData } from "@/lib/priceSeries";
+import { runningPnl, type ChartData } from "@/lib/priceSeries";
 
 export type ShareRatio = "9:16" | "4:5" | "1:1" | "16:9";
 export type ShareTheme = "midnight" | "emerald" | "mono" | "sunset";
@@ -180,6 +180,25 @@ function PriceLine({
     );
   };
 
+  // B / S badges for every fill between the first and the last (multi-execution trades)
+  const badge = (e: { t: number; p: number; side: "B" | "S" }, i: number) => {
+    const x = X(e.t);
+    if (cx < x) return null;
+    const y = Y(e.p);
+    const col = e.side === "B" ? buy : sell;
+    const r = px(21);
+    const shown = clamp01((cx - x) / (w * 0.02) + 0.001);
+    return (
+      <g key={`b${i}`} opacity={shown}>
+        <circle cx={x} cy={y} r={r + px(8)} fill={col} opacity={0.25} />
+        <circle cx={x} cy={y} r={r} fill={col} stroke="#fff" strokeWidth={px(3)} />
+        <text x={x} y={y + 1} textAnchor="middle" dominantBaseline="central" fontSize={px(24)} fontWeight={800} fill="#fff">
+          {e.side}
+        </text>
+      </g>
+    );
+  };
+
   return (
     <svg
       width={w}
@@ -203,6 +222,7 @@ function PriceLine({
       </g>
       {f < 1 && f > 0 && <circle cx={cx} cy={hy} r={px(9)} fill="#fff" style={{ filter: "drop-shadow(0 0 10px #fff)" }} />}
       {/* the higher price gets its label above the line, the lower one below — they never collide */}
+      {chart.execs?.slice(1, -1).map(badge)}
       {marker("Entry", chart.entry.t, chart.entry.p, long, chart.entry.p < chart.exit.p)}
       {marker("Exit", chart.exit.t, chart.exit.p, !long, chart.exit.p <= chart.entry.p)}
     </svg>
@@ -242,7 +262,7 @@ export const ShareableTradeCard = memo(
     const compact = landscape || square;
 
     const positive = trade.returned >= 0;
-    const pill = positive ? th.pos : th.neg;
+    const pillBase = positive ? th.pos : th.neg;
     const accentColor = positive ? th.pos : th.neg;
 
     const rr = trade.risked > 0 ? trade.returned / trade.risked : 0;
@@ -293,8 +313,17 @@ export const ShareableTradeCard = memo(
     const statsBase = 0.55;
     const sweep = clamp01((p - 0.3) / 0.35); // shimmer across the hero pill
 
-    const counted = trade.returned * pnl;
-    const countedPct = pct * pnl;
+    // Multi-execution trades: the counter follows the open + closed P&L as the line is drawn.
+    const multi = !!(options.showPriceLine && chart?.execs);
+    const lineF = clamp01((p - 0.03) / 0.5);
+    let counted = trade.returned * pnl;
+    if (multi && chart) {
+      const t0 = chart.pts[0].t;
+      const t1 = chart.pts[chart.pts.length - 1].t;
+      counted = lineF >= 1 ? trade.returned : (runningPnl(chart, t0 + lineF * (t1 - t0)) ?? 0);
+    }
+    const pill = multi ? (counted >= 0 ? th.pos : th.neg) : pillBase;
+    const countedPct = multi ? (trade.risked > 0 ? (counted / trade.risked) * 100 : 0) : pct * pnl;
 
     const bg = bgFrame ?? bgImage ?? (options.showChart ? trade.chartImages?.[0] || trade.chartImage : undefined);
     const density = landscape ? 0.72 : square ? 0.76 : 1;

@@ -101,7 +101,10 @@ export interface RenderSpec {
   long: boolean;
   returned: number;
   rowCount: number;
-  pnlText: (pnlPhase: number) => string;
+  /** text for the hero counter; `run` is the live open+closed P&L for multi-execution trades (else null) */
+  pnlText: (pnlPhase: number, run: number | null) => string;
+  /** live P&L (in $) at line-progress f — only for multi-execution trades */
+  runAt?: (f: number) => number | null;
   chart: ChartData | null;
   /** backdrop: a still image, a playing <video>, or nothing (gradient) */
   bg: { el: CanvasImageSource; w: number; h: number } | null;
@@ -135,6 +138,9 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
   const heroPop = pop(p, 0.18, 0.5);
   const head = phase(p, 0.42, 0.68);
   const sweep = clamp01((p - 0.3) / 0.35);
+  const lineF = clamp01((p - 0.03) / 0.5);
+  const runVal = options.showPriceLine && spec.chart?.execs && spec.runAt ? (lineF >= 1 ? spec.returned : spec.runAt(lineF)) : null;
+  const pillFill = runVal === null ? null : runVal >= 0 ? th.pos : th.neg;
 
   ctx.save();
   ctx.setTransform(S, 0, 0, S, 0, 0);
@@ -274,26 +280,27 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
         if (it.fill) {
           if (g === "pill") {
             // box-shadow: 0 30px 90px -30px <pill> — blurred once, then blitted
-            const L = (spec as RenderSpec & { _l: { shadow?: { c: HTMLCanvasElement; ox: number; oy: number } } })._l;
-            if (!L.shadow) {
+            const L = (spec as RenderSpec & { _l: { shadow?: { c: HTMLCanvasElement; ox: number; oy: number; col?: string } } })._l;
+            const shCol = pillFill ?? it.fill;
+            if (!L.shadow || L.shadow.col !== shCol) {
               const pad = 150;
               const c = document.createElement("canvas");
               c.width = Math.round((it.w + pad * 2) * S);
               c.height = Math.round((it.h + pad * 2) * S);
               const x = c.getContext("2d")!;
               x.scale(S, S);
-              x.shadowColor = it.fill;
+              x.shadowColor = shCol;
               x.shadowBlur = 90 * S;
               x.shadowOffsetX = 100000 * S;
               x.shadowOffsetY = 30 * S;
-              x.fillStyle = it.fill;
+              x.fillStyle = shCol;
               roundRect(x, pad + 30 - 100000, pad + 30, it.w - 60, it.h - 60, Math.max(0, (it.radius ?? 0) - 30));
               x.fill();
-              L.shadow = { c, ox: it.x - pad, oy: it.y - pad };
+              L.shadow = { c, ox: it.x - pad, oy: it.y - pad, col: shCol };
             }
             ctx.drawImage(L.shadow.c, L.shadow.ox, L.shadow.oy, L.shadow.c.width / S, L.shadow.c.height / S);
           }
-          ctx.fillStyle = it.fill;
+          ctx.fillStyle = g === "pill" && pillFill ? pillFill : it.fill;
           roundRect(ctx, it.x, it.y, it.w, it.h, it.radius ?? 0);
           ctx.fill();
           if (g === "pill" && sweep > 0 && sweep < 1) {
@@ -342,7 +349,7 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
         const flushRight = !it.dyn && it.edge !== undefined && Math.abs(it.x + it.w - it.edge) < 3 && it.w < (it.edge - it.x) * 1.01 && it.x > W * 0.3;
         ctx.textAlign = flushRight ? "right" : "left";
         (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = it.ls ?? "0px";
-        const text = it.dyn === "pnl" ? spec.pnlText(pnl) : it.text!;
+        const text = it.dyn === "pnl" ? spec.pnlText(pnl, runVal) : it.text!;
         ctx.fillText(text, flushRight ? it.x + it.w : it.x, it.y + it.h / 2 + 1);
         (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "0px";
       }
@@ -483,6 +490,33 @@ function drawPriceLine(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: numbe
     ctx.fillText(label, bx, by + bh / 2 + 1);
     ctx.restore();
   };
+  chart.execs?.slice(1, -1).forEach((e) => {
+    const x = X(e.t);
+    if (cx < x) return;
+    const y = Y(e.p);
+    const col = e.side === "B" ? buy : sell;
+    const r = px(21);
+    const shown = clamp01((cx - x) / (w * 0.02) + 0.001);
+    ctx.save();
+    ctx.globalAlpha = shown * 0.25;
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(x, y, r + px(8), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = shown;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = px(3);
+    ctx.stroke();
+    ctx.fillStyle = "#fff";
+    ctx.font = `800 ${px(24)}px 'Plus Jakarta Sans','Inter',system-ui,sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(e.side, x, y + 1);
+    ctx.restore();
+  });
   marker("Entry", chart.entry.t, chart.entry.p, spec.long, chart.entry.p < chart.exit.p);
   marker("Exit", chart.exit.t, chart.exit.p, !spec.long, chart.exit.p <= chart.entry.p);
   ctx.restore();
