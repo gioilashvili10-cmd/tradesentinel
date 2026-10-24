@@ -15,8 +15,8 @@ const items = [
 ] as const;
 
 /**
- * Bottom dock — icons only, label appears on hover, only the hovered icon lifts (calm, no swelling).
- * On the Whiteboard it tucks away so it never covers the canvas tools; hover the bottom edge to bring it back.
+ * Bottom dock — icons only. With a mouse it rests out of the way (just a thin handle) and rises when the pointer reaches the
+ * bottom edge; on touch screens it stays visible. Only the hovered icon lifts.
  */
 function AppDockComponent() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -26,10 +26,11 @@ function AppDockComponent() {
     () => (isAdmin ? [...items, { title: "Admin", url: "/admin", icon: ShieldCheck } as const] : items),
     [isAdmin],
   );
-  const tuck = pathname.startsWith("/board");
 
   return (
-    <nav aria-label="Main" className={`dk ${tuck ? "is-tuck" : ""}`}>
+    <>
+    <div className="dk-zone" aria-hidden />
+    <nav aria-label="Main" className="dk">
       {visible.map((item) => {
         const active = isActive(item.url);
         return (
@@ -43,6 +44,7 @@ function AppDockComponent() {
         );
       })}
     </nav>
+    </>
   );
 }
 

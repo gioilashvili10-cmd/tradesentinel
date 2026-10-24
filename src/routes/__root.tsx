@@ -312,7 +312,7 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
               <UserMenu session={session} />
             </div>
           </header>
-          <main className={`min-w-0 flex-1 ${pathname.startsWith("/board") ? "" : "pb-28"}`} data-route-scroll-container>
+          <main className={`min-w-0 flex-1 ${pathname.startsWith("/board") ? "" : "pb-6 [@media(hover:none)]:pb-28"}`} data-route-scroll-container>
             {isRouting ? (
               <div className="flex min-h-[calc(100vh-3.5rem)] items-center justify-center">
                 <BrandLoader size={48} label="Loading" />
