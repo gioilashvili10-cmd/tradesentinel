@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { LogoMark } from "@/components/LogoMark";
 import { useEffect, useState } from "react";
 import { Eye, EyeOff, ArrowLeft, Mail, ExternalLink } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { SmokeBackground } from "@/components/landing/SmokeBackground";
 import { login, register, resendConfirmation, sendPasswordReset } from "@/lib/auth";
@@ -42,13 +43,32 @@ function AuthPage() {
   async function googleSignIn() {
     setErrorMsg(null);
     setBusy(true);
+    try { sessionStorage.setItem("ts:oauth-return", "1"); } catch {}
+    const origin = window.location.origin;
+    let brokerErr = "";
     try {
-      try { sessionStorage.setItem("ts:oauth-return", "1"); } catch {}
-      const res = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
-      if (res.error) throw res.error;
-      if (!res.redirected) navigate({ to: "/dashboard" });
+      // 1) Lovable's managed Google sign-in
+      const res = await lovable.auth.signInWithOAuth("google", { redirect_uri: origin });
+      if (res && "redirected" in res && res.redirected) return; // browser is leaving for Google
+      if (res && !("error" in res && res.error)) {
+        // popup flow finished in place
+        navigate({ to: "/dashboard" });
+        return;
+      }
+      brokerErr = (res as { error?: Error }).error?.message ?? "";
     } catch (err) {
-      setErrorMsg((err as Error).message || "Google sign-in failed. Please try again.");
+      brokerErr = (err as Error).message ?? "";
+    }
+    try {
+      // 2) Fallback: Supabase's own Google provider
+      const { data, error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: origin } });
+      if (error) throw error;
+      if (data?.url) { window.location.assign(data.url); return; }
+      throw new Error("no redirect");
+    } catch (err) {
+      const msg = (err as Error).message || "";
+      setErrorMsg(`Google sign-in isn't available right now${msg || brokerErr ? ` (${msg || brokerErr})` : ""}. Please use email instead.`);
+      try { sessionStorage.removeItem("ts:oauth-return"); } catch {}
       setBusy(false);
     }
   }
