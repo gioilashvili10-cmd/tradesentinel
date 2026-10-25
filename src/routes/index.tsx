@@ -210,11 +210,19 @@ function Landing() {
   }, []);
 
   const navigate = useNavigate();
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    void supabase.auth.getSession().then(({ data }) => setSignedIn(Boolean(data.session)));
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => setSignedIn(Boolean(session)));
+    return () => sub.subscription.unsubscribe();
+  }, []);
 
   // Returning from "Continue with Google": the OAuth redirect lands here, so forward the signed-in user to the app.
   useEffect(() => {
     let flagged = false;
     try { flagged = sessionStorage.getItem("ts:oauth-return") === "1"; } catch {}
+    // also recognise an OAuth callback by its URL, in case the flag was lost
+    if (/[#&?](access_token|code)=/.test(window.location.hash + window.location.search)) flagged = true;
     if (!flagged) return;
     let done = false;
     const go = () => {
@@ -278,8 +286,14 @@ function Landing() {
           ))}
         </nav>
         <div className="lp-nav-right">
-          <button onClick={() => navigate({ to: "/auth" })} className="lp-login">Log in</button>
-          <button onClick={goStart} className="lp-pill">Sign up</button>
+          {signedIn ? (
+            <button onClick={() => navigate({ to: "/dashboard" })} className="lp-pill">Open app</button>
+          ) : (
+            <>
+              <button onClick={() => navigate({ to: "/auth" })} className="lp-login">Log in</button>
+              <button onClick={goStart} className="lp-pill">Sign up</button>
+            </>
+          )}
         </div>
       </header>
 
