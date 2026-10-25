@@ -12,6 +12,14 @@ export type PaddleEnv = "sandbox" | "live";
 
 const GATEWAY_BASE_URL = "https://connector-gateway.lovable.dev/paddle";
 
+/** Real payments are on: sandbox (test) checkouts/webhooks must not be able to grant access. */
+export function assertEnvAllowed(env: PaddleEnv) {
+  if (env !== "sandbox" && env !== "live") throw new Error("Invalid environment.");
+  if (env === "sandbox" && process.env.PADDLE_LIVE_API_KEY && process.env.ALLOW_PADDLE_SANDBOX !== "true") {
+    throw new Error("Sandbox payments are disabled.");
+  }
+}
+
 export function getConnectionApiKey(env: PaddleEnv): string {
   return env === "sandbox"
     ? getEnv("PADDLE_SANDBOX_API_KEY")

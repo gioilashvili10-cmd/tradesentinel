@@ -2,29 +2,35 @@
 -- Until now the paywall only existed in the browser (deleting the modal with DevTools unlocked everything) and
 -- "profiles_update_own" let any signed-in user rewrite their own subscription_tier / pro_access_until.
 
--- 1) Users may never change billing columns on their own profile; only the server (service_role) / SQL editor can.
+-- 1) Users may never change billing / ban columns on their own profile; only the server (service_role) / SQL editor can.
+--    (SECURITY INVOKER on purpose: current_user is the API role for browser requests, but the owner/service role for
+--    server code and for the signup trigger, so those keep working.)
 CREATE OR REPLACE FUNCTION public.protect_profile_billing()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
 SET search_path TO 'public'
 AS $$
 BEGIN
-  IF coalesce(auth.role(), '') IN ('authenticated', 'anon') THEN
+  IF current_user IN ('authenticated', 'anon') THEN
     IF TG_OP = 'INSERT' THEN
       NEW.subscription_tier := 'free';
       NEW.pro_access_until := NULL;
       NEW.has_used_trial := false;
+      NEW.is_banned := false;
+      NEW.banned_at := NULL;
+      NEW.banned_reason := NULL;
     ELSE
       NEW.subscription_tier := OLD.subscription_tier;
       NEW.pro_access_until := OLD.pro_access_until;
       NEW.has_used_trial := OLD.has_used_trial;
+      NEW.is_banned := OLD.is_banned;
+      NEW.banned_at := OLD.banned_at;
+      NEW.banned_reason := OLD.banned_reason;
     END IF;
   END IF;
   RETURN NEW;
 END;
 $$;
-REVOKE ALL ON FUNCTION public.protect_profile_billing() FROM PUBLIC, anon, authenticated;
 DROP TRIGGER IF EXISTS profiles_protect_billing ON public.profiles;
 CREATE TRIGGER profiles_protect_billing
   BEFORE INSERT OR UPDATE ON public.profiles
@@ -39,6 +45,8 @@ SECURITY DEFINER
 SET search_path TO 'public'
 AS $$
   SELECT
+    NOT EXISTS (SELECT 1 FROM public.profiles b WHERE b.id = uid AND b.is_banned)
+    AND (
     EXISTS (SELECT 1 FROM public.user_roles r WHERE r.user_id = uid AND r.role = 'admin')
     OR EXISTS (
       SELECT 1 FROM public.profiles p
@@ -61,6 +69,7 @@ AS $$
           (s.status IN ('active', 'trialing', 'past_due') AND (e.ends_at IS NULL OR e.ends_at > now()))
           OR (s.status = 'canceled' AND e.ends_at IS NOT NULL AND e.ends_at > now())
         )
+    )
     );
 $$;
 REVOKE ALL ON FUNCTION public.has_app_access(uuid) FROM PUBLIC, anon;

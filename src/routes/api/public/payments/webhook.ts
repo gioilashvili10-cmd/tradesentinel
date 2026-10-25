@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { verifyWebhook, EventName, getPaddleClient, type PaddleEnv } from "@/lib/paddle.server";
+import { assertEnvAllowed, verifyWebhook, EventName, getPaddleClient, type PaddleEnv } from "@/lib/paddle.server";
 
 let _supabase: SupabaseClient<Database> | null = null;
 function getSupabase(): SupabaseClient<Database> {
@@ -207,6 +207,7 @@ export const Route = createFileRoute("/api/public/payments/webhook")({
         const url = new URL(request.url);
         const env = (url.searchParams.get("env") || "sandbox") as PaddleEnv;
         try {
+          assertEnvAllowed(env);
           await handleWebhook(request, env);
           return Response.json({ received: true });
         } catch (e) {

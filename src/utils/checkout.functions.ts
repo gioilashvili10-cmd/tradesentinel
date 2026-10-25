@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { gatewayFetch, type PaddleEnv } from "@/lib/paddle.server";
+import { assertEnvAllowed, gatewayFetch, type PaddleEnv } from "@/lib/paddle.server";
 
 type CheckoutCycle = "monthly" | "yearly";
 
@@ -58,6 +58,7 @@ export const preparePaddleCheckout = createServerFn({ method: "POST" })
     if (data.environment !== "sandbox" && data.environment !== "live") {
       throw new Error("Invalid checkout environment.");
     }
+    assertEnvAllowed(data.environment);
 
     const [{ data: profile, error: profileError }, { data: subscription, error: subError }] =
       await Promise.all([

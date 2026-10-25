@@ -8,7 +8,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
  */
 export const fetchMarketBars = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(z.object({ symbol: z.string().min(1).max(20), fromMs: z.number(), toMs: z.number() }))
+  .inputValidator(z.object({ symbol: z.string().regex(/^[A-Za-z0-9.=^_-]{1,20}$/), fromMs: z.number(), toMs: z.number() }))
   .handler(async ({ data }) => {
     const now = Date.now();
     const age = now - data.fromMs;
