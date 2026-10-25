@@ -2721,6 +2721,10 @@ html .au .au-steps li span { color: rgba(255, 255, 255, 0.4) !important; }
    Per-page number font (Settings → Appearance → Typography). Only active when a font is chosen.
    ========================================================================== */
 html[data-numfont] .metric-num,
+html[data-numfont] .metric-value,
+html[data-numfont] .neon-pos,
+html[data-numfont] .neon-neg,
+html[data-numfont] .metric-sub,
 html[data-numfont] [data-metric],
 html[data-numfont] .tabular-nums,
 html[data-numfont] [class*="tabular-nums"],

@@ -1,6 +1,7 @@
 import { Type, Gauge, RotateCcw } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { StatTile } from "@/components/journal/StatTile";
 import { WinRateCard } from "@/components/journal/WinRateCard";
 import { MetricCard } from "@/components/journal/MetricCard";
 import {
@@ -184,6 +185,39 @@ export function DisplaySection() {
               >
                 <div className="pointer-events-none">
                   <WinRateCard styleOverride={s.id} compact rate={63.4} wins={19} losses={11} />
+                </div>
+                <div className="mt-2 flex items-center justify-between px-1.5 pb-0.5">
+                  <span className="text-[13px] font-semibold text-foreground">{s.name}</span>
+                  <span className="text-[11px] text-muted-foreground">{on ? "Selected" : s.hint}</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="space-y-4 rounded-xl border border-border/60 bg-black/30 p-4">
+        <Head
+          icon={<Gauge className="h-4 w-4" />}
+          title="Stat tiles style"
+          desc="The look of Expectancy, Narrative Success, Max Win, Max Loss and Avg Win R."
+        />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {WIN_RATE_STYLES.map((s) => {
+            const on = prefs.statStyle === s.id;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => update({ statStyle: s.id })}
+                aria-pressed={on}
+                className={cn(
+                  "rounded-2xl border p-2 text-left transition-all",
+                  on ? "border-white/60 bg-white/[0.05]" : "border-border/50 hover:border-white/25",
+                )}
+              >
+                <div className="pointer-events-none">
+                  <StatTile style={s.id} compact label="Avg Win R" valueText="+1.84R" progress={61} sub="Winning trades only" tone="positive" />
                 </div>
                 <div className="mt-2 flex items-center justify-between px-1.5 pb-0.5">
                   <span className="text-[13px] font-semibold text-foreground">{s.name}</span>

@@ -6,7 +6,7 @@ export type NumFontId =
   | "default" | "inter" | "manrope" | "sora" | "grotesk" | "dmmono" | "jbmono" | "plexmono" | "instrument" | "fraunces";
 
 export const NUM_FONTS: { id: NumFontId; name: string; stack: string | null; weight: number }[] = [
-  { id: "default", name: "Default", stack: null, weight: 800 },
+  { id: "default", name: "Original", stack: null, weight: 800 },
   { id: "inter", name: "Inter", stack: '"Inter", system-ui, sans-serif', weight: 700 },
   { id: "manrope", name: "Manrope", stack: '"Manrope", "Inter", system-ui, sans-serif', weight: 700 },
   { id: "sora", name: "Sora", stack: '"Sora", "Inter", system-ui, sans-serif', weight: 600 },
@@ -56,10 +56,12 @@ export interface DisplayPrefs {
   /** Per-page override; missing = use numFontAll. */
   numFonts: Partial<Record<PageKey, NumFontId>>;
   winRateStyle: WinRateStyle;
+  /** Look of the other stat tiles (Expectancy, Max Win …). */
+  statStyle: WinRateStyle;
 }
 
 const KEY = "ts:display-prefs:v1";
-const DEFAULTS: DisplayPrefs = { numFontAll: "default", numFonts: {}, winRateStyle: "classic", cardStyle: "glass" };
+const DEFAULTS: DisplayPrefs = { numFontAll: "default", numFonts: {}, winRateStyle: "classic", statStyle: "classic", cardStyle: "glass" };
 const EVT = "ts:display-prefs-change";
 
 const fontIds = new Set(NUM_FONTS.map((f) => f.id));
@@ -78,6 +80,7 @@ function sanitize(raw: unknown): DisplayPrefs {
     numFontAll: fontIds.has(r.numFontAll as NumFontId) ? (r.numFontAll as NumFontId) : "default",
     numFonts,
     cardStyle: CARD_STYLES.some((c) => c.id === r.cardStyle) ? (r.cardStyle as CardStyle) : "glass",
+    statStyle: styleIds.has(r.statStyle as WinRateStyle) ? (r.statStyle as WinRateStyle) : "classic",
     winRateStyle: styleIds.has(r.winRateStyle as WinRateStyle) ? (r.winRateStyle as WinRateStyle) : "classic",
   };
 }

@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MetricCard, MetricCell, MetricGroup } from "@/components/journal/MetricCard";
 import { WinRateCard } from "@/components/journal/WinRateCard";
+import { StatTile } from "@/components/journal/StatTile";
+import { useDisplayPrefs } from "@/lib/display-prefs";
 import { TradesTable } from "@/components/journal/TradesTable";
 import { PerformanceScore } from "@/components/journal/PerformanceScore";
 import { EquityCharts } from "@/components/journal/EquityCharts";
@@ -103,6 +105,7 @@ function Index() {
 
 
 
+  const { prefs: displayPrefs } = useDisplayPrefs();
   const m = useMemo(() => computeMetrics(trades), [trades]);
   const avgWinHold = useMemo(() => avgHoldMinutes(trades, "Win"), [trades]);
   const avgLossHold = useMemo(() => avgHoldMinutes(trades, "Loss"), [trades]);
@@ -196,20 +199,47 @@ function Index() {
             <div className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-12">
               <MetricCard className="sm:col-span-2 lg:col-span-6" hero label="Net P/L" value={fmtMoney(m.netPnL)} sub="All-time performance" tone={m.netPnL >= 0 ? "positive" : "negative"} icon={<Wallet className="h-[18px] w-[18px]" />} />
               <WinRateCard className="lg:col-span-3" rate={m.winRate} wins={m.wins} losses={m.losses} />
-              <MetricCard className="lg:col-span-3" featured label="Expectancy" value={`${m.avgRR >= 0 ? "+" : ""}${m.avgRR.toFixed(2)}R`} sub="Average R per reviewed trade" icon={<Scale className="h-[18px] w-[18px]" />} />
+              <StatTile className="lg:col-span-3" fallback style={displayPrefs.statStyle} label="Expectancy" valueText={`${m.avgRR >= 0 ? "+" : ""}${m.avgRR.toFixed(2)}R`} progress={((m.avgRR + 1) / 3) * 100} sub="Average R per reviewed trade" icon={<Scale className="h-[18px] w-[18px]" />} />
             </div>
             {/* Supporting row: four equal tiles that line up with the 3-column rhythm above. */}
             <div className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <MetricCard
+              <StatTile
+                style={displayPrefs.statStyle}
                 label="Narrative Success"
-                value={`${m.narrativeRate.toFixed(1)}%`}
+                valueText={`${m.narrativeRate.toFixed(1)}%`}
+                ringText={`${m.narrativeRate.toFixed(0)}%`}
+                progress={m.narrativeRate}
                 sub={narrativeTagged ? "Direction vs. execution" : "Tag trades to track"}
                 tone="accent"
                 icon={<Compass className="h-4 w-4" />}
               />
-              <MetricCard label="Max Win" value={fmtMoney(m.maxWin)} sub="Biggest gain" tone="positive" icon={<ArrowUpRight className="h-4 w-4" />} />
-              <MetricCard label="Max Loss" value={fmtMoney(m.maxLoss)} sub="Biggest drawdown" tone="negative" icon={<ArrowDownRight className="h-4 w-4" />} />
-              <MetricCard label="Avg Win R" value={`+${m.avgWinRR.toFixed(2)}R`} sub="Winning trades only" tone="positive" icon={<ArrowUpRight className="h-4 w-4" />} />
+              <StatTile
+                style={displayPrefs.statStyle}
+                label="Max Win"
+                valueText={fmtMoney(m.maxWin)}
+                progress={m.maxWin + Math.abs(m.maxLoss) > 0 ? (m.maxWin / (m.maxWin + Math.abs(m.maxLoss))) * 100 : 0}
+                sub="Biggest gain"
+                tone="positive"
+                icon={<ArrowUpRight className="h-4 w-4" />}
+              />
+              <StatTile
+                style={displayPrefs.statStyle}
+                label="Max Loss"
+                valueText={fmtMoney(m.maxLoss)}
+                progress={m.maxWin + Math.abs(m.maxLoss) > 0 ? (Math.abs(m.maxLoss) / (m.maxWin + Math.abs(m.maxLoss))) * 100 : 0}
+                sub="Biggest drawdown"
+                tone="negative"
+                icon={<ArrowDownRight className="h-4 w-4" />}
+              />
+              <StatTile
+                style={displayPrefs.statStyle}
+                label="Avg Win R"
+                valueText={`+${m.avgWinRR.toFixed(2)}R`}
+                progress={(m.avgWinRR / 3) * 100}
+                sub="Winning trades only"
+                tone="positive"
+                icon={<ArrowUpRight className="h-4 w-4" />}
+              />
             </div>
           </div>
         </section>
