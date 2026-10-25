@@ -43,6 +43,7 @@ function AuthPage() {
     setErrorMsg(null);
     setBusy(true);
     try {
+      try { sessionStorage.setItem("ts:oauth-return", "1"); } catch {}
       const res = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
       if (res.error) throw res.error;
       if (!res.redirected) navigate({ to: "/dashboard" });
@@ -124,7 +125,7 @@ function AuthPage() {
               <span className="au-sent-ring" />
               <Mail className="h-6 w-6" strokeWidth={1.5} />
             </div>
-            <h1 className="au-title">Check your <span className="au-serif">inbox.</span></h1>
+            <h1 className="au-title">Check your inbox.</h1>
             <p className="au-sub">We sent a confirmation link to</p>
             <div className="au-chip au-mono">{sentTo}</div>
             <ol className="au-steps">
@@ -170,7 +171,7 @@ function AuthPage() {
           </div>
         ) : forgotOpen ? (
           <div key="forgot" className="au-in">
-            <h1 className="au-title">Reset <span className="au-serif">password.</span></h1>
+            <h1 className="au-title">Reset password.</h1>
             <p className="au-sub">We'll email you a secure reset link.</p>
             {forgotMsg && (
               <div role="alert" className={`au-note ${forgotMsg.startsWith("✓") ? "is-ok" : "is-err"}`}>
@@ -217,7 +218,7 @@ function AuthPage() {
         ) : (
           <div key={mode} className="au-in">
             <h1 className="au-title">
-              {isSignup ? <>Create your <span className="au-serif">account.</span></> : <>Welcome <span className="au-serif">back.</span></>}
+              {isSignup ? "Create your account." : "Welcome back."}
             </h1>
             <p className="au-sub">{isSignup ? "Start journaling in under a minute." : "Sign in to continue to your journal."}</p>
 

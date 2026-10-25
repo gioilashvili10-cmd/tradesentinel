@@ -4,6 +4,7 @@ import { ArrowRight, Check, TrendingUp, Shield, BarChart3, PencilLine, LineChart
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { getSession } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { SmokeBackground } from "@/components/landing/SmokeBackground";
 
@@ -209,6 +210,37 @@ function Landing() {
   }, []);
 
   const navigate = useNavigate();
+
+  // Returning from "Continue with Google": the OAuth redirect lands here, so forward the signed-in user to the app.
+  useEffect(() => {
+    let flagged = false;
+    try { flagged = sessionStorage.getItem("ts:oauth-return") === "1"; } catch {}
+    if (!flagged) return;
+    let done = false;
+    const go = () => {
+      if (done) return;
+      done = true;
+      let pending: string | null = null;
+      try {
+        sessionStorage.removeItem("ts:oauth-return");
+        pending = sessionStorage.getItem("ts:postAuthCheckout");
+      } catch {}
+      if (pending === "pro_monthly" || pending === "pro_yearly") {
+        navigate({ to: "/checkout/$cycle", params: { cycle: pending === "pro_yearly" ? "yearly" : "monthly" } });
+        window.setTimeout(() => { try { sessionStorage.removeItem("ts:postAuthCheckout"); } catch {} }, 1000);
+      } else {
+        navigate({ to: "/dashboard" });
+      }
+    };
+    void supabase.auth.getSession().then(({ data }) => { if (data.session) go(); });
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) go();
+    });
+    // never leave a stale flag behind if sign-in didn't complete
+    const t = window.setTimeout(() => { try { sessionStorage.removeItem("ts:oauth-return"); } catch {} }, 20000);
+    return () => { sub.subscription.unsubscribe(); window.clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [pendingPlan, setPendingPlan] = useState<"pro_monthly" | "pro_yearly" | null>(null);
   const checkoutLoading = pendingPlan !== null;
 
