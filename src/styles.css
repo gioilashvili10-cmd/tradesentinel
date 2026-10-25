@@ -2647,11 +2647,9 @@ html .au .au-foot { color: rgba(255, 255, 255, 0.3) !important; }
   .dk-zone:hover::after { opacity: 0; }
   .dk { transform: translate(-50%, calc(100% + 24px)); opacity: 0; pointer-events: none; transition-delay: 260ms; }
   .dk-zone:hover + .dk, .dk:hover, .dk:has(:focus-visible) { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; transition-delay: 0ms; }
-  /* whiteboard: the bottom edge holds the drawing tools, so the dock lives at the top-centre instead */
-  .dk-zone.dk--top { bottom: auto; top: 0; width: min(420px, 60vw); }
-  .dk-zone.dk--top::after { bottom: auto; top: 7px; }
-  .dk.dk--top { bottom: auto; top: 12px; transform: translate(-50%, calc(-100% - 24px)); }
-  .dk-zone.dk--top:hover + .dk.dk--top, .dk.dk--top:hover, .dk.dk--top:has(:focus-visible) { transform: translate(-50%, 0); }
+  /* whiteboard: when the dock rises, the drawing toolbar glides up above it */
+  .bd-tools { transition: transform 420ms cubic-bezier(.2, .8, .2, 1); }
+  body:has(.dk-zone:hover) .bd-tools, body:has(.dk:hover) .bd-tools { transform: translateY(-78px); }
 }
 .dk .dk-item {
   position: relative; display: block; flex: none; width: var(--dk-tile); height: var(--dk-tile); border-radius: 14px; text-decoration: none; outline: none;

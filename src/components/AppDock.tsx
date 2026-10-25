@@ -21,7 +21,6 @@ const items = [
 function AppDockComponent() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { isAdmin } = useIsAdmin();
-  const onBoard = pathname.startsWith("/board");
   const isActive = (url: string) => pathname.startsWith(url);
   const visible = useMemo(
     () => (isAdmin ? [...items, { title: "Admin", url: "/admin", icon: ShieldCheck } as const] : items),
@@ -30,8 +29,8 @@ function AppDockComponent() {
 
   return (
     <>
-    <div className={`dk-zone ${onBoard ? "dk--top" : ""}`} aria-hidden />
-    <nav aria-label="Main" className={`dk ${onBoard ? "dk--top" : ""}`}>
+    <div className="dk-zone" aria-hidden />
+    <nav aria-label="Main" className="dk">
       {visible.map((item) => {
         const active = isActive(item.url);
         return (

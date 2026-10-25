@@ -1879,7 +1879,7 @@ export function DrawBoard() {
       />
 
       {/* bottom: toolbar */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center px-3">
+      <div className="bd-tools pointer-events-none absolute inset-x-0 bottom-6 flex justify-center px-3">
         <div className={`pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-2xl p-1.5 ${glass}`}>
           {TOOLS.map((t) => (
             <button
