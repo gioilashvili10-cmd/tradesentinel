@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
-import { Flame, Minus, Target, TrendingDown, TrendingUp } from "lucide-react";
+import { Flame, Target } from "lucide-react";
 import { addDays, toKey, weekStart } from "@/lib/reviews";
 import { easeInOutCubic, easeOutExpo, stage, useReveal } from "@/lib/use-reveal";
 import { accuracyOf, type Analysis, type Bias } from "@/lib/analyses";
@@ -138,11 +138,6 @@ export function PredictionStats({ analyses }: { analyses: Analysis[] }) {
   }, [decided]);
   const recent = decided.slice(-16);
 
-  const byBias = (["Bullish", "Bearish", "Range"] as Bias[]).map((b) => {
-    const list = scoped.filter((e) => e.bias === b);
-    return { bias: b, n: list.length, ...accuracy(list) };
-  });
-
   const weeks = useMemo(() => {
     const thisWeek = weekStart(new Date());
     return Array.from({ length: 8 }, (_, i) => {
@@ -153,8 +148,6 @@ export function PredictionStats({ analyses }: { analyses: Analysis[] }) {
       return { from, ...accuracy(list), n: list.length };
     });
   }, [entries]);
-
-  const BiasIcon = { Bullish: TrendingUp, Bearish: TrendingDown, Range: Minus };
 
   return (
     <Card className="overflow-hidden p-0">
@@ -236,30 +229,6 @@ export function PredictionStats({ analyses }: { analyses: Analysis[] }) {
 
         {/* bias + weekly */}
         <div className="grid min-w-0 gap-7 md:col-start-2 xl:col-start-auto">
-          <Section title="By bias">
-            <div className="space-y-3">
-              {byBias.map((b, i) => {
-                const Icon = BiasIcon[b.bias];
-                const c = tone(b.pct);
-                return (
-                  <div key={b.bias}>
-                    <div className="mb-1 flex items-center justify-between text-xs">
-                      <span className="flex items-center gap-2">
-                        <Icon className="h-3.5 w-3.5 opacity-70" /> {b.bias}
-                      </span>
-                      <span className="tabular-nums opacity-70">
-                        {b.pct === null ? `${b.n} analyses` : (<><b style={{ color: c }}>{Math.round(b.pct)}%</b> · {b.n}</>)}
-                      </span>
-                    </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
-                      <div className="h-full rounded-full transition-all" style={{ width: `${(b.pct ?? 0) * easeInOutCubic(stage(reveal, i + 1, 4))}%`, background: c }} />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </Section>
-
           <Section title="Last 8 weeks">
             <div className="flex h-[74px] items-end gap-1.5">
               {weeks.map((w, i) => {
