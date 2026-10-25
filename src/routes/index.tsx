@@ -267,7 +267,7 @@ function Landing() {
       {/* Nav */}
       <header className={cn("lp-nav", scrolled && "is-scrolled")}>
         <button className="lp-brand" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Trade Sentinel">
-          <span className="lp-brand-mark"><LogoMark className="h-4 w-4" /></span>
+          <span className="lp-brand-mark"><LogoMark className="h-[22px] w-[22px]" /></span>
           Trade Sentinel
         </button>
         <nav className="lp-links lp-mono">

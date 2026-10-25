@@ -303,8 +303,8 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
           <SubscriptionGate />
           <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border/60 bg-background/60 px-3 backdrop-blur-md">
             <div className="flex items-center gap-2.5">
-              <span className="grid h-6 w-6 place-items-center rounded-[7px] border border-border/70 bg-foreground/5">
-                <LogoMark className="h-4 w-4 text-foreground" />
+              <span className="grid h-6 w-6 place-items-center">
+                <LogoMark className="h-6 w-6 text-foreground" />
               </span>
               <span className="text-[15px] font-semibold tracking-tight text-foreground">Trade Sentinel</span>
             </div>

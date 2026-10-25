@@ -2267,7 +2267,7 @@ html .lp .lp-down { color: #ee8b8b !important; }
   border-bottom-color: var(--lp-line);
 }
 .lp-brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 650; font-size: 15px; letter-spacing: -0.02em; justify-self: start; background: none; border: 0; cursor: pointer; padding: 0; }
-.lp-brand-mark { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; border: 1px solid var(--lp-line-2); background: rgba(255, 255, 255, 0.06); }
+.lp-brand-mark { display: grid; place-items: center; width: 26px; height: 26px; }
 .lp-links { display: none; gap: 30px; }
 @media (min-width: 900px) { .lp-links { display: flex; } }
 .lp-link { position: relative; padding: 6px 0; background: none; border: 0; cursor: pointer; opacity: 0.55; transition: opacity 250ms ease; }
@@ -2561,7 +2561,7 @@ html .au :where(h1, p, button, a, label, span) { color: inherit !important; }
 .au .au-mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; font-weight: 500; letter-spacing: 0.15em; text-transform: uppercase; }
 .au-top { position: absolute; z-index: 3; inset: 0 0 auto 0; display: flex; align-items: center; justify-content: space-between; padding: 18px clamp(16px, 3vw, 36px); }
 .au .au-brand { display: inline-flex; align-items: center; gap: 9px; background: none; border: 0; padding: 0; cursor: pointer; font-size: 15px; font-weight: 650; letter-spacing: -0.02em; }
-.au .au-mark { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.06); }
+.au .au-mark { display: grid; place-items: center; width: 26px; height: 26px; }
 .au .au-back { display: inline-flex; align-items: center; gap: 7px; background: none; border: 0; padding: 6px 2px; cursor: pointer; opacity: 0.55; transition: opacity 200ms; }
 .au .au-back:hover { opacity: 1; }
 .au-card {

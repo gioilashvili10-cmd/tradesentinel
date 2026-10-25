@@ -110,7 +110,7 @@ function AuthPage() {
 
       <header className="au-top">
         <button type="button" className="au-brand" onClick={() => navigate({ to: "/" })} aria-label="Trade Sentinel home">
-          <span className="au-mark"><LogoMark className="h-4 w-4" /></span>
+          <span className="au-mark"><LogoMark className="h-[22px] w-[22px]" /></span>
           Trade Sentinel
         </button>
         <button type="button" className="au-back au-mono" onClick={() => navigate({ to: "/" })}>
