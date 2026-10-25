@@ -2,7 +2,9 @@ import { Type, Gauge, RotateCcw } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { WinRateCard } from "@/components/journal/WinRateCard";
+import { MetricCard } from "@/components/journal/MetricCard";
 import {
+  CARD_STYLES,
   NUM_FONTS,
   PAGES,
   WIN_RATE_STYLES,
@@ -131,24 +133,29 @@ export function DisplaySection() {
         <Head
           icon={<Gauge className="h-4 w-4" />}
           title="Card style"
-          desc="Glass keeps the themed glow. Clean is flat, quiet and sharp, with a hairline border."
+          desc="Pick the surface of every card in the app."
         />
-        <div className="grid grid-cols-2 gap-3">
-          {(["glass", "clean"] as const).map((id) => {
-            const on = prefs.cardStyle === id;
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {CARD_STYLES.map((c) => {
+            const on = prefs.cardStyle === c.id;
             return (
               <button
-                key={id}
+                key={c.id}
                 type="button"
-                onClick={() => update({ cardStyle: id })}
+                onClick={() => update({ cardStyle: c.id })}
                 aria-pressed={on}
                 className={cn(
-                  "rounded-2xl border p-3 text-left transition-all",
+                  "rounded-2xl border p-2 text-left transition-all",
                   on ? "border-white/60 bg-white/[0.05]" : "border-border/50 hover:border-white/25",
                 )}
               >
-                <span className="text-[13px] font-semibold text-foreground">{id === "glass" ? "Glass" : "Clean"}</span>
-                <span className="ml-2 text-[11px] text-muted-foreground">{on ? "Selected" : id === "glass" ? "Themed glow" : "Flat hairline"}</span>
+                <div className="pointer-events-none" data-cards={c.id === "glass" ? undefined : c.id}>
+                  <MetricCard label="Net P/L" value="$4,820" sub="All-time" tone="positive" />
+                </div>
+                <div className="mt-2 flex items-center justify-between px-1.5 pb-0.5">
+                  <span className="text-[13px] font-semibold text-foreground">{c.name}</span>
+                  <span className="text-[11px] text-muted-foreground">{on ? "Selected" : c.hint}</span>
+                </div>
               </button>
             );
           })}

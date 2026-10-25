@@ -38,7 +38,15 @@ export const WIN_RATE_STYLES: { id: WinRateStyle; name: string; hint: string }[]
   { id: "minimal", name: "Minimal", hint: "Type + hairline" },
 ];
 
-export type CardStyle = "glass" | "clean";
+export type CardStyle = "glass" | "clean" | "solid" | "outline" | "elevated" | "tinted";
+export const CARD_STYLES: { id: CardStyle; name: string; hint: string }[] = [
+  { id: "glass", name: "Glass", hint: "Themed glow" },
+  { id: "clean", name: "Clean", hint: "Flat hairline" },
+  { id: "solid", name: "Solid", hint: "Soft filled tile" },
+  { id: "elevated", name: "Elevated", hint: "Lit edge, depth" },
+  { id: "outline", name: "Outline", hint: "Line only" },
+  { id: "tinted", name: "Tinted", hint: "Theme whisper" },
+];
 
 export interface DisplayPrefs {
   /** Surface of every card: themed glass (default) or flat clean. */
@@ -69,7 +77,7 @@ function sanitize(raw: unknown): DisplayPrefs {
   return {
     numFontAll: fontIds.has(r.numFontAll as NumFontId) ? (r.numFontAll as NumFontId) : "default",
     numFonts,
-    cardStyle: r.cardStyle === "clean" ? "clean" : "glass",
+    cardStyle: CARD_STYLES.some((c) => c.id === r.cardStyle) ? (r.cardStyle as CardStyle) : "glass",
     winRateStyle: styleIds.has(r.winRateStyle as WinRateStyle) ? (r.winRateStyle as WinRateStyle) : "classic",
   };
 }

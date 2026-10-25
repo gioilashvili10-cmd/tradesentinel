@@ -2734,23 +2734,58 @@ html[data-numfont] .cj .cj-weekamt {
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-/* ---- Card style: Clean (flat, hairline, no glow) ------------------------- */
-html[data-cards="clean"] .app-shell .premium-card,
-html[data-cards="clean"] .app-shell .dashboard-widget,
-html[data-cards="clean"] .app-shell .glass-card {
-  background: rgba(var(--bg-elev-rgb), 0.55);
+/* ---- Card styles (set on <html data-cards> or on any wrapper) ------------ */
+:is([data-cards="clean"],[data-cards="solid"],[data-cards="outline"],[data-cards="elevated"],[data-cards="tinted"]) :is(.premium-card,.dashboard-widget,.glass-card) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+  transition: transform 360ms var(--spring, ease), border-color 240ms ease, background 240ms ease;
+}
+:is([data-cards="clean"],[data-cards="solid"],[data-cards="outline"],[data-cards="elevated"],[data-cards="tinted"]) .premium-card::before,
+:is([data-cards="clean"],[data-cards="solid"],[data-cards="outline"],[data-cards="elevated"],[data-cards="tinted"]) .premium-card::after { display: none; }
+:is([data-cards="clean"],[data-cards="solid"],[data-cards="outline"],[data-cards="elevated"],[data-cards="tinted"]) :is(.premium-card,.dashboard-widget,.glass-card):hover { transform: none; }
+
+/* Clean: flat, hairline */
+[data-cards="clean"] :is(.premium-card,.dashboard-widget,.glass-card) {
+  background: rgba(var(--bg-elev-rgb), 0.55);
   border: 1px solid rgba(var(--tint-rgb), 0.1);
   border-radius: 1rem;
   box-shadow: none;
 }
-html[data-cards="clean"] .premium-card::before,
-html[data-cards="clean"] .premium-card::after { display: none; }
-html[data-cards="clean"] .app-shell .premium-card:hover,
-html[data-cards="clean"] .app-shell .dashboard-widget:hover {
-  transform: none;
-  border-color: rgba(var(--tint-rgb), 0.2);
+[data-cards="clean"] :is(.premium-card,.dashboard-widget,.glass-card):hover { border-color: rgba(var(--tint-rgb), 0.2); box-shadow: none; }
+
+/* Solid: soft filled tile, no border (Apple widget) */
+[data-cards="solid"] :is(.premium-card,.dashboard-widget,.glass-card) {
+  background: linear-gradient(rgba(var(--tint-rgb), 0.055), rgba(var(--tint-rgb), 0.055)), rgb(var(--bg-rgb));
+  border: 1px solid transparent;
+  border-radius: 1.375rem;
+  box-shadow: 0 1px 0 rgba(var(--tint-rgb), 0.06) inset;
+}
+[data-cards="solid"] :is(.premium-card,.dashboard-widget,.glass-card):hover { background: linear-gradient(rgba(var(--tint-rgb), 0.08), rgba(var(--tint-rgb), 0.08)), rgb(var(--bg-rgb)); box-shadow: 0 1px 0 rgba(var(--tint-rgb), 0.08) inset; }
+
+/* Outline: transparent, crisp line */
+[data-cards="outline"] :is(.premium-card,.dashboard-widget,.glass-card) {
+  background: transparent;
+  border: 1px solid rgba(var(--tint-rgb), 0.18);
+  border-radius: 0.875rem;
   box-shadow: none;
 }
-html[data-cards="clean"] .app-shell .dashboard-metric:hover { transform: none; }
+[data-cards="outline"] :is(.premium-card,.dashboard-widget,.glass-card):hover { border-color: rgba(var(--tint-rgb), 0.38); box-shadow: none; }
+
+/* Elevated: lit top edge, deep shadow */
+[data-cards="elevated"] :is(.premium-card,.dashboard-widget,.glass-card) {
+  background: linear-gradient(180deg, rgba(var(--tint-rgb), 0.07) 0%, rgba(var(--tint-rgb), 0.015) 100%), rgb(var(--bg-rgb));
+  border: 1px solid rgba(var(--tint-rgb), 0.07);
+  border-top-color: rgba(var(--tint-rgb), 0.2);
+  border-radius: 1.25rem;
+  box-shadow: 0 1px 2px rgba(0,0,0,.5), 0 18px 40px -18px rgba(0,0,0,.9);
+}
+[data-cards="elevated"] :is(.premium-card,.dashboard-widget,.glass-card):hover { border-color: rgba(var(--tint-rgb), 0.14); border-top-color: rgba(var(--tint-rgb), 0.28); }
+
+/* Tinted: whisper of the theme colour */
+[data-cards="tinted"] :is(.premium-card,.dashboard-widget,.glass-card) {
+  background: linear-gradient(rgba(var(--theme-ui-rgb), 0.07), rgba(var(--theme-ui-rgb), 0.02)), rgb(var(--bg-rgb));
+  border: 1px solid rgba(var(--theme-ui-rgb), 0.22);
+  border-radius: 1.125rem;
+  box-shadow: none;
+}
+[data-cards="tinted"] :is(.premium-card,.dashboard-widget,.glass-card):hover { border-color: rgba(var(--theme-ui-rgb), 0.4); }
