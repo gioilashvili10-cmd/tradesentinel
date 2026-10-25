@@ -194,7 +194,7 @@ function Index() {
             <div className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-12">
               <MetricCard className="sm:col-span-2 lg:col-span-6" hero label="Net P/L" value={fmtMoney(m.netPnL)} sub="All-time performance" tone={m.netPnL >= 0 ? "positive" : "negative"} icon={<Wallet className="h-[18px] w-[18px]" />} />
               <WinRateCard className="lg:col-span-3" rate={m.winRate} wins={m.wins} losses={m.losses} />
-              <StatTile className="lg:col-span-3" fallback style={displayPrefs.statStyle} label="Expectancy" valueText={`${m.avgRR >= 0 ? "+" : ""}${m.avgRR.toFixed(2)}R`} progress={((m.avgRR + 1) / 3) * 100} sub="Average R per reviewed trade" icon={<Scale className="h-[18px] w-[18px]" />} />
+              <MetricCard className="lg:col-span-3" featured label="Expectancy" value={`${m.avgRR >= 0 ? "+" : ""}${m.avgRR.toFixed(2)}R`} sub="Average R per reviewed trade" icon={<Scale className="h-[18px] w-[18px]" />} />} />
             </div>
             {/* Supporting row: four equal tiles that line up with the 3-column rhythm above. */}
             <div className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -226,14 +226,7 @@ function Index() {
                 tone="negative"
                 icon={<ArrowDownRight className="h-4 w-4" />}
               />
-              <StatTile
-                style={displayPrefs.statStyle}
-                label="Avg Win R"
-                valueText={`+${m.avgWinRR.toFixed(2)}R`}
-                progress={(m.avgWinRR / 3) * 100}
-                sub="Winning trades only"
-                tone="positive"
-                icon={<ArrowUpRight className="h-4 w-4" />}
+              <MetricCard label="Avg Win R" value={`+${m.avgWinRR.toFixed(2)}R`} sub="Winning trades only" tone="positive" icon={<ArrowUpRight className="h-4 w-4" />} />}
               />
             </div>
           </div>

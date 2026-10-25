@@ -1,4 +1,4 @@
-import { Type, Gauge, RotateCcw } from "lucide-react";
+import { Compass, Type, Gauge, RotateCcw } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatTile } from "@/components/journal/StatTile";
@@ -208,7 +208,7 @@ export function DisplaySection() {
         <Head
           icon={<Gauge className="h-4 w-4" />}
           title="Stat tiles style"
-          desc="The look of Expectancy, Narrative Success, Max Win, Max Loss and Avg Win R."
+          desc="The look of Narrative Success, Max Win and Max Loss."
         />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {WIN_RATE_STYLES.map((s) => {
@@ -225,7 +225,7 @@ export function DisplaySection() {
                 )}
               >
                 <div className="pointer-events-none">
-                  <StatTile style={s.id} compact label="Avg Win R" valueText="+1.84R" progress={61} sub="Winning trades only" tone="positive" />
+                  <StatTile style={s.id} compact label="Narrative Success" valueText="68.0%" ringText="68%" progress={68} sub="Direction vs. execution" tone="accent" icon={<Compass className="h-4 w-4" />} />
                 </div>
                 <div className="mt-2 flex items-center justify-between px-1.5 pb-0.5">
                   <span className="text-[13px] font-semibold text-foreground">{s.name}</span>
