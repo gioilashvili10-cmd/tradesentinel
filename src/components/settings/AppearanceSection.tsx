@@ -5,6 +5,7 @@ import { Slider } from "@/components/ui/slider";
 import { useThemePreferences } from "@/lib/theme-preferences";
 import { ThemeMockPreview } from "@/components/settings/ThemeMockPreview";
 import { SavedThemes } from "@/components/settings/SavedThemes";
+import { DisplaySection } from "@/components/settings/DisplaySection";
 import { cn } from "@/lib/utils";
 
 const ACCENT_PRESETS: { name: string; hex: string }[] = [
@@ -431,6 +432,7 @@ export function AppearanceSection() {
         </div>
       </div>
       <SavedThemes />
+      <DisplaySection />
 
 
 

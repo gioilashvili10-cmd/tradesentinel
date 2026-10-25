@@ -1,0 +1,164 @@
+import { Type, Gauge, RotateCcw } from "lucide-react";
+import type { CSSProperties, ReactNode } from "react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { WinRateCard } from "@/components/journal/WinRateCard";
+import {
+  NUM_FONTS,
+  PAGES,
+  WIN_RATE_STYLES,
+  useDisplayPrefs,
+  type NumFontId,
+  type PageKey,
+} from "@/lib/display-prefs";
+import { cn } from "@/lib/utils";
+
+const SAMPLE = "$12,480.50   +2.4R   63.4%";
+
+function fontStack(id: NumFontId) {
+  return NUM_FONTS.find((f) => f.id === id)?.stack ?? undefined;
+}
+function fontWeight(id: NumFontId) {
+  return NUM_FONTS.find((f) => f.id === id)?.weight ?? 700;
+}
+
+function FontSelect({
+  value,
+  onChange,
+  inheritLabel,
+}: {
+  value: NumFontId | "inherit";
+  onChange: (v: NumFontId | "inherit") => void;
+  inheritLabel?: string;
+}) {
+  return (
+    <Select value={value} onValueChange={(v) => onChange(v as NumFontId | "inherit")}>
+      <SelectTrigger className="h-10 w-full rounded-xl border-border/60 bg-black/30 sm:w-[210px]">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {inheritLabel && <SelectItem value="inherit">{inheritLabel}</SelectItem>}
+        {NUM_FONTS.map((f) => (
+          <SelectItem key={f.id} value={f.id}>
+            <span style={{ fontFamily: f.stack ?? undefined }}>{f.name}</span>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function Head({ icon, title, desc }: { icon: ReactNode; title: string; desc: string }) {
+  return (
+    <div className="flex items-start gap-3">
+      <div
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border"
+        style={{ borderColor: "rgba(var(--theme-ui-rgb), 0.35)", background: "rgba(var(--theme-ui-rgb), 0.08)", color: "var(--theme-ui-accent)" }}
+      >
+        {icon}
+      </div>
+      <div>
+        <div className="text-sm font-semibold text-foreground">{title}</div>
+        <p className="mt-0.5 text-xs text-muted-foreground">{desc}</p>
+      </div>
+    </div>
+  );
+}
+
+/** Settings → Appearance extras: number fonts per page + Win Rate card style. Saved instantly on this device. */
+export function DisplaySection() {
+  const { prefs, update, setPageFont, reset } = useDisplayPrefs();
+
+  return (
+    <div className="space-y-4">
+      <div className="space-y-4 rounded-xl border border-border/60 bg-black/30 p-4">
+        <div className="flex items-start justify-between gap-3">
+          <Head
+            icon={<Type className="h-4 w-4" />}
+            title="Number fonts"
+            desc="Pick how figures look — everywhere, or differently on each page."
+          />
+          <button
+            type="button"
+            onClick={reset}
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border/60 px-3 text-[11px] font-semibold text-muted-foreground transition-colors hover:border-white/25 hover:text-foreground"
+          >
+            <RotateCcw className="h-3 w-3" /> Reset
+          </button>
+        </div>
+
+        <div className="flex flex-col gap-3 rounded-lg border border-border/50 bg-black/20 p-3 sm:flex-row sm:items-center">
+          <div className="min-w-0 sm:w-[130px]">
+            <div className="text-[13px] font-semibold text-foreground">Everywhere</div>
+            <div className="text-[11px] text-muted-foreground">Default for all pages</div>
+          </div>
+          <div
+            className="metric-num min-w-0 flex-1 truncate text-[1.15rem]"
+            style={{ fontFamily: fontStack(prefs.numFontAll), fontWeight: fontWeight(prefs.numFontAll) } as CSSProperties}
+          >
+            {SAMPLE}
+          </div>
+          <FontSelect value={prefs.numFontAll} onChange={(v) => update({ numFontAll: (v === "inherit" ? "default" : v) as NumFontId })} />
+        </div>
+
+        <div className="space-y-2">
+          {PAGES.map((p) => {
+            const own = prefs.numFonts[p.key];
+            const eff: NumFontId = own ?? prefs.numFontAll;
+            return (
+              <div key={p.key} className="flex flex-col gap-3 rounded-lg border border-border/40 px-3 py-2.5 sm:flex-row sm:items-center">
+                <div className="min-w-0 sm:w-[130px]">
+                  <div className="text-[13px] font-medium text-foreground">{p.label}</div>
+                  <div className="text-[11px] text-muted-foreground">{own ? "Custom" : "Same as everywhere"}</div>
+                </div>
+                <div
+                  className="metric-num min-w-0 flex-1 truncate text-[1.05rem]"
+                  style={{ fontFamily: fontStack(eff), fontWeight: fontWeight(eff) } as CSSProperties}
+                >
+                  {SAMPLE}
+                </div>
+                <FontSelect
+                  value={own ?? "inherit"}
+                  onChange={(v) => setPageFont(p.key as PageKey, v)}
+                  inheritLabel="Same as everywhere"
+                />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="space-y-4 rounded-xl border border-border/60 bg-black/30 p-4">
+        <Head
+          icon={<Gauge className="h-4 w-4" />}
+          title="Win Rate style"
+          desc="Choose how the Win Rate tile looks on your dashboard."
+        />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {WIN_RATE_STYLES.map((s) => {
+            const on = prefs.winRateStyle === s.id;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => update({ winRateStyle: s.id })}
+                aria-pressed={on}
+                className={cn(
+                  "group relative rounded-2xl border p-2 text-left transition-all",
+                  on ? "border-white/60 bg-white/[0.05]" : "border-border/50 hover:border-white/25",
+                )}
+              >
+                <div className="pointer-events-none">
+                  <WinRateCard styleOverride={s.id} compact rate={63.4} wins={19} losses={11} />
+                </div>
+                <div className="mt-2 flex items-center justify-between px-1.5 pb-0.5">
+                  <span className="text-[13px] font-semibold text-foreground">{s.name}</span>
+                  <span className="text-[11px] text-muted-foreground">{on ? "Selected" : s.hint}</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

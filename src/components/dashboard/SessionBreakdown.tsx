@@ -54,7 +54,7 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
         )}
       </div>
 
-      <div className="relative mt-5 grid gap-3 @sm:grid-cols-2 @6xl:grid-cols-5">
+      <div className="relative mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {stats.map((s, i) => {
           const meta = SESSION_META[s.session];
           const Icon = meta.icon;

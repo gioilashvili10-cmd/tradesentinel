@@ -77,7 +77,7 @@ export function WeekdayBreakdown({ trades }: { trades: Trade[] }) {
         </div>
       </div>
 
-      <div className="relative mt-4 grid gap-4 @3xl:grid-cols-[1fr_280px]">
+      <div className="relative mt-4 grid gap-4 lg:grid-cols-[1fr_280px]">
         <div className="chart-shell h-[240px] rounded-lg border border-primary/25 bg-background/60 p-2 shadow-[inset_0_0_52px_rgba(var(--theme-ui-rgb),calc(0.07*var(--glow))),0_0_38px_rgba(var(--theme-ui-rgb),calc(0.05*var(--glow)))] transition-all duration-500 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-[inset_0_0_80px_rgba(var(--theme-ui-rgb),calc(0.15*var(--glow))),0_0_46px_rgba(var(--theme-ui-rgb),calc(0.12*var(--glow)))]">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} margin={{ top: 10, right: 8, left: -8, bottom: 4 }}>

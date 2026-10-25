@@ -2629,10 +2629,10 @@ html .au .au-foot { color: rgba(255, 255, 255, 0.3) !important; }
    DOCK (dk-*) — bottom, icon-only. Calm: only the hovered icon lifts a few pixels. Colours follow the theme tokens.
    ========================================================================== */
 .dk {
-  --dk-tile: 44px;
-  position: fixed; z-index: 60; left: 50%; bottom: 16px; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 6px; padding: 8px 10px; max-width: calc(100vw - 16px);
-  border-radius: 22px;
+  --dk-tile: 36px;
+  position: fixed; z-index: 60; left: 50%; bottom: 14px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 2px; padding: 5px 6px; max-width: calc(100vw - 16px);
+  border-radius: 18px;
   background: linear-gradient(180deg, rgba(var(--tint-rgb), 0.07), rgba(var(--tint-rgb), 0.025)), rgba(var(--bg-rgb), 0.68);
   border: 1px solid rgba(var(--tint-rgb), 0.11);
   -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
@@ -2649,10 +2649,10 @@ html .au .au-foot { color: rgba(255, 255, 255, 0.3) !important; }
   .dk-zone:hover + .dk, .dk:hover, .dk:has(:focus-visible) { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; transition-delay: 0ms; }
   /* whiteboard: when the dock rises, the drawing toolbar glides up above it */
   .bd-tools { transition: transform 420ms cubic-bezier(.2, .8, .2, 1); }
-  body:has(.dk-zone:hover) .bd-tools, body:has(.dk:hover) .bd-tools { transform: translateY(-78px); }
+  body:has(.dk-zone:hover) .bd-tools, body:has(.dk:hover) .bd-tools { transform: translateY(-66px); }
 }
 .dk .dk-item {
-  position: relative; display: block; flex: none; width: var(--dk-tile); height: var(--dk-tile); border-radius: 14px; text-decoration: none; outline: none;
+  position: relative; display: block; flex: none; width: var(--dk-tile); height: var(--dk-tile); border-radius: 12px; text-decoration: none; outline: none;
   transition: transform 260ms cubic-bezier(.2, .8, .2, 1);
 }
 .dk .dk-item:hover { transform: translateY(-4px); }
@@ -2668,7 +2668,7 @@ html .dk .dk-item:hover, html .dk .dk-item:focus-visible { color: rgba(var(--the
 html .dk .dk-item.is-active { color: rgba(var(--theme-text-rgb), 1) !important; }
 .dk .dk-item.is-active .dk-tile { background: rgba(var(--tint-rgb), 0.1); border-color: rgba(var(--tint-rgb), 0.16); }
 .dk .dk-item:focus-visible .dk-tile { border-color: rgba(var(--tint-rgb), 0.55); }
-.dk .dk-icon { width: 19px; height: 19px; }
+.dk .dk-icon { width: 17px; height: 17px; }
 .dk .dk-dot { position: absolute; left: 50%; bottom: -5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 999px; background: rgb(var(--theme-text-rgb)); opacity: 0.85; }
 .dk .dk-tip {
   position: absolute; left: 50%; bottom: calc(100% + 14px); transform: translateX(-50%) translateY(4px);
@@ -2680,7 +2680,7 @@ html .dk .dk-tip { color: rgba(var(--theme-text-rgb), 0.95) !important; }
 .dk .dk-mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10.5px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; }
 .dk .dk-item:hover .dk-tip, .dk .dk-item:focus-visible .dk-tip { opacity: 1; transform: translateX(-50%) translateY(0); }
 @media (max-width: 640px) {
-  .dk { --dk-tile: 38px; gap: 3px; padding: 7px 8px; border-radius: 18px; bottom: 10px; }
+  .dk { --dk-tile: 36px; gap: 2px; padding: 5px 6px; border-radius: 17px; bottom: 10px; }
   .dk .dk-item { border-radius: 12px; }
   .dk .dk-icon { width: 18px; height: 18px; }
   .dk .dk-tip { display: none; }
@@ -2714,67 +2714,22 @@ html .au .au-steps li span { color: rgba(255, 255, 255, 0.4) !important; }
 .au-sent .au-google { margin-top: 0; }
 @media (prefers-reduced-motion: reduce) { .au-sent-ring { animation: none; } }
 .au .au-chip { text-transform: none; letter-spacing: 0; font-size: 13px; }
-
-/* ==========================================================================
-   DASHBOARD GRID (dl-*) — two-column widget layout with an iOS-style edit mode
-   ========================================================================== */
-.dl-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-@media (min-width: 1024px) {
-  .dl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .dl-w[data-size="full"] { grid-column: 1 / -1; }
-}
-.dl-w { position: relative; min-width: 0; container-type: inline-size; border-radius: 1rem; }
-.dl-body { display: flex; height: 100%; min-width: 0; }
-.dl-body > * { flex: 1 1 0%; min-width: 0; margin-top: 0 !important; }
-.dl-w.is-dragging { opacity: 0.35; }
-.dl-w.is-over::after { content: ""; position: absolute; inset: -4px; border-radius: 1.2rem; border: 2px solid rgba(var(--theme-text-rgb), 0.7); pointer-events: none; }
-
-.dl.is-editing .dl-w { cursor: grab; animation: dl-wobble 0.34s ease-in-out infinite alternate; }
-.dl.is-editing .dl-w:nth-child(2n) { animation-delay: -0.17s; }
-.dl.is-editing .dl-w:active { cursor: grabbing; }
-.dl.is-editing .dl-body { pointer-events: none; user-select: none; opacity: 0.82; }
-.dl.is-editing .dl-w::before { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: 1rem; border: 1px dashed rgba(var(--theme-text-rgb), 0.28); pointer-events: none; }
-@keyframes dl-wobble { from { transform: rotate(-0.22deg); } to { transform: rotate(0.22deg); } }
-@media (prefers-reduced-motion: reduce) { .dl.is-editing .dl-w { animation: none; } }
-
-.dl-title { position: absolute; z-index: 4; left: 14px; top: 12px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; background: rgba(var(--bg-rgb), 0.82); border: 1px solid rgba(var(--tint-rgb), 0.14); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); pointer-events: none; }
-html .dl-title { color: rgba(var(--theme-text-rgb), 0.92) !important; }
-.dl-ctl { position: absolute; z-index: 5; right: 10px; top: 10px; display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 12px; background: rgba(var(--bg-rgb), 0.86); border: 1px solid rgba(var(--tint-rgb), 0.16); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.8); }
-.dl-ctl button, .dl-grip { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; border: 0; background: transparent; cursor: pointer; transition: background 160ms ease; }
-.dl-grip { cursor: grab; opacity: 0.6; }
-.dl-ctl button:hover:not(:disabled) { background: rgba(var(--tint-rgb), 0.12); }
-.dl-ctl button:disabled { opacity: 0.28; cursor: default; }
-html .dl-ctl button, html .dl-grip { color: rgba(var(--theme-text-rgb), 0.9) !important; }
-html .dl-ctl .dl-x:hover { color: rgb(var(--theme-neg-rgb)) !important; }
-.dl-size { display: none !important; }
-@media (min-width: 1024px) { .dl-ctl .dl-size { display: grid !important; } }
-
-.dl-bar { position: sticky; top: 64px; z-index: 25; margin-bottom: 16px; padding: 14px 16px; border-radius: 16px; background: rgba(var(--bg-elev-rgb), 0.82); border: 1px solid rgba(var(--tint-rgb), 0.14); -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); box-shadow: 0 18px 50px -24px rgba(0, 0, 0, 0.9); }
-.dl-bar-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-.dl-bar-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.dl-bar-text strong { font-size: 14px; font-weight: 650; letter-spacing: -0.01em; }
-.dl-bar-text span { font-size: 12px; }
-html .dl-bar-text strong { color: rgb(var(--theme-text-rgb)) !important; }
-html .dl-bar-text span { color: rgba(var(--theme-text-rgb), 0.55) !important; }
-.dl-bar-actions { display: flex; gap: 8px; }
-.dl-btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600; cursor: pointer; border: 1px solid rgba(var(--tint-rgb), 0.18); background: rgba(var(--tint-rgb), 0.06); transition: background 180ms ease, transform 160ms ease; }
-.dl-btn:hover { background: rgba(var(--tint-rgb), 0.12); }
-.dl-btn:active { transform: scale(0.97); }
-html .dl-btn { color: rgba(var(--theme-text-rgb), 0.92) !important; }
-.dl-btn.is-primary { background: rgb(var(--theme-text-rgb)); border-color: transparent; }
-html .dl-btn.is-primary { color: #0a0a0a !important; }
-.dl-tray { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(var(--tint-rgb), 0.1); }
-.dl-tray-label { font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; margin-right: 4px; }
-html .dl-tray-label { color: rgba(var(--theme-text-rgb), 0.45) !important; }
-.dl-chip { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 550; cursor: pointer; border: 1px dashed rgba(var(--tint-rgb), 0.3); background: transparent; transition: background 160ms ease; }
-.dl-chip:hover { background: rgba(var(--tint-rgb), 0.1); }
-html .dl-chip { color: rgba(var(--theme-text-rgb), 0.9) !important; }
-.dl-empty { padding: 56px 16px; text-align: center; font-size: 14px; }
-html .dl-empty p { color: rgba(var(--theme-text-rgb), 0.55) !important; margin: 4px 0; }
-@media (max-width: 640px) { .dl-bar { top: 60px; } .dl-grip { display: none; } }
-
-/* tighter hero tiles on the dashboard (shorter page) */
-.dashboard-shell .dashboard-metric-featured, .dashboard-shell .dashboard-metric-hero { min-height: 156px; }
-.dashboard-shell .apple-cell { min-height: 120px; }
 .au-google { margin-top: 24px; }
 .au-sent .au-google { margin-top: 0; }
+
+/* ==========================================================================
+   Per-page number font (Settings → Appearance → Typography). Only active when a font is chosen.
+   ========================================================================== */
+html[data-numfont] .metric-num,
+html[data-numfont] [data-metric],
+html[data-numfont] .tabular-nums,
+html[data-numfont] [class*="tabular-nums"],
+html[data-numfont] .font-mono,
+html[data-numfont] .cj .cj-net-val,
+html[data-numfont] .cj .cj-day,
+html[data-numfont] .cj .cj-amt,
+html[data-numfont] .cj .cj-weekamt {
+  font-family: var(--num-font) !important;
+  font-weight: var(--num-weight) !important;
+  font-variant-numeric: lining-nums tabular-nums;
+}

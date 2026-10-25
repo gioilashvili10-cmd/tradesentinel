@@ -1,0 +1,139 @@
+import { useCallback, useSyncExternalStore } from "react";
+
+/** Per-page number fonts + Win Rate card style. Stored on this device. */
+
+export type NumFontId =
+  | "default" | "inter" | "manrope" | "sora" | "grotesk" | "dmmono" | "jbmono" | "plexmono" | "instrument" | "fraunces";
+
+export const NUM_FONTS: { id: NumFontId; name: string; stack: string | null; weight: number }[] = [
+  { id: "default", name: "Default", stack: null, weight: 800 },
+  { id: "inter", name: "Inter", stack: '"Inter", system-ui, sans-serif', weight: 700 },
+  { id: "manrope", name: "Manrope", stack: '"Manrope", "Inter", system-ui, sans-serif', weight: 700 },
+  { id: "sora", name: "Sora", stack: '"Sora", "Inter", system-ui, sans-serif', weight: 600 },
+  { id: "grotesk", name: "Space Grotesk", stack: '"Space Grotesk", "Inter", system-ui, sans-serif', weight: 600 },
+  { id: "dmmono", name: "DM Mono", stack: '"DM Mono", ui-monospace, monospace', weight: 500 },
+  { id: "jbmono", name: "JetBrains Mono", stack: '"JetBrains Mono", ui-monospace, monospace', weight: 600 },
+  { id: "plexmono", name: "IBM Plex Mono", stack: '"IBM Plex Mono", ui-monospace, monospace', weight: 500 },
+  { id: "instrument", name: "Instrument Serif", stack: '"Instrument Serif", "Times New Roman", serif', weight: 400 },
+  { id: "fraunces", name: "Fraunces", stack: '"Fraunces", "Times New Roman", serif', weight: 600 },
+];
+
+export type PageKey = "dashboard" | "log" | "calendar" | "discipline" | "reviews" | "trade";
+export const PAGES: { key: PageKey; label: string; path: string }[] = [
+  { key: "dashboard", label: "Dashboard", path: "/dashboard" },
+  { key: "log", label: "Log Trade", path: "/log" },
+  { key: "calendar", label: "Calendar", path: "/calendar" },
+  { key: "discipline", label: "Discipline", path: "/discipline" },
+  { key: "reviews", label: "Reviews", path: "/reviews" },
+  { key: "trade", label: "Trade details", path: "/trade" },
+];
+
+export type WinRateStyle = "classic" | "ring" | "badge" | "gauge" | "segments" | "minimal";
+export const WIN_RATE_STYLES: { id: WinRateStyle; name: string; hint: string }[] = [
+  { id: "classic", name: "Classic", hint: "Number card" },
+  { id: "ring", name: "Ring", hint: "Progress ring" },
+  { id: "badge", name: "Badge", hint: "% mark + number" },
+  { id: "gauge", name: "Gauge", hint: "Dial with ticks" },
+  { id: "segments", name: "Segments", hint: "Equaliser bars" },
+  { id: "minimal", name: "Minimal", hint: "Type + hairline" },
+];
+
+export interface DisplayPrefs {
+  /** Font used for numbers on every page that has no override. */
+  numFontAll: NumFontId;
+  /** Per-page override; missing = use numFontAll. */
+  numFonts: Partial<Record<PageKey, NumFontId>>;
+  winRateStyle: WinRateStyle;
+}
+
+const KEY = "ts:display-prefs:v1";
+const DEFAULTS: DisplayPrefs = { numFontAll: "default", numFonts: {}, winRateStyle: "classic" };
+const EVT = "ts:display-prefs-change";
+
+const fontIds = new Set(NUM_FONTS.map((f) => f.id));
+const styleIds = new Set(WIN_RATE_STYLES.map((s) => s.id));
+const pageKeys = new Set(PAGES.map((p) => p.key));
+
+function sanitize(raw: unknown): DisplayPrefs {
+  const r = (raw ?? {}) as Partial<DisplayPrefs>;
+  const numFonts: Partial<Record<PageKey, NumFontId>> = {};
+  if (r.numFonts && typeof r.numFonts === "object") {
+    for (const [k, v] of Object.entries(r.numFonts)) {
+      if (pageKeys.has(k as PageKey) && fontIds.has(v as NumFontId)) numFonts[k as PageKey] = v as NumFontId;
+    }
+  }
+  return {
+    numFontAll: fontIds.has(r.numFontAll as NumFontId) ? (r.numFontAll as NumFontId) : "default",
+    numFonts,
+    winRateStyle: styleIds.has(r.winRateStyle as WinRateStyle) ? (r.winRateStyle as WinRateStyle) : "classic",
+  };
+}
+
+let cache: DisplayPrefs | null = null;
+let cacheRaw: string | null = null;
+
+function read(): DisplayPrefs {
+  if (typeof window === "undefined") return DEFAULTS;
+  let raw: string | null = null;
+  try {
+    raw = window.localStorage.getItem(KEY);
+  } catch {
+    /* storage unavailable */
+  }
+  if (cache && raw === cacheRaw) return cache;
+  cacheRaw = raw;
+  try {
+    cache = raw ? sanitize(JSON.parse(raw)) : DEFAULTS;
+  } catch {
+    cache = DEFAULTS;
+  }
+  return cache;
+}
+
+function write(next: DisplayPrefs) {
+  const raw = JSON.stringify(next);
+  try {
+    window.localStorage.setItem(KEY, raw);
+  } catch {
+    /* storage unavailable — keep in memory for this session */
+  }
+  cacheRaw = raw;
+  cache = next;
+  window.dispatchEvent(new Event(EVT));
+}
+
+function subscribe(cb: () => void) {
+  window.addEventListener(EVT, cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener(EVT, cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+
+export function useDisplayPrefs() {
+  const prefs = useSyncExternalStore(subscribe, read, () => DEFAULTS);
+  const update = useCallback((patch: Partial<DisplayPrefs>) => {
+    const cur = read();
+    write(sanitize({ ...cur, ...patch }));
+  }, []);
+  const setPageFont = useCallback((page: PageKey, font: NumFontId | "inherit") => {
+    const cur = read();
+    const numFonts = { ...cur.numFonts };
+    if (font === "inherit") delete numFonts[page];
+    else numFonts[page] = font;
+    write(sanitize({ ...cur, numFonts }));
+  }, []);
+  const reset = useCallback(() => write(DEFAULTS), []);
+  return { prefs, update, setPageFont, reset };
+}
+
+export function pageKeyForPath(pathname: string): PageKey | null {
+  const hit = PAGES.find((p) => pathname === p.path || pathname.startsWith(p.path + "/"));
+  return hit?.key ?? null;
+}
+
+export function fontForPage(prefs: DisplayPrefs, page: PageKey | null): NumFontId {
+  if (!page) return "default";
+  return prefs.numFonts[page] ?? prefs.numFontAll;
+}

@@ -21,6 +21,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { AccountSwitcher } from "@/components/AccountSwitcher";
 import { UserMenu } from "@/components/UserMenu";
 import { ThemePreferencesProvider } from "@/lib/theme-preferences";
+import { DisplayPrefsApplier } from "@/components/DisplayPrefsApplier";
 import { useAmbientPerf } from "@/hooks/use-ambient-perf";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { SuspendedScreen } from "@/components/SuspendedScreen";
@@ -107,7 +108,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:opsz,wght@14..32,400..800&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Shantell+Sans:wght@400;600&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:opsz,wght@14..32,400..800&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Shantell+Sans:wght@400;600&family=Manrope:wght@500;600;700;800&family=Sora:wght@500;600;700&family=DM+Mono:wght@400;500&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif&family=Fraunces:opsz,wght@9..144,500;600;700&display=swap",
       },
       { rel: "stylesheet", href: appCss },
     ],
@@ -327,6 +328,7 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
         </div>
       </div>
       <AppDock />
+      <DisplayPrefsApplier />
       <TiltLockOverlay />
       <Toaster />
     </>
