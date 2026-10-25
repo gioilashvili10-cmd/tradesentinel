@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { LogoMark } from "@/components/LogoMark";
 import { useState } from "react";
 import { Eye, EyeOff, ArrowLeft } from "lucide-react";
+import { lovable } from "@/integrations/lovable";
 import { SmokeBackground } from "@/components/landing/SmokeBackground";
 import { login, register, sendPasswordReset } from "@/lib/auth";
 import { toast } from "sonner";
@@ -29,6 +30,19 @@ function AuthPage() {
   const [forgotBusy, setForgotBusy] = useState(false);
   const [forgotMsg, setForgotMsg] = useState<string | null>(null);
   const navigate = useNavigate();
+
+  async function googleSignIn() {
+    setErrorMsg(null);
+    setBusy(true);
+    try {
+      const res = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
+      if (res.error) throw res.error;
+      if (!res.redirected) navigate({ to: "/dashboard" });
+    } catch (err) {
+      setErrorMsg((err as Error).message || "Google sign-in failed. Please try again.");
+      setBusy(false);
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -143,6 +157,14 @@ function AuthPage() {
             <p className="au-sub">{isSignup ? "Start journaling in under a minute." : "Sign in to continue to your journal."}</p>
 
             {errorMsg && <div role="alert" className="au-note is-err">{errorMsg}</div>}
+
+            <button type="button" onClick={googleSignIn} disabled={busy} className="au-google">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.8-5.5 3.8-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.4 14.6 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12s4.3 9.6 9.6 9.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-1.6H12z" />
+              </svg>
+              Continue with Google
+            </button>
+            <div className="au-or au-mono"><span>or</span></div>
 
             <form onSubmit={submit} className="au-form">
               {isSignup && (
