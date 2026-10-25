@@ -38,7 +38,11 @@ export const WIN_RATE_STYLES: { id: WinRateStyle; name: string; hint: string }[]
   { id: "minimal", name: "Minimal", hint: "Type + hairline" },
 ];
 
+export type CardStyle = "glass" | "clean";
+
 export interface DisplayPrefs {
+  /** Surface of every card: themed glass (default) or flat clean. */
+  cardStyle: CardStyle;
   /** Font used for numbers on every page that has no override. */
   numFontAll: NumFontId;
   /** Per-page override; missing = use numFontAll. */
@@ -47,7 +51,7 @@ export interface DisplayPrefs {
 }
 
 const KEY = "ts:display-prefs:v1";
-const DEFAULTS: DisplayPrefs = { numFontAll: "default", numFonts: {}, winRateStyle: "classic" };
+const DEFAULTS: DisplayPrefs = { numFontAll: "default", numFonts: {}, winRateStyle: "classic", cardStyle: "glass" };
 const EVT = "ts:display-prefs-change";
 
 const fontIds = new Set(NUM_FONTS.map((f) => f.id));
@@ -65,6 +69,7 @@ function sanitize(raw: unknown): DisplayPrefs {
   return {
     numFontAll: fontIds.has(r.numFontAll as NumFontId) ? (r.numFontAll as NumFontId) : "default",
     numFonts,
+    cardStyle: r.cardStyle === "clean" ? "clean" : "glass",
     winRateStyle: styleIds.has(r.winRateStyle as WinRateStyle) ? (r.winRateStyle as WinRateStyle) : "classic",
   };
 }

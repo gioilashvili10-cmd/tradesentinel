@@ -2733,3 +2733,24 @@ html[data-numfont] .cj .cj-weekamt {
   font-weight: var(--num-weight) !important;
   font-variant-numeric: lining-nums tabular-nums;
 }
+
+/* ---- Card style: Clean (flat, hairline, no glow) ------------------------- */
+html[data-cards="clean"] .app-shell .premium-card,
+html[data-cards="clean"] .app-shell .dashboard-widget,
+html[data-cards="clean"] .app-shell .glass-card {
+  background: rgba(var(--bg-elev-rgb), 0.55);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1px solid rgba(var(--tint-rgb), 0.1);
+  border-radius: 1rem;
+  box-shadow: none;
+}
+html[data-cards="clean"] .premium-card::before,
+html[data-cards="clean"] .premium-card::after { display: none; }
+html[data-cards="clean"] .app-shell .premium-card:hover,
+html[data-cards="clean"] .app-shell .dashboard-widget:hover {
+  transform: none;
+  border-color: rgba(var(--tint-rgb), 0.2);
+  box-shadow: none;
+}
+html[data-cards="clean"] .app-shell .dashboard-metric:hover { transform: none; }

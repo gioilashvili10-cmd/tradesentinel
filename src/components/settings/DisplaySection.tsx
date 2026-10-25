@@ -130,6 +130,34 @@ export function DisplaySection() {
       <div className="space-y-4 rounded-xl border border-border/60 bg-black/30 p-4">
         <Head
           icon={<Gauge className="h-4 w-4" />}
+          title="Card style"
+          desc="Glass keeps the themed glow. Clean is flat, quiet and sharp, with a hairline border."
+        />
+        <div className="grid grid-cols-2 gap-3">
+          {(["glass", "clean"] as const).map((id) => {
+            const on = prefs.cardStyle === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => update({ cardStyle: id })}
+                aria-pressed={on}
+                className={cn(
+                  "rounded-2xl border p-3 text-left transition-all",
+                  on ? "border-white/60 bg-white/[0.05]" : "border-border/50 hover:border-white/25",
+                )}
+              >
+                <span className="text-[13px] font-semibold text-foreground">{id === "glass" ? "Glass" : "Clean"}</span>
+                <span className="ml-2 text-[11px] text-muted-foreground">{on ? "Selected" : id === "glass" ? "Themed glow" : "Flat hairline"}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="space-y-4 rounded-xl border border-border/60 bg-black/30 p-4">
+        <Head
+          icon={<Gauge className="h-4 w-4" />}
           title="Win Rate style"
           desc="Choose how the Win Rate tile looks on your dashboard."
         />
