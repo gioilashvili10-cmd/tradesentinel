@@ -38,11 +38,19 @@ function FontSelect({
       <SelectTrigger className="h-10 w-full rounded-xl border-border/60 bg-black/30 sm:w-[210px]">
         <SelectValue />
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent className="min-w-[300px]">
         {inheritLabel && <SelectItem value="inherit">{inheritLabel}</SelectItem>}
         {NUM_FONTS.map((f) => (
           <SelectItem key={f.id} value={f.id}>
-            <span style={{ fontFamily: f.stack ?? undefined }}>{f.name}</span>
+            <span className="flex w-full items-center justify-between gap-5">
+              <span>{f.name}</span>
+              <span
+                className="tabular-nums text-muted-foreground"
+                style={{ fontFamily: f.stack ?? undefined, fontWeight: f.weight, fontVariantNumeric: "lining-nums tabular-nums" }}
+              >
+                $12,480.50 · 63.4%
+              </span>
+            </span>
           </SelectItem>
         ))}
       </SelectContent>
