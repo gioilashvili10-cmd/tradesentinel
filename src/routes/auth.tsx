@@ -54,15 +54,30 @@ function AuthPage() {
     setBusy(true);
     const origin = window.location.origin;
     try { sessionStorage.setItem("ts:oauth-return", "1"); } catch {}
-    // 1) Supabase's own Google provider (gives a clear error if it isn't enabled)
+    // 1) Supabase's own Google provider — only if the project actually has it switched on
+    //    (otherwise Supabase would show a raw JSON error page).
     let directErr = "";
+    let googleEnabled = false;
     try {
-      const { data, error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: origin } });
-      if (error) throw error;
-      if (data?.url) { window.location.assign(data.url); return; }
-      directErr = "no redirect url";
-    } catch (err) {
-      directErr = (err as Error).message || "unknown error";
+      const url = import.meta.env.VITE_SUPABASE_URL as string;
+      const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
+      const r = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } });
+      const j = (await r.json()) as { external?: { google?: boolean } };
+      googleEnabled = Boolean(j?.external?.google);
+    } catch {
+      googleEnabled = false;
+    }
+    if (googleEnabled) {
+      try {
+        const { data, error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: origin } });
+        if (error) throw error;
+        if (data?.url) { window.location.assign(data.url); return; }
+        directErr = "no redirect url";
+      } catch (err) {
+        directErr = (err as Error).message || "unknown error";
+      }
+    } else {
+      directErr = "Google provider is not enabled for this project";
     }
     // 2) Lovable's managed Google sign-in
     try {
