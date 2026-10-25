@@ -53,7 +53,8 @@ export function getSession(): Session | null {
   return readCachedSession();
 }
 
-export async function register(fullName: string, email: string, password: string): Promise<Session> {
+/** Resolves to the session, or `null` when the email must be confirmed first (a confirmation link was sent). */
+export async function register(fullName: string, email: string, password: string): Promise<Session | null> {
   const cleanName = fullName.trim();
   const cleanEmail = email.trim().toLowerCase();
   if (!cleanName) throw new Error("Full name is required.");
@@ -87,11 +88,8 @@ export async function register(fullName: string, email: string, password: string
 
   if (!data.user) throw new Error("Sign-up failed. Try again.");
 
-  // Email confirmation is DISABLED — session should be present immediately.
-  // If for any reason it isn't, sign in explicitly. Never block the user on "check your inbox".
-  if (!data.session) {
-    return await login(cleanEmail, password);
-  }
+  // With email confirmation ON there is no session until the link in the inbox is opened.
+  if (!data.session) return null;
 
   const s = sessionFromSupabaseUser(data.user);
   writeCachedSession(s);
@@ -111,6 +109,9 @@ export async function login(email: string, password: string): Promise<Session> {
     const msg = error.message.toLowerCase();
     if (msg.includes("not found") || msg.includes("no user")) {
       throw new Error("No account found with this email.");
+    }
+    if (msg.includes("not confirmed")) {
+      throw new Error("Please confirm your email first — check your inbox for the link.");
     }
     // Supabase intentionally returns a generic "invalid credentials" — surface it as wrong password.
     throw new Error("Incorrect password. Please try again.");

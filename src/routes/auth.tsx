@@ -28,6 +28,7 @@ function AuthPage() {
   const [forgotOpen, setForgotOpen] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotBusy, setForgotBusy] = useState(false);
+  const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
   const [forgotMsg, setForgotMsg] = useState<string | null>(null);
   const navigate = useNavigate();
 
@@ -47,6 +48,7 @@ function AuthPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg(null);
+    setNoticeMsg(null);
     let pendingCheckout: string | null = null;
     try {
       pendingCheckout = sessionStorage.getItem("ts:postAuthCheckout");
@@ -62,7 +64,13 @@ function AuthPage() {
     setBusy(true);
     try {
       if (mode === "signup") {
-        await register(fullName, email, password);
+        const created = await register(fullName, email, password);
+        if (!created) {
+          setMode("login");
+          setPassword("");
+          setNoticeMsg(`We sent a confirmation link to ${email.trim().toLowerCase()}. Open it, then sign in.`);
+          return;
+        }
         toast.success("Account created. Welcome.");
       } else {
         await login(email, password);
@@ -156,6 +164,7 @@ function AuthPage() {
             </h1>
             <p className="au-sub">{isSignup ? "Start journaling in under a minute." : "Sign in to continue to your journal."}</p>
 
+            {noticeMsg && <div role="status" className="au-note is-ok">{noticeMsg}</div>}
             {errorMsg && <div role="alert" className="au-note is-err">{errorMsg}</div>}
 
             <button type="button" onClick={googleSignIn} disabled={busy} className="au-google">
