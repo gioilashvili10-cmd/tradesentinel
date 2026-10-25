@@ -10,7 +10,6 @@ import { TradesTable } from "@/components/journal/TradesTable";
 import { PerformanceScore } from "@/components/journal/PerformanceScore";
 import { EquityCharts } from "@/components/journal/EquityCharts";
 import { AddTradeForm } from "@/components/journal/AddTradeForm";
-import { TraderRank } from "@/components/TraderRank";
 import { GroupPnLCard } from "@/components/dashboard/GroupPnLCard";
 import { RecapShareDialog } from "@/components/dashboard/RecapShareDialog";
 import { TradingGoalsCard } from "@/components/dashboard/TradingGoalsCard";
@@ -27,7 +26,6 @@ import {
 } from "@/lib/trades";
 import { fmtMoney } from "@/lib/format";
 import { avgHoldMinutes, formatHoldMinutes, rrRealizationScore } from "@/lib/performance";
-import { getSession } from "@/lib/auth";
 import { consumeLogTradeCoach } from "@/lib/onboarding";
 import { getActiveAccountId, isAllAccounts, onAccountsChange } from "@/lib/accounts";
 import {
@@ -50,7 +48,6 @@ function Index() {
   const [trades, setTrades] = useState<Trade[]>([]);
   const [allTrades, setAllTrades] = useState<Trade[]>([]);
   const [hydrated, setHydrated] = useState(false);
-  const [fullName, setFullName] = useState("Trader");
   const [addOpen, setAddOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const [recapOpen, setRecapOpen] = useState(false);
@@ -74,7 +71,6 @@ function Index() {
     };
     sync();
     setHydrated(true);
-    setFullName(getSession()?.fullName ?? "Trader");
     window.addEventListener("ts-trades-change", sync);
     const offAcc = onAccountsChange(sync);
     return () => {
@@ -130,7 +126,6 @@ function Index() {
             <p className="mt-1 text-sm text-muted-foreground">Maintain strict discipline today.</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <TraderRank total={m.total} name={fullName} />
             <div className="relative shrink-0">
               <Button
                 onClick={() => {
