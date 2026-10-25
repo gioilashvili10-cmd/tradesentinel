@@ -9,6 +9,10 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 export const simulateProUpgrade = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    // Free-trial grant without payment: off unless explicitly enabled on the server (never set this on production).
+    if (process.env.ENABLE_SIMULATED_PRO !== "true") {
+      throw new Error("Test upgrades are disabled.");
+    }
     const hasLive = Boolean(process.env.PADDLE_LIVE_API_KEY);
     const hasSandbox = Boolean(process.env.PADDLE_SANDBOX_API_KEY);
     // Only allow simulation when a sandbox key exists and we are not solely in live mode.
