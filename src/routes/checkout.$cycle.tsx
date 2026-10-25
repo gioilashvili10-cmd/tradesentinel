@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, Loader2, RefreshCw, ShieldCheck, Sparkles, ExternalLink } from "lucide-react";
+import { AlertTriangle, CreditCard, ArrowLeft, Loader2, RefreshCw, ShieldCheck, Sparkles, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { initializePaddle, getPaddleEnvironment } from "@/lib/paddle";
 import { preparePaddleCheckout } from "@/utils/checkout.functions";
@@ -267,13 +267,13 @@ function CheckoutPage() {
 
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-muted-foreground">
-              <span className="text-base">🍎</span> Apple Pay
+              Apple Pay
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-muted-foreground">
-              <span className="text-base">🔵</span> Google Pay
+              Google Pay
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-muted-foreground">
-              <span className="text-base">💳</span> Card
+              <CreditCard className="h-3.5 w-3.5" /> Card
             </span>
           </div>
 

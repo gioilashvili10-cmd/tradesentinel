@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Glyph } from "@/components/Glyph";
 import { Card } from "@/components/ui/card";
 import { Check, Pencil, Plus, Target } from "lucide-react";
 import { computeGoalProgress, loadGoals, onGoalsChange, pullGoalsFromCloud, saveGoals, type Goal } from "@/lib/goals";
@@ -76,7 +77,7 @@ export function TradingGoalsCard() {
                 <li key={goal.id} className="goals-row py-3.5 first:pt-0 last:pb-0" style={{ animationDelay: `${idx * 60}ms` }}>
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex min-w-0 items-start gap-3">
-                      <span className="mt-px text-[17px] leading-none">{goal.icon ?? "🎯"}</span>
+                      <span className="mt-px flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04]"><Glyph value={goal.icon} fallback="target" className="h-[17px] w-[17px]" /></span>
                       <div className="min-w-0">
                         <div className="truncate text-[14px] font-semibold leading-tight">{goal.title}</div>
                         <div className="mt-1 flex items-center gap-2 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">

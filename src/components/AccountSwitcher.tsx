@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Glyph, glyphId, ACCOUNT_GLYPHS } from "@/components/Glyph";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -105,7 +106,7 @@ export function AccountSwitcher() {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button className="group flex max-w-[52vw] items-center gap-2 rounded-md border border-border/60 bg-background/60 px-2.5 py-1.5 text-left transition-all hover:border-primary/40 hover:shadow-[0_0_16px_rgba(var(--theme-ui-rgb),calc(0.15*var(--glow)))] sm:max-w-none sm:px-3">
-            <span className="text-base leading-none">{active.icon ?? "💼"}</span>
+            <Glyph value={active.icon} className="h-[18px] w-[18px] shrink-0" />
             <div className="flex min-w-0 flex-col leading-tight">
               <span className="truncate text-[11px] font-semibold text-foreground">{active.name}</span>
               <span className="hidden font-mono text-[10px] text-muted-foreground sm:inline">${accountEquity(active, activePnL).toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
@@ -183,7 +184,7 @@ export function AccountSwitcher() {
                   <span className="absolute left-0 top-1/2 h-6 w-0.5 -translate-y-1/2 rounded-r-full bg-primary shadow-[0_0_8px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]" />
                 )}
                 <div className="flex w-full items-center gap-2 pl-1.5">
-                  <span className="text-lg">{a.icon ?? "💼"}</span>
+                  <Glyph value={a.icon} className="h-5 w-5 shrink-0" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                       <span className="truncate text-sm font-semibold text-foreground">{a.name}</span>
@@ -260,8 +261,8 @@ function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const [name, setName] = useState("");
   const [balance, setBalance] = useState("10000");
   const [type, setType] = useState<AccountType>("Demo");
-  const [icon, setIcon] = useState("💰");
-  const icons = ["💼", "💰", "🎯", "⚡", "🔥", "🛡️", "🚀"];
+  const [icon, setIcon] = useState("wallet");
+  const icons = ACCOUNT_GLYPHS;
 
   function submit() {
     if (!name.trim()) return;
@@ -314,17 +315,18 @@ function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           </div>
           <div className="space-y-1.5">
             <Label>Icon</Label>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {icons.map((e) => (
                 <button
                   key={e}
                   type="button"
                   onClick={() => setIcon(e)}
-                  className={`flex h-9 w-9 items-center justify-center rounded-md border text-lg transition-all ${
-                    icon === e ? "border-primary bg-primary/15 shadow-[0_0_12px_rgba(var(--theme-ui-rgb),calc(0.3*var(--glow)))]" : "border-border/60 bg-background/40"
+                  aria-label={e}
+                  className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-all ${
+                    glyphId(icon) === e ? "border-primary bg-primary/15 shadow-[0_0_12px_rgba(var(--theme-ui-rgb),calc(0.3*var(--glow)))]" : "border-border/60 bg-background/40 hover:border-white/30"
                   }`}
                 >
-                  {e}
+                  <Glyph value={e} className="h-[19px] w-[19px]" />
                 </button>
               ))}
             </div>
@@ -336,7 +338,7 @@ function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   );
 }
 
-const ICONS = ["💼", "💰", "🎯", "⚡", "🔥", "🛡️", "🚀"];
+const ICONS = ACCOUNT_GLYPHS;
 
 function EditAccountDialog({
   account,
@@ -350,7 +352,7 @@ function EditAccountDialog({
   const [name, setName] = useState("");
   const [balance, setBalance] = useState("0");
   const [type, setType] = useState<AccountType>("Demo");
-  const [icon, setIcon] = useState("💼");
+  const [icon, setIcon] = useState("briefcase");
   const [payout, setPayout] = useState("");
 
   useEffect(() => {
@@ -358,7 +360,7 @@ function EditAccountDialog({
     setName(account.name);
     setBalance(String(account.balance));
     setType(account.type);
-    setIcon(account.icon ?? "💼");
+    setIcon(glyphId(account.icon));
     setPayout("");
   }, [account]);
 
@@ -431,19 +433,20 @@ function EditAccountDialog({
           </div>
           <div className="space-y-1.5">
             <Label>Icon</Label>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {ICONS.map((e) => (
                 <button
                   key={e}
                   type="button"
                   onClick={() => setIcon(e)}
-                  className={`flex h-9 w-9 items-center justify-center rounded-md border text-lg transition-all ${
-                    icon === e
+                  aria-label={e}
+                  className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-all ${
+                    glyphId(icon) === e
                       ? "border-primary bg-primary/15 shadow-[0_0_12px_rgba(var(--theme-ui-rgb),calc(0.3*var(--glow)))]"
-                      : "border-border/60 bg-background/40"
+                      : "border-border/60 bg-background/40 hover:border-white/30"
                   }`}
                 >
-                  {e}
+                  <Glyph value={e} className="h-[19px] w-[19px]" />
                 </button>
               ))}
             </div>

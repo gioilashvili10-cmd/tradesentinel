@@ -680,7 +680,7 @@ export const ShareableTradeCard = memo(
               <span style={{ color: "rgba(255,255,255,0.3)" }}>|</span>
             </>
           )}
-          <span>🌐</span>
+          <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" style={{ verticalAlign: "-0.12em" }}><circle cx="12" cy="12" r="8.8" /><ellipse cx="12" cy="12" rx="3.8" ry="8.8" /><path d="M3.2 12h17.6" /></svg>
           <span>tradesentinel.co</span>
         </div>
       </div>

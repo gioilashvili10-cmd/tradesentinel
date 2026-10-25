@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Glyph } from "@/components/Glyph";
 import { ArrowDownRight, ArrowUpRight, Eye, EyeOff, Share2, User } from "lucide-react";
 import { toPng } from "html-to-image";
 import { toast } from "sonner";
@@ -218,7 +219,7 @@ export function GroupPnLCard() {
                   className="group flex items-center justify-between rounded-md border border-white/5 bg-white/[0.02] px-3 py-2 transition-colors hover:border-primary/30 hover:bg-primary/[0.04]"
                 >
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="text-base">{a.icon ?? "💼"}</span>
+                    <Glyph value={a.icon} className="h-[17px] w-[17px] shrink-0" />
                     <div className="min-w-0">
                       <div className="truncate text-xs font-semibold uppercase tracking-wider text-foreground">{a.name}</div>
                       <div className="flex items-center gap-1.5">

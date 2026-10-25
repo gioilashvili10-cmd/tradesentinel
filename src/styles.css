@@ -2793,3 +2793,6 @@ html[data-numfont] .cj .cj-weekamt {
   box-shadow: none;
 }
 [data-cards="tinted"] :is(.premium-card,.dashboard-widget,.glass-card):hover { border-color: rgba(var(--theme-ui-rgb), 0.4); }
+
+/* ---- Glyph icon set: soft inner fill for depth --------------------------- */
+.glyph .g-fill { fill: currentColor; fill-opacity: 0.14; }

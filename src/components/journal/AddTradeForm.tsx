@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Glyph } from "@/components/Glyph";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -498,7 +499,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
                           >
                             {checked && <Check className="h-3 w-3" />}
                           </span>
-                          <span className="text-base">{a.icon ?? "💼"}</span>
+                          <Glyph value={a.icon} className="h-[17px] w-[17px] shrink-0" />
                           <span className="truncate font-semibold uppercase tracking-wide">{a.name}</span>
                         </button>
                       );

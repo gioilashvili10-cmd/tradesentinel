@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Check, Loader2, Sparkles, Crown, Zap } from "lucide-react";
+import { Check, CreditCard, Loader2, Sparkles, Crown, Zap } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -219,13 +219,13 @@ export function PricingModal({
           </DialogDescription>
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-muted-foreground">
-              <span>🍎</span> Apple Pay
+              Apple Pay
             </span>
             <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-muted-foreground">
-              <span>🔵</span> Google Pay
+              Google Pay
             </span>
             <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-muted-foreground">
-              <span>💳</span> Card
+              <CreditCard className="h-3.5 w-3.5" /> Card
             </span>
           </div>
         </DialogHeader>

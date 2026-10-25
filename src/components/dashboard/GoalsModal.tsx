@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Glyph, glyphId, GOAL_GLYPHS } from "@/components/Glyph";
 import { createPortal } from "react-dom";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -29,7 +30,7 @@ function formatGoalValue(n: number, type: GoalType) {
 
 const TYPES: GoalType[] = ["PnL Target", "Win Rate", "Trade Count", "Profitable Days", "Risk/Reward", "Max Drawdown", "Discipline Streak", "Custom"];
 const TIMEFRAMES: Timeframe[] = ["Daily", "Weekly", "Monthly", "All-Time"];
-const ICONS = ["🎯", "💰", "🔥", "🏆", "⭐", "🚀", "💎", "🛡️"];
+const ICONS = GOAL_GLYPHS;
 
 interface Props {
   open: boolean;
@@ -42,7 +43,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
   const [type, setType] = useState<GoalType>("PnL Target");
   const [title, setTitle] = useState("");
   const [target, setTarget] = useState("1000");
-  const [icon, setIcon] = useState("🎯");
+  const [icon, setIcon] = useState("target");
   const [autoTrack, setAutoTrack] = useState(true);
   const [description, setDescription] = useState("");
   const [timeframe, setTimeframe] = useState<Timeframe>("Monthly");
@@ -66,14 +67,14 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
 
   // Smart defaults per goal type — title placeholder + target unit hint
   const TYPE_META: Record<GoalType, { placeholder: string; target: string; icon: string }> = {
-    "PnL Target": { placeholder: "Hit $1,000 profit this month", target: "1000", icon: "💰" },
-    "Win Rate": { placeholder: "Maintain 60% win rate", target: "60", icon: "🏆" },
-    "Trade Count": { placeholder: "Take 40 quality setups", target: "40", icon: "🎯" },
-    "Profitable Days": { placeholder: "15 green days", target: "15", icon: "🔥" },
-    "Risk/Reward": { placeholder: "Average 2R per trade", target: "2", icon: "⭐" },
-    "Max Drawdown": { placeholder: "Cap drawdown at $500", target: "500", icon: "🛡️" },
-    "Discipline Streak": { placeholder: "10 clean trades in a row", target: "10", icon: "🧠" },
-    "Custom": { placeholder: "Watch 10 trading videos", target: "10", icon: "💎" },
+    "PnL Target": { placeholder: "Hit $1,000 profit this month", target: "1000", icon: "wallet" },
+    "Win Rate": { placeholder: "Maintain 60% win rate", target: "60", icon: "trophy" },
+    "Trade Count": { placeholder: "Take 40 quality setups", target: "40", icon: "target" },
+    "Profitable Days": { placeholder: "15 green days", target: "15", icon: "flame" },
+    "Risk/Reward": { placeholder: "Average 2R per trade", target: "2", icon: "star" },
+    "Max Drawdown": { placeholder: "Cap drawdown at $500", target: "500", icon: "shield" },
+    "Discipline Streak": { placeholder: "10 clean trades in a row", target: "10", icon: "spark" },
+    "Custom": { placeholder: "Watch 10 trading videos", target: "10", icon: "gem" },
   };
 
   // Live preview of what auto-tracking would report right now
@@ -108,7 +109,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
     setType("PnL Target");
     setTitle("");
     setTarget("1000");
-    setIcon("💰");
+    setIcon("wallet");
     setAutoTrack(true);
     setDescription("");
     setTimeframe("Monthly");
@@ -120,7 +121,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
     setType(g.type);
     setTitle(g.title);
     setTarget(String(g.target));
-    setIcon(g.icon ?? "🎯");
+    setIcon(glyphId(g.icon, "target"));
     setAutoTrack(g.autoTrack && isAutoTrackable(g.type));
     setDescription(g.description ?? "");
     setTimeframe(g.timeframe);
@@ -266,7 +267,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
             {goals.length === 0 ? (
               <div className="relative overflow-hidden rounded-xl border border-dashed border-primary/30 bg-gradient-to-b from-background/40 to-primary/[0.04] py-7 text-center text-xs text-muted-foreground">
                 <div className="pointer-events-none absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-2xl goals-empty-glow" />
-                <span className="relative mb-1 block text-3xl goals-target-spin inline-block">🎯</span>
+                <Glyph value="target" className="relative mx-auto mb-2 block h-8 w-8" />
                 <div className="relative">No goals set yet. Create your first goal below!</div>
               </div>
             ) : (
@@ -283,7 +284,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
                   >
                     <div className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 skew-x-12 bg-gradient-to-r from-transparent via-primary/10 to-transparent opacity-0 group-hover:opacity-100 group-hover:animate-[goalShine_1s_ease-out]" />
                     <div className="relative flex flex-wrap items-center gap-2">
-                      <span className="text-base">{g.icon}</span>
+                      <Glyph value={g.icon} fallback="target" className="h-[18px] w-[18px] shrink-0" />
                       <span className="font-semibold text-foreground">{g.title}</span>
                       <span className="rounded-full border border-border/60 px-2 py-0.5 text-[10px] text-muted-foreground">{g.type}</span>
                       <span className="rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-[10px] text-primary/80">{g.timeframe}</span>
@@ -390,7 +391,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
                           <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent animate-[goalShine_1.2s_ease-out]" />
                         )}
                         <span className="relative flex items-center gap-1.5">
-                          <span className="text-base leading-none">{meta.icon}</span>
+                          <Glyph value={meta.icon} className="h-4 w-4 shrink-0" />
                           <span className="truncate">{t}</span>
                         </span>
                       </button>
@@ -465,13 +466,14 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
                       key={e}
                       type="button"
                       onClick={() => setIcon(e)}
-                      className={`flex h-10 w-10 items-center justify-center rounded-lg border text-lg transition-all duration-200 hover:scale-110 ${
-                        icon === e
+                      aria-label={e}
+                      className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-all duration-200 hover:scale-105 ${
+                        glyphId(icon, "target") === e
                           ? "border-primary bg-primary/15 shadow-[0_0_18px_rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))] scale-110"
                           : "border-border/60 bg-background/40 hover:border-primary/40 hover:bg-primary/5"
                       }`}
                     >
-                      {e}
+                      <Glyph value={e} className="h-5 w-5" />
                     </button>
                   ))}
                 </div>
