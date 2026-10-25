@@ -87,6 +87,9 @@ function LogTradePage() {
   const [prefill, setPrefill] = useState<Partial<Trade> | undefined>();
   const [reviewTrade, setReviewTrade] = useState<Trade | null>(null);
   const [reviewVersion, setReviewVersion] = useState(0);
+  /** Only this many trades are rendered; more load as you scroll (keeps big journals fast). */
+  const [visibleCount, setVisibleCount] = useState(24);
+  const moreRef = useRef<HTMLDivElement | null>(null);
   const isMobile = useIsMobile();
 
   const redirectTimer = useRef<number | null>(null);
@@ -241,6 +244,25 @@ function LogTradePage() {
   }, [trades, query, sortBy, outcome]);
 
 
+
+  // Reset the window whenever the filters change, then grow it as the sentinel scrolls into view.
+  useEffect(() => {
+    setVisibleCount(24);
+  }, [query, outcome, sortBy, view]);
+  const shown = useMemo(() => filtered.slice(0, visibleCount), [filtered, visibleCount]);
+  const hasMore = filtered.length > shown.length;
+  useEffect(() => {
+    const el = moreRef.current;
+    if (!el || !hasMore) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setVisibleCount((c) => c + 24);
+      },
+      { rootMargin: "600px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, shown.length]);
 
   const unreviewedCount = useMemo(() => {
     const reviewed = new Set(loadReviews().map((r) => r.tradeId));
@@ -472,7 +494,7 @@ function LogTradePage() {
           </div>
           {isMobile ? (
             <TradesMobileList
-              trades={filtered}
+              trades={shown}
               onDelete={handleDeleteTrade}
               onUpdate={handleUpdateTrade}
               onDuplicate={handleDuplicateTrade}
@@ -480,19 +502,30 @@ function LogTradePage() {
             />
           ) : view === "grid" ? (
             <TradesGrid
-              trades={filtered}
+              trades={shown}
               onDelete={handleDeleteTrade}
               onUpdate={handleUpdateTrade}
               onDuplicate={handleDuplicateTrade}
             />
           ) : (
             <TradesTable
-              trades={filtered}
+              trades={shown}
               onDelete={handleDeleteTrade}
               onUpdate={handleUpdateTrade}
               onDuplicate={handleDuplicateTrade}
               onBulkDelete={handleBulkDelete}
             />
+          )}
+          {hasMore && (
+            <div ref={moreRef} className="flex items-center justify-center py-6">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((c) => c + 24)}
+                className="rounded-full border border-white/12 bg-white/[0.04] px-5 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-white/[0.09] hover:text-foreground"
+              >
+                Show more · {filtered.length - shown.length} left
+              </button>
+            </div>
           )}
         </section>
 
