@@ -2646,7 +2646,7 @@ html .au .au-foot { color: rgba(255, 255, 255, 0.3) !important; }
   .dk-zone::after { content: ""; position: absolute; left: 50%; bottom: 7px; width: 44px; height: 4px; margin-left: -22px; border-radius: 999px; background: rgba(var(--tint-rgb), 0.28); transition: opacity 250ms ease, width 250ms ease; }
   .dk-zone:hover::after { opacity: 0; }
   .dk { transform: translate(-50%, calc(100% + 24px)); opacity: 0; pointer-events: none; transition-delay: 260ms; }
-  .dk-zone:hover + .dk, .dk:hover, .dk:focus-within { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; transition-delay: 0ms; }
+  .dk-zone:hover + .dk, .dk:hover, .dk:has(:focus-visible) { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; transition-delay: 0ms; }
 }
 .dk .dk-item {
   position: relative; display: block; flex: none; width: var(--dk-tile); height: var(--dk-tile); border-radius: 14px; text-decoration: none; outline: none;
