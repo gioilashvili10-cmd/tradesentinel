@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { ArrowRight, Check, TrendingUp, Shield, BarChart3, ShieldCheck, PencilLine, LineChart, Brain } from "lucide-react";
+import { LogoMark } from "@/components/LogoMark";
+import { ArrowRight, Check, TrendingUp, Shield, BarChart3, PencilLine, LineChart, Brain } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { getSession } from "@/lib/auth";
@@ -234,7 +235,7 @@ function Landing() {
       {/* Nav */}
       <header className={cn("lp-nav", scrolled && "is-scrolled")}>
         <button className="lp-brand" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Trade Sentinel">
-          <span className="lp-brand-mark"><ShieldCheck className="h-3.5 w-3.5" /></span>
+          <span className="lp-brand-mark"><LogoMark className="h-4 w-4" /></span>
           Trade Sentinel
         </button>
         <nav className="lp-links lp-mono">

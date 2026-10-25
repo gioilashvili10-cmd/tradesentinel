@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { LogoMark } from "@/components/LogoMark";
 import { useState } from "react";
-import { Activity, Eye, EyeOff, ArrowLeft } from "lucide-react";
+import { Eye, EyeOff, ArrowLeft } from "lucide-react";
 import { SmokeBackground } from "@/components/landing/SmokeBackground";
 import { login, register, sendPasswordReset } from "@/lib/auth";
 import { toast } from "sonner";
@@ -79,7 +80,7 @@ function AuthPage() {
 
       <header className="au-top">
         <button type="button" className="au-brand" onClick={() => navigate({ to: "/" })} aria-label="Trade Sentinel home">
-          <span className="au-mark"><Activity className="h-3.5 w-3.5" /></span>
+          <span className="au-mark"><LogoMark className="h-4 w-4" /></span>
           Trade Sentinel
         </button>
         <button type="button" className="au-back au-mono" onClick={() => navigate({ to: "/" })}>

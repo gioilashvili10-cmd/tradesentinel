@@ -1,4 +1,5 @@
-import { Activity } from "lucide-react";
+
+import { LogoMark } from "@/components/LogoMark";
 import { BrandLoader } from "@/components/BrandLoader";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -98,9 +99,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "icon", type: "image/png", sizes: "64x64", href: "/trade-sentinel-shield-v2.png" },
-      { rel: "shortcut icon", type: "image/png", href: "/trade-sentinel-shield-v2.png" },
-      { rel: "apple-touch-icon", sizes: "180x180", href: "/trade-sentinel-touch-v2.png" },
+      { rel: "icon", type: "image/png", sizes: "64x64", href: "/trade-sentinel-shield-v3.png" },
+      { rel: "shortcut icon", type: "image/png", href: "/trade-sentinel-shield-v3.png" },
+      { rel: "apple-touch-icon", sizes: "180x180", href: "/trade-sentinel-touch-v3.png" },
 
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
@@ -303,7 +304,7 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
           <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border/60 bg-background/60 px-3 backdrop-blur-md">
             <div className="flex items-center gap-2.5">
               <span className="grid h-6 w-6 place-items-center rounded-[7px] border border-border/70 bg-foreground/5">
-                <Activity className="h-3.5 w-3.5 text-foreground/80" />
+                <LogoMark className="h-4 w-4 text-foreground" />
               </span>
               <span className="text-[15px] font-semibold tracking-tight text-foreground">Trade Sentinel</span>
             </div>

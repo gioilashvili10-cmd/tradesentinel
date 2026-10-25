@@ -1,4 +1,5 @@
 import { forwardRef, memo, useMemo } from "react";
+import { LOGO_PATH } from "@/lib/logo-path";
 import { fmtMoney } from "@/lib/format";
 import type { Trade } from "@/lib/trades";
 import { runningPnl, type ChartData } from "@/lib/priceSeries";
@@ -465,16 +466,8 @@ export const ShareableTradeCard = memo(
         >
           {options.showLogo && (
             <>
-              <svg width={px(52)} height={px(52)} viewBox="0 0 32 32" fill="none">
-                <path d="M16 3 L28 9 V17 C28 24 22 29 16 30.5 C10 29 4 24 4 17 V9 Z" fill="#ffffff" />
-                <path
-                  d="M11 16 L15 20 L22 12.5"
-                  stroke={th.ink}
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  fill="none"
-                />
+              <svg width={px(56)} height={px(56)} viewBox="0 0 100 100" fill="#ffffff">
+                <path fillRule="evenodd" d={LOGO_PATH} />
               </svg>
               <div style={{ fontSize: px(46), fontWeight: 800, letterSpacing: "-0.02em" }}>
                 TRADE SENTINEL

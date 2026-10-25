@@ -1,10 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { LogoMark } from "@/components/LogoMark";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
-import { Activity, Lock, Eye, EyeOff } from "lucide-react";
+import { Lock, Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { updatePassword } from "@/lib/auth";
 import { toast } from "sonner";
@@ -84,7 +85,7 @@ function ResetPasswordPage() {
             className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-primary/40 bg-primary/10 text-primary"
             style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),calc(0.4*var(--glow)))" }}
           >
-            <Activity className="h-6 w-6" />
+            <LogoMark className="h-6 w-6" />
           </div>
           <div>
             <div className="text-xl font-bold tracking-tight text-foreground">Set a new password</div>

@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { LogoMark } from "@/components/LogoMark";
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Activity, ArrowRight, CheckCircle2 } from "lucide-react";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
 
 export const Route = createFileRoute("/thank-you")({
   head: () => ({
@@ -56,7 +57,7 @@ function ThankYouPage() {
             className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-primary/40 bg-primary/10 text-primary"
             style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),calc(0.4*var(--glow)))" }}
           >
-            <Activity className="h-6 w-6" />
+            <LogoMark className="h-6 w-6" />
           </div>
           <div>
             <div className="text-xl font-bold tracking-tight text-foreground">Trade Sentinel</div>

@@ -4,6 +4,7 @@
  * with the same animation curves — so export runs at a smooth 60fps instead of screenshotting the DOM per frame.
  */
 import { THEMES, clamp01, phase, pop, type ShareRatio, type TradeShareOptions } from "@/components/journal/ShareableTradeCard";
+import { LOGO_PATH } from "@/lib/logo-path";
 import type { ChartData } from "./priceSeries";
 
 export interface Item {
@@ -331,16 +332,10 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
       } else if (it.t === "logo") {
         ctx.save();
         ctx.translate(it.x, it.y);
-        const sc = it.w / 32;
+        const sc = it.w / 100;
         ctx.scale(sc, sc);
         ctx.fillStyle = "#ffffff";
-        const sh = new Path2D("M16 3 L28 9 V17 C28 24 22 29 16 30.5 C10 29 4 24 4 17 V9 Z");
-        ctx.fill(sh);
-        ctx.strokeStyle = th.ink;
-        ctx.lineWidth = 3;
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        ctx.stroke(new Path2D("M11 16 L15 20 L22 12.5"));
+        ctx.fill(new Path2D(LOGO_PATH), "evenodd");
         ctx.restore();
       } else if (it.t === "text") {
         ctx.font = it.font!;
