@@ -1,10 +1,10 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { LogoMark } from "@/components/LogoMark";
-import { useState } from "react";
-import { Eye, EyeOff, ArrowLeft } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Eye, EyeOff, ArrowLeft, Mail, ExternalLink } from "lucide-react";
 import { lovable } from "@/integrations/lovable";
 import { SmokeBackground } from "@/components/landing/SmokeBackground";
-import { login, register, sendPasswordReset } from "@/lib/auth";
+import { login, register, resendConfirmation, sendPasswordReset } from "@/lib/auth";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/auth")({
@@ -28,7 +28,14 @@ function AuthPage() {
   const [forgotOpen, setForgotOpen] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotBusy, setForgotBusy] = useState(false);
-  const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [cooldown, setCooldown] = useState(0);
+  const [resendMsg, setResendMsg] = useState<string | null>(null);
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const id = window.setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [cooldown]);
   const [forgotMsg, setForgotMsg] = useState<string | null>(null);
   const navigate = useNavigate();
 
@@ -48,7 +55,6 @@ function AuthPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg(null);
-    setNoticeMsg(null);
     let pendingCheckout: string | null = null;
     try {
       pendingCheckout = sessionStorage.getItem("ts:postAuthCheckout");
@@ -66,9 +72,10 @@ function AuthPage() {
       if (mode === "signup") {
         const created = await register(fullName, email, password);
         if (!created) {
-          setMode("login");
+          setSentTo(email.trim().toLowerCase());
+          setResendMsg(null);
+          setCooldown(30);
           setPassword("");
-          setNoticeMsg(`We sent a confirmation link to ${email.trim().toLowerCase()}. Open it, then sign in.`);
           return;
         }
         toast.success("Account created. Welcome.");
@@ -111,7 +118,57 @@ function AuthPage() {
       </header>
 
       <main className="au-card">
-        {forgotOpen ? (
+        {sentTo ? (
+          <div key="sent" className="au-in au-sent">
+            <div className="au-sent-icon" aria-hidden="true">
+              <span className="au-sent-ring" />
+              <Mail className="h-6 w-6" strokeWidth={1.5} />
+            </div>
+            <h1 className="au-title">Check your <span className="au-serif">inbox.</span></h1>
+            <p className="au-sub">We sent a confirmation link to</p>
+            <div className="au-chip au-mono">{sentTo}</div>
+            <ol className="au-steps">
+              <li><span className="au-mono">01</span>Open the email from Trade Sentinel</li>
+              <li><span className="au-mono">02</span>Tap the confirmation link</li>
+              <li><span className="au-mono">03</span>You're in — start journaling</li>
+            </ol>
+            {/@(gmail|googlemail)\.com$/.test(sentTo) && (
+              <a href="https://mail.google.com" target="_blank" rel="noopener noreferrer" className="au-cta au-cta-a">
+                Open Gmail <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            )}
+            <button
+              type="button"
+              disabled={cooldown > 0}
+              className="au-google"
+              onClick={async () => {
+                setResendMsg(null);
+                try {
+                  await resendConfirmation(sentTo);
+                  setResendMsg("✓ Sent again. Check spam too.");
+                  setCooldown(30);
+                } catch (err) {
+                  setResendMsg((err as Error).message);
+                }
+              }}
+            >
+              {cooldown > 0 ? `Resend email in ${cooldown}s` : "Resend email"}
+            </button>
+            {resendMsg && <div role="status" className={`au-note ${resendMsg.startsWith("✓") ? "is-ok" : "is-err"}`}>{resendMsg}</div>}
+            <p className="au-switch">
+              Wrong address?{" "}
+              <button type="button" className="au-link" onClick={() => { setSentTo(null); setMode("signup"); }}>
+                Use a different email
+              </button>
+            </p>
+            <p className="au-switch" style={{ marginTop: 10 }}>
+              Already confirmed?{" "}
+              <button type="button" className="au-link" onClick={() => { setSentTo(null); setMode("login"); }}>
+                Sign in
+              </button>
+            </p>
+          </div>
+        ) : forgotOpen ? (
           <div key="forgot" className="au-in">
             <h1 className="au-title">Reset <span className="au-serif">password.</span></h1>
             <p className="au-sub">We'll email you a secure reset link.</p>
@@ -164,7 +221,6 @@ function AuthPage() {
             </h1>
             <p className="au-sub">{isSignup ? "Start journaling in under a minute." : "Sign in to continue to your journal."}</p>
 
-            {noticeMsg && <div role="status" className="au-note is-ok">{noticeMsg}</div>}
             {errorMsg && <div role="alert" className="au-note is-err">{errorMsg}</div>}
 
             <button type="button" onClick={googleSignIn} disabled={busy} className="au-google">

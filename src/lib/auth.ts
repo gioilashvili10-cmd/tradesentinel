@@ -122,6 +122,22 @@ export async function login(email: string, password: string): Promise<Session> {
   return s;
 }
 
+/** Re-sends the signup confirmation link. */
+export async function resendConfirmation(email: string): Promise<void> {
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: email.trim().toLowerCase(),
+    options: { emailRedirectTo: `${window.location.origin}/` },
+  });
+  if (error) {
+    const msg = error.message.toLowerCase();
+    if (msg.includes("rate") || msg.includes("limit") || msg.includes("seconds")) {
+      throw new Error("Please wait a minute before requesting another email.");
+    }
+    throw new Error("Could not resend the email. Please try again.");
+  }
+}
+
 /** Sends a password recovery email via Supabase. Throws a friendly error on failure. */
 export async function sendPasswordReset(email: string): Promise<void> {
   const cleanEmail = email.trim().toLowerCase();
