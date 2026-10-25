@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Target, Sparkles, TrendingUp } from "lucide-react";
+import { Check, Pencil, Plus, Target } from "lucide-react";
 import { computeGoalProgress, loadGoals, onGoalsChange, pullGoalsFromCloud, saveGoals, type Goal } from "@/lib/goals";
 import { loadTrades, type Trade } from "@/lib/trades";
 import { onAccountsChange } from "@/lib/accounts";
@@ -36,110 +35,77 @@ export function TradingGoalsCard() {
 
   return (
     <>
-      <Card className="dashboard-widget goals-card relative overflow-hidden p-5">
-        {/* Ambient aura */}
-        <div className="pointer-events-none absolute -top-24 -right-16 h-64 w-64 rounded-full bg-primary/15 blur-3xl goals-aura" />
-        <div className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-primary/10 blur-3xl goals-aura-2" />
-        {/* Scan line */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent goals-scan" />
-
-        <div className="relative flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-primary/50 bg-primary/10 text-primary shadow-[0_0_28px_rgba(var(--theme-ui-rgb),calc(0.45*var(--glow)))] goals-icon-halo">
-              <Target className="h-5 w-5 goals-target-spin" />
-              <span className="absolute inset-0 rounded-xl ring-1 ring-primary/40 goals-icon-pulse" />
+      <Card className="dashboard-widget goals-card relative overflow-hidden p-5 sm:p-6">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04]">
+              <Target className="h-[18px] w-[18px]" />
             </div>
-            <div>
-              <h3 className="text-base font-semibold tracking-tight">
-                Trading Goals
-              </h3>
-              <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-                <Sparkles className="h-2.5 w-2.5 text-primary/70" />
-                Track your progress
+            <div className="min-w-0">
+              <h3 className="text-[15px] font-semibold leading-tight tracking-tight">Trading Goals</h3>
+              <p className="mt-0.5 text-[12px] text-muted-foreground">
+                {goals.length === 0 ? "Nothing set yet" : `${rows.filter((r) => r.pct >= 1).length} of ${goals.length} reached`}
               </p>
             </div>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
+          <button
+            type="button"
             onClick={() => setOpen(true)}
-            className="relative border-primary/30 bg-primary/5 text-primary hover:bg-primary/15 hover:text-primary hover:shadow-[0_0_18px_rgba(var(--theme-ui-rgb),calc(0.4*var(--glow)))] transition-all"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-4 text-[12.5px] font-medium transition-colors hover:bg-white/[0.09]"
           >
-            Edit Goals
-          </Button>
+            {goals.length === 0 ? <Plus className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
+            {goals.length === 0 ? "Add goal" : "Edit"}
+          </button>
         </div>
 
         {goals.length === 0 ? (
-          <div className="relative mt-5 flex flex-col items-center overflow-hidden rounded-xl border border-dashed border-primary/30 bg-gradient-to-b from-background/40 to-primary/[0.03] py-9 text-center">
-            {/* Rotating conic behind target */}
-            <div className="pointer-events-none absolute left-1/2 top-8 -translate-x-1/2 h-24 w-24 rounded-full opacity-30 blur-2xl goals-conic" />
-            <div className="relative">
-              <div className="absolute inset-0 -m-3 rounded-full bg-primary/20 blur-xl goals-empty-glow" />
-              <div className="relative flex h-14 w-14 items-center justify-center rounded-full border border-primary/50 bg-primary/10 shadow-[0_0_30px_rgba(var(--theme-ui-rgb),calc(0.4*var(--glow)))]">
-                <Target className="h-7 w-7 text-primary goals-target-spin" />
-              </div>
-              {/* Orbit dots */}
-              <div className="pointer-events-none absolute inset-0 goals-orbit">
-                <span className="absolute left-1/2 top-0 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-primary shadow-[0_0_10px_rgba(var(--theme-ui-rgb),calc(0.9*var(--glow)))]" />
-              </div>
-            </div>
-            <div className="mt-4 text-sm font-semibold text-foreground">No Goals Set</div>
-            <div className="mt-1 max-w-[260px] text-xs text-muted-foreground">
-              Create your first trading goal to start tracking your progress
-            </div>
-            <Button
-              onClick={() => setOpen(true)}
-              className="relative mt-5 gap-2 overflow-hidden bg-primary text-primary-foreground shadow-[0_0_28px_rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))] hover:shadow-[0_0_40px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))] hover:bg-primary transition-all goals-cta"
-            >
-              <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent goals-cta-shine" />
-              <Target className="h-4 w-4" />
-              Set Your First Goal
-            </Button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="mt-5 flex w-full flex-col items-center gap-1.5 rounded-2xl border border-dashed border-white/12 py-9 text-center transition-colors hover:border-white/25 hover:bg-white/[0.02]"
+          >
+            <span className="text-[14px] font-semibold">Set your first goal</span>
+            <span className="max-w-[260px] text-[12px] text-muted-foreground">Profit, win rate, discipline — track what matters.</span>
+          </button>
         ) : (
-          <div className="relative mt-4 space-y-2.5">
+          <ul className="mt-5 divide-y divide-white/[0.07]">
             {rows.map(({ goal, current, pct }, idx) => {
               const p = Math.round(pct * 100);
               const done = p >= 100;
               return (
-                <div
-                  key={goal.id}
-                  className="group relative overflow-hidden rounded-lg border border-border/60 bg-background/40 px-3 py-2.5 transition-all hover:border-primary/40 hover:bg-background/60 hover:shadow-[0_0_20px_rgba(var(--theme-ui-rgb),calc(0.15*var(--glow)))] goals-row"
-                  style={{ animationDelay: `${idx * 60}ms` }}
-                >
-                  <div className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 skew-x-12 bg-gradient-to-r from-transparent via-primary/10 to-transparent opacity-0 group-hover:opacity-100 group-hover:animate-[goalShine_1s_ease-out]" />
-                  <div className="relative flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <span className="text-base leading-none">{goal.icon ?? "🎯"}</span>
-                      <span className="font-semibold text-foreground">{goal.title}</span>
-                      <span className="rounded-full border border-border/60 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-muted-foreground">
-                        {goal.timeframe}
-                      </span>
-                      {done && (
-                        <span className="flex items-center gap-0.5 rounded-full border border-primary/50 bg-primary/10 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-primary shadow-[0_0_10px_rgba(var(--theme-ui-rgb),calc(0.4*var(--glow)))]">
-                          <TrendingUp className="h-2.5 w-2.5" />
-                          Done
-                        </span>
-                      )}
+                <li key={goal.id} className="goals-row py-3.5 first:pt-0 last:pb-0" style={{ animationDelay: `${idx * 60}ms` }}>
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <span className="mt-px text-[17px] leading-none">{goal.icon ?? "🎯"}</span>
+                      <div className="min-w-0">
+                        <div className="truncate text-[14px] font-semibold leading-tight">{goal.title}</div>
+                        <div className="mt-1 flex items-center gap-2 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                          <span>{goal.timeframe}</span>
+                          {done && (
+                            <span className="inline-flex items-center gap-1 normal-case tracking-normal" style={{ color: "var(--theme-metric-accent)" }}>
+                              <Check className="h-3 w-3" strokeWidth={3} /> Reached
+                            </span>
+                          )}
+                        </div>
+                      </div>
                     </div>
-                    <div className="font-mono text-foreground/90">
-                      {formatVal(current, goal.type)} <span className="text-muted-foreground/60">/</span> {formatVal(goal.target, goal.type)}
+                    <div className="shrink-0 text-right">
+                      <div className="metric-num text-[15px] font-bold leading-tight" style={{ color: "var(--theme-metric-accent)" }}>
+                        {formatVal(current, goal.type)}
+                      </div>
+                      <div className="metric-num mt-1 text-[11.5px] text-muted-foreground">of {formatVal(goal.target, goal.type)}</div>
                     </div>
                   </div>
-                  <div className="relative mt-2 h-2 overflow-hidden rounded-full bg-border/30">
+                  <div className="mt-3 h-[5px] overflow-hidden rounded-full bg-white/[0.08]">
                     <div
-                      className="relative h-full rounded-full bg-gradient-to-r from-primary via-primary to-primary shadow-[0_0_14px_rgba(var(--theme-ui-rgb),calc(0.8*var(--glow)))] transition-all duration-700 ease-out"
-                      style={{ width: `${p}%` }}
-                    >
-                      <span className="absolute inset-0 overflow-hidden rounded-full">
-                        <span className="absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/50 to-transparent goals-bar-shine" />
-                      </span>
-                    </div>
+                      className="h-full rounded-full transition-[width] duration-700 ease-out"
+                      style={{ width: `${p}%`, background: "var(--theme-metric-accent)" }}
+                    />
                   </div>
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
       </Card>
       <GoalsModal
@@ -156,7 +122,7 @@ export function TradingGoalsCard() {
 }
 
 function formatVal(n: number, type: Goal["type"]) {
-  if (type === "PnL Target" || type === "Max Drawdown") return `$${n.toFixed(0)}`;
+  if (type === "PnL Target" || type === "Max Drawdown") return `$${n.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
   if (type === "Win Rate") return `${n.toFixed(0)}%`;
   if (type === "Risk/Reward") return `${n.toFixed(2)}R`;
   return String(Math.round(n));

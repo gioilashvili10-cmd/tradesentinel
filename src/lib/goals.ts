@@ -125,32 +125,50 @@ export function saveGoals(list: Goal[]) {
   void syncGoalsToCloud(list);
 }
 
-async function syncGoalsToCloud(list: Goal[]) {
+let pending = 0;
+let chain: Promise<void> = Promise.resolve();
+
+/** Serialised so rapid edits can never race each other (or an in-flight pull). */
+function syncGoalsToCloud(list: Goal[]) {
+  pending += 1;
+  chain = chain
+    .then(() => doSync(list))
+    .catch((e) => console.error("Goal sync failed", e))
+    .finally(() => {
+      pending -= 1;
+    });
+  return chain;
+}
+
+async function doSync(list: Goal[]) {
   const { data: authData } = await supabase.auth.getUser();
   const userId = authData.user?.id;
   if (!userId) return;
 
-  const nextIds = new Set(list.map((goal) => goal.id));
-  const removedIds = [...cloudGoalIds].filter((id) => !nextIds.has(id));
+  // Ask the database what it actually holds, so a deletion can never be missed.
+  const { data: existing, error: listError } = await supabase.from("trading_goals").select("id").eq("user_id", userId);
+  if (listError) {
+    console.error("Failed to read goals", listError);
+    return;
+  }
+  const keep = new Set(list.map((goal) => goal.id));
+  const removedIds = (existing ?? []).map((r) => r.id as string).filter((id) => !keep.has(id));
+
+  if (removedIds.length > 0) {
+    const { error } = await supabase.from("trading_goals").delete().eq("user_id", userId).in("id", removedIds);
+    if (error) console.error("Failed to delete goals", error);
+  }
   if (list.length > 0) {
     const { error } = await supabase.from("trading_goals").upsert(list.map((goal) => goalToRow(goal, userId)));
-    if (error) {
-      console.error("Failed to save goals", error);
-      return;
-    }
+    if (error) console.error("Failed to save goals", error);
   }
-  if (removedIds.length > 0) {
-    const { error } = await supabase.from("trading_goals").delete().in("id", removedIds);
-    if (error) {
-      console.error("Failed to delete goals", error);
-      return;
-    }
-  }
-  cloudGoalIds = nextIds;
+  cloudGoalIds = keep;
 }
 
 /** Load authoritative goals and migrate any older browser-only goals once. */
 export async function pullGoalsFromCloud(): Promise<Goal[]> {
+  // Never overwrite local edits that are still being written to the cloud.
+  if (pending > 0) await chain;
   const { data: authData } = await supabase.auth.getUser();
   const userId = authData.user?.id;
   if (!userId) return loadGoals();
