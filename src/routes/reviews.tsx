@@ -84,7 +84,7 @@ function ReviewsPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div className="rise-in mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 text-2xl font-semibold">
             <NotebookPen className="h-6 w-6" /> Reviews
@@ -107,12 +107,14 @@ function ReviewsPage() {
       </div>
 
       {tab === "analyses" ? (
-        <div className="space-y-5">
+        <div key="analyses" className="stagger space-y-5">
           <PredictionStats analyses={analyses} />
           <AnalysesTab analyses={analyses} cloud={cloud} />
         </div>
       ) : (
-        <JournalTab />
+        <div key="journal" className="rise-in">
+          <JournalTab />
+        </div>
       )}
     </div>
   );
