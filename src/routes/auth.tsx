@@ -39,38 +39,45 @@ function AuthPage() {
   }, [cooldown]);
   const [forgotMsg, setForgotMsg] = useState<string | null>(null);
   const navigate = useNavigate();
+  useEffect(() => {
+    try {
+      const msg = sessionStorage.getItem("ts:oauth-failed");
+      if (msg) {
+        sessionStorage.removeItem("ts:oauth-failed");
+        setErrorMsg(`Google sign-in didn't complete (${msg}). Please use email instead.`);
+      }
+    } catch {}
+  }, []);
 
   async function googleSignIn() {
     setErrorMsg(null);
     setBusy(true);
-    try { sessionStorage.setItem("ts:oauth-return", "1"); } catch {}
     const origin = window.location.origin;
-    let brokerErr = "";
+    try { sessionStorage.setItem("ts:oauth-return", "1"); } catch {}
+    // 1) Supabase's own Google provider (gives a clear error if it isn't enabled)
+    let directErr = "";
     try {
-      // 1) Lovable's managed Google sign-in
-      const res = await lovable.auth.signInWithOAuth("google", { redirect_uri: origin });
-      if (res && "redirected" in res && res.redirected) return; // browser is leaving for Google
-      if (res && !("error" in res && res.error)) {
-        // popup flow finished in place
-        navigate({ to: "/dashboard" });
-        return;
-      }
-      brokerErr = (res as { error?: Error }).error?.message ?? "";
-    } catch (err) {
-      brokerErr = (err as Error).message ?? "";
-    }
-    try {
-      // 2) Fallback: Supabase's own Google provider
       const { data, error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: origin } });
       if (error) throw error;
       if (data?.url) { window.location.assign(data.url); return; }
-      throw new Error("no redirect");
+      directErr = "no redirect url";
     } catch (err) {
-      const msg = (err as Error).message || "";
-      setErrorMsg(`Google sign-in isn't available right now${msg || brokerErr ? ` (${msg || brokerErr})` : ""}. Please use email instead.`);
-      try { sessionStorage.removeItem("ts:oauth-return"); } catch {}
-      setBusy(false);
+      directErr = (err as Error).message || "unknown error";
     }
+    // 2) Lovable's managed Google sign-in
+    try {
+      try { sessionStorage.setItem("ts:oauth-direct-err", directErr); } catch {}
+      const res = await lovable.auth.signInWithOAuth("google", { redirect_uri: origin });
+      if (res && "redirected" in res && res.redirected) return; // browser is leaving
+      const e = (res as { error?: Error }).error;
+      if (!e) { navigate({ to: "/dashboard" }); return; }
+      directErr = `${directErr}; ${e.message}`;
+    } catch (err) {
+      directErr = `${directErr}; ${(err as Error).message}`;
+    }
+    setErrorMsg(`Google sign-in isn't available right now (${directErr}). Please use email instead.`);
+    try { sessionStorage.removeItem("ts:oauth-return"); } catch {}
+    setBusy(false);
   }
 
   async function submit(e: React.FormEvent) {

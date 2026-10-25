@@ -244,8 +244,19 @@ function Landing() {
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (session && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) go();
     });
-    // never leave a stale flag behind if sign-in didn't complete
-    const t = window.setTimeout(() => { try { sessionStorage.removeItem("ts:oauth-return"); } catch {} }, 20000);
+    // If we're back here with no session, Google sign-in silently failed: send the user to /auth with the reason.
+    const t = window.setTimeout(() => {
+      if (done) return;
+      let why = "provider returned to the site without signing in";
+      try {
+        const d = sessionStorage.getItem("ts:oauth-direct-err");
+        if (d) why = d;
+        sessionStorage.removeItem("ts:oauth-return");
+        sessionStorage.removeItem("ts:oauth-direct-err");
+        sessionStorage.setItem("ts:oauth-failed", why);
+      } catch {}
+      navigate({ to: "/auth" });
+    }, 4000);
     return () => { sub.subscription.unsubscribe(); window.clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
