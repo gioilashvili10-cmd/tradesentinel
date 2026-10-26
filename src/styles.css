@@ -2796,3 +2796,6 @@ html[data-numfont] .cj .cj-weekamt {
 
 /* ---- Glyph icon set: soft inner fill for depth --------------------------- */
 .glyph .g-fill { fill: currentColor; fill-opacity: 0.14; }
+
+/* ---- Reviews journal: textareas grow with their content -------------------- */
+.jr-area { field-sizing: content; min-height: 96px; max-height: 60vh; resize: none; }
