@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Trash2, Target, Sparkles, Plus, Zap, X, Pencil, Check } from "lucide-react";
+import { GoalMark } from "@/components/GoalMark";
 import type { Goal, GoalType, Timeframe } from "@/lib/goals";
 import { computeGoalProgress, goalUnit, isAutoTrackable } from "@/lib/goals";
 import { loadTrades, type Trade } from "@/lib/trades";
@@ -241,7 +242,7 @@ export function GoalsModal({ open, onOpenChange, goals, onChange }: Props) {
         <div className="relative flex flex-col space-y-1.5 pr-10 text-left">
           <div className="flex items-center gap-3">
             <div className="relative flex h-12 w-12 items-center justify-center rounded-xl border border-primary/50 bg-primary/10 text-primary shadow-[0_0_30px_rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))] goals-icon-halo">
-              <Target className="h-6 w-6 goals-target-spin" />
+              <GoalMark className="h-6 w-6" />
               <span className="absolute inset-0 rounded-xl ring-1 ring-primary/40 goals-icon-pulse" />
             </div>
             <div>

@@ -1,5 +1,6 @@
 import { nsGet, nsSet } from "./storage";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import type { Trade } from "./trades";
 import { computeMetrics } from "./trades";
 import { currentStreakValue } from "./discipline";
@@ -119,7 +120,25 @@ export function loadGoals(): Goal[] {
   }
 }
 
+/** Ids the user deleted that the cloud may not have confirmed yet — they must never come back. */
+const TOMB = "ts-goals-deleted-v1";
+function tombs(): Set<string> {
+  try {
+    return new Set(JSON.parse(nsGet(TOMB) || "[]") as string[]);
+  } catch {
+    return new Set();
+  }
+}
+function setTombs(t: Set<string>) {
+  nsSet(TOMB, JSON.stringify([...t]));
+}
+
 export function saveGoals(list: Goal[]) {
+  const keepIds = new Set(list.map((g) => g.id));
+  const t = tombs();
+  for (const g of loadGoals()) if (!keepIds.has(g.id)) t.add(g.id);
+  for (const id of keepIds) t.delete(id);
+  setTombs(t);
   nsSet(KEY, JSON.stringify(list));
   window.dispatchEvent(new Event(EVT));
   void syncGoalsToCloud(list);
@@ -152,11 +171,32 @@ async function doSync(list: Goal[]) {
     return;
   }
   const keep = new Set(list.map((goal) => goal.id));
-  const removedIds = (existing ?? []).map((r) => r.id as string).filter((id) => !keep.has(id));
+  const t = tombs();
+  const removedIds = [
+    ...new Set([...(existing ?? []).map((r) => r.id as string).filter((id) => !keep.has(id)), ...t]),
+  ].filter((id) => !keep.has(id));
 
   if (removedIds.length > 0) {
-    const { error } = await supabase.from("trading_goals").delete().eq("user_id", userId).in("id", removedIds);
-    if (error) console.error("Failed to delete goals", error);
+    const { data: gone, error } = await supabase
+      .from("trading_goals")
+      .delete()
+      .eq("user_id", userId)
+      .in("id", removedIds)
+      .select("id");
+    if (error) {
+      console.error("Failed to delete goals", error);
+      toast.error("Couldn't delete the goal on the server — will retry.");
+    } else {
+      // Confirm: anything still there after the delete means it was blocked.
+      const { data: left } = await supabase.from("trading_goals").select("id").eq("user_id", userId).in("id", removedIds);
+      const stillIds = new Set((left ?? []).map((r) => r.id as string));
+      if (stillIds.size > 0) {
+        console.error("Goal delete was blocked", gone);
+        toast.error("Server refused to delete the goal. Please reload and try again.");
+      }
+      for (const id of removedIds) if (!stillIds.has(id)) t.delete(id);
+      setTombs(t);
+    }
   }
   if (list.length > 0) {
     const { error } = await supabase.from("trading_goals").upsert(list.map((goal) => goalToRow(goal, userId)));
@@ -183,7 +223,9 @@ export async function pullGoalsFromCloud(): Promise<Goal[]> {
     return loadGoals();
   }
 
-  const cloudGoals = ((data ?? []) as GoalRow[]).map(rowToGoal);
+  const dead = tombs();
+  const cloudGoals = ((data ?? []) as GoalRow[]).map(rowToGoal).filter((g) => !dead.has(g.id));
+  if (dead.size > 0) void syncGoalsToCloud(cloudGoals); // finish any delete that never reached the server
   const localGoals = loadGoals();
   if (cloudGoals.length === 0 && localGoals.length > 0) {
     cloudGoalIds = new Set(localGoals.map((goal) => goal.id));

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Glyph } from "@/components/Glyph";
 import { Card } from "@/components/ui/card";
-import { Check, Pencil, Plus, Target } from "lucide-react";
+import { Check, Pencil, Plus } from "lucide-react";
+import { GoalMark } from "@/components/GoalMark";
 import { computeGoalProgress, loadGoals, onGoalsChange, pullGoalsFromCloud, saveGoals, type Goal } from "@/lib/goals";
 import { loadTrades, type Trade } from "@/lib/trades";
 import { onAccountsChange } from "@/lib/accounts";
@@ -40,7 +41,7 @@ export function TradingGoalsCard() {
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3.5">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04]">
-              <Target className="h-[18px] w-[18px]" />
+              <GoalMark className="h-[20px] w-[20px]" />
             </div>
             <div className="min-w-0">
               <h3 className="text-[15px] font-semibold leading-tight tracking-tight">Trading Goals</h3>
