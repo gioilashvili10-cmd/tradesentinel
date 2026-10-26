@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Activity } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { computePerformanceScore } from "@/lib/performance";
@@ -36,6 +36,7 @@ function Radar({ dims, score, reveal, compact }: VProps) {
   const pt = (i: number, v: number, r = R) => [cx + r * (v / 100) * Math.cos(ang(i)), cy + r * (v / 100) * Math.sin(ang(i))] as const;
   const poly = (v: (i: number) => number) => dims.map((_, i) => pt(i, v(i)).join(",")).join(" ");
   const g = easeInOutCubic(reveal);
+  const [hov, setHov] = useState<number | null>(null);
   return (
     <div>
       <svg viewBox="0 0 420 304" className={cn("mx-auto w-full", compact ? "max-w-[250px]" : "max-w-[400px]")} role="img" aria-label="Performance radar">
@@ -56,17 +57,37 @@ function Radar({ dims, score, reveal, compact }: VProps) {
         {dims.map((d, i) => {
           const [x, y] = pt(i, clamp(d.value) * g);
           const [lx, ly] = pt(i, 100, R + 26);
+          const [ex, ey] = pt(i, 100, R + 12);
           const c = Math.cos(ang(i));
           const anchor = Math.abs(c) < 0.2 ? "middle" : c > 0 ? "start" : "end";
+          const on = hov === i;
           return (
-            <g key={d.label}>
-              <circle cx={x} cy={y} r="3.6" fill={ACC} />
-              <text x={lx} y={ly} textAnchor={anchor} dominantBaseline="middle" fontSize="11.5" fontWeight="600" style={{ fill: LABEL }}>
+            <g key={d.label} onMouseEnter={() => setHov(i)} onMouseLeave={() => setHov(null)} onClick={() => setHov(on ? null : i)} style={{ cursor: "default" }}>
+              {on && <line x1={cx} y1={cy} x2={ex} y2={ey} stroke={ACC} strokeOpacity="0.45" strokeWidth="1" />}
+              <circle cx={x} cy={y} r={on ? 5.4 : 3.6} fill={ACC} style={{ transition: "r 120ms" }} />
+              <text x={lx} y={ly} textAnchor={anchor} dominantBaseline="middle" fontSize="11.5" fontWeight="600" style={{ fill: on ? ACC : LABEL, transition: "fill 120ms" }}>
                 {d.label}
               </text>
+              {/* generous invisible hit areas: the dot and the label */}
+              <circle cx={x} cy={y} r="16" fill="transparent" />
+              <rect x={anchor === "start" ? lx - 4 : anchor === "end" ? lx - 104 : lx - 52} y={ly - 11} width="108" height="22" fill="transparent" />
             </g>
           );
         })}
+        {hov !== null && (() => {
+          const d = dims[hov];
+          const [x, y] = pt(hov, clamp(d.value) * g);
+          const w = 92, h = 40;
+          const bx = Math.min(Math.max(x - w / 2, 4), 420 - w - 4);
+          const by = y - h - 12 < 4 ? y + 14 : y - h - 12;
+          return (
+            <g pointerEvents="none">
+              <rect x={bx} y={by} width={w} height={h} rx="10" fill="rgba(12,12,14,0.92)" stroke="rgba(255,255,255,0.14)" />
+              <text x={bx + w / 2} y={by + 15} textAnchor="middle" fontSize="10" style={{ fill: LABEL }}>{d.label}</text>
+              <text x={bx + w / 2} y={by + 31} textAnchor="middle" fontSize="15" fontWeight="700" style={{ fill: ACC }}>{Math.round(clamp(d.value))}%</text>
+            </g>
+          );
+        })()}
       </svg>
       {!compact && (
         <div className="mt-2 flex items-end justify-between gap-3 border-t border-white/[0.07] pt-4">
