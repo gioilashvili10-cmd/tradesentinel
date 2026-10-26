@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Download, Monitor } from "lucide-react";
+import { useIsAdmin } from "@/hooks/use-is-admin";
 
 /** Flip to true once the first desktop release (v1.0.0) is published, so the buttons never point at a 404. */
 const DESKTOP_RELEASED = false;
@@ -15,13 +16,45 @@ const LINKS = {
 export function DesktopAppCard() {
   const [os, setOs] = useState<"win" | "mac" | "other">("other");
   const [inApp, setInApp] = useState(false);
+  const { isAdmin, ready } = useIsAdmin();
   useEffect(() => {
     const w = window as unknown as { tsDesktop?: { isDesktop?: boolean } };
     setInApp(!!w.tsDesktop?.isDesktop);
     const ua = navigator.userAgent;
     setOs(/Windows/i.test(ua) ? "win" : /Macintosh|Mac OS X/i.test(ua) ? "mac" : "other");
   }, []);
-  if (inApp || !DESKTOP_RELEASED) return null;
+  if (inApp || !ready) return null;
+  // Everyone except admins sees a teaser until paid distribution exists.
+  if (!isAdmin) {
+    return (
+      <section className="rounded-2xl border border-border/60 bg-card/60 p-6 backdrop-blur">
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04]">
+            <Monitor className="h-[18px] w-[18px]" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-[15px] font-semibold leading-tight tracking-tight">Desktop app</h2>
+            <p className="mt-0.5 text-[12px] text-muted-foreground">Coming soon for Windows and Mac.</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
+  if (!DESKTOP_RELEASED) {
+    return (
+      <section className="rounded-2xl border border-border/60 bg-card/60 p-6 backdrop-blur">
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04]">
+            <Monitor className="h-[18px] w-[18px]" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-[15px] font-semibold leading-tight tracking-tight">Desktop app <span className="ml-1 rounded-full border border-white/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Admin</span></h2>
+            <p className="mt-0.5 text-[12px] text-muted-foreground">Not released yet — download buttons appear here after the first build.</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   const primary = os === "mac" ? [LINKS.macArm, LINKS.macIntel, LINKS.win] : [LINKS.win, LINKS.macArm, LINKS.macIntel];
   return (
@@ -31,7 +64,7 @@ export function DesktopAppCard() {
           <Monitor className="h-[18px] w-[18px]" />
         </div>
         <div className="min-w-0">
-          <h2 className="text-[15px] font-semibold leading-tight tracking-tight">Desktop app</h2>
+          <h2 className="text-[15px] font-semibold leading-tight tracking-tight">Desktop app <span className="ml-1 rounded-full border border-white/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Admin</span></h2>
           <p className="mt-0.5 text-[12px] text-muted-foreground">Trade Sentinel in its own window, for Windows and Mac. Updates itself.</p>
         </div>
       </div>
