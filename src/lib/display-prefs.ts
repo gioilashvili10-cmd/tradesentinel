@@ -38,6 +38,15 @@ export const WIN_RATE_STYLES: { id: WinRateStyle; name: string; hint: string }[]
   { id: "minimal", name: "Minimal", hint: "Type + hairline" },
 ];
 
+export type ScoreStyle = "radar" | "ring" | "bars" | "dial" | "minimal";
+export const SCORE_STYLES: { id: ScoreStyle; name: string; hint: string }[] = [
+  { id: "ring", name: "Ring", hint: "Dial + measures" },
+  { id: "radar", name: "Radar", hint: "Hexagon web" },
+  { id: "bars", name: "Bars", hint: "Ranked measures" },
+  { id: "dial", name: "Dial", hint: "Ticks + tiles" },
+  { id: "minimal", name: "Minimal", hint: "Type + hairlines" },
+];
+
 export type CardStyle = "glass" | "clean" | "solid" | "outline" | "elevated" | "tinted";
 export const CARD_STYLES: { id: CardStyle; name: string; hint: string }[] = [
   { id: "glass", name: "Glass", hint: "Themed glow" },
@@ -51,6 +60,8 @@ export const CARD_STYLES: { id: CardStyle; name: string; hint: string }[] = [
 export interface DisplayPrefs {
   /** Surface of every card: themed glass (default) or flat clean. */
   cardStyle: CardStyle;
+  /** Look of the Performance Score tile. */
+  scoreStyle: ScoreStyle;
   /** Font used for numbers on every page that has no override. */
   numFontAll: NumFontId;
   /** Per-page override; missing = use numFontAll. */
@@ -61,7 +72,7 @@ export interface DisplayPrefs {
 }
 
 const KEY = "ts:display-prefs:v1";
-const DEFAULTS: DisplayPrefs = { numFontAll: "default", numFonts: {}, winRateStyle: "classic", statStyle: "classic", cardStyle: "glass" };
+const DEFAULTS: DisplayPrefs = { numFontAll: "default", numFonts: {}, winRateStyle: "classic", statStyle: "classic", cardStyle: "glass", scoreStyle: "ring" };
 const EVT = "ts:display-prefs-change";
 
 const fontIds = new Set(NUM_FONTS.map((f) => f.id));
@@ -79,6 +90,7 @@ function sanitize(raw: unknown): DisplayPrefs {
   return {
     numFontAll: fontIds.has(r.numFontAll as NumFontId) ? (r.numFontAll as NumFontId) : "default",
     numFonts,
+    scoreStyle: SCORE_STYLES.some((c) => c.id === r.scoreStyle) ? (r.scoreStyle as ScoreStyle) : "ring",
     cardStyle: CARD_STYLES.some((c) => c.id === r.cardStyle) ? (r.cardStyle as CardStyle) : "glass",
     statStyle: styleIds.has(r.statStyle as WinRateStyle) ? (r.statStyle as WinRateStyle) : "classic",
     winRateStyle: styleIds.has(r.winRateStyle as WinRateStyle) ? (r.winRateStyle as WinRateStyle) : "classic",

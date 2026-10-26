@@ -1,162 +1,252 @@
 import { useMemo } from "react";
-import {
-  PolarAngleAxis,
-  PolarGrid,
-  PolarRadiusAxis,
-  Radar,
-  RadarChart,
-  ResponsiveContainer,
-  Tooltip,
-} from "recharts";
-import { Activity, Sparkles } from "lucide-react";
+import { Activity } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { computePerformanceScore } from "@/lib/performance";
 import type { Trade } from "@/lib/trades";
-import { useGlowK } from "@/lib/theme-preferences";
+import { useDisplayPrefs, type ScoreStyle } from "@/lib/display-prefs";
+import { easeInOutCubic, stage, useReveal } from "@/lib/use-reveal";
+import { cn } from "@/lib/utils";
 
-interface TooltipPayload {
-  payload: { subject: string; value: number };
+export interface ScoreDim {
+  label: string;
+  value: number; // 0–100
 }
 
-function RadarTooltip({ active, payload }: { active?: boolean; payload?: TooltipPayload[] }) {
-  if (!active || !payload?.length) return null;
-  const { subject, value } = payload[0].payload;
+const ACC = "var(--theme-metric-accent)";
+const TRACK = "rgba(var(--tint-rgb), 0.1)";
+const GRID = "rgba(var(--tint-rgb), 0.14)";
+const LABEL = "rgba(var(--tint-rgb), 0.72)";
+
+const clamp = (n: number) => Math.max(0, Math.min(100, n));
+const grade = (s: number) => (s >= 85 ? "Excellent" : s >= 70 ? "Strong" : s >= 50 ? "Developing" : "Needs work");
+
+function BigScore({ score, reveal, size }: { score: number; reveal: number; size: string }) {
   return (
-    <div
-        className="rounded-md border border-primary/40 bg-card/95 px-3 py-2 shadow-[0_0_28px_rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))] backdrop-blur"
-      style={{ animation: "page-fade-in 150ms ease-out both" }}
-    >
-      <div className="text-[10px] font-semibold uppercase tracking-widest text-primary/80">
-        {subject}
-      </div>
-      <div
-        className="metric-num neon-pos mt-0.5 font-mono text-lg font-bold tabular-nums"
-      >
-        {value}
-        <span className="ml-0.5 text-xs">%</span>
-      </div>
+    <span className={cn("metric-num font-extrabold leading-none tabular-nums", size)} style={{ color: ACC }}>
+      {(score * easeInOutCubic(reveal)).toFixed(2)}
+    </span>
+  );
+}
+
+/* ----------------------------------------------------------------------- Radar */
+function Radar({ dims, score, reveal, compact }: VProps) {
+  const n = dims.length;
+  const cx = 210, cy = 152, R = 90;
+  const ang = (i: number) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
+  const pt = (i: number, v: number, r = R) => [cx + r * (v / 100) * Math.cos(ang(i)), cy + r * (v / 100) * Math.sin(ang(i))] as const;
+  const poly = (v: (i: number) => number) => dims.map((_, i) => pt(i, v(i)).join(",")).join(" ");
+  const g = easeInOutCubic(reveal);
+  return (
+    <div>
+      <svg viewBox="0 0 420 304" className={cn("mx-auto w-full", compact ? "max-w-[250px]" : "max-w-[400px]")} role="img" aria-label="Performance radar">
+        {[25, 50, 75, 100].map((l) => (
+          <polygon key={l} points={poly(() => l)} fill="none" stroke={GRID} strokeWidth={l === 100 ? 1.2 : 1} />
+        ))}
+        {dims.map((_, i) => {
+          const [x, y] = pt(i, 100);
+          return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke={GRID} strokeWidth="1" />;
+        })}
+        <polygon
+          points={poly((i) => clamp(dims[i].value) * g)}
+          fill="color-mix(in srgb, var(--theme-metric-accent) 20%, transparent)"
+          stroke={ACC}
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        {dims.map((d, i) => {
+          const [x, y] = pt(i, clamp(d.value) * g);
+          const [lx, ly] = pt(i, 100, R + 26);
+          const c = Math.cos(ang(i));
+          const anchor = Math.abs(c) < 0.2 ? "middle" : c > 0 ? "start" : "end";
+          return (
+            <g key={d.label}>
+              <circle cx={x} cy={y} r="3.6" fill={ACC} />
+              <text x={lx} y={ly} textAnchor={anchor} dominantBaseline="middle" fontSize="11.5" fontWeight="600" style={{ fill: LABEL }}>
+                {d.label}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+      {!compact && (
+        <div className="mt-2 flex items-end justify-between gap-3 border-t border-white/[0.07] pt-4">
+          <div>
+            <div className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground">Score</div>
+            <div className="mt-1.5"><BigScore score={score} reveal={reveal} size="text-[2.6rem]" /></div>
+          </div>
+          <span className="rounded-full border border-white/10 px-3 py-1 text-[12px] text-muted-foreground">{grade(score)}</span>
+        </div>
+      )}
+      {compact && <div className="mt-1 text-center"><BigScore score={score} reveal={reveal} size="text-xl" /></div>}
     </div>
   );
 }
 
+/* ------------------------------------------------------------------------ Ring */
+function Ring({ dims, score, reveal, compact }: VProps) {
+  const R = 54, C = 2 * Math.PI * R, ARC = C * 0.75;
+  const g = easeInOutCubic(reveal);
+  return (
+    <div className={cn("flex min-w-0 gap-6", compact ? "flex-col items-center" : "flex-col items-center sm:flex-row sm:items-center")}>
+      <div className={cn("relative shrink-0", compact ? "h-[120px] w-[120px]" : "h-[168px] w-[168px]")}>
+        <svg viewBox="0 0 140 140" className="h-full w-full" style={{ transform: "rotate(135deg)" }} aria-hidden>
+          <circle cx="70" cy="70" r={R} fill="none" stroke={TRACK} strokeWidth="9" strokeLinecap="round" strokeDasharray={`${ARC} ${C}`} />
+          <circle cx="70" cy="70" r={R} fill="none" stroke={ACC} strokeWidth="9" strokeLinecap="round" strokeDasharray={`${(ARC * clamp(score) * g) / 100} ${C}`} />
+        </svg>
+        <div className="absolute inset-0 grid place-items-center text-center">
+          <div>
+            <BigScore score={score} reveal={reveal} size={compact ? "text-[1.5rem]" : "text-[2.1rem]"} />
+            <div className="mt-1.5 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{grade(score)}</div>
+          </div>
+        </div>
+      </div>
+      {!compact && (
+        <ul className="grid w-full min-w-0 flex-1 grid-cols-1 gap-x-6 gap-y-3.5 sm:grid-cols-2">
+          {dims.map((d, i) => (
+            <li key={d.label} className="min-w-0">
+              <div className="flex items-baseline justify-between gap-2 text-[12.5px]">
+                <span className="truncate text-muted-foreground">{d.label}</span>
+                <span className="metric-num font-semibold">{Math.round(d.value)}</span>
+              </div>
+              <div className="mt-1.5 h-[3px] overflow-hidden rounded-full" style={{ background: TRACK }}>
+                <div className="h-full rounded-full" style={{ width: `${clamp(d.value) * easeInOutCubic(stage(reveal, i, dims.length))}%`, background: ACC }} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------------ Bars */
+function Bars({ dims, score, reveal, compact }: VProps) {
+  return (
+    <div>
+      <div className="flex items-end justify-between gap-3">
+        <BigScore score={score} reveal={reveal} size={compact ? "text-[2rem]" : "text-[3.2rem]"} />
+        <span className="pb-1 text-[12px] text-muted-foreground">{grade(score)} · out of 100</span>
+      </div>
+      <ul className={cn("mt-5 space-y-3.5", compact && "mt-3 space-y-2.5")}>
+        {dims.slice(0, compact ? 4 : dims.length).map((d, i) => (
+          <li key={d.label}>
+            <div className="flex items-baseline justify-between text-[12.5px]">
+              <span className="text-muted-foreground">{d.label}</span>
+              <span className="metric-num font-semibold">{Math.round(d.value)}</span>
+            </div>
+            <div className="mt-1.5 h-[6px] overflow-hidden rounded-full" style={{ background: TRACK }}>
+              <div className="h-full rounded-full" style={{ width: `${clamp(d.value) * easeInOutCubic(stage(reveal, i, dims.length))}%`, background: ACC }} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------------ Dial */
+function Dial({ dims, score, reveal, compact }: VProps) {
+  const TICKS = 40;
+  const cx = 110, cy = 108, r1 = 82, r2 = 98;
+  const g = easeInOutCubic(reveal);
+  const lit = clamp(score) * g;
+  return (
+    <div>
+      <div className={cn("relative mx-auto w-full", compact ? "max-w-[190px]" : "max-w-[300px]")}>
+        <svg viewBox="0 0 220 118" className="w-full" aria-hidden>
+          {Array.from({ length: TICKS + 1 }, (_, i) => {
+            const a = Math.PI * (1 - i / TICKS);
+            return (
+              <line
+                key={i}
+                x1={cx + r1 * Math.cos(a)} y1={cy - r1 * Math.sin(a)} x2={cx + r2 * Math.cos(a)} y2={cy - r2 * Math.sin(a)}
+                strokeWidth={i % 10 === 0 ? 3.4 : 2.4} strokeLinecap="round"
+                stroke={(i / TICKS) * 100 <= lit + 0.001 ? ACC : TRACK}
+              />
+            );
+          })}
+        </svg>
+        <div className="absolute inset-x-0 bottom-0 text-center">
+          <BigScore score={score} reveal={reveal} size={compact ? "text-[1.7rem]" : "text-[2.6rem]"} />
+          <div className="mt-1.5 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{grade(score)}</div>
+        </div>
+      </div>
+      {!compact && (
+        <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {dims.map((d) => (
+            <div key={d.label} className="rounded-xl border border-white/[0.08] bg-white/[0.025] px-3 py-2.5">
+              <div className="truncate text-[11px] text-muted-foreground">{d.label}</div>
+              <div className="metric-num mt-1 text-[1.15rem] font-bold leading-none">{Math.round(d.value)}</div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* --------------------------------------------------------------------- Minimal */
+function Minimal({ dims, score, reveal, compact }: VProps) {
+  return (
+    <div>
+      <div className="flex items-baseline gap-2">
+        <BigScore score={score} reveal={reveal} size={compact ? "text-[2.6rem]" : "text-[4.4rem]"} />
+        <span className="text-[13px] text-muted-foreground">/ 100</span>
+      </div>
+      <div className="mt-1 text-[12.5px] text-muted-foreground">{grade(score)}</div>
+      {!compact && (
+        <dl className="mt-6 grid grid-cols-1 gap-x-8 sm:grid-cols-2">
+          {dims.map((d, i) => (
+            <div key={d.label} className="flex items-baseline justify-between border-t border-white/[0.07] py-3 text-[13px]" style={{ opacity: easeInOutCubic(stage(reveal, i, dims.length, 0.6)) }}>
+              <dt className="text-muted-foreground">{d.label}</dt>
+              <dd className="metric-num font-semibold">{Math.round(d.value)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
+  );
+}
+
+interface VProps {
+  dims: ScoreDim[];
+  score: number;
+  reveal: number;
+  compact?: boolean;
+}
+
+/** Body of the Performance Score tile; also used for the Settings previews. */
+export function ScoreView({ dims, score, style, compact }: { dims: ScoreDim[]; score: number; style: ScoreStyle; compact?: boolean }) {
+  const reveal = useReveal(style + ":" + score.toFixed(2), 1200);
+  const p = { dims, score, reveal, compact };
+  return (
+    <>
+      {style === "radar" && <Radar {...p} />}
+      {style === "ring" && <Ring {...p} />}
+      {style === "bars" && <Bars {...p} />}
+      {style === "dial" && <Dial {...p} />}
+      {style === "minimal" && <Minimal {...p} />}
+    </>
+  );
+}
+
 export function PerformanceScore({ trades }: { trades: Trade[] }) {
-  const glowK = useGlowK();
+  const { prefs } = useDisplayPrefs();
   const { dimensions, score } = useMemo(() => computePerformanceScore(trades), [trades]);
-  const data = dimensions.map((d) => ({ subject: d.label, value: Math.round(d.value) }));
-  const pct = Math.max(0, Math.min(100, score));
+  const dims = useMemo(() => dimensions.map((d) => ({ label: d.label, value: d.value })), [dimensions]);
 
   return (
-    <Card className="dashboard-widget relative h-full overflow-hidden p-6">
-      {/* Ambient auras */}
-      <div className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-primary/15 blur-3xl goals-aura" />
-      <div className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-primary/10 blur-3xl goals-aura-2" />
-      {/* Scan line */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/70 to-transparent goals-scan" />
-      {/* Subtle grid */}
-      <div
-        className="pointer-events-none absolute inset-0 opacity-[0.05]"
-        style={{
-          backgroundImage:
-            "linear-gradient(rgba(var(--theme-ui-rgb),0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(var(--theme-ui-rgb),0.4) 1px, transparent 1px)",
-          backgroundSize: "28px 28px",
-          maskImage: "radial-gradient(ellipse at center, black 40%, transparent 80%)",
-        }}
-      data-theme-grid />
-
-      <div className="relative mb-5 flex items-center gap-3">
-        <div className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-primary/50 bg-primary/10 text-primary shadow-[0_0_28px_rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))] goals-icon-halo">
-          <Activity className="h-5 w-5" />
-          <span className="absolute inset-0 rounded-xl ring-1 ring-primary/40 goals-icon-pulse" />
+    <Card className="dashboard-widget relative h-full overflow-hidden p-5 sm:p-6">
+      <div className="mb-6 flex items-center gap-3.5">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04]">
+          <Activity className="h-[18px] w-[18px]" />
         </div>
-        <div>
-          <h3 className="text-lg font-bold tracking-tight bg-gradient-to-r from-white via-primary/90 to-white bg-clip-text text-transparent">
-            Performance Score
-          </h3>
-          <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-            <Sparkles className="h-3 w-3 text-primary/70" />
-            Your trading metrics
-          </p>
+        <div className="min-w-0">
+          <h3 className="text-[15px] font-semibold leading-tight tracking-tight">Performance Score</h3>
+          <p className="mt-0.5 text-[12px] text-muted-foreground">Six measures of how you trade</p>
         </div>
       </div>
-
-      <div className="relative overflow-hidden rounded-xl border border-primary/20 bg-gradient-to-b from-background/40 to-primary/[0.04] p-3 shadow-[inset_0_0_30px_rgba(var(--theme-ui-rgb),calc(0.06*var(--glow)))]">
-        <div className="pointer-events-none absolute left-1/2 top-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-3xl goals-empty-glow" />
-        <div className="radar-pulse relative h-[280px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <RadarChart data={data} outerRadius="72%">
-              <defs>
-                <radialGradient id="radarFill" cx="50%" cy="50%" r="65%">
-                  <stop offset="0%" stopColor="var(--theme-ui-accent)" stopOpacity={0.6} />
-                  <stop offset="100%" stopColor="var(--theme-ui-accent)" stopOpacity={0.12} />
-                </radialGradient>
-                <filter id="radarGlow" x="-50%" y="-50%" width="200%" height="200%">
-                  <feGaussianBlur stdDeviation="3" result="b" />
-<feComponentTransfer in="b" result="bS"><feFuncA type="linear" slope={glowK} /></feComponentTransfer>
-                  <feMerge>
-                    <feMergeNode in="bS" />
-                    <feMergeNode in="SourceGraphic" />
-                  </feMerge>
-                </filter>
-              </defs>
-              <PolarGrid stroke="rgba(var(--theme-ui-rgb),0.28)" />
-              <PolarAngleAxis
-                dataKey="subject"
-                tick={{ fill: "var(--theme-text-accent, #e2e8f0)", fontSize: 11, fontWeight: 600 }}
-              />
-              <PolarRadiusAxis
-                angle={90}
-                domain={[0, 100]}
-                tick={false}
-                axisLine={false}
-              />
-              <Tooltip content={<RadarTooltip />} cursor={{ stroke: "rgba(var(--theme-ui-rgb),0.3)", strokeWidth: 1 }} />
-              <Radar
-                name="Score"
-                dataKey="value"
-                stroke="var(--theme-ui-accent)"
-                fill="url(#radarFill)"
-                fillOpacity={1}
-                strokeWidth={2}
-                dot={{ r: 3, fill: "var(--theme-ui-accent)" }}
-                activeDot={{ r: 6, fill: "var(--theme-ui-accent)", stroke: "var(--theme-text-accent)", strokeWidth: 1.5 }}
-                filter="url(#radarGlow)"
-                isAnimationActive
-              />
-
-            </RadarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      <div className="relative mt-5 overflow-hidden rounded-xl border border-primary/25 bg-gradient-to-b from-background/40 to-primary/[0.04] p-5 shadow-[inset_0_0_30px_rgba(var(--theme-ui-rgb),calc(0.06*var(--glow)))]">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/70 to-transparent goals-scan" />
-        <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary/80">
-          Your Performance Score
-        </div>
-        <div className="mt-2 flex items-end justify-between gap-3">
-          <div
-            className="metric-num font-mono text-5xl font-extrabold tracking-tight tabular-nums text-primary"
-            style={{ textShadow: "0 0 22px rgba(var(--theme-ui-rgb),calc(0.55*var(--glow)))" }}
-          >
-            {score.toFixed(2)}
-          </div>
-          <div className="flex flex-col items-end gap-1.5">
-            <div className="relative h-2 w-28 overflow-hidden rounded-full border border-primary/25 bg-background/60">
-              <div
-                className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-primary via-primary to-primary shadow-[0_0_14px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]"
-                style={{ width: `${pct}%` }}
-              />
-              <div
-                className="pointer-events-none absolute inset-y-0 -left-full w-1/2 skew-x-12 bg-gradient-to-r from-transparent via-white/40 to-transparent"
-                style={{ animation: "goalShine 2.4s ease-in-out infinite" }}
-              />
-            </div>
-            <span className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground">
-              0 · 25 · 50 · 75 · 100
-            </span>
-          </div>
-        </div>
-      </div>
+      <ScoreView dims={dims} score={score} style={prefs.scoreStyle} />
     </Card>
   );
 }

@@ -1,11 +1,13 @@
 import { Compass, Type, Gauge, RotateCcw } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ScoreView } from "@/components/journal/PerformanceScore";
 import { StatTile } from "@/components/journal/StatTile";
 import { WinRateCard } from "@/components/journal/WinRateCard";
 import { MetricCard } from "@/components/journal/MetricCard";
 import {
   CARD_STYLES,
+  SCORE_STYLES,
   NUM_FONTS,
   PAGES,
   WIN_RATE_STYLES,
@@ -15,6 +17,14 @@ import {
 } from "@/lib/display-prefs";
 import { cn } from "@/lib/utils";
 
+const PREVIEW_DIMS = [
+  { label: "Win %", value: 64 },
+  { label: "Profit Factor", value: 92 },
+  { label: "Avg Win/Loss", value: 88 },
+  { label: "Recovery", value: 100 },
+  { label: "Max Drawdown", value: 97 },
+  { label: "Consistency", value: 38 },
+];
 const SAMPLE = "$12,480.50   +2.4R   63.4%";
 
 function fontStack(id: NumFontId) {
@@ -230,6 +240,39 @@ export function DisplaySection() {
                 <div className="mt-2 flex items-center justify-between px-1.5 pb-0.5">
                   <span className="text-[13px] font-semibold text-foreground">{s.name}</span>
                   <span className="text-[11px] text-muted-foreground">{on ? "Selected" : s.hint}</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="space-y-4 rounded-xl border border-border/60 bg-black/30 p-4">
+        <Head
+          icon={<Gauge className="h-4 w-4" />}
+          title="Performance Score style"
+          desc="Pick how your score and its six measures are drawn on the dashboard."
+        />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {SCORE_STYLES.map((c) => {
+            const on = prefs.scoreStyle === c.id;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => update({ scoreStyle: c.id })}
+                aria-pressed={on}
+                className={cn(
+                  "rounded-2xl border p-2 text-left transition-all",
+                  on ? "border-white/60 bg-white/[0.05]" : "border-border/50 hover:border-white/25",
+                )}
+              >
+                <div className="pointer-events-none rounded-xl border border-white/[0.08] bg-black/30 p-4">
+                  <ScoreView compact style={c.id} score={84.51} dims={PREVIEW_DIMS} />
+                </div>
+                <div className="mt-2 flex items-center justify-between px-1.5 pb-0.5">
+                  <span className="text-[13px] font-semibold text-foreground">{c.name}</span>
+                  <span className="text-[11px] text-muted-foreground">{on ? "Selected" : c.hint}</span>
                 </div>
               </button>
             );
