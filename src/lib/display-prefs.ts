@@ -1,4 +1,5 @@
 import { useCallback, useSyncExternalStore } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 /** Per-page number fonts + Win Rate card style. Stored on this device. */
 
@@ -97,6 +98,10 @@ function sanitize(raw: unknown): DisplayPrefs {
   };
 }
 
+/** What the cloud holds for this account (JSON). Anything different from it is an unsaved change. */
+let savedSnap = JSON.stringify(DEFAULTS);
+const CLOUD_KEY = "ts_display";
+
 let cache: DisplayPrefs | null = null;
 let cacheRaw: string | null = null;
 
@@ -137,6 +142,48 @@ function subscribe(cb: () => void) {
     window.removeEventListener(EVT, cb);
     window.removeEventListener("storage", cb);
   };
+}
+
+const dirtySnapshot = () => JSON.stringify(read()) !== savedSnap;
+
+/** True while the local look differs from what is saved to the account. */
+export function useDisplayDirty() {
+  return useSyncExternalStore(subscribe, dirtySnapshot, () => false);
+}
+
+/** Store the current look on the account so every device shows it. */
+export async function saveDisplayPrefs(): Promise<void> {
+  const cur = read();
+  const { error } = await supabase.auth.updateUser({ data: { [CLOUD_KEY]: cur } });
+  if (error) throw new Error(error.message || "Could not save");
+  savedSnap = JSON.stringify(cur);
+  window.dispatchEvent(new Event(EVT));
+}
+
+/** Pull the account's saved look (unless there are unsaved local edits). */
+export async function loadCloudDisplayPrefs(): Promise<void> {
+  if (dirtySnapshot()) return;
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) return;
+  const raw = (data.user.user_metadata as Record<string, unknown> | undefined)?.[CLOUD_KEY];
+  if (raw && typeof raw === "object") {
+    const next = sanitize(raw);
+    savedSnap = JSON.stringify(next);
+    if (!dirtySnapshot()) {
+      window.dispatchEvent(new Event(EVT));
+      return;
+    }
+    write(next);
+  } else {
+    savedSnap = JSON.stringify(DEFAULTS);
+    window.dispatchEvent(new Event(EVT));
+  }
+}
+
+/** Forget this device's look (used on sign-out so the next account starts clean). */
+export function clearLocalDisplayPrefs() {
+  savedSnap = JSON.stringify(DEFAULTS);
+  write(DEFAULTS);
 }
 
 export function useDisplayPrefs() {

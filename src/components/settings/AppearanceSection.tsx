@@ -1,8 +1,9 @@
 import { Check, Palette, Sparkles, Frame, Hash, Grid3x3, Paintbrush, Type, TrendingDown, Save, Loader2, Cloud, Layers, ArrowUpNarrowWide, ArrowDownNarrowWide, Gauge, RotateCcw } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { useThemePreferences } from "@/lib/theme-preferences";
+import { saveDisplayPrefs, useDisplayDirty, useDisplayPrefs } from "@/lib/display-prefs";
 import { ThemeMockPreview } from "@/components/settings/ThemeMockPreview";
 import { SavedThemes } from "@/components/settings/SavedThemes";
 import { DisplaySection } from "@/components/settings/DisplaySection";
@@ -216,7 +217,42 @@ function ColorPicker({
 }
 
 export function AppearanceSection() {
-  const { prefs, setPrefs, savePrefs, resetToDefaults, hasPendingChanges, isSaving, saveState, saveError } = useThemePreferences();
+  const { prefs, setPrefs, savePrefs, resetToDefaults, hasPendingChanges: themePending, isSaving: themeSaving, saveState, saveError: themeError } = useThemePreferences();
+  // Number fonts, card/stat/score styles live in a second store — fold them into the same Save button.
+  const displayDirty = useDisplayDirty();
+  const { reset: resetDisplay } = useDisplayPrefs();
+  const [displaySaving, setDisplaySaving] = useState(false);
+  const [displayError, setDisplayError] = useState<string | null>(null);
+  const [displaySavedAt, setDisplaySavedAt] = useState(0);
+  const hasPendingChanges = themePending || displayDirty;
+  const isSaving = themeSaving || displaySaving;
+  const saveError = themeError ?? displayError;
+  const saveAll = async () => {
+    setDisplayError(null);
+    if (themePending) await savePrefs();
+    if (displayDirty) {
+      setDisplaySaving(true);
+      try {
+        await saveDisplayPrefs();
+        setDisplaySavedAt(Date.now());
+      } catch (e) {
+        setDisplayError(e instanceof Error ? e.message : "Could not save display settings.");
+      } finally {
+        setDisplaySaving(false);
+      }
+    }
+  };
+  const resetAll = async () => {
+    setDisplayError(null);
+    resetDisplay();
+    await resetToDefaults();
+    try {
+      await saveDisplayPrefs();
+      setDisplaySavedAt(Date.now());
+    } catch (e) {
+      setDisplayError(e instanceof Error ? e.message : "Could not save display settings.");
+    }
+  };
 
   return (
     <section className="space-y-6 rounded-2xl border border-border/60 bg-card/60 p-6 backdrop-blur">
@@ -446,7 +482,7 @@ export function AppearanceSection() {
         <div className="flex flex-col items-stretch gap-2 sm:items-end">
           <button
             type="button"
-            onClick={() => void resetToDefaults()}
+            onClick={() => void resetAll()}
             disabled={isSaving}
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border/60 bg-black/30 px-5 text-sm font-semibold text-muted-foreground transition-all hover:border-white/25 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
           >
@@ -455,7 +491,7 @@ export function AppearanceSection() {
           </button>
           <button
             type="button"
-            onClick={() => void savePrefs()}
+            onClick={() => void saveAll()}
             disabled={isSaving || !hasPendingChanges}
             className="group relative inline-flex min-h-11 items-center justify-center gap-2 overflow-hidden rounded-xl border px-5 text-sm font-extrabold tracking-tight transition-all disabled:cursor-not-allowed disabled:opacity-60"
             style={{
@@ -475,7 +511,7 @@ export function AppearanceSection() {
             <span className="text-[11px] font-semibold" style={{ color: "var(--theme-neg-accent)" }}>
               {saveError}
             </span>
-          ) : saveState === "saved" ? (
+          ) : (saveState === "saved" || displaySavedAt > 0) && !hasPendingChanges ? (
             <span className="text-[11px] font-semibold" style={{ color: "var(--theme-metric-accent)" }}>
               Saved across devices.
             </span>
