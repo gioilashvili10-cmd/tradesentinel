@@ -1,6 +1,6 @@
 
 import { LogoMark } from "@/components/LogoMark";
-import { BrandLoader } from "@/components/BrandLoader";
+import { BlurBackdrop, BrandLoader } from "@/components/BrandLoader";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -241,12 +241,9 @@ function RootComponent() {
 
 function AuthLoadingScreen() {
   return (
-    <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-background/40 backdrop-blur-2xl"
-      aria-busy="true"
-    >
+    <BlurBackdrop className="fixed inset-0 z-[9999]">
       <BrandLoader />
-    </div>
+    </BlurBackdrop>
   );
 }
 
@@ -320,9 +317,9 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
           </header>
           <main className={`min-w-0 flex-1 ${pathname.startsWith("/board") ? "" : "pb-6 [@media(hover:none)]:pb-28"}`} data-route-scroll-container>
             {isRouting ? (
-              <div className="flex min-h-[calc(100vh-3.5rem)] items-center justify-center">
-                <BrandLoader size={48} label="Loading" />
-              </div>
+              <BlurBackdrop className="min-h-[calc(100vh-3.5rem)]">
+                <BrandLoader />
+              </BlurBackdrop>
             ) : (
               <div key={pathname} className="route-transition">
                 <Outlet />
