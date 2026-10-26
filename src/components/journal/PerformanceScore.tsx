@@ -168,7 +168,7 @@ function Bars({ dims, score, reveal, compact }: VProps) {
 /* ------------------------------------------------------------------------ Dial */
 function Dial({ dims, score, reveal, compact }: VProps) {
   const TICKS = 40;
-  const cx = 110, cy = 108, r1 = 82, r2 = 98;
+  const cx = 110, cy = 108, r1 = 70, r2 = 100;
   const g = easeInOutCubic(reveal);
   const lit = clamp(score) * g;
   return (
@@ -188,8 +188,8 @@ function Dial({ dims, score, reveal, compact }: VProps) {
           })}
         </svg>
         <div className="absolute inset-x-0 bottom-0 text-center">
-          <BigScore score={score} reveal={reveal} size={compact ? "text-[1.7rem]" : "text-[2.6rem]"} />
-          <div className="mt-1.5 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{grade(score)}</div>
+          <BigScore score={score} reveal={reveal} size={compact ? "text-[1.45rem]" : "text-[2.2rem]"} />
+          <div className="mt-1 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">{grade(score)}</div>
         </div>
       </div>
       {!compact && (
