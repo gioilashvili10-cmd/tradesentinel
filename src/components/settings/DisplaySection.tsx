@@ -168,7 +168,7 @@ export function DisplaySection() {
           title="Win Rate style"
           desc="Choose how the Win Rate tile looks on your dashboard."
         />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {WIN_RATE_STYLES.map((s) => {
             const on = prefs.winRateStyle === s.id;
             return (
@@ -201,7 +201,7 @@ export function DisplaySection() {
           title="Stat tiles style"
           desc="The look of Narrative Success, Max Win and Max Loss."
         />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {WIN_RATE_STYLES.map((s) => {
             const on = prefs.statStyle === s.id;
             return (

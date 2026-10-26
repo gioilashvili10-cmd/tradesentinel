@@ -99,7 +99,35 @@ function sanitize(raw: unknown): DisplayPrefs {
 }
 
 /** What the cloud holds for this account (JSON). Anything different from it is an unsaved change. */
-let savedSnap = JSON.stringify(DEFAULTS);
+const SAVED_KEY = "ts:display-saved:v1";
+/** Canonical text of a look (fixed key order), so equal looks always compare equal. */
+const canon = (p: DisplayPrefs) =>
+  JSON.stringify({
+    numFontAll: p.numFontAll,
+    numFonts: Object.fromEntries(Object.entries(p.numFonts).sort(([a], [b]) => (a < b ? -1 : 1))),
+    winRateStyle: p.winRateStyle,
+    statStyle: p.statStyle,
+    cardStyle: p.cardStyle,
+    scoreStyle: p.scoreStyle,
+  });
+function loadSavedSnap(): string {
+  try {
+    const raw = typeof window !== "undefined" ? window.localStorage.getItem(SAVED_KEY) : null;
+    if (raw) return canon(sanitize(JSON.parse(raw)));
+  } catch {
+    /* ignore */
+  }
+  return canon(DEFAULTS);
+}
+let savedSnap = loadSavedSnap();
+function setSavedSnap(p: DisplayPrefs) {
+  savedSnap = canon(p);
+  try {
+    window.localStorage.setItem(SAVED_KEY, JSON.stringify(p));
+  } catch {
+    /* ignore */
+  }
+}
 const CLOUD_KEY = "ts_display";
 
 let cache: DisplayPrefs | null = null;
@@ -144,7 +172,7 @@ function subscribe(cb: () => void) {
   };
 }
 
-const dirtySnapshot = () => JSON.stringify(read()) !== savedSnap;
+const dirtySnapshot = () => canon(read()) !== savedSnap;
 
 /** True while the local look differs from what is saved to the account. */
 export function useDisplayDirty() {
@@ -156,7 +184,7 @@ export async function saveDisplayPrefs(): Promise<void> {
   const cur = read();
   const { error } = await supabase.auth.updateUser({ data: { [CLOUD_KEY]: cur } });
   if (error) throw new Error(error.message || "Could not save");
-  savedSnap = JSON.stringify(cur);
+  setSavedSnap(cur);
   window.dispatchEvent(new Event(EVT));
 }
 
@@ -168,21 +196,18 @@ export async function loadCloudDisplayPrefs(): Promise<void> {
   const raw = (data.user.user_metadata as Record<string, unknown> | undefined)?.[CLOUD_KEY];
   if (raw && typeof raw === "object") {
     const next = sanitize(raw);
-    savedSnap = JSON.stringify(next);
-    if (!dirtySnapshot()) {
-      window.dispatchEvent(new Event(EVT));
-      return;
-    }
+    if (dirtySnapshot()) return; // edited while we were fetching
+    setSavedSnap(next);
     write(next);
   } else {
-    savedSnap = JSON.stringify(DEFAULTS);
+    setSavedSnap(DEFAULTS);
     window.dispatchEvent(new Event(EVT));
   }
 }
 
 /** Forget this device's look (used on sign-out so the next account starts clean). */
 export function clearLocalDisplayPrefs() {
-  savedSnap = JSON.stringify(DEFAULTS);
+  setSavedSnap(DEFAULTS);
   write(DEFAULTS);
 }
 
