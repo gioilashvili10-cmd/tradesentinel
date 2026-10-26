@@ -28,10 +28,10 @@ export function BrandLoader({ size = 40, label }: { size?: number; label?: strin
   );
 }
 
-/** Frosted backdrop with two soft, theme-tinted glows — used behind the loader instead of flat black. */
+/** Frosted backdrop (pass the positioning, e.g. "fixed inset-0" or "relative min-h-[60vh]") with two soft, theme-tinted glows — used behind the loader instead of flat black. */
 export function BlurBackdrop({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`relative flex items-center justify-center overflow-hidden ${className}`} aria-busy="true">
+    <div className={`flex items-center justify-center overflow-hidden ${className}`} aria-busy="true">
       <div className="pointer-events-none absolute -left-24 top-[18%] h-[360px] w-[360px] rounded-full opacity-60 blur-[90px]" style={{ background: "rgba(var(--theme-ui-rgb),0.16)" }} />
       <div className="pointer-events-none absolute -right-20 bottom-[12%] h-[320px] w-[320px] rounded-full opacity-50 blur-[100px]" style={{ background: "rgba(var(--theme-ui-rgb),0.10)" }} />
       <div className="absolute inset-0 backdrop-blur-2xl" style={{ background: "rgba(var(--bg-rgb, 0,0,0),0.35)" }} />

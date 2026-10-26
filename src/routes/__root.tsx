@@ -318,7 +318,7 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
           </header>
           <main className={`min-w-0 flex-1 ${pathname.startsWith("/board") ? "" : "pb-6 [@media(hover:none)]:pb-28"}`} data-route-scroll-container>
             {isRouting ? (
-              <BlurBackdrop className="min-h-[calc(100vh-3.5rem)]">
+              <BlurBackdrop className="relative min-h-[calc(100vh-3.5rem)]">
                 <BrandLoader />
               </BlurBackdrop>
             ) : (
