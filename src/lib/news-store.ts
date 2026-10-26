@@ -1,5 +1,5 @@
 import { useCallback, useSyncExternalStore } from "react";
-import { getNewsEvents, type NewsEvent, type NewsImpact } from "@/lib/news.functions";
+import { getBreakingNews, getNewsEvents, type BreakingItem, type NewsEvent, type NewsImpact } from "@/lib/news.functions";
 import { nsGet, nsSet } from "@/lib/storage";
 
 /* ------------------------------------------------------------------ prefs */
@@ -8,11 +8,13 @@ export interface NewsPrefs {
   notify: boolean;
   /** Minutes before the release to alert (0 = at release). */
   leads: number[];
+  /** Alert on unscheduled headlines (Fed speakers, tariffs, breaking news). */
+  breaking: boolean;
 }
 export const LEAD_OPTIONS = [30, 15, 5, 1, 0] as const;
 const PREFS_KEY = "ts-news-prefs-v1";
 const PEVT = "ts-news-prefs-change";
-const DEFAULT_PREFS: NewsPrefs = { impacts: { High: true, Medium: false, Low: false }, notify: false, leads: [5, 0] };
+const DEFAULT_PREFS: NewsPrefs = { impacts: { High: true, Medium: false, Low: false }, notify: false, leads: [5, 0], breaking: true };
 
 let prefsRaw: string | null = null;
 let prefsCache: NewsPrefs = DEFAULT_PREFS;
@@ -26,6 +28,7 @@ function readPrefs(): NewsPrefs {
     prefsCache = {
       impacts: { High: p?.impacts?.High ?? true, Medium: p?.impacts?.Medium ?? false, Low: p?.impacts?.Low ?? false },
       notify: !!p?.notify,
+      breaking: p?.breaking ?? true,
       leads: Array.isArray(p?.leads) ? p!.leads!.filter((n) => LEAD_OPTIONS.includes(n as 0)) : DEFAULT_PREFS.leads,
     };
   } catch {
@@ -112,4 +115,54 @@ export function markFired(key: string) {
   } catch {
     /* ignore */
   }
+}
+
+/* ------------------------------------------------------------ breaking feed */
+interface BreakingState {
+  items: BreakingItem[];
+  status: "idle" | "loading" | "ready" | "error";
+  sources: string[];
+  /** Ids already present when the feed first loaded — never alerted. */
+  baseline: boolean;
+}
+let breaking: BreakingState = { items: [], status: "idle", sources: [], baseline: false };
+const bSubs = new Set<() => void>();
+const setBreaking = (n: BreakingState) => {
+  breaking = n;
+  bSubs.forEach((f) => f());
+};
+let bInflight: Promise<BreakingItem[]> | null = null;
+
+/** Fetch headlines; resolves with the full current list (dedupe of alerts is the notifier's job). */
+export function refreshBreaking(): Promise<BreakingItem[]> {
+  if (bInflight) return bInflight;
+  if (breaking.status !== "ready") setBreaking({ ...breaking, status: "loading" });
+  bInflight = (async () => {
+    try {
+      const r = await getBreakingNews();
+      if (!r.ok) {
+        setBreaking({ ...breaking, status: breaking.items.length ? "ready" : "error" });
+        return [];
+      }
+      setBreaking({ items: r.items, status: "ready", sources: r.sources, baseline: true });
+      return r.items;
+    } catch {
+      setBreaking({ ...breaking, status: breaking.items.length ? "ready" : "error" });
+      return [];
+    } finally {
+      bInflight = null;
+    }
+  })();
+  return bInflight;
+}
+
+export function useBreaking(): BreakingState {
+  return useSyncExternalStore(
+    (cb) => {
+      bSubs.add(cb);
+      return () => bSubs.delete(cb);
+    },
+    () => breaking,
+    () => breaking,
+  );
 }

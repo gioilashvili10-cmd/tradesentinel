@@ -4,7 +4,7 @@ import { Bell, BellOff, Newspaper, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { LEAD_OPTIONS, refreshNews, useNewsFeed, useNewsPrefs } from "@/lib/news-store";
+import { LEAD_OPTIONS, refreshBreaking, refreshNews, useBreaking, useNewsFeed, useNewsPrefs } from "@/lib/news-store";
 import type { NewsEvent, NewsImpact } from "@/lib/news.functions";
 import { cn } from "@/lib/utils";
 
@@ -58,12 +58,20 @@ function NewsPage() {
   const { events, status, fetchedAt } = useNewsFeed();
   const { prefs, update } = useNewsPrefs();
   const now = useNow();
+  const bk = useBreaking();
+  const [tab, setTab] = useState<"calendar" | "breaking">("calendar");
+  const [hotOnly, setHotOnly] = useState(false);
   const [perm, setPerm] = useState<NotificationPermission | "unsupported">("default");
   const inApp = typeof window !== "undefined" && !!(window as unknown as { tsDesktop?: { isDesktop?: boolean } }).tsDesktop?.isDesktop;
 
   useEffect(() => {
     void refreshNews();
     const id = window.setInterval(() => void refreshNews(), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+  useEffect(() => {
+    void refreshBreaking();
+    const id = window.setInterval(() => void refreshBreaking(), 25_000);
     return () => window.clearInterval(id);
   }, []);
   useEffect(() => {
@@ -132,6 +140,37 @@ function NewsPage() {
         </button>
       </div>
 
+      <div className="mb-5 inline-flex rounded-full border border-white/10 bg-white/[0.03] p-1">
+        {([["calendar", "Calendar"], ["breaking", "Breaking"]] as const).map(([k, l]) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => setTab(k)}
+            aria-pressed={tab === k}
+            className={cn("h-8 rounded-full px-5 text-[12.5px] font-medium transition-colors", tab === k ? "bg-white/[0.12] text-foreground" : "text-muted-foreground hover:text-foreground")}
+          >
+            {l}
+          </button>
+        ))}
+      </div>
+
+      {tab === "breaking" && (
+        <BreakingPanel
+          items={bk.items}
+          status={bk.status}
+          sources={bk.sources}
+          hotOnly={hotOnly}
+          setHotOnly={setHotOnly}
+          alertsOn={prefs.breaking && prefs.notify}
+          setAlertsOn={(v) => {
+            update({ breaking: v });
+            if (v && !prefs.notify) void toggleNotify(true);
+          }}
+          now={now}
+        />
+      )}
+
+      {tab === "calendar" && (<>
       {/* Next event */}
       <Card className="dashboard-widget relative mb-4 overflow-hidden p-6">
         {next ? (
@@ -260,6 +299,8 @@ function NewsPage() {
         </div>
       )}
 
+      </>)}
+
       <p className="mt-6 px-1 text-[11.5px] leading-relaxed text-muted-foreground">
         Calendar data comes from a free public feed{fetchedAt ? ` (updated ${timeStr(fetchedAt)})` : ""}. Release times and forecasts are reliable; the released figure may not appear here,
         so keep your broker or news squawk open for the exact number.
@@ -273,6 +314,82 @@ function Fig({ label, v, strong }: { label: string; v: string; strong?: boolean 
     <div className="min-w-[56px]">
       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
       <div className={cn("metric-num mt-0.5 tabular-nums", strong ? "font-semibold" : "text-foreground/80")}>{v || "—"}</div>
+    </div>
+  );
+}
+
+function ago(ms: number) {
+  const m = Math.max(0, Math.floor(ms / 60_000));
+  if (m < 1) return "just now";
+  if (m < 60) return `${m} min ago`;
+  const h = Math.floor(m / 60);
+  return h < 24 ? `${h} h ago` : `${Math.floor(h / 24)} d ago`;
+}
+
+function BreakingPanel({
+  items, status, sources, hotOnly, setHotOnly, alertsOn, setAlertsOn, now,
+}: {
+  items: import("@/lib/news.functions").BreakingItem[];
+  status: string;
+  sources: string[];
+  hotOnly: boolean;
+  setHotOnly: (v: boolean) => void;
+  alertsOn: boolean;
+  setAlertsOn: (v: boolean) => void;
+  now: number;
+}) {
+  const list = hotOnly ? items.filter((i) => i.hot) : items;
+  return (
+    <div>
+      <Card className="dashboard-widget mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-5">
+        <div>
+          <div className="text-[13px] font-semibold">Unscheduled headlines</div>
+          <div className="mt-0.5 text-[11.5px] text-muted-foreground">
+            Fed statements and speeches, BLS releases{sources.includes("Market news") ? ", market news" : ""} — refreshed every few seconds.
+          </div>
+        </div>
+        <div className="flex items-center gap-5 text-[12.5px]">
+          <label className="flex cursor-pointer items-center gap-2.5">
+            <span className="text-muted-foreground">Market-moving only</span>
+            <Switch checked={hotOnly} onCheckedChange={setHotOnly} aria-label="Market-moving only" />
+          </label>
+          <label className="flex cursor-pointer items-center gap-2.5">
+            <span className="text-muted-foreground">Alert me</span>
+            <Switch checked={alertsOn} onCheckedChange={setAlertsOn} aria-label="Alert on breaking headlines" />
+          </label>
+        </div>
+      </Card>
+
+      {list.length === 0 ? (
+        <Card className="dashboard-widget p-8 text-center text-[13px] text-muted-foreground">
+          {status === "error" ? "Couldn't load headlines. They'll retry automatically." : status === "ready" ? "Nothing new right now." : "Loading…"}
+        </Card>
+      ) : (
+        <Card className="dashboard-widget divide-y divide-white/[0.06] overflow-hidden p-0">
+          {list.map((i) => {
+            const fresh = now - i.ts < 10 * 60_000;
+            const body = (
+              <div className="flex items-start gap-3 px-4 py-3.5">
+                <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", i.hot ? "bg-[#ffb020]" : "bg-white/25")} />
+                <div className="min-w-0 flex-1">
+                  <div className={cn("text-[14px] leading-snug", i.hot ? "font-medium" : "text-foreground/80")}>{i.title}</div>
+                  <div className="mt-1 flex items-center gap-2 text-[11.5px] text-muted-foreground">
+                    <span>{i.source}</span>
+                    <span>·</span>
+                    <span className={cn(fresh && "text-foreground")}>{ago(now - i.ts)}</span>
+                    {fresh && <span className="rounded-full border border-white/20 px-1.5 py-px text-[9.5px] uppercase tracking-wider text-foreground">New</span>}
+                  </div>
+                </div>
+              </div>
+            );
+            return i.url ? (
+              <a key={i.id} href={i.url} target="_blank" rel="noopener noreferrer" className="block transition-colors hover:bg-white/[0.035]">{body}</a>
+            ) : (
+              <div key={i.id}>{body}</div>
+            );
+          })}
+        </Card>
+      )}
     </div>
   );
 }
