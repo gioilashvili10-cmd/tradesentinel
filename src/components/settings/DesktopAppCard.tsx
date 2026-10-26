@@ -1,0 +1,54 @@
+import { useEffect, useState } from "react";
+import { Download, Monitor } from "lucide-react";
+
+const BASE = "https://github.com/gioilashvili10-cmd/tradesentinel-desktop/releases/latest/download";
+const LINKS = {
+  win: { label: "Download for Windows", sub: "Windows 10 or later · .exe", href: `${BASE}/Trade-Sentinel-Setup.exe` },
+  macArm: { label: "Download for Mac", sub: "Apple Silicon (M1–M4) · .dmg", href: `${BASE}/Trade-Sentinel-arm64.dmg` },
+  macIntel: { label: "Mac with Intel chip", sub: "Intel · .dmg", href: `${BASE}/Trade-Sentinel-x64.dmg` },
+};
+
+/** Download card for the desktop app. Hidden inside the desktop app itself. */
+export function DesktopAppCard() {
+  const [os, setOs] = useState<"win" | "mac" | "other">("other");
+  const [inApp, setInApp] = useState(false);
+  useEffect(() => {
+    const w = window as unknown as { tsDesktop?: { isDesktop?: boolean } };
+    setInApp(!!w.tsDesktop?.isDesktop);
+    const ua = navigator.userAgent;
+    setOs(/Windows/i.test(ua) ? "win" : /Macintosh|Mac OS X/i.test(ua) ? "mac" : "other");
+  }, []);
+  if (inApp) return null;
+
+  const primary = os === "mac" ? [LINKS.macArm, LINKS.macIntel, LINKS.win] : [LINKS.win, LINKS.macArm, LINKS.macIntel];
+  return (
+    <section className="rounded-2xl border border-border/60 bg-card/60 p-6 backdrop-blur">
+      <div className="flex items-center gap-3.5">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04]">
+          <Monitor className="h-[18px] w-[18px]" />
+        </div>
+        <div className="min-w-0">
+          <h2 className="text-[15px] font-semibold leading-tight tracking-tight">Desktop app</h2>
+          <p className="mt-0.5 text-[12px] text-muted-foreground">Trade Sentinel in its own window, for Windows and Mac. Updates itself.</p>
+        </div>
+      </div>
+      <div className="mt-5 flex flex-wrap gap-2.5">
+        {primary.map((l, i) => (
+          <a
+            key={l.href}
+            href={l.href}
+            className={
+              i === 0
+                ? "inline-flex h-10 items-center gap-2 rounded-full border border-white/25 bg-white/[0.09] px-5 text-[13px] font-medium transition-colors hover:bg-white/[0.15]"
+                : "inline-flex h-10 items-center gap-2 rounded-full border border-white/10 px-4 text-[12.5px] text-muted-foreground transition-colors hover:border-white/25 hover:text-foreground"
+            }
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>{l.label}</span>
+            <span className="hidden text-[11px] opacity-60 sm:inline">{l.sub}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  );
+}

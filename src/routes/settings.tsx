@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { BillingSection } from "@/components/settings/BillingSection";
 import { AppearanceSection } from "@/components/settings/AppearanceSection";
+import { DesktopAppCard } from "@/components/settings/DesktopAppCard";
 
 export const Route = createFileRoute("/settings")({
   validateSearch: (s: Record<string, unknown>) => {
@@ -321,6 +322,7 @@ function SettingsPage() {
           <Input value={session.email} readOnly className="mt-3 bg-background/40 text-muted-foreground" />
         </div>
       </section>
+          <div className="mt-6"><DesktopAppCard /></div>
         </TabsContent>
 
         <TabsContent value="appearance" className="mt-0">

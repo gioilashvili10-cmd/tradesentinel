@@ -605,6 +605,7 @@ function Landing() {
           <Link to="/terms" className="lp-dim">Terms of Service</Link>
           <Link to="/privacy" className="lp-dim">Privacy Notice</Link>
           <Link to="/refunds" className="lp-dim">Refund Policy</Link>
+          <a href="https://github.com/gioilashvili10-cmd/tradesentinel-desktop/releases/latest" className="lp-dim" target="_blank" rel="noopener noreferrer">Desktop app</a>
         </div>
         <p className="lp-disclaimer lp-faint">
           <strong className="lp-dim">Disclaimer:</strong> Trade Sentinel is an analytical trading journal and educational software tool. We do not provide
