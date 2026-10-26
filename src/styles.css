@@ -2737,6 +2737,11 @@ html[data-numfont] .cj .cj-weekamt {
   font-weight: var(--num-weight) !important;
   font-variant-numeric: lining-nums tabular-nums;
 }
+/* Any other figure on the page (tagged by DisplayPrefsApplier): font only, keep each element's own size and weight. */
+html[data-numfont] [data-n] {
+  font-family: var(--num-font) !important;
+  font-variant-numeric: lining-nums tabular-nums;
+}
 
 /* ---- Card styles (set on <html data-cards> or on any wrapper) ------------ */
 :is([data-cards="clean"],[data-cards="solid"],[data-cards="outline"],[data-cards="elevated"],[data-cards="tinted"]) :is(.premium-card,.dashboard-widget,.glass-card) {
