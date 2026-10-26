@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { Download, Monitor } from "lucide-react";
 
+/** Flip to true once the first desktop release (v1.0.0) is published, so the buttons never point at a 404. */
+const DESKTOP_RELEASED = false;
+
 const BASE = "https://github.com/gioilashvili10-cmd/tradesentinel-desktop/releases/latest/download";
 const LINKS = {
   win: { label: "Download for Windows", sub: "Windows 10 or later · .exe", href: `${BASE}/Trade-Sentinel-Setup.exe` },
@@ -18,7 +21,7 @@ export function DesktopAppCard() {
     const ua = navigator.userAgent;
     setOs(/Windows/i.test(ua) ? "win" : /Macintosh|Mac OS X/i.test(ua) ? "mac" : "other");
   }, []);
-  if (inApp) return null;
+  if (inApp || !DESKTOP_RELEASED) return null;
 
   const primary = os === "mac" ? [LINKS.macArm, LINKS.macIntel, LINKS.win] : [LINKS.win, LINKS.macArm, LINKS.macIntel];
   return (
