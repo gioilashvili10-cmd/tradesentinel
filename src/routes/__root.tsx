@@ -22,6 +22,7 @@ import { AccountSwitcher } from "@/components/AccountSwitcher";
 import { UserMenu } from "@/components/UserMenu";
 import { ThemePreferencesProvider } from "@/lib/theme-preferences";
 import { DisplayPrefsApplier } from "@/components/DisplayPrefsApplier";
+import { NewsNotifier } from "@/components/NewsNotifier";
 import { useAmbientPerf } from "@/hooks/use-ambient-perf";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { SuspendedScreen } from "@/components/SuspendedScreen";
@@ -330,6 +331,7 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
       </div>
       <AppDock />
       <DisplayPrefsApplier />
+      <NewsNotifier />
       <TiltLockOverlay />
       <Toaster />
     </>

@@ -1,12 +1,13 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { memo, useMemo } from "react";
-import { CalendarDays, LayoutDashboard, Leaf, ListChecks, NotebookPen, PencilLine, PenTool, ShieldCheck, Sparkles } from "lucide-react";
+import { CalendarDays, Newspaper, LayoutDashboard, Leaf, ListChecks, NotebookPen, PencilLine, PenTool, ShieldCheck, Sparkles } from "lucide-react";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 
 const items = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
   { title: "Log Trade", url: "/log", icon: PencilLine },
   { title: "Calendar", url: "/calendar", icon: CalendarDays },
+  { title: "News", url: "/news", icon: Newspaper },
   { title: "Discipline", url: "/discipline", icon: ListChecks },
   { title: "Reviews", url: "/reviews", icon: NotebookPen },
   { title: "Vision Board", url: "/vision", icon: Sparkles },

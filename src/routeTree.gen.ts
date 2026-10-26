@@ -23,6 +23,7 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ThankYouRouteImport } from './routes/thank-you'
 import { Route as VisionRouteImport } from './routes/vision'
+import { Route as NewsRouteImport } from './routes/news'
 import { Route as ZenRouteImport } from './routes/zen'
 import { Route as BoardRouteImport } from './routes/board'
 import { Route as ReviewsRouteImport } from './routes/reviews'
@@ -100,6 +101,11 @@ const VisionRoute = VisionRouteImport.update({
   path: '/vision',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NewsRoute = NewsRouteImport.update({
+  id: '/news',
+  path: '/news',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BoardRoute = BoardRouteImport.update({
   id: '/board',
   path: '/board',
@@ -147,6 +153,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
   '/vision': typeof VisionRoute
+  '/news': typeof NewsRoute
   '/zen': typeof ZenRoute
   '/board': typeof BoardRoute
   '/reviews': typeof ReviewsRoute
@@ -169,6 +176,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
   '/vision': typeof VisionRoute
+  '/news': typeof NewsRoute
   '/zen': typeof ZenRoute
   '/board': typeof BoardRoute
   '/reviews': typeof ReviewsRoute
@@ -192,6 +200,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
   '/vision': typeof VisionRoute
+  '/news': typeof NewsRoute
   '/zen': typeof ZenRoute
   '/board': typeof BoardRoute
   '/reviews': typeof ReviewsRoute
@@ -216,6 +225,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/thank-you'
     | '/vision'
+    | '/news'
     | '/zen'
     | '/board'
     | '/reviews'
@@ -238,6 +248,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/thank-you'
     | '/vision'
+    | '/news'
     | '/zen'
     | '/board'
     | '/reviews'
@@ -260,6 +271,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/thank-you'
     | '/vision'
+    | '/news'
     | '/zen'
     | '/board'
     | '/reviews'
@@ -283,6 +295,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   ThankYouRoute: typeof ThankYouRoute
   VisionRoute: typeof VisionRoute
+  NewsRoute: typeof NewsRoute
   ZenRoute: typeof ZenRoute
   BoardRoute: typeof BoardRoute
   ReviewsRoute: typeof ReviewsRoute
@@ -391,6 +404,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VisionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/news': {
+      id: '/news'
+      path: '/news'
+      fullPath: '/news'
+      preLoaderRoute: typeof NewsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/board': {
       id: '/board'
       path: '/board'
@@ -451,6 +471,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   ThankYouRoute: ThankYouRoute,
   VisionRoute: VisionRoute,
+  NewsRoute: NewsRoute,
   ZenRoute: ZenRoute,
   BoardRoute: BoardRoute,
   ReviewsRoute: ReviewsRoute,

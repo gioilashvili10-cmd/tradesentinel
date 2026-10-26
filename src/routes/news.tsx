@@ -1,0 +1,278 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { Bell, BellOff, Newspaper, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
+import { Card } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
+import { LEAD_OPTIONS, refreshNews, useNewsFeed, useNewsPrefs } from "@/lib/news-store";
+import type { NewsEvent, NewsImpact } from "@/lib/news.functions";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/news")({
+  head: () => ({
+    meta: [
+      { title: "News — Trade Sentinel" },
+      { name: "description", content: "USD economic events with impact levels and instant alerts." },
+    ],
+  }),
+  component: NewsPage,
+});
+
+const IMPACT: Record<NewsImpact, { label: string; dot: string; chip: string }> = {
+  High: { label: "High", dot: "bg-[#ff5a5f]", chip: "border-[#ff5a5f]/40 text-[#ff8a8e]" },
+  Medium: { label: "Medium", dot: "bg-[#ffb020]", chip: "border-[#ffb020]/40 text-[#ffc965]" },
+  Low: { label: "Low", dot: "bg-[#c9c24a]", chip: "border-[#c9c24a]/35 text-[#d8d27a]" },
+};
+
+const pad = (n: number) => String(n).padStart(2, "0");
+function countdown(ms: number) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return (d > 0 ? `${d}d ` : "") + `${pad(h)}:${pad(m)}:${pad(s % 60)}`;
+}
+const dayKey = (ts: number) => {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+};
+function dayLabel(ts: number) {
+  const now = new Date();
+  const d = new Date(ts);
+  const diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000);
+  const base = d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
+  return diff === 0 ? `Today · ${base}` : diff === 1 ? `Tomorrow · ${base}` : base;
+}
+const timeStr = (ts: number) => new Date(ts).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
+
+function useNow(ms = 1000) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), ms);
+    return () => window.clearInterval(id);
+  }, [ms]);
+  return now;
+}
+
+function NewsPage() {
+  const { events, status, fetchedAt } = useNewsFeed();
+  const { prefs, update } = useNewsPrefs();
+  const now = useNow();
+  const [perm, setPerm] = useState<NotificationPermission | "unsupported">("default");
+  const inApp = typeof window !== "undefined" && !!(window as unknown as { tsDesktop?: { isDesktop?: boolean } }).tsDesktop?.isDesktop;
+
+  useEffect(() => {
+    void refreshNews();
+    const id = window.setInterval(() => void refreshNews(), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+  useEffect(() => {
+    setPerm(typeof Notification === "undefined" ? "unsupported" : Notification.permission);
+  }, []);
+
+  const visible = useMemo(() => events.filter((e) => prefs.impacts[e.impact]), [events, prefs.impacts]);
+  const next = useMemo(() => visible.find((e) => e.ts > now) ?? null, [visible, now]);
+  const groups = useMemo(() => {
+    const m = new Map<string, { ts: number; items: NewsEvent[] }>();
+    for (const e of visible) {
+      const k = dayKey(e.ts);
+      if (!m.has(k)) m.set(k, { ts: e.ts, items: [] });
+      m.get(k)!.items.push(e);
+    }
+    return [...m.values()];
+  }, [visible]);
+
+  const toggleNotify = async (on: boolean) => {
+    if (!on) return update({ notify: false });
+    if (typeof Notification === "undefined") {
+      toast.error("This browser doesn't support notifications.");
+      return;
+    }
+    let p = Notification.permission;
+    if (p === "default") p = await Notification.requestPermission();
+    setPerm(p);
+    if (p !== "granted") {
+      toast.error("Notifications are blocked. Allow them in your browser/site settings, then try again.");
+      return;
+    }
+    update({ notify: true });
+    try {
+      new Notification("Alerts are on", { body: "You'll be notified before the USD events you selected." });
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const toggleLead = (lead: number) => {
+    const has = prefs.leads.includes(lead);
+    const leads = has ? prefs.leads.filter((l) => l !== lead) : [...prefs.leads, lead];
+    update({ leads: leads.sort((a, b) => b - a) });
+  };
+
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+  return (
+    <div className="relative mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
+      <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04]">
+            <Newspaper className="h-5 w-5" />
+          </div>
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight">Economic News</h1>
+            <p className="mt-0.5 text-[12.5px] text-muted-foreground">USD events · times in {tz.replace("_", " ")}</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => void refreshNews().then(() => toast.success("Updated"))}
+          className="inline-flex h-9 items-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-4 text-[12.5px] font-medium transition-colors hover:bg-white/[0.09]"
+        >
+          <RefreshCw className={cn("h-3.5 w-3.5", status === "loading" && "animate-spin")} /> Refresh
+        </button>
+      </div>
+
+      {/* Next event */}
+      <Card className="dashboard-widget relative mb-4 overflow-hidden p-6">
+        {next ? (
+          <div className="flex flex-wrap items-end justify-between gap-5">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                <span className={cn("h-2 w-2 rounded-full", IMPACT[next.impact].dot)} /> Next · {next.impact} impact
+              </div>
+              <div className="mt-2 text-[1.35rem] font-semibold leading-tight tracking-tight">{next.title}</div>
+              <div className="mt-1.5 text-[12.5px] text-muted-foreground">
+                {dayLabel(next.ts)} · {timeStr(next.ts)}
+                {next.forecast && <> · Forecast <span className="metric-num text-foreground">{next.forecast}</span></>}
+                {next.previous && <> · Previous <span className="metric-num text-foreground">{next.previous}</span></>}
+              </div>
+            </div>
+            <div className="metric-num text-[2.4rem] font-bold leading-none tabular-nums sm:text-[3rem]">{countdown(next.ts - now)}</div>
+          </div>
+        ) : (
+          <div className="text-[13px] text-muted-foreground">
+            {status === "loading" || status === "idle" ? "Loading events…" : status === "error" ? "Couldn't load the calendar. Try Refresh in a moment." : "No upcoming events for the impact levels you selected."}
+          </div>
+        )}
+      </Card>
+
+      {/* Filters + alerts */}
+      <Card className="dashboard-widget mb-6 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+          <div>
+            <div className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground">Show</div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {(["High", "Medium", "Low"] as NewsImpact[]).map((k) => {
+                const on = prefs.impacts[k];
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => update({ impacts: { ...prefs.impacts, [k]: !on } })}
+                    className={cn(
+                      "inline-flex h-8 items-center gap-2 rounded-full border px-3.5 text-[12.5px] font-medium transition-colors",
+                      on ? cn("bg-white/[0.07]", IMPACT[k].chip) : "border-white/10 text-muted-foreground hover:border-white/25",
+                    )}
+                  >
+                    <span className={cn("h-2 w-2 rounded-full", on ? IMPACT[k].dot : "bg-white/25")} />
+                    {IMPACT[k].label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            {prefs.notify ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4 text-muted-foreground" />}
+            <div>
+              <div className="text-[13px] font-semibold">Alerts</div>
+              <div className="text-[11.5px] text-muted-foreground">
+                {perm === "denied" ? "Blocked in browser settings" : inApp ? "Desktop notifications" : "While Trade Sentinel is open"}
+              </div>
+            </div>
+            <Switch checked={prefs.notify} onCheckedChange={(v) => void toggleNotify(v)} aria-label="Alerts" />
+          </div>
+        </div>
+        {prefs.notify && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/[0.07] pt-4">
+            <span className="mr-1 text-[11.5px] text-muted-foreground">Notify me</span>
+            {LEAD_OPTIONS.map((l) => {
+              const on = prefs.leads.includes(l);
+              return (
+                <button
+                  key={l}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => toggleLead(l)}
+                  className={cn(
+                    "h-7 rounded-full border px-3 text-[12px] transition-colors",
+                    on ? "border-white/40 bg-white/[0.09] text-foreground" : "border-white/10 text-muted-foreground hover:border-white/25",
+                  )}
+                >
+                  {l === 0 ? "At release" : `${l} min before`}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </Card>
+
+      {/* Events */}
+      {groups.length === 0 ? (
+        <Card className="dashboard-widget p-8 text-center text-[13px] text-muted-foreground">
+          {status === "error" ? "Couldn't load the calendar." : status === "ready" ? "No events for the selected impact levels this week." : "Loading…"}
+        </Card>
+      ) : (
+        <div className="space-y-6">
+          {groups.map((g) => (
+            <section key={g.ts}>
+              <h2 className="mb-2.5 px-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{dayLabel(g.ts)}</h2>
+              <Card className="dashboard-widget divide-y divide-white/[0.06] overflow-hidden p-0">
+                {g.items.map((e) => {
+                  const past = e.ts <= now;
+                  const isNext = next?.id === e.id;
+                  return (
+                    <div
+                      key={e.id}
+                      className={cn(
+                        "grid grid-cols-[56px_1fr] items-center gap-x-4 gap-y-1 px-4 py-3.5 sm:grid-cols-[64px_1fr_auto]",
+                        past && "opacity-45",
+                        isNext && "bg-white/[0.04]",
+                      )}
+                    >
+                      <div className="metric-num text-[15px] font-semibold tabular-nums">{timeStr(e.ts)}</div>
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", IMPACT[e.impact].dot)} title={`${e.impact} impact`} />
+                        <span className="truncate text-[14px] font-medium">{e.title}</span>
+                        {isNext && <span className="shrink-0 rounded-full border border-white/20 px-2 py-0.5 text-[10px] uppercase tracking-wider">Next</span>}
+                      </div>
+                      <div className="col-start-2 flex gap-5 text-[12px] sm:col-start-3">
+                        <Fig label="Actual" v={e.actual} strong />
+                        <Fig label="Forecast" v={e.forecast} />
+                        <Fig label="Previous" v={e.previous} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </Card>
+            </section>
+          ))}
+        </div>
+      )}
+
+      <p className="mt-6 px-1 text-[11.5px] leading-relaxed text-muted-foreground">
+        Calendar data comes from a free public feed{fetchedAt ? ` (updated ${timeStr(fetchedAt)})` : ""}. Release times and forecasts are reliable; the released figure may not appear here,
+        so keep your broker or news squawk open for the exact number.
+      </p>
+    </div>
+  );
+}
+
+function Fig({ label, v, strong }: { label: string; v: string; strong?: boolean }) {
+  return (
+    <div className="min-w-[56px]">
+      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
+      <div className={cn("metric-num mt-0.5 tabular-nums", strong ? "font-semibold" : "text-foreground/80")}>{v || "—"}</div>
+    </div>
+  );
+}
