@@ -198,8 +198,8 @@ export function DisplaySection() {
       <div className="space-y-4 rounded-xl border border-border/60 bg-black/30 p-4">
         <Head
           icon={<Gauge className="h-4 w-4" />}
-          title="Stat tiles style"
-          desc="The look of Narrative Success, Max Win and Max Loss."
+          title="Narrative Success style"
+          desc="Pick how the Narrative Success tile looks on your dashboard."
         />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {WIN_RATE_STYLES.map((s) => {

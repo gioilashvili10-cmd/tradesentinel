@@ -208,24 +208,8 @@ function Index() {
                 tone="accent"
                 icon={<Compass className="h-4 w-4" />}
               />
-              <StatTile
-                style={displayPrefs.statStyle}
-                label="Max Win"
-                valueText={fmtMoney(m.maxWin)}
-                progress={m.maxWin + Math.abs(m.maxLoss) > 0 ? (m.maxWin / (m.maxWin + Math.abs(m.maxLoss))) * 100 : 0}
-                sub="Biggest gain"
-                tone="positive"
-                icon={<ArrowUpRight className="h-4 w-4" />}
-              />
-              <StatTile
-                style={displayPrefs.statStyle}
-                label="Max Loss"
-                valueText={fmtMoney(m.maxLoss)}
-                progress={m.maxWin + Math.abs(m.maxLoss) > 0 ? (Math.abs(m.maxLoss) / (m.maxWin + Math.abs(m.maxLoss))) * 100 : 0}
-                sub="Biggest drawdown"
-                tone="negative"
-                icon={<ArrowDownRight className="h-4 w-4" />}
-              />
+              <MetricCard label="Max Win" value={fmtMoney(m.maxWin)} sub="Biggest gain" tone="positive" icon={<ArrowUpRight className="h-4 w-4" />} />
+              <MetricCard label="Max Loss" value={fmtMoney(m.maxLoss)} sub="Biggest drawdown" tone="negative" icon={<ArrowDownRight className="h-4 w-4" />} />
               <MetricCard label="Avg Win R" value={`+${m.avgWinRR.toFixed(2)}R`} sub="Winning trades only" tone="positive" icon={<ArrowUpRight className="h-4 w-4" />} />
             </div>
           </div>
