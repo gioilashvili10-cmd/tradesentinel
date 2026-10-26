@@ -156,7 +156,7 @@ async function handleSubscriptionUpdated(data: any, env: PaddleEnv) {
 }
 
 async function handleSubscriptionCanceled(data: any, env: PaddleEnv) {
-  const { id, customData } = data;
+  const { id } = data;
   const periodEnd = getPeriodEnd(data) ?? getNextBilledAt(data);
   await getSupabase()
     .from("subscriptions")
@@ -170,8 +170,25 @@ async function handleSubscriptionCanceled(data: any, env: PaddleEnv) {
     .eq("paddle_subscription_id", id)
     .eq("environment", env);
 
-  const userId = customData?.userId;
+  // `customData.userId` is supplied by the browser at checkout, so it can never be trusted to pick who
+  // gets downgraded. Use the user we stored for this subscription, and only downgrade when they have
+  // no other live subscription.
+  const { data: row } = await getSupabase()
+    .from("subscriptions")
+    .select("user_id")
+    .eq("paddle_subscription_id", id)
+    .eq("environment", env)
+    .maybeSingle();
+  const userId = row?.user_id;
   if (userId) {
+    const { data: stillLive } = await getSupabase()
+      .from("subscriptions")
+      .select("id")
+      .eq("user_id", userId)
+      .neq("paddle_subscription_id", id)
+      .in("status", ["active", "trialing", "past_due"])
+      .limit(1);
+    if (stillLive && stillLive.length > 0) return;
     const { data: profile } = await getSupabase()
       .from("profiles")
       .select("subscription_tier")

@@ -8,9 +8,11 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
  */
 export const fetchMarketBars = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(z.object({ symbol: z.string().regex(/^[A-Za-z0-9.=^_-]{1,20}$/), fromMs: z.number(), toMs: z.number() }))
+  .inputValidator(z.object({ symbol: z.string().regex(/^[A-Za-z0-9.=^_-]{1,20}$/), fromMs: z.number().finite().min(0), toMs: z.number().finite().min(0) }))
   .handler(async ({ data }) => {
     const now = Date.now();
+    // A share card never needs more than a week of bars; refuse anything wider so this can't be used as an open proxy.
+    if (data.toMs < data.fromMs || data.toMs - data.fromMs > 8 * 86_400_000) return { ok: false as const, error: "no_data" as const };
     const age = now - data.fromMs;
     const day = 86_400_000;
     // Yahoo keeps 1-minute bars for ~30 days (each request ≤ 7 days) and 5-minute bars for ~60 days.
