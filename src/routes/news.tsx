@@ -341,23 +341,21 @@ function BreakingPanel({
   const list = hotOnly ? items.filter((i) => i.hot) : items;
   return (
     <div>
-      <Card className="dashboard-widget mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-5">
-        <div>
-          <div className="text-[13px] font-semibold">Unscheduled headlines</div>
-          <div className="mt-0.5 text-[11.5px] text-muted-foreground">
-            Fed statements and speeches, BLS releases{sources.includes("Market news") ? ", market news" : ""} — refreshed every few seconds.
+      <Card className="dashboard-widget mb-5 overflow-hidden p-0">
+        <div className="flex items-center gap-3 border-b border-white/[0.07] px-5 py-4">
+          <span className="relative flex h-2.5 w-2.5">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#ff5a5f] opacity-60" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#ff5a5f]" />
+          </span>
+          <div className="min-w-0">
+            <div className="text-[14px] font-semibold leading-tight">Live headlines</div>
+            <div className="mt-0.5 truncate text-[11.5px] text-muted-foreground">
+              {sources.length ? sources.join(" · ") : "Fed · BLS"} · updates every few seconds
+            </div>
           </div>
         </div>
-        <div className="flex items-center gap-5 text-[12.5px]">
-          <label className="flex cursor-pointer items-center gap-2.5">
-            <span className="text-muted-foreground">Market-moving only</span>
-            <Switch checked={hotOnly} onCheckedChange={setHotOnly} aria-label="Market-moving only" />
-          </label>
-          <label className="flex cursor-pointer items-center gap-2.5">
-            <span className="text-muted-foreground">Alert me</span>
-            <Switch checked={alertsOn} onCheckedChange={setAlertsOn} aria-label="Alert on breaking headlines" />
-          </label>
-        </div>
+        <ToggleRow title="Market-moving only" desc="Hide routine items — keep Fed, rates, inflation, jobs, tariffs, geopolitics" checked={hotOnly} onChange={setHotOnly} />
+        <ToggleRow title="Alert me" desc="Notification the moment a market-moving headline appears" checked={alertsOn} onChange={setAlertsOn} last />
       </Card>
 
       {list.length === 0 ? (
@@ -390,6 +388,19 @@ function BreakingPanel({
           })}
         </Card>
       )}
+    </div>
+  );
+}
+
+function ToggleRow({ title, desc, checked, onChange, last }: { title: string; desc: string; checked: boolean; onChange: (v: boolean) => void; last?: boolean }) {
+  // Not a <label>: a label around a button re-fires its click and cancels the toggle.
+  return (
+    <div className={cn("flex items-center justify-between gap-4 px-5 py-3.5", !last && "border-b border-white/[0.05]")}>
+      <button type="button" onClick={() => onChange(!checked)} className="min-w-0 flex-1 text-left">
+        <div className="text-[13.5px] font-medium">{title}</div>
+        <div className="mt-0.5 text-[11.5px] leading-snug text-muted-foreground">{desc}</div>
+      </button>
+      <Switch checked={checked} onCheckedChange={onChange} aria-label={title} />
     </div>
   );
 }
