@@ -25,14 +25,6 @@ const PREVIEW_DIMS = [
   { label: "Max Drawdown", value: 97 },
   { label: "Consistency", value: 38 },
 ];
-const SAMPLE = "$12,480.50   +2.4R   63.4%";
-
-function fontStack(id: NumFontId) {
-  return NUM_FONTS.find((f) => f.id === id)?.stack ?? undefined;
-}
-function fontWeight(id: NumFontId) {
-  return NUM_FONTS.find((f) => f.id === id)?.weight ?? 700;
-}
 
 function FontSelect({
   value,
@@ -112,31 +104,20 @@ export function DisplaySection() {
             <div className="text-[13px] font-semibold text-foreground">Everywhere</div>
             <div className="text-[11px] text-muted-foreground">Default for all pages</div>
           </div>
-          <div
-            className="metric-num min-w-0 flex-1 truncate text-[1.15rem]"
-            style={{ fontFamily: fontStack(prefs.numFontAll), fontWeight: fontWeight(prefs.numFontAll) } as CSSProperties}
-          >
-            {SAMPLE}
-          </div>
+          <div className="hidden flex-1 sm:block" />
           <FontSelect value={prefs.numFontAll} onChange={(v) => update({ numFontAll: (v === "inherit" ? "default" : v) as NumFontId })} />
         </div>
 
         <div className="space-y-2">
           {PAGES.map((p) => {
             const own = prefs.numFonts[p.key];
-            const eff: NumFontId = own ?? prefs.numFontAll;
             return (
               <div key={p.key} className="flex flex-col gap-3 rounded-lg border border-border/40 px-3 py-2.5 sm:flex-row sm:items-center">
                 <div className="min-w-0 sm:w-[130px]">
                   <div className="text-[13px] font-medium text-foreground">{p.label}</div>
-                  <div className="text-[11px] text-muted-foreground">{own ? "Custom" : "Same as everywhere"}</div>
+                  <div className="text-[11px] text-muted-foreground">{own ? "Custom" : p.key === "trade" ? "Opens when you click a trade" : "Same as everywhere"}</div>
                 </div>
-                <div
-                  className="metric-num min-w-0 flex-1 truncate text-[1.05rem]"
-                  style={{ fontFamily: fontStack(eff), fontWeight: fontWeight(eff) } as CSSProperties}
-                >
-                  {SAMPLE}
-                </div>
+                <div className="hidden flex-1 sm:block" />
                 <FontSelect
                   value={own ?? "inherit"}
                   onChange={(v) => setPageFont(p.key as PageKey, v)}
