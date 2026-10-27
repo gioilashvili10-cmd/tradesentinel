@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
-import { getNewsPrefs, markFired, refreshBreaking, refreshNews, useNewsFeed, useNewsPrefs, wasFired } from "@/lib/news-store";
+import { NOTIFY_ICON, getNewsPrefs, markFired, refreshBreaking, refreshNews, useNewsFeed, useNewsPrefs, wasFired } from "@/lib/news-store";
 import type { BreakingItem } from "@/lib/news.functions";
 
 const POLL_MS = 2 * 60_000; // server caches for 3 min; this just keeps the shared copy fresh
@@ -41,7 +41,7 @@ export function NewsNotifier() {
         // First pass after enabling/opening: everything already published is background, not news.
         if (!primed || !it.hot || now - it.ts > 30 * 60_000) continue;
         try {
-          if (typeof Notification !== "undefined" && Notification.permission === "granted") new Notification(`⚡ ${it.source}`, { body: it.title, tag: key });
+          if (typeof Notification !== "undefined" && Notification.permission === "granted") new Notification(`⚡ ${it.source}`, { body: it.title, tag: key, icon: NOTIFY_ICON, badge: NOTIFY_ICON });
         } catch {
           /* ignore */
         }
@@ -71,7 +71,7 @@ export function NewsNotifier() {
           const title = `${e.impact === "High" ? "🔴 " : e.impact === "Medium" ? "🟠 " : "🟡 "}USD · ${e.title}`;
           try {
             if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-              new Notification(title, { body, tag: key, silent: false });
+              new Notification(title, { body, tag: key, silent: false, icon: NOTIFY_ICON, badge: NOTIFY_ICON });
             }
           } catch {
             /* notification API unavailable */

@@ -166,3 +166,6 @@ export function useBreaking(): BreakingState {
     () => breaking,
   );
 }
+
+/** Current brand mark for notifications (query string defeats icons the OS cached from older logos). */
+export const NOTIFY_ICON = "/icon-192.png?v=4";

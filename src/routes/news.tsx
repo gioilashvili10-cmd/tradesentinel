@@ -4,7 +4,7 @@ import { Bell, BellOff, Newspaper, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { LEAD_OPTIONS, refreshBreaking, refreshNews, useBreaking, useNewsFeed, useNewsPrefs } from "@/lib/news-store";
+import { LEAD_OPTIONS, NOTIFY_ICON, refreshBreaking, refreshNews, useBreaking, useNewsFeed, useNewsPrefs } from "@/lib/news-store";
 import type { NewsEvent, NewsImpact } from "@/lib/news.functions";
 import { cn } from "@/lib/utils";
 
@@ -105,7 +105,7 @@ function NewsPage() {
     }
     update({ notify: true });
     try {
-      new Notification("Alerts are on", { body: "You'll be notified before the USD events you selected." });
+      new Notification("Alerts are on", { body: "You'll be notified before the USD events you selected.", icon: NOTIFY_ICON, badge: NOTIFY_ICON });
     } catch {
       /* ignore */
     }
