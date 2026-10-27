@@ -100,17 +100,23 @@ const HOT = [
   "fed", "fomc", "powell", "rate cut", "rate hike", "interest rate", "inflation", "cpi", "pce", "ppi", "nonfarm", "payroll", "jobs report", "unemployment",
   "gdp", "recession", "treasury", "yield", "tariff", "trump", "white house", "sanction", "china", "war", "missile", "attack", "ceasefire", "iran", "israel",
   "russia", "ukraine", "opec", "oil", "default", "shutdown", "debt ceiling", "bank failure", "emergency", "halt", "downgrade", "bessent", "waller", "jefferson",
-  "williams", "bowman", "musalem", "hammack", "goolsbee", "kashkari", "logan",
+  "strike", "strikes", "invasion", "nuclear", "troops", "drone", "gaza", "hamas", "hezbollah", "taiwan", "north korea", "hormuz", "explosion", "airstrike", "blockade", "coup", "assassination", "tariffs", "stocks", "wall street", "dow", "nasdaq", "s&p", "crash", "selloff", "plunge", "surge", "bitcoin", "williams", "bowman", "musalem", "hammack", "goolsbee", "kashkari", "logan",
 ];
 const isHot = (t: string) => {
   const s = t.toLowerCase();
   return HOT.some((k) => (k.length <= 4 ? new RegExp(`\\b${k}\\b`).test(s) : s.includes(k)));
 };
 
-const RSS_SOURCES: Array<{ name: string; url: string }> = [
-  { name: "Federal Reserve", url: "https://www.federalreserve.gov/feeds/press_all.xml" },
-  { name: "Fed speeches", url: "https://www.federalreserve.gov/feeds/speeches.xml" },
-  { name: "BLS", url: "https://www.bls.gov/feed/bls_latest.rss" },
+/** `official` sources are always relevant; news outlets are filtered by market-moving keywords. */
+const RSS_SOURCES: Array<{ name: string; url: string; official?: boolean }> = [
+  { name: "Federal Reserve", url: "https://www.federalreserve.gov/feeds/press_all.xml", official: true },
+  { name: "Fed speeches", url: "https://www.federalreserve.gov/feeds/speeches.xml", official: true },
+  { name: "BLS", url: "https://www.bls.gov/feed/bls_latest.rss", official: true },
+  { name: "CNBC", url: "https://www.cnbc.com/id/100003114/device/rss/rss.html" },
+  { name: "CNBC World", url: "https://www.cnbc.com/id/100727362/device/rss/rss.html" },
+  { name: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml" },
+  { name: "Al Jazeera", url: "https://www.aljazeera.com/xml/rss/all.xml" },
+  { name: "MarketWatch", url: "https://feeds.content.dowjones.io/public/rss/mw_topstories" },
 ];
 
 const decode = (s: string) =>
@@ -128,18 +134,18 @@ const tag = (block: string, name: string) => {
   return m ? decode(m[1]) : "";
 };
 
-async function fromRss(src: { name: string; url: string }): Promise<BreakingItem[]> {
+async function fromRss(src: { name: string; url: string; official?: boolean }): Promise<BreakingItem[]> {
   const res = await fetch(src.url, { headers: { "User-Agent": "Mozilla/5.0 TradeSentinel", Accept: "application/rss+xml, application/xml, text/xml" } });
   if (!res.ok) return [];
   const xml = await res.text();
   const out: BreakingItem[] = [];
-  for (const m of xml.matchAll(/<item[\s>][\s\S]*?<\/item>/gi)) {
+  for (const m of [...xml.matchAll(/<item[\s>][\s\S]*?<\/item>/gi)].slice(0, 40)) {
     const b = m[0];
     const title = tag(b, "title");
     const link = tag(b, "link");
     const ts = Date.parse(tag(b, "pubDate") || tag(b, "dc:date"));
     if (!title || !Number.isFinite(ts)) continue;
-    out.push({ id: `${src.name}|${link || title}`, title, source: src.name, url: link, ts, hot: true /* official sources are always relevant */ });
+    out.push({ id: `${src.name}|${link || title}`, title, source: src.name, url: link, ts, hot: src.official ? true : isHot(title) });
   }
   return out;
 }
