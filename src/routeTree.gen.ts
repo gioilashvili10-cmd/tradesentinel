@@ -24,6 +24,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ThankYouRouteImport } from './routes/thank-you'
 import { Route as VisionRouteImport } from './routes/vision'
 import { Route as NewsRouteImport } from './routes/news'
+import { Route as BacktestRouteImport } from './routes/backtest'
 import { Route as ZenRouteImport } from './routes/zen'
 import { Route as BoardRouteImport } from './routes/board'
 import { Route as ReviewsRouteImport } from './routes/reviews'
@@ -106,6 +107,11 @@ const NewsRoute = NewsRouteImport.update({
   path: '/news',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BacktestRoute = BacktestRouteImport.update({
+  id: '/backtest',
+  path: '/backtest',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BoardRoute = BoardRouteImport.update({
   id: '/board',
   path: '/board',
@@ -154,6 +160,7 @@ export interface FileRoutesByFullPath {
   '/thank-you': typeof ThankYouRoute
   '/vision': typeof VisionRoute
   '/news': typeof NewsRoute
+  '/backtest': typeof BacktestRoute
   '/zen': typeof ZenRoute
   '/board': typeof BoardRoute
   '/reviews': typeof ReviewsRoute
@@ -177,6 +184,7 @@ export interface FileRoutesByTo {
   '/thank-you': typeof ThankYouRoute
   '/vision': typeof VisionRoute
   '/news': typeof NewsRoute
+  '/backtest': typeof BacktestRoute
   '/zen': typeof ZenRoute
   '/board': typeof BoardRoute
   '/reviews': typeof ReviewsRoute
@@ -201,6 +209,7 @@ export interface FileRoutesById {
   '/thank-you': typeof ThankYouRoute
   '/vision': typeof VisionRoute
   '/news': typeof NewsRoute
+  '/backtest': typeof BacktestRoute
   '/zen': typeof ZenRoute
   '/board': typeof BoardRoute
   '/reviews': typeof ReviewsRoute
@@ -226,6 +235,7 @@ export interface FileRouteTypes {
     | '/thank-you'
     | '/vision'
     | '/news'
+    | '/backtest'
     | '/zen'
     | '/board'
     | '/reviews'
@@ -249,6 +259,7 @@ export interface FileRouteTypes {
     | '/thank-you'
     | '/vision'
     | '/news'
+    | '/backtest'
     | '/zen'
     | '/board'
     | '/reviews'
@@ -272,6 +283,7 @@ export interface FileRouteTypes {
     | '/thank-you'
     | '/vision'
     | '/news'
+    | '/backtest'
     | '/zen'
     | '/board'
     | '/reviews'
@@ -296,6 +308,7 @@ export interface RootRouteChildren {
   ThankYouRoute: typeof ThankYouRoute
   VisionRoute: typeof VisionRoute
   NewsRoute: typeof NewsRoute
+  BacktestRoute: typeof BacktestRoute
   ZenRoute: typeof ZenRoute
   BoardRoute: typeof BoardRoute
   ReviewsRoute: typeof ReviewsRoute
@@ -411,6 +424,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NewsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/backtest': {
+      id: '/backtest'
+      path: '/backtest'
+      fullPath: '/backtest'
+      preLoaderRoute: typeof BacktestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/board': {
       id: '/board'
       path: '/board'
@@ -472,6 +492,7 @@ const rootRouteChildren: RootRouteChildren = {
   ThankYouRoute: ThankYouRoute,
   VisionRoute: VisionRoute,
   NewsRoute: NewsRoute,
+  BacktestRoute: BacktestRoute,
   ZenRoute: ZenRoute,
   BoardRoute: BoardRoute,
   ReviewsRoute: ReviewsRoute,
