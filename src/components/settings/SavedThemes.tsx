@@ -21,31 +21,66 @@ function persistLocal(next: Preset[]) {
   nsSet(KEY, JSON.stringify(next));
 }
 
+const TOMB = "ts:theme-presets-deleted:v1";
+function tombs(): Set<string> {
+  try {
+    return new Set(JSON.parse(nsGet(TOMB) || "[]") as string[]);
+  } catch {
+    return new Set();
+  }
+}
+const setTombs = (t: Set<string>) => nsSet(TOMB, JSON.stringify([...t].slice(-100)));
+const newId = () =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0;
+        return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+      });
+
 export function SavedThemes() {
   const { prefs, setPrefs } = useThemePreferences();
-  const [presets, setPresets] = useState<Preset[]>([]);
+  const [presets, setPresets] = useState<Preset[]>(() => (typeof window === "undefined" ? [] : loadLocal()));
   const [name, setName] = useState("");
   const [userId, setUserId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  /**
+   * The saved list on this device is never thrown away because a cloud read came back short or empty:
+   * cloud + local are merged, and anything the cloud is missing is pushed up again.
+   */
   const refresh = useCallback(async (uid: string | null) => {
+    const local = loadLocal();
     if (!uid) {
-      setPresets(loadLocal());
+      setPresets(local);
       return;
     }
     const { data, error } = await supabase
       .from("theme_presets")
-      .select("id, name, prefs")
+      .select("id, name, prefs, created_at")
       .eq("user_id", uid)
       .order("created_at", { ascending: false });
     if (error) {
       console.error("theme presets load failed", error);
-      setPresets(loadLocal());
+      setPresets(local);
       return;
     }
-    const cloud = (data ?? []).map((r) => ({ id: r.id, name: r.name, prefs: r.prefs as ThemePrefs }));
-    setPresets(cloud);
-    persistLocal(cloud);
+    const dead = tombs();
+    const cloud = (data ?? []).filter((r) => !dead.has(r.id)).map((r) => ({ id: r.id, name: r.name, prefs: r.prefs as ThemePrefs }));
+    const cloudIds = new Set(cloud.map((c) => c.id));
+    const missingInCloud = local.filter((l) => !cloudIds.has(l.id) && !dead.has(l.id));
+    const merged = [...cloud, ...missingInCloud].slice(0, 20);
+    setPresets(merged);
+    persistLocal(merged);
+    if (missingInCloud.length) {
+      const { error: upErr } = await supabase
+        .from("theme_presets")
+        .upsert(missingInCloud.map((m) => ({ id: m.id, user_id: uid, name: m.name, prefs: m.prefs as never })));
+      if (upErr) console.error("theme presets re-sync failed", upErr);
+    }
+    // finish deletes the server never confirmed
+    const stale = (data ?? []).filter((r) => dead.has(r.id)).map((r) => r.id);
+    if (stale.length) await supabase.from("theme_presets").delete().in("id", stale);
   }, []);
 
   useEffect(() => {
@@ -56,7 +91,9 @@ export function SavedThemes() {
       setUserId(uid);
       void refresh(uid);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
+    // Only a real sign-in/out changes whose list this is; token refreshes must not reload it.
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT") return;
       const uid = session?.user?.id ?? null;
       setUserId(uid);
       void refresh(uid);
@@ -73,22 +110,20 @@ export function SavedThemes() {
     setBusy(true);
     try {
       const { perfMode: _p, ...rest } = prefs;
-      if (userId) {
-        const { data, error } = await supabase
-          .from("theme_presets")
-          .insert({ user_id: userId, name: n.slice(0, 30), prefs: rest })
-          .select("id, name, prefs")
-          .single();
-        if (error) throw error;
-        const next = [{ id: data.id, name: data.name, prefs: data.prefs as ThemePrefs }, ...presets].slice(0, 20);
-        setPresets(next);
-        persistLocal(next);
-      } else {
-        const next = [{ id: `${Date.now()}`, name: n.slice(0, 30), prefs: { ...prefs, ...rest } }, ...presets].slice(0, 20);
-        setPresets(next);
-        persistLocal(next);
-      }
+      const preset: Preset = { id: newId(), name: n.slice(0, 30), prefs: rest as ThemePrefs };
+      // Local first: the theme is safe on this device no matter what the network does.
+      const next = [preset, ...loadLocal()].slice(0, 20);
+      persistLocal(next);
+      setPresets(next);
       setName("");
+      if (userId) {
+        const { error } = await supabase.from("theme_presets").insert({ id: preset.id, user_id: userId, name: preset.name, prefs: rest as never });
+        if (error) {
+          console.error("theme preset cloud save failed", error);
+          toast.success(`Theme "${n}" saved on this device.`, { description: "Couldn't sync it to your account yet — it will retry." });
+          return;
+        }
+      }
       toast.success(`Theme "${n}" saved.`);
     } catch (e) {
       console.error("theme preset save failed", e);
@@ -100,18 +135,21 @@ export function SavedThemes() {
 
   const remove = async (p: Preset) => {
     setBusy(true);
+    const t = tombs();
+    t.add(p.id);
+    setTombs(t);
+    const next = presets.filter((x) => x.id !== p.id);
+    setPresets(next);
+    persistLocal(next);
     try {
       if (userId) {
         const { error } = await supabase.from("theme_presets").delete().eq("id", p.id);
-        if (error) throw error;
+        if (!error) {
+          t.delete(p.id);
+          setTombs(t);
+        } else console.error("theme preset delete failed", error);
       }
-      const next = presets.filter((x) => x.id !== p.id);
-      setPresets(next);
-      persistLocal(next);
       toast.success(`"${p.name}" deleted.`);
-    } catch (e) {
-      console.error("theme preset delete failed", e);
-      toast.error("Could not delete theme. Try again.");
     } finally {
       setBusy(false);
     }
