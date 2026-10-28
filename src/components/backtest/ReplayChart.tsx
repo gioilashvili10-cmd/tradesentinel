@@ -77,6 +77,9 @@ function tOfIdx(cs: Bar[], idx: number): number {
   const i = Math.floor(idx);
   return cs[i].t + (idx - i) * (cs[i + 1].t - cs[i].t);
 }
+/** Shared crosshair time between synced charts (no React state: charts redraw themselves). */
+const crossBus = { t: null as number | null, src: null as object | null, subs: new Set<() => void>() };
+const notifyCross = () => crossBus.subs.forEach((f) => f());
 const FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
 
 interface Props {
@@ -90,6 +93,7 @@ interface Props {
   overlays?: Overlay[];
   panes?: Pane[];
   chartStyle?: ChartStyle;
+  syncCross?: boolean;
   onContext?: (clientX: number, clientY: number) => void;
   decimals: number;
   lines: ChartLine[];
@@ -103,6 +107,8 @@ export interface ChartHandle {
   resetView: () => void;
   deleteSelected: () => void;
   hasSelection: () => boolean;
+  selectById: (id: string | null) => void;
+  snapshot: () => string | null;
 }
 
 const AXIS_W = 74;
@@ -123,7 +129,7 @@ function niceStep(range: number, target: number) {
   return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * mag;
 }
 
-export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({ candles, decimals, lines, onLineDrag, onLineDrop, className, tool = null, drawings = [], onDrawings, onToolDone, onSelect, overlays = [], panes = [], chartStyle = DEFAULT_CHART_STYLE, onContext }, ref) {
+export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({ candles, decimals, lines, onLineDrag, onLineDrop, className, tool = null, drawings = [], onDrawings, onToolDone, onSelect, overlays = [], panes = [], chartStyle = DEFAULT_CHART_STYLE, onContext, syncCross = false }, ref) {
   const wrap = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const view = useRef({ visible: 90, offset: 0 });
@@ -133,9 +139,10 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
   const draft = useRef<{ kind: DrawKind; a: DPoint; b: DPoint } | null>(null);
   const selected = useRef<string | null>(null);
   const dDrag = useRef<{ id: string; mode: "move" | "a" | "b"; from: DPoint; orig: Drawing } | null>(null);
-  const props = useRef({ candles, decimals, lines, onLineDrag, onLineDrop, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, onContext });
-  props.current = { candles, decimals, lines, onLineDrag, onLineDrop, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, onContext };
+  const props = useRef({ candles, decimals, lines, onLineDrag, onLineDrop, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, onContext, syncCross });
+  props.current = { candles, decimals, lines, onLineDrag, onLineDrop, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, onContext, syncCross };
   const raf = useRef(0);
+  const token = useRef({}).current;
 
   const draw = useCallback(() => {
     raf.current = 0;
@@ -549,6 +556,20 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
     }
 
+    // crosshair mirrored from another synced chart
+    if (props.current.syncCross && crossBus.t != null && crossBus.src !== token) {
+      const x = Math.round((idxOfT(cs, crossBus.t) - first) * step + step / 2) + 0.5;
+      if (x >= 0 && x <= plotW) {
+        ctx.strokeStyle = sty.crosshair || "rgba(255,255,255,0.28)";
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        ctx.moveTo(x, top);
+        ctx.lineTo(x, top + plotH + panesH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
     // crosshair
     const m = mouse.current;
     if (m && m.x >= 0 && m.x <= plotW && m.y >= top && m.y <= top + plotH && !drag.current?.moved) {
@@ -598,6 +619,19 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     };
   }, [schedule]);
 
+  useEffect(() => {
+    const f = () => schedule();
+    crossBus.subs.add(f);
+    return () => {
+      crossBus.subs.delete(f);
+      if (crossBus.src === token) {
+        crossBus.src = null;
+        crossBus.t = null;
+        notifyCross();
+      }
+    };
+  }, [schedule, token]);
+
   useImperativeHandle(ref, () => ({
     resetView: () => {
       view.current = { visible: 90, offset: 0 };
@@ -611,6 +645,23 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       schedule();
     },
     hasSelection: () => !!selected.current,
+    selectById: (id) => {
+      selected.current = id;
+      props.current.onSelect?.(id);
+      schedule();
+    },
+    snapshot: () => {
+      const c = cv.current;
+      if (!c) return null;
+      const out = document.createElement("canvas");
+      out.width = c.width;
+      out.height = c.height;
+      const x = out.getContext("2d")!;
+      x.fillStyle = props.current.chartStyle.bg || "#08080a";
+      x.fillRect(0, 0, out.width, out.height);
+      x.drawImage(c, 0, 0);
+      return out.toDataURL("image/png");
+    },
   }), [schedule]);
 
   const local = (e: React.PointerEvent) => {
@@ -763,6 +814,11 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
   const onPointerMove = (e: React.PointerEvent) => {
     const p = local(e);
     mouse.current = p;
+    if (props.current.syncCross && p.x <= geo.current.plotW && props.current.candles.length) {
+      crossBus.src = token;
+      crossBus.t = fromPx(p.x, p.y).t;
+      notifyCross();
+    }
     const d = drag.current;
     if (d) {
       if (Math.abs(p.x - d.startX) > 2 || d.kind === "line" || d.kind === "dmove" || d.kind === "draw") d.moved = true;
@@ -833,6 +889,11 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         onPointerUp={onPointerUp}
         onPointerLeave={() => {
           mouse.current = null;
+          if (crossBus.src === token) {
+            crossBus.src = null;
+            crossBus.t = null;
+            notifyCross();
+          }
           schedule();
         }}
         onContextMenu={(e) => {

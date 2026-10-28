@@ -128,3 +128,28 @@ export function computeIndicators(bars: Bar[], cfg: IndConfig[]): { overlays: Ov
   }
   return { overlays, panes };
 }
+
+export const INDICATOR_CATALOG: { kind: IndKind; name: string; desc: string; period: number }[] = [
+  { kind: "ema", name: "Exponential Moving Average (EMA)", desc: "Trend · overlay", period: 20 },
+  { kind: "sma", name: "Simple Moving Average (SMA)", desc: "Trend · overlay", period: 50 },
+  { kind: "vwap", name: "VWAP (daily)", desc: "Volume-weighted price · overlay", period: 0 },
+  { kind: "bb", name: "Bollinger Bands", desc: "Volatility · overlay", period: 20 },
+  { kind: "rsi", name: "Relative Strength Index (RSI)", desc: "Momentum · pane", period: 14 },
+  { kind: "vol", name: "Volume", desc: "Activity · pane", period: 0 },
+];
+const PALETTE = ["#7ff2ff", "#ffb020", "#b46eff", "#f2f2ee", "#8aa4ff", "#ff8fd0", "#9aa0a6", "#7dffa1", "#ff7a7a"];
+export function newIndicator(kind: IndKind, existing: IndConfig[]): IndConfig {
+  const cat = INDICATOR_CATALOG.find((c) => c.kind === kind)!;
+  return {
+    id: `${kind}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`,
+    kind,
+    period: cat.period,
+    on: true,
+    color: PALETTE[existing.length % PALETTE.length],
+  };
+}
+export function indicatorName(c: IndConfig): string {
+  const cat = INDICATOR_CATALOG.find((x) => x.kind === c.kind);
+  const short = { ema: "EMA", sma: "SMA", vwap: "VWAP", bb: "Bollinger Bands", rsi: "RSI", vol: "Volume" }[c.kind];
+  return c.period > 0 ? `${short} ${c.period}` : (cat?.name ?? short);
+}

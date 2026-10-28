@@ -1,27 +1,34 @@
 import { useMemo } from "react";
-import { X } from "lucide-react";
-import { Card } from "@/components/ui/card";
 import { ReplayChart, type ChartStyle, type Overlay as ChartOverlay } from "./ReplayChart";
-import { baseIntervalMin, resample, type Bar } from "@/lib/backtest/core";
+import { baseIntervalMin, INSTRUMENTS, resample, type Bar } from "@/lib/backtest/core";
 import { computeIndicators, type IndConfig } from "@/lib/backtest/indicators";
 
-/** Read-only chart for another symbol, locked to the main replay clock. */
+export function tfLabel(min: number) {
+  if (min % 1440 === 0) return `${min / 1440}D`;
+  if (min % 60 === 0) return `${min / 60}h`;
+  return `${min}m`;
+}
+
+/** Another symbol locked to the main replay clock. */
 export function ExtraChart({
-  name, bars, nowT, tfMin, decimals, inds, style, height, onRemove,
+  symbol, bars, nowT, tfMin, indsOn, style, syncCross, usedSymbols, mainSymbol, onSymbol,
 }: {
-  name: string;
-  bars: Bar[];
+  symbol: string;
+  bars: Bar[] | null;
   nowT: number;
   tfMin: number;
-  decimals: number;
-  inds: IndConfig[];
+  indsOn: IndConfig[];
   style: ChartStyle;
-  height: string;
-  onRemove: () => void;
+  syncCross: boolean;
+  usedSymbols: string[];
+  mainSymbol: string;
+  onSymbol: (sym: string) => void;
 }) {
-  const base = useMemo(() => baseIntervalMin(bars), [bars]);
+  const inst = INSTRUMENTS.find((i) => i.symbol === symbol);
+  const decimals = inst?.decimals ?? 2;
+  const base = useMemo(() => (bars ? baseIntervalMin(bars) : 1), [bars]);
   const candles = useMemo(() => {
-    // last bar revealed at the main chart's current time
+    if (!bars) return [];
     let lo = 0, hi = bars.length;
     while (lo < hi) {
       const mid = (lo + hi) >> 1;
@@ -31,7 +38,7 @@ export function ExtraChart({
     const shown = bars.slice(0, lo);
     return tfMin <= base ? shown : resample(shown, tfMin);
   }, [bars, nowT, tfMin, base]);
-  const ind = useMemo(() => computeIndicators(candles, inds), [candles, inds]);
+  const ind = useMemo(() => computeIndicators(candles, indsOn), [candles, indsOn]);
   const overlays: ChartOverlay[] = useMemo(() => {
     const out: ChartOverlay[] = [];
     for (const o of ind.overlays) {
@@ -45,22 +52,23 @@ export function ExtraChart({
     return out;
   }, [ind]);
   const last = candles[candles.length - 1];
-  const first = candles[Math.max(0, candles.length - 1 - 90)];
-  const chg = last && first ? ((last.c - first.o) / first.o) * 100 : 0;
 
   return (
-    <Card className="dashboard-widget min-w-0 overflow-hidden p-0">
-      <div className="flex items-center gap-2.5 border-b border-white/[0.07] px-3 py-2">
-        <div className="text-[13px] font-semibold">{name}</div>
-        {last && <div className="metric-num text-[12.5px] tabular-nums">{last.c.toFixed(decimals)}</div>}
-        {last && <div className="text-[11.5px] tabular-nums text-muted-foreground">{chg >= 0 ? "+" : ""}{chg.toFixed(2)}% · last 90 candles</div>}
-        <button type="button" onClick={onRemove} aria-label={`Remove ${name} chart`} title="Remove chart" className="ml-auto rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground">
-          <X className="h-4 w-4" />
-        </button>
+    <div className="bt-cell">
+      <div className="bt-cell-head">
+        <select value={symbol} onChange={(e) => onSymbol(e.target.value)} aria-label="Chart symbol" className="bt-sym">
+          {INSTRUMENTS.filter((i) => i.symbol === symbol || (i.symbol !== mainSymbol && !usedSymbols.includes(i.symbol))).map((i) => (
+            <option key={i.symbol} value={i.symbol}>{i.name}</option>
+          ))}
+        </select>
+        <span className="bt-cell-tf">{tfLabel(tfMin)}</span>
+        {last && <span className="metric-num bt-cell-px">{last.c.toFixed(decimals)}</span>}
       </div>
-      <div style={{ height, minHeight: 220 }}>
-        <ReplayChart candles={candles} decimals={decimals} lines={[]} overlays={overlays} panes={ind.panes} chartStyle={style} className="h-full w-full text-foreground" />
-      </div>
-    </Card>
+      {!bars ? (
+        <div className="bt-loading">Loading {inst?.name ?? symbol}…</div>
+      ) : (
+        <ReplayChart candles={candles} decimals={decimals} lines={[]} overlays={overlays} panes={ind.panes} chartStyle={style} syncCross={syncCross} className="bt-chartfill text-foreground" />
+      )}
+    </div>
   );
 }
