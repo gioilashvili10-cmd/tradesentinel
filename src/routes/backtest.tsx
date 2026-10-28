@@ -14,6 +14,7 @@ import {
   type Side, type State,
 } from "@/lib/backtest/engine";
 import { deleteSession, loadSessions, saveSession, type SavedSession } from "@/lib/backtest/sessions";
+import { ExtraChart } from "@/components/backtest/ExtraChart";
 import { ChartSettings } from "@/components/backtest/ChartSettings";
 import { computeIndicators, DEFAULT_INDICATORS, type IndConfig } from "@/lib/backtest/indicators";
 import { nsGet, nsSet } from "@/lib/storage";
@@ -167,6 +168,22 @@ function BacktestPage() {
     };
   }, [ctxMenu]);
   const [hasSel, setHasSel] = useState(false);
+  const [extras, setExtras] = useState<{ symbol: string; name: string; decimals: number; bars: Bar[] }[]>([]);
+  const [addingChart, setAddingChart] = useState(false);
+  const addExtra = async (sym: string) => {
+    const i = INSTRUMENTS.find((x) => x.symbol === sym);
+    if (!i || extras.length >= 2 || sym === symbol || extras.some((e) => e.symbol === sym)) return;
+    setAddingChart(true);
+    try {
+      const r = await fetchBars({ data: { symbol: sym, range } });
+      if (!r.ok) toast.error(`No data for ${i.name}.`);
+      else setExtras((e) => [...e, { symbol: sym, name: i.name, decimals: i.decimals, bars: r.bars }]);
+    } catch {
+      toast.error("Couldn't load that chart. Try again.");
+    } finally {
+      setAddingChart(false);
+    }
+  };
   useEffect(() => {
     try { nsSet("ts-backtest-inds-v1", JSON.stringify(inds)); } catch { /* ignore */ }
   }, [inds]);
@@ -206,6 +223,7 @@ function BacktestPage() {
     setTpPts("");
     setPendPrice("");
     setSessionName(`${symbol} · ${new Date(bars[startIdx].t).toLocaleDateString()}`);
+    setExtras([]);
     setPhase("replay");
   };
 
@@ -585,8 +603,15 @@ function BacktestPage() {
                 className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-white/[0.07] hover:text-foreground disabled:opacity-35"><Trash2 className="h-4 w-4" /></button>
               <button type="button" title="Clear all drawings" disabled={drawings.length === 0} onClick={() => changeDrawings([])}
                 className="h-8 rounded-md px-2 text-[11.5px] text-muted-foreground transition-colors hover:bg-white/[0.07] hover:text-foreground disabled:opacity-35">Clear all</button>
+              {source === "market" && extras.length < 2 && (
+                <select value="" disabled={addingChart} aria-label="Add chart" onChange={(e) => { if (e.target.value) void addExtra(e.target.value); }}
+                  className="ctl ml-auto" style={{ width: "auto", height: 32, padding: "0 10px", fontSize: 12 }}>
+                  <option value="">{addingChart ? "Loading…" : "+ Add chart"}</option>
+                  {INSTRUMENTS.filter((i) => i.symbol !== symbol && !extras.some((x) => x.symbol === i.symbol)).map((i) => <option key={i.symbol} value={i.symbol}>{i.name}</option>)}
+                </select>
+              )}
               <button type="button" onClick={() => setShowInd((v) => !v)} aria-pressed={showInd}
-                className={cn("ml-auto inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[12px] font-medium transition-colors", showInd ? "bg-white/[0.16] text-foreground" : "text-muted-foreground hover:bg-white/[0.07] hover:text-foreground")}>
+                className={cn(source === "market" && extras.length < 2 ? "" : "ml-auto", "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[12px] font-medium transition-colors", showInd ? "bg-white/[0.16] text-foreground" : "text-muted-foreground hover:bg-white/[0.07] hover:text-foreground")}>
                 <Layers className="h-4 w-4" /> Indicators{inds.some((i) => i.on) ? ` · ${inds.filter((i) => i.on).length}` : ""}
               </button>
             </div>
@@ -625,9 +650,17 @@ function BacktestPage() {
               lines={lines}
               onLineDrag={(id, p) => setDragLv({ id, price: p })}
               onLineDrop={onLineDrop}
-              className="h-[58vh] min-h-[360px] w-full text-foreground"
+              className={cn("w-full text-foreground", extras.length ? "h-[46vh] min-h-[320px]" : "h-[58vh] min-h-[360px]")}
             />
           </Card>
+          {extras.length > 0 && (
+            <div className={cn("mt-4 grid gap-4", extras.length > 1 ? "md:grid-cols-2" : "")}>
+              {extras.map((x) => (
+                <ExtraChart key={x.symbol} name={x.name} bars={x.bars} nowT={now} tfMin={tfMin} decimals={x.decimals} inds={inds} style={cstyle} height="30vh"
+                  onRemove={() => setExtras((e) => e.filter((y) => y.symbol !== x.symbol))} />
+              ))}
+            </div>
+          )}
           {ctxMenu && (
             <div role="menu" onPointerDown={(e) => e.stopPropagation()} className="rounded-xl border border-white/12 p-1 shadow-2xl"
               style={{ position: "fixed", zIndex: 70, minWidth: 190, background: "rgba(11,11,13,.97)", backdropFilter: "blur(18px)", left: Math.min(ctxMenu.x, (typeof window !== "undefined" ? window.innerWidth : 1200) - 210), top: Math.min(ctxMenu.y, (typeof window !== "undefined" ? window.innerHeight : 800) - 160) }}>

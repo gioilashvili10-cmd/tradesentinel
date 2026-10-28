@@ -33,6 +33,11 @@ export const INSTRUMENTS: Instrument[] = [
   { symbol: "GBPUSD=X", name: "GBP/USD", pointValue: 100000, decimals: 5 },
   { symbol: "USDJPY=X", name: "USD/JPY", pointValue: 1000, decimals: 3 },
   { symbol: "BTC-USD", name: "Bitcoin", pointValue: 1, decimals: 2 },
+  { symbol: "ETH-USD", name: "Ethereum", pointValue: 1, decimals: 2 },
+  { symbol: "SPY", name: "SPY (S&P 500 ETF)", pointValue: 1, decimals: 2 },
+  { symbol: "QQQ", name: "QQQ (Nasdaq ETF)", pointValue: 1, decimals: 2 },
+  { symbol: "DX-Y.NYB", name: "US Dollar Index (DXY)", pointValue: 1, decimals: 3 },
+  { symbol: "AUDUSD=X", name: "AUD/USD", pointValue: 100000, decimals: 5 },
 ];
 
 export const TIMEFRAMES = [
