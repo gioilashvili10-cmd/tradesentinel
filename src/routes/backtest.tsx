@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { AlignJustify, ArrowUpRight, FlaskConical, Layers, Minus, MousePointer2, Pause, Play, RotateCcw, Ruler, SkipForward, Square, StepForward, Trash2, TrendingUp, Type, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
-import { ReplayChart, type ChartHandle, type ChartLine, type DrawKind, type Drawing, type Overlay as ChartOverlay } from "@/components/backtest/ReplayChart";
+import { ReplayChart, type ChartHandle, type ChartLine, type DrawKind, type Drawing, type ChartStyle, DEFAULT_CHART_STYLE, type Overlay as ChartOverlay } from "@/components/backtest/ReplayChart";
 import { fetchBacktestBars } from "@/lib/backtest.functions";
 import {
   INSTRUMENTS, TIMEFRAMES, baseIntervalMin, bucketStart, parseCsv, resample, type Bar, type Instrument, type TfId,
@@ -14,6 +14,7 @@ import {
   type Side, type State,
 } from "@/lib/backtest/engine";
 import { deleteSession, loadSessions, saveSession, type SavedSession } from "@/lib/backtest/sessions";
+import { ChartSettings } from "@/components/backtest/ChartSettings";
 import { computeIndicators, DEFAULT_INDICATORS, type IndConfig } from "@/lib/backtest/indicators";
 import { nsGet, nsSet } from "@/lib/storage";
 import { cn } from "@/lib/utils";
@@ -141,6 +142,30 @@ function BacktestPage() {
     return DEFAULT_INDICATORS;
   });
   const [showInd, setShowInd] = useState(false);
+  const [cstyle, setCstyle] = useState<ChartStyle>(() => {
+    try {
+      const v = JSON.parse(nsGet("ts-backtest-style-v1") || "null");
+      if (v && typeof v === "object") return { ...DEFAULT_CHART_STYLE, ...v };
+    } catch { /* ignore */ }
+    return DEFAULT_CHART_STYLE;
+  });
+  const [editChart, setEditChart] = useState(false);
+  const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    try { nsSet("ts-backtest-style-v1", JSON.stringify(cstyle)); } catch { /* ignore */ }
+  }, [cstyle]);
+  useEffect(() => {
+    if (!ctxMenu) return;
+    const close = () => setCtxMenu(null);
+    window.addEventListener("pointerdown", close);
+    window.addEventListener("keydown", close);
+    window.addEventListener("scroll", close, true);
+    return () => {
+      window.removeEventListener("pointerdown", close);
+      window.removeEventListener("keydown", close);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [ctxMenu]);
   const [hasSel, setHasSel] = useState(false);
   useEffect(() => {
     try { nsSet("ts-backtest-inds-v1", JSON.stringify(inds)); } catch { /* ignore */ }
@@ -593,6 +618,8 @@ function BacktestPage() {
               onToolDone={() => { setTool(null); setHasSel(!!chart.current?.hasSelection()); }}
               overlays={chartOverlays}
               panes={ind.panes}
+              chartStyle={cstyle}
+              onContext={(x, y) => setCtxMenu({ x, y })}
               candles={candles}
               decimals={inst.decimals}
               lines={lines}
@@ -601,8 +628,23 @@ function BacktestPage() {
               className="h-[58vh] min-h-[360px] w-full text-foreground"
             />
           </Card>
+          {ctxMenu && (
+            <div role="menu" onPointerDown={(e) => e.stopPropagation()} className="rounded-xl border border-white/12 p-1 shadow-2xl"
+              style={{ position: "fixed", zIndex: 70, minWidth: 190, background: "rgba(11,11,13,.97)", backdropFilter: "blur(18px)", left: Math.min(ctxMenu.x, (typeof window !== "undefined" ? window.innerWidth : 1200) - 210), top: Math.min(ctxMenu.y, (typeof window !== "undefined" ? window.innerHeight : 800) - 160) }}>
+              {([
+                ["Edit chart…", () => setEditChart(true)],
+                ["Reset view", () => chart.current?.resetView()],
+                ["Indicators…", () => setShowInd(true)],
+                ["Clear drawings", () => changeDrawings([])],
+              ] as const).map(([label, fn]) => (
+                <button key={label} role="menuitem" type="button" onClick={() => { fn(); setCtxMenu(null); }}
+                  className="block w-full rounded-lg px-3 py-2 text-left text-[13px] transition-colors hover:bg-white/[0.09]">{label}</button>
+              ))}
+            </div>
+          )}
+          {editChart && <ChartSettings value={cstyle} onChange={setCstyle} onClose={() => setEditChart(false)} />}
           {atEnd && <p className="mt-3 text-[12.5px] text-muted-foreground">End of data. {pos ? "Close your position to finish." : "Save the session or end it."}</p>}
-          <p className="mt-2 hidden px-1 text-[11.5px] text-muted-foreground sm:block">Drag to pan · scroll to zoom · double-click to reset · drag the SL / TP lines · pick a tool, then drag on the chart · Del removes the selected drawing · Space plays/pauses · → steps</p>
+          <p className="mt-2 hidden px-1 text-[11.5px] text-muted-foreground sm:block">Drag to pan · scroll to zoom · double-click to reset · drag the SL / TP lines · right-click for chart settings · pick a tool, then drag on the chart · Del removes the selected drawing · Space plays/pauses · → steps</p>
         </div>
 
         <div className="space-y-4">

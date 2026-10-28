@@ -23,6 +23,26 @@ export interface Drawing {
   b?: DPoint;
   text?: string;
 }
+/** Empty string = follow the site theme. */
+export interface ChartStyle {
+  bg: string;
+  grid: string;
+  gridOn: boolean;
+  crosshair: string;
+  crossStyle: "dashed" | "solid" | "dotted";
+  upBody: string;
+  downBody: string;
+  upWick: string;
+  downWick: string;
+  upBorder: string;
+  downBorder: string;
+  borders: boolean;
+  priceLine: boolean;
+}
+export const DEFAULT_CHART_STYLE: ChartStyle = {
+  bg: "", grid: "", gridOn: true, crosshair: "", crossStyle: "dashed",
+  upBody: "", downBody: "", upWick: "", downWick: "", upBorder: "", downBorder: "", borders: false, priceLine: true,
+};
 export interface Overlay {
   id: string;
   color: string;
@@ -69,6 +89,8 @@ interface Props {
   onSelect?: (id: string | null) => void;
   overlays?: Overlay[];
   panes?: Pane[];
+  chartStyle?: ChartStyle;
+  onContext?: (clientX: number, clientY: number) => void;
   decimals: number;
   lines: ChartLine[];
   /** Live price while a line is being dragged. */
@@ -101,7 +123,7 @@ function niceStep(range: number, target: number) {
   return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * mag;
 }
 
-export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({ candles, decimals, lines, onLineDrag, onLineDrop, className, tool = null, drawings = [], onDrawings, onToolDone, onSelect, overlays = [], panes = [] }, ref) {
+export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({ candles, decimals, lines, onLineDrag, onLineDrop, className, tool = null, drawings = [], onDrawings, onToolDone, onSelect, overlays = [], panes = [], chartStyle = DEFAULT_CHART_STYLE, onContext }, ref) {
   const wrap = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const view = useRef({ visible: 90, offset: 0 });
@@ -111,8 +133,8 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
   const draft = useRef<{ kind: DrawKind; a: DPoint; b: DPoint } | null>(null);
   const selected = useRef<string | null>(null);
   const dDrag = useRef<{ id: string; mode: "move" | "a" | "b"; from: DPoint; orig: Drawing } | null>(null);
-  const props = useRef({ candles, decimals, lines, onLineDrag, onLineDrop, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes });
-  props.current = { candles, decimals, lines, onLineDrag, onLineDrop, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes };
+  const props = useRef({ candles, decimals, lines, onLineDrag, onLineDrop, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, onContext });
+  props.current = { candles, decimals, lines, onLineDrag, onLineDrop, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, onContext };
   const raf = useRef(0);
 
   const draw = useCallback(() => {
@@ -133,8 +155,14 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     const { candles: cs, decimals: dec, lines: ls } = props.current;
     const UP = cssVar(box, "--theme-metric-accent", "#9be3b4");
     const DOWN = cssVar(box, "--theme-neg-accent", "#ee8b8b");
+    const sty = props.current.chartStyle;
     const TEXT = getComputedStyle(box).color || "#ddd";
-    const GRID = "rgba(255,255,255,0.055)";
+    const cs_ = props.current.chartStyle;
+    const GRID = cs_.grid || "rgba(255,255,255,0.055)";
+    if (cs_.bg) {
+      ctx.fillStyle = cs_.bg;
+      ctx.fillRect(0, 0, W, H);
+    }
     const MUTED = "rgba(255,255,255,0.5)";
 
     const panesList = props.current.panes.slice(0, 2);
@@ -182,11 +210,13 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     ctx.textAlign = "left";
     for (let p = Math.ceil(min / ps) * ps; p <= max; p += ps) {
       const y = Math.round(yOf(p)) + 0.5;
-      ctx.strokeStyle = GRID;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(plotW, y);
-      ctx.stroke();
+      if (sty.gridOn) {
+        ctx.strokeStyle = GRID;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(plotW, y);
+        ctx.stroke();
+      }
       ctx.fillStyle = MUTED;
       ctx.fillText(p.toFixed(dec), plotW + 8, y);
     }
@@ -235,10 +265,11 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     for (let i = i0; i <= i1; i++) {
       const c = cs[i];
       const up = c.c >= c.o;
-      const col = up ? UP : DOWN;
+      const body = (up ? sty.upBody : sty.downBody) || (up ? UP : DOWN);
+      const wick = (up ? sty.upWick : sty.downWick) || body;
+      const border = (up ? sty.upBorder : sty.downBorder) || body;
       const x = Math.round(xOf(i)) + 0.5;
-      ctx.strokeStyle = col;
-      ctx.fillStyle = col;
+      ctx.strokeStyle = wick;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(x, yOf(c.h));
@@ -246,16 +277,21 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       ctx.stroke();
       const yo = yOf(c.o), yc = yOf(c.c);
       const y = Math.min(yo, yc), h = Math.max(1, Math.abs(yo - yc));
-      ctx.globalAlpha = up ? 0.9 : 1;
-      ctx.fillRect(Math.round(x - bodyW / 2), Math.round(y), Math.max(1, Math.round(bodyW)), Math.round(h));
-      ctx.globalAlpha = 1;
+      const bx = Math.round(x - bodyW / 2), bw = Math.max(1, Math.round(bodyW));
+      ctx.fillStyle = body;
+      ctx.fillRect(bx, Math.round(y), bw, Math.round(h));
+      if (sty.borders && bw > 3) {
+        ctx.strokeStyle = border;
+        ctx.strokeRect(bx + 0.5, Math.round(y) + 0.5, bw - 1, Math.max(1, Math.round(h) - 1));
+      }
     }
 
     // current price
     const lastBar = cs[n - 1];
-    if (last === n - 1 || (n - 1 >= i0 && n - 1 <= i1)) {
+    if (sty.priceLine && (last === n - 1 || (n - 1 >= i0 && n - 1 <= i1))) {
       const y = Math.round(yOf(lastBar.c)) + 0.5;
-      const col = lastBar.c >= lastBar.o ? UP : DOWN;
+      const lUp = lastBar.c >= lastBar.o;
+      const col = (lUp ? sty.upBody : sty.downBody) || (lUp ? UP : DOWN);
       ctx.setLineDash([2, 4]);
       ctx.strokeStyle = col;
       ctx.globalAlpha = 0.6;
@@ -516,8 +552,8 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     // crosshair
     const m = mouse.current;
     if (m && m.x >= 0 && m.x <= plotW && m.y >= top && m.y <= top + plotH && !drag.current?.moved) {
-      ctx.strokeStyle = "rgba(255,255,255,0.28)";
-      ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = sty.crosshair || "rgba(255,255,255,0.28)";
+      ctx.setLineDash(sty.crossStyle === "solid" ? [] : sty.crossStyle === "dotted" ? [1, 3] : [3, 4]);
       ctx.beginPath();
       ctx.moveTo(m.x + 0.5, top);
       ctx.lineTo(m.x + 0.5, top + plotH + panesH);
@@ -549,7 +585,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     if (!raf.current) raf.current = requestAnimationFrame(draw);
   }, [draw]);
 
-  useEffect(schedule, [candles, lines, decimals, drawings, overlays, panes, tool, schedule]);
+  useEffect(schedule, [candles, lines, decimals, drawings, overlays, panes, tool, chartStyle, schedule]);
 
   useEffect(() => {
     const box = wrap.current;
@@ -798,6 +834,11 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         onPointerLeave={() => {
           mouse.current = null;
           schedule();
+        }}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          drag.current = null;
+          props.current.onContext?.(e.clientX, e.clientY);
         }}
         onDoubleClick={() => {
           view.current = { visible: 90, offset: 0 };
