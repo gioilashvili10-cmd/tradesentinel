@@ -1,0 +1,130 @@
+import type { Bar } from "./core";
+
+export type IndKind = "ema" | "sma" | "vwap" | "bb" | "rsi" | "vol";
+export interface IndConfig {
+  id: string;
+  kind: IndKind;
+  period: number;
+  on: boolean;
+  color: string;
+}
+
+export const DEFAULT_INDICATORS: IndConfig[] = [
+  { id: "ema1", kind: "ema", period: 20, on: false, color: "#7ff2ff" },
+  { id: "ema2", kind: "ema", period: 50, on: false, color: "#ffb020" },
+  { id: "sma1", kind: "sma", period: 200, on: false, color: "#b46eff" },
+  { id: "vwap", kind: "vwap", period: 0, on: false, color: "#f2f2ee" },
+  { id: "bb", kind: "bb", period: 20, on: false, color: "#8aa4ff" },
+  { id: "rsi", kind: "rsi", period: 14, on: false, color: "#ff8fd0" },
+  { id: "vol", kind: "vol", period: 0, on: false, color: "#9aa0a6" },
+];
+
+export type Series = (number | null)[];
+export interface LineOverlay { type: "line"; id: string; label: string; color: string; values: Series }
+export interface BandOverlay { type: "band"; id: string; label: string; color: string; upper: Series; lower: Series; mid: Series }
+export type Overlay = LineOverlay | BandOverlay;
+export interface RsiPane { type: "rsi"; id: string; label: string; color: string; values: Series }
+export interface VolPane { type: "vol"; id: string; label: string; values: Series; up: boolean[] }
+export type Pane = RsiPane | VolPane;
+
+export function sma(closes: number[], period: number): Series {
+  const out: Series = new Array(closes.length).fill(null);
+  if (period < 1) return out;
+  let sum = 0;
+  for (let i = 0; i < closes.length; i++) {
+    sum += closes[i];
+    if (i >= period) sum -= closes[i - period];
+    if (i >= period - 1) out[i] = sum / period;
+  }
+  return out;
+}
+
+export function ema(closes: number[], period: number): Series {
+  const out: Series = new Array(closes.length).fill(null);
+  if (period < 1 || closes.length < period) return out;
+  const k = 2 / (period + 1);
+  let prev = closes.slice(0, period).reduce((a, b) => a + b, 0) / period; // seed with SMA
+  out[period - 1] = prev;
+  for (let i = period; i < closes.length; i++) {
+    prev = closes[i] * k + prev * (1 - k);
+    out[i] = prev;
+  }
+  return out;
+}
+
+/** Wilder's RSI. */
+export function rsi(closes: number[], period: number): Series {
+  const out: Series = new Array(closes.length).fill(null);
+  if (period < 1 || closes.length <= period) return out;
+  let gain = 0, loss = 0;
+  for (let i = 1; i <= period; i++) {
+    const d = closes[i] - closes[i - 1];
+    if (d >= 0) gain += d;
+    else loss -= d;
+  }
+  gain /= period;
+  loss /= period;
+  out[period] = loss === 0 ? 100 : 100 - 100 / (1 + gain / loss);
+  for (let i = period + 1; i < closes.length; i++) {
+    const d = closes[i] - closes[i - 1];
+    gain = (gain * (period - 1) + Math.max(d, 0)) / period;
+    loss = (loss * (period - 1) + Math.max(-d, 0)) / period;
+    out[i] = loss === 0 ? 100 : 100 - 100 / (1 + gain / loss);
+  }
+  return out;
+}
+
+export function bollinger(closes: number[], period: number, mult: number) {
+  const mid = sma(closes, period);
+  const upper: Series = new Array(closes.length).fill(null);
+  const lower: Series = new Array(closes.length).fill(null);
+  for (let i = period - 1; i < closes.length; i++) {
+    const m = mid[i];
+    if (m == null) continue;
+    let v = 0;
+    for (let j = i - period + 1; j <= i; j++) v += (closes[j] - m) ** 2;
+    const sd = Math.sqrt(v / period);
+    upper[i] = m + mult * sd;
+    lower[i] = m - mult * sd;
+  }
+  return { mid, upper, lower };
+}
+
+/** Session VWAP, restarting each UTC day. Falls back to an equal-weighted typical price when there is no volume. */
+export function vwap(bars: Bar[]): Series {
+  const out: Series = [];
+  let day = -1, pv = 0, vv = 0;
+  for (const b of bars) {
+    const d = Math.floor(b.t / 86_400_000);
+    if (d !== day) {
+      day = d;
+      pv = 0;
+      vv = 0;
+    }
+    const tp = (b.h + b.l + b.c) / 3;
+    const w = b.v && b.v > 0 ? b.v : 1;
+    pv += tp * w;
+    vv += w;
+    out.push(pv / vv);
+  }
+  return out;
+}
+
+export function computeIndicators(bars: Bar[], cfg: IndConfig[]): { overlays: Overlay[]; panes: Pane[] } {
+  const closes = bars.map((b) => b.c);
+  const overlays: Overlay[] = [];
+  const panes: Pane[] = [];
+  for (const c of cfg) {
+    if (!c.on) continue;
+    const p = Math.max(1, Math.round(c.period));
+    if (c.kind === "ema") overlays.push({ type: "line", id: c.id, label: `EMA ${p}`, color: c.color, values: ema(closes, p) });
+    else if (c.kind === "sma") overlays.push({ type: "line", id: c.id, label: `SMA ${p}`, color: c.color, values: sma(closes, p) });
+    else if (c.kind === "vwap") overlays.push({ type: "line", id: c.id, label: "VWAP", color: c.color, values: vwap(bars) });
+    else if (c.kind === "bb") {
+      const b = bollinger(closes, p, 2);
+      overlays.push({ type: "band", id: c.id, label: `BB ${p}, 2`, color: c.color, upper: b.upper, lower: b.lower, mid: b.mid });
+    } else if (c.kind === "rsi") panes.push({ type: "rsi", id: c.id, label: `RSI ${p}`, color: c.color, values: rsi(closes, p) });
+    else if (c.kind === "vol") panes.push({ type: "vol", id: c.id, label: "Volume", values: bars.map((b) => b.v ?? 0), up: bars.map((b) => b.c >= b.o) });
+  }
+  return { overlays, panes };
+}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useImperativeHandle, useRef, forwardRef } from "react";
 import type { Bar } from "@/lib/backtest/core";
+import type { Pane } from "@/lib/backtest/indicators";
 
 export interface ChartLine {
   id: string;
@@ -10,8 +11,64 @@ export interface ChartLine {
   dashed?: boolean;
 }
 
+export type DrawKind = "trend" | "ray" | "hline" | "rect" | "fib" | "measure" | "text";
+export interface DPoint {
+  t: number;
+  p: number;
+}
+export interface Drawing {
+  id: string;
+  kind: DrawKind;
+  a: DPoint;
+  b?: DPoint;
+  text?: string;
+}
+export interface Overlay {
+  id: string;
+  color: string;
+  /** One value per candle (null = not defined yet). */
+  values: (number | null)[];
+  dashed?: boolean;
+  /** Second band line shares the colour but draws lighter (e.g. Bollinger bands). */
+  faint?: boolean;
+}
+
+/** Fractional candle index for a timestamp (extrapolates before/after the data). */
+function idxOfT(cs: Bar[], t: number): number {
+  const n = cs.length;
+  if (n === 0) return 0;
+  const stepMs = n > 1 ? Math.max(1, cs[n - 1].t - cs[n - 2].t) : 60_000;
+  let lo = 0, hi = n;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (cs[mid].t < t) lo = mid + 1;
+    else hi = mid;
+  }
+  if (lo === 0) return (t - cs[0].t) / stepMs;
+  if (lo >= n) return n - 1 + (t - cs[n - 1].t) / stepMs;
+  if (cs[lo].t === t) return lo;
+  return lo - 1 + (t - cs[lo - 1].t) / (cs[lo].t - cs[lo - 1].t);
+}
+function tOfIdx(cs: Bar[], idx: number): number {
+  const n = cs.length;
+  const stepMs = n > 1 ? Math.max(1, cs[n - 1].t - cs[n - 2].t) : 60_000;
+  if (idx <= 0) return cs[0].t + idx * stepMs;
+  if (idx >= n - 1) return cs[n - 1].t + (idx - (n - 1)) * stepMs;
+  const i = Math.floor(idx);
+  return cs[i].t + (idx - i) * (cs[i + 1].t - cs[i].t);
+}
+const FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+
 interface Props {
   candles: Bar[];
+  /** Active drawing tool (null = cursor). */
+  tool?: DrawKind | null;
+  drawings?: Drawing[];
+  onDrawings?: (next: Drawing[]) => void;
+  onToolDone?: () => void;
+  onSelect?: (id: string | null) => void;
+  overlays?: Overlay[];
+  panes?: Pane[];
   decimals: number;
   lines: ChartLine[];
   /** Live price while a line is being dragged. */
@@ -22,11 +79,14 @@ interface Props {
 }
 export interface ChartHandle {
   resetView: () => void;
+  deleteSelected: () => void;
+  hasSelection: () => boolean;
 }
 
 const AXIS_W = 74;
 const AXIS_H = 26;
 const PAD_T = 12;
+const PANE_H = 76;
 
 function cssVar(el: Element, name: string, fallback: string) {
   const v = getComputedStyle(el).getPropertyValue(name).trim();
@@ -41,15 +101,18 @@ function niceStep(range: number, target: number) {
   return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * mag;
 }
 
-export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({ candles, decimals, lines, onLineDrag, onLineDrop, className }, ref) {
+export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({ candles, decimals, lines, onLineDrag, onLineDrop, className, tool = null, drawings = [], onDrawings, onToolDone, onSelect, overlays = [], panes = [] }, ref) {
   const wrap = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const view = useRef({ visible: 90, offset: 0 });
   const mouse = useRef<{ x: number; y: number } | null>(null);
-  const drag = useRef<{ kind: "pan" | "line"; id?: string; startX: number; startOffset: number; moved: boolean } | null>(null);
-  const geo = useRef({ top: PAD_T, plotH: 1, min: 0, max: 1, step: 1, first: 0, plotW: 1 });
-  const props = useRef({ candles, decimals, lines, onLineDrag, onLineDrop });
-  props.current = { candles, decimals, lines, onLineDrag, onLineDrop };
+  const drag = useRef<{ kind: "pan" | "line" | "draw" | "dmove"; id?: string; startX: number; startOffset: number; moved: boolean } | null>(null);
+  const geo = useRef({ top: PAD_T, plotH: 1, min: 0, max: 1, step: 1, first: 0, plotW: 1, panesH: 0 });
+  const draft = useRef<{ kind: DrawKind; a: DPoint; b: DPoint } | null>(null);
+  const selected = useRef<string | null>(null);
+  const dDrag = useRef<{ id: string; mode: "move" | "a" | "b"; from: DPoint; orig: Drawing } | null>(null);
+  const props = useRef({ candles, decimals, lines, onLineDrag, onLineDrop, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes });
+  props.current = { candles, decimals, lines, onLineDrag, onLineDrop, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes };
   const raf = useRef(0);
 
   const draw = useCallback(() => {
@@ -74,7 +137,9 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     const GRID = "rgba(255,255,255,0.055)";
     const MUTED = "rgba(255,255,255,0.5)";
 
-    const plotW = W - AXIS_W, plotH = H - AXIS_H - PAD_T, top = PAD_T;
+    const panesList = props.current.panes.slice(0, 2);
+    const panesH = panesList.length * PANE_H;
+    const plotW = W - AXIS_W, plotH = H - AXIS_H - PAD_T - panesH, top = PAD_T;
     const n = cs.length;
     if (n === 0 || plotW < 50 || plotH < 50) return;
 
@@ -107,7 +172,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     const yOf = (p: number) => top + ((max - p) / (max - min)) * plotH;
     const pOf = (y: number) => max - ((y - top) / plotH) * (max - min);
     const xOf = (i: number) => (i - first) * step + step / 2;
-    geo.current = { top, plotH, min, max, step, first, plotW };
+    geo.current = { top, plotH, min, max, step, first, plotW, panesH };
 
     ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
     ctx.textBaseline = "middle";
@@ -149,7 +214,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       if (isNewDay || (i === i0 && every > 1)) dayLabels.push({ x: xOf(i), text: dayText });
       else if (i % every === 0) timeLabels.push({ x: xOf(i), text: `${pad2(d.getHours())}:${pad2(d.getMinutes())}` });
     }
-    const ly = top + plotH + AXIS_H / 2 + 2;
+    const ly = top + plotH + panesH + AXIS_H / 2 + 2;
     ctx.fillStyle = TEXT;
     const clampX = (x: number, text: string) => {
       const half = ctx.measureText(text).width / 2 + 4;
@@ -207,6 +272,214 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       ctx.fillText(lastBar.c.toFixed(dec), plotW + 8, y);
     }
 
+    // indicator overlays
+    for (const ov of props.current.overlays) {
+      ctx.strokeStyle = ov.color;
+      ctx.lineWidth = ov.faint ? 1 : 1.4;
+      ctx.globalAlpha = ov.faint ? 0.55 : 0.95;
+      ctx.setLineDash(ov.dashed ? [5, 4] : []);
+      ctx.beginPath();
+      let pen = false;
+      for (let i = Math.max(0, i0 - 1); i <= Math.min(i1 + 1, ov.values.length - 1); i++) {
+        const val = ov.values[i];
+        if (val == null) {
+          pen = false;
+          continue;
+        }
+        const x = xOf(i), y = yOf(val);
+        if (!pen) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+        pen = true;
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 1;
+    }
+
+    // drawings
+    const ACC = cssVar(box, "--theme-ui-accent", "#f2f2ee");
+    const px = (pt: DPoint) => ({ x: (idxOfT(cs, pt.t) - first) * step + step / 2, y: yOf(pt.p) });
+    const paint = (d: { kind: DrawKind; a: DPoint; b?: DPoint; id?: string }, preview: boolean) => {
+      const sel = !preview && d.id === selected.current;
+      const A = px(d.a);
+      ctx.lineWidth = sel ? 2 : 1.4;
+      ctx.strokeStyle = ACC;
+      ctx.fillStyle = ACC;
+      ctx.globalAlpha = preview ? 0.7 : 1;
+      if (d.kind === "hline") {
+        const y = Math.round(A.y) + 0.5;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(plotW, y);
+        ctx.stroke();
+        ctx.fillRect(plotW, y - 9, AXIS_W, 18);
+        ctx.fillStyle = "#050505";
+        ctx.textAlign = "left";
+        ctx.fillText(d.a.p.toFixed(dec), plotW + 8, y);
+      } else if (d.kind === "text") {
+        ctx.font = "600 12px ui-sans-serif, system-ui, sans-serif";
+        const txt = d.text || "Text";
+        const w = ctx.measureText(txt).width + 16;
+        ctx.fillStyle = "rgba(8,8,10,0.9)";
+        ctx.beginPath();
+        ctx.roundRect(A.x - 2, A.y - 11, w, 22, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = ACC;
+        ctx.textAlign = "left";
+        ctx.fillText(txt, A.x + 6, A.y);
+        ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+        if (sel) {
+          ctx.beginPath();
+          ctx.arc(A.x, A.y, 4, 0, Math.PI * 2);
+          ctx.fillStyle = "#050505";
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else if (d.b) {
+        const B = px(d.b);
+        if (d.kind === "trend" || d.kind === "measure" || d.kind === "ray") {
+          ctx.setLineDash(d.kind === "measure" ? [5, 4] : []);
+          ctx.beginPath();
+          ctx.moveTo(A.x, A.y);
+          if (d.kind === "ray" && B.x !== A.x) {
+            const dir = B.x > A.x ? 1 : -1;
+            const farX = dir > 0 ? plotW : 0;
+            ctx.lineTo(farX, A.y + ((B.y - A.y) / (B.x - A.x)) * (farX - A.x));
+          } else ctx.lineTo(B.x, B.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          if (d.kind === "measure") {
+            const dp = d.b.p - d.a.p;
+            const bars = Math.round(idxOfT(cs, d.b.t) - idxOfT(cs, d.a.t));
+            const text = `${dp >= 0 ? "+" : ""}${dp.toFixed(dec)} (${((dp / d.a.p) * 100).toFixed(2)}%) · ${bars} bars`;
+            ctx.font = "600 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+            const w = ctx.measureText(text).width + 16;
+            const mx = Math.min(Math.max((A.x + B.x) / 2, w / 2 + 4), plotW - w / 2 - 4), my = (A.y + B.y) / 2 - 18;
+            ctx.fillStyle = "rgba(8,8,10,0.92)";
+            ctx.beginPath();
+            ctx.roundRect(mx - w / 2, my - 10, w, 20, 6);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = dp >= 0 ? UP : DOWN;
+            ctx.textAlign = "center";
+            ctx.fillText(text, mx, my);
+            ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+          }
+        } else if (d.kind === "rect") {
+          const x = Math.min(A.x, B.x), y = Math.min(A.y, B.y), w = Math.abs(B.x - A.x), h = Math.abs(B.y - A.y);
+          ctx.globalAlpha = preview ? 0.12 : 0.1;
+          ctx.fillRect(x, y, w, h);
+          ctx.globalAlpha = preview ? 0.7 : 1;
+          ctx.strokeRect(x, y, w, h);
+        } else if (d.kind === "fib") {
+          const x1 = Math.min(A.x, B.x), x2 = Math.max(A.x, B.x, x1 + 30);
+          ctx.setLineDash([2, 3]);
+          ctx.beginPath();
+          ctx.moveTo(A.x, A.y);
+          ctx.lineTo(B.x, B.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.textAlign = "left";
+          FIB.forEach((lv, k) => {
+            const price = d.b!.p + (d.a.p - d.b!.p) * lv;
+            const y = Math.round(yOf(price)) + 0.5;
+            ctx.globalAlpha = (preview ? 0.7 : 1) * (k === 0 || k === FIB.length - 1 ? 0.9 : 0.55);
+            ctx.beginPath();
+            ctx.moveTo(x1, y);
+            ctx.lineTo(x2, y);
+            ctx.stroke();
+            ctx.globalAlpha = 0.9;
+            ctx.fillStyle = ACC;
+            ctx.fillText(`${lv} (${price.toFixed(dec)})`, x2 + 6, y);
+            if (k < FIB.length - 1) {
+              const nextY = yOf(d.b!.p + (d.a.p - d.b!.p) * FIB[k + 1]);
+              ctx.globalAlpha = k % 2 === 0 ? 0.05 : 0.025;
+              ctx.fillRect(x1, Math.min(y, nextY), x2 - x1, Math.abs(nextY - y));
+            }
+          });
+        }
+        if (sel) {
+          ctx.globalAlpha = 1;
+          for (const P of [A, B]) {
+            ctx.fillStyle = "#050505";
+            ctx.beginPath();
+            ctx.arc(P.x, P.y, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 1;
+    };
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, top, W, plotH);
+    ctx.clip();
+    for (const d of props.current.drawings) paint(d, false);
+    if (draft.current) paint(draft.current, true);
+    ctx.restore();
+
+    // indicator panes (RSI / volume) under the main chart
+    panesList.forEach((pn, k) => {
+      const y0 = top + plotH + k * PANE_H + 6, h = PANE_H - 10;
+      ctx.strokeStyle = "rgba(255,255,255,0.09)";
+      ctx.beginPath();
+      ctx.moveTo(0, y0 - 3.5);
+      ctx.lineTo(W, y0 - 3.5);
+      ctx.stroke();
+      ctx.textAlign = "left";
+      if (pn.type === "rsi") {
+        const yr = (v: number) => y0 + ((100 - v) / 100) * h;
+        ctx.setLineDash([3, 4]);
+        ctx.strokeStyle = "rgba(255,255,255,0.14)";
+        for (const lv of [30, 70]) {
+          ctx.beginPath();
+          ctx.moveTo(0, Math.round(yr(lv)) + 0.5);
+          ctx.lineTo(plotW, Math.round(yr(lv)) + 0.5);
+          ctx.stroke();
+          ctx.fillStyle = MUTED;
+          ctx.fillText(String(lv), plotW + 8, yr(lv));
+        }
+        ctx.setLineDash([]);
+        ctx.strokeStyle = pn.color;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        let pen = false;
+        for (let i = Math.max(0, i0 - 1); i <= Math.min(i1 + 1, pn.values.length - 1); i++) {
+          const val = pn.values[i];
+          if (val == null) { pen = false; continue; }
+          if (!pen) ctx.moveTo(xOf(i), yr(val));
+          else ctx.lineTo(xOf(i), yr(val));
+          pen = true;
+        }
+        ctx.stroke();
+        ctx.lineWidth = 1;
+        const lv = pn.values[Math.min(i1, pn.values.length - 1)];
+        ctx.fillStyle = pn.color;
+        ctx.fillText(`${pn.label}${lv != null ? "  " + lv.toFixed(1) : ""}`, 8, y0 + 7);
+      } else {
+        let vmax = 0;
+        for (let i = i0; i <= i1; i++) vmax = Math.max(vmax, pn.values[i] || 0);
+        vmax = vmax || 1;
+        const bw = Math.max(1, Math.min(step * 0.72, 22));
+        ctx.globalAlpha = 0.55;
+        for (let i = i0; i <= i1; i++) {
+          const bh = ((pn.values[i] || 0) / vmax) * h;
+          ctx.fillStyle = pn.up[i] ? UP : DOWN;
+          ctx.fillRect(Math.round(xOf(i) - bw / 2), Math.round(y0 + h - bh), Math.max(1, Math.round(bw)), Math.max(0, Math.round(bh)));
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "rgba(8,8,10,0.85)";
+        ctx.fillRect(4, y0 - 1, ctx.measureText(pn.label).width + 10, 16);
+        ctx.fillStyle = MUTED;
+        ctx.fillText(pn.label, 8, y0 + 7);
+        ctx.fillText(vmax >= 1000 ? `${(vmax / 1000).toFixed(1)}k` : vmax.toFixed(0), plotW + 8, y0 + 7);
+      }
+    });
+
     // order / position levels
     for (const l of ls) {
       if (l.price < min || l.price > max) continue;
@@ -247,7 +520,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       ctx.setLineDash([3, 4]);
       ctx.beginPath();
       ctx.moveTo(m.x + 0.5, top);
-      ctx.lineTo(m.x + 0.5, top + plotH);
+      ctx.lineTo(m.x + 0.5, top + plotH + panesH);
       ctx.moveTo(0, m.y + 0.5);
       ctx.lineTo(plotW, m.y + 0.5);
       ctx.stroke();
@@ -265,9 +538,9 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         const w = ctx.measureText(tl).width + 14;
         const x = Math.min(Math.max(m.x, w / 2), plotW - w / 2);
         ctx.fillStyle = "rgba(255,255,255,0.92)";
-        ctx.fillRect(x - w / 2, top + plotH + 3, w, 18);
+        ctx.fillRect(x - w / 2, top + plotH + panesH + 3, w, 18);
         ctx.fillStyle = "#050505";
-        ctx.fillText(tl, x, top + plotH + 13);
+        ctx.fillText(tl, x, top + plotH + panesH + 13);
       }
     }
   }, []);
@@ -276,7 +549,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     if (!raf.current) raf.current = requestAnimationFrame(draw);
   }, [draw]);
 
-  useEffect(schedule, [candles, lines, decimals, schedule]);
+  useEffect(schedule, [candles, lines, decimals, drawings, overlays, panes, tool, schedule]);
 
   useEffect(() => {
     const box = wrap.current;
@@ -294,6 +567,14 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       view.current = { visible: 90, offset: 0 };
       schedule();
     },
+    deleteSelected: () => {
+      const id = selected.current;
+      if (!id) return;
+      selected.current = null;
+      props.current.onDrawings?.(props.current.drawings.filter((d) => d.id !== id));
+      schedule();
+    },
+    hasSelection: () => !!selected.current,
   }), [schedule]);
 
   const local = (e: React.PointerEvent) => {
@@ -317,27 +598,155 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     return g.max - ((y - g.top) / g.plotH) * (g.max - g.min);
   };
 
+  const toPx = (pt: DPoint) => {
+    const g = geo.current, cs = props.current.candles;
+    return { x: (idxOfT(cs, pt.t) - g.first) * g.step + g.step / 2, y: g.top + ((g.max - pt.p) / (g.max - g.min)) * g.plotH };
+  };
+  const fromPx = (x: number, y: number): DPoint => {
+    const g = geo.current, cs = props.current.candles;
+    return { t: Math.round(tOfIdx(cs, (x - g.step / 2) / g.step + g.first)), p: priceAt(y) };
+  };
+  const segDist = (px: number, py: number, ax: number, ay: number, bx: number, by: number, ray = false) => {
+    const dx = bx - ax, dy = by - ay;
+    const len2 = dx * dx + dy * dy;
+    let t = len2 ? ((px - ax) * dx + (py - ay) * dy) / len2 : 0;
+    t = ray ? Math.max(0, t) : Math.max(0, Math.min(1, t));
+    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+  };
+  /** Which drawing (and which handle) is under the pointer. */
+  const hitDrawing = (x: number, y: number): { id: string; mode: "move" | "a" | "b" } | null => {
+    const g = geo.current;
+    if (x > g.plotW || y < g.top || y > g.top + g.plotH) return null;
+    const ds = props.current.drawings;
+    for (let k = ds.length - 1; k >= 0; k--) {
+      const d = ds[k];
+      const A = toPx(d.a);
+      if (d.kind === "hline") {
+        if (Math.abs(A.y - y) <= 6) return { id: d.id, mode: "move" };
+        continue;
+      }
+      if (d.kind === "text") {
+        const w = (d.text || "Text").length * 7.5 + 16;
+        if (x >= A.x - 4 && x <= A.x + w && Math.abs(y - A.y) <= 12) return { id: d.id, mode: "move" };
+        continue;
+      }
+      if (!d.b) continue;
+      const B = toPx(d.b);
+      if (Math.hypot(x - A.x, y - A.y) <= 8) return { id: d.id, mode: "a" };
+      if (Math.hypot(x - B.x, y - B.y) <= 8) return { id: d.id, mode: "b" };
+      let hit = false;
+      if (d.kind === "trend" || d.kind === "measure") hit = segDist(x, y, A.x, A.y, B.x, B.y) <= 6;
+      else if (d.kind === "ray") hit = segDist(x, y, A.x, A.y, B.x, B.y, true) <= 6;
+      else if (d.kind === "rect") {
+        const x1 = Math.min(A.x, B.x), x2 = Math.max(A.x, B.x), y1 = Math.min(A.y, B.y), y2 = Math.max(A.y, B.y);
+        hit = x >= x1 - 4 && x <= x2 + 4 && y >= y1 - 4 && y <= y2 + 4;
+      } else if (d.kind === "fib") {
+        const x1 = Math.min(A.x, B.x), x2 = Math.max(A.x, B.x, x1 + 30);
+        if (x >= x1 - 4 && x <= x2 + 4) hit = FIB.some((lv) => Math.abs(toPx({ t: d.a.t, p: d.b!.p + (d.a.p - d.b!.p) * lv }).y - y) <= 5);
+      }
+      if (hit) return { id: d.id, mode: "move" };
+    }
+    return null;
+  };
+  const select = (id: string | null) => {
+    selected.current = id;
+    props.current.onSelect?.(id);
+    schedule();
+  };
+  const commit = (next: Drawing[]) => props.current.onDrawings?.(next);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)) return;
+      if ((e.key === "Delete" || e.key === "Backspace") && selected.current) {
+        e.preventDefault();
+        const id = selected.current;
+        selected.current = null;
+        commit(props.current.drawings.filter((d) => d.id !== id));
+        schedule();
+      } else if (e.key === "Escape") {
+        draft.current = null;
+        selected.current = null;
+        props.current.onToolDone?.();
+        schedule();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [schedule]);
+
+  const newId = () => `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
   const onPointerDown = (e: React.PointerEvent) => {
     const p = local(e);
     cv.current!.setPointerCapture(e.pointerId);
-    const id = hitLine(p.y, p.x);
-    drag.current = id
-      ? { kind: "line", id, startX: p.x, startOffset: view.current.offset, moved: false }
-      : { kind: "pan", startX: p.x, startOffset: view.current.offset, moved: false };
+    const g = geo.current;
+    const inPlot = p.x <= g.plotW && p.y >= g.top && p.y <= g.top + g.plotH;
+    const tl = props.current.tool;
+    // drawing a new object
+    if (tl && inPlot) {
+      const pt = fromPx(p.x, p.y);
+      if (tl === "hline") {
+        const d: Drawing = { id: newId(), kind: "hline", a: pt };
+        commit([...props.current.drawings, d]);
+        select(d.id);
+        props.current.onToolDone?.();
+        return;
+      }
+      if (tl === "text") {
+        const txt = window.prompt("Text", "");
+        if (txt && txt.trim()) {
+          const d: Drawing = { id: newId(), kind: "text", a: pt, text: txt.trim().slice(0, 80) };
+          commit([...props.current.drawings, d]);
+          select(d.id);
+        }
+        props.current.onToolDone?.();
+        return;
+      }
+      draft.current = { kind: tl, a: pt, b: pt };
+      drag.current = { kind: "draw", startX: p.x, startOffset: 0, moved: false };
+      return;
+    }
+    const lineId = hitLine(p.y, p.x);
+    if (lineId) {
+      drag.current = { kind: "line", id: lineId, startX: p.x, startOffset: view.current.offset, moved: false };
+      return;
+    }
+    const hit = hitDrawing(p.x, p.y);
+    if (hit) {
+      const orig = props.current.drawings.find((d) => d.id === hit.id)!;
+      select(hit.id);
+      dDrag.current = { id: hit.id, mode: hit.mode, from: fromPx(p.x, p.y), orig };
+      drag.current = { kind: "dmove", startX: p.x, startOffset: 0, moved: false };
+      return;
+    }
+    if (selected.current) select(null);
+    drag.current = { kind: "pan", startX: p.x, startOffset: view.current.offset, moved: false };
   };
   const onPointerMove = (e: React.PointerEvent) => {
     const p = local(e);
     mouse.current = p;
     const d = drag.current;
     if (d) {
-      if (Math.abs(p.x - d.startX) > 2 || d.kind === "line") d.moved = true;
+      if (Math.abs(p.x - d.startX) > 2 || d.kind === "line" || d.kind === "dmove" || d.kind === "draw") d.moved = true;
       if (d.kind === "pan") {
         view.current.offset = Math.round(d.startOffset + (p.x - d.startX) / geo.current.step);
-      } else if (d.id) {
+      } else if (d.kind === "line" && d.id) {
         props.current.onLineDrag?.(d.id, priceAt(p.y));
+      } else if (d.kind === "draw" && draft.current) {
+        draft.current.b = fromPx(Math.min(p.x, geo.current.plotW), Math.max(geo.current.top, Math.min(p.y, geo.current.top + geo.current.plotH)));
+      } else if (d.kind === "dmove" && dDrag.current) {
+        const dd = dDrag.current;
+        const now = fromPx(p.x, p.y);
+        const dt = now.t - dd.from.t, dp = now.p - dd.from.p;
+        const o = dd.orig;
+        const next: Drawing =
+          dd.mode === "a" ? { ...o, a: now } : dd.mode === "b" ? { ...o, b: now } : { ...o, a: { t: o.a.t + dt, p: o.a.p + dp }, b: o.b ? { t: o.b.t + dt, p: o.b.p + dp } : undefined };
+        commit(props.current.drawings.map((x) => (x.id === o.id ? next : x)));
       }
     } else if (cv.current) {
-      cv.current.style.cursor = hitLine(p.y, p.x) ? "ns-resize" : "crosshair";
+      cv.current.style.cursor = props.current.tool ? "crosshair" : hitLine(p.y, p.x) ? "ns-resize" : hitDrawing(p.x, p.y) ? "move" : "crosshair";
     }
     schedule();
   };
@@ -350,6 +759,18 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       /* not captured */
     }
     if (d?.kind === "line" && d.id) props.current.onLineDrop?.(d.id, priceAt(local(e).y));
+    if (d?.kind === "draw" && draft.current) {
+      const dr = draft.current;
+      draft.current = null;
+      const A = toPx(dr.a), B = toPx(dr.b);
+      if (Math.hypot(A.x - B.x, A.y - B.y) > 6) {
+        const nd: Drawing = { id: newId(), kind: dr.kind, a: dr.a, b: dr.b };
+        commit([...props.current.drawings, nd]);
+        select(nd.id);
+      }
+      props.current.onToolDone?.();
+    }
+    if (d?.kind === "dmove") dDrag.current = null;
     schedule();
   };
   // Wheel needs a non-passive native listener so the page doesn't scroll while zooming.

@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { FlaskConical, Pause, Play, RotateCcw, SkipForward, StepForward, Trash2, Upload } from "lucide-react";
+import { AlignJustify, ArrowUpRight, FlaskConical, Layers, Minus, MousePointer2, Pause, Play, RotateCcw, Ruler, SkipForward, Square, StepForward, Trash2, TrendingUp, Type, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
-import { ReplayChart, type ChartHandle, type ChartLine } from "@/components/backtest/ReplayChart";
+import { ReplayChart, type ChartHandle, type ChartLine, type DrawKind, type Drawing, type Overlay as ChartOverlay } from "@/components/backtest/ReplayChart";
 import { fetchBacktestBars } from "@/lib/backtest.functions";
 import {
   INSTRUMENTS, TIMEFRAMES, baseIntervalMin, bucketStart, parseCsv, resample, type Bar, type Instrument, type TfId,
@@ -14,6 +14,8 @@ import {
   type Side, type State,
 } from "@/lib/backtest/engine";
 import { deleteSession, loadSessions, saveSession, type SavedSession } from "@/lib/backtest/sessions";
+import { computeIndicators, DEFAULT_INDICATORS, type IndConfig } from "@/lib/backtest/indicators";
+import { nsGet, nsSet } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/backtest")({
@@ -129,6 +131,32 @@ function BacktestPage() {
   const [pendPrice, setPendPrice] = useState("");
   const [dragLv, setDragLv] = useState<{ id: string; price: number } | null>(null);
   const [sessionName, setSessionName] = useState("");
+  const [tool, setTool] = useState<DrawKind | null>(null);
+  const [drawings, setDrawings] = useState<Drawing[]>([]);
+  const [inds, setInds] = useState<IndConfig[]>(() => {
+    try {
+      const v = JSON.parse(nsGet("ts-backtest-inds-v1") || "null");
+      if (Array.isArray(v)) return DEFAULT_INDICATORS.map((d) => ({ ...d, ...(v.find((x: IndConfig) => x?.id === d.id) || {}) }));
+    } catch { /* ignore */ }
+    return DEFAULT_INDICATORS;
+  });
+  const [showInd, setShowInd] = useState(false);
+  const [hasSel, setHasSel] = useState(false);
+  useEffect(() => {
+    try { nsSet("ts-backtest-inds-v1", JSON.stringify(inds)); } catch { /* ignore */ }
+  }, [inds]);
+  useEffect(() => {
+    if (phase !== "replay") return;
+    try {
+      const v = JSON.parse(nsGet(`ts-backtest-draw-${symbol}`) || "[]");
+      setDrawings(Array.isArray(v) ? v : []);
+    } catch { setDrawings([]); }
+  }, [phase, symbol]);
+  const changeDrawings = useCallback((next: Drawing[]) => {
+    setDrawings(next);
+    try { nsSet(`ts-backtest-draw-${symbol}`, JSON.stringify(next)); } catch { /* ignore */ }
+    setHasSel(!!chart.current?.hasSelection());
+  }, [symbol]);
   const stRef = useRef<State | null>(null);
   const curRef = useRef(0);
   const barsRef = useRef<Bar[]>([]);
@@ -246,6 +274,20 @@ function BacktestPage() {
   const now = bars[cur]?.t ?? 0;
   const pos = st?.position ?? null;
   const live = st ? unrealized(st, price) : 0;
+  const ind = useMemo(() => computeIndicators(candles, inds), [candles, inds]);
+  const chartOverlays: ChartOverlay[] = useMemo(() => {
+    const out: ChartOverlay[] = [];
+    for (const o of ind.overlays) {
+      if (o.type === "line") out.push({ id: o.id, color: o.color, values: o.values });
+      else {
+        out.push({ id: o.id + "u", color: o.color, values: o.upper, faint: true });
+        out.push({ id: o.id + "l", color: o.color, values: o.lower, faint: true });
+        out.push({ id: o.id + "m", color: o.color, values: o.mid, dashed: true });
+      }
+    }
+    return out;
+  }, [ind]);
+
   const stats = useMemo(() => (st ? computeStats(st.closed, st.settings.startBalance) : null), [st]);
 
   const lines: ChartLine[] = useMemo(() => {
@@ -496,8 +538,61 @@ function BacktestPage() {
               </div>
               <button type="button" onClick={() => chart.current?.resetView()} className="btn-icon ml-auto" aria-label="Reset zoom" title="Reset view"><RotateCcw className="h-4 w-4" /></button>
             </div>
+            <div className="flex flex-wrap items-center gap-1 border-b border-white/[0.06] px-3 py-1.5">
+              {([
+                [null, MousePointer2, "Cursor"],
+                ["hline", Minus, "Horizontal line"],
+                ["trend", TrendingUp, "Trend line"],
+                ["ray", ArrowUpRight, "Ray"],
+                ["rect", Square, "Rectangle"],
+                ["fib", AlignJustify, "Fib retracement"],
+                ["measure", Ruler, "Measure"],
+                ["text", Type, "Text"],
+              ] as const).map(([k, Ico, label]) => (
+                <button key={label} type="button" title={label} aria-label={label} aria-pressed={tool === k}
+                  onClick={() => setTool(tool === k ? null : k)}
+                  className={cn("inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors", tool === k ? "bg-white/[0.16] text-foreground" : "text-muted-foreground hover:bg-white/[0.07] hover:text-foreground")}>
+                  <Ico className="h-4 w-4" />
+                </button>
+              ))}
+              <div className="mx-1 h-5 w-px bg-white/10" />
+              <button type="button" title="Delete selected (Del)" aria-label="Delete selected" disabled={!hasSel} onClick={() => { chart.current?.deleteSelected(); setHasSel(false); }}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-white/[0.07] hover:text-foreground disabled:opacity-35"><Trash2 className="h-4 w-4" /></button>
+              <button type="button" title="Clear all drawings" disabled={drawings.length === 0} onClick={() => changeDrawings([])}
+                className="h-8 rounded-md px-2 text-[11.5px] text-muted-foreground transition-colors hover:bg-white/[0.07] hover:text-foreground disabled:opacity-35">Clear all</button>
+              <button type="button" onClick={() => setShowInd((v) => !v)} aria-pressed={showInd}
+                className={cn("ml-auto inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[12px] font-medium transition-colors", showInd ? "bg-white/[0.16] text-foreground" : "text-muted-foreground hover:bg-white/[0.07] hover:text-foreground")}>
+                <Layers className="h-4 w-4" /> Indicators{inds.some((i) => i.on) ? ` · ${inds.filter((i) => i.on).length}` : ""}
+              </button>
+            </div>
+            {showInd && (
+              <div className="grid grid-cols-1 gap-x-6 gap-y-1.5 border-b border-white/[0.06] px-3 py-3 sm:grid-cols-2 lg:grid-cols-3">
+                {inds.map((c) => {
+                  const names: Record<string, string> = { ema: "EMA", sma: "SMA", vwap: "VWAP (daily)", bb: "Bollinger Bands", rsi: "RSI", vol: "Volume" };
+                  return (
+                    <div key={c.id} className="flex items-center gap-2.5">
+                      <input type="checkbox" id={`ind-${c.id}`} checked={c.on} onChange={(e) => setInds(inds.map((x) => (x.id === c.id ? { ...x, on: e.target.checked } : x)))} className="h-4 w-4 accent-white" />
+                      <span className="h-2.5 w-2.5 rounded-full" style={{ background: c.color }} />
+                      <label htmlFor={`ind-${c.id}`} className="flex-1 cursor-pointer text-[12.5px]">{names[c.kind]}</label>
+                      {c.period > 0 && (
+                        <input type="number" min={2} max={500} value={c.period} aria-label={`${names[c.kind]} period`}
+                          onChange={(e) => setInds(inds.map((x) => (x.id === c.id ? { ...x, period: Math.max(2, Math.min(500, Math.round(Number(e.target.value)) || 2)) } : x)))}
+                          className="ctl" style={{ width: 64, height: 28, padding: "0 8px", fontSize: 12 }} />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
             <ReplayChart
               ref={chart}
+              tool={tool}
+              drawings={drawings}
+              onDrawings={changeDrawings}
+              onSelect={(id) => setHasSel(!!id)}
+              onToolDone={() => { setTool(null); setHasSel(!!chart.current?.hasSelection()); }}
+              overlays={chartOverlays}
+              panes={ind.panes}
               candles={candles}
               decimals={inst.decimals}
               lines={lines}
@@ -507,7 +602,7 @@ function BacktestPage() {
             />
           </Card>
           {atEnd && <p className="mt-3 text-[12.5px] text-muted-foreground">End of data. {pos ? "Close your position to finish." : "Save the session or end it."}</p>}
-          <p className="mt-2 hidden px-1 text-[11.5px] text-muted-foreground sm:block">Drag to pan · scroll to zoom · double-click to reset · drag the SL / TP lines · Space plays/pauses · → steps</p>
+          <p className="mt-2 hidden px-1 text-[11.5px] text-muted-foreground sm:block">Drag to pan · scroll to zoom · double-click to reset · drag the SL / TP lines · pick a tool, then drag on the chart · Del removes the selected drawing · Space plays/pauses · → steps</p>
         </div>
 
         <div className="space-y-4">
