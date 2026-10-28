@@ -1,13 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { AlignJustify, ArrowLeft, ArrowUpRight, Camera, Check, ChevronDown, Eraser, FlaskConical, Layers, ListTree, Maximize, Minus, MousePointer2, NotebookPen, Pause, Play, Plus, Redo2, Ruler, Search, Settings, SkipForward, Square, StepForward, Trash2, TrendingUp, Type, Undo2, Upload, Wallet } from "lucide-react";
+import { AlignJustify, ArrowLeft, ArrowUpRight, Camera, Check, ChevronDown, Eraser, FlaskConical, Layers, ListTree, Maximize, Minus, MousePointer2, NotebookPen, Pause, Play, Plus, Redo2, Ruler, Search, Settings, SkipForward, Square, StepForward, Trash2, TrendingUp, Type, Undo2, Upload, Wallet, X } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { type ChartHandle, type ChartLine, type DrawKind, type Drawing, type ChartStyle, DEFAULT_CHART_STYLE } from "@/components/backtest/ReplayChart";
 import { ChartPane, tfLabel } from "@/components/backtest/ChartPane";
 import { IndicatorModal } from "@/components/backtest/IndicatorModal";
 import { LayoutIcon, LayoutMenu, layoutOf, type LayoutId, type SyncState } from "@/components/backtest/layouts";
+import { SymbolSearch } from "@/components/backtest/SymbolSearch";
 import { ChartSettings } from "@/components/backtest/ChartSettings";
 import { fetchBacktestBars } from "@/lib/backtest.functions";
 import {
@@ -53,6 +54,9 @@ function BacktestPage() {
   /* ---------------------------------------------------------------- setup */
   const [source, setSource] = useState<Source>("market");
   const [symbol, setSymbol] = useState("MNQ=F");
+  const [others, setOthers] = useState<string[]>([]);
+  const [customs, setCustoms] = useState<Record<string, Instrument>>({});
+  const [picker, setPicker] = useState<null | { mode: "setup" | "pane"; seed: string }>(null);
   const [range, setRange] = useState<(typeof RANGES)[number]["id"]>("2w");
   const [loading, setLoading] = useState(false);
   const [bars, setBars] = useState<Bar[]>([]);
@@ -63,6 +67,8 @@ function BacktestPage() {
   const [balance, setBalance] = useState(50000);
   const [commission, setCommission] = useState(0.62);
   const [startPct, setStartPct] = useState(35);
+  /** yyyy-mm-dd picked by the user; empty = use the slider. */
+  const [startDate, setStartDate] = useState("");
   const [saved, setSaved] = useState<SavedSession[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => setSaved(loadSessions()), []);
@@ -71,30 +77,75 @@ function BacktestPage() {
   const startIdx = useMemo(() => {
     if (bars.length < 60) return 0;
     const lowest = Math.min(150, Math.floor(bars.length * 0.2));
-    return Math.max(lowest, Math.min(bars.length - 30, Math.floor((bars.length * startPct) / 100)));
-  }, [bars, startPct]);
-
-  const pickInstrument = (sym: string) => {
-    setSymbol(sym);
-    const i = INSTRUMENTS.find((x) => x.symbol === sym);
-    if (i) {
-      setPointValue(i.pointValue);
-      setDecimals(i.decimals);
+    const hi = bars.length - 30;
+    if (startDate) {
+      const [y, m, d] = startDate.split("-").map(Number);
+      const target = new Date(y, (m || 1) - 1, d || 1).getTime();
+      let a = 0, b = bars.length;
+      while (a < b) {
+        const mid = (a + b) >> 1;
+        if (bars[mid].t < target) a = mid + 1;
+        else b = mid;
+      }
+      return Math.max(Math.min(30, hi), Math.min(hi, a)); // keep a little history on screen even for the first day
     }
+    return Math.max(lowest, Math.min(hi, Math.floor((bars.length * startPct) / 100)));
+  }, [bars, startPct, startDate]);
+  const toDateInput = (t: number) => {
+    const d = new Date(t);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+
+  const lookup = (sym: string): Instrument => INSTRUMENTS.find((x) => x.symbol === sym) ?? customs[sym] ?? { symbol: sym, name: sym, pointValue: 1, decimals: 2 };
+  const togglePick = (i: Instrument) => {
+    if (!INSTRUMENTS.some((x) => x.symbol === i.symbol)) setCustoms((c) => ({ ...c, [i.symbol]: i }));
+    const list = [symbol, ...others];
+    let next: string[];
+    if (list.includes(i.symbol)) {
+      if (list.length === 1) return;
+      next = list.filter((x) => x !== i.symbol);
+    } else next = [...list, i.symbol];
+    const [primary, ...rest] = next;
+    if (primary !== symbol) {
+      const pi = primary === i.symbol ? i : lookup(primary);
+      setPointValue(pi.pointValue);
+      setDecimals(pi.decimals);
+      setSymbol(primary);
+    }
+    setOthers(rest);
+    // the picks changed: previously loaded data no longer matches
+    setBars([]);
+    setStore({});
+    setLoadedLabel("");
   };
 
   const loadMarket = async () => {
     setLoading(true);
     setError(null);
     try {
-      const r = await fetchBars({ data: { symbol, range } });
-      if (!r.ok) {
-        setError(r.error === "no_data" ? "No data came back for this symbol/range. Try another range or upload a CSV." : "The data source didn't respond. Try again in a moment.");
+      const list = [symbol, ...others];
+      const results = await Promise.all(list.map((sy) => fetchBars({ data: { symbol: sy, range } }).catch(() => null)));
+      const main = results[0];
+      if (!main || !main.ok) {
+        setError(main && !main.ok && main.error === "no_data" ? `No data came back for ${lookup(symbol).name} in this range. Try another range or instrument.` : "The data source didn't respond. Try again in a moment.");
         setBars([]);
-      } else {
-        setBars(r.bars);
-        setLoadedLabel(`${INSTRUMENTS.find((i) => i.symbol === symbol)?.name ?? symbol} · ${r.bars.length.toLocaleString()} candles`);
+        return;
       }
+      const st2: Record<string, Bar[]> = {};
+      const failed: string[] = [];
+      results.slice(1).forEach((r, k) => {
+        const sy = list[k + 1];
+        if (r && r.ok) st2[sy] = r.bars;
+        else failed.push(lookup(sy).name);
+      });
+      if (failed.length) {
+        toast.error(`No data for ${failed.join(", ")} — left out.`);
+        setOthers((o) => o.filter((sy) => st2[sy]));
+      }
+      setStartDate("");
+      setBars(main.bars);
+      setStore(st2);
+      setLoadedLabel(`${[symbol, ...Object.keys(st2)].map((sy) => lookup(sy).name).join(" + ")} · ${main.bars.length.toLocaleString()} candles`);
     } catch {
       setError("Couldn't reach the server. Check your connection and try again.");
     } finally {
@@ -113,6 +164,7 @@ function BacktestPage() {
       setBars([]);
       return;
     }
+    setStartDate("");
     setBars(r.bars);
     setLoadedLabel(`${f.name} · ${r.bars.length.toLocaleString()} candles${r.skipped ? ` (${r.skipped} rows skipped)` : ""}`);
     setSymbol(f.name.replace(/\.[^.]+$/, "").slice(0, 24) || "CSV");
@@ -256,17 +308,22 @@ function BacktestPage() {
   barsRef.current = bars;
 
   const inst: Instrument = useMemo(
-    () => INSTRUMENTS.find((i) => i.symbol === symbol) ?? { symbol, name: symbol, pointValue, decimals },
-    [symbol, pointValue, decimals],
+    () => INSTRUMENTS.find((i) => i.symbol === symbol) ?? { symbol, name: customs[symbol]?.name ?? symbol, pointValue, decimals },
+    [symbol, pointValue, decimals, customs],
   );
 
   const start = () => {
     if (bars.length < 60) return;
     const defTf = baseMin <= 5 ? 5 : TIMEFRAMES.find((t) => t.min >= baseMin)?.min ?? baseMin;
-    const n = layoutOf(layout).count;
-    setPanes(Array.from({ length: n }, (_, k) => ({ id: `p${k}`, symbol, tfMin: defTf })));
+    const syms = [symbol, ...others.filter((sy) => store[sy])].slice(0, 4);
+    let lay = layout;
+    if (syms.length > 1) {
+      lay = ({ 2: "2c", 3: "3a", 4: "4" } as const)[syms.length as 2 | 3 | 4];
+      setLayout(lay);
+    }
+    const n = layoutOf(lay).count;
+    setPanes(Array.from({ length: n }, (_, k) => ({ id: `p${k}`, symbol: syms[k % syms.length], tfMin: defTf })));
     setActive(0);
-    setStore({});
     setTool(null);
     setPanel(null);
     undoSt.current = [];
@@ -320,6 +377,20 @@ function BacktestPage() {
     }
     advance(Math.max(1, k + 1)); // land on the first bar of the next candle
   };
+
+  // typing a letter opens the symbol search (like TradingView)
+  useEffect(() => {
+    if (picker || indOpen || editChart || (phase === "setup" && source !== "market")) return;
+    const h = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || (e.target as HTMLElement | null)?.isContentEditable) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || !/^[a-zA-Z]$/.test(e.key)) return;
+      e.preventDefault();
+      setPicker({ mode: phase === "setup" ? "setup" : "pane", seed: e.key.toUpperCase() });
+    };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [picker, indOpen, editChart, phase, source]);
 
   // keyboard: space = play/pause, → = step, digits = custom interval, Ctrl/Cmd+Z = undo drawing
   const undoRef = useRef({ undo, redo });
@@ -437,7 +508,7 @@ function BacktestPage() {
     setSaved(loadSessions());
   };
 
-  const instOf = (sym: string): Instrument => (sym === symbol ? inst : INSTRUMENTS.find((i) => i.symbol === sym) ?? { symbol: sym, name: sym, pointValue: 1, decimals: 2 });
+  const instOf = (sym: string): Instrument => (sym === symbol ? inst : INSTRUMENTS.find((i) => i.symbol === sym) ?? customs[sym] ?? { symbol: sym, name: sym, pointValue: 1, decimals: 2 });
   const barsOf = (sym: string): Bar[] | null => (sym === symbol ? bars : store[sym] ?? null);
   const targets = (all: boolean) => (all ? panes.map((_, k) => k) : [active]);
 
@@ -519,11 +590,19 @@ function BacktestPage() {
 
           {source === "market" ? (
             <div className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-              <Field label="Instrument">
-                <select value={symbol} onChange={(e) => pickInstrument(e.target.value)} className="ctl">
-                  {INSTRUMENTS.map((i) => <option key={i.symbol} value={i.symbol}>{i.name}</option>)}
-                </select>
-              </Field>
+              <div className="min-w-0">
+                <span className="mb-1.5 block text-[11px] uppercase tracking-[0.12em] text-muted-foreground">Instruments</span>
+                <div className="bt-chips">
+                  {[symbol, ...others].map((sy, k) => (
+                    <span key={sy} className="bt-chip">
+                      {k === 0 && <em>Trading</em>}
+                      {lookup(sy).name}
+                      {[symbol, ...others].length > 1 && <button type="button" aria-label={`Remove ${lookup(sy).name}`} onClick={() => togglePick(lookup(sy))}><X className="h-3.5 w-3.5" /></button>}
+                    </span>
+                  ))}
+                  <button type="button" className="bt-chip bt-chip-add" aria-label="Add instruments" onClick={() => setPicker({ mode: "setup", seed: "" })}><Plus className="h-3.5 w-3.5" /> Add</button>
+                </div>
+              </div>
               <Field label="History">
                 <select value={range} onChange={(e) => setRange(e.target.value as typeof range)} className="ctl">
                   {RANGES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
@@ -562,7 +641,13 @@ function BacktestPage() {
                 <span className="text-muted-foreground">Start replay at</span>
                 <span className="metric-num font-medium">{fmtDT(bars[startIdx].t)}</span>
               </div>
-              <input type="range" min={5} max={95} value={startPct} onChange={(e) => setStartPct(Number(e.target.value))} className="w-full accent-[var(--theme-metric-accent)]" aria-label="Start position" />
+              <div className="mb-3 flex flex-wrap items-center gap-3">
+                <label className="text-[12px] text-muted-foreground" htmlFor="bt-start-date">Start date</label>
+                <input id="bt-start-date" type="date" value={startDate || toDateInput(bars[startIdx].t)} min={toDateInput(bars[0].t)} max={toDateInput(bars[bars.length - 31]?.t ?? bars[bars.length - 1].t)}
+                  onChange={(e) => setStartDate(e.target.value)} className="ctl" style={{ width: 170, height: 34 }} aria-label="Start date" />
+                <span className="text-[11.5px] text-muted-foreground">Data available: {toDateInput(bars[0].t)} → {toDateInput(bars[bars.length - 1].t)}</span>
+              </div>
+              <input type="range" min={5} max={95} value={startPct} onChange={(e) => { setStartDate(""); setStartPct(Number(e.target.value)); }} className="w-full accent-[var(--theme-metric-accent)]" aria-label="Start position" />
               <div className="mt-1 text-[11px] text-muted-foreground">{(startIdx).toLocaleString()} candles of history before the start · {(total - startIdx).toLocaleString()} to play</div>
             </div>
 
@@ -605,6 +690,7 @@ function BacktestPage() {
             </div>
           </Card>
         )}
+        {picker?.mode === "setup" && <SymbolSearch mode="multi" selected={[symbol, ...others]} primary={symbol} seed={picker.seed} customs={customs} onPick={togglePick} onClose={() => setPicker(null)} />}
         <Styles />
       </div>
     );
@@ -616,7 +702,6 @@ function BacktestPage() {
   const lay = layoutOf(layout);
   const cur0 = panes[active];
   const tfChoices = TIMEFRAMES.filter((t) => t.min >= baseMin);
-  const symChoices = source === "market" ? INSTRUMENTS : INSTRUMENTS.filter((i) => i.symbol === symbol).concat(INSTRUMENTS.some((i) => i.symbol === symbol) ? [] : [inst]);
   const stop = (e: React.PointerEvent) => e.stopPropagation();
   const toolList = [
     [null, MousePointer2, "Cursor"],
@@ -747,27 +832,11 @@ function BacktestPage() {
         <button type="button" className="bt-tbtn" onClick={finishAndExit} aria-label="Exit replay" title="Exit replay"><ArrowLeft className="h-5 w-5" /></button>
         <div className="bt-sep" />
 
-        <div style={{ position: "relative" }} onPointerDown={stop}>
-          <button type="button" className="bt-tbtn" aria-label="Change symbol" aria-expanded={menu === "symbol"} onClick={() => { setSymQuery(""); setMenu(menu === "symbol" ? null : "symbol"); }}>
-            <span className="bt-symname" style={{ fontWeight: 600 }}>{instOf(activeSym).name}</span>
-            {loadingSym && <span style={{ fontSize: 11, opacity: 0.6 }}>loading…</span>}
-            <ChevronDown className="h-4 w-4" style={{ opacity: 0.6 }} />
-          </button>
-          {menu === "symbol" && (
-            <div className="bt-menu" style={{ width: 300 }} role="listbox" aria-label="Symbols">
-              <div className="bt-msearch"><Search className="h-4 w-4" style={{ opacity: 0.6 }} /><input autoFocus value={symQuery} onChange={(e) => setSymQuery(e.target.value)} placeholder="Search symbol…" aria-label="Search symbol" /></div>
-              <div style={{ maxHeight: 340, overflowY: "auto" }}>
-                {symChoices.filter((i) => (i.name + i.symbol).toLowerCase().includes(symQuery.trim().toLowerCase())).map((i) => (
-                  <button key={i.symbol} type="button" role="option" aria-selected={i.symbol === activeSym} className="bt-mitem" onClick={() => void changeSymbol(i.symbol)}>
-                    <span style={{ flex: 1 }}>{i.name}</span>
-                    {i.symbol === symbol && <span style={{ fontSize: 10.5, opacity: 0.55 }}>TRADING</span>}
-                    {i.symbol === activeSym && <Check className="h-4 w-4" />}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+        <button type="button" className="bt-tbtn" aria-label="Change symbol" onClick={() => setPicker({ mode: "pane", seed: "" })}>
+          <span className="bt-symname" style={{ fontWeight: 600 }}>{instOf(activeSym).name}</span>
+          {loadingSym && <span style={{ fontSize: 11, opacity: 0.6 }}>loading…</span>}
+          <ChevronDown className="h-4 w-4" style={{ opacity: 0.6 }} />
+        </button>
 
         <div style={{ position: "relative" }} onPointerDown={stop}>
           <button type="button" className="bt-tbtn" aria-label="Change interval" aria-expanded={menu === "tf"} onClick={() => setMenu(menu === "tf" ? null : "tf")}>
@@ -928,6 +997,11 @@ function BacktestPage() {
           ))}
         </div>
       )}
+      {picker?.mode === "pane" && (
+        <SymbolSearch mode="single" selected={[activeSym]} primary={symbol} seed={picker.seed} customs={customs}
+          onPick={(i) => { if (!INSTRUMENTS.some((x) => x.symbol === i.symbol)) setCustoms((c) => ({ ...c, [i.symbol]: i })); void changeSymbol(i.symbol); }}
+          onClose={() => setPicker(null)} />
+      )}
       {indOpen && <IndicatorModal inds={inds} onChange={setInds} onClose={() => setIndOpen(false)} />}
       {editChart && <ChartSettings value={cstyle} onChange={setCstyle} onClose={() => setEditChart(false)} />}
       {intervalPrompt !== null && (
@@ -1026,6 +1100,17 @@ function Styles() {
       .bt-modal-body{overflow-y:auto;padding:8px 20px 20px}
       .bt-cap{margin:14px 0 4px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.55}
       .bt-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+      .bt-chips{display:flex;flex-wrap:wrap;gap:6px;min-height:38px;align-items:center}
+      .bt-chip{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 6px 0 12px;border:1px solid rgba(255,255,255,.14);border-radius:99px;background:rgba(255,255,255,.05);font-size:13px}
+      .bt-chip em{font-style:normal;font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:2px 7px;border-radius:99px;background:rgba(255,255,255,.16)}
+      .bt-chip button{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:99px;opacity:.65}
+      .bt-chip button:hover{background:rgba(255,255,255,.14);opacity:1}
+      .bt-chip-add{padding:0 14px 0 10px;gap:5px;border-style:dashed}
+      .bt-chip-add:hover{background:rgba(255,255,255,.1)}
+      .bt-srow{display:flex;align-items:center;gap:14px;width:100%;padding:10px 20px;text-align:left;font-size:14px;transition:background .12s}
+      .bt-srow:hover,.bt-srow[aria-pressed=true]{background:rgba(255,255,255,.07)}
+      .bt-sico{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex-shrink:0;border-radius:99px;background:rgba(255,255,255,.1);font-size:12px;font-weight:700;text-transform:uppercase}
+      .bt-scat{display:inline-block;padding:1px 7px;border-radius:5px;background:rgba(255,255,255,.09);font-size:10px;letter-spacing:.06em;text-transform:uppercase;opacity:.85;white-space:nowrap}
       .bt-prompt-back{position:fixed;inset:0;z-index:150;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)}
       .bt-prompt{min-width:300px;padding:22px 26px;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:rgba(8,8,10,.98);box-shadow:0 30px 80px rgba(0,0,0,.7)}
       .bt-prompt input{width:130px;height:46px;padding:0 14px;font-size:26px;font-weight:700;border:1px solid #3b82f6;border-radius:10px;background:#000;outline:none;color:inherit}

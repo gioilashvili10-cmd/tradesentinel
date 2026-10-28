@@ -18,6 +18,18 @@ export interface Instrument {
   decimals: number;
 }
 
+export type InstCategory = "Futures" | "Forex" | "Crypto" | "Indices" | "Stocks" | "Funds";
+export const INST_CATEGORIES: InstCategory[] = ["Futures", "Forex", "Crypto", "Indices", "Stocks", "Funds"];
+const FUNDS = new Set(["SPY", "QQQ", "IWM", "DIA", "GLD", "SLV", "TLT", "XLK", "XLF", "XLE", "ARKK", "SMH", "USO"]);
+export function instrumentCategory(symbol: string): InstCategory {
+  if (symbol.endsWith("=F")) return "Futures";
+  if (symbol.endsWith("=X")) return "Forex";
+  if (/-USD$|-USDT$/.test(symbol)) return "Crypto";
+  if (symbol.startsWith("^") || symbol.startsWith("DX-Y")) return "Indices";
+  if (FUNDS.has(symbol)) return "Funds";
+  return "Stocks";
+}
+
 export const INSTRUMENTS: Instrument[] = [
   { symbol: "MNQ=F", name: "Micro Nasdaq (MNQ)", pointValue: 2, decimals: 2 },
   { symbol: "NQ=F", name: "Nasdaq (NQ)", pointValue: 20, decimals: 2 },
@@ -38,6 +50,37 @@ export const INSTRUMENTS: Instrument[] = [
   { symbol: "QQQ", name: "QQQ (Nasdaq ETF)", pointValue: 1, decimals: 2 },
   { symbol: "DX-Y.NYB", name: "US Dollar Index (DXY)", pointValue: 1, decimals: 3 },
   { symbol: "AUDUSD=X", name: "AUD/USD", pointValue: 100000, decimals: 5 },
+  { symbol: "USDCAD=X", name: "USD/CAD", pointValue: 100000, decimals: 5 },
+  { symbol: "USDCHF=X", name: "USD/CHF", pointValue: 100000, decimals: 5 },
+  { symbol: "NZDUSD=X", name: "NZD/USD", pointValue: 100000, decimals: 5 },
+  { symbol: "EURJPY=X", name: "EUR/JPY", pointValue: 1000, decimals: 3 },
+  { symbol: "GBPJPY=X", name: "GBP/JPY", pointValue: 1000, decimals: 3 },
+  { symbol: "SI=F", name: "Silver (SI)", pointValue: 5000, decimals: 3 },
+  { symbol: "NG=F", name: "Natural Gas (NG)", pointValue: 10000, decimals: 3 },
+  { symbol: "ZB=F", name: "30Y T-Bond (ZB)", pointValue: 1000, decimals: 2 },
+  { symbol: "ZN=F", name: "10Y T-Note (ZN)", pointValue: 1000, decimals: 3 },
+  { symbol: "SOL-USD", name: "Solana", pointValue: 1, decimals: 2 },
+  { symbol: "XRP-USD", name: "XRP", pointValue: 1, decimals: 4 },
+  { symbol: "^GSPC", name: "S&P 500 Index (SPX)", pointValue: 1, decimals: 2 },
+  { symbol: "^NDX", name: "Nasdaq 100 Index (NDX)", pointValue: 1, decimals: 2 },
+  { symbol: "^DJI", name: "Dow Jones Index (DJI)", pointValue: 1, decimals: 2 },
+  { symbol: "^RUT", name: "Russell 2000 Index (RUT)", pointValue: 1, decimals: 2 },
+  { symbol: "^VIX", name: "Volatility Index (VIX)", pointValue: 1, decimals: 2 },
+  { symbol: "IWM", name: "IWM (Russell 2000 ETF)", pointValue: 1, decimals: 2 },
+  { symbol: "DIA", name: "DIA (Dow ETF)", pointValue: 1, decimals: 2 },
+  { symbol: "GLD", name: "GLD (Gold ETF)", pointValue: 1, decimals: 2 },
+  { symbol: "TLT", name: "TLT (20Y Treasury ETF)", pointValue: 1, decimals: 2 },
+  { symbol: "AAPL", name: "Apple Inc.", pointValue: 1, decimals: 2 },
+  { symbol: "MSFT", name: "Microsoft Corporation", pointValue: 1, decimals: 2 },
+  { symbol: "NVDA", name: "NVIDIA Corporation", pointValue: 1, decimals: 2 },
+  { symbol: "TSLA", name: "Tesla, Inc.", pointValue: 1, decimals: 2 },
+  { symbol: "AMZN", name: "Amazon.com, Inc.", pointValue: 1, decimals: 2 },
+  { symbol: "META", name: "Meta Platforms, Inc.", pointValue: 1, decimals: 2 },
+  { symbol: "GOOGL", name: "Alphabet Inc. (Class A)", pointValue: 1, decimals: 2 },
+  { symbol: "AMD", name: "Advanced Micro Devices", pointValue: 1, decimals: 2 },
+  { symbol: "NFLX", name: "Netflix, Inc.", pointValue: 1, decimals: 2 },
+  { symbol: "JPM", name: "JPMorgan Chase & Co.", pointValue: 1, decimals: 2 },
+  { symbol: "COIN", name: "Coinbase Global", pointValue: 1, decimals: 2 },
 ];
 
 export const TIMEFRAMES = [
