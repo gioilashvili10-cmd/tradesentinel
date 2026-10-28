@@ -1,0 +1,110 @@
+import { forwardRef, useMemo } from "react";
+import { ReplayChart, type ChartHandle, type ChartLine, type ChartStyle, type DrawKind, type Drawing, type Overlay as ChartOverlay } from "./ReplayChart";
+import { baseIntervalMin, resample, type Bar } from "@/lib/backtest/core";
+import { computeIndicators, type IndConfig } from "@/lib/backtest/indicators";
+
+export function tfLabel(min: number) {
+  if (min % 1440 === 0) return `${min / 1440}D`;
+  if (min % 60 === 0) return `${min / 60}h`;
+  return `${min}m`;
+}
+
+interface Props {
+  name: string;
+  decimals: number;
+  /** Full base-interval history for this symbol; null while loading. */
+  bars: Bar[] | null;
+  /** Replay clock: only bars at or before this time are shown. */
+  nowT: number;
+  tfMin: number;
+  inds: IndConfig[];
+  style: ChartStyle;
+  active: boolean;
+  multi: boolean;
+  syncCross: boolean;
+  tool: DrawKind | null;
+  drawings: Drawing[];
+  lines: ChartLine[];
+  onActivate: () => void;
+  onDrawings: (next: Drawing[]) => void;
+  onToolDone: () => void;
+  onSelect: (id: string | null) => void;
+  onLineDrag?: (id: string, price: number) => void;
+  onLineDrop?: (id: string, price: number) => void;
+  onContext: (x: number, y: number) => void;
+}
+
+/** One chart of the workspace: any symbol / timeframe, locked to the shared replay clock. */
+export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, ref) {
+  const { bars, nowT, tfMin } = p;
+  const base = useMemo(() => (bars ? baseIntervalMin(bars) : 1), [bars]);
+  const candles = useMemo(() => {
+    if (!bars) return [];
+    let lo = 0, hi = bars.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (bars[mid].t <= nowT) lo = mid + 1;
+      else hi = mid;
+    }
+    const shown = bars.slice(0, lo);
+    return tfMin <= base ? shown : resample(shown, tfMin);
+  }, [bars, nowT, tfMin, base]);
+  const ind = useMemo(() => computeIndicators(candles, p.inds), [candles, p.inds]);
+  const overlays: ChartOverlay[] = useMemo(() => {
+    const out: ChartOverlay[] = [];
+    for (const o of ind.overlays) {
+      if (o.type === "line") out.push({ id: o.id, color: o.color, values: o.values });
+      else {
+        out.push({ id: o.id + "u", color: o.color, values: o.upper, faint: true });
+        out.push({ id: o.id + "l", color: o.color, values: o.lower, faint: true });
+        out.push({ id: o.id + "m", color: o.color, values: o.mid, dashed: true });
+      }
+    }
+    return out;
+  }, [ind]);
+  const last = candles[candles.length - 1];
+  const up = last ? last.c >= last.o : true;
+
+  return (
+    <div
+      onPointerDownCapture={p.onActivate}
+      style={{ position: "relative", flex: 1, minWidth: 0, minHeight: 0, overflow: "hidden", background: "rgba(8,8,10,.6)", boxShadow: p.multi && p.active ? "inset 0 0 0 1px rgba(255,255,255,.32)" : "none" }}
+    >
+      <div style={{ position: "absolute", left: 12, top: 8, zIndex: 2, pointerEvents: "none", display: "flex", gap: 8, alignItems: "baseline", fontSize: 12, textShadow: "0 1px 4px #000", whiteSpace: "nowrap", maxWidth: "calc(100% - 96px)", overflow: "hidden" }}>
+        <span style={{ fontWeight: 600, flexShrink: 0 }}>{p.name}</span>
+        <span style={{ opacity: 0.6, flexShrink: 0 }}>{tfLabel(tfMin)}</span>
+        {last && (
+          <span className="metric-num" style={{ fontVariantNumeric: "tabular-nums", opacity: 0.85 }}>
+            O {last.o.toFixed(p.decimals)} H {last.h.toFixed(p.decimals)} L {last.l.toFixed(p.decimals)} C {last.c.toFixed(p.decimals)}
+            <span style={{ marginLeft: 6, color: up ? "var(--theme-metric-accent)" : "var(--theme-neg-accent)" }}>{up ? "▲" : "▼"}</span>
+          </span>
+        )}
+      </div>
+      {!bars ? (
+        <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, opacity: 0.6 }}>Loading {p.name}…</div>
+      ) : (
+        <div style={{ position: "absolute", inset: 0 }}>
+        <ReplayChart
+          ref={ref}
+          candles={candles}
+          decimals={p.decimals}
+          lines={p.lines}
+          overlays={overlays}
+          panes={ind.panes}
+          chartStyle={p.style}
+          syncCross={p.syncCross}
+          tool={p.active ? p.tool : null}
+          drawings={p.drawings}
+          onDrawings={p.onDrawings}
+          onToolDone={p.onToolDone}
+          onSelect={p.onSelect}
+          onLineDrag={p.onLineDrag}
+          onLineDrop={p.onLineDrop}
+          onContext={p.onContext}
+          className="h-full w-full text-foreground"
+        />
+        </div>
+      )}
+    </div>
+  );
+});

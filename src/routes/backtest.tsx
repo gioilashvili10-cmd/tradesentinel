@@ -1,22 +1,24 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { AlignJustify, ArrowUpRight, FlaskConical, Layers, Minus, MousePointer2, Pause, Play, RotateCcw, Ruler, SkipForward, Square, StepForward, Trash2, TrendingUp, Type, Upload } from "lucide-react";
+import { AlignJustify, ArrowLeft, ArrowUpRight, Camera, Check, ChevronDown, Eraser, FlaskConical, Layers, ListTree, Maximize, Minus, MousePointer2, NotebookPen, Pause, Play, Plus, Redo2, Ruler, Search, Settings, SkipForward, Square, StepForward, Trash2, TrendingUp, Type, Undo2, Upload, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
-import { ReplayChart, type ChartHandle, type ChartLine, type DrawKind, type Drawing, type ChartStyle, DEFAULT_CHART_STYLE, type Overlay as ChartOverlay } from "@/components/backtest/ReplayChart";
+import { type ChartHandle, type ChartLine, type DrawKind, type Drawing, type ChartStyle, DEFAULT_CHART_STYLE } from "@/components/backtest/ReplayChart";
+import { ChartPane, tfLabel } from "@/components/backtest/ChartPane";
+import { IndicatorModal } from "@/components/backtest/IndicatorModal";
+import { LayoutIcon, LayoutMenu, layoutOf, type LayoutId, type SyncState } from "@/components/backtest/layouts";
+import { ChartSettings } from "@/components/backtest/ChartSettings";
 import { fetchBacktestBars } from "@/lib/backtest.functions";
 import {
-  INSTRUMENTS, TIMEFRAMES, baseIntervalMin, bucketStart, parseCsv, resample, type Bar, type Instrument, type TfId,
+  INSTRUMENTS, TIMEFRAMES, baseIntervalMin, bucketStart, parseCsv, type Bar, type Instrument,
 } from "@/lib/backtest/core";
 import {
   cancelOrder, checkLevels, closeManual, computeStats, newState, onBar, openMarket, placeOrder, setLevels, unrealized,
   type Side, type State,
 } from "@/lib/backtest/engine";
 import { deleteSession, loadSessions, saveSession, type SavedSession } from "@/lib/backtest/sessions";
-import { ExtraChart } from "@/components/backtest/ExtraChart";
-import { ChartSettings } from "@/components/backtest/ChartSettings";
-import { computeIndicators, DEFAULT_INDICATORS, type IndConfig } from "@/lib/backtest/indicators";
+import type { IndConfig } from "@/lib/backtest/indicators";
 import { nsGet, nsSet } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
@@ -123,7 +125,6 @@ function BacktestPage() {
   /* --------------------------------------------------------------- replay */
   const [cur, setCur] = useState(0);
   const [st, setSt] = useState<State | null>(null);
-  const [tf, setTf] = useState<TfId>("5m");
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(5);
   const [size, setSize] = useState(1);
@@ -134,15 +135,13 @@ function BacktestPage() {
   const [dragLv, setDragLv] = useState<{ id: string; price: number } | null>(null);
   const [sessionName, setSessionName] = useState("");
   const [tool, setTool] = useState<DrawKind | null>(null);
-  const [drawings, setDrawings] = useState<Drawing[]>([]);
   const [inds, setInds] = useState<IndConfig[]>(() => {
     try {
-      const v = JSON.parse(nsGet("ts-backtest-inds-v1") || "null");
-      if (Array.isArray(v)) return DEFAULT_INDICATORS.map((d) => ({ ...d, ...(v.find((x: IndConfig) => x?.id === d.id) || {}) }));
+      const v = JSON.parse(nsGet("ts-backtest-inds-v2") || "null");
+      if (Array.isArray(v)) return v.filter((x) => x && typeof x.id === "string" && ["ema", "sma", "vwap", "bb", "rsi", "vol"].includes(x.kind) && typeof x.period === "number" && typeof x.color === "string");
     } catch { /* ignore */ }
-    return DEFAULT_INDICATORS;
+    return [];
   });
-  const [showInd, setShowInd] = useState(false);
   const [cstyle, setCstyle] = useState<ChartStyle>(() => {
     try {
       const v = JSON.parse(nsGet("ts-backtest-style-v1") || "null");
@@ -150,55 +149,104 @@ function BacktestPage() {
     } catch { /* ignore */ }
     return DEFAULT_CHART_STYLE;
   });
+  const [layout, setLayout] = useState<LayoutId>(() => {
+    try {
+      const v = JSON.parse(nsGet("ts-backtest-layout-v1") || "null");
+      if (v?.layout) return v.layout as LayoutId;
+    } catch { /* ignore */ }
+    return "1";
+  });
+  const [sync, setSync] = useState<SyncState>(() => {
+    try {
+      const v = JSON.parse(nsGet("ts-backtest-layout-v1") || "null");
+      if (v?.sync) return { symbol: false, interval: false, crosshair: true, ...v.sync };
+    } catch { /* ignore */ }
+    return { symbol: false, interval: false, crosshair: true };
+  });
+  const [panes, setPanes] = useState<{ id: string; symbol: string; tfMin: number }[]>([]);
+  const [active, setActive] = useState(0);
+  const [store, setStore] = useState<Record<string, Bar[]>>({});
+  const [loadingSym, setLoadingSym] = useState<string | null>(null);
+  const [menu, setMenu] = useState<null | "symbol" | "tf" | "layout">(null);
+  const [indOpen, setIndOpen] = useState(false);
+  const [panel, setPanel] = useState<null | "order" | "objects" | "journal">(null);
+  const [intervalPrompt, setIntervalPrompt] = useState<string | null>(null);
+  const [symQuery, setSymQuery] = useState("");
   const [editChart, setEditChart] = useState(false);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
+  const [hasSel, setHasSel] = useState(false);
+  const [drawMap, setDrawMap] = useState<Record<string, Drawing[]>>({});
+  const drawRef = useRef<Record<string, Drawing[]>>({});
+  drawRef.current = drawMap;
+  const undoSt = useRef<{ sym: string; list: Drawing[] }[]>([]);
+  const redoSt = useRef<{ sym: string; list: Drawing[] }[]>([]);
+  const lastDrawTs = useRef(0);
+  const refs = useRef<Record<string, ChartHandle | null>>({});
+
+  useEffect(() => { try { nsSet("ts-backtest-style-v1", JSON.stringify(cstyle)); } catch { /* ignore */ } }, [cstyle]);
+  useEffect(() => { try { nsSet("ts-backtest-inds-v2", JSON.stringify(inds)); } catch { /* ignore */ } }, [inds]);
+  useEffect(() => { try { nsSet("ts-backtest-layout-v1", JSON.stringify({ layout, sync })); } catch { /* ignore */ } }, [layout, sync]);
+  // any open popover closes on an outside press; popovers stop their own presses
   useEffect(() => {
-    try { nsSet("ts-backtest-style-v1", JSON.stringify(cstyle)); } catch { /* ignore */ }
-  }, [cstyle]);
-  useEffect(() => {
-    if (!ctxMenu) return;
-    const close = () => setCtxMenu(null);
+    if (!ctxMenu && !menu) return;
+    const close = () => { setCtxMenu(null); setMenu(null); };
     window.addEventListener("pointerdown", close);
-    window.addEventListener("keydown", close);
     window.addEventListener("scroll", close, true);
     return () => {
       window.removeEventListener("pointerdown", close);
-      window.removeEventListener("keydown", close);
       window.removeEventListener("scroll", close, true);
     };
-  }, [ctxMenu]);
-  const [hasSel, setHasSel] = useState(false);
-  const [extras, setExtras] = useState<{ symbol: string; name: string; decimals: number; bars: Bar[] }[]>([]);
-  const [addingChart, setAddingChart] = useState(false);
-  const addExtra = async (sym: string) => {
-    const i = INSTRUMENTS.find((x) => x.symbol === sym);
-    if (!i || extras.length >= 2 || sym === symbol || extras.some((e) => e.symbol === sym)) return;
-    setAddingChart(true);
-    try {
-      const r = await fetchBars({ data: { symbol: sym, range } });
-      if (!r.ok) toast.error(`No data for ${i.name}.`);
-      else setExtras((e) => [...e, { symbol: sym, name: i.name, decimals: i.decimals, bars: r.bars }]);
-    } catch {
-      toast.error("Couldn't load that chart. Try again.");
-    } finally {
-      setAddingChart(false);
-    }
-  };
-  useEffect(() => {
-    try { nsSet("ts-backtest-inds-v1", JSON.stringify(inds)); } catch { /* ignore */ }
-  }, [inds]);
+  }, [ctxMenu, menu]);
+  // the workspace is full-screen: lock page scroll while it is open
   useEffect(() => {
     if (phase !== "replay") return;
-    try {
-      const v = JSON.parse(nsGet(`ts-backtest-draw-${symbol}`) || "[]");
-      setDrawings(Array.isArray(v) ? v : []);
-    } catch { setDrawings([]); }
-  }, [phase, symbol]);
-  const changeDrawings = useCallback((next: Drawing[]) => {
-    setDrawings(next);
-    try { nsSet(`ts-backtest-draw-${symbol}`, JSON.stringify(next)); } catch { /* ignore */ }
-    setHasSel(!!chart.current?.hasSelection());
-  }, [symbol]);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, [phase]);
+  // load saved drawings for every symbol on screen
+  useEffect(() => {
+    if (phase !== "replay") return;
+    const missing = [...new Set(panes.map((x) => x.symbol))].filter((sy) => !(sy in drawRef.current));
+    if (!missing.length) return;
+    const add: Record<string, Drawing[]> = {};
+    for (const sy of missing) {
+      try {
+        const v = JSON.parse(nsGet(`ts-backtest-draw-${sy}`) || "[]");
+        add[sy] = Array.isArray(v) ? v : [];
+      } catch { add[sy] = []; }
+    }
+    setDrawMap((m) => ({ ...m, ...add }));
+  }, [phase, panes]);
+  const changeDrawings = useCallback((sym: string, next: Drawing[], noHistory = false) => {
+    const prev = drawRef.current[sym] ?? [];
+    const t = Date.now();
+    // a drag fires many updates: only the first one of a burst is an undo step
+    if (!noHistory && t - lastDrawTs.current > 500) {
+      undoSt.current.push({ sym, list: prev });
+      if (undoSt.current.length > 100) undoSt.current.shift();
+      redoSt.current = [];
+    }
+    lastDrawTs.current = t;
+    drawRef.current = { ...drawRef.current, [sym]: next };
+    setDrawMap(drawRef.current);
+    try { nsSet(`ts-backtest-draw-${sym}`, JSON.stringify(next)); } catch { /* ignore */ }
+  }, []);
+  const undo = () => {
+    const e = undoSt.current.pop();
+    if (!e) return;
+    redoSt.current.push({ sym: e.sym, list: drawRef.current[e.sym] ?? [] });
+    lastDrawTs.current = 0;
+    changeDrawings(e.sym, e.list, true);
+    setHasSel(false);
+  };
+  const redo = () => {
+    const e = redoSt.current.pop();
+    if (!e) return;
+    undoSt.current.push({ sym: e.sym, list: drawRef.current[e.sym] ?? [] });
+    changeDrawings(e.sym, e.list, true);
+    setHasSel(false);
+  };
   const stRef = useRef<State | null>(null);
   const curRef = useRef(0);
   const barsRef = useRef<Bar[]>([]);
@@ -214,8 +262,15 @@ function BacktestPage() {
 
   const start = () => {
     if (bars.length < 60) return;
-    const first = TIMEFRAMES.find((t) => t.min >= baseMin)?.id ?? "5m";
-    setTf((TIMEFRAMES.find((t) => t.id === "5m")!.min >= baseMin ? "5m" : first) as TfId);
+    const defTf = baseMin <= 5 ? 5 : TIMEFRAMES.find((t) => t.min >= baseMin)?.min ?? baseMin;
+    const n = layoutOf(layout).count;
+    setPanes(Array.from({ length: n }, (_, k) => ({ id: `p${k}`, symbol, tfMin: defTf })));
+    setActive(0);
+    setStore({});
+    setTool(null);
+    setPanel(null);
+    undoSt.current = [];
+    redoSt.current = [];
     setSt(newState({ pointValue, commission, startBalance: balance }));
     setCur(startIdx);
     setPlaying(false);
@@ -223,7 +278,6 @@ function BacktestPage() {
     setTpPts("");
     setPendPrice("");
     setSessionName(`${symbol} · ${new Date(bars[startIdx].t).toLocaleDateString()}`);
-    setExtras([]);
     setPhase("replay");
   };
 
@@ -255,7 +309,7 @@ function BacktestPage() {
   }, [playing, speed, advance]);
 
   const nextCandle = () => {
-    const tfMin = TIMEFRAMES.find((t) => t.id === tf)!.min;
+    const tfMin = panes[active]?.tfMin ?? 5;
     const b = barsRef.current;
     const target = bucketStart(b[curRef.current].t, tfMin) + tfMin * 60_000;
     let k = 0;
@@ -267,70 +321,37 @@ function BacktestPage() {
     advance(Math.max(1, k + 1)); // land on the first bar of the next candle
   };
 
-  // keyboard: space = play/pause, → = step
+  // keyboard: space = play/pause, → = step, digits = custom interval, Ctrl/Cmd+Z = undo drawing
+  const undoRef = useRef({ undo, redo });
+  undoRef.current = { undo, redo };
   useEffect(() => {
     if (phase !== "replay") return;
     const h = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
-      if (e.code === "Space") {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) undoRef.current.redo();
+        else undoRef.current.undo();
+      } else if (e.code === "Space") {
         e.preventDefault();
         setPlaying((p) => !p);
       } else if (e.code === "ArrowRight") {
         e.preventDefault();
         advance(1);
+      } else if (/^[0-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        setIntervalPrompt(e.key);
       }
     };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, [phase, advance]);
 
-  const tfMin = TIMEFRAMES.find((t) => t.id === tf)!.min;
-  const fullByTf = useMemo(() => {
-    const m = new Map<number, Bar[]>();
-    return (min: number) => {
-      if (!m.has(min)) m.set(min, resample(bars, min));
-      return m.get(min)!;
-    };
-  }, [bars]);
-
-  const candles = useMemo(() => {
-    if (phase !== "replay" || bars.length === 0) return [];
-    if (tfMin <= baseMin) return bars.slice(0, cur + 1);
-    const full = fullByTf(tfMin);
-    const key = bucketStart(bars[cur].t, tfMin);
-    // binary search the bucket of the current bar
-    let lo = 0, hi = full.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (full[mid].t < key) lo = mid + 1;
-      else hi = mid;
-    }
-    // the forming candle only contains bars revealed so far
-    let k = cur;
-    while (k > 0 && bucketStart(bars[k - 1].t, tfMin) === key) k -= 1;
-    const forming = resample(bars.slice(k, cur + 1), tfMin);
-    return [...full.slice(0, lo), ...forming];
-  }, [phase, bars, cur, tfMin, baseMin, fullByTf]);
-
   const price = bars[cur]?.c ?? 0;
   const now = bars[cur]?.t ?? 0;
   const pos = st?.position ?? null;
   const live = st ? unrealized(st, price) : 0;
-  const ind = useMemo(() => computeIndicators(candles, inds), [candles, inds]);
-  const chartOverlays: ChartOverlay[] = useMemo(() => {
-    const out: ChartOverlay[] = [];
-    for (const o of ind.overlays) {
-      if (o.type === "line") out.push({ id: o.id, color: o.color, values: o.values });
-      else {
-        out.push({ id: o.id + "u", color: o.color, values: o.upper, faint: true });
-        out.push({ id: o.id + "l", color: o.color, values: o.lower, faint: true });
-        out.push({ id: o.id + "m", color: o.color, values: o.mid, dashed: true });
-      }
-    }
-    return out;
-  }, [ind]);
-
   const stats = useMemo(() => (st ? computeStats(st.closed, st.settings.startBalance) : null), [st]);
 
   const lines: ChartLine[] = useMemo(() => {
@@ -410,9 +431,62 @@ function BacktestPage() {
   };
 
   const finishAndExit = () => {
+    if (st && st.closed.length > 0 && !window.confirm("Leave the replay? Trades you haven't saved will be lost.")) return;
     setPlaying(false);
     setPhase("setup");
     setSaved(loadSessions());
+  };
+
+  const instOf = (sym: string): Instrument => (sym === symbol ? inst : INSTRUMENTS.find((i) => i.symbol === sym) ?? { symbol: sym, name: sym, pointValue: 1, decimals: 2 });
+  const barsOf = (sym: string): Bar[] | null => (sym === symbol ? bars : store[sym] ?? null);
+  const targets = (all: boolean) => (all ? panes.map((_, k) => k) : [active]);
+
+  const changeSymbol = async (sym: string) => {
+    setMenu(null);
+    if (sym !== symbol && !store[sym]) {
+      setLoadingSym(sym);
+      try {
+        const r = await fetchBars({ data: { symbol: sym, range } });
+        if (!r.ok) return toast.error(`No data for ${instOf(sym).name} in this range.`);
+        setStore((m) => ({ ...m, [sym]: r.bars }));
+      } catch {
+        return toast.error("Couldn't load that symbol. Try again.");
+      } finally {
+        setLoadingSym(null);
+      }
+    }
+    const t = targets(sync.symbol);
+    setPanes((ps) => ps.map((x, k) => (t.includes(k) ? { ...x, symbol: sym } : x)));
+  };
+  const changeTf = (min: number) => {
+    if (!Number.isFinite(min) || min < 1) return toast.error("Enter a whole number of minutes.");
+    min = Math.round(min);
+    if (min < baseMin) return toast.error(`This data is ${baseMin}-minute candles; the smallest interval is ${baseMin}m.`);
+    if (min > 60 * 24 * 30) return toast.error("That interval is too large.");
+    const t = targets(sync.interval);
+    setPanes((ps) => ps.map((x, k) => (t.includes(k) ? { ...x, tfMin: min } : x)));
+    setMenu(null);
+  };
+  const changeLayout = (l: LayoutId) => {
+    const n = layoutOf(l).count;
+    setLayout(l);
+    setPanes((ps) => (n <= ps.length ? ps.slice(0, n) : [...ps, ...Array.from({ length: n - ps.length }, (_, k) => ({ id: `p${Date.now().toString(36)}${k}`, symbol, tfMin: ps[0]?.tfMin ?? 5 }))]));
+    setActive((a) => Math.min(a, n - 1));
+  };
+  const activeSym = panes[active]?.symbol ?? symbol;
+  const shot = () => {
+    const url = refs.current[panes[active]?.id]?.snapshot();
+    if (!url) return toast.error("Nothing to capture yet.");
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${activeSym}-${new Date(now).toISOString().slice(0, 16).replace(/[:T]/g, "-")}.png`;
+    a.click();
+  };
+  const toggleFullscreen = () => {
+    try {
+      if (document.fullscreenElement) void document.exitFullscreen();
+      else void document.documentElement.requestFullscreen();
+    } catch { /* not supported */ }
   };
 
   /* =================================================================== UI */
@@ -539,256 +613,335 @@ function BacktestPage() {
   /* ---------------------------------------------------------------- replay */
   const atEnd = cur >= bars.length - 1;
   const net = st ? st.balance - st.settings.startBalance : 0;
-  return (
-    <div className="mx-auto max-w-[1500px] px-3 py-5 sm:px-5 sm:py-6">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04]"><FlaskConical className="h-4 w-4" /></div>
-          <div>
-            <div className="text-[15px] font-semibold leading-tight">{inst.name}</div>
-            <div className="metric-num text-[11.5px] text-muted-foreground">{fmtDT(now)}</div>
-          </div>
+  const lay = layoutOf(layout);
+  const cur0 = panes[active];
+  const tfChoices = TIMEFRAMES.filter((t) => t.min >= baseMin);
+  const symChoices = source === "market" ? INSTRUMENTS : INSTRUMENTS.filter((i) => i.symbol === symbol).concat(INSTRUMENTS.some((i) => i.symbol === symbol) ? [] : [inst]);
+  const stop = (e: React.PointerEvent) => e.stopPropagation();
+  const toolList = [
+    [null, MousePointer2, "Cursor"],
+    ["hline", Minus, "Horizontal line"],
+    ["trend", TrendingUp, "Trend line"],
+    ["ray", ArrowUpRight, "Ray"],
+    ["rect", Square, "Rectangle"],
+    ["fib", AlignJustify, "Fib retracement"],
+    ["measure", Ruler, "Measure"],
+    ["text", Type, "Text"],
+  ] as const;
+  const objs = drawMap[activeSym] ?? [];
+  const KIND_NAME: Record<string, string> = { hline: "Horizontal line", trend: "Trend line", ray: "Ray", rect: "Rectangle", fib: "Fib retracement", measure: "Measure", text: "Text" };
+  const progress = bars.length > startIdx + 1 ? (cur - startIdx) / (bars.length - 1 - startIdx) : 0;
+
+  const ticket = (
+    <>
+      <div className="bt-sec">
+        <div className="bt-sec-h"><span>Order</span><span className="metric-num">{price.toFixed(inst.decimals)}</span></div>
+        <div className="bt-grid3">
+          <Field label="Size"><input type="number" min={0} step="any" value={size} onChange={(e) => setSize(Number(e.target.value))} className="ctl" /></Field>
+          <Field label="SL (pts)"><input type="number" min={0} step="any" value={slPts} onChange={(e) => setSlPts(e.target.value)} placeholder="—" className="ctl" /></Field>
+          <Field label="TP (pts)"><input type="number" min={0} step="any" value={tpPts} onChange={(e) => setTpPts(e.target.value)} placeholder="—" className="ctl" /></Field>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="hidden text-right sm:block">
-            <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Balance</div>
-            <div className="metric-num text-[15px] font-semibold tabular-nums">{money((st?.balance ?? 0) + live)}</div>
-          </div>
-          <button type="button" onClick={finishAndExit} className="btn-ghost">End session</button>
+        <div className="bt-grid2" style={{ marginTop: 12 }}>
+          <button type="button" onClick={() => submit("long")} disabled={!!pos} className="btn-buy">Buy</button>
+          <button type="button" onClick={() => submit("short")} disabled={!!pos} className="btn-sell">Sell</button>
         </div>
       </div>
+      <div className="bt-sec">
+        <div className="bt-cap2">Pending order</div>
+        <div style={{ display: "grid", gridTemplateColumns: "88px 1fr", gap: 8 }}>
+          <select value={pendKind} onChange={(e) => setPendKind(e.target.value as "limit" | "stop")} className="ctl" aria-label="Order type">
+            <option value="limit">Limit</option>
+            <option value="stop">Stop</option>
+          </select>
+          <input type="number" step="any" value={pendPrice} onChange={(e) => setPendPrice(e.target.value)} placeholder="Price" className="ctl" />
+        </div>
+        <div className="bt-grid2" style={{ marginTop: 8 }}>
+          <button type="button" onClick={() => submitPending("long")} disabled={!!pos} className="btn-ghost-buy">Buy {pendKind}</button>
+          <button type="button" onClick={() => submitPending("short")} disabled={!!pos} className="btn-ghost-sell">Sell {pendKind}</button>
+        </div>
+        {st?.orders.map((o) => (
+          <div key={o.id} className="bt-orow">
+            <span>{o.side === "long" ? "Buy" : "Sell"} {o.kind} @ <span className="metric-num">{o.price.toFixed(inst.decimals)}</span></span>
+            <button type="button" onClick={() => apply(cancelOrder(st, o.id))}>Cancel</button>
+          </div>
+        ))}
+      </div>
+      {pos && st && (
+        <div className="bt-sec">
+          <div className="bt-sec-h">
+            <span>{pos.side === "long" ? "Long" : "Short"} · {pos.size}</span>
+            <span className={cn("metric-num", live >= 0 ? "text-primary" : "text-destructive")} style={{ fontSize: 20, fontWeight: 700 }}>{money(live, { signed: true })}</span>
+          </div>
+          <div style={{ fontSize: 12, opacity: 0.7, marginTop: 4 }}>
+            Entry <span className="metric-num">{pos.entry.toFixed(inst.decimals)}</span>
+            {pos.sl != null && <> · SL <span className="metric-num">{pos.sl.toFixed(inst.decimals)}</span></>}
+            {pos.tp != null && <> · TP <span className="metric-num">{pos.tp.toFixed(inst.decimals)}</span></>}
+          </div>
+          <div className="bt-grid2" style={{ marginTop: 12 }}>
+            <button type="button" className="btn-ghost" onClick={() => apply(closeManual(st, price, now))}>Close at market</button>
+            <button type="button" className="btn-ghost" onClick={() => {
+              const err = checkLevels(pos.side, price, pos.entry, null);
+              if (err) return toast.error("Price hasn't moved far enough to lock break-even.");
+              apply(setLevels(st, pos.entry, undefined));
+            }}>SL to break-even</button>
+          </div>
+        </div>
+      )}
+    </>
+  );
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_330px]">
-        <div className="min-w-0">
-          <Card className="dashboard-widget overflow-hidden p-0">
-            <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.07] px-3 py-2.5">
-              <button type="button" onClick={() => (atEnd ? null : setPlaying((p) => !p))} disabled={atEnd} className="btn-icon" aria-label={playing ? "Pause" : "Play"} title="Play / Pause (Space)">
-                {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-              </button>
-              <button type="button" onClick={() => advance(1)} disabled={atEnd} className="btn-icon" aria-label="Step one candle" title="Step (→)"><StepForward className="h-4 w-4" /></button>
-              <button type="button" onClick={nextCandle} disabled={atEnd} className="btn-icon" aria-label="Next candle on this timeframe" title="Jump to next candle"><SkipForward className="h-4 w-4" /></button>
-              <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="ctl !h-8 !w-auto !px-2.5 !text-[12px]" aria-label="Speed">
-                {SPEEDS.map((s) => <option key={s} value={s}>{s}x</option>)}
-              </select>
-              <div className="mx-1 hidden h-5 w-px bg-white/10 sm:block" />
-              <div className="flex gap-1">
-                {TIMEFRAMES.filter((t) => t.min >= baseMin).map((t) => (
-                  <button key={t.id} type="button" onClick={() => setTf(t.id)} aria-pressed={tf === t.id}
-                    className={cn("h-8 rounded-md px-2.5 text-[12px] font-medium transition-colors", tf === t.id ? "bg-white/[0.13] text-foreground" : "text-muted-foreground hover:bg-white/[0.06] hover:text-foreground")}>
-                    {t.id}
+  const journal = (
+    <>
+      <div className="bt-sec">
+        <div className="bt-sec-h">
+          <span>Session</span>
+          <span className={cn("metric-num", net >= 0 ? "text-primary" : "text-destructive")}>{money(net, { signed: true })}</span>
+        </div>
+        {stats && (
+          <div className="bt-grid3" style={{ marginTop: 12, rowGap: 12 }}>
+            <Stat label="Trades" v={String(stats.trades)} />
+            <Stat label="Win rate" v={stats.trades ? `${stats.winRate.toFixed(0)}%` : "—"} />
+            <Stat label="Avg R" v={stats.avgR != null ? `${stats.avgR.toFixed(2)}R` : "—"} />
+            <Stat label="Profit factor" v={stats.profitFactor != null ? stats.profitFactor.toFixed(2) : "—"} />
+            <Stat label="Max DD" v={stats.trades ? money(stats.maxDrawdown) : "—"} />
+            <Stat label="Best" v={stats.trades ? money(stats.best, { signed: true }) : "—"} />
+          </div>
+        )}
+        <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
+          <input value={sessionName} onChange={(e) => setSessionName(e.target.value)} placeholder="Session name" className="ctl" aria-label="Session name" />
+          <button type="button" onClick={saveNow} className="btn-ghost" style={{ flexShrink: 0 }}>Save</button>
+        </div>
+      </div>
+      <div className="bt-sec">
+        <div className="bt-cap2">Trades</div>
+        {(!st || st.closed.length === 0) && <div style={{ fontSize: 12.5, opacity: 0.6 }}>No closed trades yet.</div>}
+        {st && [...st.closed].reverse().map((t, i) => (
+          <div key={t.id} className="bt-trade">
+            <span style={{ opacity: 0.55, width: 22 }}>{st.closed.length - i}</span>
+            <span style={{ flex: 1 }}>{t.side === "long" ? "Long" : "Short"} {t.size} · <span className="metric-num">{t.entry.toFixed(inst.decimals)} → {t.exit.toFixed(inst.decimals)}</span></span>
+            <span className={cn("metric-num", t.net >= 0 ? "text-primary" : "text-destructive")} style={{ fontWeight: 600 }}>{money(t.net, { signed: true })}</span>
+            <span style={{ opacity: 0.55, width: 30, textAlign: "right", fontSize: 10.5, textTransform: "uppercase" }}>{t.reason}</span>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+
+  const objectsPanel = (
+    <div className="bt-sec">
+      <div className="bt-sec-h"><span>Object tree</span><span style={{ fontSize: 12, opacity: 0.6 }}>{instOf(activeSym).name}</span></div>
+      {objs.length === 0 && <div style={{ fontSize: 12.5, opacity: 0.6, marginTop: 10 }}>No drawings on this chart yet. Pick a tool on the left and drag on the chart.</div>}
+      {objs.map((d) => (
+        <div key={d.id} className="bt-orow" style={{ cursor: "pointer" }} onClick={() => refs.current[cur0?.id]?.selectById(d.id)}>
+          <span>{KIND_NAME[d.kind]}{d.text ? ` · ${d.text}` : ""} <span className="metric-num" style={{ opacity: 0.6 }}>@ {d.a.p.toFixed(instOf(activeSym).decimals)}</span></span>
+          <button type="button" aria-label={`Delete ${KIND_NAME[d.kind]}`} onClick={(e) => { e.stopPropagation(); changeDrawings(activeSym, objs.filter((x) => x.id !== d.id)); }}><Trash2 className="h-4 w-4" /></button>
+        </div>
+      ))}
+    </div>
+  );
+
+  return (
+    <div className="bt-ws" data-bt-workspace>
+      {/* ------------------------------------------------------------ top bar */}
+      <div className="bt-top">
+        <button type="button" className="bt-tbtn" onClick={finishAndExit} aria-label="Exit replay" title="Exit replay"><ArrowLeft className="h-5 w-5" /></button>
+        <div className="bt-sep" />
+
+        <div style={{ position: "relative" }} onPointerDown={stop}>
+          <button type="button" className="bt-tbtn" aria-label="Change symbol" aria-expanded={menu === "symbol"} onClick={() => { setSymQuery(""); setMenu(menu === "symbol" ? null : "symbol"); }}>
+            <span className="bt-symname" style={{ fontWeight: 600 }}>{instOf(activeSym).name}</span>
+            {loadingSym && <span style={{ fontSize: 11, opacity: 0.6 }}>loading…</span>}
+            <ChevronDown className="h-4 w-4" style={{ opacity: 0.6 }} />
+          </button>
+          {menu === "symbol" && (
+            <div className="bt-menu" style={{ width: 300 }} role="listbox" aria-label="Symbols">
+              <div className="bt-msearch"><Search className="h-4 w-4" style={{ opacity: 0.6 }} /><input autoFocus value={symQuery} onChange={(e) => setSymQuery(e.target.value)} placeholder="Search symbol…" aria-label="Search symbol" /></div>
+              <div style={{ maxHeight: 340, overflowY: "auto" }}>
+                {symChoices.filter((i) => (i.name + i.symbol).toLowerCase().includes(symQuery.trim().toLowerCase())).map((i) => (
+                  <button key={i.symbol} type="button" role="option" aria-selected={i.symbol === activeSym} className="bt-mitem" onClick={() => void changeSymbol(i.symbol)}>
+                    <span style={{ flex: 1 }}>{i.name}</span>
+                    {i.symbol === symbol && <span style={{ fontSize: 10.5, opacity: 0.55 }}>TRADING</span>}
+                    {i.symbol === activeSym && <Check className="h-4 w-4" />}
                   </button>
                 ))}
               </div>
-              <button type="button" onClick={() => chart.current?.resetView()} className="btn-icon ml-auto" aria-label="Reset zoom" title="Reset view"><RotateCcw className="h-4 w-4" /></button>
-            </div>
-            <div className="flex flex-wrap items-center gap-1 border-b border-white/[0.06] px-3 py-1.5">
-              {([
-                [null, MousePointer2, "Cursor"],
-                ["hline", Minus, "Horizontal line"],
-                ["trend", TrendingUp, "Trend line"],
-                ["ray", ArrowUpRight, "Ray"],
-                ["rect", Square, "Rectangle"],
-                ["fib", AlignJustify, "Fib retracement"],
-                ["measure", Ruler, "Measure"],
-                ["text", Type, "Text"],
-              ] as const).map(([k, Ico, label]) => (
-                <button key={label} type="button" title={label} aria-label={label} aria-pressed={tool === k}
-                  onClick={() => setTool(tool === k ? null : k)}
-                  className={cn("inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors", tool === k ? "bg-white/[0.16] text-foreground" : "text-muted-foreground hover:bg-white/[0.07] hover:text-foreground")}>
-                  <Ico className="h-4 w-4" />
-                </button>
-              ))}
-              <div className="mx-1 h-5 w-px bg-white/10" />
-              <button type="button" title="Delete selected (Del)" aria-label="Delete selected" disabled={!hasSel} onClick={() => { chart.current?.deleteSelected(); setHasSel(false); }}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-white/[0.07] hover:text-foreground disabled:opacity-35"><Trash2 className="h-4 w-4" /></button>
-              <button type="button" title="Clear all drawings" disabled={drawings.length === 0} onClick={() => changeDrawings([])}
-                className="h-8 rounded-md px-2 text-[11.5px] text-muted-foreground transition-colors hover:bg-white/[0.07] hover:text-foreground disabled:opacity-35">Clear all</button>
-              {source === "market" && extras.length < 2 && (
-                <select value="" disabled={addingChart} aria-label="Add chart" onChange={(e) => { if (e.target.value) void addExtra(e.target.value); }}
-                  className="ctl ml-auto" style={{ width: "auto", height: 32, padding: "0 10px", fontSize: 12 }}>
-                  <option value="">{addingChart ? "Loading…" : "+ Add chart"}</option>
-                  {INSTRUMENTS.filter((i) => i.symbol !== symbol && !extras.some((x) => x.symbol === i.symbol)).map((i) => <option key={i.symbol} value={i.symbol}>{i.name}</option>)}
-                </select>
-              )}
-              <button type="button" onClick={() => setShowInd((v) => !v)} aria-pressed={showInd}
-                className={cn(source === "market" && extras.length < 2 ? "" : "ml-auto", "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[12px] font-medium transition-colors", showInd ? "bg-white/[0.16] text-foreground" : "text-muted-foreground hover:bg-white/[0.07] hover:text-foreground")}>
-                <Layers className="h-4 w-4" /> Indicators{inds.some((i) => i.on) ? ` · ${inds.filter((i) => i.on).length}` : ""}
-              </button>
-            </div>
-            {showInd && (
-              <div className="grid grid-cols-1 gap-x-6 gap-y-1.5 border-b border-white/[0.06] px-3 py-3 sm:grid-cols-2 lg:grid-cols-3">
-                {inds.map((c) => {
-                  const names: Record<string, string> = { ema: "EMA", sma: "SMA", vwap: "VWAP (daily)", bb: "Bollinger Bands", rsi: "RSI", vol: "Volume" };
-                  return (
-                    <div key={c.id} className="flex items-center gap-2.5">
-                      <input type="checkbox" id={`ind-${c.id}`} checked={c.on} onChange={(e) => setInds(inds.map((x) => (x.id === c.id ? { ...x, on: e.target.checked } : x)))} className="h-4 w-4 accent-white" />
-                      <span className="h-2.5 w-2.5 rounded-full" style={{ background: c.color }} />
-                      <label htmlFor={`ind-${c.id}`} className="flex-1 cursor-pointer text-[12.5px]">{names[c.kind]}</label>
-                      {c.period > 0 && (
-                        <input type="number" min={2} max={500} value={c.period} aria-label={`${names[c.kind]} period`}
-                          onChange={(e) => setInds(inds.map((x) => (x.id === c.id ? { ...x, period: Math.max(2, Math.min(500, Math.round(Number(e.target.value)) || 2)) } : x)))}
-                          className="ctl" style={{ width: 64, height: 28, padding: "0 8px", fontSize: 12 }} />
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-            <ReplayChart
-              ref={chart}
-              tool={tool}
-              drawings={drawings}
-              onDrawings={changeDrawings}
-              onSelect={(id) => setHasSel(!!id)}
-              onToolDone={() => { setTool(null); setHasSel(!!chart.current?.hasSelection()); }}
-              overlays={chartOverlays}
-              panes={ind.panes}
-              chartStyle={cstyle}
-              onContext={(x, y) => setCtxMenu({ x, y })}
-              candles={candles}
-              decimals={inst.decimals}
-              lines={lines}
-              onLineDrag={(id, p) => setDragLv({ id, price: p })}
-              onLineDrop={onLineDrop}
-              className={cn("w-full text-foreground", extras.length ? "h-[46vh] min-h-[320px]" : "h-[58vh] min-h-[360px]")}
-            />
-          </Card>
-          {extras.length > 0 && (
-            <div className={cn("mt-4 grid gap-4", extras.length > 1 ? "md:grid-cols-2" : "")}>
-              {extras.map((x) => (
-                <ExtraChart key={x.symbol} name={x.name} bars={x.bars} nowT={now} tfMin={tfMin} decimals={x.decimals} inds={inds} style={cstyle} height="30vh"
-                  onRemove={() => setExtras((e) => e.filter((y) => y.symbol !== x.symbol))} />
-              ))}
             </div>
           )}
-          {ctxMenu && (
-            <div role="menu" onPointerDown={(e) => e.stopPropagation()} className="rounded-xl border border-white/12 p-1 shadow-2xl"
-              style={{ position: "fixed", zIndex: 70, minWidth: 190, background: "rgba(11,11,13,.97)", backdropFilter: "blur(18px)", left: Math.min(ctxMenu.x, (typeof window !== "undefined" ? window.innerWidth : 1200) - 210), top: Math.min(ctxMenu.y, (typeof window !== "undefined" ? window.innerHeight : 800) - 160) }}>
-              {([
-                ["Edit chart…", () => setEditChart(true)],
-                ["Reset view", () => chart.current?.resetView()],
-                ["Indicators…", () => setShowInd(true)],
-                ["Clear drawings", () => changeDrawings([])],
-              ] as const).map(([label, fn]) => (
-                <button key={label} role="menuitem" type="button" onClick={() => { fn(); setCtxMenu(null); }}
-                  className="block w-full rounded-lg px-3 py-2 text-left text-[13px] transition-colors hover:bg-white/[0.09]">{label}</button>
-              ))}
-            </div>
-          )}
-          {editChart && <ChartSettings value={cstyle} onChange={setCstyle} onClose={() => setEditChart(false)} />}
-          {atEnd && <p className="mt-3 text-[12.5px] text-muted-foreground">End of data. {pos ? "Close your position to finish." : "Save the session or end it."}</p>}
-          <p className="mt-2 hidden px-1 text-[11.5px] text-muted-foreground sm:block">Drag to pan · scroll to zoom · double-click to reset · drag the SL / TP lines · right-click for chart settings · pick a tool, then drag on the chart · Del removes the selected drawing · Space plays/pauses · → steps</p>
         </div>
 
-        <div className="space-y-4">
-          <Card className="dashboard-widget p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <div className="text-[13px] font-semibold">Order</div>
-              <div className="metric-num text-[13px] tabular-nums">{price.toFixed(inst.decimals)}</div>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              <Field label="Size"><input type="number" min={0} step="any" value={size} onChange={(e) => setSize(Number(e.target.value))} className="ctl" /></Field>
-              <Field label="SL (pts)"><input type="number" min={0} step="any" value={slPts} onChange={(e) => setSlPts(e.target.value)} placeholder="—" className="ctl" /></Field>
-              <Field label="TP (pts)"><input type="number" min={0} step="any" value={tpPts} onChange={(e) => setTpPts(e.target.value)} placeholder="—" className="ctl" /></Field>
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => submit("long")} disabled={!!pos} className="btn-buy">Buy</button>
-              <button type="button" onClick={() => submit("short")} disabled={!!pos} className="btn-sell">Sell</button>
-            </div>
-            <div className="mt-4 border-t border-white/[0.07] pt-3">
-              <div className="mb-2 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Pending order</div>
-              <div className="grid grid-cols-[88px_1fr] gap-2">
-                <select value={pendKind} onChange={(e) => setPendKind(e.target.value as "limit" | "stop")} className="ctl" aria-label="Order type">
-                  <option value="limit">Limit</option>
-                  <option value="stop">Stop</option>
-                </select>
-                <input type="number" step="any" value={pendPrice} onChange={(e) => setPendPrice(e.target.value)} placeholder="Price" className="ctl" />
-              </div>
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => submitPending("long")} disabled={!!pos} className="btn-ghost-buy">Buy {pendKind}</button>
-                <button type="button" onClick={() => submitPending("short")} disabled={!!pos} className="btn-ghost-sell">Sell {pendKind}</button>
-              </div>
-              {st?.orders.map((o) => (
-                <div key={o.id} className="mt-2 flex items-center justify-between rounded-lg border border-white/10 px-3 py-1.5 text-[12px]">
-                  <span>{o.side === "long" ? "Buy" : "Sell"} {o.kind} @ <span className="metric-num">{o.price.toFixed(inst.decimals)}</span></span>
-                  <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => apply(cancelOrder(st, o.id))}>Cancel</button>
-                </div>
+        <div style={{ position: "relative" }} onPointerDown={stop}>
+          <button type="button" className="bt-tbtn" aria-label="Change interval" aria-expanded={menu === "tf"} onClick={() => setMenu(menu === "tf" ? null : "tf")}>
+            <span style={{ fontWeight: 600 }}>{tfLabel(cur0?.tfMin ?? 5)}</span>
+            <ChevronDown className="h-4 w-4" style={{ opacity: 0.6 }} />
+          </button>
+          {menu === "tf" && (
+            <div className="bt-menu" style={{ width: 200 }}>
+              {tfChoices.map((t) => (
+                <button key={t.id} type="button" className="bt-mitem" aria-label={`Interval ${t.id}`} onClick={() => changeTf(t.min)}>
+                  <span style={{ flex: 1 }}>{t.id}</span>
+                  {cur0?.tfMin === t.min && <Check className="h-4 w-4" />}
+                </button>
               ))}
+              <form className="bt-mcustom" onSubmit={(e) => { e.preventDefault(); changeTf(Number((e.currentTarget.elements.namedItem("m") as HTMLInputElement).value)); }}>
+                <input name="m" type="number" min={1} placeholder="Custom (min)" aria-label="Custom interval in minutes" />
+                <button type="submit" className="btn-ghost">Set</button>
+              </form>
             </div>
-          </Card>
-
-          {pos && st && (
-            <Card className="dashboard-widget p-4">
-              <div className="flex items-center justify-between">
-                <div className="text-[13px] font-semibold">{pos.side === "long" ? "Long" : "Short"} · {pos.size}</div>
-                <div className={cn("metric-num text-[1.35rem] font-bold tabular-nums", live >= 0 ? "text-primary" : "text-destructive")}>{money(live, { signed: true })}</div>
-              </div>
-              <div className="mt-1 text-[12px] text-muted-foreground">
-                Entry <span className="metric-num text-foreground">{pos.entry.toFixed(inst.decimals)}</span>
-                {pos.sl != null && <> · SL <span className="metric-num text-foreground">{pos.sl.toFixed(inst.decimals)}</span></>}
-                {pos.tp != null && <> · TP <span className="metric-num text-foreground">{pos.tp.toFixed(inst.decimals)}</span></>}
-              </div>
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <button type="button" className="btn-ghost" onClick={() => apply(closeManual(st, price, now))}>Close at market</button>
-                <button type="button" className="btn-ghost" onClick={() => {
-                  const err = checkLevels(pos.side, price, pos.entry, null);
-                  if (err) return toast.error("Price hasn't moved far enough to lock break-even.");
-                  apply(setLevels(st, pos.entry, undefined));
-                }}>SL to break-even</button>
-              </div>
-            </Card>
           )}
+        </div>
+        <div className="bt-sep" />
 
-          <Card className="dashboard-widget p-4">
-            <div className="mb-3 flex items-baseline justify-between">
-              <div className="text-[13px] font-semibold">Session</div>
-              <div className={cn("metric-num text-[15px] font-semibold tabular-nums", net >= 0 ? "text-primary" : "text-destructive")}>{money(net, { signed: true })}</div>
+        <button type="button" className="bt-tbtn" onClick={() => setIndOpen(true)} aria-label="Indicators">
+          <Layers className="h-4 w-4" /> <span className="bt-hide-sm">Indicators</span>{inds.filter((i) => i.on).length > 0 && <span className="bt-badge">{inds.filter((i) => i.on).length}</span>}
+        </button>
+
+        <div style={{ position: "relative" }} onPointerDown={stop}>
+          <button type="button" className="bt-tbtn" aria-label="Chart layout" aria-expanded={menu === "layout"} onClick={() => setMenu(menu === "layout" ? null : "layout")}>
+            <LayoutIcon id={layout} size={22} /> <ChevronDown className="h-4 w-4" style={{ opacity: 0.6 }} />
+          </button>
+          {menu === "layout" && (
+            <div className="bt-menu" style={{ padding: 8 }}>
+              <LayoutMenu layout={layout} onLayout={changeLayout} sync={sync} onSync={setSync} />
             </div>
-            {stats && (
-              <div className="grid grid-cols-3 gap-y-3 text-[12px]">
-                <Stat label="Trades" v={String(stats.trades)} />
-                <Stat label="Win rate" v={stats.trades ? `${stats.winRate.toFixed(0)}%` : "—"} />
-                <Stat label="Avg R" v={stats.avgR != null ? `${stats.avgR.toFixed(2)}R` : "—"} />
-                <Stat label="Profit factor" v={stats.profitFactor != null ? stats.profitFactor.toFixed(2) : "—"} />
-                <Stat label="Max DD" v={stats.trades ? money(stats.maxDrawdown) : "—"} />
-                <Stat label="Best" v={stats.trades ? money(stats.best, { signed: true }) : "—"} />
+          )}
+        </div>
+
+        <div className="bt-sep" />
+        <button type="button" className="bt-tbtn" onClick={undo} aria-label="Undo" title="Undo (Ctrl+Z)"><Undo2 className="h-4 w-4" /></button>
+        <button type="button" className="bt-tbtn" onClick={redo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><Redo2 className="h-4 w-4" /></button>
+
+        <div style={{ flex: 1 }} />
+        <div className="bt-clock metric-num">{fmtDT(now)}</div>
+        <button type="button" className="bt-tbtn" onClick={shot} aria-label="Screenshot" title="Save screenshot"><Camera className="h-4 w-4" /></button>
+        <button type="button" className="bt-tbtn" onClick={toggleFullscreen} aria-label="Fullscreen" title="Fullscreen"><Maximize className="h-4 w-4" /></button>
+      </div>
+
+      {/* ---------------------------------------------------------- workspace */}
+      <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
+        <div className="bt-left">
+          {toolList.map(([k, Ico, label]) => (
+            <button key={label} type="button" title={label} aria-label={label} aria-pressed={tool === k} className="bt-tool" onClick={() => setTool(tool === k ? null : k)}>
+              <Ico className="h-[18px] w-[18px]" />
+            </button>
+          ))}
+          <div className="bt-hsep" />
+          <button type="button" title="Delete selected (Del)" aria-label="Delete selected" disabled={!hasSel} className="bt-tool" onClick={() => { refs.current[cur0?.id]?.deleteSelected(); setHasSel(false); }}><Trash2 className="h-[18px] w-[18px]" /></button>
+          <button type="button" title="Remove all drawings" aria-label="Clear all drawings" disabled={objs.length === 0} className="bt-tool" onClick={() => changeDrawings(activeSym, [])}><Eraser className="h-[18px] w-[18px]" /></button>
+        </div>
+
+        <div className="bt-grid" style={{ gridTemplateColumns: lay.cols, gridTemplateRows: lay.rows }}>
+          {panes.slice(0, lay.count).map((pn, k) => {
+            const pi = instOf(pn.symbol);
+            const cell = lay.cells?.[k];
+            return (
+              <div key={pn.id} style={{ gridRow: cell?.row, gridColumn: cell?.col, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column" }}>
+                <ChartPane
+                  ref={(h) => { refs.current[pn.id] = h; }}
+                  name={pi.name}
+                  decimals={pi.decimals}
+                  bars={barsOf(pn.symbol)}
+                  nowT={now}
+                  tfMin={pn.tfMin}
+                  inds={inds}
+                  style={cstyle}
+                  active={k === active}
+                  multi={panes.length > 1}
+                  syncCross={sync.crosshair && panes.length > 1}
+                  tool={tool}
+                  drawings={drawMap[pn.symbol] ?? []}
+                  lines={pn.symbol === symbol ? lines : []}
+                  onActivate={() => { if (k !== active) { setActive(k); setHasSel(false); } }}
+                  onDrawings={(next) => changeDrawings(pn.symbol, next)}
+                  onToolDone={() => { setTool(null); setHasSel(!!refs.current[pn.id]?.hasSelection()); }}
+                  onSelect={(id) => setHasSel(!!id)}
+                  onLineDrag={pn.symbol === symbol ? (id, p) => setDragLv({ id, price: p }) : undefined}
+                  onLineDrop={pn.symbol === symbol ? onLineDrop : undefined}
+                  onContext={(x, y) => { setActive(k); setCtxMenu({ x, y }); }}
+                />
               </div>
-            )}
-            <div className="mt-4 flex gap-2">
-              <input value={sessionName} onChange={(e) => setSessionName(e.target.value)} placeholder="Session name" className="ctl" aria-label="Session name" />
-              <button type="button" onClick={saveNow} className="btn-ghost shrink-0">Save</button>
+            );
+          })}
+        </div>
+
+        {panel && (
+          <div className="bt-panel" role="region" aria-label={panel === "order" ? "Order" : panel === "journal" ? "Journal" : "Object tree"}>
+            <div className="bt-panel-h">
+              <span>{panel === "order" ? "Order" : panel === "journal" ? "Journal" : "Object tree"}</span>
+              <button type="button" className="bt-tbtn" aria-label="Close panel" onClick={() => setPanel(null)}><Plus className="h-4 w-4" style={{ transform: "rotate(45deg)" }} /></button>
             </div>
-          </Card>
+            <div style={{ overflowY: "auto", flex: 1 }}>
+              {panel === "order" ? ticket : panel === "journal" ? journal : objectsPanel}
+            </div>
+          </div>
+        )}
+
+        <div className="bt-rail">
+          {([
+            ["order", Wallet, "Order"],
+            ["objects", ListTree, "Objects"],
+            ["journal", NotebookPen, "Journal"],
+          ] as const).map(([k, Ico, label]) => (
+            <button key={k} type="button" aria-label={label} aria-pressed={panel === k} className="bt-rbtn" onClick={() => setPanel(panel === k ? null : k)}>
+              <Ico className="h-5 w-5" /><span>{label}</span>
+            </button>
+          ))}
+          <div style={{ flex: 1 }} />
+          <button type="button" aria-label="Chart settings" title="Chart settings" className="bt-rbtn" onClick={() => setEditChart(true)}><Settings className="h-5 w-5" /><span>Style</span></button>
         </div>
       </div>
 
-      {st && st.closed.length > 0 && (
-        <Card className="dashboard-widget mt-4 overflow-hidden p-0">
-          <div className="border-b border-white/[0.07] px-4 py-3 text-[13px] font-semibold">Trades</div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-[12.5px]">
-              <thead>
-                <tr className="text-left text-[10.5px] uppercase tracking-wider text-muted-foreground">
-                  <th className="px-4 py-2 font-medium">#</th><th className="px-2 py-2 font-medium">Side</th><th className="px-2 py-2 font-medium">Entry</th>
-                  <th className="px-2 py-2 font-medium">Exit</th><th className="px-2 py-2 font-medium">Net</th><th className="px-2 py-2 font-medium">R</th><th className="px-2 py-2 font-medium">By</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.05]">
-                {[...st.closed].reverse().map((t, i) => (
-                  <tr key={t.id}>
-                    <td className="px-4 py-2 text-muted-foreground">{st.closed.length - i}</td>
-                    <td className="px-2 py-2">{t.side === "long" ? "Long" : "Short"} {t.size}</td>
-                    <td className="metric-num px-2 py-2 tabular-nums">{t.entry.toFixed(inst.decimals)}</td>
-                    <td className="metric-num px-2 py-2 tabular-nums">{t.exit.toFixed(inst.decimals)}</td>
-                    <td className={cn("metric-num px-2 py-2 font-semibold tabular-nums", t.net >= 0 ? "text-primary" : "text-destructive")}>{money(t.net, { signed: true })}</td>
-                    <td className="metric-num px-2 py-2 tabular-nums">{t.r != null ? `${t.r.toFixed(2)}R` : "—"}</td>
-                    <td className="px-2 py-2 uppercase text-muted-foreground">{t.reason}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+      {/* ------------------------------------------------------------ bottom */}
+      <div className="bt-bottom">
+        <button type="button" onClick={() => submit("long")} disabled={!!pos} className="bt-buy" aria-label="Buy at market">Buy</button>
+        <button type="button" onClick={() => submit("short")} disabled={!!pos} className="bt-sell" aria-label="Sell at market">Sell</button>
+        <input type="number" min={0} step="any" value={size} onChange={(e) => setSize(Number(e.target.value))} className="ctl" aria-label="Size" style={{ width: 64, height: 34 }} />
+        <div className="bt-sep" />
+        <div className="bt-scrub" title={`${Math.round(progress * 100)}% of the replay`}>
+          <input type="range" min={0} max={Math.max(1, bars.length - 1 - startIdx)} value={cur - startIdx} aria-label="Replay position"
+            onChange={(e) => { const target = startIdx + Number(e.target.value); if (target > curRef.current) advance(target - curRef.current); }} />
+        </div>
+        <button type="button" onClick={() => (atEnd ? null : setPlaying((p) => !p))} disabled={atEnd} className="bt-tbtn" aria-label={playing ? "Pause" : "Play"} title="Play / Pause (Space)">
+          {playing ? <Pause className="h-[18px] w-[18px]" /> : <Play className="h-[18px] w-[18px]" />}
+        </button>
+        <button type="button" onClick={() => advance(1)} disabled={atEnd} className="bt-tbtn" aria-label="Step one candle" title="Step (→)"><StepForward className="h-[18px] w-[18px]" /></button>
+        <button type="button" onClick={nextCandle} disabled={atEnd} className="bt-tbtn" aria-label="Next candle on this timeframe" title="Jump to next candle"><SkipForward className="h-[18px] w-[18px]" /></button>
+        <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="ctl bt-hide-sm" aria-label="Speed" style={{ width: 68, height: 32, padding: "0 8px", fontSize: 12 }}>
+          {SPEEDS.map((sp) => <option key={sp} value={sp}>{sp}x</option>)}
+        </select>
+        <div className="bt-sep" />
+        <div className="bt-bal">
+          <span className="metric-num">{money((st?.balance ?? 0) + live)}</span>
+          {pos && <span className={cn("metric-num", live >= 0 ? "text-primary" : "text-destructive")} style={{ fontSize: 11.5 }}>{money(live, { signed: true })}</span>}
+        </div>
+      </div>
+
+      {/* ------------------------------------------------------------ overlays */}
+      {ctxMenu && (
+        <div role="menu" onPointerDown={stop} className="bt-menu" style={{ position: "fixed", left: Math.min(ctxMenu.x, (typeof window !== "undefined" ? window.innerWidth : 1200) - 210), top: Math.min(ctxMenu.y, (typeof window !== "undefined" ? window.innerHeight : 800) - 190), width: 190, zIndex: 130 }}>
+          {([
+            ["Edit chart…", () => setEditChart(true)],
+            ["Reset view", () => refs.current[cur0?.id]?.resetView()],
+            ["Indicators…", () => setIndOpen(true)],
+            ["Remove drawings", () => changeDrawings(activeSym, [])],
+          ] as const).map(([label, fn]) => (
+            <button key={label} role="menuitem" type="button" className="bt-mitem" onClick={() => { fn(); setCtxMenu(null); }}>{label}</button>
+          ))}
+        </div>
+      )}
+      {indOpen && <IndicatorModal inds={inds} onChange={setInds} onClose={() => setIndOpen(false)} />}
+      {editChart && <ChartSettings value={cstyle} onChange={setCstyle} onClose={() => setEditChart(false)} />}
+      {intervalPrompt !== null && (
+        <div className="bt-prompt-back" onPointerDown={() => setIntervalPrompt(null)}>
+          <form className="bt-prompt" onPointerDown={stop} onSubmit={(e) => { e.preventDefault(); changeTf(Number(intervalPrompt)); setIntervalPrompt(null); }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+              <span style={{ opacity: 0.6, fontSize: 15 }}>Interval</span>
+              <input autoFocus inputMode="numeric" aria-label="Custom interval in minutes" value={intervalPrompt}
+                onChange={(e) => setIntervalPrompt(e.target.value.replace(/[^0-9]/g, "").slice(0, 5))}
+                onKeyDown={(e) => { if (e.key === "Escape") setIntervalPrompt(null); }} />
+            </div>
+            <div style={{ textAlign: "center", fontSize: 12.5, opacity: 0.65, marginTop: 10 }}>{intervalPrompt || "—"} minutes · press Enter</div>
+          </form>
+        </div>
       )}
       <Styles />
     </div>
@@ -816,6 +969,66 @@ function Stat({ label, v }: { label: string; v: string }) {
 function Styles() {
   return (
     <style>{`
+      .bt-ws{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:#050506}
+      .bt-top,.bt-bottom{display:flex;align-items:center;gap:4px;padding:0 10px;background:rgba(10,10,12,.98);flex-shrink:0}
+      .bt-top{height:48px;border-bottom:1px solid rgba(255,255,255,.08)}
+      .bt-bottom{height:56px;border-top:1px solid rgba(255,255,255,.08);gap:8px;padding:0 14px}
+      .bt-sep{width:1px;height:22px;background:rgba(255,255,255,.1);margin:0 6px;flex-shrink:0}
+      .bt-hsep{height:1px;width:26px;background:rgba(255,255,255,.1);margin:6px 0}
+      .bt-tbtn{display:inline-flex;align-items:center;gap:7px;height:34px;min-width:34px;padding:0 9px;justify-content:center;border-radius:9px;font-size:13px;opacity:.82;transition:background .15s,opacity .15s}
+      .bt-tbtn:hover:not(:disabled){background:rgba(255,255,255,.1);opacity:1}
+      .bt-tbtn:disabled{opacity:.3;cursor:not-allowed}
+      .bt-tbtn[aria-expanded=true]{background:rgba(255,255,255,.12);opacity:1}
+      .bt-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:rgba(255,255,255,.18);font-size:11px;font-weight:600}
+      .bt-clock{font-size:12px;opacity:.6;margin-right:8px;white-space:nowrap}
+      .bt-left{width:48px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:2px;background:rgba(10,10,12,.98);border-right:1px solid rgba(255,255,255,.08)}
+      .bt-tool{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:9px;opacity:.7;transition:background .15s,opacity .15s}
+      .bt-tool:hover:not(:disabled){background:rgba(255,255,255,.1);opacity:1}
+      .bt-tool[aria-pressed=true]{background:rgba(255,255,255,.18);opacity:1}
+      .bt-tool:disabled{opacity:.28;cursor:not-allowed}
+      .bt-grid{flex:1;min-width:0;display:grid;gap:1px;background:rgba(255,255,255,.1)}
+      .bt-rail{width:60px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:4px;background:rgba(10,10,12,.98);border-left:1px solid rgba(255,255,255,.08)}
+      .bt-rbtn{display:flex;flex-direction:column;align-items:center;gap:3px;width:50px;padding:8px 0;border-radius:10px;font-size:10px;opacity:.7;transition:background .15s,opacity .15s}
+      .bt-rbtn:hover{background:rgba(255,255,255,.08);opacity:1}
+      .bt-rbtn[aria-pressed=true]{background:rgba(255,255,255,.16);opacity:1}
+      .bt-panel{width:340px;max-width:60vw;flex-shrink:0;display:flex;flex-direction:column;background:rgba(10,10,12,.99);border-left:1px solid rgba(255,255,255,.08)}
+      .bt-panel-h{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;font-size:14px;font-weight:600;border-bottom:1px solid rgba(255,255,255,.08)}
+      .bt-sec{padding:14px;border-bottom:1px solid rgba(255,255,255,.06)}
+      .bt-sec-h{display:flex;align-items:baseline;justify-content:space-between;font-size:13px;font-weight:600}
+      .bt-cap2{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.6;margin-bottom:8px}
+      .bt-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+      .bt-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+      .bt-orow,.bt-trade{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:7px 10px;border:1px solid rgba(255,255,255,.1);border-radius:9px;font-size:12px}
+      .bt-orow button{opacity:.7}.bt-orow button:hover{opacity:1}
+      .bt-trade{border:none;border-bottom:1px solid rgba(255,255,255,.05);border-radius:0;margin:0;padding:7px 0}
+      .bt-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:130;min-width:180px;padding:6px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(11,11,13,.98);backdrop-filter:blur(18px);box-shadow:0 20px 50px rgba(0,0,0,.6)}
+      .bt-mitem{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border-radius:9px;text-align:left;font-size:13px;transition:background .12s}
+      .bt-mitem:hover,.bt-mitem[aria-selected=true]{background:rgba(255,255,255,.09)}
+      .bt-msearch{display:flex;align-items:center;gap:8px;padding:0 10px;height:36px;margin-bottom:6px;border:1px solid rgba(255,255,255,.14);border-radius:9px}
+      .bt-msearch input,.bt-search input,.bt-mcustom input{flex:1;min-width:0;background:transparent;outline:none;font-size:13px;color:inherit}
+      .bt-mcustom{display:flex;gap:6px;align-items:center;margin-top:6px;padding:6px;border-top:1px solid rgba(255,255,255,.08)}
+      .bt-mcustom input{height:30px;padding:0 8px;border:1px solid rgba(255,255,255,.14);border-radius:8px;width:100%}
+      .bt-mcustom .btn-ghost{height:30px;padding:0 12px}
+      .bt-scrub{flex:1;min-width:60px;display:flex;align-items:center}
+      .bt-scrub input{width:100%;accent-color:#fff;cursor:pointer}
+      .bt-buy,.bt-sell{height:34px;padding:0 20px;border-radius:9px;font-size:13px;font-weight:700;transition:filter .15s}
+      html .bt-buy,html .bt-sell{color:#050505 !important}
+      .bt-buy{background:var(--theme-metric-accent)}.bt-sell{background:var(--theme-neg-accent)}
+      .bt-buy:hover:not(:disabled),.bt-sell:hover:not(:disabled){filter:brightness(1.1)}
+      .bt-buy:disabled,.bt-sell:disabled{opacity:.4;cursor:not-allowed}
+      .bt-bal{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2;font-size:13.5px;font-weight:600;min-width:90px}
+      .bt-hide-sm{display:inline}.bt-symname,.bt-tbtn span{white-space:nowrap}
+      @media (max-width:760px){.bt-hide-sm,.bt-clock,.bt-bal,.bt-bottom .bt-sep{display:none}.bt-symname{max-width:84px;overflow:hidden;text-overflow:ellipsis}.bt-bottom input.ctl{width:52px !important}.bt-panel{position:absolute;right:60px;top:48px;bottom:56px;z-index:50;width:min(340px,calc(100vw - 120px))}.bt-bottom{gap:5px;padding:0 8px}.bt-buy,.bt-sell{padding:0 12px}}
+      .bt-modal-back{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px}
+      .bt-modal{width:640px;max-width:100%;max-height:82vh;display:flex;flex-direction:column;overflow:hidden;background:#0b0b0d;border:1px solid rgba(255,255,255,.12);border-radius:18px}
+      .bt-modal-head{display:flex;align-items:flex-start;justify-content:space-between;padding:20px 20px 14px}
+      .bt-search{display:flex;align-items:center;gap:10px;height:42px;padding:0 12px;border:1px solid rgba(255,255,255,.22);border-radius:12px}
+      .bt-modal-body{overflow-y:auto;padding:8px 20px 20px}
+      .bt-cap{margin:14px 0 4px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.55}
+      .bt-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+      .bt-prompt-back{position:fixed;inset:0;z-index:150;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)}
+      .bt-prompt{min-width:300px;padding:22px 26px;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:rgba(8,8,10,.98);box-shadow:0 30px 80px rgba(0,0,0,.7)}
+      .bt-prompt input{width:130px;height:46px;padding:0 14px;font-size:26px;font-weight:700;border:1px solid #3b82f6;border-radius:10px;background:#000;outline:none;color:inherit}
       .ctl{width:100%;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);padding:0 12px;font-size:13px;color:inherit;outline:none;transition:border-color .15s,background .15s}
       .ctl:focus{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.06)}
       .ctl option{background:#0c0c0e;color:#f2f2ee}

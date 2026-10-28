@@ -257,8 +257,14 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       const half = ctx.measureText(text).width / 2 + 4;
       return Math.min(Math.max(x, half), plotW - half);
     };
+    let prevDayX = -1e9;
     for (const l of dayLabels) {
       l.x = clampX(l.x, l.text);
+      if (l.x - prevDayX < ctx.measureText(l.text).width + 14) {
+        l.x = -1e9; // would overlap the previous day label
+        continue;
+      }
+      prevDayX = l.x;
       ctx.fillText(l.text, l.x, ly);
     }
     ctx.fillStyle = MUTED;
