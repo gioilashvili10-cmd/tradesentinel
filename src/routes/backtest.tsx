@@ -11,6 +11,8 @@ import { LayoutIcon, LayoutMenu, layoutOf, type LayoutId, type SyncState } from 
 import { SymbolSearch } from "@/components/backtest/SymbolSearch";
 import { ChartSettings } from "@/components/backtest/ChartSettings";
 import { fetchBacktestBars } from "@/lib/backtest.functions";
+import { fetchFuturesBars } from "@/lib/databento.functions";
+import { DATABENTO_MIN_DATE, hasDeepHistory } from "@/lib/backtest/databento";
 import {
   INSTRUMENTS, TIMEFRAMES, baseIntervalMin, bucketStart, parseCsv, type Bar, type Instrument,
 } from "@/lib/backtest/core";
@@ -40,6 +42,7 @@ const RANGES = [
   { id: "4w", label: "Last 4 weeks · 1m" },
   { id: "8w", label: "Last 8 weeks · 5m" },
 ] as const;
+type RangeId = (typeof RANGES)[number]["id"] | "custom";
 const SPEEDS = [1, 2, 5, 10, 30, 60, 120];
 
 const money = (n: number, opts?: { signed?: boolean }) =>
@@ -49,6 +52,7 @@ const round = (p: number, dec: number) => Number(p.toFixed(dec));
 
 function BacktestPage() {
   const fetchBars = useServerFn(fetchBacktestBars);
+  const fetchDeep = useServerFn(fetchFuturesBars);
   const [phase, setPhase] = useState<"setup" | "replay">("setup");
 
   /* ---------------------------------------------------------------- setup */
@@ -57,7 +61,9 @@ function BacktestPage() {
   const [others, setOthers] = useState<string[]>([]);
   const [customs, setCustoms] = useState<Record<string, Instrument>>({});
   const [picker, setPicker] = useState<null | { mode: "setup" | "pane"; seed: string }>(null);
-  const [range, setRange] = useState<(typeof RANGES)[number]["id"]>("2w");
+  const [range, setRange] = useState<RangeId>("2w");
+  const [deepFrom, setDeepFrom] = useState("2024-01-02");
+  const [deepDays, setDeepDays] = useState(28);
   const [loading, setLoading] = useState(false);
   const [bars, setBars] = useState<Bar[]>([]);
   const [loadedLabel, setLoadedLabel] = useState("");
@@ -119,15 +125,41 @@ function BacktestPage() {
     setLoadedLabel("");
   };
 
+  const DEEP_ERR: Record<string, string> = {
+    no_key: "The futures data key isn't set on the server yet (Cloud secret DATABENTO_API_KEY).",
+    bad_key: "The futures data provider rejected the key. Check DATABENTO_API_KEY.",
+    bad_range: `That period isn't available. Data starts ${DATABENTO_MIN_DATE}; the last couple of days aren't available yet.`,
+    no_data: "No data came back for that period. Try another date.",
+    unsupported: "That instrument has no deep history yet.",
+    source_error: "The data provider didn't respond. Try again in a moment.",
+  };
   const loadMarket = async () => {
     setLoading(true);
     setError(null);
     try {
       const list = [symbol, ...others];
-      const results = await Promise.all(list.map((sy) => fetchBars({ data: { symbol: sy, range } }).catch(() => null)));
+      const deep = range === "custom";
+      if (deep && !hasDeepHistory(symbol)) {
+        setError("Picking a date works for CME futures (MNQ, MES, NQ, ES, YM, M2K, GC, CL…). Make a futures instrument the first one.");
+        setBars([]);
+        return;
+      }
+      type Res = { ok: true; bars: Bar[] } | { ok: false; error: string };
+      const get = async (sy: string): Promise<Res> => {
+        try {
+          if (deep) {
+            if (!hasDeepHistory(sy)) return { ok: false, error: "unsupported" };
+            return await fetchDeep({ data: { symbol: sy, from: deepFrom, days: deepDays } });
+          }
+          return await fetchBars({ data: { symbol: sy, range: range as Exclude<RangeId, "custom"> } });
+        } catch {
+          return { ok: false, error: "network" };
+        }
+      };
+      const results = await Promise.all(list.map(get));
       const main = results[0];
-      if (!main || !main.ok) {
-        setError(main && !main.ok && main.error === "no_data" ? `No data came back for ${lookup(symbol).name} in this range. Try another range or instrument.` : "The data source didn't respond. Try again in a moment.");
+      if (!main.ok) {
+        setError(deep ? DEEP_ERR[main.error] ?? DEEP_ERR.source_error : main.error === "no_data" ? `No data came back for ${lookup(symbol).name} in this range. Try another range or instrument.` : main.error === "network" ? "Couldn't reach the server. Check your connection and try again." : "The data source didn't respond. Try again in a moment.");
         setBars([]);
         return;
       }
@@ -135,19 +167,17 @@ function BacktestPage() {
       const failed: string[] = [];
       results.slice(1).forEach((r, k) => {
         const sy = list[k + 1];
-        if (r && r.ok) st2[sy] = r.bars;
+        if (r.ok) st2[sy] = r.bars;
         else failed.push(lookup(sy).name);
       });
       if (failed.length) {
-        toast.error(`No data for ${failed.join(", ")} — left out.`);
+        toast.error(`No ${deep ? "deep-history " : ""}data for ${failed.join(", ")}, so it was left out.`);
         setOthers((o) => o.filter((sy) => st2[sy]));
       }
-      setStartDate("");
+      setStartDate(deep ? deepFrom : "");
       setBars(main.bars);
       setStore(st2);
       setLoadedLabel(`${[symbol, ...Object.keys(st2)].map((sy) => lookup(sy).name).join(" + ")} · ${main.bars.length.toLocaleString()} candles`);
-    } catch {
-      setError("Couldn't reach the server. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -589,6 +619,7 @@ function BacktestPage() {
           </div>
 
           {source === "market" ? (
+            <>
             <div className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
               <div className="min-w-0">
                 <span className="mb-1.5 block text-[11px] uppercase tracking-[0.12em] text-muted-foreground">Instruments</span>
@@ -604,14 +635,32 @@ function BacktestPage() {
                 </div>
               </div>
               <Field label="History">
-                <select value={range} onChange={(e) => setRange(e.target.value as typeof range)} className="ctl">
+                <select value={range} onChange={(e) => setRange(e.target.value as RangeId)} className="ctl">
                   {RANGES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+                  <option value="custom">Pick a date · 2019 → today (futures)</option>
                 </select>
               </Field>
               <button type="button" onClick={() => void loadMarket()} disabled={loading} className="btn-primary">
                 {loading ? "Loading…" : "Load data"}
               </button>
             </div>
+            {range === "custom" && (
+              <div className="mt-4 flex flex-wrap items-end gap-4 rounded-xl border border-white/10 bg-white/[0.02] p-4">
+                <Field label="Start date">
+                  <input type="date" value={deepFrom} min={DATABENTO_MIN_DATE} max={new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10)} onChange={(e) => setDeepFrom(e.target.value)} className="ctl" style={{ width: 170 }} aria-label="History start date" />
+                </Field>
+                <Field label="Load">
+                  <select value={deepDays} onChange={(e) => setDeepDays(Number(e.target.value))} className="ctl" style={{ width: 150 }} aria-label="History length">
+                    <option value={14}>2 weeks</option>
+                    <option value={28}>4 weeks</option>
+                  </select>
+                </Field>
+                <p className="min-w-[220px] flex-1 text-[12px] leading-relaxed text-muted-foreground">
+                  Real CME futures minute candles from this date (MNQ and MES exist from May 2019). Forex and stocks aren't available for custom dates yet.
+                </p>
+              </div>
+            )}
+            </>
           ) : (
             <div>
               <input ref={fileRef} type="file" accept=".csv,.txt,text/csv" className="hidden" onChange={(e) => { void onCsv(e.target.files?.[0]); e.target.value = ""; }} />
