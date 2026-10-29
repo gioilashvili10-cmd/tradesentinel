@@ -18,7 +18,7 @@ import {
   INSTRUMENTS, TIMEFRAMES, baseIntervalMin, bucketStart, parseCsv, type Bar, type Instrument,
 } from "@/lib/backtest/core";
 import {
-  cancelOrder, checkLevels, closeManual, computeStats, newState, onBar, openMarket, placeOrder, setLevels, unrealized,
+  cancelOrder, checkLevels, closePartial, computeStats, marketOrder, moveOrder, newState, onBar, placeOrder, reversePosition, setLevels, unrealized,
   type Side, type State,
 } from "@/lib/backtest/engine";
 import { deleteSession, loadSessions, saveSession, type SavedSession } from "@/lib/backtest/sessions";
@@ -267,7 +267,7 @@ function BacktestPage() {
   const [intervalPrompt, setIntervalPrompt] = useState<string | null>(null);
   const [symQuery, setSymQuery] = useState("");
   const [editChart, setEditChart] = useState(false);
-  const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
+  const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; price: number } | null>(null);
   const [hasSel, setHasSel] = useState(false);
   const [drawMap, setDrawMap] = useState<Record<string, Drawing[]>>({});
   const drawRef = useRef<Record<string, Drawing[]>>({});
@@ -481,7 +481,10 @@ function BacktestPage() {
       if (sl != null) out.push({ id: "sl", price: sl, tone: "down", label: "SL", draggable: true, dashed: true, box: { text: sgn(at(sl)), size: p.size, fill: "down", grip: true } });
       if (tp != null) out.push({ id: "tp", price: tp, tone: "up", label: "TP", draggable: true, dashed: true, box: { text: sgn(at(tp)), size: p.size, fill: "up", grip: true } });
     }
-    for (const o of st.orders) out.push({ id: o.id, price: o.price, tone: "muted", label: `${o.side === "long" ? "BUY" : "SELL"} ${o.kind.toUpperCase()} ${o.size}`, dashed: true });
+    for (const o of st.orders) {
+      const px = dragLv?.id === o.id ? dragLv.price : o.price;
+      out.push({ id: o.id, price: px, tone: o.side === "long" ? "up" : "down", label: `${o.side === "long" ? "BUY" : "SELL"} ${o.kind.toUpperCase()}`, dashed: true, draggable: true, box: { text: `${o.side === "long" ? "BUY" : "SELL"} ${o.kind.toUpperCase()}`, size: o.size, fill: o.side === "long" ? "up" : "down", grip: true } });
+    }
     return out;
   }, [st, dragLv, live]);
 
@@ -492,12 +495,37 @@ function BacktestPage() {
 
   const submit = (side: Side) => {
     if (!st) return;
-    if (st.position) return toast.error("Close the open position first.");
-    const sl = slPts.trim() ? round(side === "long" ? price - Number(slPts) : price + Number(slPts), inst.decimals) : null;
-    const tp = tpPts.trim() ? round(side === "long" ? price + Number(tpPts) : price - Number(tpPts), inst.decimals) : null;
+    const p0 = st.position;
+    // SL/TP points only apply to a NEW position (flat, or the remainder of a reversal) — never silently overwrite the levels you've set on the chart.
+    const opens = !p0 || (p0.side !== side && size > p0.size);
+    const sl = opens && slPts.trim() ? round(side === "long" ? price - Number(slPts) : price + Number(slPts), inst.decimals) : null;
+    const tp = opens && tpPts.trim() ? round(side === "long" ? price + Number(tpPts) : price - Number(tpPts), inst.decimals) : null;
     if ((slPts.trim() && !(Number(slPts) > 0)) || (tpPts.trim() && !(Number(tpPts) > 0))) return toast.error("SL / TP distances must be positive numbers.");
     if (!(size > 0)) return toast.error("Enter a size above 0.");
-    apply(openMarket(st, side, size, price, now, sl, tp));
+    apply(marketOrder(st, side, size, price, now, sl, tp));
+  };
+
+  /** Place a limit/stop order at an explicit price (chart menu). */
+  const placeAt = (side: Side, kind: "limit" | "stop", at: number) => {
+    const s = stRef.current;
+    if (!s) return;
+    if (!(size > 0)) return toast.error("Enter a size above 0.");
+    const px = round(at, inst.decimals);
+    const buy = side === "long";
+    const ok = kind === "limit" ? (buy ? px < price : px > price) : buy ? px > price : px < price;
+    if (!ok) return toast.error(`A ${buy ? "buy" : "sell"} ${kind} must be ${(kind === "limit") === buy ? "below" : "above"} the current price.`);
+    const flat = !s.position || s.position.side !== side;
+    const sl = flat && slPts.trim() && Number(slPts) > 0 ? round(buy ? px - Number(slPts) : px + Number(slPts), inst.decimals) : null;
+    const tp = flat && tpPts.trim() && Number(tpPts) > 0 ? round(buy ? px + Number(tpPts) : px - Number(tpPts), inst.decimals) : null;
+    apply(placeOrder(s, { side, kind, price: px, size, sl, tp }));
+  };
+
+  const closeFraction = (f: number) => {
+    const s = stRef.current;
+    if (!s?.position) return;
+    const q = Math.round(s.position.size * f * 100) / 100;
+    if (!(q > 0)) return toast.error("That's less than the smallest size.");
+    apply(closePartial(s, q, price, now));
   };
 
   const submitPending = (side: Side) => {
@@ -519,9 +547,11 @@ function BacktestPage() {
 
   const onLineClose = (id: string) => {
     const s = stRef.current;
-    if (!s?.position) return;
+    if (!s) return;
     setDragLv(null);
-    if (id === "entry") apply(closeManual(s, price, now));
+    if (s.orders.some((o) => o.id === id)) return apply(cancelOrder(s, id));
+    if (!s.position) return;
+    if (id === "entry") apply(closePartial(s, s.position.size, price, now));
     else if (id === "sl") apply(setLevels(s, null, undefined));
     else if (id === "tp") apply(setLevels(s, undefined, null));
   };
@@ -529,10 +559,18 @@ function BacktestPage() {
   const onLineDrop = (id: string, p: number) => {
     setDragLv(null);
     const s = stRef.current;
-    if (!s?.position) return;
+    if (!s) return;
     const v = round(p, inst.decimals);
-    const ref = s.position.entry;
-    const err = checkLevels(s.position.side, ref, id === "sl" ? v : null, id === "tp" ? v : null);
+    const ord = s.orders.find((o) => o.id === id);
+    if (ord) {
+      const buy = ord.side === "long";
+      const ok = ord.kind === "limit" ? (buy ? v < price : v > price) : buy ? v > price : v < price;
+      if (!ok) return toast.error(`A ${buy ? "buy" : "sell"} ${ord.kind} must be ${(ord.kind === "limit") === buy ? "below" : "above"} the current price.`);
+      return apply(moveOrder(s, id, v));
+    }
+    if (!s.position) return;
+    // levels must sit on the right side of the CURRENT price (a stop above entry that locks in profit is fine)
+    const err = checkLevels(s.position.side, price, id === "sl" ? v : null, id === "tp" ? v : null);
     if (err) return toast.error(err);
     apply(setLevels(s, id === "sl" ? v : undefined, id === "tp" ? v : undefined));
   };
@@ -797,8 +835,8 @@ function BacktestPage() {
           <Field label="TP (pts)"><input type="number" min={0} step="any" value={tpPts} onChange={(e) => setTpPts(e.target.value)} placeholder="—" className="ctl" /></Field>
         </div>
         <div className="bt-grid2" style={{ marginTop: 12 }}>
-          <button type="button" onClick={() => submit("long")} disabled={!!pos} className="btn-buy">Buy</button>
-          <button type="button" onClick={() => submit("short")} disabled={!!pos} className="btn-sell">Sell</button>
+          <button type="button" onClick={() => submit("long")} className="btn-buy">Buy</button>
+          <button type="button" onClick={() => submit("short")} className="btn-sell">Sell</button>
         </div>
       </div>
       <div className="bt-sec">
@@ -811,8 +849,8 @@ function BacktestPage() {
           <input type="number" step="any" value={pendPrice} onChange={(e) => setPendPrice(e.target.value)} placeholder="Price" className="ctl" />
         </div>
         <div className="bt-grid2" style={{ marginTop: 8 }}>
-          <button type="button" onClick={() => submitPending("long")} disabled={!!pos} className="btn-ghost-buy">Buy {pendKind}</button>
-          <button type="button" onClick={() => submitPending("short")} disabled={!!pos} className="btn-ghost-sell">Sell {pendKind}</button>
+          <button type="button" onClick={() => submitPending("long")} className="btn-ghost-buy">Buy {pendKind}</button>
+          <button type="button" onClick={() => submitPending("short")} className="btn-ghost-sell">Sell {pendKind}</button>
         </div>
         {st?.orders.map((o) => (
           <div key={o.id} className="bt-orow">
@@ -833,13 +871,21 @@ function BacktestPage() {
             {pos.tp != null && <> · TP <span className="metric-num">{pos.tp.toFixed(inst.decimals)}</span></>}
           </div>
           <div className="bt-grid2" style={{ marginTop: 12 }}>
-            <button type="button" className="btn-ghost" onClick={() => apply(closeManual(st, price, now))}>Close at market</button>
+            <button type="button" className="btn-ghost" onClick={() => apply(closePartial(st, pos.size, price, now))}>Close all</button>
             <button type="button" className="btn-ghost" onClick={() => {
               const err = checkLevels(pos.side, price, pos.entry, null);
               if (err) return toast.error("Price hasn't moved far enough to lock break-even.");
               apply(setLevels(st, pos.entry, undefined));
             }}>SL to break-even</button>
           </div>
+          <div className="bt-cap2" style={{ marginTop: 12 }}>Partial close</div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6 }}>
+            {[0.25, 0.5, 0.75].map((f) => (
+              <button key={f} type="button" className="btn-ghost" aria-label={`Close ${f * 100}%`} onClick={() => closeFraction(f)}>{f * 100}%</button>
+            ))}
+            <button type="button" className="btn-ghost" aria-label="Reverse position" onClick={() => apply(reversePosition(st, price, now))}>Flip</button>
+          </div>
+          <div style={{ fontSize: 11.5, opacity: 0.6, marginTop: 8 }}>Buy/Sell with the Size box also scales in or out (opposite side reduces, more than you hold reverses).</div>
         </div>
       )}
     </>
@@ -873,7 +919,7 @@ function BacktestPage() {
         {st && [...st.closed].reverse().map((t, i) => (
           <div key={t.id} className="bt-trade">
             <span style={{ opacity: 0.55, width: 22 }}>{st.closed.length - i}</span>
-            <span style={{ flex: 1 }}>{t.side === "long" ? "Long" : "Short"} {t.size} · <span className="metric-num">{t.entry.toFixed(inst.decimals)} → {t.exit.toFixed(inst.decimals)}</span></span>
+            <span style={{ flex: 1 }}>{t.side === "long" ? "Long" : "Short"} {t.size}{t.partial ? " (partial)" : ""} · <span className="metric-num">{t.entry.toFixed(inst.decimals)} → {t.exit.toFixed(inst.decimals)}</span></span>
             <span className={cn("metric-num", t.net >= 0 ? "text-primary" : "text-destructive")} style={{ fontWeight: 600 }}>{money(t.net, { signed: true })}</span>
             <span style={{ opacity: 0.55, width: 30, textAlign: "right", fontSize: 10.5, textTransform: "uppercase" }}>{t.reason}</span>
           </div>
@@ -998,7 +1044,7 @@ function BacktestPage() {
                   onLineDrag={pn.symbol === symbol ? (id, p) => setDragLv({ id, price: p }) : undefined}
                   onLineDrop={pn.symbol === symbol ? onLineDrop : undefined}
                   onLineClose={pn.symbol === symbol ? onLineClose : undefined}
-                  onContext={(x, y) => { setActive(k); setCtxMenu({ x, y }); }}
+                  onContext={(x, y, pr) => { setActive(k); setCtxMenu({ x, y, price: pr }); }}
                 />
               </div>
             );
@@ -1034,8 +1080,8 @@ function BacktestPage() {
 
       {/* ------------------------------------------------------------ bottom */}
       <div className="bt-bottom">
-        <button type="button" onClick={() => submit("long")} disabled={!!pos} className="bt-buy" aria-label="Buy at market">Buy</button>
-        <button type="button" onClick={() => submit("short")} disabled={!!pos} className="bt-sell" aria-label="Sell at market">Sell</button>
+        <button type="button" onClick={() => submit("long")} className="bt-buy" aria-label="Buy at market">Buy</button>
+        <button type="button" onClick={() => submit("short")} className="bt-sell" aria-label="Sell at market">Sell</button>
         <input type="number" min={0} step="any" value={size} onChange={(e) => setSize(Number(e.target.value))} className="ctl" aria-label="Size" style={{ width: 64, height: 34 }} />
         <div className="bt-sep" />
         <div className="bt-scrub" title={`${Math.round(progress * 100)}% of the replay`}>
@@ -1058,18 +1104,30 @@ function BacktestPage() {
       </div>
 
       {/* ------------------------------------------------------------ overlays */}
-      {ctxMenu && (
-        <div role="menu" onPointerDown={stop} className="bt-menu" style={{ position: "fixed", left: Math.min(ctxMenu.x, (typeof window !== "undefined" ? window.innerWidth : 1200) - 210), top: Math.min(ctxMenu.y, (typeof window !== "undefined" ? window.innerHeight : 800) - 190), width: 190, zIndex: 130 }}>
-          {([
-            ["Edit chart…", () => setEditChart(true)],
-            ["Reset view", () => refs.current[cur0?.id]?.resetView()],
-            ["Indicators…", () => setIndOpen(true)],
-            ["Remove drawings", () => changeDrawings(activeSym, [])],
-          ] as const).map(([label, fn]) => (
-            <button key={label} role="menuitem" type="button" className="bt-mitem" onClick={() => { fn(); setCtxMenu(null); }}>{label}</button>
-          ))}
-        </div>
-      )}
+      {ctxMenu && (() => {
+        const px = round(ctxMenu.price, inst.decimals);
+        const below = px < price;
+        const orderItems: [string, () => void][] = below
+          ? [[`Buy limit @ ${px.toFixed(inst.decimals)}`, () => placeAt("long", "limit", px)], [`Sell stop @ ${px.toFixed(inst.decimals)}`, () => placeAt("short", "stop", px)]]
+          : [[`Sell limit @ ${px.toFixed(inst.decimals)}`, () => placeAt("short", "limit", px)], [`Buy stop @ ${px.toFixed(inst.decimals)}`, () => placeAt("long", "stop", px)]];
+        const general: [string, () => void][] = [
+          ["Edit chart…", () => setEditChart(true)],
+          ["Reset view", () => refs.current[cur0?.id]?.resetView()],
+          ["Indicators…", () => setIndOpen(true)],
+          ["Remove drawings", () => changeDrawings(activeSym, [])],
+        ];
+        return (
+          <div role="menu" onPointerDown={stop} className="bt-menu" style={{ position: "fixed", left: Math.min(ctxMenu.x, (typeof window !== "undefined" ? window.innerWidth : 1200) - 230), top: Math.min(ctxMenu.y, (typeof window !== "undefined" ? window.innerHeight : 800) - 260), width: 210, zIndex: 130 }}>
+            {orderItems.map(([label, fn]) => (
+              <button key={label} role="menuitem" type="button" className="bt-mitem" onClick={() => { fn(); setCtxMenu(null); }}>{label}</button>
+            ))}
+            <div className="bt-sep-h" style={{ height: 1, background: "rgba(255,255,255,.1)", margin: "4px 0" }} />
+            {general.map(([label, fn]) => (
+              <button key={label} role="menuitem" type="button" className="bt-mitem" onClick={() => { fn(); setCtxMenu(null); }}>{label}</button>
+            ))}
+          </div>
+        );
+      })()}
       {picker?.mode === "pane" && (
         <SymbolSearch mode="single" selected={[activeSym]} primary={symbol} seed={picker.seed} customs={customs}
           onPick={(i) => { if (!INSTRUMENTS.some((x) => x.symbol === i.symbol)) setCustoms((c) => ({ ...c, [i.symbol]: i })); void changeSymbol(i.symbol); }}
