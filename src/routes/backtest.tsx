@@ -62,7 +62,7 @@ function BacktestPage() {
   const [others, setOthers] = useState<string[]>([]);
   const [customs, setCustoms] = useState<Record<string, Instrument>>({});
   const [picker, setPicker] = useState<null | { mode: "setup" | "pane"; seed: string }>(null);
-  const [range, setRange] = useState<RangeId>("2w");
+  const [range, setRange] = useState<RangeId>("custom");
   const [deepFrom, setDeepFrom] = useState("2024-01-02");
   const [deepTo, setDeepTo] = useState("2024-01-30");
   const dayMs = 86_400_000;
@@ -698,8 +698,8 @@ function BacktestPage() {
               </div>
               <Field label="History">
                 <select value={range} onChange={(e) => setRange(e.target.value as RangeId)} className="ctl">
-                  {RANGES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
-                  <option value="custom">Pick a date · 2019 → today (futures)</option>
+                  <option value="custom">Choose dates (from – to) · 2019 → today · futures</option>
+                  {RANGES.map((r) => <option key={r.id} value={r.id}>{r.label} (any instrument)</option>)}
                 </select>
               </Field>
               <button type="button" onClick={() => void loadMarket()} disabled={loading} className="btn-primary">
@@ -734,7 +734,7 @@ function BacktestPage() {
           {error && <p className="mt-4 text-[12.5px] text-destructive">{error}</p>}
           {source === "market" && (
             <p className="mt-4 text-[11.5px] leading-relaxed text-muted-foreground">
-              Free market data covers the last ~2 months. For longer history upload a CSV.
+              Futures (MNQ, MES, NQ, ES, YM, GC, CL…): any dates from May 2019, up to 180 days per load. Forex, stocks and crypto: the last ~2 months, or upload a CSV for older history.
             </p>
           )}
         </Card>
