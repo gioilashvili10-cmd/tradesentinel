@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useServerFn } from "@tanstack/react-start";
 import { AlignJustify, ArrowLeft, ArrowUpRight, Camera, Check, ChevronDown, Eraser, FlaskConical, Layers, ListTree, Maximize, Minus, MousePointer2, NotebookPen, Pause, Play, Plus, Redo2, Ruler, Search, Settings, SkipForward, Square, StepForward, Trash2, TrendingUp, Type, Undo2, Upload, Wallet, X } from "lucide-react";
 import { toast } from "sonner";
@@ -874,7 +875,9 @@ function BacktestPage() {
     </div>
   );
 
-  return (
+  // Rendered into <body>: an ancestor with a transform/filter (page transitions) would otherwise
+  // become the containing block of this position:fixed layer and squash it.
+  const workspace = (
     <div className="bt-ws" data-bt-workspace>
       {/* ------------------------------------------------------------ top bar */}
       <div className="bt-top">
@@ -1069,6 +1072,7 @@ function BacktestPage() {
       <Styles />
     </div>
   );
+  return typeof document === "undefined" ? null : createPortal(workspace, document.body);
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -1092,7 +1096,7 @@ function Stat({ label, v }: { label: string; v: string }) {
 function Styles() {
   return (
     <style>{`
-      .bt-ws{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:#050506}
+      .bt-ws{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;z-index:100;display:flex;flex-direction:column;background:#050506}
       .bt-top,.bt-bottom{display:flex;align-items:center;gap:4px;padding:0 10px;background:rgba(10,10,12,.98);flex-shrink:0}
       .bt-top{height:48px;border-bottom:1px solid rgba(255,255,255,.08)}
       .bt-bottom{height:56px;border-top:1px solid rgba(255,255,255,.08);gap:8px;padding:0 14px}
