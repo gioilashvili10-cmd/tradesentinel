@@ -32,7 +32,7 @@ interface Props {
   onLineDrag?: (id: string, price: number) => void;
   onLineDrop?: (id: string, price: number) => void;
   onLineClose?: (id: string) => void;
-  onContext: (x: number, y: number) => void;
+  onContext: (x: number, y: number, price: number) => void;
 }
 
 /** One chart of the workspace: any symbol / timeframe, locked to the shared replay clock. */

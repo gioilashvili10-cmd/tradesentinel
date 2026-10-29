@@ -98,7 +98,7 @@ interface Props {
   syncCross?: boolean;
   /** Size the chart box to its parent with inline styles (no CSS classes needed). */
   fill?: boolean;
-  onContext?: (clientX: number, clientY: number) => void;
+  onContext?: (clientX: number, clientY: number, price: number) => void;
   decimals: number;
   lines: ChartLine[];
   /** Live price while a line is being dragged. */
@@ -993,7 +993,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         onContextMenu={(e) => {
           e.preventDefault();
           drag.current = null;
-          props.current.onContext?.(e.clientX, e.clientY);
+          props.current.onContext?.(e.clientX, e.clientY, priceAt(local(e).y));
         }}
         onDoubleClick={() => {
           view.current = { visible: 90, offset: 0 };
