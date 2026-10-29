@@ -31,6 +31,7 @@ interface Props {
   onSelect: (id: string | null) => void;
   onLineDrag?: (id: string, price: number) => void;
   onLineDrop?: (id: string, price: number) => void;
+  onLineClose?: (id: string) => void;
   onContext: (x: number, y: number) => void;
 }
 
@@ -92,6 +93,7 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
           onSelect={p.onSelect}
           onLineDrag={p.onLineDrag}
           onLineDrop={p.onLineDrop}
+          onLineClose={p.onLineClose}
           onContext={p.onContext}
           className="text-foreground"
           fill

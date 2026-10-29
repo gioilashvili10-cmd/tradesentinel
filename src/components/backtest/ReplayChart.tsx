@@ -9,6 +9,8 @@ export interface ChartLine {
   label: string;
   draggable?: boolean;
   dashed?: boolean;
+  /** TopStep-style tag on the line: [grip] text | size | ✕ */
+  box?: { text: string; size: number; fill: "up" | "down" | "muted"; grip?: boolean; dragSide?: "long" | "short" };
 }
 
 export type DrawKind = "trend" | "ray" | "hline" | "rect" | "fib" | "measure" | "text";
@@ -103,6 +105,8 @@ interface Props {
   onLineDrag?: (id: string, price: number) => void;
   /** Final price when the drag ends. */
   onLineDrop?: (id: string, price: number) => void;
+  /** The ✕ on a tag was clicked. */
+  onLineClose?: (id: string) => void;
   className?: string;
 }
 export interface ChartHandle {
@@ -131,18 +135,19 @@ function niceStep(range: number, target: number) {
   return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * mag;
 }
 
-export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({ candles, decimals, lines, onLineDrag, onLineDrop, className, tool = null, drawings = [], onDrawings, onToolDone, onSelect, overlays = [], panes = [], chartStyle = DEFAULT_CHART_STYLE, onContext, syncCross = false, fill = false }, ref) {
+export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, className, tool = null, drawings = [], onDrawings, onToolDone, onSelect, overlays = [], panes = [], chartStyle = DEFAULT_CHART_STYLE, onContext, syncCross = false, fill = false }, ref) {
   const wrap = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const view = useRef({ visible: 90, offset: 0 });
   const mouse = useRef<{ x: number; y: number } | null>(null);
-  const drag = useRef<{ kind: "pan" | "line" | "draw" | "dmove"; id?: string; startX: number; startOffset: number; moved: boolean } | null>(null);
+  const drag = useRef<{ kind: "pan" | "line" | "draw" | "dmove" | "boxdrag"; id?: string; startX: number; startOffset: number; moved: boolean } | null>(null);
+  const boxes = useRef<{ id: string; x: number; y: number; w: number; h: number; cx: number; grip: boolean }[]>([]);
   const geo = useRef({ top: PAD_T, plotH: 1, min: 0, max: 1, step: 1, first: 0, plotW: 1, panesH: 0 });
   const draft = useRef<{ kind: DrawKind; a: DPoint; b: DPoint } | null>(null);
   const selected = useRef<string | null>(null);
   const dDrag = useRef<{ id: string; mode: "move" | "a" | "b"; from: DPoint; orig: Drawing } | null>(null);
-  const props = useRef({ candles, decimals, lines, onLineDrag, onLineDrop, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, onContext, syncCross });
-  props.current = { candles, decimals, lines, onLineDrag, onLineDrop, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, onContext, syncCross };
+  const props = useRef({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, onContext, syncCross });
+  props.current = { candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, onContext, syncCross };
   const raf = useRef(0);
   const token = useRef({}).current;
 
@@ -533,6 +538,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     });
 
     // order / position levels
+    boxes.current = [];
     for (const l of ls) {
       if (l.price < min || l.price > max) continue;
       const col = l.tone === "up" ? UP : l.tone === "down" ? DOWN : l.tone === "plain" ? "#f2f2ee" : "rgba(255,255,255,0.55)";
@@ -563,6 +569,53 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       ctx.fillStyle = "#050505";
       ctx.fillText(l.price.toFixed(dec), plotW + 8, y);
       ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      if (l.box) {
+        const bx = l.box;
+        ctx.font = "700 12px ui-monospace, SFMono-Regular, Menlo, monospace";
+        const h = 24, gripW = bx.grip ? 14 : 0;
+        const tW = Math.ceil(ctx.measureText(bx.text).width) + 16 + gripW;
+        const sW = Math.ceil(ctx.measureText(String(bx.size)).width) + 18;
+        const xW = 26;
+        const total = tW + sW + xW;
+        const x0 = Math.round(Math.max(110, Math.min(plotW * 0.5 - total / 2, plotW - total - 12)));
+        const y0 = Math.round(y - h / 2);
+        const fill = bx.fill === "up" ? UP : bx.fill === "down" ? DOWN : "rgba(235,235,230,0.9)";
+        ctx.fillStyle = fill;
+        ctx.fillRect(x0, y0, tW, h);
+        ctx.fillStyle = "#f4f4f0";
+        ctx.fillRect(x0 + tW, y0, sW + xW, h);
+        ctx.fillStyle = fill;
+        ctx.fillRect(x0 + tW, y0, sW, h);
+        ctx.strokeStyle = "#050505";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x0 + 0.5, y0 + 0.5, total - 1, h - 1);
+        ctx.beginPath();
+        ctx.moveTo(x0 + tW + 0.5, y0);
+        ctx.lineTo(x0 + tW + 0.5, y0 + h);
+        ctx.moveTo(x0 + tW + sW + 0.5, y0);
+        ctx.lineTo(x0 + tW + sW + 0.5, y0 + h);
+        ctx.stroke();
+        ctx.lineWidth = 1;
+        ctx.fillStyle = "#050505";
+        ctx.textAlign = "left";
+        if (bx.grip) {
+          for (let gy = 0; gy < 3; gy++) for (let gx = 0; gx < 2; gx++) ctx.fillRect(x0 + 5 + gx * 4, y0 + 6 + gy * 5, 2, 2);
+        }
+        ctx.fillText(bx.text, x0 + 8 + gripW, y);
+        ctx.textAlign = "center";
+        ctx.fillText(String(bx.size), x0 + tW + sW / 2, y);
+        const cx = x0 + tW + sW + xW / 2;
+        ctx.strokeStyle = "#050505";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - 5, y - 5); ctx.lineTo(cx + 5, y + 5);
+        ctx.moveTo(cx + 5, y - 5); ctx.lineTo(cx - 5, y + 5);
+        ctx.stroke();
+        ctx.lineWidth = 1;
+        ctx.textAlign = "left";
+        ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+        boxes.current.push({ id: l.id, x: x0, y: y0, w: total, h, cx: x0 + tW + sW, grip: !!bx.grip });
+      }
     }
 
     // crosshair mirrored from another synced chart
@@ -701,6 +754,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     }
     return best?.id ?? null;
   };
+  const hitBox = (x: number, y: number) => boxes.current.find((b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) ?? null;
   const priceAt = (y: number) => {
     const g = geo.current;
     return g.max - ((y - g.top) / g.plotH) * (g.max - g.min);
@@ -816,6 +870,15 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       drag.current = { kind: "draw", startX: p.x, startOffset: 0, moved: false };
       return;
     }
+    const bh = hitBox(p.x, p.y);
+    if (bh) {
+      if (p.x >= bh.cx) {
+        props.current.onLineClose?.(bh.id);
+        return;
+      }
+      drag.current = { kind: bh.id === "entry" ? "boxdrag" : "line", id: bh.id, startX: p.x, startOffset: 0, moved: false };
+      return;
+    }
     const lineId = hitLine(p.y, p.x);
     if (lineId) {
       drag.current = { kind: "line", id: lineId, startX: p.x, startOffset: view.current.offset, moved: false };
@@ -847,6 +910,15 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         view.current.offset = Math.round(d.startOffset + (p.x - d.startX) / geo.current.step);
       } else if (d.kind === "line" && d.id) {
         props.current.onLineDrag?.(d.id, priceAt(p.y));
+      } else if (d.kind === "boxdrag") {
+        const en = props.current.lines.find((l) => l.id === "entry");
+        const side = en?.box?.dragSide;
+        if (en && side && Math.abs(p.y - (geo.current.top + ((geo.current.max - en.price) / (geo.current.max - geo.current.min)) * geo.current.plotH)) > 4) {
+          const pr = priceAt(p.y);
+          const loss = side === "long" ? pr < en.price : pr > en.price;
+          d.id = loss ? "sl" : "tp";
+          props.current.onLineDrag?.(d.id, pr);
+        }
       } else if (d.kind === "draw" && draft.current) {
         draft.current.b = fromPx(Math.min(p.x, geo.current.plotW), Math.max(geo.current.top, Math.min(p.y, geo.current.top + geo.current.plotH)));
       } else if (d.kind === "dmove" && dDrag.current) {
@@ -859,7 +931,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         commit(props.current.drawings.map((x) => (x.id === o.id ? next : x)));
       }
     } else if (cv.current) {
-      cv.current.style.cursor = props.current.tool ? "crosshair" : hitLine(p.y, p.x) ? "ns-resize" : hitDrawing(p.x, p.y) ? "move" : "crosshair";
+      cv.current.style.cursor = props.current.tool ? "crosshair" : hitBox(p.x, p.y) ? (p.x >= hitBox(p.x, p.y)!.cx ? "pointer" : "grab") : hitLine(p.y, p.x) ? "ns-resize" : hitDrawing(p.x, p.y) ? "move" : "crosshair";
     }
     schedule();
   };
@@ -872,6 +944,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       /* not captured */
     }
     if (d?.kind === "line" && d.id) props.current.onLineDrop?.(d.id, priceAt(local(e).y));
+    if (d?.kind === "boxdrag" && d.id && d.id !== "entry") props.current.onLineDrop?.(d.id, priceAt(local(e).y));
     if (d?.kind === "draw" && draft.current) {
       const dr = draft.current;
       draft.current = null;

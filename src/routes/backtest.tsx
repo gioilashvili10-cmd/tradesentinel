@@ -474,9 +474,12 @@ function BacktestPage() {
       const p = st.position;
       const sl = dragLv?.id === "sl" ? dragLv.price : p.sl;
       const tp = dragLv?.id === "tp" ? dragLv.price : p.tp;
-      out.push({ id: "entry", price: p.entry, tone: "plain", label: `${p.side === "long" ? "LONG" : "SHORT"} ${p.size} · ${money(live, { signed: true })}` });
-      if (sl != null) out.push({ id: "sl", price: sl, tone: "down", label: "SL", draggable: true, dashed: true });
-      if (tp != null) out.push({ id: "tp", price: tp, tone: "up", label: "TP", draggable: true, dashed: true });
+      const pv = st.settings.pointValue, dr = p.side === "long" ? 1 : -1;
+      const at = (px: number) => (px - p.entry) * dr * p.size * pv;
+      const sgn = (n: number) => `${n >= 0 ? "+" : "-"}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      out.push({ id: "entry", price: p.entry, tone: "plain", label: `${p.side === "long" ? "LONG" : "SHORT"} ${p.size}`, box: { text: `~ ${sgn(live)}`, size: p.size, fill: live >= 0 ? "up" : "down", grip: true, dragSide: p.side } });
+      if (sl != null) out.push({ id: "sl", price: sl, tone: "down", label: "SL", draggable: true, dashed: true, box: { text: sgn(at(sl)), size: p.size, fill: "down", grip: true } });
+      if (tp != null) out.push({ id: "tp", price: tp, tone: "up", label: "TP", draggable: true, dashed: true, box: { text: sgn(at(tp)), size: p.size, fill: "up", grip: true } });
     }
     for (const o of st.orders) out.push({ id: o.id, price: o.price, tone: "muted", label: `${o.side === "long" ? "BUY" : "SELL"} ${o.kind.toUpperCase()} ${o.size}`, dashed: true });
     return out;
@@ -512,6 +515,15 @@ function BacktestPage() {
     const tp = tpPts.trim() ? round(buy ? p + Number(tpPts) : p - Number(tpPts), inst.decimals) : null;
     apply(placeOrder(st, { side, kind: pendKind, price: round(p, inst.decimals), size, sl, tp }));
     setPendPrice("");
+  };
+
+  const onLineClose = (id: string) => {
+    const s = stRef.current;
+    if (!s?.position) return;
+    setDragLv(null);
+    if (id === "entry") apply(closeManual(s, price, now));
+    else if (id === "sl") apply(setLevels(s, null, undefined));
+    else if (id === "tp") apply(setLevels(s, undefined, null));
   };
 
   const onLineDrop = (id: string, p: number) => {
@@ -985,6 +997,7 @@ function BacktestPage() {
                   onSelect={(id) => setHasSel(!!id)}
                   onLineDrag={pn.symbol === symbol ? (id, p) => setDragLv({ id, price: p }) : undefined}
                   onLineDrop={pn.symbol === symbol ? onLineDrop : undefined}
+                  onLineClose={pn.symbol === symbol ? onLineClose : undefined}
                   onContext={(x, y) => { setActive(k); setCtxMenu({ x, y }); }}
                 />
               </div>
