@@ -16,7 +16,7 @@ export const fetchFuturesBars = createServerFn({ method: "POST" })
     z.object({
       symbol: z.string().regex(/^[A-Za-z0-9.=^_-]{1,20}$/),
       from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      days: z.number().int().min(3).max(35),
+      days: z.number().int().min(3).max(190),
     }),
   )
   .handler(async ({ data }) => {

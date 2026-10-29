@@ -1,6 +1,6 @@
 import { forwardRef, useMemo } from "react";
 import { ReplayChart, type ChartHandle, type ChartLine, type ChartStyle, type DrawKind, type Drawing, type Overlay as ChartOverlay } from "./ReplayChart";
-import { baseIntervalMin, resample, type Bar } from "@/lib/backtest/core";
+import { baseIntervalMin, candlesAt, resample, type Bar } from "@/lib/backtest/core";
 import { computeIndicators, type IndConfig } from "@/lib/backtest/indicators";
 
 export function tfLabel(min: number) {
@@ -38,17 +38,9 @@ interface Props {
 export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, ref) {
   const { bars, nowT, tfMin } = p;
   const base = useMemo(() => (bars ? baseIntervalMin(bars) : 1), [bars]);
-  const candles = useMemo(() => {
-    if (!bars) return [];
-    let lo = 0, hi = bars.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (bars[mid].t <= nowT) lo = mid + 1;
-      else hi = mid;
-    }
-    const shown = bars.slice(0, lo);
-    return tfMin <= base ? shown : resample(shown, tfMin);
-  }, [bars, nowT, tfMin, base]);
+  // the whole history resampled once; each step only rebuilds the candle that is still forming
+  const full = useMemo(() => (bars && tfMin > base ? resample(bars, tfMin) : null), [bars, tfMin, base]);
+  const candles = useMemo(() => (bars ? candlesAt(bars, full, nowT, tfMin) : []), [bars, nowT, tfMin, full]);
   const ind = useMemo(() => computeIndicators(candles, p.inds), [candles, p.inds]);
   const overlays: ChartOverlay[] = useMemo(() => {
     const out: ChartOverlay[] = [];

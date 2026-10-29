@@ -129,6 +129,31 @@ export function resample(bars: Bar[], tfMin: number): Bar[] {
   return out;
 }
 
+/**
+ * Candles visible at replay time `nowT`: every bar up to then, aggregated to `tfMin`.
+ * `full` is `resample(bars, tfMin)` computed once (null when tfMin is the base interval);
+ * only the candle that is still forming is rebuilt, so stepping stays cheap on long histories.
+ */
+export function candlesAt(bars: Bar[], full: Bar[] | null, nowT: number, tfMin: number): Bar[] {
+  let lo = 0, hi = bars.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (bars[mid].t <= nowT) lo = mid + 1;
+    else hi = mid;
+  }
+  if (!full || lo === 0) return bars.slice(0, lo);
+  const key = bucketStart(bars[lo - 1].t, tfMin);
+  let k = lo - 1;
+  while (k > 0 && bucketStart(bars[k - 1].t, tfMin) === key) k -= 1;
+  let a = 0, b = full.length;
+  while (a < b) {
+    const mid = (a + b) >> 1;
+    if (full[mid].t < key) a = mid + 1;
+    else b = mid;
+  }
+  return [...full.slice(0, a), ...resample(bars.slice(k, lo), tfMin)];
+}
+
 /* ------------------------------------------------------------------ CSV */
 
 function parseTime(raw: string): number | null {

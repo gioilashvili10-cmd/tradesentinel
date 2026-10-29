@@ -64,7 +64,13 @@ function BacktestPage() {
   const [picker, setPicker] = useState<null | { mode: "setup" | "pane"; seed: string }>(null);
   const [range, setRange] = useState<RangeId>("2w");
   const [deepFrom, setDeepFrom] = useState("2024-01-02");
-  const [deepDays, setDeepDays] = useState(28);
+  const [deepTo, setDeepTo] = useState("2024-01-30");
+  const dayMs = 86_400_000;
+  const dayNum = (d: string) => { const [y, m, dd] = d.split("-").map(Number); return Date.UTC(y, (m || 1) - 1, dd || 1); };
+  const isoDay = (t: number) => new Date(t).toISOString().slice(0, 10);
+  const deepDays = Math.round((dayNum(deepTo) - dayNum(deepFrom)) / dayMs);
+  const MAX_DEEP_DAYS = 180;
+  const deepErr = !deepFrom || !deepTo ? "Pick both dates." : deepDays < 3 ? "The end date must be at least 3 days after the start." : deepDays > MAX_DEEP_DAYS ? `Up to ${MAX_DEEP_DAYS} days at a time (about 6 months).` : null;
   const [loading, setLoading] = useState(false);
   const [bars, setBars] = useState<Bar[]>([]);
   const [loadedLabel, setLoadedLabel] = useState("");
@@ -140,6 +146,11 @@ function BacktestPage() {
     try {
       const list = [symbol, ...others];
       const deep = range === "custom";
+      if (deep && deepErr) {
+        setError(deepErr);
+        setBars([]);
+        return;
+      }
       if (deep && !hasDeepHistory(symbol)) {
         setError("Picking a date works for CME futures (MNQ, MES, NQ, ES, YM, M2K, GC, CL…). Make a futures instrument the first one.");
         setBars([]);
@@ -648,16 +659,13 @@ function BacktestPage() {
             {range === "custom" && (
               <div className="mt-4 flex flex-wrap items-end gap-4 rounded-xl border border-white/10 bg-white/[0.02] p-4">
                 <Field label="Start date">
-                  <input type="date" value={deepFrom} min={DATABENTO_MIN_DATE} max={new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10)} onChange={(e) => setDeepFrom(e.target.value)} className="ctl" style={{ width: 170 }} aria-label="History start date" />
+                  <input type="date" value={deepFrom} min={DATABENTO_MIN_DATE} max={new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10)} onChange={(e) => { const v = e.target.value; setDeepFrom(v); if (v && (dayNum(deepTo) <= dayNum(v) || dayNum(deepTo) - dayNum(v) > MAX_DEEP_DAYS * dayMs)) setDeepTo(isoDay(dayNum(v) + 28 * dayMs)); }} className="ctl" style={{ width: 170 }} aria-label="History start date" />
                 </Field>
-                <Field label="Load">
-                  <select value={deepDays} onChange={(e) => setDeepDays(Number(e.target.value))} className="ctl" style={{ width: 150 }} aria-label="History length">
-                    <option value={14}>2 weeks</option>
-                    <option value={28}>4 weeks</option>
-                  </select>
+                <Field label="End date">
+                  <input type="date" value={deepTo} min={deepFrom} max={new Date(Date.now() - 2 * dayMs).toISOString().slice(0, 10)} onChange={(e) => setDeepTo(e.target.value)} className="ctl" style={{ width: 170 }} aria-label="History end date" />
                 </Field>
                 <p className="min-w-[220px] flex-1 text-[12px] leading-relaxed text-muted-foreground">
-                  Real CME futures minute candles from this date (MNQ and MES exist from May 2019). Forex and stocks aren't available for custom dates yet.
+                  {deepErr ? <span style={{ color: "var(--theme-neg-accent)" }}>{deepErr}</span> : <>Real CME futures minute candles from {deepFrom} to {deepTo} ({deepDays} days). MNQ and MES exist from May 2019; up to {MAX_DEEP_DAYS} days per load. Forex and stocks aren't available for custom dates yet.</>}
                 </p>
               </div>
             )}
