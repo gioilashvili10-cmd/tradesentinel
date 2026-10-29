@@ -93,7 +93,8 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
           onLineDrag={p.onLineDrag}
           onLineDrop={p.onLineDrop}
           onContext={p.onContext}
-          className="h-full w-full text-foreground"
+          className="text-foreground"
+          fill
         />
         </div>
       )}

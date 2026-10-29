@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useImperativeHandle, useRef, forwardRef } from "react";
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, forwardRef } from "react";
 import type { Bar } from "@/lib/backtest/core";
 import type { Pane } from "@/lib/backtest/indicators";
 
@@ -94,6 +94,8 @@ interface Props {
   panes?: Pane[];
   chartStyle?: ChartStyle;
   syncCross?: boolean;
+  /** Size the chart box to its parent with inline styles (no CSS classes needed). */
+  fill?: boolean;
   onContext?: (clientX: number, clientY: number) => void;
   decimals: number;
   lines: ChartLine[];
@@ -129,7 +131,7 @@ function niceStep(range: number, target: number) {
   return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * mag;
 }
 
-export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({ candles, decimals, lines, onLineDrag, onLineDrop, className, tool = null, drawings = [], onDrawings, onToolDone, onSelect, overlays = [], panes = [], chartStyle = DEFAULT_CHART_STYLE, onContext, syncCross = false }, ref) {
+export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({ candles, decimals, lines, onLineDrag, onLineDrop, className, tool = null, drawings = [], onDrawings, onToolDone, onSelect, overlays = [], panes = [], chartStyle = DEFAULT_CHART_STYLE, onContext, syncCross = false, fill = false }, ref) {
   const wrap = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const view = useRef({ visible: 90, offset: 0 });
@@ -144,7 +146,8 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
   const raf = useRef(0);
   const token = useRef({}).current;
 
-  const draw = useCallback(() => {
+  const [diag, setDiag] = useState<string | null>(null);
+  const drawMain = () => {
     raf.current = 0;
     const canvas = cv.current, box = wrap.current;
     if (!canvas || !box) return;
@@ -606,6 +609,18 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         ctx.fillText(tl, x, top + plotH + panesH + 13);
       }
     }
+  };
+  // a drawing error must never leave a silently empty chart: show it on screen instead
+  const draw = useCallback(() => {
+    try {
+      drawMain();
+      setDiag((d) => (d === null ? d : null));
+    } catch (e) {
+      const m = e instanceof Error ? `${e.message}\n${(e.stack ?? "").split("\n").slice(1, 3).join("\n")}` : String(e);
+      console.error("chart draw failed", e);
+      setDiag(m.slice(0, 500));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const schedule = useCallback(() => {
@@ -886,7 +901,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
   }, [schedule]);
 
   return (
-    <div ref={wrap} className={className} style={{ position: "relative", touchAction: "none", userSelect: "none" }}>
+    <div ref={wrap} className={className} style={{ position: "relative", touchAction: "none", userSelect: "none", ...(fill ? { width: "100%", height: "100%" } : null) }}>
       <canvas
         ref={cv}
         style={{ position: "absolute", inset: 0, width: "100%", height: "100%", cursor: "crosshair" }}
@@ -912,6 +927,11 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
           schedule();
         }}
       />
+      {diag && (
+        <div role="alert" style={{ position: "absolute", left: 12, bottom: 12, right: 12, zIndex: 5, padding: "8px 10px", borderRadius: 8, background: "rgba(40,8,8,.92)", border: "1px solid rgba(255,120,120,.5)", color: "#ffb4b4", fontSize: 11.5, whiteSpace: "pre-wrap", fontFamily: "ui-monospace, monospace" }}>
+          Chart error: {diag}
+        </div>
+      )}
     </div>
   );
 });
