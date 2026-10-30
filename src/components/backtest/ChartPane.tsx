@@ -32,6 +32,9 @@ interface Props {
   onLineDrag?: (id: string, price: number) => void;
   onLineDrop?: (id: string, price: number) => void;
   onLineClose?: (id: string) => void;
+  magnet?: boolean;
+  locked?: boolean;
+  hidden?: boolean;
   onContext: (x: number, y: number, price: number) => void;
 }
 
@@ -94,6 +97,9 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
           onLineDrag={p.onLineDrag}
           onLineDrop={p.onLineDrop}
           onLineClose={p.onLineClose}
+          magnet={p.magnet}
+          locked={p.locked}
+          hidden={p.hidden}
           onContext={p.onContext}
           className="text-foreground"
           fill
