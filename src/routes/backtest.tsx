@@ -21,7 +21,9 @@ import {
   cancelOrder, checkLevels, closePartial, computeStats, marketOrder, moveOrder, newState, onBar, placeOrder, reversePosition, setLevels, unrealized,
   type Side, type State,
 } from "@/lib/backtest/engine";
-import { deleteSession, loadSessions, saveSession, type SavedSession } from "@/lib/backtest/sessions";
+import { deleteSession, deleteSessionRec, loadSessionRecs, loadSessions, saveSessionRec, type SavedSession, type SessionRec } from "@/lib/backtest/sessions";
+import { deleteSessionBars, getSessionBars, putSessionBars } from "@/lib/backtest/barsCache";
+import { SessionsHub } from "@/components/backtest/SessionsHub";
 import type { IndConfig } from "@/lib/backtest/indicators";
 import { nsGet, nsSet } from "@/lib/storage";
 import { cn } from "@/lib/utils";
@@ -85,6 +87,20 @@ function BacktestPage() {
   const [saved, setSaved] = useState<SavedSession[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => setSaved(loadSessions()), []);
+  // resumable sessions (autosaved while you replay)
+  const [recs, setRecs] = useState<SessionRec[]>([]);
+  const [view, setView] = useState<"hub" | "new">("new");
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const [opening, setOpening] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newStrategy, setNewStrategy] = useState("");
+  const sessionId = useRef<string | null>(null);
+  const meta = useRef({ createdAt: 0, strategy: "", startT: 0, dataFrom: 0, dataTo: 0 });
+  useEffect(() => {
+    const r = loadSessionRecs();
+    setRecs(r);
+    if (r.length) setView("hub");
+  }, []);
 
   const baseMin = useMemo(() => baseIntervalMin(bars), [bars]);
   const startIdx = useMemo(() => {
@@ -348,16 +364,24 @@ function BacktestPage() {
   stRef.current = st;
   curRef.current = cur;
   barsRef.current = bars;
+  const nameRef = useRef("");
+  const symsRef = useRef<string[]>([]);
+  const customsRef = useRef<Record<string, Instrument>>({});
+  const decRef = useRef(2);
+  nameRef.current = sessionName;
+  symsRef.current = [symbol, ...others.filter((sy) => store[sy])];
+  customsRef.current = customs;
+  decRef.current = decimals;
 
   const inst: Instrument = useMemo(
     () => INSTRUMENTS.find((i) => i.symbol === symbol) ?? { symbol, name: customs[symbol]?.name ?? symbol, pointValue, decimals },
     [symbol, pointValue, decimals, customs],
   );
 
-  const start = () => {
-    if (bars.length < 60) return;
-    const defTf = baseMin <= 5 ? 5 : TIMEFRAMES.find((t) => t.min >= baseMin)?.min ?? baseMin;
-    const syms = [symbol, ...others.filter((sy) => store[sy])].slice(0, 4);
+  /** Open the replay workspace on `mainBars` at candle `curIdx` with account state `st0`. */
+  const enterReplay = (mainBars: Bar[], syms: string[], st0: State, curIdx: number) => {
+    const bm = baseIntervalMin(mainBars);
+    const defTf = bm <= 5 ? 5 : TIMEFRAMES.find((t) => t.min >= bm)?.min ?? bm;
     let lay = layout;
     if (syms.length > 1) {
       lay = ({ 2: "2c", 3: "3a", 4: "4" } as const)[syms.length as 2 | 3 | 4];
@@ -370,15 +394,107 @@ function BacktestPage() {
     setPanel(null);
     undoSt.current = [];
     redoSt.current = [];
-    setSt(newState({ pointValue, commission, startBalance: balance }));
-    setCur(startIdx);
+    setSt(st0);
+    stRef.current = st0;
+    setCur(curIdx);
+    curRef.current = curIdx;
     setPlaying(false);
     setSlPts("");
     setTpPts("");
     setPendPrice("");
-    setSessionName(`${symbol} · ${new Date(bars[startIdx].t).toLocaleDateString()}`);
     setPhase("replay");
   };
+
+  const start = () => {
+    if (bars.length < 60) return;
+    const syms = [symbol, ...others.filter((sy) => store[sy])].slice(0, 4);
+    const st0 = newState({ pointValue, commission, startBalance: balance });
+    const id = `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+    sessionId.current = id;
+    const name = newName.trim() || `${lookup(symbol).name} · ${new Date(bars[startIdx].t).toLocaleDateString()}`;
+    meta.current = { createdAt: Date.now(), strategy: newStrategy.trim(), startT: bars[startIdx].t, dataFrom: bars[0].t, dataTo: bars[bars.length - 1].t };
+    setSessionName(name);
+    // keep the candles in this browser so the session can be resumed later (also offline)
+    void putSessionBars(id, { [symbol]: bars, ...Object.fromEntries(syms.slice(1).map((sy) => [sy, store[sy]])) });
+    enterReplay(bars, syms, st0, startIdx);
+  };
+
+  const openSession = async (id: string) => {
+    const rec = recs.find((r) => r.id === id);
+    if (!rec || opening) return;
+    setOpening(true);
+    try {
+      const data = await getSessionBars(rec.id, rec.symbols);
+      if (!data) {
+        toast.error("This session's candles aren't stored in this browser (cleared site data?). Start a new session with the same dates.");
+        return;
+      }
+      const main = data[rec.symbols[0]];
+      const cs = rec.customs ?? {};
+      let i = 0;
+      { let a = 0, b = main.length; while (a < b) { const mid = (a + b) >> 1; if (main[mid].t <= rec.cursorT) a = mid + 1; else b = mid; } i = Math.max(0, a - 1); }
+      const extra: Record<string, Bar[]> = {};
+      for (const sy of rec.symbols.slice(1)) extra[sy] = data[sy];
+      setCustoms((c) => ({ ...c, ...cs }));
+      setSymbol(rec.symbols[0]);
+      setOthers(rec.symbols.slice(1));
+      setPointValue(rec.pointValue);
+      setDecimals(rec.decimals);
+      setCommission(rec.commission);
+      setBalance(rec.startBalance);
+      setStartDate("");
+      setBars(main);
+      barsRef.current = main;
+      setStore(extra);
+      sessionId.current = rec.id;
+      meta.current = { createdAt: rec.createdAt, strategy: rec.strategy, startT: rec.startT, dataFrom: rec.dataFrom, dataTo: rec.dataTo };
+      setSessionName(rec.name);
+      enterReplay(main, rec.symbols, rec.state, i);
+    } finally {
+      setOpening(false);
+    }
+  };
+
+  /** Write the current replay into the session list. */
+  const persist = useCallback(() => {
+    const id = sessionId.current;
+    const s = stRef.current;
+    const b = barsRef.current;
+    if (!id || !s || !b.length) return;
+    const t = b[Math.min(curRef.current, b.length - 1)]?.t ?? meta.current.startT;
+    saveSessionRec({
+      id,
+      name: nameRef.current,
+      strategy: meta.current.strategy,
+      createdAt: meta.current.createdAt,
+      updatedAt: Date.now(),
+      symbols: symsRef.current,
+      customs: Object.fromEntries(symsRef.current.filter((sy) => customsRef.current[sy]).map((sy) => [sy, customsRef.current[sy]])),
+      pointValue: s.settings.pointValue,
+      decimals: decRef.current,
+      commission: s.settings.commission,
+      startBalance: s.settings.startBalance,
+      dataFrom: meta.current.dataFrom,
+      dataTo: meta.current.dataTo,
+      startT: meta.current.startT,
+      cursorT: t,
+      state: s,
+    });
+  }, []);
+
+  // autosave: shortly after anything changes, and when the tab is hidden or closed
+  useEffect(() => {
+    if (phase !== "replay" || !sessionId.current) return;
+    const id = window.setTimeout(persist, 700);
+    return () => window.clearTimeout(id);
+  }, [phase, st, cur, sessionName, persist]);
+  useEffect(() => {
+    if (phase !== "replay") return;
+    const h = () => persist();
+    window.addEventListener("pagehide", h);
+    document.addEventListener("visibilitychange", h);
+    return () => { window.removeEventListener("pagehide", h); document.removeEventListener("visibilitychange", h); };
+  }, [phase, persist]);
 
   const advance = useCallback((k: number) => {
     const s0 = stRef.current;
@@ -575,29 +691,28 @@ function BacktestPage() {
     apply(setLevels(s, id === "sl" ? v : undefined, id === "tp" ? v : undefined));
   };
 
-  const saveNow = () => {
-    if (!st || st.closed.length === 0) return toast.error("Take at least one trade first.");
-    const s: SavedSession = {
-      id: `${Date.now()}`,
-      savedAt: new Date().toISOString(),
-      symbol,
-      name: sessionName.trim() || symbol,
-      startBalance: st.settings.startBalance,
-      endBalance: st.balance,
-      trades: st.closed,
-      from: bars[startIdx]?.t ?? 0,
-      to: now,
-    };
-    saveSession(s);
+  const finishAndExit = () => {
+    setPlaying(false);
+    persist();
+    setRecs(loadSessionRecs());
+    setFocusId(sessionId.current);
     setSaved(loadSessions());
-    toast.success("Session saved.");
+    setView("hub");
+    setPhase("setup");
   };
 
-  const finishAndExit = () => {
-    if (st && st.closed.length > 0 && !window.confirm("Leave the replay? Trades you haven't saved will be lost.")) return;
-    setPlaying(false);
-    setPhase("setup");
-    setSaved(loadSessions());
+  const removeRec = (id: string) => {
+    deleteSessionRec(id);
+    void deleteSessionBars(id);
+    const next = loadSessionRecs();
+    setRecs(next);
+    if (!next.length) setView("new");
+  };
+  const editRec = (id: string, patch: { name: string; strategy: string }) => {
+    const r = loadSessionRecs().find((x) => x.id === id);
+    if (!r) return;
+    saveSessionRec({ ...r, name: patch.name, strategy: patch.strategy });
+    setRecs(loadSessionRecs());
   };
 
   const instOf = (sym: string): Instrument => (sym === symbol ? inst : INSTRUMENTS.find((i) => i.symbol === sym) ?? customs[sym] ?? { symbol: sym, name: sym, pointValue: 1, decimals: 2 });
@@ -670,6 +785,51 @@ function BacktestPage() {
     return (
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
         {header}
+        {view === "hub" && (
+          <>
+            <SessionsHub recs={recs} focusId={focusId} nameOf={(r, sy) => INSTRUMENTS.find((i) => i.symbol === sy)?.name ?? r.customs?.[sy]?.name ?? sy}
+              onNew={() => setView("new")} onOpen={(id) => void openSession(id)} onDelete={removeRec} onEdit={editRec} />
+            {opening && <div className="mt-4 text-center text-[12.5px] text-muted-foreground">Opening session…</div>}
+            <div className="mt-6">
+        {saved.length > 0 && (
+          <Card className="dashboard-widget p-0">
+            <div className="border-b border-white/[0.07] px-5 py-3.5 text-[13px] font-semibold">Saved sessions</div>
+            <div className="divide-y divide-white/[0.06]">
+              {saved.map((s) => {
+                const st2 = computeStats(s.trades, s.startBalance);
+                return (
+                  <div key={s.id} className="flex items-center gap-4 px-5 py-3.5">
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[13.5px] font-medium">{s.name}</div>
+                      <div className="mt-0.5 text-[11.5px] text-muted-foreground">{st2.trades} trades · {st2.winRate.toFixed(0)}% win · {new Date(s.savedAt).toLocaleDateString()}</div>
+                    </div>
+                    <div className={cn("metric-num text-[14px] font-semibold tabular-nums", st2.net >= 0 ? "text-primary" : "text-destructive")}>{money(st2.net, { signed: true })}</div>
+                    <button type="button" aria-label="Delete session" onClick={() => { deleteSession(s.id); setSaved(loadSessions()); }} className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground">
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        )}
+            </div>
+          </>
+        )}
+        {view === "new" && (
+          <>
+            {recs.length > 0 && (
+              <button type="button" onClick={() => setView("hub")} className="mb-4 inline-flex items-center gap-1.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground">
+                <ArrowLeft className="h-4 w-4" /> My sessions
+              </button>
+            )}
+            <Card className="dashboard-widget mb-4 p-5 sm:p-6">
+              <div className="mb-4 text-[15px] font-semibold tracking-tight">New session</div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Session name"><input value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={60} placeholder="e.g. MNQ · NY open" className="ctl" aria-label="New session name" /></Field>
+                <Field label="Strategy (optional)"><input value={newStrategy} onChange={(e) => setNewStrategy(e.target.value)} maxLength={80} placeholder="e.g. Liquidity sweep + FVG" className="ctl" aria-label="Strategy" /></Field>
+              </div>
+            </Card>
         <Card className="dashboard-widget mb-4 p-5 sm:p-6">
           <div className="mb-4 inline-flex rounded-full border border-white/10 bg-white/[0.03] p-1">
             {([["market", "Market data"], ["csv", "Upload CSV"]] as const).map(([k, l]) => (
@@ -776,27 +936,7 @@ function BacktestPage() {
           </Card>
         )}
 
-        {saved.length > 0 && (
-          <Card className="dashboard-widget p-0">
-            <div className="border-b border-white/[0.07] px-5 py-3.5 text-[13px] font-semibold">Saved sessions</div>
-            <div className="divide-y divide-white/[0.06]">
-              {saved.map((s) => {
-                const st2 = computeStats(s.trades, s.startBalance);
-                return (
-                  <div key={s.id} className="flex items-center gap-4 px-5 py-3.5">
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-[13.5px] font-medium">{s.name}</div>
-                      <div className="mt-0.5 text-[11.5px] text-muted-foreground">{st2.trades} trades · {st2.winRate.toFixed(0)}% win · {new Date(s.savedAt).toLocaleDateString()}</div>
-                    </div>
-                    <div className={cn("metric-num text-[14px] font-semibold tabular-nums", st2.net >= 0 ? "text-primary" : "text-destructive")}>{money(st2.net, { signed: true })}</div>
-                    <button type="button" aria-label="Delete session" onClick={() => { deleteSession(s.id); setSaved(loadSessions()); }} className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground">
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </Card>
+          </>
         )}
         {picker?.mode === "setup" && <SymbolSearch mode="multi" selected={[symbol, ...others]} primary={symbol} seed={picker.seed} customs={customs} onPick={togglePick} onClose={() => setPicker(null)} />}
         <Styles />
@@ -910,7 +1050,7 @@ function BacktestPage() {
         )}
         <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
           <input value={sessionName} onChange={(e) => setSessionName(e.target.value)} placeholder="Session name" className="ctl" aria-label="Session name" />
-          <button type="button" onClick={saveNow} className="btn-ghost" style={{ flexShrink: 0 }}>Save</button>
+          <span style={{ flexShrink: 0, alignSelf: "center", fontSize: 11.5, opacity: 0.55 }} title="Your session saves automatically">Autosaved</span>
         </div>
       </div>
       <div className="bt-sec">

@@ -31,3 +31,58 @@ export function saveSession(s: SavedSession) {
 export function deleteSession(id: string) {
   nsSet(KEY, JSON.stringify(loadSessions().filter((x) => x.id !== id)));
 }
+
+/* ------------------------------------------------------------------ resumable sessions */
+import type { State } from "./engine";
+import type { Instrument } from "./core";
+
+/** A backtest you can leave and come back to: where the replay is, your account and every trade so far. */
+export interface SessionRec {
+  id: string;
+  name: string;
+  strategy: string;
+  createdAt: number;
+  updatedAt: number;
+  /** Trading symbol first, then the extra charts. */
+  symbols: string[];
+  /** Ad-hoc tickers the user added, so their names/point values survive. */
+  customs: Record<string, Instrument>;
+  pointValue: number;
+  decimals: number;
+  commission: number;
+  startBalance: number;
+  /** First and last candle of the loaded data, epoch ms. */
+  dataFrom: number;
+  dataTo: number;
+  /** Where the replay started and where it is now. */
+  startT: number;
+  cursorT: number;
+  state: State;
+}
+
+const REC_KEY = "ts-backtest-sessions-v2";
+
+export function loadSessionRecs(): SessionRec[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const v = JSON.parse(nsGet(REC_KEY) || "[]");
+    return Array.isArray(v) ? (v as SessionRec[]).filter((r) => r && r.id && r.state) : [];
+  } catch {
+    return [];
+  }
+}
+export function saveSessionRec(r: SessionRec): boolean {
+  try {
+    nsSet(REC_KEY, JSON.stringify([r, ...loadSessionRecs().filter((x) => x.id !== r.id)].slice(0, 40)));
+    return true;
+  } catch {
+    return false; // storage full / blocked: the replay keeps working, it just can't be resumed
+  }
+}
+export function deleteSessionRec(id: string) {
+  try {
+    nsSet(REC_KEY, JSON.stringify(loadSessionRecs().filter((x) => x.id !== id)));
+  } catch {
+    /* ignore */
+  }
+}
