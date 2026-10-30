@@ -357,7 +357,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     // drawings
     const ACC = cssVar(box, "--theme-ui-accent", "#f2f2ee");
     const px = (pt: DPoint) => ({ x: (idxOfT(cs, pt.t) - first) * step + step / 2, y: yOf(pt.p) });
-    const paint = (d: { kind: DrawKind; a: DPoint; b?: DPoint; id?: string }, preview: boolean) => {
+    const paint = (d: { kind: DrawKind; a: DPoint; b?: DPoint; id?: string; text?: string }, preview: boolean) => {
       const sel = !preview && d.id === selected.current;
       const A = px(d.a);
       ctx.lineWidth = sel ? 2 : 1.4;
@@ -738,7 +738,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     },
   }), [schedule]);
 
-  const local = (e: React.PointerEvent) => {
+  const local = (e: React.PointerEvent | React.MouseEvent) => {
     const r = cv.current!.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };

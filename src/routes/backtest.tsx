@@ -724,7 +724,12 @@ function BacktestPage() {
     if (sym !== symbol && !store[sym]) {
       setLoadingSym(sym);
       try {
-        const r = await fetchBars({ data: { symbol: sym, range } });
+        const r =
+          range === "custom"
+            ? hasDeepHistory(sym)
+              ? await fetchDeep({ data: { symbol: sym, from: deepFrom, days: deepDays } })
+              : ({ ok: false, error: "unsupported" } as const)
+            : await fetchBars({ data: { symbol: sym, range } });
         if (!r.ok) return toast.error(`No data for ${instOf(sym).name} in this range.`);
         setStore((m) => ({ ...m, [sym]: r.bars }));
       } catch {
