@@ -36,7 +36,7 @@ export const adminListUsers = createServerFn({ method: "GET" })
     const admin = await assertAdmin(context.userId);
 
     // Every auth user (paged), plus whole-table reads for the side data.
-    const authUsers: Awaited<ReturnType<typeof admin.auth.admin.listUsers>>["data"]["users"] = [];
+    const authUsers: import("@supabase/supabase-js").User[] = [];
     for (let page = 1; page <= 50; page++) {
       const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
       if (error) throw new Error(error.message);

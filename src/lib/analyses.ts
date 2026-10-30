@@ -187,7 +187,9 @@ function ensureMigrated() {
       };
       // copy legacy screenshots (old key: <ns>:<entryId>:i) to the new key
       for (const e of list) {
-        void idbGet(`${ns("")}${e.id}:i`).then((img) => img && idbPut(imgKey(id, e.id), img));
+        void idbGet(`${ns("")}${e.id}:i`).then((img) => {
+          if (img) void idbPut(imgKey(id, e.id), img);
+        });
       }
     }
     writeStore(store);
