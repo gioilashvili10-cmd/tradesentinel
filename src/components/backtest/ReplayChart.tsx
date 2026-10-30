@@ -112,7 +112,9 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
   const cv = useRef<HTMLCanvasElement>(null);
   const view = useRef({ visible: 90, offset: 0 });
   const mouse = useRef<{ x: number; y: number } | null>(null);
-  const drag = useRef<{ kind: "pan" | "line" | "draw" | "dmove" | "boxdrag"; id?: string; startX: number; startOffset: number; moved: boolean } | null>(null);
+  const drag = useRef<{ kind: "pan" | "line" | "draw" | "dmove" | "boxdrag" | "pscale" | "tscale"; id?: string; startX: number; startOffset: number; moved: boolean; startY?: number; sMin?: number; sMax?: number; sVis?: number } | null>(null);
+  /** Manual price range (set by dragging the price axis / the chart vertically). null = auto-fit. */
+  const vr = useRef<{ min: number; max: number } | null>(null);
   const boxes = useRef<{ id: string; x: number; y: number; w: number; h: number; cx: number; grip: boolean }[]>([]);
   const geo = useRef({ top: PAD_T, plotH: 1, min: 0, max: 1, step: 1, first: 0, plotW: 1, panesH: 0 });
   /** stage 0 = dragging; 1 = waiting for the 2nd click; 2 = waiting for the 3rd click. */
@@ -185,6 +187,11 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     const span = max - min || 1;
     min -= span * 0.08;
     max += span * 0.08;
+    if (vr.current) {
+      // a manual range that no longer overlaps the candles (other symbol / timeframe) would show an empty chart → back to auto
+      if (vr.current.max < min || vr.current.min > max || !(vr.current.max > vr.current.min)) vr.current = null;
+      else { min = vr.current.min; max = vr.current.max; }
+    }
     const yOf = (p: number) => top + ((max - p) / (max - min)) * plotH;
     const pOf = (y: number) => max - ((y - top) / plotH) * (max - min);
     const xOf = (i: number) => (i - first) * step + step / 2;
@@ -482,6 +489,23 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       }
     }
 
+    // auto-scale button in the axis corner
+    {
+      const auto = !vr.current;
+      const bx = plotW + 6, by = H - AXIS_H + 3, bw = AXIS_W - 12, bh = AXIS_H - 6;
+      ctx.fillStyle = auto ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.05)";
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 6);
+      ctx.fill();
+      ctx.fillStyle = auto ? "#f2f2ee" : "rgba(255,255,255,0.55)";
+      ctx.font = "600 11px ui-sans-serif, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("Auto", bx + bw / 2, by + bh / 2 + 0.5);
+      ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.textAlign = "left";
+    }
+
     // crosshair mirrored from another synced chart
     if (props.current.syncCross && crossBus.t != null && crossBus.src !== token) {
       const x = Math.round((idxOfT(cs, crossBus.t) - first) * step + step / 2) + 0.5;
@@ -573,6 +597,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
   useImperativeHandle(ref, () => ({
     resetView: () => {
       view.current = { visible: 90, offset: 0 };
+      vr.current = null;
       schedule();
     },
     deleteSelected: () => {
@@ -722,6 +747,24 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     const g = geo.current;
     const inPlot = p.x <= g.plotW && p.y >= g.top && p.y <= g.top + g.plotH;
     const tl = props.current.tool;
+    // axes: drag the price axis to stretch/compress prices, the time axis to zoom bars; the corner button re-fits
+    {
+      const g = geo.current, Hc = cv.current!.clientHeight;
+      const onTime = p.y >= Hc - AXIS_H;
+      if (p.x > g.plotW && onTime) {
+        vr.current = null;
+        schedule();
+        return;
+      }
+      if (p.x > g.plotW) {
+        drag.current = { kind: "pscale", startX: p.x, startY: p.y, startOffset: 0, moved: false, sMin: vr.current?.min ?? g.min, sMax: vr.current?.max ?? g.max };
+        return;
+      }
+      if (onTime) {
+        drag.current = { kind: "tscale", startX: p.x, startY: p.y, startOffset: 0, moved: false, sVis: view.current.visible };
+        return;
+      }
+    }
     // drawing a new object
     if (tl && inPlot) {
       const pt = fromPx(p.x, p.y);
@@ -782,7 +825,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       return;
     }
     if (selected.current) select(null);
-    drag.current = { kind: "pan", startX: p.x, startOffset: view.current.offset, moved: false };
+    drag.current = { kind: "pan", startX: p.x, startY: p.y, startOffset: view.current.offset, moved: false, sMin: vr.current?.min ?? geo.current.min, sMax: vr.current?.max ?? geo.current.max };
   };
   const onPointerMove = (e: React.PointerEvent) => {
     const p = local(e);
@@ -797,6 +840,18 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       if (Math.abs(p.x - d.startX) > 2 || d.kind === "line" || d.kind === "dmove" || d.kind === "draw") d.moved = true;
       if (d.kind === "pan") {
         view.current.offset = Math.round(d.startOffset + (p.x - d.startX) / geo.current.step);
+        // vertical drag pans the prices too (and switches off auto-fit) — like TradingView
+        const dy = p.y - (d.startY ?? p.y);
+        if (d.sMin != null && d.sMax != null && (vr.current || Math.abs(dy) > 14)) {
+          const dp = (dy / geo.current.plotH) * (d.sMax - d.sMin);
+          vr.current = { min: d.sMin + dp, max: d.sMax + dp };
+        }
+      } else if (d.kind === "pscale" && d.sMin != null && d.sMax != null) {
+        const f = Math.exp(((p.y - (d.startY ?? p.y)) * 0.006));
+        const mid = (d.sMin + d.sMax) / 2, half = ((d.sMax - d.sMin) / 2) / f;
+        vr.current = { min: mid - half, max: mid + half };
+      } else if (d.kind === "tscale" && d.sVis != null) {
+        view.current.visible = Math.max(15, Math.min(600, Math.round(d.sVis / Math.exp((p.x - d.startX) * 0.006))));
       } else if (d.kind === "line" && d.id) {
         props.current.onLineDrag?.(d.id, priceAt(p.y));
       } else if (d.kind === "boxdrag") {
@@ -830,7 +885,8 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       if (dr.stage === 1) { dr.b = q; if (TOOL_META[dr.kind].points === 3) dr.c = q; }
       else dr.c = q;
     } else if (cv.current) {
-      cv.current.style.cursor = props.current.tool ? "crosshair" : hitBox(p.x, p.y) ? (p.x >= hitBox(p.x, p.y)!.cx ? "pointer" : "grab") : hitLine(p.y, p.x) ? "ns-resize" : hitDrawing(p.x, p.y) ? "move" : "crosshair";
+      const Hc = cv.current.clientHeight;
+      cv.current.style.cursor = p.x > geo.current.plotW ? (p.y >= Hc - AXIS_H ? "pointer" : "ns-resize") : p.y >= Hc - AXIS_H ? "ew-resize" : props.current.tool ? "crosshair" : hitBox(p.x, p.y) ? (p.x >= hitBox(p.x, p.y)!.cx ? "pointer" : "grab") : hitLine(p.y, p.x) ? "ns-resize" : hitDrawing(p.x, p.y) ? "move" : "crosshair";
     }
     schedule();
   };
@@ -868,6 +924,16 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     const h = (e: WheelEvent) => {
       e.preventDefault();
       const f = e.deltaY > 0 ? 1.12 : 1 / 1.12;
+      const r = el.getBoundingClientRect();
+      if (e.clientX - r.left > geo.current.plotW && e.clientY - r.top < r.height - AXIS_H) {
+        // wheel over the price axis scales the prices
+        const g = geo.current;
+        const lo = vr.current?.min ?? g.min, hi = vr.current?.max ?? g.max;
+        const mid = (lo + hi) / 2, half = ((hi - lo) / 2) * f;
+        vr.current = { min: mid - half, max: mid + half };
+        schedule();
+        return;
+      }
       view.current.visible = Math.max(15, Math.min(600, Math.round(view.current.visible * f)));
       schedule();
     };
@@ -897,8 +963,12 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
           drag.current = null;
           props.current.onContext?.(e.clientX, e.clientY, priceAt(local(e).y));
         }}
-        onDoubleClick={() => {
-          view.current = { visible: 90, offset: 0 };
+        onDoubleClick={(e) => {
+          const r = cv.current!.getBoundingClientRect();
+          const x = e.clientX - r.left, y = e.clientY - r.top;
+          if (x > geo.current.plotW) vr.current = null; // price axis: back to auto-fit
+          else if (y >= r.height - AXIS_H) view.current = { visible: 90, offset: 0 }; // time axis: default zoom
+          else { view.current = { visible: 90, offset: 0 }; vr.current = null; }
           schedule();
         }}
       />
