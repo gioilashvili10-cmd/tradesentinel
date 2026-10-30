@@ -24,6 +24,8 @@ import {
 import { deleteSession, deleteSessionRec, loadSessionRecs, loadSessions, saveSessionRec, type SavedSession, type SessionRec } from "@/lib/backtest/sessions";
 import { deleteSessionBars, getSessionBars, putSessionBars } from "@/lib/backtest/barsCache";
 import { SessionsHub } from "@/components/backtest/SessionsHub";
+import { DrawStyleBar, DrawToolbar } from "@/components/backtest/DrawToolbar";
+import { TOOL_HOTKEY, TOOL_META } from "@/lib/backtest/drawings";
 import type { IndConfig } from "@/lib/backtest/indicators";
 import { nsGet, nsSet } from "@/lib/storage";
 import { cn } from "@/lib/utils";
@@ -285,6 +287,10 @@ function BacktestPage() {
   const [editChart, setEditChart] = useState(false);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; price: number } | null>(null);
   const [hasSel, setHasSel] = useState(false);
+  const [selId, setSelId] = useState<string | null>(null);
+  const [magnet, setMagnet] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const [hideDraw, setHideDraw] = useState(false);
   const [drawMap, setDrawMap] = useState<Record<string, Drawing[]>>({});
   const drawRef = useRef<Record<string, Drawing[]>>({});
   drawRef.current = drawMap;
@@ -568,6 +574,9 @@ function BacktestPage() {
       } else if (e.code === "ArrowRight") {
         e.preventDefault();
         advance(1);
+      } else if (e.altKey && !e.ctrlKey && !e.metaKey) {
+        const hk = (Object.entries(TOOL_HOTKEY) as [DrawKind, { key: string; shift?: boolean }][]).find(([, v]) => e.code === `Key${v.key.toUpperCase()}` && !!v.shift === e.shiftKey);
+        if (hk) { e.preventDefault(); setTool(hk[0]); }
       } else if (/^[0-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         setIntervalPrompt(e.key);
@@ -967,7 +976,8 @@ function BacktestPage() {
     ["text", Type, "Text"],
   ] as const;
   const objs = drawMap[activeSym] ?? [];
-  const KIND_NAME: Record<string, string> = { hline: "Horizontal line", trend: "Trend line", ray: "Ray", rect: "Rectangle", fib: "Fib retracement", measure: "Measure", text: "Text" };
+  const KIND_NAME: Record<string, string> = Object.fromEntries(Object.entries(TOOL_META).map(([k, v]) => [k, v.name]));
+  const selD = selId ? objs.find((d) => d.id === selId) ?? null : null;
   const progress = bars.length > startIdx + 1 ? (cur - startIdx) / (bars.length - 1 - startIdx) : 0;
 
   const ticket = (
@@ -1150,17 +1160,24 @@ function BacktestPage() {
 
       {/* ---------------------------------------------------------- workspace */}
       <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
-        <div className="bt-left">
-          {toolList.map(([k, Ico, label]) => (
-            <button key={label} type="button" title={label} aria-label={label} aria-pressed={tool === k} className="bt-tool" onClick={() => setTool(tool === k ? null : k)}>
-              <Ico className="h-[18px] w-[18px]" />
-            </button>
-          ))}
-          <div className="bt-hsep" />
-          <button type="button" title="Delete selected (Del)" aria-label="Delete selected" disabled={!hasSel} className="bt-tool" onClick={() => { refs.current[cur0?.id]?.deleteSelected(); setHasSel(false); }}><Trash2 className="h-[18px] w-[18px]" /></button>
-          <button type="button" title="Remove all drawings" aria-label="Clear all drawings" disabled={objs.length === 0} className="bt-tool" onClick={() => changeDrawings(activeSym, [])}><Eraser className="h-[18px] w-[18px]" /></button>
-        </div>
+        <DrawToolbar tool={tool} onTool={setTool} magnet={magnet} onMagnet={setMagnet} locked={locked} onLocked={setLocked} hidden={hideDraw} onHidden={setHideDraw}
+          hasObjects={objs.length > 0} onClear={() => { changeDrawings(activeSym, []); setSelId(null); setHasSel(false); }} />
 
+        <div style={{ flex: 1, minWidth: 0, position: "relative", display: "flex" }}>
+        {selD && !hideDraw && (
+          <div className="bt-style-wrap">
+            <DrawStyleBar d={selD}
+              onChange={(patch) => changeDrawings(activeSym, objs.map((x) => (x.id === selD.id ? { ...x, ...patch } : x)))}
+              onDelete={() => { refs.current[cur0?.id]?.deleteSelected(); setSelId(null); setHasSel(false); }}
+              onClone={() => {
+                const shift = (cur0?.tfMin ?? 5) * 60_000 * 3;
+                const q = (pt: { t: number; p: number } | undefined) => (pt ? { t: pt.t + shift, p: pt.p } : undefined);
+                const nd = { ...selD, id: `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, a: q(selD.a)!, b: q(selD.b), c: q(selD.c), pts: selD.pts?.map((pt) => q(pt)!) };
+                changeDrawings(activeSym, [...objs, nd]);
+                refs.current[cur0?.id]?.selectById(nd.id);
+              }} />
+          </div>
+        )}
         <div className="bt-grid" style={{ gridTemplateColumns: lay.cols, gridTemplateRows: lay.rows }}>
           {panes.slice(0, lay.count).map((pn, k) => {
             const pi = instOf(pn.symbol);
@@ -1180,12 +1197,15 @@ function BacktestPage() {
                   multi={panes.length > 1}
                   syncCross={sync.crosshair && panes.length > 1}
                   tool={tool}
+                  magnet={magnet}
+                  locked={locked}
+                  hidden={hideDraw}
                   drawings={drawMap[pn.symbol] ?? []}
                   lines={pn.symbol === symbol ? lines : []}
-                  onActivate={() => { if (k !== active) { setActive(k); setHasSel(false); } }}
+                  onActivate={() => { if (k !== active) { setActive(k); setHasSel(false); setSelId(null); } }}
                   onDrawings={(next) => changeDrawings(pn.symbol, next)}
                   onToolDone={() => { setTool(null); setHasSel(!!refs.current[pn.id]?.hasSelection()); }}
-                  onSelect={(id) => setHasSel(!!id)}
+                  onSelect={(id) => { setHasSel(!!id); setSelId(id); }}
                   onLineDrag={pn.symbol === symbol ? (id, p) => setDragLv({ id, price: p }) : undefined}
                   onLineDrop={pn.symbol === symbol ? onLineDrop : undefined}
                   onLineClose={pn.symbol === symbol ? onLineClose : undefined}
@@ -1194,6 +1214,7 @@ function BacktestPage() {
               </div>
             );
           })}
+        </div>
         </div>
 
         {panel && (
@@ -1337,6 +1358,33 @@ function Styles() {
       .bt-tool:hover:not(:disabled){background:rgba(255,255,255,.1);opacity:1}
       .bt-tool[aria-pressed=true]{background:rgba(255,255,255,.18);opacity:1}
       .bt-tool:disabled{opacity:.28;cursor:not-allowed}
+      .bt-tgroup{position:relative;display:flex;align-items:center}
+      .bt-tgroup .bt-tool[data-active='1']{background:rgba(255,255,255,.12);opacity:1}
+      .bt-tchev{position:absolute;z-index:2;right:-5px;top:3px;bottom:3px;width:12px;display:flex;align-items:center;justify-content:center;border-radius:6px;opacity:0;color:inherit;transition:opacity .15s,background .15s}
+      .bt-tgroup:hover .bt-tchev,.bt-tchev[aria-expanded=true]{opacity:.85}
+      .bt-tchev:hover{background:rgba(255,255,255,.14)}
+      @media (hover:none){.bt-tchev{opacity:.7}}
+      .bt-fly{position:fixed;left:54px;width:272px;max-height:min(560px,calc(100vh - 24px));overflow-y:auto;z-index:140;padding:6px;border-radius:14px;background:#111114;border:1px solid rgba(255,255,255,.12);box-shadow:0 22px 60px rgba(0,0,0,.6)}
+      .bt-fly-h{padding:10px 10px 5px;font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;opacity:.5}
+      .bt-fly-i{display:flex;align-items:center;gap:12px;width:100%;padding:7px 10px;border-radius:9px;font-size:13.5px;text-align:left;transition:background .12s}
+      .bt-fly-i:hover{background:rgba(255,255,255,.09)}
+      .bt-fly-i[data-on='1']{background:rgba(255,255,255,.14)}
+      .bt-fly-k{font-size:11.5px;opacity:.45;white-space:nowrap}
+      .bt-style-wrap{position:absolute;top:10px;left:0;right:0;display:flex;justify-content:center;z-index:25;pointer-events:none}
+      .bt-style{pointer-events:auto;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:12px;background:rgba(17,17,20,.96);border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 34px rgba(0,0,0,.5);backdrop-filter:blur(8px);max-width:calc(100% - 20px);overflow-x:auto}
+      .bt-style-n{font-size:12px;font-weight:600;white-space:nowrap;opacity:.85}
+      .bt-style-sep{width:1px;height:20px;background:rgba(255,255,255,.14);flex-shrink:0}
+      .bt-swatches{display:flex;align-items:center;gap:5px}
+      .bt-sw{width:18px;height:18px;border-radius:50%;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4);flex-shrink:0;cursor:pointer}
+      .bt-sw[aria-pressed=true]{border-color:#fff}
+      .bt-sw-custom{background:conic-gradient(#f66,#fd4,#5e8,#4df,#85f,#f6c,#f66);position:relative;overflow:hidden}
+      .bt-sw-custom input{position:absolute;inset:-6px;opacity:0;cursor:pointer;width:34px;height:34px}
+      .bt-widths{display:flex;gap:3px}
+      .bt-wd{width:28px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center}
+      .bt-wd span{display:block;width:16px;background:currentColor;border-radius:2px}
+      .bt-wd:hover,.bt-sbtn:hover{background:rgba(255,255,255,.1)}
+      .bt-wd[aria-pressed=true],.bt-sbtn[aria-pressed=true]{background:rgba(255,255,255,.18)}
+      .bt-sbtn{min-width:28px;height:28px;padding:0 6px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
       .bt-grid{flex:1;min-width:0;display:grid;gap:1px;background:rgba(255,255,255,.1)}
       .bt-rail{width:60px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:4px;background:rgba(10,10,12,.98);border-left:1px solid rgba(255,255,255,.08)}
       .bt-rbtn{display:flex;flex-direction:column;align-items:center;gap:3px;width:50px;padding:8px 0;border-radius:10px;font-size:10px;opacity:.7;transition:background .15s,opacity .15s}

@@ -1,0 +1,183 @@
+import { useEffect, useRef, useState } from "react";
+import { Eye, EyeOff, Lock, LockOpen, Magnet, MousePointer2, Trash2 } from "lucide-react";
+import { DRAW_COLORS, TOOL_GROUPS, TOOL_HOTKEY, TOOL_META, type DrawKind, type Drawing } from "@/lib/backtest/drawings";
+
+/** Small line icons for every drawing tool (24x24 grid, stroke = currentColor). */
+export function ToolIcon({ kind, size = 20 }: { kind: DrawKind; size?: number }) {
+  const dot = (cx: number, cy: number) => <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="1.9" fill="currentColor" stroke="none" />;
+  let body: React.ReactNode = null;
+  switch (kind) {
+    case "trend": body = <><path d="M5.5 18.5 18.5 5.5" />{dot(5.5, 18.5)}{dot(18.5, 5.5)}</>; break;
+    case "ray": body = <><path d="M5.5 18.5 21 3" />{dot(5.5, 18.5)}</>; break;
+    case "infoline": body = <><path d="M5 19 17 7" />{dot(5, 19)}<rect x="14" y="14.5" width="8" height="5.5" rx="1.5" /></>; break;
+    case "extended": body = <><path d="M3 21 21 3" />{dot(9, 15)}{dot(15, 9)}</>; break;
+    case "arrow": body = <><path d="M5 19 18 6" /><path d="M10 6h8v8" /></>; break;
+    case "hline": body = <><path d="M3 12h18" />{dot(12, 12)}</>; break;
+    case "hray": body = <><path d="M6 12h15" />{dot(6, 12)}</>; break;
+    case "vline": body = <><path d="M12 3v18" />{dot(12, 12)}</>; break;
+    case "cross": body = <><path d="M3 12h18M12 3v18" />{dot(12, 12)}</>; break;
+    case "channel": body = <><path d="M4 14 20 5" /><path d="M4 21 20 12" /></>; break;
+    case "fib": body = <><path d="M3 5h18M3 10h18M3 15h18M3 20h18" opacity=".55" /><path d="M5 20 19 5" strokeDasharray="2 2" /></>; break;
+    case "fibext": body = <><path d="M3 4h18M3 9h18M3 14h18" opacity=".55" /><path d="M4 21l5-8 4 4 6-9" /></>; break;
+    case "measure": body = <><path d="M4 16 16 4l4 4L8 20z" /><path d="M8 12l2 2M11 9l2 2M14 6l2 2" /></>; break;
+    case "pricerange": body = <><path d="M12 4v16M8 7l4-3 4 3M8 17l4 3 4-3M6 4h12M6 20h12" /></>; break;
+    case "daterange": body = <><path d="M4 12h16M7 8l-3 4 3 4M17 8l3 4-3 4M4 6v12M20 6v12" /></>; break;
+    case "long": body = <><rect x="4" y="4" width="16" height="8" rx="1" fill="currentColor" fillOpacity=".25" /><rect x="4" y="12" width="16" height="8" rx="1" /><path d="M4 12h16" /></>; break;
+    case "short": body = <><rect x="4" y="4" width="16" height="8" rx="1" /><rect x="4" y="12" width="16" height="8" rx="1" fill="currentColor" fillOpacity=".25" /><path d="M4 12h16" /></>; break;
+    case "avwap": body = <><path d="M5 17c3-1 4-7 8-7s4 3 8 1" />{dot(5, 17)}<path d="M5 6v8" strokeDasharray="2 2" opacity=".6" /></>; break;
+    case "brush": body = <><path d="M4 20c4-1 4-5 6-7l7-7 3 3-7 7c-2 2-6 2-9 4z" /></>; break;
+    case "highlighter": body = <><path d="M5 19l1-4 9-9 3 3-9 9z" /><path d="M13 8l3 3" /><path d="M4 21h9" strokeWidth="2.6" opacity=".45" /></>; break;
+    case "arrowup": body = <path d="M12 20v-9M7 14l5-9 5 9z" fill="currentColor" fillOpacity=".3" />; break;
+    case "arrowdown": body = <path d="M12 4v9M7 10l5 9 5-9z" fill="currentColor" fillOpacity=".3" />; break;
+    case "rect": body = <rect x="4.5" y="6" width="15" height="12" rx="1" />; break;
+    case "circle": body = <circle cx="12" cy="12" r="7.5" />; break;
+    case "ellipse": body = <ellipse cx="12" cy="12" rx="9" ry="6" />; break;
+    case "triangle": body = <path d="M4 19 12 5l8 14z" />; break;
+    case "text": body = <path d="M6 7V5h12v2M12 5v14M9 19h6" />; break;
+  }
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      {body}
+    </svg>
+  );
+}
+
+interface Props {
+  tool: DrawKind | null;
+  onTool: (t: DrawKind | null) => void;
+  magnet: boolean;
+  onMagnet: (v: boolean) => void;
+  locked: boolean;
+  onLocked: (v: boolean) => void;
+  hidden: boolean;
+  onHidden: (v: boolean) => void;
+  hasObjects: boolean;
+  onClear: () => void;
+}
+
+/** TradingView-style left toolbar: tool groups with flyout menus, magnet, lock, hide, remove all. */
+export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, hidden, onHidden, hasObjects, onClear }: Props) {
+  const [last, setLast] = useState<Record<string, DrawKind>>(() => Object.fromEntries(TOOL_GROUPS.map((g) => [g.id, g.sections[0].tools[0]])));
+  const [open, setOpen] = useState<{ id: string; top: number } | null>(null);
+  const railRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const h = (e: PointerEvent) => {
+      const t = e.target as HTMLElement;
+      if (!t.closest("[data-flyout]") && !t.closest("[data-flyout-btn]")) setOpen(null);
+    };
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(null); };
+    window.addEventListener("pointerdown", h);
+    window.addEventListener("keydown", k);
+    return () => { window.removeEventListener("pointerdown", h); window.removeEventListener("keydown", k); };
+  }, [open]);
+
+  const pick = (gid: string, k: DrawKind) => {
+    setLast((l) => ({ ...l, [gid]: k }));
+    onTool(k);
+    setOpen(null);
+  };
+  const grp = open ? TOOL_GROUPS.find((g) => g.id === open.id) : null;
+
+  return (
+    <div className="bt-left" ref={railRef}>
+      <button type="button" title="Cursor" aria-label="Cursor" aria-pressed={tool === null} className="bt-tool" onClick={() => onTool(null)}>
+        <MousePointer2 className="h-[18px] w-[18px]" />
+      </button>
+      <div className="bt-hsep" />
+      {TOOL_GROUPS.map((g) => {
+        const shown = last[g.id];
+        const active = tool != null && g.sections.some((s) => s.tools.includes(tool));
+        const multi = g.sections.reduce((n, s) => n + s.tools.length, 0) > 1;
+        return (
+          <div key={g.id} className="bt-tgroup">
+            <button type="button" title={TOOL_META[shown].name} aria-label={TOOL_META[shown].name} aria-pressed={active && tool === shown} data-active={active ? "1" : undefined} className="bt-tool"
+              onClick={() => onTool(tool === shown ? null : shown)}>
+              <ToolIcon kind={shown} />
+            </button>
+            {multi && (
+              <button type="button" data-flyout-btn aria-label={`${g.name} tools`} aria-expanded={open?.id === g.id} className="bt-tchev"
+                onClick={(e) => { const r = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect(); setOpen(open?.id === g.id ? null : { id: g.id, top: r.top }); }}>
+                <svg width="7" height="10" viewBox="0 0 7 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M1.5 1.5 5 5l-3.5 3.5" /></svg>
+              </button>
+            )}
+          </div>
+        );
+      })}
+      <div className="bt-hsep" />
+      <button type="button" title="Magnet — snap to candle open/high/low/close" aria-label="Magnet" aria-pressed={magnet} className="bt-tool" onClick={() => onMagnet(!magnet)}><Magnet className="h-[18px] w-[18px]" /></button>
+      <button type="button" title={locked ? "Unlock drawings" : "Lock drawings"} aria-label="Lock drawings" aria-pressed={locked} className="bt-tool" onClick={() => onLocked(!locked)}>
+        {locked ? <Lock className="h-[18px] w-[18px]" /> : <LockOpen className="h-[18px] w-[18px]" />}
+      </button>
+      <button type="button" title={hidden ? "Show drawings" : "Hide drawings"} aria-label="Hide drawings" aria-pressed={hidden} className="bt-tool" onClick={() => onHidden(!hidden)}>
+        {hidden ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+      </button>
+      <div className="bt-hsep" />
+      <button type="button" title="Remove all drawings" aria-label="Clear all drawings" disabled={!hasObjects} className="bt-tool" onClick={onClear}><Trash2 className="h-[18px] w-[18px]" /></button>
+
+      {grp && open && (
+        <div data-flyout role="menu" aria-label={grp.name} className="bt-fly" style={{ top: Math.max(8, Math.min(open.top - 6, (typeof window !== "undefined" ? window.innerHeight : 800) - 420)) }}>
+          {grp.sections.map((sec) => (
+            <div key={sec.title}>
+              <div className="bt-fly-h">{sec.title}</div>
+              {sec.tools.map((k) => (
+                <button key={k} type="button" role="menuitem" className="bt-fly-i" aria-label={TOOL_META[k].name} data-on={tool === k ? "1" : undefined} onClick={() => pick(grp.id, k)}>
+                  <ToolIcon kind={k} size={22} />
+                  <span style={{ flex: 1 }}>{TOOL_META[k].name}</span>
+                  {TOOL_HOTKEY[k] && <span className="bt-fly-k">{TOOL_HOTKEY[k]!.label}</span>}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Floating style bar for the selected drawing. */
+export function DrawStyleBar({ d, onChange, onDelete, onClone }: { d: Drawing; onChange: (patch: Partial<Drawing>) => void; onDelete: () => void; onClone: () => void }) {
+  const col = d.color || "";
+  const hasWidth = !["text", "arrowup", "arrowdown", "long", "short"].includes(d.kind);
+  const canDash = !["text", "arrowup", "arrowdown", "brush", "highlighter", "avwap"].includes(d.kind);
+  return (
+    <div className="bt-style" role="toolbar" aria-label="Drawing style" onPointerDown={(e) => e.stopPropagation()}>
+      <span className="bt-style-n">{TOOL_META[d.kind].name}</span>
+      <span className="bt-style-sep" />
+      <div className="bt-swatches">
+        {DRAW_COLORS.map((c) => (
+          <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={col === c} className="bt-sw" style={{ background: c }} onClick={() => onChange({ color: c })} />
+        ))}
+        <label className="bt-sw bt-sw-custom" title="Custom colour">
+          <input type="color" aria-label="Custom colour" value={/^#[0-9a-f]{6}$/i.test(col) ? col : "#f2f2ee"} onChange={(e) => onChange({ color: e.target.value })} />
+        </label>
+      </div>
+      {hasWidth && (
+        <>
+          <span className="bt-style-sep" />
+          <div className="bt-widths">
+            {[1, 2, 3, 4].map((w) => (
+              <button key={w} type="button" aria-label={`Width ${w}`} aria-pressed={(d.w || 1.4) === (w === 1 ? 1.4 : w)} className="bt-wd" onClick={() => onChange({ w: w === 1 ? 1.4 : w })}>
+                <span style={{ height: w === 1 ? 1.4 : w }} />
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {canDash && (
+        <button type="button" aria-label="Dashed" aria-pressed={!!d.dash} className="bt-sbtn" onClick={() => onChange({ dash: !d.dash })} title="Dashed line">
+          <svg width="20" height="12" viewBox="0 0 20 12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M2 6h4M8 6h4M14 6h4" /></svg>
+        </button>
+      )}
+      {d.kind === "text" && (
+        <button type="button" aria-label="Edit text" className="bt-sbtn" title="Edit text" onClick={() => { const t = window.prompt("Text", d.text || ""); if (t && t.trim()) onChange({ text: t.trim().slice(0, 80) }); }}>Aa</button>
+      )}
+      <span className="bt-style-sep" />
+      <button type="button" aria-label="Clone drawing" className="bt-sbtn" title="Clone" onClick={onClone}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg>
+      </button>
+      <button type="button" aria-label="Delete drawing" className="bt-sbtn" title="Delete (Del)" onClick={onDelete}><Trash2 className="h-4 w-4" /></button>
+    </div>
+  );
+}
