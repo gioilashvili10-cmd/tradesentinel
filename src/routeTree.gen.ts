@@ -12,22 +12,22 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as BacktestRouteImport } from './routes/backtest'
+import { Route as BoardRouteImport } from './routes/board'
 import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DisciplineRouteImport } from './routes/discipline'
 import { Route as LogRouteImport } from './routes/log'
+import { Route as NewsRouteImport } from './routes/news'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RefundsRouteImport } from './routes/refunds'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as ReviewsRouteImport } from './routes/reviews'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ThankYouRouteImport } from './routes/thank-you'
 import { Route as VisionRouteImport } from './routes/vision'
-import { Route as NewsRouteImport } from './routes/news'
-import { Route as BacktestRouteImport } from './routes/backtest'
 import { Route as ZenRouteImport } from './routes/zen'
-import { Route as BoardRouteImport } from './routes/board'
-import { Route as ReviewsRouteImport } from './routes/reviews'
 import { Route as CheckoutCycleRouteImport } from './routes/checkout.$cycle'
 import { Route as TradeIdRouteImport } from './routes/trade.$id'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
@@ -45,6 +45,16 @@ const AdminRoute = AdminRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BacktestRoute = BacktestRouteImport.update({
+  id: '/backtest',
+  path: '/backtest',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BoardRoute = BoardRouteImport.update({
+  id: '/board',
+  path: '/board',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CalendarRoute = CalendarRouteImport.update({
@@ -67,6 +77,11 @@ const LogRoute = LogRouteImport.update({
   path: '/log',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NewsRoute = NewsRouteImport.update({
+  id: '/news',
+  path: '/news',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -80,6 +95,11 @@ const RefundsRoute = RefundsRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReviewsRoute = ReviewsRouteImport.update({
+  id: '/reviews',
+  path: '/reviews',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -100,26 +120,6 @@ const ThankYouRoute = ThankYouRouteImport.update({
 const VisionRoute = VisionRouteImport.update({
   id: '/vision',
   path: '/vision',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const NewsRoute = NewsRouteImport.update({
-  id: '/news',
-  path: '/news',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BacktestRoute = BacktestRouteImport.update({
-  id: '/backtest',
-  path: '/backtest',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BoardRoute = BoardRouteImport.update({
-  id: '/board',
-  path: '/board',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ReviewsRoute = ReviewsRouteImport.update({
-  id: '/reviews',
-  path: '/reviews',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ZenRoute = ZenRouteImport.update({
@@ -148,22 +148,22 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
+  '/backtest': typeof BacktestRoute
+  '/board': typeof BoardRoute
   '/calendar': typeof CalendarRoute
   '/dashboard': typeof DashboardRoute
   '/discipline': typeof DisciplineRoute
   '/log': typeof LogRoute
+  '/news': typeof NewsRoute
   '/privacy': typeof PrivacyRoute
   '/refunds': typeof RefundsRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/reviews': typeof ReviewsRoute
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
   '/vision': typeof VisionRoute
-  '/news': typeof NewsRoute
-  '/backtest': typeof BacktestRoute
   '/zen': typeof ZenRoute
-  '/board': typeof BoardRoute
-  '/reviews': typeof ReviewsRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -172,22 +172,22 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
+  '/backtest': typeof BacktestRoute
+  '/board': typeof BoardRoute
   '/calendar': typeof CalendarRoute
   '/dashboard': typeof DashboardRoute
   '/discipline': typeof DisciplineRoute
   '/log': typeof LogRoute
+  '/news': typeof NewsRoute
   '/privacy': typeof PrivacyRoute
   '/refunds': typeof RefundsRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/reviews': typeof ReviewsRoute
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
   '/vision': typeof VisionRoute
-  '/news': typeof NewsRoute
-  '/backtest': typeof BacktestRoute
   '/zen': typeof ZenRoute
-  '/board': typeof BoardRoute
-  '/reviews': typeof ReviewsRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -197,22 +197,22 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
+  '/backtest': typeof BacktestRoute
+  '/board': typeof BoardRoute
   '/calendar': typeof CalendarRoute
   '/dashboard': typeof DashboardRoute
   '/discipline': typeof DisciplineRoute
   '/log': typeof LogRoute
+  '/news': typeof NewsRoute
   '/privacy': typeof PrivacyRoute
   '/refunds': typeof RefundsRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/reviews': typeof ReviewsRoute
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
   '/vision': typeof VisionRoute
-  '/news': typeof NewsRoute
-  '/backtest': typeof BacktestRoute
   '/zen': typeof ZenRoute
-  '/board': typeof BoardRoute
-  '/reviews': typeof ReviewsRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -223,22 +223,22 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/auth'
+    | '/backtest'
+    | '/board'
     | '/calendar'
     | '/dashboard'
     | '/discipline'
     | '/log'
+    | '/news'
     | '/privacy'
     | '/refunds'
     | '/reset-password'
+    | '/reviews'
     | '/settings'
     | '/terms'
     | '/thank-you'
     | '/vision'
-    | '/news'
-    | '/backtest'
     | '/zen'
-    | '/board'
-    | '/reviews'
     | '/checkout/$cycle'
     | '/trade/$id'
     | '/api/public/payments/webhook'
@@ -247,22 +247,22 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/auth'
+    | '/backtest'
+    | '/board'
     | '/calendar'
     | '/dashboard'
     | '/discipline'
     | '/log'
+    | '/news'
     | '/privacy'
     | '/refunds'
     | '/reset-password'
+    | '/reviews'
     | '/settings'
     | '/terms'
     | '/thank-you'
     | '/vision'
-    | '/news'
-    | '/backtest'
     | '/zen'
-    | '/board'
-    | '/reviews'
     | '/checkout/$cycle'
     | '/trade/$id'
     | '/api/public/payments/webhook'
@@ -271,22 +271,22 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/auth'
+    | '/backtest'
+    | '/board'
     | '/calendar'
     | '/dashboard'
     | '/discipline'
     | '/log'
+    | '/news'
     | '/privacy'
     | '/refunds'
     | '/reset-password'
+    | '/reviews'
     | '/settings'
     | '/terms'
     | '/thank-you'
     | '/vision'
-    | '/news'
-    | '/backtest'
     | '/zen'
-    | '/board'
-    | '/reviews'
     | '/checkout/$cycle'
     | '/trade/$id'
     | '/api/public/payments/webhook'
@@ -296,22 +296,22 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
+  BacktestRoute: typeof BacktestRoute
+  BoardRoute: typeof BoardRoute
   CalendarRoute: typeof CalendarRoute
   DashboardRoute: typeof DashboardRoute
   DisciplineRoute: typeof DisciplineRoute
   LogRoute: typeof LogRoute
+  NewsRoute: typeof NewsRoute
   PrivacyRoute: typeof PrivacyRoute
   RefundsRoute: typeof RefundsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ReviewsRoute: typeof ReviewsRoute
   SettingsRoute: typeof SettingsRoute
   TermsRoute: typeof TermsRoute
   ThankYouRoute: typeof ThankYouRoute
   VisionRoute: typeof VisionRoute
-  NewsRoute: typeof NewsRoute
-  BacktestRoute: typeof BacktestRoute
   ZenRoute: typeof ZenRoute
-  BoardRoute: typeof BoardRoute
-  ReviewsRoute: typeof ReviewsRoute
   CheckoutCycleRoute: typeof CheckoutCycleRoute
   TradeIdRoute: typeof TradeIdRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
@@ -338,6 +338,20 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/backtest': {
+      id: '/backtest'
+      path: '/backtest'
+      fullPath: '/backtest'
+      preLoaderRoute: typeof BacktestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/board': {
+      id: '/board'
+      path: '/board'
+      fullPath: '/board'
+      preLoaderRoute: typeof BoardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/calendar': {
@@ -368,6 +382,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LogRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/news': {
+      id: '/news'
+      path: '/news'
+      fullPath: '/news'
+      preLoaderRoute: typeof NewsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -387,6 +408,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reviews': {
+      id: '/reviews'
+      path: '/reviews'
+      fullPath: '/reviews'
+      preLoaderRoute: typeof ReviewsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -415,34 +443,6 @@ declare module '@tanstack/react-router' {
       path: '/vision'
       fullPath: '/vision'
       preLoaderRoute: typeof VisionRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/news': {
-      id: '/news'
-      path: '/news'
-      fullPath: '/news'
-      preLoaderRoute: typeof NewsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/backtest': {
-      id: '/backtest'
-      path: '/backtest'
-      fullPath: '/backtest'
-      preLoaderRoute: typeof BacktestRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/board': {
-      id: '/board'
-      path: '/board'
-      fullPath: '/board'
-      preLoaderRoute: typeof BoardRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reviews': {
-      id: '/reviews'
-      path: '/reviews'
-      fullPath: '/reviews'
-      preLoaderRoute: typeof ReviewsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/zen': {
@@ -480,22 +480,22 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
+  BacktestRoute: BacktestRoute,
+  BoardRoute: BoardRoute,
   CalendarRoute: CalendarRoute,
   DashboardRoute: DashboardRoute,
   DisciplineRoute: DisciplineRoute,
   LogRoute: LogRoute,
+  NewsRoute: NewsRoute,
   PrivacyRoute: PrivacyRoute,
   RefundsRoute: RefundsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ReviewsRoute: ReviewsRoute,
   SettingsRoute: SettingsRoute,
   TermsRoute: TermsRoute,
   ThankYouRoute: ThankYouRoute,
   VisionRoute: VisionRoute,
-  NewsRoute: NewsRoute,
-  BacktestRoute: BacktestRoute,
   ZenRoute: ZenRoute,
-  BoardRoute: BoardRoute,
-  ReviewsRoute: ReviewsRoute,
   CheckoutCycleRoute: CheckoutCycleRoute,
   TradeIdRoute: TradeIdRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
