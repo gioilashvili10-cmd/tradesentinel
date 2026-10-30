@@ -797,7 +797,7 @@ function BacktestPage() {
   if (phase === "setup") {
     const total = bars.length;
     return (
-      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
+      <div className="bt-page mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
         {header}
         {view === "hub" && (
           <>
@@ -1250,10 +1250,7 @@ function BacktestPage() {
         <button type="button" onClick={() => submit("short")} className="bt-sell" aria-label="Sell at market">Sell</button>
         <input type="number" min={0} step="any" value={size} onChange={(e) => setSize(Number(e.target.value))} className="ctl" aria-label="Size" style={{ width: 64, height: 34 }} />
         <div className="bt-sep" />
-        <div className="bt-scrub" title={`${Math.round(progress * 100)}% of the replay`}>
-          <input type="range" min={0} max={Math.max(1, bars.length - 1 - startIdx)} value={cur - startIdx} aria-label="Replay position"
-            onChange={(e) => { const target = startIdx + Number(e.target.value); if (target > curRef.current) advance(target - curRef.current); }} />
-        </div>
+        <div style={{ flex: 1, minWidth: 8 }} />
         <button type="button" onClick={() => (atEnd ? null : setPlaying((p) => !p))} disabled={atEnd} className="bt-tbtn" aria-label={playing ? "Pause" : "Play"} title="Play / Pause (Space)">
           {playing ? <Pause className="h-[18px] w-[18px]" /> : <Play className="h-[18px] w-[18px]" />}
         </button>
@@ -1410,6 +1407,8 @@ function Styles() {
       .bt-mcustom .btn-ghost{height:30px;padding:0 12px}
       .bt-scrub{flex:1;min-width:60px;display:flex;align-items:center}
       .bt-scrub input{width:100%;accent-color:#fff;cursor:pointer}
+      /* backtest uses its own vivid trading colours instead of the (soft) site accents */
+      .bt-ws,.bt-page{--theme-metric-accent:#30d158;--theme-neg-accent:#ff453a}
       .bt-buy,.bt-sell{height:34px;padding:0 20px;border-radius:9px;font-size:13px;font-weight:700;transition:filter .15s}
       html .bt-buy,html .bt-sell{color:#050505 !important}
       .bt-buy{background:var(--theme-metric-accent)}.bt-sell{background:var(--theme-neg-accent)}
