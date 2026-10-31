@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, forwardRef } from "react";
 import type { Bar } from "@/lib/backtest/core";
+import type { Figures } from "@/lib/backtest/scripts/types";
 import type { Pane } from "@/lib/backtest/indicators";
 import { TOOL_META, defaultStop, dragDrawing, hitDrawing as hitDrawingGeo, idxOfT, paintDrawing, tOfIdx, type DPoint, type DrawKind, type Drawing, type Geo, type Handle } from "@/lib/backtest/drawings";
 
@@ -93,6 +94,8 @@ interface Props {
   /** Text for the watermark (symbol + interval). */
   watermarkText?: string;
   marks?: ExecMark[];
+  /** Boxes / lines / labels / tables drawn by script indicators. */
+  figures?: Figures;
   syncCross?: boolean;
   /** Size the chart box to its parent with inline styles (no CSS classes needed). */
   fill?: boolean;
@@ -139,7 +142,7 @@ function niceStep(range: number, target: number) {
   return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * mag;
 }
 
-export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, className, tool = null, drawings = [], onDrawings, onToolDone, onSelect, overlays = [], panes = [], chartStyle = DEFAULT_CHART_STYLE, watermarkText = "", marks = [], onContext, syncCross = false, fill = false, magnet = false, locked = false, hidden = false }, ref) {
+export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, className, tool = null, drawings = [], onDrawings, onToolDone, onSelect, overlays = [], panes = [], chartStyle = DEFAULT_CHART_STYLE, watermarkText = "", marks = [], figures, onContext, syncCross = false, fill = false, magnet = false, locked = false, hidden = false }, ref) {
   const wrap = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const view = useRef({ visible: 90, offset: 0 });
@@ -153,8 +156,8 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
   const draft = useRef<{ kind: DrawKind; a: DPoint; b: DPoint; c?: DPoint; pts?: DPoint[]; stage: 0 | 1 | 2 } | null>(null);
   const selected = useRef<string | null>(null);
   const dDrag = useRef<{ id: string; mode: "move" | Handle; from: DPoint; orig: Drawing } | null>(null);
-  const props = useRef({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, watermarkText, marks, onContext, syncCross, magnet, locked, hidden });
-  props.current = { candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, watermarkText, marks, onContext, syncCross, magnet, locked, hidden };
+  const props = useRef({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, watermarkText, marks, figures, onContext, syncCross, magnet, locked, hidden });
+  props.current = { candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, watermarkText, marks, figures, onContext, syncCross, magnet, locked, hidden };
   const raf = useRef(0);
   const token = useRef({}).current;
 
@@ -318,6 +321,31 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       ctx.fillText(l.text, clampX(l.x, l.text), ly);
     }
 
+    // script indicators: boxes go behind the candles
+    const fig = props.current.figures;
+    const FX = (t: number) => (idxOfT(cs, t) - first) * step + step / 2;
+    if (fig) {
+      for (const bx of fig.boxes) {
+        const x1 = FX(bx.t1), x2 = FX(bx.t2);
+        if (x2 < 0 || x1 > plotW) continue;
+        const y1 = yOf(bx.hi), y2 = yOf(bx.lo);
+        const xa = Math.max(0, x1), xb = Math.min(plotW, x2);
+        if (y2 < top || y1 > top + plotH) continue;
+        ctx.fillStyle = bx.fill;
+        ctx.fillRect(xa, y1, Math.max(1, xb - xa), Math.max(1, y2 - y1));
+        ctx.strokeStyle = bx.border;
+        ctx.strokeRect(xa + 0.5, y1 + 0.5, Math.max(1, xb - xa) - 1, Math.max(1, y2 - y1) - 1);
+        if (bx.text) {
+          ctx.font = `600 ${FS}px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif`;
+          ctx.fillStyle = bx.textColor || "#ddd";
+          ctx.textAlign = "center";
+          ctx.fillText(bx.text, (xa + xb) / 2, y1 + 11);
+          ctx.font = MONO;
+          ctx.textAlign = "left";
+        }
+      }
+    }
+
     // axis frame (TradingView-style separators + ticks)
     {
       const axY = Math.round(top + plotH + panesH) + 0.5;
@@ -373,6 +401,87 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         ctx.strokeStyle = border;
         ctx.strokeRect(bx + 0.5, Math.round(y) + 0.5, bw - 1, Math.max(1, Math.round(h) - 1));
       }
+    }
+
+    // script indicators: lines, labels and tables on top of the candles
+    if (fig) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, top, plotW, plotH + panesH);
+      ctx.clip();
+      for (const ln of fig.lines) {
+        ctx.strokeStyle = ln.color;
+        ctx.lineWidth = ln.width;
+        ctx.setLineDash(ln.dash === "dotted" ? [1.5, 3] : ln.dash === "dashed" ? [6, 4] : []);
+        ctx.beginPath();
+        if (ln.vertical) {
+          const x = Math.round(FX(ln.t1)) + 0.5;
+          if (x < 0 || x > plotW) continue;
+          ctx.moveTo(x, top);
+          ctx.lineTo(x, top + plotH + panesH);
+        } else {
+          const x1 = FX(ln.t1), x2 = FX(ln.t2);
+          if ((x1 < 0 && x2 < 0) || (x1 > plotW && x2 > plotW)) continue;
+          if (ln.p1 === ln.p2) {
+            const y = Math.round(yOf(ln.p1)) + 0.5;
+            ctx.moveTo(x1, y);
+            ctx.lineTo(x2 <= x1 ? x1 + 2 : x2, y);
+          } else {
+            ctx.moveTo(x1, yOf(ln.p1));
+            ctx.lineTo(x2, yOf(ln.p2));
+          }
+        }
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      ctx.lineWidth = 1;
+      for (const lb of fig.labels) {
+        const lines = lb.text.split("\n");
+        const px = Math.max(8, lb.size);
+        ctx.font = `600 ${px}px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif`;
+        ctx.fillStyle = lb.color;
+        const lh = px + 2;
+        let x = FX(lb.t);
+        if (x < -40 || x > plotW + 60) continue;
+        let y: number;
+        if (lb.anchor) y = lb.anchor === "top" ? top + 10 : top + plotH - 10;
+        else {
+          y = yOf(lb.p);
+          if (y < top - 30 || y > top + plotH + 30) continue;
+        }
+        ctx.textAlign = lb.pos === "right" ? "left" : lb.pos === "left" ? "right" : "center";
+        if (lb.pos === "right") x += 6;
+        if (lb.pos === "left") x -= 6;
+        const h = lines.length * lh;
+        const y0 = lb.anchor ? (lb.anchor === "top" ? y : y - h + lh) : lb.pos === "up" ? y - 4 - h + lh : lb.pos === "down" ? y + 4 : y - h / 2 + lh / 2;
+        lines.forEach((tx, k) => ctx.fillText(tx, x, y0 + k * lh + (lb.pos === "down" ? lh / 2 : 0) - (lb.pos === "up" ? lh / 2 : 0)));
+      }
+      ctx.restore();
+      ctx.textAlign = "left";
+      for (const tb of fig.tables) {
+        const px = Math.max(8, tb.size);
+        ctx.font = `${px}px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif`;
+        const cols = Math.max(...tb.rows.map((r) => r.length));
+        const cw = new Array<number>(cols).fill(0);
+        for (const r of tb.rows) r.forEach((c, k) => (cw[k] = Math.max(cw[k], ctx.measureText(c.text).width + 14)));
+        const rh = px + 8;
+        const tw = cw.reduce((a, c) => a + c, 0), th = rh * tb.rows.length;
+        const m = 8;
+        const x0 = tb.pos[1] === "l" ? m : tb.pos[1] === "c" ? (plotW - tw) / 2 : plotW - tw - m;
+        const y0 = tb.pos[0] === "t" ? top + m : tb.pos[0] === "m" ? top + (plotH - th) / 2 : top + plotH - th - m;
+        ctx.fillStyle = "rgba(8,8,10,0.72)";
+        ctx.fillRect(x0, y0, tw, th);
+        tb.rows.forEach((r, ri) => {
+          let cx = x0;
+          r.forEach((c, k) => {
+            if (c.bg) { ctx.fillStyle = c.bg; ctx.fillRect(cx, y0 + ri * rh, cw[k], rh); }
+            ctx.fillStyle = c.color;
+            ctx.fillText(c.text, cx + 7, y0 + ri * rh + rh / 2 + 0.5);
+            cx += cw[k];
+          });
+        });
+      }
+      ctx.font = MONO;
     }
 
     // current price
@@ -735,7 +844,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     if (!raf.current) raf.current = requestAnimationFrame(draw);
   }, [draw]);
 
-  useEffect(schedule, [marks, candles, lines, decimals, drawings, overlays, panes, tool, chartStyle, schedule]);
+  useEffect(schedule, [figures, marks, candles, lines, decimals, drawings, overlays, panes, tool, chartStyle, schedule]);
 
   useEffect(() => {
     const box = wrap.current;

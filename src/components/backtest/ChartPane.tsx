@@ -1,7 +1,7 @@
 import { forwardRef, useMemo } from "react";
 import { ReplayChart, type ChartHandle, type ChartLine, type ExecMark, type ChartStyle, type DrawKind, type Drawing, type Overlay as ChartOverlay } from "./ReplayChart";
 import { baseIntervalMin, candlesAt, resample, type Bar } from "@/lib/backtest/core";
-import { computeIndicators, type IndConfig } from "@/lib/backtest/indicators";
+import { computeFigures, computeIndicators, scriptNeeds, type IndConfig } from "@/lib/backtest/indicators";
 
 export function tfLabel(min: number) {
   if (min % 1440 === 0) return `${min / 1440}D`;
@@ -26,6 +26,9 @@ interface Props {
   drawings: Drawing[];
   lines: ChartLine[];
   marks?: ExecMark[];
+  /** All loaded instruments (chart + extras) for indicators that compare markets. */
+  companions?: Record<string, Bar[]>;
+  symbol?: string;
   onActivate: () => void;
   onDrawings: (next: Drawing[]) => void;
   onToolDone: () => void;
@@ -47,6 +50,25 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
   const full = useMemo(() => (bars && tfMin > base ? resample(bars, tfMin) : null), [bars, tfMin, base]);
   const candles = useMemo(() => (bars ? candlesAt(bars, full, nowT, tfMin) : []), [bars, nowT, tfMin, full]);
   const ind = useMemo(() => computeIndicators(candles, p.inds), [candles, p.inds]);
+  // other loaded instruments, resampled once per interval, cut at the replay clock
+  const needs = useMemo(() => scriptNeeds(p.inds), [p.inds]);
+  const compFull = useMemo(() => {
+    const m: Record<string, { bars: Bar[]; full: Bar[] | null }> = {};
+    for (const sy of needs) {
+      const b = p.companions?.[sy];
+      if (!b || b.length === 0 || sy === p.symbol) continue;
+      const bs = baseIntervalMin(b);
+      m[sy] = { bars: b, full: tfMin > bs ? resample(b, tfMin) : null };
+    }
+    return m;
+  }, [needs, p.companions, p.symbol, tfMin]);
+  const figures = useMemo(() => {
+    if (!p.inds.some((i) => i.on && ["killzones", "smtqt", "trueopens"].includes(i.kind))) return undefined;
+    return computeFigures(p.inds, {
+      candles, tfMin, symbol: p.symbol ?? "", decimals: p.decimals,
+      getCandles: (sy) => { const c = compFull[sy]; return c ? candlesAt(c.bars, c.full, nowT, tfMin) : null; },
+    });
+  }, [candles, p.inds, compFull, nowT, tfMin, p.symbol, p.decimals]);
   const overlays: ChartOverlay[] = useMemo(() => {
     const out: ChartOverlay[] = [];
     for (const o of ind.overlays) {
@@ -87,6 +109,7 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
           decimals={p.decimals}
           lines={p.lines}
           marks={p.marks}
+          figures={figures}
           overlays={overlays}
           panes={ind.panes}
           chartStyle={p.style}

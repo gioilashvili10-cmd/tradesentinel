@@ -26,7 +26,7 @@ import { deleteSessionBars, getSessionBars, putSessionBars } from "@/lib/backtes
 import { SessionsHub } from "@/components/backtest/SessionsHub";
 import { DrawStyleBar, DrawToolbar } from "@/components/backtest/DrawToolbar";
 import { TOOL_HOTKEY, TOOL_META } from "@/lib/backtest/drawings";
-import type { IndConfig } from "@/lib/backtest/indicators";
+import { scriptNeeds, type IndConfig } from "@/lib/backtest/indicators";
 import { nsGet, nsSet } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
@@ -250,7 +250,7 @@ function BacktestPage() {
   const [inds, setInds] = useState<IndConfig[]>(() => {
     try {
       const v = JSON.parse(nsGet("ts-backtest-inds-v2") || "null");
-      if (Array.isArray(v)) return v.filter((x) => x && typeof x.id === "string" && ["ema", "sma", "vwap", "bb", "rsi", "vol"].includes(x.kind) && typeof x.period === "number" && typeof x.color === "string");
+      if (Array.isArray(v)) return v.filter((x) => x && typeof x.id === "string" && ["ema", "sma", "vwap", "bb", "rsi", "vol", "killzones", "smtqt", "trueopens"].includes(x.kind) && typeof x.period === "number" && typeof x.color === "string");
     } catch { /* ignore */ }
     return [];
   });
@@ -749,6 +749,31 @@ function BacktestPage() {
 
   const instOf = (sym: string): Instrument => (sym === symbol ? inst : INSTRUMENTS.find((i) => i.symbol === sym) ?? customs[sym] ?? { symbol: sym, name: sym, pointValue: 1, decimals: 2 });
   const barsOf = (sym: string): Bar[] | null => (sym === symbol ? bars : store[sym] ?? null);
+  // script indicators that compare markets (SMT) need the other instruments' candles for the same period
+  const needsList = useMemo(() => scriptNeeds(inds), [inds]);
+  const triedExtra = useRef<Set<string>>(new Set());
+  const allBars = useMemo(() => ({ [symbol]: bars, ...store }), [symbol, bars, store]);
+  useEffect(() => {
+    if (!st || !bars.length) return;
+    const missing = needsList.filter((sy) => sy !== symbol && !store[sy] && !triedExtra.current.has(sy));
+    if (!missing.length) return;
+    missing.forEach((sy) => triedExtra.current.add(sy));
+    void (async () => {
+      for (const sy of missing) {
+        try {
+          const span = Math.ceil((bars[bars.length - 1].t - bars[0].t) / 86400000) + 2;
+          const r = hasDeepHistory(sy)
+            ? await fetchDeep({ data: { symbol: sy, from: toDateInput(bars[0].t), days: Math.max(3, Math.min(190, span)) } })
+            : range !== "custom" ? await fetchBars({ data: { symbol: sy, range } }) : ({ ok: false, error: "unsupported" } as const);
+          if (r.ok) setStore((m) => ({ ...m, [sy]: r.bars }));
+          else toast.error(`No data for ${instOf(sy).name} — the SMT indicator can't compare against it.`);
+        } catch {
+          toast.error(`Couldn't load ${instOf(sy).name} for the SMT indicator.`);
+        }
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsList, st, bars, symbol]);
   const targets = (all: boolean) => (all ? panes.map((_, k) => k) : [active]);
 
   const changeSymbol = async (sym: string) => {
@@ -1215,6 +1240,8 @@ function BacktestPage() {
                   nowT={now}
                   tfMin={pn.tfMin}
                   inds={inds}
+                  companions={allBars}
+                  symbol={pn.symbol}
                   style={cstyle}
                   active={k === active}
                   multi={panes.length > 1}

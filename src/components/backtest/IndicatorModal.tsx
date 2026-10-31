@@ -1,9 +1,61 @@
 import { useState } from "react";
-import { Eye, EyeOff, Search, Trash2, X } from "lucide-react";
+import { Eye, EyeOff, Search, Settings2, Trash2, X, ChevronLeft } from "lucide-react";
+import { INSTRUMENTS } from "@/lib/backtest/core";
+import { SCRIPTS, isScriptKind } from "@/lib/backtest/scripts";
+import { defaultsOf, type Field } from "@/lib/backtest/scripts/types";
 import { INDICATOR_CATALOG, indicatorName, newIndicator, type IndConfig } from "@/lib/backtest/indicators";
 
 export function IndicatorModal({ inds, onChange, onClose }: { inds: IndConfig[]; onChange: (v: IndConfig[]) => void; onClose: () => void }) {
   const [q, setQ] = useState("");
+  const [editId, setEditId] = useState<string | null>(null);
+  const editing = inds.find((x) => x.id === editId && isScriptKind(x.kind));
+  if (editing && isScriptKind(editing.kind)) {
+    const def = SCRIPTS[editing.kind];
+    const vals = { ...defaultsOf(def.schema), ...(editing.opts ?? {}) };
+    const setOpt = (k: string, v: unknown) => onChange(inds.map((x) => (x.id === editing.id ? { ...x, opts: { ...vals, [k]: v } } : x)));
+    const groups: string[] = [];
+    for (const f of def.schema) if (!groups.includes(f.group)) groups.push(f.group);
+    const ctl = (f: Field) => {
+      const v = vals[f.k];
+      if (f.type === "bool") return <input type="checkbox" checked={!!v} aria-label={f.label} onChange={(e) => setOpt(f.k, e.target.checked)} style={{ width: 18, height: 18 }} />;
+      if (f.type === "color") return <input type="color" value={String(v)} aria-label={f.label} onChange={(e) => setOpt(f.k, e.target.value)} style={{ width: 32, height: 24, padding: 0, border: "1px solid rgba(255,255,255,.2)", borderRadius: 6, background: "transparent", cursor: "pointer" }} />;
+      if (f.type === "int" || f.type === "float") return <input type="number" className="ctl" value={Number(v)} min={f.min} max={f.max} step={f.type === "int" ? 1 : 0.1} aria-label={f.label} style={{ width: 76, height: 28, padding: "0 8px", fontSize: 12 }}
+        onChange={(e) => { const n = Number(e.target.value); if (Number.isFinite(n)) setOpt(f.k, Math.max(f.min ?? -1e9, Math.min(f.max ?? 1e9, f.type === "int" ? Math.round(n) : n))); }} />;
+      if (f.type === "select") return <select className="ctl" value={String(v)} aria-label={f.label} onChange={(e) => setOpt(f.k, e.target.value)} style={{ minWidth: 110, height: 28, fontSize: 12 }}>{f.options!.map((o) => <option key={o} value={o}>{o}</option>)}</select>;
+      if (f.type === "symbol") return <select className="ctl" value={String(v)} aria-label={f.label} onChange={(e) => setOpt(f.k, e.target.value)} style={{ minWidth: 150, height: 28, fontSize: 12 }}>{INSTRUMENTS.map((i) => <option key={i.symbol} value={i.symbol}>{i.name}</option>)}</select>;
+      return <input type="text" className="ctl" value={String(v)} aria-label={f.label} placeholder={f.type === "session" ? "HHMM-HHMM" : ""} onChange={(e) => setOpt(f.k, e.target.value)} style={{ width: f.type === "session" ? 110 : 130, height: 28, padding: "0 8px", fontSize: 12 }} />;
+    };
+    return (
+      <div className="bt-modal-back" onPointerDown={onClose}>
+        <div role="dialog" aria-label={`${def.name} settings`} className="bt-modal" onPointerDown={(e) => e.stopPropagation()}>
+          <div className="bt-modal-head">
+            <button type="button" onClick={() => setEditId(null)} aria-label="Back" className="bt-tbtn"><ChevronLeft className="h-4 w-4" /></button>
+            <div style={{ flex: 1, marginLeft: 8 }}>
+              <div style={{ fontSize: 17, fontWeight: 600 }}>{def.name}</div>
+              <div style={{ fontSize: 12, opacity: 0.6, marginTop: 2 }}>Settings</div>
+            </div>
+            <button type="button" onClick={onClose} aria-label="Close" className="bt-tbtn"><X className="h-4 w-4" /></button>
+          </div>
+          <div className="bt-modal-body">
+            {groups.map((g) => (
+              <div key={g}>
+                <div className="bt-cap">{g}</div>
+                {def.schema.filter((f) => f.group === g).map((f) => (
+                  <div key={f.k} className="bt-row" title={f.hint}>
+                    <span style={{ flex: 1, fontSize: 13 }}>{f.label}</span>
+                    {ctl(f)}
+                  </div>
+                ))}
+              </div>
+            ))}
+            <div style={{ padding: "14px 0" }}>
+              <button type="button" className="btn-ghost" onClick={() => onChange(inds.map((x) => (x.id === editing.id ? { ...x, opts: defaultsOf(def.schema) } : x)))}>Reset to defaults</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
   const list = INDICATOR_CATALOG.filter((c) => (c.name + " " + c.desc + " " + c.kind).toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <div className="bt-modal-back" onPointerDown={onClose}>
@@ -29,13 +81,16 @@ export function IndicatorModal({ inds, onChange, onClose }: { inds: IndConfig[];
                 <div key={c.id} className="bt-row">
                   <span style={{ width: 10, height: 10, borderRadius: 99, background: c.color, flexShrink: 0 }} />
                   <span style={{ flex: 1, fontSize: 13.5 }}>{indicatorName(c)}</span>
+                  {isScriptKind(c.kind) && (
+                    <button type="button" className="bt-tbtn" aria-label={`${indicatorName(c)} settings`} onClick={() => setEditId(c.id)}><Settings2 className="h-4 w-4" /></button>
+                  )}
                   {c.period > 0 && (
                     <input type="number" min={2} max={500} value={c.period} aria-label={`${indicatorName(c)} period`} className="ctl"
                       style={{ width: 64, height: 28, padding: "0 8px", fontSize: 12 }}
                       onChange={(e) => onChange(inds.map((x) => (x.id === c.id ? { ...x, period: Math.max(2, Math.min(500, Math.round(Number(e.target.value)) || 2)) } : x)))} />
                   )}
-                  <input type="color" value={c.color} aria-label="Colour" onChange={(e) => onChange(inds.map((x) => (x.id === c.id ? { ...x, color: e.target.value } : x)))}
-                    style={{ width: 28, height: 24, padding: 0, border: "1px solid rgba(255,255,255,.2)", borderRadius: 6, background: "transparent", cursor: "pointer" }} />
+                  {!isScriptKind(c.kind) && <input type="color" value={c.color} aria-label="Colour" onChange={(e) => onChange(inds.map((x) => (x.id === c.id ? { ...x, color: e.target.value } : x)))}
+                    style={{ width: 28, height: 24, padding: 0, border: "1px solid rgba(255,255,255,.2)", borderRadius: 6, background: "transparent", cursor: "pointer" }} />}
                   <button type="button" className="bt-tbtn" aria-label={c.on ? "Hide" : "Show"} onClick={() => onChange(inds.map((x) => (x.id === c.id ? { ...x, on: !x.on } : x)))}>
                     {c.on ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
                   </button>

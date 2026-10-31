@@ -1,12 +1,16 @@
 import type { Bar } from "./core";
+import { SCRIPTS, isScriptKind, type ScriptKind } from "./scripts";
+import { defaultsOf, emptyFigures, type Figures, type Opts } from "./scripts/types";
 
-export type IndKind = "ema" | "sma" | "vwap" | "bb" | "rsi" | "vol";
+export type IndKind = "ema" | "sma" | "vwap" | "bb" | "rsi" | "vol" | ScriptKind;
 export interface IndConfig {
   id: string;
   kind: IndKind;
   period: number;
   on: boolean;
   color: string;
+  /** Settings of script-style indicators (killzones, SMT, true opens). */
+  opts?: Opts;
 }
 
 export const DEFAULT_INDICATORS: IndConfig[] = [
@@ -130,6 +134,7 @@ export function computeIndicators(bars: Bar[], cfg: IndConfig[]): { overlays: Ov
 }
 
 export const INDICATOR_CATALOG: { kind: IndKind; name: string; desc: string; period: number }[] = [
+  ...(Object.keys(SCRIPTS) as ScriptKind[]).map((k) => ({ kind: k as IndKind, name: SCRIPTS[k].name, desc: SCRIPTS[k].desc, period: 0 })),
   { kind: "ema", name: "Exponential Moving Average (EMA)", desc: "Trend · overlay", period: 20 },
   { kind: "sma", name: "Simple Moving Average (SMA)", desc: "Trend · overlay", period: 50 },
   { kind: "vwap", name: "VWAP (daily)", desc: "Volume-weighted price · overlay", period: 0 },
@@ -146,10 +151,41 @@ export function newIndicator(kind: IndKind, existing: IndConfig[]): IndConfig {
     period: cat.period,
     on: true,
     color: PALETTE[existing.length % PALETTE.length],
+    ...(isScriptKind(kind) ? { opts: defaultsOf(SCRIPTS[kind].schema) } : {}),
   };
 }
 export function indicatorName(c: IndConfig): string {
   const cat = INDICATOR_CATALOG.find((x) => x.kind === c.kind);
-  const short = { ema: "EMA", sma: "SMA", vwap: "VWAP", bb: "Bollinger Bands", rsi: "RSI", vol: "Volume" }[c.kind];
+  if (isScriptKind(c.kind)) return SCRIPTS[c.kind].name;
+  const short = ({ ema: "EMA", sma: "SMA", vwap: "VWAP", bb: "Bollinger Bands", rsi: "RSI", vol: "Volume" } as Record<string, string>)[c.kind];
   return c.period > 0 ? `${short} ${c.period}` : (cat?.name ?? short);
+}
+
+/** Instruments (besides the chart's own) that the enabled script indicators need data for. */
+export function scriptNeeds(cfg: IndConfig[]): string[] {
+  const out = new Set<string>();
+  for (const c of cfg) {
+    if (!c.on || !isScriptKind(c.kind)) continue;
+    const def = SCRIPTS[c.kind];
+    const o = { ...defaultsOf(def.schema), ...(c.opts ?? {}) };
+    for (const s of def.needs?.(o) ?? []) out.add(s);
+  }
+  return [...out];
+}
+
+/** Figures (boxes, lines, labels, tables) of every enabled script indicator. */
+export function computeFigures(cfg: IndConfig[], ctx: import("./scripts/types").RunCtx): Figures {
+  const all = emptyFigures();
+  for (const c of cfg) {
+    if (!c.on || !isScriptKind(c.kind)) continue;
+    const def = SCRIPTS[c.kind];
+    const o = { ...defaultsOf(def.schema), ...(c.opts ?? {}) };
+    try {
+      const f = def.run(ctx, o);
+      all.lines.push(...f.lines); all.boxes.push(...f.boxes); all.labels.push(...f.labels); all.tables.push(...f.tables);
+    } catch (e) {
+      console.error(`indicator ${def.name} failed`, e);
+    }
+  }
+  return all;
 }
