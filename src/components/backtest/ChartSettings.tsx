@@ -108,13 +108,13 @@ export function ChartSettings({ value, onChange, onClose }: { value: ChartStyle;
         <Toggle on={value.execMarks} label="Execution marks" onTap={() => set({ execMarks: !value.execMarks })} />
         {value.execMarks && (
           <>
-            <Sel label="Mark shape" v={value.execShape} opts={[["triangle", "Triangle"], ["arrow", "Arrow"], ["circle", "Circle"], ["diamond", "Diamond"], ["flag", "Flag"]]} on={(x) => set({ execShape: x as ChartStyle["execShape"] })} />
+            <Sel label="Mark shape" v={value.execShape} opts={[["topstep", "TopStep arrow"], ["triangle", "Triangle"], ["arrow", "Arrow"], ["circle", "Circle"], ["diamond", "Diamond"], ["flag", "Flag"]]} on={(x) => set({ execShape: x as ChartStyle["execShape"] })} />
             <Sel label="Mark size" v={String(value.execSize)} opts={[["8", "Small"], ["12", "Medium"], ["16", "Large"], ["22", "Extra large"]]} on={(x) => set({ execSize: Number(x) })} />
             <Color k="execBuy" label="Buy colour" />
             <Color k="execSell" label="Sell colour" />
             <Toggle on={value.execOutline} label="Outline" onTap={() => set({ execOutline: !value.execOutline })} />
             <Toggle on={value.execLabels} label="Execution labels" onTap={() => set({ execLabels: !value.execLabels })} />
-            {value.execLabels && <Sel label="Label text" v={value.execText} opts={[["full", "Side, size, price"], ["side", "Side + size"], ["price", "Price only"]]} on={(x) => set({ execText: x as ChartStyle["execText"] })} />}
+            {value.execLabels && <Sel label="Label text" v={value.execText} opts={[["topstep", "+ 2 @ 25,839.50"], ["full", "Side, size, price"], ["side", "Side + size"], ["price", "Price only"]]} on={(x) => set({ execText: x as ChartStyle["execText"] })} />}
           </>
         )}
         <Toggle on={value.reverseBtn} label="Reverse position button" onTap={() => set({ reverseBtn: !value.reverseBtn })} />

@@ -625,12 +625,12 @@ function BacktestPage() {
     const out: ExecMark[] = [];
     for (const t of st.closed) {
       const long = t.side === "long";
-      out.push({ t: t.openedAt, price: t.entry, side: long ? "buy" : "sell", label: `${long ? "Buy" : "Sell"} ${t.size} @ ${t.entry}` });
-      out.push({ t: t.closedAt, price: t.exit, side: long ? "sell" : "buy", label: `${long ? "Sell" : "Buy"} ${t.size} @ ${t.exit}` });
+      out.push({ t: t.openedAt, price: t.entry, side: long ? "buy" : "sell", label: `${long ? "Buy" : "Sell"} ${t.size} @ ${t.entry}`, size: t.size });
+      out.push({ t: t.closedAt, price: t.exit, side: long ? "sell" : "buy", label: `${long ? "Sell" : "Buy"} ${t.size} @ ${t.exit}`, size: t.size });
     }
     if (st.position) {
       const p = st.position, long = p.side === "long";
-      out.push({ t: p.openedAt, price: p.entry, side: long ? "buy" : "sell", label: `${long ? "Buy" : "Sell"} ${p.size} @ ${p.entry}` });
+      out.push({ t: p.openedAt, price: p.entry, side: long ? "buy" : "sell", label: `${long ? "Buy" : "Sell"} ${p.size} @ ${p.entry}`, size: p.size });
     }
     return out;
   }, [st, cstyle.execMarks]);

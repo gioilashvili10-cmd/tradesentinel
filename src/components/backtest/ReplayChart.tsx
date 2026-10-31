@@ -15,7 +15,7 @@ export interface ChartLine {
 }
 
 /** A fill drawn on the chart (TradingView "execution marks"). */
-export interface ExecMark { t: number; price: number; side: "buy" | "sell"; label: string }
+export interface ExecMark { t: number; price: number; side: "buy" | "sell"; label: string; size?: number }
 
 export type { DrawKind, DPoint, Drawing } from "@/lib/backtest/drawings";
 /** Empty string = follow the site theme. */
@@ -35,13 +35,13 @@ export interface ChartStyle {
   priceLine: boolean;
   execMarks: boolean;
   execLabels: boolean;
-  execShape: "triangle" | "arrow" | "circle" | "diamond" | "flag";
+  execShape: "topstep" | "triangle" | "arrow" | "circle" | "diamond" | "flag";
   execSize: number;
   execBuy: string;
   execSell: string;
   execOutline: boolean;
   /** What the label says. */
-  execText: "full" | "side" | "price";
+  execText: "topstep" | "full" | "side" | "price";
   bodyOn: boolean;
   wickOn: boolean;
   /** Colour candles by close vs the PREVIOUS close (TradingView option) instead of close vs open. */
@@ -60,7 +60,7 @@ export interface ChartStyle {
 }
 export const DEFAULT_CHART_STYLE: ChartStyle = {
   bg: "", grid: "", gridOn: true, crosshair: "", crossStyle: "dashed",
-  upBody: "", downBody: "", upWick: "", downWick: "", upBorder: "", downBorder: "", borders: false, priceLine: true, execMarks: false, execLabels: false, execShape: "triangle", execSize: 12, execBuy: "", execSell: "", execOutline: true, execText: "full",
+  upBody: "", downBody: "", upWick: "", downWick: "", upBorder: "", downBorder: "", borders: false, priceLine: true, execMarks: false, execLabels: true, execShape: "topstep", execSize: 12, execBuy: "", execSell: "", execOutline: true, execText: "topstep",
   bodyOn: true, wickOn: true, prevClose: false, vGridOn: false, textColor: "", textSize: 11, watermark: "none",
   pnlUnit: "money", reverseBtn: true, extendLines: true, align: "center",
 };
@@ -482,7 +482,12 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         ctx.lineWidth = 1;
         ctx.beginPath();
         const y0 = y + d * 3;
-        if (sty.execShape === "circle") {
+        if (sty.execShape === "topstep") {
+          // thin arrow like TopStepX
+          const sw = Math.max(1, sz * 0.09), hw = sz * 0.32, hh = sz * 0.4;
+          ctx.moveTo(x - sw, y0 + d * sz); ctx.lineTo(x - sw, y0 + d * hh); ctx.lineTo(x - hw, y0 + d * hh); ctx.lineTo(x, y0);
+          ctx.lineTo(x + hw, y0 + d * hh); ctx.lineTo(x + sw, y0 + d * hh); ctx.lineTo(x + sw, y0 + d * sz); ctx.closePath();
+        } else if (sty.execShape === "circle") {
           ctx.arc(x, y0 + d * hs, hs, 0, Math.PI * 2);
         } else if (sty.execShape === "diamond") {
           ctx.moveTo(x, y0); ctx.lineTo(x + hs, y0 + d * hs); ctx.lineTo(x, y0 + d * sz); ctx.lineTo(x - hs, y0 + d * hs); ctx.closePath();
@@ -498,12 +503,23 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
           ctx.moveTo(x, y0); ctx.lineTo(x - hs, y0 + d * sz); ctx.lineTo(x + hs, y0 + d * sz); ctx.closePath();
         }
         ctx.fill();
-        if (sty.execOutline) ctx.stroke();
+        if (sty.execOutline && sty.execShape !== "topstep") ctx.stroke();
         if (sty.execLabels) {
           ctx.font = `600 ${Math.max(9, FS - 1)}px ui-monospace, monospace`;
           ctx.textAlign = "center";
           ctx.fillStyle = col;
           const parts = m.label.split(" @ ");
+          if (sty.execText === "topstep" && m.size != null) {
+            // "+ 2 @ 25,839.50" to the left of the arrow, text in a neutral light colour
+            const pr = m.price.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+            const t2 = `${buy ? "+" : "−"} ${m.size} @ ${pr}`;
+            ctx.textAlign = "right";
+            ctx.fillStyle = "rgba(235,235,235,0.92)";
+            ctx.fillText(t2, x - Math.max(4, sz * 0.4), y0 + d * (sz * 0.7));
+            ctx.textAlign = "center";
+            ctx.font = MONO;
+            continue;
+          }
           const txt = sty.execText === "side" ? parts[0] : sty.execText === "price" ? (parts[1] ?? parts[0]) : m.label;
           ctx.fillText(txt, x, y0 + d * (sz + 11));
           ctx.font = MONO;
