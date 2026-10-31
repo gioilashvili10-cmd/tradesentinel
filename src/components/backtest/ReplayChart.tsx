@@ -14,6 +14,9 @@ export interface ChartLine {
   box?: { text: string; size: number; fill: "up" | "down" | "muted"; grip?: boolean; dragSide?: "long" | "short"; reverse?: boolean };
 }
 
+/** A fill drawn on the chart (TradingView "execution marks"). */
+export interface ExecMark { t: number; price: number; side: "buy" | "sell"; label: string }
+
 export type { DrawKind, DPoint, Drawing } from "@/lib/backtest/drawings";
 /** Empty string = follow the site theme. */
 export interface ChartStyle {
@@ -30,6 +33,8 @@ export interface ChartStyle {
   downBorder: string;
   borders: boolean;
   priceLine: boolean;
+  execMarks: boolean;
+  execLabels: boolean;
   bodyOn: boolean;
   wickOn: boolean;
   /** Colour candles by close vs the PREVIOUS close (TradingView option) instead of close vs open. */
@@ -48,7 +53,7 @@ export interface ChartStyle {
 }
 export const DEFAULT_CHART_STYLE: ChartStyle = {
   bg: "", grid: "", gridOn: true, crosshair: "", crossStyle: "dashed",
-  upBody: "", downBody: "", upWick: "", downWick: "", upBorder: "", downBorder: "", borders: false, priceLine: true,
+  upBody: "", downBody: "", upWick: "", downWick: "", upBorder: "", downBorder: "", borders: false, priceLine: true, execMarks: false, execLabels: false,
   bodyOn: true, wickOn: true, prevClose: false, vGridOn: false, textColor: "", textSize: 11, watermark: "none",
   pnlUnit: "money", reverseBtn: true, extendLines: true, align: "center",
 };
@@ -80,6 +85,7 @@ interface Props {
   chartStyle?: ChartStyle;
   /** Text for the watermark (symbol + interval). */
   watermarkText?: string;
+  marks?: ExecMark[];
   syncCross?: boolean;
   /** Size the chart box to its parent with inline styles (no CSS classes needed). */
   fill?: boolean;
@@ -126,7 +132,7 @@ function niceStep(range: number, target: number) {
   return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * mag;
 }
 
-export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, className, tool = null, drawings = [], onDrawings, onToolDone, onSelect, overlays = [], panes = [], chartStyle = DEFAULT_CHART_STYLE, watermarkText = "", onContext, syncCross = false, fill = false, magnet = false, locked = false, hidden = false }, ref) {
+export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, className, tool = null, drawings = [], onDrawings, onToolDone, onSelect, overlays = [], panes = [], chartStyle = DEFAULT_CHART_STYLE, watermarkText = "", marks = [], onContext, syncCross = false, fill = false, magnet = false, locked = false, hidden = false }, ref) {
   const wrap = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const view = useRef({ visible: 90, offset: 0 });
@@ -140,8 +146,8 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
   const draft = useRef<{ kind: DrawKind; a: DPoint; b: DPoint; c?: DPoint; pts?: DPoint[]; stage: 0 | 1 | 2 } | null>(null);
   const selected = useRef<string | null>(null);
   const dDrag = useRef<{ id: string; mode: "move" | Handle; from: DPoint; orig: Drawing } | null>(null);
-  const props = useRef({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, watermarkText, onContext, syncCross, magnet, locked, hidden });
-  props.current = { candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, watermarkText, onContext, syncCross, magnet, locked, hidden };
+  const props = useRef({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, watermarkText, marks, onContext, syncCross, magnet, locked, hidden });
+  props.current = { candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, watermarkText, marks, onContext, syncCross, magnet, locked, hidden };
   const raf = useRef(0);
   const token = useRef({}).current;
 
@@ -452,6 +458,37 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       }
     });
 
+    // execution marks (fills)
+    if (sty.execMarks) {
+      for (const m of props.current.marks ?? []) {
+        const fi = idxOfT(cs, m.t);
+        const x = Math.round((fi - first) * step + step / 2) + 0.5;
+        if (x < 0 || x > plotW || m.price < min || m.price > max) continue;
+        const y = yOf(m.price);
+        const buy = m.side === "buy";
+        const col = buy ? UP : DOWN;
+        const d = buy ? 1 : -1; // arrow sits below a buy, above a sell
+        ctx.fillStyle = col;
+        ctx.strokeStyle = "#050505";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, y + d * 3);
+        ctx.lineTo(x - 6, y + d * 13);
+        ctx.lineTo(x + 6, y + d * 13);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        if (sty.execLabels) {
+          ctx.font = `600 ${Math.max(9, FS - 1)}px ui-monospace, monospace`;
+          ctx.textAlign = "center";
+          ctx.fillStyle = col;
+          ctx.fillText(m.label, x, y + d * 24);
+          ctx.font = MONO;
+        }
+      }
+      ctx.textAlign = "left";
+    }
+
     // order / position levels
     boxes.current = [];
     for (const l of ls) {
@@ -628,7 +665,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     if (!raf.current) raf.current = requestAnimationFrame(draw);
   }, [draw]);
 
-  useEffect(schedule, [candles, lines, decimals, drawings, overlays, panes, tool, chartStyle, schedule]);
+  useEffect(schedule, [marks, candles, lines, decimals, drawings, overlays, panes, tool, chartStyle, schedule]);
 
   useEffect(() => {
     const box = wrap.current;

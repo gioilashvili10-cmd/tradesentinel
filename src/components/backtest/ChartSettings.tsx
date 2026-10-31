@@ -105,6 +105,8 @@ export function ChartSettings({ value, onChange, onClose }: { value: ChartStyle;
         <Color k="downBorder" label="Border" />
         <H>Trading</H>
         <Sel label="P&L display" v={value.pnlUnit} opts={[["money", "Money"], ["points", "Points"], ["percent", "% of balance"]]} on={(x) => set({ pnlUnit: x as ChartStyle["pnlUnit"] })} />
+        <Toggle on={value.execMarks} label="Execution marks" onTap={() => set({ execMarks: !value.execMarks })} />
+        {value.execMarks && <Toggle on={value.execLabels} label="Execution labels" onTap={() => set({ execLabels: !value.execLabels })} />}
         <Toggle on={value.reverseBtn} label="Reverse position button" onTap={() => set({ reverseBtn: !value.reverseBtn })} />
         <Toggle on={value.extendLines} label="Extend price lines across chart" onTap={() => set({ extendLines: !value.extendLines })} />
         <Sel label="Order / position tag" v={value.align} opts={[["left", "Left"], ["center", "Center"], ["right", "Right"]]} on={(x) => set({ align: x as ChartStyle["align"] })} />

@@ -5,7 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { AlignJustify, ArrowLeft, ArrowUpRight, Camera, Check, ChevronDown, Eraser, FlaskConical, Layers, ListTree, Maximize, Minus, MousePointer2, NotebookPen, Pause, Play, Plus, Redo2, Ruler, Search, Settings, SkipForward, Square, StepForward, Trash2, TrendingUp, Type, Undo2, Upload, Wallet, X } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
-import { type ChartHandle, type ChartLine, type DrawKind, type Drawing, type ChartStyle, DEFAULT_CHART_STYLE } from "@/components/backtest/ReplayChart";
+import { type ChartHandle, type ChartLine, type ExecMark, type DrawKind, type Drawing, type ChartStyle, DEFAULT_CHART_STYLE } from "@/components/backtest/ReplayChart";
 import { ChartPane, tfLabel } from "@/components/backtest/ChartPane";
 import { IndicatorModal } from "@/components/backtest/IndicatorModal";
 import { LayoutIcon, LayoutMenu, layoutOf, type LayoutId, type SyncState } from "@/components/backtest/layouts";
@@ -620,6 +620,21 @@ function BacktestPage() {
     return out;
   }, [st, dragLv, live, cstyle.pnlUnit, cstyle.reverseBtn]);
 
+  const marks: ExecMark[] = useMemo(() => {
+    if (!st || !cstyle.execMarks) return [];
+    const out: ExecMark[] = [];
+    for (const t of st.closed) {
+      const long = t.side === "long";
+      out.push({ t: t.openedAt, price: t.entry, side: long ? "buy" : "sell", label: `${long ? "Buy" : "Sell"} ${t.size} @ ${t.entry}` });
+      out.push({ t: t.closedAt, price: t.exit, side: long ? "sell" : "buy", label: `${long ? "Sell" : "Buy"} ${t.size} @ ${t.exit}` });
+    }
+    if (st.position) {
+      const p = st.position, long = p.side === "long";
+      out.push({ t: p.openedAt, price: p.entry, side: long ? "buy" : "sell", label: `${long ? "Buy" : "Sell"} ${p.size} @ ${p.entry}` });
+    }
+    return out;
+  }, [st, cstyle.execMarks]);
+
   const apply = (next: State) => {
     stRef.current = next;
     setSt(next);
@@ -1210,6 +1225,7 @@ function BacktestPage() {
                   hidden={hideDraw}
                   drawings={drawMap[pn.symbol] ?? []}
                   lines={pn.symbol === symbol ? lines : []}
+                  marks={pn.symbol === symbol ? marks : undefined}
                   onActivate={() => { if (k !== active) { setActive(k); setHasSel(false); setSelId(null); } }}
                   onDrawings={(next) => changeDrawings(pn.symbol, next)}
                   onToolDone={() => { setTool(null); setHasSel(!!refs.current[pn.id]?.hasSelection()); }}

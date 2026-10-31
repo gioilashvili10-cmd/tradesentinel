@@ -1,5 +1,5 @@
 import { forwardRef, useMemo } from "react";
-import { ReplayChart, type ChartHandle, type ChartLine, type ChartStyle, type DrawKind, type Drawing, type Overlay as ChartOverlay } from "./ReplayChart";
+import { ReplayChart, type ChartHandle, type ChartLine, type ExecMark, type ChartStyle, type DrawKind, type Drawing, type Overlay as ChartOverlay } from "./ReplayChart";
 import { baseIntervalMin, candlesAt, resample, type Bar } from "@/lib/backtest/core";
 import { computeIndicators, type IndConfig } from "@/lib/backtest/indicators";
 
@@ -25,6 +25,7 @@ interface Props {
   tool: DrawKind | null;
   drawings: Drawing[];
   lines: ChartLine[];
+  marks?: ExecMark[];
   onActivate: () => void;
   onDrawings: (next: Drawing[]) => void;
   onToolDone: () => void;
@@ -85,6 +86,7 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
           candles={candles}
           decimals={p.decimals}
           lines={p.lines}
+          marks={p.marks}
           overlays={overlays}
           panes={ind.panes}
           chartStyle={p.style}
