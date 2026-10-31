@@ -61,7 +61,7 @@ export interface ChartStyle {
 export const DEFAULT_CHART_STYLE: ChartStyle = {
   bg: "", grid: "", gridOn: true, crosshair: "", crossStyle: "dashed",
   upBody: "", downBody: "", upWick: "", downWick: "", upBorder: "", downBorder: "", borders: false, priceLine: true, execMarks: false, execLabels: true, execShape: "topstep", execSize: 12, execBuy: "", execSell: "", execOutline: true, execText: "topstep",
-  bodyOn: true, wickOn: true, prevClose: false, vGridOn: false, textColor: "", textSize: 11, watermark: "none",
+  bodyOn: true, wickOn: true, prevClose: false, vGridOn: false, textColor: "", textSize: 12, watermark: "none",
   pnlUnit: "money", reverseBtn: true, extendLines: true, align: "center",
 };
 export interface Overlay {
@@ -187,12 +187,12 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     }
     const MUTED = cs_.textColor || "rgba(255,255,255,0.5)";
     const FS = Math.max(9, Math.min(16, cs_.textSize || 11));
-    const MONO = `${FS}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    const MONO = `${FS}px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif`;
 
     const wm = cs_.watermark === "symbol" ? props.current.watermarkText : cs_.watermark === "replay" ? "Replay mode" : "";
     if (wm) {
       ctx.save();
-      ctx.font = "700 54px ui-sans-serif, system-ui, sans-serif";
+      ctx.font = "700 54px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillStyle = "rgba(255,255,255,0.06)";
@@ -266,7 +266,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     const every = Math.max(1, Math.round(95 / step));
     const dayLabels: { x: number; text: string }[] = [];
     const timeLabels: { x: number; text: string }[] = [];
-    let prevDay = -1;
+    let prevDay = -1, prevMonth = -1;
     for (let i = i0; i <= i1; i++) {
       const d = new Date(cs[i].t);
       const day = d.getDate();
@@ -288,12 +288,15 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         ctx.lineTo(x, top + plotH);
         ctx.stroke();
       }
-      const dayText = `${d.toLocaleString(undefined, { month: "short" })} ${day}`;
+      const newMonth = prevMonth !== -1 && d.getMonth() !== prevMonth;
+      prevMonth = d.getMonth();
+      const dayText = i === i0 && !isNewDay ? `${d.toLocaleString(undefined, { month: "short" })} ${day}` : newMonth ? d.toLocaleString(undefined, { month: "short" }) : String(day);
       if (isNewDay || (i === i0 && every > 1)) dayLabels.push({ x: xOf(i), text: dayText });
       else if (i % every === 0) timeLabels.push({ x: xOf(i), text: `${pad2(d.getHours())}:${pad2(d.getMinutes())}` });
     }
     const ly = top + plotH + panesH + AXIS_H / 2 + 2;
     ctx.fillStyle = TEXT;
+    ctx.font = `700 ${FS}px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif`;
     const clampX = (x: number, text: string) => {
       const half = ctx.measureText(text).width / 2 + 4;
       return Math.min(Math.max(x, half), plotW - half);
@@ -308,10 +311,38 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       prevDayX = l.x;
       ctx.fillText(l.text, l.x, ly);
     }
+    ctx.font = MONO;
     ctx.fillStyle = MUTED;
     for (const l of timeLabels) {
       if (dayLabels.some((d) => Math.abs(d.x - l.x) < 62)) continue;
       ctx.fillText(l.text, clampX(l.x, l.text), ly);
+    }
+
+    // axis frame (TradingView-style separators + ticks)
+    {
+      const axY = Math.round(top + plotH + panesH) + 0.5;
+      ctx.strokeStyle = "rgba(255,255,255,0.16)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(Math.round(plotW) + 0.5, 0);
+      ctx.lineTo(Math.round(plotW) + 0.5, H);
+      ctx.moveTo(0, axY);
+      ctx.lineTo(W, axY);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.28)";
+      ctx.beginPath();
+      for (let p = Math.ceil(min / ps) * ps; p <= max; p += ps) {
+        const ty = Math.round(yOf(p)) + 0.5;
+        ctx.moveTo(plotW, ty);
+        ctx.lineTo(plotW + 4, ty);
+      }
+      for (const l of [...dayLabels, ...timeLabels]) {
+        if (l.x < 0) continue;
+        const tx = Math.round(l.x) + 0.5;
+        ctx.moveTo(tx, axY);
+        ctx.lineTo(tx, axY + 4);
+      }
+      ctx.stroke();
     }
 
     // candles
@@ -505,7 +536,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         ctx.fill();
         if (sty.execOutline && sty.execShape !== "topstep") ctx.stroke();
         if (sty.execLabels) {
-          ctx.font = `600 ${Math.max(9, FS - 1)}px ui-monospace, monospace`;
+          ctx.font = `600 ${Math.max(9, FS - 1)}px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif`;
           ctx.textAlign = "center";
           ctx.fillStyle = col;
           const parts = m.label.split(" @ ");
@@ -543,7 +574,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       ctx.stroke();
       ctx.setLineDash([]);
       // chip on the left
-      ctx.font = "600 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.font = "600 11px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif";
       const tw = ctx.measureText(l.label).width + 14;
       ctx.fillStyle = "rgba(8,8,10,0.92)";
       ctx.strokeStyle = col;
@@ -562,7 +593,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       ctx.font = MONO;
       if (l.box) {
         const bx = l.box;
-        ctx.font = "700 12px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.font = "700 12px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif";
         const h = 24, gripW = bx.grip ? 14 : 0;
         const tW = Math.ceil(ctx.measureText(bx.text).width) + 16 + gripW;
         const sW = Math.ceil(ctx.measureText(String(bx.size)).width) + 18;
@@ -634,7 +665,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       ctx.roundRect(bx, by, bw, bh, 6);
       ctx.fill();
       ctx.fillStyle = auto ? "#f2f2ee" : "rgba(255,255,255,0.55)";
-      ctx.font = "600 11px ui-sans-serif, system-ui, sans-serif";
+      ctx.font = "600 11px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText("Auto", bx + bw / 2, by + bh / 2 + 0.5);
@@ -1109,7 +1140,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         }}
       />
       {diag && (
-        <div role="alert" style={{ position: "absolute", left: 12, bottom: 12, right: 12, zIndex: 5, padding: "8px 10px", borderRadius: 8, background: "rgba(40,8,8,.92)", border: "1px solid rgba(255,120,120,.5)", color: "#ffb4b4", fontSize: 11.5, whiteSpace: "pre-wrap", fontFamily: "ui-monospace, monospace" }}>
+        <div role="alert" style={{ position: "absolute", left: 12, bottom: 12, right: 12, zIndex: 5, padding: "8px 10px", borderRadius: 8, background: "rgba(40,8,8,.92)", border: "1px solid rgba(255,120,120,.5)", color: "#ffb4b4", fontSize: 11.5, whiteSpace: "pre-wrap", fontFamily: "-apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif" }}>
           Chart error: {diag}
         </div>
       )}
