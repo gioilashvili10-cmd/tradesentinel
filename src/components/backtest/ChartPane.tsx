@@ -88,6 +88,7 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
           overlays={overlays}
           panes={ind.panes}
           chartStyle={p.style}
+          watermarkText={`${p.name} · ${tfLabel(tfMin)}`}
           syncCross={p.syncCross}
           tool={p.active ? p.tool : null}
           drawings={p.drawings}

@@ -601,8 +601,15 @@ function BacktestPage() {
       const tp = dragLv?.id === "tp" ? dragLv.price : p.tp;
       const pv = st.settings.pointValue, dr = p.side === "long" ? 1 : -1;
       const at = (px: number) => (px - p.entry) * dr * p.size * pv;
-      const sgn = (n: number) => `${n >= 0 ? "+" : "-"}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-      out.push({ id: "entry", price: p.entry, tone: "plain", label: `${p.side === "long" ? "LONG" : "SHORT"} ${p.size}`, box: { text: `~ ${sgn(live)}`, size: p.size, fill: live >= 0 ? "up" : "down", grip: true, dragSide: p.side } });
+      const fmt2 = (n: number) => Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const unit = cstyle.pnlUnit;
+      const sgn = (n: number) => {
+        const sg = n >= 0 ? "+" : "-";
+        if (unit === "points") return `${sg}${fmt2(p.size * pv ? n / (p.size * pv) : 0)} pts`;
+        if (unit === "percent") return `${sg}${fmt2(st.balance ? (n / st.balance) * 100 : 0)}%`;
+        return `${sg}$${fmt2(n)}`;
+      };
+      out.push({ id: "entry", price: p.entry, tone: "plain", label: `${p.side === "long" ? "LONG" : "SHORT"} ${p.size}`, box: { text: `~ ${sgn(live)}`, size: p.size, fill: live >= 0 ? "up" : "down", grip: true, dragSide: p.side, reverse: cstyle.reverseBtn } });
       if (sl != null) out.push({ id: "sl", price: sl, tone: "down", label: "SL", draggable: true, dashed: true, box: { text: sgn(at(sl)), size: p.size, fill: "down", grip: true } });
       if (tp != null) out.push({ id: "tp", price: tp, tone: "up", label: "TP", draggable: true, dashed: true, box: { text: sgn(at(tp)), size: p.size, fill: "up", grip: true } });
     }
@@ -611,7 +618,7 @@ function BacktestPage() {
       out.push({ id: o.id, price: px, tone: o.side === "long" ? "up" : "down", label: `${o.side === "long" ? "BUY" : "SELL"} ${o.kind.toUpperCase()}`, dashed: true, draggable: true, box: { text: `${o.side === "long" ? "BUY" : "SELL"} ${o.kind.toUpperCase()}`, size: o.size, fill: o.side === "long" ? "up" : "down", grip: true } });
     }
     return out;
-  }, [st, dragLv, live]);
+  }, [st, dragLv, live, cstyle.pnlUnit, cstyle.reverseBtn]);
 
   const apply = (next: State) => {
     stRef.current = next;
@@ -674,6 +681,7 @@ function BacktestPage() {
     const s = stRef.current;
     if (!s) return;
     setDragLv(null);
+    if (id === "reverse") return s.position ? apply(reversePosition(s, price, now)) : undefined;
     if (s.orders.some((o) => o.id === id)) return apply(cancelOrder(s, id));
     if (!s.position) return;
     if (id === "entry") apply(closePartial(s, s.position.size, price, now));

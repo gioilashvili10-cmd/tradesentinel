@@ -18,14 +18,14 @@ function toHex(css: string, fallback: string) {
   return fallback;
 }
 
-type ColorKey = "bg" | "grid" | "crosshair" | "upBody" | "downBody" | "upWick" | "downWick" | "upBorder" | "downBorder";
+type ColorKey = "textColor" | "bg" | "grid" | "crosshair" | "upBody" | "downBody" | "upWick" | "downWick" | "upBorder" | "downBorder";
 
 export function ChartSettings({ value, onChange, onClose }: { value: ChartStyle; onChange: (v: ChartStyle) => void; onClose: () => void }) {
   const defaults = useMemo(() => {
     const cs = getComputedStyle(document.documentElement);
     const up = toHex(cs.getPropertyValue("--theme-metric-accent").trim(), "#9be3b4");
     const down = toHex(cs.getPropertyValue("--theme-neg-accent").trim(), "#ee8b8b");
-    return { bg: "#08080a", grid: "#1a1a1c", crosshair: "#5a5a5c", upBody: up, downBody: down, upWick: up, downWick: down, upBorder: up, downBorder: down } as Record<ColorKey, string>;
+    return { textColor: "#9a9a9c", bg: "#08080a", grid: "#1a1a1c", crosshair: "#5a5a5c", upBody: up, downBody: down, upWick: up, downWick: down, upBorder: up, downBorder: down } as Record<ColorKey, string>;
   }, []);
   const set = (patch: Partial<ChartStyle>) => onChange({ ...value, ...patch });
 
@@ -53,6 +53,14 @@ export function ChartSettings({ value, onChange, onClose }: { value: ChartStyle;
       </button>
     </div>
   );
+  const Sel = ({ label, v, opts, on }: { label: string; v: string; opts: [string, string][]; on: (x: string) => void }) => (
+    <div className="flex items-center gap-3 py-1.5">
+      <span className="flex-1 text-[13px]">{label}</span>
+      <select value={v} onChange={(e) => on(e.target.value)} aria-label={label} className="ctl" style={{ width: 120, height: 30, fontSize: 12 }}>
+        {opts.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+      </select>
+    </div>
+  );
   const H = ({ children }: { children: React.ReactNode }) => <div className="mb-1 mt-4 text-[11px] uppercase tracking-[0.14em] text-muted-foreground first:mt-0">{children}</div>;
 
   return (
@@ -62,10 +70,21 @@ export function ChartSettings({ value, onChange, onClose }: { value: ChartStyle;
         <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1.5 text-muted-foreground hover:bg-white/[0.08] hover:text-foreground"><X className="h-4 w-4" /></button>
       </div>
       <div className="flex-1 overflow-y-auto px-4 py-3">
+        <H>Candles</H>
+        <Toggle on={value.prevClose} label="Colour bars by previous close" onTap={() => set({ prevClose: !value.prevClose })} />
+        <Toggle on={value.bodyOn} label="Body" onTap={() => set({ bodyOn: !value.bodyOn })} />
+        <Toggle on={value.borders} label="Borders" onTap={() => set({ borders: !value.borders })} />
+        <Toggle on={value.wickOn} label="Wick" onTap={() => set({ wickOn: !value.wickOn })} />
         <H>Canvas</H>
         <Color k="bg" label="Background" />
-        <Toggle on={value.gridOn} label="Grid lines" onTap={() => set({ gridOn: !value.gridOn })} />
-        {value.gridOn && <Color k="grid" label="Grid colour" />}
+        <Toggle on={value.gridOn} label="Horizontal grid lines" onTap={() => set({ gridOn: !value.gridOn })} />
+        <Toggle on={value.vGridOn} label="Vertical grid lines" onTap={() => set({ vGridOn: !value.vGridOn })} />
+        {(value.gridOn || value.vGridOn) && <Color k="grid" label="Grid colour" />}
+        <Sel label="Watermark" v={value.watermark} opts={[["none", "None"], ["symbol", "Symbol"], ["replay", "Replay mode"]]} on={(x) => set({ watermark: x as ChartStyle["watermark"] })} />
+        <H>Scales</H>
+        <Color k="textColor" label="Text colour" />
+        <Sel label="Text size" v={String(value.textSize)} opts={[["10", "10"], ["11", "11"], ["12", "12"], ["13", "13"], ["14", "14"]]} on={(x) => set({ textSize: Number(x) })} />
+        <H>Crosshair</H>
         <Color k="crosshair" label="Crosshair colour" />
         <div className="flex items-center gap-3 py-1.5">
           <span className="flex-1 text-[13px]">Crosshair style</span>
@@ -84,7 +103,11 @@ export function ChartSettings({ value, onChange, onClose }: { value: ChartStyle;
         <Color k="downBody" label="Body" />
         <Color k="downWick" label="Wick" />
         <Color k="downBorder" label="Border" />
-        <Toggle on={value.borders} label="Show borders" onTap={() => set({ borders: !value.borders })} />
+        <H>Trading</H>
+        <Sel label="P&L display" v={value.pnlUnit} opts={[["money", "Money"], ["points", "Points"], ["percent", "% of balance"]]} on={(x) => set({ pnlUnit: x as ChartStyle["pnlUnit"] })} />
+        <Toggle on={value.reverseBtn} label="Reverse position button" onTap={() => set({ reverseBtn: !value.reverseBtn })} />
+        <Toggle on={value.extendLines} label="Extend price lines across chart" onTap={() => set({ extendLines: !value.extendLines })} />
+        <Sel label="Order / position tag" v={value.align} opts={[["left", "Left"], ["center", "Center"], ["right", "Right"]]} on={(x) => set({ align: x as ChartStyle["align"] })} />
       </div>
       <div className="border-t border-white/[0.08] px-4 py-3">
         <button type="button" onClick={() => onChange(DEFAULT_CHART_STYLE)} className="btn-ghost w-full">Reset to defaults</button>
