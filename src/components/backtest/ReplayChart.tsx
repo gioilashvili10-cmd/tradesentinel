@@ -153,7 +153,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
   const boxes = useRef<{ id: string; x: number; y: number; w: number; h: number; cx: number; grip: boolean; rx: number }[]>([]);
   const geo = useRef({ top: PAD_T, plotH: 1, min: 0, max: 1, step: 1, first: 0, plotW: 1, panesH: 0 });
   /** stage 0 = dragging; 1 = waiting for the 2nd click; 2 = waiting for the 3rd click. */
-  const draft = useRef<{ kind: DrawKind; a: DPoint; b: DPoint; c?: DPoint; pts?: DPoint[]; stage: 0 | 1 | 2 } | null>(null);
+  const draft = useRef<{ kind: DrawKind; a: DPoint; b: DPoint; c?: DPoint; pts?: DPoint[]; m?: DPoint[]; stage: 0 | 1 | 2 | 3 } | null>(null);
   const selected = useRef<string | null>(null);
   const dDrag = useRef<{ id: string; mode: "move" | Handle; from: DPoint; orig: Drawing } | null>(null);
   const props = useRef({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, watermarkText, marks, figures, onContext, syncCross, magnet, locked, hidden });
@@ -585,7 +585,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     if (!props.current.hidden) {
       for (const d of props.current.drawings) paintDrawing(penv, d, false, d.id === selected.current);
       const dr = draft.current;
-      if (dr) paintDrawing(penv, { id: "draft", kind: dr.kind, a: dr.a, b: dr.b, c: dr.c, pts: dr.pts, ...(dr.kind === "long" || dr.kind === "short" ? { c: { t: dr.a.t, p: defaultStop(dr.a.p, dr.b.p) } } : {}) }, true, false);
+      if (dr) paintDrawing(penv, { id: "draft", kind: dr.kind, a: dr.a, b: dr.b, c: dr.c, pts: dr.pts, ...(dr.m ? { m: [...dr.m, dr.b] } : {}), ...(dr.kind === "long" || dr.kind === "short" ? { c: { t: dr.a.t, p: defaultStop(dr.a.p, dr.b.p) } } : {}) }, true, false);
     }
     ctx.restore();
 
@@ -1057,6 +1057,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     if (dr.kind === "long" || dr.kind === "short") nd.c = { t: dr.a.t, p: defaultStop(dr.a.p, dr.b.p) };
     else if (dr.c) nd.c = dr.c;
     if (dr.pts) { nd.pts = dr.pts; delete nd.b; }
+    if (dr.m) { nd.m = dr.m; nd.a = dr.m[0]; nd.b = dr.m[1]; }
     commit([...props.current.drawings, nd]);
     select(nd.id);
     props.current.onToolDone?.();
@@ -1091,6 +1092,16 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       const pt = fromPx(p.x, p.y);
       const meta = TOOL_META[tl];
       const dr = draft.current;
+      if (meta.points === "multi") {
+        if (dr && dr.m && dr.kind === tl) {
+          dr.m.push(pt);
+          if (dr.m.length >= (meta.n ?? 4)) finishDraft(dr);
+        } else {
+          draft.current = { kind: tl, a: pt, b: pt, stage: 3, m: [pt] };
+        }
+        schedule();
+        return;
+      }
       if (dr && dr.stage > 0 && dr.kind === tl) {
         // click-click flow: this click places the next point
         if (dr.stage === 1) {
@@ -1104,10 +1115,10 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         return;
       }
       if (meta.points === 1) {
-        if (tl === "text") {
-          const txt = window.prompt("Text", "");
+        if (tl === "text" || tl === "note") {
+          const txt = window.prompt(tl === "note" ? "Note" : "Text", "");
           if (txt && txt.trim()) {
-            const d: Drawing = { id: newId(), kind: "text", a: pt, text: txt.trim().slice(0, 80) };
+            const d: Drawing = { id: newId(), kind: tl, a: pt, text: txt.trim().slice(0, 80) };
             commit([...props.current.drawings, d]);
             select(d.id);
           }
@@ -1203,7 +1214,8 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       // waiting for the next click: the preview follows the pointer
       const dr = draft.current;
       const q = fromPx(Math.min(p.x, geo.current.plotW), Math.max(geo.current.top, Math.min(p.y, geo.current.top + geo.current.plotH)));
-      if (dr.stage === 1) { dr.b = q; if (TOOL_META[dr.kind].points === 3) dr.c = q; }
+      if (dr.m) dr.b = q;
+      else if (dr.stage === 1) { dr.b = q; if (TOOL_META[dr.kind].points === 3) dr.c = q; }
       else dr.c = q;
     } else if (cv.current) {
       const Hc = cv.current.clientHeight;

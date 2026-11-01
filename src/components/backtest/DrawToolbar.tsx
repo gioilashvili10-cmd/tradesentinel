@@ -33,6 +33,27 @@ export function ToolIcon({ kind, size = 20 }: { kind: DrawKind; size?: number })
     case "circle": body = <circle cx="12" cy="12" r="7.5" />; break;
     case "ellipse": body = <ellipse cx="12" cy="12" rx="9" ry="6" />; break;
     case "triangle": body = <path d="M4 19 12 5l8 14z" />; break;
+    case "pitchfork": case "schiff": case "modschiff": body = <><path d="M4 20 20 4M9 20l11-11M4 15 15 4" /></>; break;
+    case "fibchannel": body = <><path d="M3 18 21 9" /><path d="M3 14 21 5M3 22 21 13" opacity=".55" /></>; break;
+    case "fibtz": body = <><path d="M5 4v16M9 4v16M13 4v16M20 4v16" opacity=".8" /></>; break;
+    case "fibfan": body = <><path d="M4 20 20 6M4 20 20 12M4 20 20 17M4 20V5" /></>; break;
+    case "fibcircles": body = <><circle cx="12" cy="12" r="3.5" /><circle cx="12" cy="12" r="8" opacity=".6" /></>; break;
+    case "gannbox": body = <><rect x="4" y="4" width="16" height="16" /><path d="M4 4l16 16M20 4 4 20M12 4v16M4 12h16" opacity=".6" /></>; break;
+    case "gannfan": body = <><path d="M4 20 20 4M4 20 20 10M4 20 20 15M4 20 10 4" /></>; break;
+    case "cycle": body = <><path d="M5 4v16M10 4v16M15 4v16M20 4v16" /></>; break;
+    case "datepricerange": body = <><rect x="4" y="6" width="16" height="12" /><path d="M4 12h16M12 6v12" opacity=".6" /></>; break;
+    case "rotrect": body = <path d="M5 14 14 5l5 5-9 9z" />; break;
+    case "arc": body = <path d="M4 18c2-12 14-12 16 0" />; break;
+    case "projection": body = <><path d="M4 18 10 8M12 20 18 10" /><path d="M10 8 18 10" strokeDasharray="2 2" /></>; break;
+    case "pricelabel": body = <><path d="M3 12h5" /><rect x="8" y="7" width="13" height="10" rx="2" /></>; break;
+    case "flag": body = <><path d="M6 21V4" /><path d="M6 5h12l-3 4 3 4H6" fill="currentColor" fillOpacity=".3" /></>; break;
+    case "note": body = <><rect x="4" y="5" width="16" height="12" rx="2" /><path d="M8 9h8M8 13h5" /></>; break;
+    case "abcd": body = <><path d="M4 18 9 6l6 12 5-12" /><path d="M4 18 15 18M9 6 20 6" strokeDasharray="2 2" opacity=".6" /></>; break;
+    case "xabcd": body = <><path d="M3 16 7 5l4 10 4-8 5 9" /><path d="M3 16 11 15M7 5 15 7" strokeDasharray="2 2" opacity=".6" /></>; break;
+    case "threedrives": body = <><path d="M3 17 6 8l3 7 3-9 3 8 3-6 3 5" /></>; break;
+    case "headshoulders": body = <><path d="M3 17 7 10l3 6 3-12 3 12 3-6 2 7" /><path d="M3 16h18" strokeDasharray="2 2" opacity=".6" /></>; break;
+    case "elliottimpulse": body = <><path d="M3 19 7 12l2 4 6-11 2 6 4-3" /></>; break;
+    case "elliottcorrection": body = <><path d="M4 7 9 17l4-6 7 8" /></>; break;
     case "text": body = <path d="M6 7V5h12v2M12 5v14M9 19h6" />; break;
   }
   return (

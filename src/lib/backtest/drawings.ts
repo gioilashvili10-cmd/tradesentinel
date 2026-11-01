@@ -5,7 +5,11 @@ export type DrawKind =
   | "trend" | "ray" | "extended" | "arrow" | "hline" | "hray" | "vline" | "cross"
   | "rect" | "ellipse" | "circle" | "triangle" | "channel" | "brush" | "highlighter"
   | "fib" | "fibext" | "measure" | "pricerange" | "daterange" | "long" | "short" | "avwap" | "infoline"
-  | "text" | "arrowup" | "arrowdown";
+  | "text" | "arrowup" | "arrowdown"
+  | "pitchfork" | "schiff" | "modschiff" | "fibchannel" | "fibtz" | "fibfan" | "fibcircles"
+  | "gannbox" | "gannfan" | "cycle" | "datepricerange" | "rotrect" | "arc" | "projection"
+  | "pricelabel" | "flag" | "note"
+  | "abcd" | "xabcd" | "threedrives" | "headshoulders" | "elliottimpulse" | "elliottcorrection";
 
 export interface DPoint { t: number; p: number }
 export interface Drawing {
@@ -15,6 +19,8 @@ export interface Drawing {
   b?: DPoint;
   /** Third point (channel width, fib-extension anchor) or the stop level of a position tool. */
   c?: DPoint;
+  /** All vertices of a multi-point pattern (XABCD, Elliott ...). */
+  m?: DPoint[];
   /** Freehand points. */
   pts?: DPoint[];
   text?: string;
@@ -24,7 +30,7 @@ export interface Drawing {
 }
 
 /** 1 = a click, 2 = a drag, 3 = a drag then a click, "free" = freehand. */
-export const TOOL_META: Record<DrawKind, { name: string; points: 1 | 2 | 3 | "free" }> = {
+export const TOOL_META: Record<DrawKind, { name: string; points: 1 | 2 | 3 | "free" | "multi"; n?: number }> = {
   trend: { name: "Trend line", points: 2 },
   ray: { name: "Ray", points: 2 },
   extended: { name: "Extended line", points: 2 },
@@ -52,6 +58,29 @@ export const TOOL_META: Record<DrawKind, { name: string; points: 1 | 2 | 3 | "fr
   text: { name: "Text", points: 1 },
   arrowup: { name: "Arrow up", points: 1 },
   arrowdown: { name: "Arrow down", points: 1 },
+  pitchfork: { name: "Pitchfork", points: 3 },
+  schiff: { name: "Schiff pitchfork", points: 3 },
+  modschiff: { name: "Modified Schiff pitchfork", points: 3 },
+  fibchannel: { name: "Fib channel", points: 3 },
+  fibtz: { name: "Fib time zones", points: 2 },
+  fibfan: { name: "Fib speed resistance fan", points: 2 },
+  fibcircles: { name: "Fib circles", points: 2 },
+  gannbox: { name: "Gann box", points: 2 },
+  gannfan: { name: "Gann fan", points: 2 },
+  cycle: { name: "Cyclic lines", points: 2 },
+  datepricerange: { name: "Date and price range", points: 2 },
+  rotrect: { name: "Rotated rectangle", points: 3 },
+  arc: { name: "Arc", points: 3 },
+  projection: { name: "Projection", points: 3 },
+  pricelabel: { name: "Price label", points: 1 },
+  flag: { name: "Flag mark", points: 1 },
+  note: { name: "Note", points: 1 },
+  abcd: { name: "ABCD pattern", points: "multi", n: 4 },
+  xabcd: { name: "XABCD pattern", points: "multi", n: 5 },
+  threedrives: { name: "Three drives pattern", points: "multi", n: 7 },
+  headshoulders: { name: "Head and shoulders", points: "multi", n: 7 },
+  elliottimpulse: { name: "Elliott impulse wave (12345)", points: "multi", n: 6 },
+  elliottcorrection: { name: "Elliott correction wave (ABC)", points: "multi", n: 4 },
 };
 
 export interface ToolGroup { id: string; name: string; sections: { title: string; tools: DrawKind[] }[] }
@@ -59,20 +88,29 @@ export interface ToolGroup { id: string; name: string; sections: { title: string
 export const TOOL_GROUPS: ToolGroup[] = [
   { id: "lines", name: "Lines", sections: [
     { title: "Lines", tools: ["trend", "ray", "infoline", "extended", "arrow", "hline", "hray", "vline", "cross"] },
-    { title: "Channels", tools: ["channel"] },
+    { title: "Channels", tools: ["channel", "fibchannel"] },
+    { title: "Pitchforks", tools: ["pitchfork", "schiff", "modschiff"] },
   ] },
-  { id: "fib", name: "Fibonacci", sections: [{ title: "Fibonacci", tools: ["fib", "fibext"] }] },
+  { id: "fib", name: "Fibonacci", sections: [
+    { title: "Fibonacci", tools: ["fib", "fibext", "fibchannel", "fibtz", "fibfan", "fibcircles"] },
+    { title: "Gann", tools: ["gannbox", "gannfan"] },
+  ] },
+  { id: "patterns", name: "Patterns", sections: [
+    { title: "Chart patterns", tools: ["xabcd", "abcd", "headshoulders", "threedrives"] },
+    { title: "Elliott waves", tools: ["elliottimpulse", "elliottcorrection"] },
+    { title: "Cycles", tools: ["cycle"] },
+  ] },
   { id: "forecast", name: "Forecasting & measuring", sections: [
-    { title: "Forecasting", tools: ["long", "short"] },
+    { title: "Forecasting", tools: ["long", "short", "projection"] },
     { title: "Volume-based", tools: ["avwap"] },
-    { title: "Measurers", tools: ["measure", "pricerange", "daterange"] },
+    { title: "Measurers", tools: ["measure", "pricerange", "daterange", "datepricerange"] },
   ] },
   { id: "shapes", name: "Brushes & shapes", sections: [
     { title: "Brushes", tools: ["brush", "highlighter"] },
     { title: "Arrows", tools: ["arrowup", "arrowdown"] },
-    { title: "Shapes", tools: ["rect", "circle", "ellipse", "triangle"] },
+    { title: "Shapes", tools: ["rect", "rotrect", "circle", "ellipse", "triangle", "arc"] },
   ] },
-  { id: "text", name: "Text", sections: [{ title: "Text", tools: ["text"] }] },
+  { id: "text", name: "Text & marks", sections: [{ title: "Text", tools: ["text", "note", "pricelabel", "flag"] }] },
 ];
 export const TOOL_HOTKEY: Partial<Record<DrawKind, { key: string; shift?: boolean; label: string }>> = {
   trend: { key: "t", label: "Alt + T" },
@@ -122,11 +160,15 @@ export interface Geo {
   plotH: number;
 }
 
-export type Handle = "a" | "b" | "c";
+const THREE = new Set<DrawKind>(["channel", "fibext", "triangle", "pitchfork", "schiff", "modschiff", "fibchannel", "rotrect", "arc", "projection"]);
+
+export type Handle = "a" | "b" | "c" | `m${number}`;
 
 /** Where the draggable handles of a drawing are on screen. */
 export function handlesOf(d: Drawing, g: Geo): { key: Handle; x: number; y: number }[] {
   const A = g.toPx(d.a);
+  if (d.m) return d.m.map((q, i) => ({ key: `m${i}` as Handle, ...g.toPx(q) }));
+  if (d.kind === "pricelabel" || d.kind === "flag" || d.kind === "note") return [{ key: "a", x: A.x, y: A.y }];
   if (d.kind === "long" || d.kind === "short") {
     if (!d.b || !d.c) return [];
     const B = g.toPx(d.b);
@@ -136,7 +178,7 @@ export function handlesOf(d: Drawing, g: Geo): { key: Handle; x: number; y: numb
   if (d.kind === "brush" || d.kind === "highlighter") return [];
   if (!d.b) return [];
   const out = [{ key: "a" as Handle, x: A.x, y: A.y }, { key: "b" as Handle, ...g.toPx(d.b) }];
-  if (d.c && (d.kind === "channel" || d.kind === "fibext" || d.kind === "triangle")) out.push({ key: "c", ...g.toPx(d.c) });
+  if (d.c && THREE.has(d.kind)) out.push({ key: "c", ...g.toPx(d.c) });
   return out;
 }
 
@@ -154,6 +196,7 @@ export function hitDrawing(d: Drawing, g: Geo, x: number, y: number): Handle | "
   for (const h of handlesOf(d, g)) if (Math.hypot(x - h.x, y - h.y) <= 8 && d.kind !== "text" && !(d.kind === "hline")) return h.key;
   const A = g.toPx(d.a);
   const near = 6;
+  if (EXTRA.has(d.kind)) return hitExtra(d, g, x, y);
   switch (d.kind) {
     case "hline": return Math.abs(A.y - y) <= near ? "move" : null;
     case "hray": return Math.abs(A.y - y) <= near && x >= A.x - near ? "move" : null;
@@ -252,7 +295,12 @@ export function hitDrawing(d: Drawing, g: Geo, x: number, y: number): Handle | "
 export function dragDrawing(o: Drawing, mode: Handle | "move", from: DPoint, now: DPoint): Drawing {
   const dt = now.t - from.t, dp = now.p - from.p;
   const sh = (q: DPoint): DPoint => ({ t: q.t + dt, p: q.p + dp });
-  if (mode === "move") return { ...o, a: sh(o.a), b: o.b && sh(o.b), c: o.c && sh(o.c), pts: o.pts?.map(sh) };
+  if (mode === "move") return { ...o, a: sh(o.a), b: o.b && sh(o.b), c: o.c && sh(o.c), pts: o.pts?.map(sh), m: o.m?.map(sh) };
+  if (mode.startsWith("m") && o.m) {
+    const m = o.m.slice();
+    m[Number(mode.slice(1))] = now;
+    return { ...o, m, a: m[0], b: m[1] };
+  }
   if (o.kind === "long" || o.kind === "short") {
     if (mode === "a") return { ...o, a: now, c: o.c && { t: now.t, p: o.c.p } };
     if (mode === "b") return { ...o, b: now };
@@ -336,7 +384,9 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
     line(x1, P.y + k * (x1 - P.x), x2, P.y + k * (x2 - P.x));
   };
 
-  switch (d.kind) {
+  if (EXTRA.has(d.kind)) {
+    paintExtra(env, d, preview, col);
+  } else switch (d.kind) {
     case "hline": {
       const y = Math.round(A.y) + 0.5;
       line(0, y, plotW, y);
@@ -641,4 +691,308 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
   }
   ctx.globalAlpha = 1;
   ctx.lineWidth = 1;
+}
+
+
+// ───────────────────────── extra tools (pitchforks, Gann, patterns, labels ...) ─────────────────────────
+const EXTRA = new Set<DrawKind>([
+  "pitchfork", "schiff", "modschiff", "fibchannel", "fibtz", "fibfan", "fibcircles", "gannbox", "gannfan", "cycle",
+  "datepricerange", "rotrect", "arc", "projection", "pricelabel", "flag", "note",
+  "abcd", "xabcd", "threedrives", "headshoulders", "elliottimpulse", "elliottcorrection",
+]);
+
+interface XSeg { x1: number; y1: number; x2: number; y2: number; k?: 0 | 1 | 2 }
+interface XFill { pts: [number, number][]; a: number; c?: string; hit?: boolean }
+interface XLabel { x: number; y: number; text: string; chip?: boolean; c?: string; align?: CanvasTextAlign; bold?: boolean }
+interface XBuilt { segs: XSeg[]; fills: XFill[]; labels: XLabel[] }
+type XP = { x: number; y: number };
+
+const FIB_CH = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.618];
+const FIB_TZ = [0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89];
+const FAN_LV = [0.25, 0.382, 0.5, 0.618, 0.75, 1];
+const GANN_R: [number, string][] = [[1 / 8, "1×8"], [1 / 5, "1×5"], [1 / 4, "1×4"], [1 / 3, "1×3"], [1 / 2, "1×2"], [1, "1×1"], [2, "2×1"], [3, "3×1"], [4, "4×1"], [5, "5×1"], [8, "8×1"]];
+const FIB_CIRC = [0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.618];
+
+function buildExtra(d: Drawing, g: Geo, dec: number, cs: Bar[]): XBuilt {
+  const segs: XSeg[] = [], fills: XFill[] = [], labels: XLabel[] = [];
+  const { plotW, top, plotH } = g;
+  const seg = (a: XP, b: XP, k: 0 | 1 | 2 = 0) => segs.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, k });
+  /** From P along v to the left/right plot edge. */
+  const rayEnd = (P: XP, v: XP): XP => {
+    if (Math.abs(v.x) < 1e-6) return { x: P.x, y: v.y >= 0 ? top + plotH : top };
+    const X = v.x > 0 ? plotW : 0;
+    return { x: X, y: P.y + ((X - P.x) / v.x) * v.y };
+  };
+  const ray = (P: XP, v: XP, k: 0 | 1 | 2 = 0) => { const E = rayEnd(P, v); seg(P, E, k); return E; };
+  const A = g.toPx(d.a);
+  const B = d.b ? g.toPx(d.b) : null;
+  const C = d.c ? g.toPx(d.c) : null;
+  const mid = (p: XP, q: XP): XP => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 });
+  const pct = (dp: number) => `${dp >= 0 ? "+" : ""}${dp.toFixed(dec)} (${((dp / d.a.p) * 100).toFixed(2)}%)`;
+
+  switch (d.kind) {
+    case "pitchfork":
+    case "schiff":
+    case "modschiff": {
+      if (!B) break;
+      seg(A, B, 2);
+      if (!C) break;
+      const O: XP = d.kind === "pitchfork" ? A : d.kind === "schiff" ? { x: A.x, y: (A.y + B.y) / 2 } : mid(A, B);
+      const M = mid(B, C);
+      const v = { x: M.x - O.x, y: M.y - O.y };
+      if (Math.hypot(v.x, v.y) < 1) break;
+      ray(O, v);
+      const eb = ray(B, v), ec = ray(C, v);
+      seg(B, C, 1);
+      fills.push({ pts: [[B.x, B.y], [eb.x, eb.y], [ec.x, ec.y], [C.x, C.y]], a: 0.07 });
+      break;
+    }
+    case "fibchannel": {
+      if (!B) break;
+      if (!C) { seg(A, B); break; }
+      const off = C.y - (A.y + ((B.y - A.y) * (C.x - A.x)) / (B.x - A.x || 1));
+      FIB_CH.forEach((lv, k) => {
+        seg({ x: A.x, y: A.y + off * lv }, { x: B.x, y: B.y + off * lv }, k === 0 || lv === 1 ? 0 : 2);
+        labels.push({ x: B.x + 6, y: B.y + off * lv, text: String(lv), align: "left" });
+      });
+      break;
+    }
+    case "fibtz": {
+      if (!B) break;
+      const dx = B.x - A.x;
+      if (Math.abs(dx) < 2) break;
+      seg(A, { x: B.x, y: A.y }, 1);
+      FIB_TZ.forEach((f) => {
+        const x = A.x + f * dx;
+        if (x < -20 || x > plotW + 20) return;
+        seg({ x, y: top }, { x, y: top + plotH }, f === 0 || f === 1 ? 0 : 2);
+        labels.push({ x: x + 3, y: top + 10, text: String(f), align: "left" });
+      });
+      break;
+    }
+    case "fibfan": {
+      if (!B) break;
+      seg({ x: B.x, y: A.y }, B, 1);
+      FAN_LV.forEach((lv) => {
+        const T = { x: B.x, y: A.y + (B.y - A.y) * lv };
+        ray(A, { x: T.x - A.x, y: T.y - A.y }, lv === 1 ? 0 : 2);
+        labels.push({ x: T.x + 4, y: T.y, text: String(lv), align: "left" });
+      });
+      break;
+    }
+    case "fibcircles": {
+      if (!B) break;
+      const c = mid(A, B), R0 = Math.hypot(B.x - A.x, B.y - A.y) / 2;
+      seg(A, B, 1);
+      FIB_CIRC.forEach((lv, k) => {
+        const r = R0 * lv;
+        for (let i = 0; i < 48; i++) {
+          const t1 = (i / 48) * Math.PI * 2, t2 = ((i + 1) / 48) * Math.PI * 2;
+          seg({ x: c.x + r * Math.cos(t1), y: c.y + r * Math.sin(t1) }, { x: c.x + r * Math.cos(t2), y: c.y + r * Math.sin(t2) }, k % 2 ? 2 : 0);
+        }
+        labels.push({ x: c.x + r + 3, y: c.y, text: String(lv), align: "left" });
+      });
+      break;
+    }
+    case "gannbox": {
+      if (!B) break;
+      const P1 = { x: A.x, y: A.y }, P2 = { x: B.x, y: A.y }, P3 = { x: B.x, y: B.y }, P4 = { x: A.x, y: B.y };
+      seg(P1, P2); seg(P2, P3); seg(P3, P4); seg(P4, P1);
+      seg(P1, P3, 1); seg(P2, P4, 1);
+      [0.25, 0.5, 0.75].forEach((f) => {
+        seg({ x: A.x + (B.x - A.x) * f, y: A.y }, { x: A.x + (B.x - A.x) * f, y: B.y }, 2);
+        seg({ x: A.x, y: A.y + (B.y - A.y) * f }, { x: B.x, y: A.y + (B.y - A.y) * f }, 2);
+      });
+      fills.push({ pts: [[P1.x, P1.y], [P2.x, P2.y], [P3.x, P3.y], [P4.x, P4.y]], a: 0.06, hit: true });
+      break;
+    }
+    case "gannfan": {
+      if (!B) break;
+      const dx = B.x - A.x, dy = B.y - A.y;
+      if (Math.abs(dx) < 2) break;
+      GANN_R.forEach(([r, name]) => {
+        const E = ray(A, { x: dx, y: dy * r }, r === 1 ? 0 : 2);
+        const lx = Math.max(10, Math.min(plotW - 24, E.x - 4));
+        labels.push({ x: lx, y: A.y + ((lx - A.x) / dx) * dy * r - 7, text: name, align: "right" });
+      });
+      break;
+    }
+    case "cycle": {
+      if (!B) break;
+      const dx = B.x - A.x;
+      if (Math.abs(dx) < 3) break;
+      for (let i = 0; i < 300; i++) {
+        const x = A.x + i * dx;
+        if (x < -4 || x > plotW + 4) { if (i > 0) break; else continue; }
+        seg({ x, y: top }, { x, y: top + plotH }, i === 0 ? 0 : 2);
+      }
+      break;
+    }
+    case "datepricerange": {
+      if (!B) break;
+      const x1 = Math.min(A.x, B.x), x2 = Math.max(A.x, B.x), y1 = Math.min(A.y, B.y), y2 = Math.max(A.y, B.y);
+      seg({ x: x1, y: y1 }, { x: x2, y: y1 }); seg({ x: x2, y: y1 }, { x: x2, y: y2 }); seg({ x: x2, y: y2 }, { x: x1, y: y2 }); seg({ x: x1, y: y2 }, { x: x1, y: y1 });
+      seg(A, B, 1);
+      fills.push({ pts: [[x1, y1], [x2, y1], [x2, y2], [x1, y2]], a: 0.1, hit: true });
+      const bars = Math.abs(Math.round(idxOfT(cs, d.b!.t) - idxOfT(cs, d.a.t)));
+      const dp = d.b!.p - d.a.p;
+      labels.push({ x: (x1 + x2) / 2, y: B.y < A.y ? y1 - 14 : y2 + 14, text: `${pct(dp)} · ${bars} bars`, chip: true });
+      break;
+    }
+    case "rotrect": {
+      if (!B) break;
+      if (!C) { seg(A, B); break; }
+      const ux = B.x - A.x, uy = B.y - A.y, L = Math.hypot(ux, uy) || 1;
+      const nx = -uy / L, ny = ux / L;
+      const w = (C.x - A.x) * nx + (C.y - A.y) * ny;
+      const P3 = { x: B.x + nx * w, y: B.y + ny * w }, P4 = { x: A.x + nx * w, y: A.y + ny * w };
+      seg(A, B); seg(B, P3); seg(P3, P4); seg(P4, A);
+      fills.push({ pts: [[A.x, A.y], [B.x, B.y], [P3.x, P3.y], [P4.x, P4.y]], a: 0.1, hit: true });
+      break;
+    }
+    case "arc": {
+      if (!B) break;
+      if (!C) { seg(A, B); break; }
+      const m = mid(A, B), ctl = { x: 2 * C.x - m.x, y: 2 * C.y - m.y };
+      let prev = A;
+      const poly: [number, number][] = [[A.x, A.y]];
+      for (let i = 1; i <= 36; i++) {
+        const t = i / 36, u = 1 - t;
+        const P = { x: u * u * A.x + 2 * u * t * ctl.x + t * t * B.x, y: u * u * A.y + 2 * u * t * ctl.y + t * t * B.y };
+        seg(prev, P);
+        poly.push([P.x, P.y]);
+        prev = P;
+      }
+      fills.push({ pts: poly, a: 0.08, hit: true });
+      break;
+    }
+    case "projection": {
+      if (!B) break;
+      seg(A, B);
+      if (!C) break;
+      const D = { x: C.x + B.x - A.x, y: C.y + B.y - A.y };
+      seg(C, D); seg(A, C, 1); seg(B, D, 1);
+      fills.push({ pts: [[A.x, A.y], [B.x, B.y], [D.x, D.y], [C.x, C.y]], a: 0.08 });
+      const dp = d.b!.p - d.a.p;
+      labels.push({ x: D.x, y: D.y + (D.y <= C.y ? -14 : 14), text: `${dp >= 0 ? "+" : ""}${dp.toFixed(dec)}`, chip: true });
+      break;
+    }
+    case "pricelabel": {
+      const text = d.a.p.toFixed(dec);
+      const w = text.length * 7 + 18;
+      seg(A, { x: A.x + 10, y: A.y }, 0);
+      fills.push({ pts: [[A.x + 10, A.y - 10], [A.x + 10 + w, A.y - 10], [A.x + 10 + w, A.y + 10], [A.x + 10, A.y + 10]], a: 1, c: "rgba(8,8,10,.92)", hit: true });
+      seg({ x: A.x + 10, y: A.y - 10 }, { x: A.x + 10 + w, y: A.y - 10 }); seg({ x: A.x + 10 + w, y: A.y - 10 }, { x: A.x + 10 + w, y: A.y + 10 });
+      seg({ x: A.x + 10 + w, y: A.y + 10 }, { x: A.x + 10, y: A.y + 10 }); seg({ x: A.x + 10, y: A.y + 10 }, { x: A.x + 10, y: A.y - 10 });
+      labels.push({ x: A.x + 18, y: A.y, text, align: "left", bold: true });
+      break;
+    }
+    case "flag": {
+      seg(A, { x: A.x, y: A.y - 30 });
+      fills.push({ pts: [[A.x, A.y - 30], [A.x + 20, A.y - 24], [A.x, A.y - 17]], a: 1, hit: true });
+      break;
+    }
+    case "note": {
+      const text = d.text || "Note";
+      const w = Math.max(40, text.length * 7 + 18);
+      const x1 = A.x, y1 = A.y - 12, x2 = A.x + w, y2 = A.y + 12;
+      fills.push({ pts: [[x1, y1], [x2, y1], [x2, y2], [x1, y2]], a: 1, c: "rgba(8,8,10,.92)", hit: true });
+      seg({ x: x1, y: y1 }, { x: x2, y: y1 }); seg({ x: x2, y: y1 }, { x: x2, y: y2 }); seg({ x: x2, y: y2 }, { x: x1, y: y2 }); seg({ x: x1, y: y2 }, { x: x1, y: y1 });
+      labels.push({ x: x1 + 9, y: A.y, text, align: "left" });
+      break;
+    }
+    default: {
+      // multi-point patterns
+      const m = (d.m ?? []).map((q) => g.toPx(q));
+      const n = m.length;
+      for (let i = 1; i < n; i++) seg(m[i - 1], m[i]);
+      const names: Record<string, string[]> = {
+        abcd: ["A", "B", "C", "D"],
+        xabcd: ["X", "A", "B", "C", "D"],
+        threedrives: ["0", "1", "2", "3", "4", "5", "6"],
+        headshoulders: ["", "Left shoulder", "", "Head", "", "Right shoulder", ""],
+        elliottimpulse: ["0", "1", "2", "3", "4", "5"],
+        elliottcorrection: ["0", "A", "B", "C"],
+      };
+      const nm = names[d.kind] ?? [];
+      m.forEach((P, i) => {
+        if (!nm[i]) return;
+        const pv = m[i - 1], nx = m[i + 1];
+        const isHigh = (!pv || P.y <= pv.y) && (!nx || P.y <= nx.y);
+        labels.push({ x: P.x, y: P.y + (isHigh ? -13 : 13), text: nm[i], bold: true });
+      });
+      const dp = (i: number, j: number) => Math.abs((d.m![j]?.p ?? 0) - (d.m![i]?.p ?? 0));
+      const ratio = (a: number, b: number, c2: number, e: number, at: XP) => {
+        const den = dp(a, b);
+        if (den > 0) labels.push({ x: at.x, y: at.y, text: (dp(c2, e) / den).toFixed(3), chip: true });
+      };
+      if (d.kind === "abcd") {
+        if (n >= 3) { seg(m[0], m[2], 1); ratio(0, 1, 1, 2, mid(m[0], m[2])); }
+        if (n >= 4) { seg(m[1], m[3], 1); ratio(1, 2, 2, 3, mid(m[1], m[3])); }
+      } else if (d.kind === "xabcd") {
+        if (n >= 3) { seg(m[0], m[2], 1); ratio(0, 1, 1, 2, mid(m[0], m[2])); fills.push({ pts: [[m[0].x, m[0].y], [m[1].x, m[1].y], [m[2].x, m[2].y]], a: 0.08 }); }
+        if (n >= 4) { seg(m[1], m[3], 1); ratio(1, 2, 2, 3, mid(m[1], m[3])); }
+        if (n >= 5) { seg(m[2], m[4], 1); seg(m[0], m[4], 1); ratio(2, 3, 3, 4, mid(m[2], m[4])); ratio(0, 1, 1, 4, mid(m[0], m[4])); fills.push({ pts: [[m[2].x, m[2].y], [m[3].x, m[3].y], [m[4].x, m[4].y]], a: 0.08 }); }
+      } else if (d.kind === "headshoulders" && n >= 5) {
+        const v = { x: m[4].x - m[2].x, y: m[4].y - m[2].y };
+        if (Math.hypot(v.x, v.y) > 1) { seg(m[2], m[4], 1); const e = rayEnd(m[4], v); seg(m[4], e, 1); }
+      }
+      break;
+    }
+  }
+  return { segs, fills, labels };
+}
+
+function paintExtra(env: PaintEnv, d: Drawing, preview: boolean, col: string) {
+  const { ctx, g, cs, dec } = env;
+  if (!d.m && !d.b && d.kind !== "pricelabel" && d.kind !== "flag" && d.kind !== "note") return;
+  const built = buildExtra(d, g, dec, cs);
+  const base = preview ? 0.7 : 1;
+  for (const f of built.fills) {
+    if (f.pts.length < 3) continue;
+    ctx.globalAlpha = f.a >= 1 ? base : f.a * (preview ? 1.2 : 1);
+    ctx.fillStyle = f.c || col;
+    ctx.beginPath();
+    f.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.strokeStyle = col;
+  for (const s of built.segs) {
+    ctx.globalAlpha = base * (s.k === 2 ? 0.45 : 1);
+    ctx.setLineDash(s.k === 1 ? [5, 4] : d.dash ? [6, 4] : []);
+    ctx.beginPath();
+    ctx.moveTo(s.x1, s.y1);
+    ctx.lineTo(s.x2, s.y2);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.globalAlpha = base;
+  ctx.fillStyle = col;
+  for (const l of built.labels) {
+    if (l.chip) { chip(ctx, l.text, l.x, l.y, l.c || col, g.plotW); continue; }
+    ctx.font = `${l.bold ? "600 " : ""}11px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    ctx.textAlign = l.align || "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = l.c || col;
+    ctx.fillText(l.text, l.x, l.y);
+  }
+  ctx.font = MONO;
+  ctx.textAlign = "left";
+}
+
+function hitExtra(d: Drawing, g: Geo, x: number, y: number): Handle | "move" | null {
+  if (!d.m && !d.b && d.kind !== "pricelabel" && d.kind !== "flag" && d.kind !== "note") return null;
+  const built = buildExtra(d, g, 2, g.cs);
+  for (const s of built.segs) if (segDist(x, y, s.x1, s.y1, s.x2, s.y2) <= 6) return "move";
+  for (const f of built.fills) {
+    if (!f.hit) continue;
+    let inside = false;
+    for (let i = 0, j = f.pts.length - 1; i < f.pts.length; j = i++) {
+      const [xi, yi] = f.pts[i], [xj, yj] = f.pts[j];
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi || 1) + xi) inside = !inside;
+    }
+    if (inside) return "move";
+  }
+  return null;
 }
