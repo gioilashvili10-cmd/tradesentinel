@@ -69,18 +69,18 @@ function BacktestPage() {
   const [customs, setCustoms] = useState<Record<string, Instrument>>({});
   const [picker, setPicker] = useState<null | { mode: "setup" | "pane"; seed: string }>(null);
   const [range, setRange] = useState<RangeId>("custom");
-  const [deepFrom, setDeepFrom] = useState("2024-01-02");
-  const [deepTo, setDeepTo] = useState("2024-01-30");
   const dayMs = 86_400_000;
   const dayNum = (d: string) => { const [y, m, dd] = d.split("-").map(Number); return Date.UTC(y, (m || 1) - 1, dd || 1); };
   const isoDay = (t: number) => new Date(t).toISOString().slice(0, 10);
+  /** Futures always load the whole available history (May 2019 → two days ago), limited by the candle size. */
+  const [deepTf, setDeepTf] = useState<"1" | "5" | "15" | "60">("15");
+  const DEEP_MAX: Record<string, number> = { "1": 180, "5": 730, "15": 5000, "60": 5000 };
+  const effTf = deepTf;
+  const deepTo = isoDay(Date.now() - 2 * dayMs);
+  const deepFrom = isoDay(Math.max(dayNum(DATABENTO_MIN_DATE), dayNum(deepTo) - DEEP_MAX[effTf] * dayMs));
   const deepDays = Math.round((dayNum(deepTo) - dayNum(deepFrom)) / dayMs);
   /** Candle size of a custom-date load: bigger candles allow longer periods (years of history). */
-  const [deepTf, setDeepTf] = useState<"auto" | "1" | "5" | "15" | "60">("auto");
-  const DEEP_MAX: Record<string, number> = { "1": 180, "5": 730, "15": 2800, "60": 2800 };
-  const effTf = deepTf !== "auto" ? deepTf : deepDays <= 180 ? "1" : deepDays <= 730 ? "5" : "15";
-  const MAX_DEEP_DAYS = DEEP_MAX[effTf];
-  const deepErr = !deepFrom || !deepTo ? "Pick both dates." : deepDays < 3 ? "The end date must be at least 3 days after the start." : deepDays > MAX_DEEP_DAYS ? `With ${effTf === "1" ? "1-minute" : effTf + "-minute"} candles up to ${MAX_DEEP_DAYS} days fit. Pick a larger candle size for a longer period.` : null;
+  const deepErr: string | null = null;
   const [loadProg, setLoadProg] = useState("");
   const [loading, setLoading] = useState(false);
   // futures always load by dates; other instruments (forex, stocks, crypto) use the quick ranges
@@ -248,7 +248,7 @@ function BacktestPage() {
         toast.error(`No ${deep ? "deep-history " : ""}data for ${failed.join(", ")}, so it was left out.`);
         setOthers((o) => o.filter((sy) => st2[sy]));
       }
-      setStartDate(deep ? deepFrom : "");
+      setStartDate(deep ? isoDay(Math.max(dayNum(deepFrom) + 30 * dayMs, dayNum(deepTo) - 365 * dayMs)) : "");
       setBars(main.bars);
       setStore(st2);
       setLoadedLabel(`${[symbol, ...Object.keys(st2)].map((sy) => lookup(sy).name).join(" + ")} · ${main.bars.length.toLocaleString()} candles`);
@@ -854,7 +854,7 @@ function BacktestPage() {
         const r =
           range === "custom"
             ? hasDeepHistory(sym)
-              ? await fetchDeep({ data: { symbol: sym, from: deepFrom, days: deepDays } })
+              ? await loadDeepSymbol(sym)
               : ({ ok: false, error: "unsupported" } as const)
             : await fetchBars({ data: { symbol: sym, range } });
         if (!r.ok) return toast.error(`No data for ${instOf(sym).name} in this range.`);
@@ -1017,23 +1017,16 @@ function BacktestPage() {
             </div>
             {range === "custom" && (
               <div className="mt-4 flex flex-wrap items-end gap-4 rounded-xl border border-white/10 bg-white/[0.02] p-4">
-                <Field label="Start date">
-                  <input type="date" value={deepFrom} min={DATABENTO_MIN_DATE} max={new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10)} onChange={(e) => { const v = e.target.value; setDeepFrom(v); if (v && (dayNum(deepTo) <= dayNum(v) || dayNum(deepTo) - dayNum(v) > MAX_DEEP_DAYS * dayMs)) setDeepTo(isoDay(Math.min(dayNum(v) + 28 * dayMs, Date.now() - 2 * dayMs))); }} className="ctl" style={{ width: 170 }} aria-label="History start date" />
-                </Field>
-                <Field label="End date">
-                  <input type="date" value={deepTo} min={deepFrom} max={new Date(Date.now() - 2 * dayMs).toISOString().slice(0, 10)} onChange={(e) => setDeepTo(e.target.value)} className="ctl" style={{ width: 170 }} aria-label="History end date" />
-                </Field>
                 <Field label="Candle size">
-                  <select className="ctl" aria-label="Candle size" style={{ width: 190 }} value={deepTf} onChange={(e) => setDeepTf(e.target.value as typeof deepTf)}>
-                    <option value="auto">Auto ({effTf === "1" ? "1 minute" : `${effTf} minutes`})</option>
-                    <option value="1">1 minute · up to 6 months</option>
-                    <option value="5">5 minutes · up to 2 years</option>
-                    <option value="15">15 minutes · 2019 → today</option>
-                    <option value="60">1 hour · 2019 → today</option>
+                  <select className="ctl" aria-label="Candle size" style={{ width: 230 }} value={deepTf} onChange={(e) => setDeepTf(e.target.value as typeof deepTf)}>
+                    <option value="15">15 minutes · full history</option>
+                    <option value="60">1 hour · full history</option>
+                    <option value="5">5 minutes · last 2 years</option>
+                    <option value="1">1 minute · last 6 months</option>
                   </select>
                 </Field>
                 <p className="min-w-[220px] flex-1 text-[12px] leading-relaxed text-muted-foreground">
-                  {deepErr ? <span style={{ color: "var(--theme-neg-accent)" }}>{deepErr}</span> : <>Real CME futures candles from {deepFrom} to {deepTo} ({deepDays} days, {effTf === "1" ? "1-minute" : `${effTf}-minute`}). MNQ and MES exist from May 2019. Years of history load in parts, so it can take a minute. Forex and stocks aren't available for custom dates yet.</>}
+                  Loads all real CME futures history available ({deepFrom} → {deepTo}). Smaller candles cover a shorter period. Choose where the replay starts after loading.
                 </p>
               </div>
             )}
