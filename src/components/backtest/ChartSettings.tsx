@@ -1,5 +1,6 @@
-import { useMemo } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
+import { createPortal } from "react-dom";
 import { DEFAULT_CHART_STYLE, type ChartStyle } from "./ReplayChart";
 
 /** Any CSS colour -> #rrggbb (colour inputs only accept hex). */
@@ -20,6 +21,130 @@ function toHex(css: string, fallback: string) {
 
 type ColorKey = "execBuy" | "execSell" | "textColor" | "bg" | "grid" | "crosshair" | "upBody" | "downBody" | "upWick" | "downWick" | "upBorder" | "downBorder";
 
+
+const SettingsCtx = createContext<{ value: ChartStyle; set: (patch: Partial<ChartStyle>) => void; defaults: Record<ColorKey, string> }>(null as never);
+
+const GRAYS = ["#ffffff", "#dbdbdb", "#b2b5be", "#9598a1", "#787b86", "#5d606b", "#434651", "#2a2e39", "#131722", "#000000"];
+const HUES = ["#f23645", "#ff9800", "#ffeb3b", "#4caf50", "#089981", "#00bcd4", "#2962ff", "#673ab7", "#9c27b0", "#e91e63"];
+function mixHex(h: string, to: number, t: number) {
+  const n = parseInt(h.slice(1), 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (to - v) * t));
+  return "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
+}
+const TINTS = [0.85, 0.7, 0.55, 0.4, 0.25].map((t) => HUES.map((h) => mixHex(h, 255, t))).concat([0.25, 0.5].map((t) => HUES.map((h) => mixHex(h, 0, t))));
+const CUSTOM_KEY = "ts.customColors";
+function loadCustom(): string[] {
+  try { const v = JSON.parse(localStorage.getItem(CUSTOM_KEY) || "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, 10) : []; } catch { return []; }
+}
+function saveCustom(list: string[]) { try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(list)); } catch { /* ignore */ } }
+
+function Swatch({ c, cur, onPick }: { c: string; cur: string; onPick: (c: string) => void }) {
+  const on = cur.toLowerCase() === c.toLowerCase();
+  return (
+    <button type="button" aria-label={c} onClick={() => onPick(c)}
+      style={{ width: 20, height: 20, borderRadius: 4, background: c, border: on ? "2px solid #fff" : "1px solid rgba(255,255,255,.12)", padding: 0, cursor: "pointer", boxShadow: on ? "0 0 0 1px #2962ff" : undefined }} />
+  );
+}
+
+function Color({ k, label }: { k: ColorKey; label: string }) {
+  const { value, set, defaults } = useContext(SettingsCtx);
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [custom, setCustom] = useState<string[]>([]);
+  const btn = useRef<HTMLButtonElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
+  const pending = useRef<string | null>(null);
+  const cur = toHex(value[k], defaults[k]);
+
+  const commit = () => {
+    const c = pending.current;
+    pending.current = null;
+    if (!c) return;
+    setCustom((prev) => { const n = [c, ...prev.filter((x) => x.toLowerCase() !== c.toLowerCase())].slice(0, 10); saveCustom(n); return n; });
+  };
+  const close = () => { commit(); setOpen(false); };
+
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (pop.current?.contains(t) || btn.current?.contains(t)) return;
+      close();
+    };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    document.addEventListener("mousedown", down);
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("mousedown", down); document.removeEventListener("keydown", key); };
+  });
+
+  const toggle = () => {
+    if (open) return close();
+    const r = btn.current!.getBoundingClientRect();
+    const W = 250, H = 330;
+    setPos({ x: Math.max(8, Math.min(window.innerWidth - W - 8, r.right - W)), y: r.bottom + 6 + H > window.innerHeight ? Math.max(8, r.top - H - 6) : r.bottom + 6 });
+    setCustom(loadCustom());
+    setOpen(true);
+  };
+  const pick = (c: string) => set({ [k]: c } as Partial<ChartStyle>);
+
+  return (
+    <div className="flex items-center gap-3 py-1.5">
+      <span className="flex-1 text-[13px]">{label}</span>
+      {value[k] && (
+        <button type="button" onClick={() => set({ [k]: "" } as Partial<ChartStyle>)} className="text-[11px] text-muted-foreground underline-offset-2 hover:underline">Auto</button>
+      )}
+      <button ref={btn} type="button" aria-label={label} onClick={toggle}
+        style={{ width: 34, height: 26, padding: 0, border: open ? "2px solid #2962ff" : "1px solid rgba(255,255,255,.2)", borderRadius: 7, background: cur, cursor: "pointer" }} />
+      {open && createPortal(
+        <div ref={pop} role="dialog" aria-label={label + " colours"}
+          style={{ position: "fixed", left: pos.x, top: pos.y, width: 250, zIndex: 1000, background: "#1c1c1f", border: "1px solid rgba(255,255,255,.12)", borderRadius: 10, padding: 12, boxShadow: "0 12px 36px rgba(0,0,0,.6)" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(10, 20px)", gap: 4 }}>
+            {GRAYS.map((c) => <Swatch key={c} c={c} cur={cur} onPick={pick} />)}
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(10, 20px)", gap: 4, marginTop: 8 }}>
+            {HUES.map((c) => <Swatch key={c} c={c} cur={cur} onPick={pick} />)}
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(10, 20px)", gap: 4, marginTop: 8 }}>
+            {TINTS.flat().map((c, i) => <Swatch key={i} c={c} cur={cur} onPick={pick} />)}
+          </div>
+          <div style={{ height: 1, background: "rgba(255,255,255,.1)", margin: "10px 0" }} />
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(10, 20px)", gap: 4 }}>
+            {custom.map((c) => <Swatch key={c} c={c} cur={cur} onPick={pick} />)}
+            <label title="Add custom colour" aria-label="Add custom colour"
+              style={{ position: "relative", width: 20, height: 20, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", fontSize: 18, lineHeight: 1, color: "rgba(255,255,255,.7)" }}>
+              +
+              <input type="color" value={cur}
+                onChange={(e) => { pending.current = e.target.value; pick(e.target.value); }}
+                onBlur={commit}
+                style={{ position: "absolute", inset: 0, opacity: 0, width: "100%", height: "100%", cursor: "pointer" }} />
+            </label>
+          </div>
+        </div>,
+        document.body,
+      )}
+    </div>
+  );
+}
+
+const Toggle = ({ on, label, onTap }: { on: boolean; label: string; onTap: () => void }) => (
+  <div className="flex items-center gap-3 py-1.5">
+    <span className="flex-1 text-[13px]">{label}</span>
+    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onTap}
+      style={{ position: "relative", width: 40, height: 22, borderRadius: 999, border: "1px solid rgba(255,255,255,.25)", background: on ? "rgba(255,255,255,.3)" : "rgba(255,255,255,.06)", transition: "background .15s", flexShrink: 0 }}>
+      <span style={{ position: "absolute", top: 2, left: on ? 20 : 2, width: 16, height: 16, borderRadius: 999, background: "#fff", transition: "left .15s" }} />
+    </button>
+  </div>
+);
+const Sel = ({ label, v, opts, on }: { label: string; v: string; opts: [string, string][]; on: (x: string) => void }) => (
+  <div className="flex items-center gap-3 py-1.5">
+    <span className="flex-1 text-[13px]">{label}</span>
+    <select value={v} onChange={(e) => on(e.target.value)} aria-label={label} className="ctl" style={{ width: 120, height: 30, fontSize: 12 }}>
+      {opts.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+    </select>
+  </div>
+);
+const H = ({ children }: { children: React.ReactNode }) => <div className="mb-1 mt-4 text-[11px] uppercase tracking-[0.14em] text-muted-foreground first:mt-0">{children}</div>;
+
 export function ChartSettings({ value, onChange, onClose }: { value: ChartStyle; onChange: (v: ChartStyle) => void; onClose: () => void }) {
   const defaults = useMemo(() => {
     const cs = getComputedStyle(document.documentElement);
@@ -29,41 +154,9 @@ export function ChartSettings({ value, onChange, onClose }: { value: ChartStyle;
   }, []);
   const set = (patch: Partial<ChartStyle>) => onChange({ ...value, ...patch });
 
-  const Color = ({ k, label }: { k: ColorKey; label: string }) => (
-    <div className="flex items-center gap-3 py-1.5">
-      <span className="flex-1 text-[13px]">{label}</span>
-      {value[k] && (
-        <button type="button" onClick={() => set({ [k]: "" } as Partial<ChartStyle>)} className="text-[11px] text-muted-foreground underline-offset-2 hover:underline">Auto</button>
-      )}
-      <input
-        type="color"
-        aria-label={label}
-        value={toHex(value[k], defaults[k])}
-        onChange={(e) => set({ [k]: e.target.value } as Partial<ChartStyle>)}
-        style={{ width: 34, height: 26, padding: 0, border: "1px solid rgba(255,255,255,.2)", borderRadius: 7, background: "transparent", cursor: "pointer" }}
-      />
-    </div>
-  );
-  const Toggle = ({ on, label, onTap }: { on: boolean; label: string; onTap: () => void }) => (
-    <div className="flex items-center gap-3 py-1.5">
-      <span className="flex-1 text-[13px]">{label}</span>
-      <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onTap}
-        style={{ position: "relative", width: 40, height: 22, borderRadius: 999, border: "1px solid rgba(255,255,255,.25)", background: on ? "rgba(255,255,255,.3)" : "rgba(255,255,255,.06)", transition: "background .15s", flexShrink: 0 }}>
-        <span style={{ position: "absolute", top: 2, left: on ? 20 : 2, width: 16, height: 16, borderRadius: 999, background: "#fff", transition: "left .15s" }} />
-      </button>
-    </div>
-  );
-  const Sel = ({ label, v, opts, on }: { label: string; v: string; opts: [string, string][]; on: (x: string) => void }) => (
-    <div className="flex items-center gap-3 py-1.5">
-      <span className="flex-1 text-[13px]">{label}</span>
-      <select value={v} onChange={(e) => on(e.target.value)} aria-label={label} className="ctl" style={{ width: 120, height: 30, fontSize: 12 }}>
-        {opts.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
-      </select>
-    </div>
-  );
-  const H = ({ children }: { children: React.ReactNode }) => <div className="mb-1 mt-4 text-[11px] uppercase tracking-[0.14em] text-muted-foreground first:mt-0">{children}</div>;
 
   return (
+    <SettingsCtx.Provider value={{ value, set, defaults }}>
     <div role="dialog" aria-label="Edit chart" className="flex flex-col rounded-2xl border border-white/12 shadow-2xl" style={{ position: "fixed", right: 16, bottom: 16, top: 64, zIndex: 60, width: 320, maxWidth: "calc(100vw - 2rem)", background: "rgba(11,11,13,.97)", backdropFilter: "blur(18px)" }}>
       <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3">
         <div className="text-[14px] font-semibold">Edit chart</div>
@@ -125,5 +218,6 @@ export function ChartSettings({ value, onChange, onClose }: { value: ChartStyle;
         <button type="button" onClick={() => onChange(DEFAULT_CHART_STYLE)} className="btn-ghost w-full">Reset to defaults</button>
       </div>
     </div>
+    </SettingsCtx.Provider>
   );
 }
