@@ -83,6 +83,11 @@ function BacktestPage() {
   const deepErr = !deepFrom || !deepTo ? "Pick both dates." : deepDays < 3 ? "The end date must be at least 3 days after the start." : deepDays > MAX_DEEP_DAYS ? `With ${effTf === "1" ? "1-minute" : effTf + "-minute"} candles up to ${MAX_DEEP_DAYS} days fit. Pick a larger candle size for a longer period.` : null;
   const [loadProg, setLoadProg] = useState("");
   const [loading, setLoading] = useState(false);
+  // futures always load by dates; other instruments (forex, stocks, crypto) use the quick ranges
+  useEffect(() => {
+    if (hasDeepHistory(symbol)) { if (range !== "custom") setRange("custom"); }
+    else if (range === "custom") setRange(RANGES[0].id);
+  }, [symbol, range]);
   const [bars, setBars] = useState<Bar[]>([]);
   const [loadedLabel, setLoadedLabel] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -998,12 +1003,14 @@ function BacktestPage() {
                   <button type="button" className="bt-chip bt-chip-add" aria-label="Add instruments" onClick={() => setPicker({ mode: "setup", seed: "" })}><Plus className="h-3.5 w-3.5" /> Add</button>
                 </div>
               </div>
+              {!hasDeepHistory(symbol) && (
               <Field label="History">
                 <select value={range} onChange={(e) => setRange(e.target.value as RangeId)} className="ctl">
                   <option value="custom">Choose dates (from – to) · 2019 → today · futures</option>
                   {RANGES.map((r) => <option key={r.id} value={r.id}>{r.label} (any instrument)</option>)}
                 </select>
               </Field>
+              )}
               <button type="button" onClick={() => void loadMarket()} disabled={loading} className="btn-primary">
                 {loading ? (loadProg ? `Loading ${loadProg}…` : "Loading…") : "Load data"}
               </button>
