@@ -667,7 +667,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         const y = yOf(m.price);
         const buy = m.side === "buy";
         const tv = sty.execShape === "tradingview";
-        const col = (buy ? sty.execBuy : sty.execSell) || (tv ? (buy ? "#2962ff" : "#f23645") : buy ? UP : DOWN);
+        const col = (buy ? sty.execBuy : sty.execSell) || (buy ? "#2962ff" : "#f23645");
         const d = buy ? 1 : -1; // marker sits below a buy, above a sell
         const sz = Math.max(6, Math.min(26, sty.execSize || 12));
         const hs = sz / 2;

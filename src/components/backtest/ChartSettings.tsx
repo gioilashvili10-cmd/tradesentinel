@@ -150,7 +150,7 @@ export function ChartSettings({ value, onChange, onClose }: { value: ChartStyle;
     const cs = getComputedStyle(document.documentElement);
     const up = toHex(cs.getPropertyValue("--theme-metric-accent").trim(), "#9be3b4");
     const down = toHex(cs.getPropertyValue("--theme-neg-accent").trim(), "#ee8b8b");
-    return { execBuy: up, execSell: down, execLabel: "#5b5fe0", textColor: "#9a9a9c", bg: "#08080a", grid: "#1a1a1c", crosshair: "#5a5a5c", upBody: up, downBody: down, upWick: up, downWick: down, upBorder: up, downBorder: down } as Record<ColorKey, string>;
+    return { execBuy: "#2962ff", execSell: "#f23645", execLabel: "#5b5fe0", textColor: "#9a9a9c", bg: "#08080a", grid: "#1a1a1c", crosshair: "#5a5a5c", upBody: up, downBody: down, upWick: up, downWick: down, upBorder: up, downBorder: down } as Record<ColorKey, string>;
   }, []);
   const set = (patch: Partial<ChartStyle>) => onChange({ ...value, ...patch });
 
