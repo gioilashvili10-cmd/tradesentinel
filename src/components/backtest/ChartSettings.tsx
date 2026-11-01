@@ -19,7 +19,7 @@ function toHex(css: string, fallback: string) {
   return fallback;
 }
 
-type ColorKey = "execBuy" | "execSell" | "textColor" | "bg" | "grid" | "crosshair" | "upBody" | "downBody" | "upWick" | "downWick" | "upBorder" | "downBorder";
+type ColorKey = "execBuy" | "execSell" | "execLabel" | "textColor" | "bg" | "grid" | "crosshair" | "upBody" | "downBody" | "upWick" | "downWick" | "upBorder" | "downBorder";
 
 
 const SettingsCtx = createContext<{ value: ChartStyle; set: (patch: Partial<ChartStyle>) => void; defaults: Record<ColorKey, string> }>(null as never);
@@ -150,7 +150,7 @@ export function ChartSettings({ value, onChange, onClose }: { value: ChartStyle;
     const cs = getComputedStyle(document.documentElement);
     const up = toHex(cs.getPropertyValue("--theme-metric-accent").trim(), "#9be3b4");
     const down = toHex(cs.getPropertyValue("--theme-neg-accent").trim(), "#ee8b8b");
-    return { execBuy: up, execSell: down, textColor: "#9a9a9c", bg: "#08080a", grid: "#1a1a1c", crosshair: "#5a5a5c", upBody: up, downBody: down, upWick: up, downWick: down, upBorder: up, downBorder: down } as Record<ColorKey, string>;
+    return { execBuy: up, execSell: down, execLabel: "#5b5fe0", textColor: "#9a9a9c", bg: "#08080a", grid: "#1a1a1c", crosshair: "#5a5a5c", upBody: up, downBody: down, upWick: up, downWick: down, upBorder: up, downBorder: down } as Record<ColorKey, string>;
   }, []);
   const set = (patch: Partial<ChartStyle>) => onChange({ ...value, ...patch });
 
@@ -175,7 +175,7 @@ export function ChartSettings({ value, onChange, onClose }: { value: ChartStyle;
         {(value.gridOn || value.vGridOn) && <Color k="grid" label="Grid colour" />}
         <Sel label="Watermark" v={value.watermark} opts={[["none", "None"], ["symbol", "Symbol"], ["replay", "Replay mode"]]} on={(x) => set({ watermark: x as ChartStyle["watermark"] })} />
         <H>Scales</H>
-        <Color k="textColor" label="Text colour" />
+        <Color k="textColor" label="Scale numbers & text colour" />
         <Sel label="Text size" v={String(value.textSize)} opts={[["10", "10"], ["11", "11"], ["12", "12"], ["13", "13"], ["14", "14"]]} on={(x) => set({ textSize: Number(x) })} />
         <H>Crosshair</H>
         <Color k="crosshair" label="Crosshair colour" />
@@ -201,12 +201,13 @@ export function ChartSettings({ value, onChange, onClose }: { value: ChartStyle;
         <Toggle on={value.execMarks} label="Execution marks" onTap={() => set({ execMarks: !value.execMarks })} />
         {value.execMarks && (
           <>
-            <Sel label="Mark shape" v={value.execShape} opts={[["topstep", "TopStep arrow"], ["triangle", "Triangle"], ["arrow", "Arrow"], ["circle", "Circle"], ["diamond", "Diamond"], ["flag", "Flag"]]} on={(x) => set({ execShape: x as ChartStyle["execShape"] })} />
+            <Sel label="Mark shape" v={value.execShape} opts={[["topstep", "TopStep arrow"], ["tradingview", "TradingView arrow"], ["triangle", "Triangle"], ["arrow", "Arrow"], ["circle", "Circle"], ["diamond", "Diamond"], ["flag", "Flag"]]} on={(x) => set({ execShape: x as ChartStyle["execShape"] })} />
             <Sel label="Mark size" v={String(value.execSize)} opts={[["8", "Small"], ["12", "Medium"], ["16", "Large"], ["22", "Extra large"]]} on={(x) => set({ execSize: Number(x) })} />
             <Color k="execBuy" label="Buy colour" />
             <Color k="execSell" label="Sell colour" />
             <Toggle on={value.execOutline} label="Outline" onTap={() => set({ execOutline: !value.execOutline })} />
             <Toggle on={value.execLabels} label="Execution labels" onTap={() => set({ execLabels: !value.execLabels })} />
+            {value.execLabels && <Color k="execLabel" label="Label text colour" />}
             {value.execLabels && <Sel label="Label text" v={value.execText} opts={[["topstep", "+ 2 @ 25,839.50"], ["full", "Side, size, price"], ["side", "Side + size"], ["price", "Price only"]]} on={(x) => set({ execText: x as ChartStyle["execText"] })} />}
           </>
         )}

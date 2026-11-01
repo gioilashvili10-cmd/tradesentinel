@@ -36,13 +36,15 @@ export interface ChartStyle {
   priceLine: boolean;
   execMarks: boolean;
   execLabels: boolean;
-  execShape: "topstep" | "triangle" | "arrow" | "circle" | "diamond" | "flag";
+  execShape: "topstep" | "tradingview" | "triangle" | "arrow" | "circle" | "diamond" | "flag";
   execSize: number;
   execBuy: string;
   execSell: string;
   execOutline: boolean;
   /** What the label says. */
   execText: "topstep" | "full" | "side" | "price";
+  /** Colour of the execution label text (empty = automatic). */
+  execLabel: string;
   bodyOn: boolean;
   wickOn: boolean;
   /** Colour candles by close vs the PREVIOUS close (TradingView option) instead of close vs open. */
@@ -61,7 +63,7 @@ export interface ChartStyle {
 }
 export const DEFAULT_CHART_STYLE: ChartStyle = {
   bg: "", grid: "", gridOn: true, crosshair: "", crossStyle: "dashed",
-  upBody: "", downBody: "", upWick: "", downWick: "", upBorder: "", downBorder: "", borders: false, priceLine: true, execMarks: false, execLabels: true, execShape: "topstep", execSize: 12, execBuy: "", execSell: "", execOutline: true, execText: "topstep",
+  upBody: "", downBody: "", upWick: "", downWick: "", upBorder: "", downBorder: "", borders: false, priceLine: true, execMarks: false, execLabels: true, execShape: "topstep", execSize: 12, execBuy: "", execSell: "", execOutline: true, execText: "topstep", execLabel: "",
   bodyOn: true, wickOn: true, prevClose: false, vGridOn: false, textColor: "", textSize: 12, watermark: "none",
   pnlUnit: "money", reverseBtn: true, extendLines: true, align: "center",
 };
@@ -664,20 +666,27 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         if (x < 0 || x > plotW || m.price < min || m.price > max) continue;
         const y = yOf(m.price);
         const buy = m.side === "buy";
-        const col = (buy ? sty.execBuy : sty.execSell) || (buy ? UP : DOWN);
+        const tv = sty.execShape === "tradingview";
+        const col = (buy ? sty.execBuy : sty.execSell) || (tv ? (buy ? "#2962ff" : "#f23645") : buy ? UP : DOWN);
         const d = buy ? 1 : -1; // marker sits below a buy, above a sell
         const sz = Math.max(6, Math.min(26, sty.execSize || 12));
         const hs = sz / 2;
         ctx.fillStyle = col;
-        ctx.strokeStyle = "#050505";
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = tv ? "#ffffff" : "#050505";
+        ctx.lineWidth = tv ? 2 : 1;
+        ctx.lineJoin = "round";
         ctx.beginPath();
-        const y0 = y + d * 3;
+        const y0 = y + d * (sty.execShape === "topstep" ? 1 : 3);
         if (sty.execShape === "topstep") {
           // thin arrow like TopStepX
-          const sw = Math.max(1, sz * 0.09), hw = sz * 0.32, hh = sz * 0.4;
-          ctx.moveTo(x - sw, y0 + d * sz); ctx.lineTo(x - sw, y0 + d * hh); ctx.lineTo(x - hw, y0 + d * hh); ctx.lineTo(x, y0);
-          ctx.lineTo(x + hw, y0 + d * hh); ctx.lineTo(x + sw, y0 + d * hh); ctx.lineTo(x + sw, y0 + d * sz); ctx.closePath();
+          const L = sz * 2.3, sw = Math.max(0.9, sz * 0.07), hw = sz * 0.36, hh = sz * 0.6;
+          ctx.moveTo(x - sw, y0 + d * L); ctx.lineTo(x - sw, y0 + d * hh); ctx.lineTo(x - hw, y0 + d * hh); ctx.lineTo(x, y0);
+          ctx.lineTo(x + hw, y0 + d * hh); ctx.lineTo(x + sw, y0 + d * hh); ctx.lineTo(x + sw, y0 + d * L); ctx.closePath();
+        } else if (tv) {
+          // TradingView order-execution arrow: chunky, white outline
+          const L = sz * 1.9, sw = sz * 0.3, hw = sz * 0.68, hh = sz * 0.85;
+          ctx.moveTo(x - sw, y0 + d * L); ctx.lineTo(x - sw, y0 + d * hh); ctx.lineTo(x - hw, y0 + d * hh); ctx.lineTo(x, y0);
+          ctx.lineTo(x + hw, y0 + d * hh); ctx.lineTo(x + sw, y0 + d * hh); ctx.lineTo(x + sw, y0 + d * L); ctx.closePath();
         } else if (sty.execShape === "circle") {
           ctx.arc(x, y0 + d * hs, hs, 0, Math.PI * 2);
         } else if (sty.execShape === "diamond") {
@@ -694,25 +703,29 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
           ctx.moveTo(x, y0); ctx.lineTo(x - hs, y0 + d * sz); ctx.lineTo(x + hs, y0 + d * sz); ctx.closePath();
         }
         ctx.fill();
-        if (sty.execOutline && sty.execShape !== "topstep") ctx.stroke();
+        if ((tv || sty.execOutline) && sty.execShape !== "topstep") ctx.stroke();
+        ctx.lineJoin = "miter";
+        ctx.lineWidth = 1;
         if (sty.execLabels) {
           ctx.font = `600 ${Math.max(9, FS - 1)}px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif`;
           ctx.textAlign = "center";
-          ctx.fillStyle = col;
+          const LAB = sty.execLabel || col;
+          ctx.fillStyle = LAB;
           const parts = m.label.split(" @ ");
           if (sty.execText === "topstep" && m.size != null) {
             // "+ 2 @ 25,839.50" to the left of the arrow, text in a neutral light colour
             const pr = m.price.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
-            const t2 = `${buy ? "+" : "−"} ${m.size} @ ${pr}`;
-            ctx.textAlign = "right";
-            ctx.fillStyle = "rgba(235,235,235,0.92)";
-            ctx.fillText(t2, x - Math.max(4, sz * 0.4), y0 + d * (sz * 0.7));
+            const t2 = `${buy ? "+" : "-"} ${m.size} @ ${pr}`;
+            // text centred beyond the tail of the arrow, in TopStep's blue
+            ctx.font = `${FS + 1}px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif`;
             ctx.textAlign = "center";
+            ctx.fillStyle = sty.execLabel || "#5b5fe0";
+            ctx.fillText(t2, x, y0 + d * (sz * 2.3 + 12));
             ctx.font = MONO;
             continue;
           }
           const txt = sty.execText === "side" ? parts[0] : sty.execText === "price" ? (parts[1] ?? parts[0]) : m.label;
-          ctx.fillText(txt, x, y0 + d * (sz + 11));
+          ctx.fillText(txt, x, y0 + d * ((tv ? sz * 1.9 : sz) + 11));
           ctx.font = MONO;
         }
       }
