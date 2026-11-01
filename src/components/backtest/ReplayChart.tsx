@@ -182,13 +182,22 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     const DOWN = cssVar(box, "--theme-neg-accent", "#ee8b8b");
     const sty = props.current.chartStyle;
     const cs_ = props.current.chartStyle;
-    const TEXT = cs_.textColor || getComputedStyle(box).color || "#ddd";
-    const GRID = cs_.grid || "rgba(255,255,255,0.055)";
+    // light canvas backgrounds need dark ink for scales, text, crosshair labels and the frame
+    const lum = (() => {
+      const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec((cs_.bg || "").trim());
+      return m ? (0.2126 * parseInt(m[1], 16) + 0.7152 * parseInt(m[2], 16) + 0.0722 * parseInt(m[3], 16)) / 255 : 0;
+    })();
+    const LIGHT = lum > 0.55;
+    const ink = (a: number) => `rgba(${LIGHT ? "30,30,36" : "255,255,255"},${a})`;
+    const INKS = LIGHT ? "#1b1b20" : "#f2f2ee";
+    const INV = LIGHT ? "#ffffff" : "#050505";
+    const TEXT = cs_.textColor || (LIGHT ? "#26262c" : getComputedStyle(box).color || "#ddd");
+    const GRID = cs_.grid || ink(0.055);
     if (cs_.bg) {
       ctx.fillStyle = cs_.bg;
       ctx.fillRect(0, 0, W, H);
     }
-    const MUTED = cs_.textColor || "rgba(255,255,255,0.5)";
+    const MUTED = cs_.textColor || ink(0.5);
     const FS = Math.max(9, Math.min(16, cs_.textSize || 11));
     const MONO = `${FS}px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif`;
 
@@ -198,7 +207,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       ctx.font = "700 54px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = "rgba(255,255,255,0.06)";
+      ctx.fillStyle = ink(0.06);
       ctx.fillText(wm, (W - AXIS_W) / 2, (H - AXIS_H) / 2);
       ctx.restore();
     }
@@ -302,7 +311,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       }
       if (isNewDay) {
         const x = Math.round(xOf(i) - step / 2) + 0.5;
-        ctx.strokeStyle = "rgba(255,255,255,0.08)";
+        ctx.strokeStyle = ink(0.08);
         ctx.beginPath();
         ctx.moveTo(x, top);
         ctx.lineTo(x, top + plotH);
@@ -375,10 +384,10 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     {
       const axY = Math.round(top + plotH + panesH) + 0.5;
       // the axes sit on their own slightly lighter panel, split from the chart by a clear line
-      ctx.fillStyle = "rgba(255,255,255,0.035)";
+      ctx.fillStyle = ink(0.035);
       ctx.fillRect(plotW, 0, W - plotW, H);
       ctx.fillRect(0, axY, plotW, H - axY);
-      ctx.strokeStyle = "rgba(255,255,255,0.38)";
+      ctx.strokeStyle = ink(0.38);
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(Math.round(plotW) + 0.5, 0);
@@ -386,7 +395,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       ctx.moveTo(0, axY);
       ctx.lineTo(W, axY);
       ctx.stroke();
-      ctx.strokeStyle = "rgba(255,255,255,0.28)";
+      ctx.strokeStyle = ink(0.28);
       ctx.beginPath();
       for (let p = Math.ceil(min / ps) * ps; p <= max; p += ps) {
         const ty = Math.round(yOf(p)) + 0.5;
@@ -592,7 +601,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     // indicator panes (RSI / volume) under the main chart
     panesList.forEach((pn, k) => {
       const y0 = top + plotH + k * PANE_H + 6, h = PANE_H - 10;
-      ctx.strokeStyle = "rgba(255,255,255,0.09)";
+      ctx.strokeStyle = ink(0.09);
       ctx.beginPath();
       ctx.moveTo(0, y0 - 3.5);
       ctx.lineTo(W, y0 - 3.5);
@@ -601,7 +610,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       if (pn.type === "rsi") {
         const yr = (v: number) => y0 + ((100 - v) / 100) * h;
         ctx.setLineDash([3, 4]);
-        ctx.strokeStyle = "rgba(255,255,255,0.14)";
+        ctx.strokeStyle = ink(0.14);
         for (const lv of [30, 70]) {
           ctx.beginPath();
           ctx.moveTo(0, Math.round(yr(lv)) + 0.5);
@@ -714,7 +723,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     boxes.current = [];
     for (const l of ls) {
       if (l.price < min || l.price > max) continue;
-      const col = l.tone === "up" ? UP : l.tone === "down" ? DOWN : l.tone === "plain" ? "#f2f2ee" : "rgba(255,255,255,0.55)";
+      const col = l.tone === "up" ? UP : l.tone === "down" ? DOWN : l.tone === "plain" ? INKS : ink(0.55);
       const y = Math.round(yOf(l.price)) + 0.5;
       ctx.strokeStyle = col;
       ctx.lineWidth = 1;
@@ -814,11 +823,11 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     {
       const auto = !vr.current;
       const bx = plotW + 6, by = H - AXIS_H + 3, bw = AXIS_W - 12, bh = AXIS_H - 6;
-      ctx.fillStyle = auto ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.05)";
+      ctx.fillStyle = auto ? ink(0.16) : ink(0.05);
       ctx.beginPath();
       ctx.roundRect(bx, by, bw, bh, 6);
       ctx.fill();
-      ctx.fillStyle = auto ? "#f2f2ee" : "rgba(255,255,255,0.55)";
+      ctx.fillStyle = auto ? INKS : ink(0.55);
       ctx.font = "600 11px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -831,7 +840,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     if (props.current.syncCross && crossBus.t != null && crossBus.src !== token) {
       const x = Math.round((idxOfT(cs, crossBus.t) - first) * step + step / 2) + 0.5;
       if (x >= 0 && x <= plotW) {
-        ctx.strokeStyle = sty.crosshair || "rgba(255,255,255,0.28)";
+        ctx.strokeStyle = sty.crosshair || ink(0.28);
         ctx.setLineDash([3, 4]);
         ctx.beginPath();
         ctx.moveTo(x, top);
@@ -844,7 +853,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     // crosshair
     const m = mouse.current;
     if (m && m.x >= 0 && m.x <= plotW && m.y >= top && m.y <= top + plotH && !drag.current?.moved) {
-      ctx.strokeStyle = sty.crosshair || "rgba(255,255,255,0.28)";
+      ctx.strokeStyle = sty.crosshair || ink(0.28);
       ctx.setLineDash(sty.crossStyle === "solid" ? [] : sty.crossStyle === "dotted" ? [1, 3] : [3, 4]);
       ctx.beginPath();
       ctx.moveTo(m.x + 0.5, top);
@@ -853,9 +862,9 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       ctx.lineTo(plotW, m.y + 0.5);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = "rgba(255,255,255,0.92)";
+      ctx.fillStyle = ink(0.92);
       ctx.fillRect(plotW, m.y - 9, AXIS_W, 18);
-      ctx.fillStyle = "#050505";
+      ctx.fillStyle = INV;
       ctx.textAlign = "left";
       ctx.fillText(pOf(m.y).toFixed(dec), plotW + 8, m.y);
       const idx = Math.round((m.x - step / 2) / step + first);
@@ -865,9 +874,9 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         ctx.textAlign = "center";
         const w = ctx.measureText(tl).width + 14;
         const x = Math.min(Math.max(m.x, w / 2), plotW - w / 2);
-        ctx.fillStyle = "rgba(255,255,255,0.92)";
+        ctx.fillStyle = ink(0.92);
         ctx.fillRect(x - w / 2, top + plotH + panesH + 3, w, 18);
-        ctx.fillStyle = "#050505";
+        ctx.fillStyle = INV;
         ctx.fillText(tl, x, top + plotH + panesH + 13);
       }
     }

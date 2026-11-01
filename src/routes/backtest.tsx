@@ -295,7 +295,7 @@ function BacktestPage() {
   });
   const [cstyle, setCstyle] = useState<ChartStyle>(() => {
     try {
-      const v = JSON.parse(nsGet("ts-backtest-style-v1") || "null");
+      const v = JSON.parse(nsGet("ts-backtest-style-v1") || localStorage.getItem("ts-backtest-style-device") || "null");
       if (v && typeof v === "object") return { ...DEFAULT_CHART_STYLE, ...v };
     } catch { /* ignore */ }
     return DEFAULT_CHART_STYLE;
@@ -340,7 +340,7 @@ function BacktestPage() {
   const lastDrawTs = useRef(0);
   const refs = useRef<Record<string, ChartHandle | null>>({});
 
-  useEffect(() => { try { nsSet("ts-backtest-style-v1", JSON.stringify(cstyle)); } catch { /* ignore */ } }, [cstyle]);
+  useEffect(() => { try { const j = JSON.stringify(cstyle); nsSet("ts-backtest-style-v1", j); localStorage.setItem("ts-backtest-style-device", j); } catch { /* ignore */ } }, [cstyle]);
   useEffect(() => { try { nsSet("ts-backtest-inds-v2", JSON.stringify(inds)); } catch { /* ignore */ } }, [inds]);
   useEffect(() => { try { nsSet("ts-backtest-layout-v1", JSON.stringify({ layout, sync })); } catch { /* ignore */ } }, [layout, sync]);
   // any open popover closes on an outside press; popovers stop their own presses

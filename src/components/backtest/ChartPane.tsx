@@ -83,14 +83,17 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
     return out;
   }, [ind]);
   const last = candles[candles.length - 1];
+  const bgM = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec((p.style?.bg || "").trim());
+  const lightBg = bgM ? (0.2126 * parseInt(bgM[1], 16) + 0.7152 * parseInt(bgM[2], 16) + 0.0722 * parseInt(bgM[3], 16)) / 255 > 0.55 : false;
+  const headColor = p.style?.textColor || (lightBg ? "#26262c" : undefined);
   const up = last ? last.c >= last.o : true;
 
   return (
     <div
       onPointerDownCapture={p.onActivate}
-      style={{ position: "relative", flex: 1, minWidth: 0, minHeight: 0, overflow: "hidden", background: "rgba(8,8,10,.6)", boxShadow: p.multi && p.active ? "inset 0 0 0 1px rgba(255,255,255,.32)" : "none" }}
+      style={{ position: "relative", flex: 1, minWidth: 0, minHeight: 0, overflow: "hidden", background: p.style?.bg || "rgba(8,8,10,.6)", boxShadow: p.multi && p.active ? "inset 0 0 0 1px rgba(255,255,255,.32)" : "none" }}
     >
-      <div style={{ position: "absolute", left: 12, top: 8, zIndex: 2, pointerEvents: "none", display: "flex", gap: 8, alignItems: "baseline", fontSize: 12, textShadow: "0 1px 4px #000", whiteSpace: "nowrap", maxWidth: "calc(100% - 96px)", overflow: "hidden" }}>
+      <div style={{ position: "absolute", left: 12, top: 8, zIndex: 2, pointerEvents: "none", display: "flex", gap: 8, alignItems: "baseline", fontSize: 12, color: headColor, textShadow: lightBg ? "0 1px 3px rgba(255,255,255,.85)" : "0 1px 4px #000", whiteSpace: "nowrap", maxWidth: "calc(100% - 96px)", overflow: "hidden" }}>
         <span style={{ fontWeight: 600, flexShrink: 0 }}>{p.name}</span>
         <span style={{ opacity: 0.6, flexShrink: 0 }}>{tfLabel(tfMin)}</span>
         {last && (
