@@ -18,9 +18,10 @@ import {
   INSTRUMENTS, TIMEFRAMES, baseIntervalMin, bucketStart, parseCsv, type Bar, type Instrument,
 } from "@/lib/backtest/core";
 import {
-  cancelOrder, checkLevels, closePartial, computeStats, marketOrder, moveOrder, newState, onBar, placeOrder, reversePosition, setLevels, unrealized,
+  cancelOrder, checkLevels, closePartial, computeStats, marketOrder, moveOrder, newState, onBar, placeOrder, propBlock, propView, reversePosition, setLevels, unrealized,
   type Side, type State,
 } from "@/lib/backtest/engine";
+import { DEFAULT_RULES, PRESETS, applyPreset, type PropRules } from "@/lib/backtest/prop";
 import { deleteSession, deleteSessionRec, loadSessionRecs, loadSessions, saveSessionRec, type SavedSession, type SessionRec } from "@/lib/backtest/sessions";
 import { deleteSessionBars, getSessionBars, putSessionBars } from "@/lib/backtest/barsCache";
 import { SessionsHub } from "@/components/backtest/SessionsHub";
@@ -83,6 +84,7 @@ function BacktestPage() {
   const [pointValue, setPointValue] = useState(2);
   const [decimals, setDecimals] = useState(2);
   const [balance, setBalance] = useState(50000);
+  const [rules, setRules] = useState<PropRules>(DEFAULT_RULES);
   const [commission, setCommission] = useState(0.62);
   const [startPct, setStartPct] = useState(35);
   /** yyyy-mm-dd picked by the user; empty = use the slider. */
@@ -417,7 +419,7 @@ function BacktestPage() {
   const start = () => {
     if (bars.length < 60) return;
     const syms = [symbol, ...others.filter((sy) => store[sy])].slice(0, 4);
-    const st0 = newState({ pointValue, commission, startBalance: balance });
+    const st0 = newState({ pointValue, commission, startBalance: balance, ...(rules.enabled ? { rules } : {}) });
     const id = `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
     sessionId.current = id;
     const name = newName.trim() || `${lookup(symbol).name} · ${new Date(bars[startIdx].t).toLocaleDateString()}`;
@@ -652,6 +654,8 @@ function BacktestPage() {
     const tp = opens && tpPts.trim() ? round(side === "long" ? price + Number(tpPts) : price - Number(tpPts), inst.decimals) : null;
     if ((slPts.trim() && !(Number(slPts) > 0)) || (tpPts.trim() && !(Number(tpPts) > 0))) return toast.error("SL / TP distances must be positive numbers.");
     if (!(size > 0)) return toast.error("Enter a size above 0.");
+    const blk = propBlock(st, size, side);
+    if (blk) return toast.error(blk);
     apply(marketOrder(st, side, size, price, now, sl, tp));
   };
 
@@ -660,6 +664,8 @@ function BacktestPage() {
     const s = stRef.current;
     if (!s) return;
     if (!(size > 0)) return toast.error("Enter a size above 0.");
+    const blk = propBlock(s, size, side);
+    if (blk) return toast.error(blk);
     const px = round(at, inst.decimals);
     const buy = side === "long";
     const ok = kind === "limit" ? (buy ? px < price : px > price) : buy ? px > price : px < price;
@@ -682,6 +688,8 @@ function BacktestPage() {
     if (!st) return;
     const p = Number(pendPrice);
     if (!(p > 0)) return toast.error("Enter the order price.");
+    const blk = propBlock(st, size, side);
+    if (blk) return toast.error(blk);
     const buy = side === "long";
     const valid = pendKind === "limit" ? (buy ? p < price : p > price) : buy ? p > price : p < price;
     if (!valid) {
@@ -1005,6 +1013,56 @@ function BacktestPage() {
               <Field label="Commission / side"><input type="number" min={0} step="any" value={commission} onChange={(e) => setCommission(Number(e.target.value))} className="ctl" /></Field>
               <Field label="Price decimals"><input type="number" min={0} max={6} value={decimals} onChange={(e) => setDecimals(Math.max(0, Math.min(6, Number(e.target.value))))} className="ctl" /></Field>
             </div>
+            <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+              <div className="flex items-center gap-3">
+                <div className="flex-1">
+                  <div className="text-[13.5px] font-semibold">Prop firm rules</div>
+                  <div className="text-[11.5px] text-muted-foreground">Backtest like a funded-account evaluation: profit target, max loss and daily loss limit.</div>
+                </div>
+                <button type="button" role="switch" aria-checked={rules.enabled} aria-label="Prop firm rules" onClick={() => setRules((r) => (r.enabled ? { ...r, enabled: false } : applyPreset(r.preset === "custom" ? "topstep" : r.preset, balance, { ...r, enabled: true })))}
+                  style={{ position: "relative", width: 42, height: 24, borderRadius: 999, border: 0, background: rules.enabled ? "#4f8dff" : "rgba(255,255,255,.16)", transition: "background .15s", flexShrink: 0 }}>
+                  <span style={{ position: "absolute", top: 3, left: rules.enabled ? 21 : 3, width: 18, height: 18, borderRadius: 999, background: "#fff", transition: "left .15s" }} />
+                </button>
+              </div>
+              {rules.enabled && (
+                <>
+                  <div className="mt-4 grid gap-4 sm:grid-cols-4">
+                    <Field label="Preset">
+                      <select className="ctl" aria-label="Prop firm preset" value={rules.preset} onChange={(e) => setRules((r) => applyPreset(e.target.value, balance, r))}>
+                        {PRESETS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                        <option value="custom">Custom</option>
+                      </select>
+                    </Field>
+                    <Field label="Profit target ($)"><input type="number" min={0} step="any" value={rules.target} onChange={(e) => setRules((r) => ({ ...r, target: Math.max(0, Number(e.target.value)), preset: "custom" }))} className="ctl" /></Field>
+                    <Field label="Max loss ($)"><input type="number" min={1} step="any" value={rules.maxLoss} onChange={(e) => setRules((r) => ({ ...r, maxLoss: Math.max(1, Number(e.target.value)), preset: "custom" }))} className="ctl" /></Field>
+                    <Field label="Max loss type">
+                      <select className="ctl" aria-label="Max loss type" value={rules.trail} onChange={(e) => setRules((r) => ({ ...r, trail: e.target.value as PropRules["trail"], preset: "custom" }))}>
+                        <option value="eod">Trailing (end of day)</option>
+                        <option value="intraday">Trailing (intraday)</option>
+                        <option value="static">Static</option>
+                      </select>
+                    </Field>
+                  </div>
+                  <div className="mt-4 grid gap-4 sm:grid-cols-4">
+                    <Field label="Daily loss limit ($, 0 = off)"><input type="number" min={0} step="any" value={rules.dll} onChange={(e) => setRules((r) => ({ ...r, dll: Math.max(0, Number(e.target.value)), preset: "custom" }))} className="ctl" /></Field>
+                    <Field label="When daily limit is hit">
+                      <select className="ctl" aria-label="Daily loss action" value={rules.dllAction} onChange={(e) => setRules((r) => ({ ...r, dllAction: e.target.value as PropRules["dllAction"], preset: "custom" }))}>
+                        <option value="lock">Lock trading for the day</option>
+                        <option value="fail">Fail the account</option>
+                      </select>
+                    </Field>
+                    <Field label="Max contracts (0 = off)"><input type="number" min={0} step={1} value={rules.maxContracts} onChange={(e) => setRules((r) => ({ ...r, maxContracts: Math.max(0, Number(e.target.value)), preset: "custom" }))} className="ctl" /></Field>
+                    <Field label="Trailing stops at start balance">
+                      <select className="ctl" aria-label="Lock trailing" disabled={rules.trail === "static"} value={rules.lock ? "yes" : "no"} onChange={(e) => setRules((r) => ({ ...r, lock: e.target.value === "yes", preset: "custom" }))}>
+                        <option value="yes">Yes</option>
+                        <option value="no">No</option>
+                      </select>
+                    </Field>
+                  </div>
+                  <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">Presets are approximate (scaled to your balance) and firms change their rules: edit the numbers to match your plan. The trading day resets at 17:00 New York time. If a candle could hit both the floor and your target, the loss is assumed first.</p>
+                </>
+              )}
+            </div>
             {source === "csv" && (
               <p className="mt-3 text-[11.5px] leading-relaxed text-muted-foreground">
                 Set “$ per 1.0 move” for what you trade: 1 for stocks/crypto, 2 for MNQ, 5 for MES, 100000 per standard lot of EUR/USD.
@@ -1048,6 +1106,37 @@ function BacktestPage() {
 
   const ticket = (
     <>
+      {(() => {
+        const pv = st ? propView(st, price) : null;
+        if (!pv || !st) return null;
+        const col = pv.status === "failed" ? "#ff6b6b" : pv.status === "passed" ? "#51e08a" : pv.status === "locked" ? "#ffb04d" : null;
+        const r = st.settings.rules!;
+        const pct = pv.target > 0 ? Math.max(0, Math.min(100, (pv.profit / pv.target) * 100)) : 0;
+        const room = Math.max(0, Math.min(100, (pv.cushion / r.maxLoss) * 100));
+        const row = (k: string, v: string, c?: string) => (
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, padding: "3px 0" }}><span style={{ opacity: 0.65 }}>{k}</span><span className="metric-num" style={{ color: c }}>{v}</span></div>
+        );
+        return (
+          <div className="bt-sec">
+            <div className="bt-sec-h"><span>Prop rules</span>
+              <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 99, background: col ? `${col}22` : "rgba(255,255,255,.08)", color: col ?? "inherit", fontWeight: 600, textTransform: "uppercase", letterSpacing: ".06em" }}>{pv.status === "active" ? "Active" : pv.status}</span>
+            </div>
+            {pv.reason && col && <div style={{ fontSize: 12, color: col, margin: "6px 0 2px" }}>{pv.reason}</div>}
+            {row("Equity", money(pv.equity))}
+            {row(r.trail === "static" ? "Loss floor (static)" : "Loss floor (trailing)", money(pv.floor))}
+            {row("Room to floor", money(pv.cushion), pv.cushion < r.maxLoss * 0.25 ? "#ff6b6b" : undefined)}
+            <div style={{ height: 4, borderRadius: 4, background: "rgba(255,255,255,.08)", margin: "4px 0 8px" }}><div style={{ width: `${room}%`, height: "100%", borderRadius: 4, background: room < 25 ? "#ff6b6b" : "#4f8dff" }} /></div>
+            {r.dll > 0 && row("Daily P&L", `${money(pv.dayPnl, { signed: true })} / −${money(r.dll)}`, pv.dayPnl < 0 ? "#ff9f6b" : undefined)}
+            {r.dll > 0 && pv.dllLeft != null && row("Left today", money(Math.max(0, pv.dllLeft)))}
+            {pv.target > 0 && (
+              <>
+                {row("Profit", `${money(pv.profit, { signed: true })} / ${money(pv.target)}`, pv.profit >= pv.target ? "#51e08a" : undefined)}
+                <div style={{ height: 4, borderRadius: 4, background: "rgba(255,255,255,.08)", margin: "4px 0 2px" }}><div style={{ width: `${pct}%`, height: "100%", borderRadius: 4, background: "#51e08a" }} /></div>
+              </>
+            )}
+          </div>
+        );
+      })()}
       <div className="bt-sec">
         <div className="bt-sec-h"><span>Order</span><span className="metric-num">{price.toFixed(inst.decimals)}</span></div>
         <div className="bt-grid3">

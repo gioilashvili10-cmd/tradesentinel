@@ -1,4 +1,5 @@
 import type { Bar } from "./core";
+import { dayKeyOf, floorOf, type PropRules, type PropState } from "./prop";
 
 export type Side = "long" | "short";
 export type OrderKind = "limit" | "stop";
@@ -26,7 +27,7 @@ export interface PendingOrder {
   tp: number | null;
 }
 
-export type ExitReason = "sl" | "tp" | "manual" | "order" | "end";
+export type ExitReason = "sl" | "tp" | "manual" | "order" | "end" | "rule";
 
 export interface ClosedTrade {
   id: string;
@@ -53,6 +54,8 @@ export interface Settings {
   pointValue: number;
   commission: number; // per contract, per side
   startBalance: number;
+  /** Prop-firm evaluation rules (optional). */
+  rules?: PropRules;
 }
 
 export interface State {
@@ -62,9 +65,30 @@ export interface State {
   balance: number;
   settings: Settings;
   seq: number;
+  /** Evaluation tracking while `settings.rules` is enabled. */
+  prop?: PropState;
 }
 
-export const newState = (settings: Settings): State => ({ position: null, orders: [], closed: [], balance: settings.startBalance, settings, seq: 0 });
+export const newState = (settings: Settings): State => ({
+  position: null, orders: [], closed: [], balance: settings.startBalance, settings, seq: 0,
+  ...(settings.rules?.enabled ? { prop: { peak: settings.startBalance, dayKey: "", dayStart: settings.startBalance, status: "active" as const } } : {}),
+});
+
+/** Why trading is currently refused by the prop rules (null = allowed). */
+export function propBlock(st: State, addSize = 0, side?: Side): string | null {
+  const r = st.settings.rules;
+  if (!r?.enabled || !st.prop) return null;
+  const ps = st.prop;
+  if (ps.status === "failed") return `Account failed: ${ps.reason}`;
+  if (ps.status === "passed") return "Target reached: evaluation passed.";
+  if (ps.status === "locked") return "Daily loss limit hit: trading is locked until the next session (17:00 New York).";
+  if (r.maxContracts > 0 && addSize > 0) {
+    const p = st.position;
+    const after = !p ? addSize : p.side === side ? p.size + addSize : Math.abs(p.size - addSize);
+    if (after > r.maxContracts + 1e-9) return `Max position size is ${r.maxContracts} contracts.`;
+  }
+  return null;
+}
 
 const dir = (s: Side) => (s === "long" ? 1 : -1);
 
@@ -130,6 +154,7 @@ export function checkLevels(side: Side, ref: number, sl: number | null, tp: numb
  */
 export function marketOrder(st: State, side: Side, size: number, price: number, time: number, sl: number | null, tp: number | null, reason: ExitReason = "manual"): State {
   if (!(size > 0)) return st;
+  if (reason !== "rule" && propBlock(st, size, side)) return st;
   const p = st.position;
   if (!p) return openNew(st, side, size, price, time, sl, tp);
   if (p.side === side) {
@@ -158,6 +183,7 @@ export function reversePosition(st: State, price: number, time: number): State {
 export const moveOrder = (st: State, id: string, price: number): State => ({ ...st, orders: st.orders.map((o) => (o.id === id ? { ...o, price } : o)) });
 
 export function placeOrder(st: State, o: Omit<PendingOrder, "id">): State {
+  if (propBlock(st, o.size, o.side)) return st;
   return { ...st, orders: [...st.orders, { ...o, id: `o${st.seq + 1}-${st.orders.length}` }], seq: st.seq + 1 };
 }
 export const cancelOrder = (st: State, id: string): State => ({ ...st, orders: st.orders.filter((o) => o.id !== id) });
@@ -180,6 +206,10 @@ export function setLevels(st: State, sl: number | null | undefined, tp: number |
  * An order that fills on this candle is only managed from the NEXT candle.
  */
 export function onBar(st: State, bar: Bar): State {
+  return propCheck(onBarCore(st, bar), bar);
+}
+
+function onBarCore(st: State, bar: Bar): State {
   let s = st;
   if (s.position) {
     const p = s.position;
@@ -214,6 +244,89 @@ export function onBar(st: State, bar: Bar): State {
     s = marketOrder(s, o.side, o.size, fill, bar.t, o.sl, o.tp, "order");
   }
   return s;
+}
+
+/* ---------------------------------------------------------- prop rules */
+/** Equity extremes of this candle for the open position (best / worst case). */
+function extremes(st: State, bar: Bar): { best: number; worst: number } {
+  const p = st.position;
+  if (!p) return { best: st.balance, worst: st.balance };
+  const k = dir(p.side) * p.size * st.settings.pointValue;
+  const hi = (bar.h - p.entry) * k, lo = (bar.l - p.entry) * k;
+  return { best: st.balance + Math.max(hi, lo), worst: st.balance + Math.min(hi, lo) };
+}
+
+/** Price at which the open position's equity equals `level` (clamped to the candle). */
+function priceAtEquity(st: State, level: number, bar: Bar): number {
+  const p = st.position!;
+  const px = p.entry + (level - st.balance) / (dir(p.side) * p.size * st.settings.pointValue);
+  return Math.max(bar.l, Math.min(bar.h, px));
+}
+
+function flatten(st: State, price: number, time: number): State {
+  const closed = st.position ? reduceAt(st, st.position.size, price, time, "rule") : st;
+  return { ...closed, orders: [] };
+}
+
+/** Evaluate the prop-firm rules after a candle: trailing floor, daily loss limit, profit target. */
+function propCheck(st: State, bar: Bar): State {
+  const r = st.settings.rules;
+  if (!r?.enabled || !st.prop) return st;
+  let ps = st.prop;
+  if (ps.status === "failed" || ps.status === "passed") return st;
+  let s = st;
+  const start = s.settings.startBalance;
+  const dk = dayKeyOf(bar.t);
+  if (dk !== ps.dayKey) {
+    // new trading day: reset the daily counters, trailing-EOD floor catches up with the closing balance
+    ps = { ...ps, dayKey: dk, dayStart: s.balance, peak: Math.max(ps.peak, s.balance), status: ps.status === "locked" ? "active" : ps.status };
+  }
+  const { best, worst } = extremes(s, bar);
+  if (r.trail === "intraday") ps = { ...ps, peak: Math.max(ps.peak, best) };
+  const fail = (reason: string, price: number): State => {
+    const f = flatten(s, price, bar.t);
+    return { ...f, prop: { ...ps, status: "failed", reason, at: bar.t } };
+  };
+  const floor = floorOf(r, start, ps.peak);
+  if (worst <= floor) return fail(`Max loss limit hit (${floor.toFixed(2)})`, s.position ? priceAtEquity(s, floor, bar) : bar.c);
+  if (r.dll > 0 && ps.status === "active") {
+    const lim = ps.dayStart - r.dll;
+    if (worst <= lim) {
+      if (r.dllAction === "fail") return fail(`Daily loss limit hit (${r.dll})`, s.position ? priceAtEquity(s, lim, bar) : bar.c);
+      const f = flatten(s, s.position ? priceAtEquity(s, lim, bar) : bar.c, bar.t);
+      return { ...f, prop: { ...ps, status: "locked", reason: `Daily loss limit hit (${r.dll})`, at: bar.t } };
+    }
+  }
+  if (r.target > 0 && s.balance - start >= r.target) {
+    const f = flatten(s, bar.c, bar.t);
+    return { ...f, prop: { ...ps, status: "passed", reason: `Profit target reached (+${r.target})`, at: bar.t } };
+  }
+  return { ...s, prop: ps };
+}
+
+export interface PropView {
+  status: PropState["status"];
+  reason?: string;
+  equity: number;
+  floor: number;
+  /** Equity above the floor. */
+  cushion: number;
+  dayPnl: number;
+  dllLeft: number | null;
+  /** Profit so far and what is still missing to pass. */
+  profit: number;
+  target: number;
+}
+/** Numbers for the live panel at the current price. */
+export function propView(st: State, price: number): PropView | null {
+  const r = st.settings.rules;
+  if (!r?.enabled || !st.prop) return null;
+  const ps = st.prop;
+  const eq = st.balance + unrealized(st, price);
+  const start = st.settings.startBalance;
+  const peak = r.trail === "intraday" ? Math.max(ps.peak, eq) : ps.peak;
+  const floor = floorOf(r, start, peak);
+  return { status: ps.status, reason: ps.reason, equity: eq, floor, cushion: eq - floor, dayPnl: eq - ps.dayStart, dllLeft: r.dll > 0 ? eq - (ps.dayStart - r.dll) : null, profit: st.balance - start, target: r.target };
 }
 
 /* ----------------------------------------------------------------- stats */
