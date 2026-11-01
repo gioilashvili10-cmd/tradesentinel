@@ -4,13 +4,16 @@ import type { Bar } from "./core";
 /** Our Yahoo-style symbol -> Databento continuous (calendar-roll, front month) symbol. */
 const MAP: Record<string, string> = {
   "MNQ=F": "MNQ.c.0", "NQ=F": "NQ.c.0", "MES=F": "MES.c.0", "ES=F": "ES.c.0",
-  "MYM=F": "MYM.c.0", "YM=F": "YM.c.0", "M2K=F": "M2K.c.0",
+  "MYM=F": "MYM.c.0", "YM=F": "YM.c.0", "M2K=F": "M2K.c.0", "RTY=F": "RTY.c.0",
   "GC=F": "GC.c.0", "MGC=F": "MGC.c.0", "SI=F": "SI.c.0", "CL=F": "CL.c.0", "NG=F": "NG.c.0",
   "ZB=F": "ZB.c.0", "ZN=F": "ZN.c.0",
 };
 export const DATABENTO_DATASET = "GLBX.MDP3";
 /** First day with CME Globex data on Databento (MNQ/MES themselves only exist from May 2019). */
-export const DATABENTO_MIN_DATE = "2019-05-06";
+export const DATABENTO_MIN_DATE = "2010-06-07";
+/** Micro contracts only exist since May 2019: before that the full-size twin (same index, same price) is used. */
+export const MICRO_START = "2019-05-06";
+export const MICRO_TWIN: Record<string, string> = { "MNQ=F": "NQ=F", "MES=F": "ES=F", "MYM=F": "YM=F", "M2K=F": "RTY=F", "MGC=F": "GC=F" };
 
 export const databentoSymbol = (yahoo: string): string | null => MAP[yahoo] ?? null;
 export const hasDeepHistory = (yahoo: string) => yahoo in MAP;

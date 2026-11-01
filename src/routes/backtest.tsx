@@ -13,7 +13,7 @@ import { SymbolSearch } from "@/components/backtest/SymbolSearch";
 import { ChartSettings } from "@/components/backtest/ChartSettings";
 import { fetchBacktestBars } from "@/lib/backtest.functions";
 import { fetchFuturesBars } from "@/lib/databento.functions";
-import { DATABENTO_MIN_DATE, hasDeepHistory } from "@/lib/backtest/databento";
+import { DATABENTO_MIN_DATE, MICRO_START, MICRO_TWIN, hasDeepHistory } from "@/lib/backtest/databento";
 import {
   INSTRUMENTS, TIMEFRAMES, baseIntervalMin, bucketStart, parseCsv, type Bar, type Instrument,
 } from "@/lib/backtest/core";
@@ -74,7 +74,7 @@ function BacktestPage() {
   const isoDay = (t: number) => new Date(t).toISOString().slice(0, 10);
   /** Futures always load the whole available history (May 2019 → two days ago), limited by the candle size. */
   const [deepTf, setDeepTf] = useState<"1" | "5" | "15" | "60">("15");
-  const DEEP_MAX: Record<string, number> = { "1": 180, "5": 730, "15": 5000, "60": 5000 };
+  const DEEP_MAX: Record<string, number> = { "1": 180, "5": 730, "15": 7000, "60": 7000 };
   const effTf = deepTf;
   const deepTo = isoDay(Date.now() - 2 * dayMs);
   const deepFrom = isoDay(Math.max(dayNum(DATABENTO_MIN_DATE), dayNum(deepTo) - DEEP_MAX[effTf] * dayMs));
@@ -175,10 +175,16 @@ function BacktestPage() {
   const loadDeepSymbol = async (sy: string): Promise<{ ok: true; bars: Bar[] } | { ok: false; error: string }> => {
     const agg = Number(effTf);
     const t0 = dayNum(deepFrom), t1 = dayNum(deepTo);
-    const chunks: { from: string; days: number }[] = [];
-    for (let a = t0; a < t1; a += 180 * dayMs) {
-      const days = Math.min(180, Math.round((t1 - a) / dayMs));
-      chunks.push(days >= 3 ? { from: isoDay(a), days } : { from: isoDay(t1 - 3 * dayMs), days: 3 });
+    const chunks: { from: string; days: number; sym: string }[] = [];
+    // micro futures only exist since May 2019: older history comes from the full-size twin (same price level)
+    const twin = MICRO_TWIN[sy];
+    const cut = dayNum(MICRO_START);
+    const spans: [number, number, string][] = twin && t0 < cut ? [[t0, Math.min(cut, t1), twin], ...(t1 > cut ? [[cut, t1, sy] as [number, number, string]] : [])] : [[t0, t1, sy]];
+    for (const [s0, s1, csym] of spans) {
+      for (let a = s0; a < s1; a += 180 * dayMs) {
+        const days = Math.min(180, Math.round((s1 - a) / dayMs));
+        chunks.push(days >= 3 ? { from: isoDay(a), days, sym: csym } : { from: isoDay(s1 - 3 * dayMs), days: 3, sym: csym });
+      }
     }
     const parts: (Bar[] | null)[] = new Array(chunks.length).fill(null);
     let done = 0, fatal: string | null = null, next = 0;
@@ -187,7 +193,7 @@ function BacktestPage() {
         const k = next++;
         if (k >= chunks.length) return;
         let r: Awaited<ReturnType<typeof fetchDeep>>;
-        try { r = await fetchDeep({ data: { symbol: sy, from: chunks[k].from, days: chunks[k].days, aggMin: agg } }); } catch { fatal = "source_error"; return; }
+        try { r = await fetchDeep({ data: { symbol: chunks[k].sym, from: chunks[k].from, days: chunks[k].days, aggMin: agg } }); } catch { fatal = "source_error"; return; }
         if (r.ok) parts[k] = r.bars;
         else if (!(r.error === "no_data" && k > 0)) { fatal = r.error; return; }
         done += 1;
@@ -251,7 +257,7 @@ function BacktestPage() {
       setStartDate(deep ? isoDay(Math.max(dayNum(deepFrom) + 30 * dayMs, dayNum(deepTo) - 365 * dayMs)) : "");
       setBars(main.bars);
       setStore(st2);
-      setLoadedLabel(`${[symbol, ...Object.keys(st2)].map((sy) => lookup(sy).name).join(" + ")} · ${main.bars.length.toLocaleString()} candles`);
+      setLoadedLabel(`${[symbol, ...Object.keys(st2)].map((sy) => lookup(sy).name).join(" + ")} · ${main.bars.length.toLocaleString()} candles · ${isoDay(main.bars[0].t)} → ${isoDay(main.bars[main.bars.length - 1].t)}`);
     } finally {
       setLoading(false);
     }
@@ -1045,7 +1051,7 @@ function BacktestPage() {
           {error && <p className="mt-4 text-[12.5px] text-destructive">{error}</p>}
           {source === "market" && (
             <p className="mt-4 text-[11.5px] leading-relaxed text-muted-foreground">
-              Futures (MNQ, MES, NQ, ES, YM, GC, CL…): any dates from May 2019, up to 180 days per load. Forex, stocks and crypto: the last ~2 months, or upload a CSV for older history.
+              Futures (MNQ, MES, NQ, ES, YM, GC, CL…): the full history since 2010 loads at once (Nasdaq and S&P micros use the full-size contract before May 2019). Forex, stocks and crypto: the last ~2 months, or upload a CSV for older history.
             </p>
           )}
         </Card>
