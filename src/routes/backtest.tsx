@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useServerFn } from "@tanstack/react-start";
-import { AlignJustify, ArrowLeft, ArrowUpRight, Camera, Check, ChevronDown, Eraser, FlaskConical, Layers, ListTree, Maximize, Minus, MousePointer2, NotebookPen, Pause, Play, Plus, Redo2, Ruler, Search, Settings, SkipForward, Square, StepForward, Trash2, TrendingUp, Type, Undo2, Upload, Wallet, X } from "lucide-react";
+import { AlignJustify, ArrowLeft, ArrowUpRight, Camera, Check, ChevronDown, Eraser, FlaskConical, Layers, ListTree, Maximize, Maximize2, Minimize2, Minus, MousePointer2, NotebookPen, Pause, Play, Plus, Redo2, Ruler, Search, Settings, SkipForward, Square, StepForward, Trash2, TrendingUp, Type, Undo2, Upload, Wallet, X } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { type ChartHandle, type ChartLine, type ExecMark, type DrawKind, type Drawing, type ChartStyle, DEFAULT_CHART_STYLE } from "@/components/backtest/ReplayChart";
@@ -825,6 +825,21 @@ function BacktestPage() {
     a.download = `${activeSym}-${new Date(now).toISOString().slice(0, 16).replace(/[:T]/g, "-")}.png`;
     a.click();
   };
+  const [zoomPane, setZoomPane] = useState<string | null>(null);
+  useEffect(() => {
+    const h = () => { if (!document.fullscreenElement) setZoomPane(null); };
+    document.addEventListener("fullscreenchange", h);
+    return () => document.removeEventListener("fullscreenchange", h);
+  }, []);
+  /** Chart-corner button: maximise this chart (and the browser window). Esc / second click restores. */
+  const zoomChart = (id: string) => {
+    const on = zoomPane !== id;
+    setZoomPane(on ? id : null);
+    try {
+      if (on && !document.fullscreenElement) void document.documentElement.requestFullscreen();
+      else if (!on && document.fullscreenElement) void document.exitFullscreen();
+    } catch { /* not supported */ }
+  };
   const toggleFullscreen = () => {
     try {
       if (document.fullscreenElement) void document.exitFullscreen();
@@ -1233,8 +1248,13 @@ function BacktestPage() {
           {panes.slice(0, lay.count).map((pn, k) => {
             const pi = instOf(pn.symbol);
             const cell = lay.cells?.[k];
+            const zoomed = zoomPane === pn.id;
+            if (zoomPane && !zoomed && panes.slice(0, lay.count).some((x) => x.id === zoomPane)) return null;
             return (
-              <div key={pn.id} style={{ gridRow: cell?.row, gridColumn: cell?.col, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column" }}>
+              <div key={pn.id} style={{ gridRow: zoomed ? "1 / -1" : cell?.row, gridColumn: zoomed ? "1 / -1" : cell?.col, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column", position: "relative" }}>
+                <button type="button" className="bt-zoom" aria-label={zoomed ? "Exit full screen" : "Full screen chart"} title={zoomed ? "Exit full screen (Esc)" : "Full screen chart"} onClick={() => zoomChart(pn.id)}>
+                  {zoomed ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+                </button>
                 <ChartPane
                   ref={(h) => { refs.current[pn.id] = h; }}
                   name={pi.name}
@@ -1430,6 +1450,9 @@ function Styles() {
       .bt-bottom{height:56px;border-top:1px solid rgba(255,255,255,.08);gap:8px;padding:0 14px}
       .bt-sep{width:1px;height:22px;background:rgba(255,255,255,.1);margin:0 6px;flex-shrink:0}
       .bt-hsep{height:1px;width:26px;background:rgba(255,255,255,.1);margin:6px 0}
+      .bt-zoom{position:absolute;top:8px;right:84px;z-index:6;width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:rgba(14,14,17,.8);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.7);opacity:0;transition:opacity .15s,background .15s}
+      .bt-grid > div:hover .bt-zoom,.bt-zoom:focus-visible{opacity:1}
+      .bt-zoom:hover{background:rgba(40,40,46,.95);color:#fff}
       .bt-tbtn{display:inline-flex;align-items:center;gap:7px;height:34px;min-width:34px;padding:0 9px;justify-content:center;border-radius:9px;font-size:13px;opacity:.82;transition:background .15s,opacity .15s}
       .bt-tbtn:hover:not(:disabled){background:rgba(255,255,255,.1);opacity:1}
       .bt-tbtn:disabled{opacity:.3;cursor:not-allowed}
