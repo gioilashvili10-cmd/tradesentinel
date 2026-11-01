@@ -1201,7 +1201,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
           vr.current = { min: d.sMin + dp, max: d.sMax + dp };
         }
       } else if (d.kind === "pscale" && d.sMin != null && d.sMax != null) {
-        const f = Math.exp(((p.y - (d.startY ?? p.y)) * 0.006));
+        const f = Math.exp(-((p.y - (d.startY ?? p.y)) * 0.006));
         const mid = (d.sMin + d.sMax) / 2, half = ((d.sMax - d.sMin) / 2) / f;
         vr.current = { min: mid - half, max: mid + half };
       } else if (d.kind === "tscale" && d.sVis != null) {
