@@ -724,18 +724,21 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       ctx.lineTo(plotW, y);
       ctx.stroke();
       ctx.setLineDash([]);
-      // chip on the left
-      ctx.font = "600 11px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif";
-      const tw = ctx.measureText(l.label).width + 14;
-      ctx.fillStyle = "rgba(8,8,10,0.92)";
-      ctx.strokeStyle = col;
-      ctx.beginPath();
-      ctx.roundRect(8, y - 10, tw, 20, 6);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = col;
-      ctx.textAlign = "left";
-      ctx.fillText(l.label, 15, y);
+      // chip on the left (only for plain lines — lines with a tag box already say what they are)
+      if (!l.box) {
+        ctx.font = "600 11px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif";
+        const tw = ctx.measureText(l.label).width + 14;
+        ctx.fillStyle = "rgba(8,8,10,0.92)";
+        ctx.strokeStyle = col;
+        ctx.beginPath();
+        ctx.roundRect(8, y - 10, tw, 20, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = col;
+        ctx.textAlign = "left";
+        ctx.fillText(l.label, 15, y);
+
+      }
       // price on axis
       ctx.fillStyle = col;
       ctx.fillRect(plotW, y - 9, AXIS_W, 18);

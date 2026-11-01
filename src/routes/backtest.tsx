@@ -610,8 +610,8 @@ function BacktestPage() {
         return `${sg}$${fmt2(n)}`;
       };
       out.push({ id: "entry", price: p.entry, tone: "plain", label: `${p.side === "long" ? "LONG" : "SHORT"} ${p.size}`, box: { text: `~ ${sgn(live)}`, size: p.size, fill: live >= 0 ? "up" : "down", grip: true, dragSide: p.side, reverse: cstyle.reverseBtn } });
-      if (sl != null) out.push({ id: "sl", price: sl, tone: "down", label: "SL", draggable: true, dashed: true, box: { text: sgn(at(sl)), size: p.size, fill: "down", grip: true } });
-      if (tp != null) out.push({ id: "tp", price: tp, tone: "up", label: "TP", draggable: true, dashed: true, box: { text: sgn(at(tp)), size: p.size, fill: "up", grip: true } });
+      if (sl != null) out.push({ id: "sl", price: sl, tone: "down", label: "SL", draggable: true, box: { text: sgn(at(sl)), size: p.size, fill: "down", grip: true } });
+      if (tp != null) out.push({ id: "tp", price: tp, tone: "up", label: "TP", draggable: true, box: { text: sgn(at(tp)), size: p.size, fill: "up", grip: true } });
     }
     for (const o of st.orders) {
       const px = dragLv?.id === o.id ? dragLv.price : o.price;
