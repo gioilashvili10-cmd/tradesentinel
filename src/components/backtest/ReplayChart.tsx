@@ -374,7 +374,11 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     // axis frame (TradingView-style separators + ticks)
     {
       const axY = Math.round(top + plotH + panesH) + 0.5;
-      ctx.strokeStyle = "rgba(255,255,255,0.16)";
+      // the axes sit on their own slightly lighter panel, split from the chart by a clear line
+      ctx.fillStyle = "rgba(255,255,255,0.035)";
+      ctx.fillRect(plotW, 0, W - plotW, H);
+      ctx.fillRect(0, axY, plotW, H - axY);
+      ctx.strokeStyle = "rgba(255,255,255,0.38)";
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(Math.round(plotW) + 0.5, 0);
