@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import type { Bar } from "@/lib/backtest/core";
+import { resample, type Bar } from "@/lib/backtest/core";
 import { DATABENTO_DATASET, databentoSymbol, parseOhlcvCsv, windowFor } from "@/lib/backtest/databento";
 
 const cache = new Map<string, { at: number; bars: Bar[] }>();
@@ -17,6 +17,8 @@ export const fetchFuturesBars = createServerFn({ method: "POST" })
       symbol: z.string().regex(/^[A-Za-z0-9.=^_-]{1,20}$/),
       from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       days: z.number().int().min(3).max(190),
+      /** Aggregate the minute candles on the server (5/15/60) so years of history stay light. */
+      aggMin: z.number().int().refine((v) => v === 1 || v === 5 || v === 15 || v === 60).optional(),
     }),
   )
   .handler(async ({ data }) => {
@@ -28,7 +30,8 @@ export const fetchFuturesBars = createServerFn({ method: "POST" })
     const win = windowFor(data.from, data.days, Date.now() - 2 * 86_400_000);
     if (!win) return { ok: false as const, error: "bad_range" as const };
 
-    const ck = `${sym}|${win.start}|${win.end}`;
+    const agg = data.aggMin ?? 1;
+    const ck = `${sym}|${win.start}|${win.end}|${agg}`;
     const hit = cache.get(ck);
     if (hit && Date.now() - hit.at < 30 * 60_000) return { ok: true as const, bars: hit.bars };
 
@@ -61,6 +64,7 @@ export const fetchFuturesBars = createServerFn({ method: "POST" })
     }
     const bars = parseOhlcvCsv(await res.text());
     if (bars.length < 100) return { ok: false as const, error: "no_data" as const };
-    cache.set(ck, { at: Date.now(), bars });
-    return { ok: true as const, bars };
+    const out = agg > 1 ? resample(bars, agg) : bars;
+    cache.set(ck, { at: Date.now(), bars: out });
+    return { ok: true as const, bars: out };
   });

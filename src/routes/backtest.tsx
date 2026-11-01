@@ -75,8 +75,13 @@ function BacktestPage() {
   const dayNum = (d: string) => { const [y, m, dd] = d.split("-").map(Number); return Date.UTC(y, (m || 1) - 1, dd || 1); };
   const isoDay = (t: number) => new Date(t).toISOString().slice(0, 10);
   const deepDays = Math.round((dayNum(deepTo) - dayNum(deepFrom)) / dayMs);
-  const MAX_DEEP_DAYS = 180;
-  const deepErr = !deepFrom || !deepTo ? "Pick both dates." : deepDays < 3 ? "The end date must be at least 3 days after the start." : deepDays > MAX_DEEP_DAYS ? `Up to ${MAX_DEEP_DAYS} days at a time (about 6 months).` : null;
+  /** Candle size of a custom-date load: bigger candles allow longer periods (years of history). */
+  const [deepTf, setDeepTf] = useState<"auto" | "1" | "5" | "15" | "60">("auto");
+  const DEEP_MAX: Record<string, number> = { "1": 180, "5": 730, "15": 2800, "60": 2800 };
+  const effTf = deepTf !== "auto" ? deepTf : deepDays <= 180 ? "1" : deepDays <= 730 ? "5" : "15";
+  const MAX_DEEP_DAYS = DEEP_MAX[effTf];
+  const deepErr = !deepFrom || !deepTo ? "Pick both dates." : deepDays < 3 ? "The end date must be at least 3 days after the start." : deepDays > MAX_DEEP_DAYS ? `With ${effTf === "1" ? "1-minute" : effTf + "-minute"} candles up to ${MAX_DEEP_DAYS} days fit. Pick a larger candle size for a longer period.` : null;
+  const [loadProg, setLoadProg] = useState("");
   const [loading, setLoading] = useState(false);
   const [bars, setBars] = useState<Bar[]>([]);
   const [loadedLabel, setLoadedLabel] = useState("");
@@ -161,6 +166,37 @@ function BacktestPage() {
     unsupported: "That instrument has no deep history yet.",
     source_error: "The data provider didn't respond. Try again in a moment.",
   };
+  /** Load [deepFrom, deepTo] in 180-day chunks (a few at a time) and stitch them together. */
+  const loadDeepSymbol = async (sy: string): Promise<{ ok: true; bars: Bar[] } | { ok: false; error: string }> => {
+    const agg = Number(effTf);
+    const t0 = dayNum(deepFrom), t1 = dayNum(deepTo);
+    const chunks: { from: string; days: number }[] = [];
+    for (let a = t0; a < t1; a += 180 * dayMs) {
+      const days = Math.min(180, Math.round((t1 - a) / dayMs));
+      chunks.push(days >= 3 ? { from: isoDay(a), days } : { from: isoDay(t1 - 3 * dayMs), days: 3 });
+    }
+    const parts: (Bar[] | null)[] = new Array(chunks.length).fill(null);
+    let done = 0, fatal: string | null = null, next = 0;
+    const worker = async () => {
+      while (fatal == null) {
+        const k = next++;
+        if (k >= chunks.length) return;
+        let r: Awaited<ReturnType<typeof fetchDeep>>;
+        try { r = await fetchDeep({ data: { symbol: sy, from: chunks[k].from, days: chunks[k].days, aggMin: agg } }); } catch { fatal = "source_error"; return; }
+        if (r.ok) parts[k] = r.bars;
+        else if (!(r.error === "no_data" && k > 0)) { fatal = r.error; return; }
+        done += 1;
+        setLoadProg(`${lookup(sy).name} ${done}/${chunks.length}`);
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    setLoadProg("");
+    if (fatal) return { ok: false, error: fatal };
+    const all = parts.flatMap((p) => p ?? []).sort((x, y) => x.t - y.t);
+    const out: Bar[] = [];
+    for (const b of all) if (!out.length || out[out.length - 1].t !== b.t) out.push(b);
+    return out.length >= 60 ? { ok: true, bars: out } : { ok: false, error: "no_data" };
+  };
   const loadMarket = async () => {
     setLoading(true);
     setError(null);
@@ -182,7 +218,7 @@ function BacktestPage() {
         try {
           if (deep) {
             if (!hasDeepHistory(sy)) return { ok: false, error: "unsupported" };
-            return await fetchDeep({ data: { symbol: sy, from: deepFrom, days: deepDays } });
+            return await loadDeepSymbol(sy);
           }
           return await fetchBars({ data: { symbol: sy, range: range as Exclude<RangeId, "custom"> } });
         } catch {
@@ -969,19 +1005,28 @@ function BacktestPage() {
                 </select>
               </Field>
               <button type="button" onClick={() => void loadMarket()} disabled={loading} className="btn-primary">
-                {loading ? "Loading…" : "Load data"}
+                {loading ? (loadProg ? `Loading ${loadProg}…` : "Loading…") : "Load data"}
               </button>
             </div>
             {range === "custom" && (
               <div className="mt-4 flex flex-wrap items-end gap-4 rounded-xl border border-white/10 bg-white/[0.02] p-4">
                 <Field label="Start date">
-                  <input type="date" value={deepFrom} min={DATABENTO_MIN_DATE} max={new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10)} onChange={(e) => { const v = e.target.value; setDeepFrom(v); if (v && (dayNum(deepTo) <= dayNum(v) || dayNum(deepTo) - dayNum(v) > MAX_DEEP_DAYS * dayMs)) setDeepTo(isoDay(dayNum(v) + 28 * dayMs)); }} className="ctl" style={{ width: 170 }} aria-label="History start date" />
+                  <input type="date" value={deepFrom} min={DATABENTO_MIN_DATE} max={new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10)} onChange={(e) => { const v = e.target.value; setDeepFrom(v); if (v && (dayNum(deepTo) <= dayNum(v) || dayNum(deepTo) - dayNum(v) > MAX_DEEP_DAYS * dayMs)) setDeepTo(isoDay(Math.min(dayNum(v) + 28 * dayMs, Date.now() - 2 * dayMs))); }} className="ctl" style={{ width: 170 }} aria-label="History start date" />
                 </Field>
                 <Field label="End date">
                   <input type="date" value={deepTo} min={deepFrom} max={new Date(Date.now() - 2 * dayMs).toISOString().slice(0, 10)} onChange={(e) => setDeepTo(e.target.value)} className="ctl" style={{ width: 170 }} aria-label="History end date" />
                 </Field>
+                <Field label="Candle size">
+                  <select className="ctl" aria-label="Candle size" style={{ width: 190 }} value={deepTf} onChange={(e) => setDeepTf(e.target.value as typeof deepTf)}>
+                    <option value="auto">Auto ({effTf === "1" ? "1 minute" : `${effTf} minutes`})</option>
+                    <option value="1">1 minute · up to 6 months</option>
+                    <option value="5">5 minutes · up to 2 years</option>
+                    <option value="15">15 minutes · 2019 → today</option>
+                    <option value="60">1 hour · 2019 → today</option>
+                  </select>
+                </Field>
                 <p className="min-w-[220px] flex-1 text-[12px] leading-relaxed text-muted-foreground">
-                  {deepErr ? <span style={{ color: "var(--theme-neg-accent)" }}>{deepErr}</span> : <>Real CME futures minute candles from {deepFrom} to {deepTo} ({deepDays} days). MNQ and MES exist from May 2019; up to {MAX_DEEP_DAYS} days per load. Forex and stocks aren't available for custom dates yet.</>}
+                  {deepErr ? <span style={{ color: "var(--theme-neg-accent)" }}>{deepErr}</span> : <>Real CME futures candles from {deepFrom} to {deepTo} ({deepDays} days, {effTf === "1" ? "1-minute" : `${effTf}-minute`}). MNQ and MES exist from May 2019. Years of history load in parts, so it can take a minute. Forex and stocks aren't available for custom dates yet.</>}
                 </p>
               </div>
             )}
