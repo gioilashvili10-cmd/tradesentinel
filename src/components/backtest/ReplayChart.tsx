@@ -105,7 +105,7 @@ interface Props {
   locked?: boolean;
   /** Drawings aren't painted. */
   hidden?: boolean;
-  onContext?: (clientX: number, clientY: number, price: number) => void;
+  onContext?: (clientX: number, clientY: number, price: number, drawingId?: string) => void;
   decimals: number;
   lines: ChartLine[];
   /** Live price while a line is being dragged. */
@@ -1294,7 +1294,10 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         onContextMenu={(e) => {
           e.preventDefault();
           drag.current = null;
-          props.current.onContext?.(e.clientX, e.clientY, priceAt(local(e).y));
+          const pp = local(e);
+          const dh = !props.current.tool && !props.current.hidden && pp.x <= geo.current.plotW ? hitDrawing(pp.x, pp.y) : null;
+          if (dh) select(dh.id);
+          props.current.onContext?.(e.clientX, e.clientY, priceAt(pp.y), dh?.id);
         }}
         onDoubleClick={(e) => {
           const r = cv.current!.getBoundingClientRect();

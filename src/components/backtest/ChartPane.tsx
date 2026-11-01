@@ -40,7 +40,7 @@ interface Props {
   magnet?: boolean;
   locked?: boolean;
   hidden?: boolean;
-  onContext: (x: number, y: number, price: number) => void;
+  onContext: (x: number, y: number, price: number, drawingId?: string) => void;
 }
 
 /** One chart of the workspace: any symbol / timeframe, locked to the shared replay clock. */

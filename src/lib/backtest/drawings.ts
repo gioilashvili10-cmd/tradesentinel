@@ -21,6 +21,16 @@ export interface Drawing {
   c?: DPoint;
   /** All vertices of a multi-point pattern (XABCD, Elliott ...). */
   m?: DPoint[];
+  /** Fill opacity 0..1 (shapes, bands). */
+  fill?: number;
+  /** Fib-style levels (value, on/off, own colour). */
+  levels?: { v: number; on: boolean; c?: string }[];
+  /** Fib label text: level+price (default), level only, price only, none. */
+  lab?: "both" | "level" | "price" | "off";
+  /** Extend fib lines across the whole chart. */
+  ext?: boolean;
+  /** Fib measured from the other end. */
+  rev?: boolean;
   /** Freehand points. */
   pts?: DPoint[];
   text?: string;
@@ -270,14 +280,14 @@ export function hitDrawing(d: Drawing, g: Geo, x: number, y: number): Handle | "
       return null;
     }
     case "fib": {
-      const x1 = Math.min(A.x, B.x), x2 = Math.max(A.x, B.x, x1 + 30);
-      return x >= x1 - 4 && x <= x2 + 4 && FIB_LEVELS.some((lv) => Math.abs(g.yOf(d.b!.p + (d.a.p - d.b!.p) * lv) - y) <= 5) ? "move" : null;
+      const x1 = d.ext ? 0 : Math.min(A.x, B.x), x2 = d.ext ? g.plotW : Math.max(A.x, B.x, x1 + 30);
+      return x >= x1 - 4 && x <= x2 + 4 && activeLv(d).some((l) => Math.abs(g.yOf(fibPrice(d, l.v)) - y) <= 5) ? "move" : null;
     }
     case "fibext": {
       if (!d.c) return segDist(x, y, A.x, A.y, B.x, B.y) <= near ? "move" : null;
       const C = g.toPx(d.c);
       if (segDist(x, y, A.x, A.y, B.x, B.y) <= near) return "move";
-      return x >= C.x - 4 && FIB_EXT.some((lv) => Math.abs(g.yOf(d.c!.p + (d.b!.p - d.a.p) * lv) - y) <= 5) ? "move" : null;
+      return x >= (d.ext ? 0 : C.x) - 4 && activeLv(d).some((l) => Math.abs(g.yOf(d.c!.p + (d.b!.p - d.a.p) * l.v) - y) <= 5) ? "move" : null;
     }
     case "long":
     case "short": {
@@ -364,6 +374,7 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
   const col = d.color || env.ACC;
   const A = g.toPx(d.a);
   const lw = (d.w || 1.4) + (selected ? 0.6 : 0);
+  const fa = (def: number) => (d.fill ?? def) * (preview ? 1.2 : 1);
   ctx.lineWidth = lw;
   ctx.strokeStyle = col;
   ctx.fillStyle = col;
@@ -509,7 +520,7 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
         const r = Math.hypot(B.x - A.x, B.y - A.y);
         ctx.beginPath();
         ctx.arc(A.x, A.y, Math.max(r, 0.5), 0, Math.PI * 2);
-        ctx.globalAlpha = preview ? 0.12 : 0.1;
+        ctx.globalAlpha = fa(0.1);
         ctx.fill();
         ctx.globalAlpha = preview ? 0.7 : 1;
         ctx.stroke();
@@ -521,7 +532,7 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
         if (C) {
           ctx.lineTo(C.x, C.y);
           ctx.closePath();
-          ctx.globalAlpha = preview ? 0.12 : 0.1;
+          ctx.globalAlpha = fa(0.1);
           ctx.fill();
           ctx.globalAlpha = preview ? 0.7 : 1;
         }
@@ -531,7 +542,7 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
         const dp = d.b.p - d.a.p;
         const c2 = dp >= 0 ? UP : DOWN;
         ctx.fillStyle = c2;
-        ctx.globalAlpha = preview ? 0.1 : 0.14;
+        ctx.globalAlpha = fa(0.14);
         ctx.fillRect(x1, y1, Math.max(x2 - x1, 2), y2 - y1);
         ctx.globalAlpha = preview ? 0.7 : 1;
         ctx.strokeStyle = c2;
@@ -550,7 +561,7 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
         const bars = Math.abs(Math.round(idxOfT(cs, d.b.t) - idxOfT(cs, d.a.t)));
         const mins = Math.round(Math.abs(d.b.t - d.a.t) / 60000);
         const dur = mins >= 1440 ? `${Math.floor(mins / 1440)}d ${Math.floor((mins % 1440) / 60)}h` : mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
-        ctx.globalAlpha = preview ? 0.08 : 0.11;
+        ctx.globalAlpha = fa(0.11);
         ctx.fillRect(x1, y1, Math.max(x2 - x1, 2), Math.max(y2 - y1, 2));
         ctx.globalAlpha = preview ? 0.7 : 1;
         line(x1, A.y, x2, A.y);
@@ -579,7 +590,7 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
         chip(ctx, `${dp >= 0 ? "+" : ""}${dp.toFixed(dec)} (${((dp / d.a.p) * 100).toFixed(2)}%) · ${bars} bars`, (A.x + B.x) / 2, (A.y + B.y) / 2 - 18, dp >= 0 ? UP : DOWN, plotW);
       } else if (d.kind === "rect") {
         const x = Math.min(A.x, B.x), y = Math.min(A.y, B.y), w = Math.abs(B.x - A.x), h = Math.abs(B.y - A.y);
-        ctx.globalAlpha = preview ? 0.12 : 0.1;
+        ctx.globalAlpha = fa(0.1);
         ctx.fillRect(x, y, w, h);
         ctx.globalAlpha = preview ? 0.7 : 1;
         ctx.strokeRect(x, y, w, h);
@@ -587,7 +598,7 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
         const cx = (A.x + B.x) / 2, cy = (A.y + B.y) / 2, rx = Math.abs(B.x - A.x) / 2, ry = Math.abs(B.y - A.y) / 2;
         ctx.beginPath();
         ctx.ellipse(cx, cy, Math.max(rx, 0.5), Math.max(ry, 0.5), 0, 0, Math.PI * 2);
-        ctx.globalAlpha = preview ? 0.12 : 0.1;
+        ctx.globalAlpha = fa(0.1);
         ctx.fill();
         ctx.globalAlpha = preview ? 0.7 : 1;
         ctx.stroke();
@@ -598,7 +609,7 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
           const base = A.y + ((B.y - A.y) * (C.x - A.x)) / (B.x - A.x || 1);
           const off = C.y - base;
           line(A.x, A.y + off, B.x, B.y + off);
-          ctx.globalAlpha = 0.07;
+          ctx.globalAlpha = d.fill ?? 0.07;
           ctx.beginPath();
           ctx.moveTo(A.x, A.y);
           ctx.lineTo(B.x, B.y);
@@ -611,21 +622,27 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
           line(A.x, A.y + off / 2, B.x, B.y + off / 2);
         }
       } else if (d.kind === "fib") {
-        const x1 = Math.min(A.x, B.x), x2 = Math.max(A.x, B.x, x1 + 30);
+        const lvs = activeLv(d).slice().sort((p, q) => p.v - q.v);
+        const x1 = d.ext ? 0 : Math.min(A.x, B.x), x2 = d.ext ? plotW - 70 : Math.max(A.x, B.x, x1 + 30);
         ctx.setLineDash([2, 3]);
         line(A.x, A.y, B.x, B.y);
         ctx.setLineDash(d.dash ? [6, 4] : []);
         ctx.textAlign = "left";
-        FIB_LEVELS.forEach((lv, k) => {
-          const price = d.b!.p + (d.a.p - d.b!.p) * lv;
+        lvs.forEach((l, k) => {
+          const price = fibPrice(d, l.v);
           const y = Math.round(g.yOf(price)) + 0.5;
-          ctx.globalAlpha = (preview ? 0.7 : 1) * (k === 0 || k === FIB_LEVELS.length - 1 ? 0.9 : 0.55);
+          const c2 = l.c || col;
+          ctx.strokeStyle = c2;
+          ctx.fillStyle = c2;
+          ctx.globalAlpha = (preview ? 0.7 : 1) * (k === 0 || k === lvs.length - 1 ? 0.9 : 0.6);
           line(x1, y, x2, y);
-          ctx.globalAlpha = 0.9;
-          ctx.fillText(`${lv} (${price.toFixed(dec)})`, x2 + 6, y);
-          if (k < FIB_LEVELS.length - 1) {
-            const nextY = g.yOf(d.b!.p + (d.a.p - d.b!.p) * FIB_LEVELS[k + 1]);
-            ctx.globalAlpha = k % 2 === 0 ? 0.05 : 0.025;
+          if (d.lab !== "off") {
+            ctx.globalAlpha = 0.9;
+            ctx.fillText(lvText(l.v, price, d.lab, dec), x2 + 6, y);
+          }
+          if (k < lvs.length - 1) {
+            const nextY = g.yOf(fibPrice(d, lvs[k + 1].v));
+            ctx.globalAlpha = d.fill ?? (k % 2 === 0 ? 0.05 : 0.025);
             ctx.fillRect(x1, Math.min(y, nextY), x2 - x1, Math.abs(nextY - y));
           }
         });
@@ -636,15 +653,20 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
           const C = g.toPx(d.c);
           line(B.x, B.y, C.x, C.y);
           ctx.setLineDash(d.dash ? [6, 4] : []);
-          const x1 = C.x, x2 = Math.max(plotW - 90, C.x + 60);
+          const x1 = d.ext ? 0 : C.x, x2 = Math.max(plotW - 90, C.x + 60);
           ctx.textAlign = "left";
-          FIB_EXT.forEach((lv, k) => {
-            const price = d.c!.p + (d.b!.p - d.a.p) * lv;
+          activeLv(d).forEach((l, k) => {
+            const price = d.c!.p + (d.b!.p - d.a.p) * l.v;
             const y = Math.round(g.yOf(price)) + 0.5;
+            const c2 = l.c || col;
+            ctx.strokeStyle = c2;
+            ctx.fillStyle = c2;
             ctx.globalAlpha = (preview ? 0.7 : 1) * (k === 0 ? 0.9 : 0.65);
             line(x1, y, x2, y);
-            ctx.globalAlpha = 0.9;
-            ctx.fillText(`${lv} (${price.toFixed(dec)})`, x2 + 6, y);
+            if (d.lab !== "off") {
+              ctx.globalAlpha = 0.9;
+              ctx.fillText(lvText(l.v, price, d.lab, dec), x2 + 6, y);
+            }
           });
         }
       } else if (d.kind === "long" || d.kind === "short") {
@@ -701,11 +723,29 @@ const EXTRA = new Set<DrawKind>([
   "abcd", "xabcd", "threedrives", "headshoulders", "elliottimpulse", "elliottcorrection",
 ]);
 
-interface XSeg { x1: number; y1: number; x2: number; y2: number; k?: 0 | 1 | 2 }
+interface XSeg { x1: number; y1: number; x2: number; y2: number; k?: 0 | 1 | 2; c?: string }
 interface XFill { pts: [number, number][]; a: number; c?: string; hit?: boolean }
 interface XLabel { x: number; y: number; text: string; chip?: boolean; c?: string; align?: CanvasTextAlign; bold?: boolean }
 interface XBuilt { segs: XSeg[]; fills: XFill[]; labels: XLabel[] }
 type XP = { x: number; y: number };
+
+const LV_DEFAULTS: Partial<Record<DrawKind, { on: number[]; off: number[] }>> = {
+  fib: { on: [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], off: [0.705, 0.886, 1.272, 1.618, 2.618, 3.618, 4.236] },
+  fibext: { on: [0, 0.618, 1, 1.272, 1.618, 2.618], off: [0.236, 0.382, 0.5, 0.786, 2, 3.618, 4.236] },
+  fibchannel: { on: [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.618], off: [2, 2.618] },
+};
+export const hasLevels = (k: DrawKind) => !!LV_DEFAULTS[k];
+export function defaultLevels(k: DrawKind): { v: number; on: boolean; c?: string }[] {
+  const x = LV_DEFAULTS[k];
+  return x ? [...x.on.map((v) => ({ v, on: true })), ...x.off.map((v) => ({ v, on: false }))] : [];
+}
+export const levelsOf = (d: Drawing) => d.levels ?? defaultLevels(d.kind);
+export const activeLv = (d: Drawing) => levelsOf(d).filter((l) => l.on);
+function lvText(lv: number, price: number, mode: Drawing["lab"], dec: number) {
+  return mode === "price" ? price.toFixed(dec) : mode === "level" ? String(lv) : `${lv} (${price.toFixed(dec)})`;
+}
+/** Fib retracement price at a level (0 = B end, 1 = A end; swapped when reversed). */
+const fibPrice = (d: Drawing, lv: number) => (d.rev ? d.a.p + (d.b!.p - d.a.p) * lv : d.b!.p + (d.a.p - d.b!.p) * lv);
 
 const FIB_CH = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.618];
 const FIB_TZ = [0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89];
@@ -751,9 +791,10 @@ function buildExtra(d: Drawing, g: Geo, dec: number, cs: Bar[]): XBuilt {
       if (!B) break;
       if (!C) { seg(A, B); break; }
       const off = C.y - (A.y + ((B.y - A.y) * (C.x - A.x)) / (B.x - A.x || 1));
-      FIB_CH.forEach((lv, k) => {
-        seg({ x: A.x, y: A.y + off * lv }, { x: B.x, y: B.y + off * lv }, k === 0 || lv === 1 ? 0 : 2);
-        labels.push({ x: B.x + 6, y: B.y + off * lv, text: String(lv), align: "left" });
+      activeLv(d).forEach((l, k) => {
+        const lv = l.v;
+        segs.push({ x1: A.x, y1: A.y + off * lv, x2: B.x, y2: B.y + off * lv, k: k === 0 || lv === 1 ? 0 : 2, c: l.c });
+        if (d.lab !== "off") labels.push({ x: B.x + 6, y: B.y + off * lv, text: String(lv), align: "left", c: l.c });
       });
       break;
     }
@@ -950,15 +991,15 @@ function paintExtra(env: PaintEnv, d: Drawing, preview: boolean, col: string) {
   const base = preview ? 0.7 : 1;
   for (const f of built.fills) {
     if (f.pts.length < 3) continue;
-    ctx.globalAlpha = f.a >= 1 ? base : f.a * (preview ? 1.2 : 1);
+    ctx.globalAlpha = f.a >= 1 ? base : (d.fill ?? f.a) * (preview ? 1.2 : 1);
     ctx.fillStyle = f.c || col;
     ctx.beginPath();
     f.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
     ctx.closePath();
     ctx.fill();
   }
-  ctx.strokeStyle = col;
   for (const s of built.segs) {
+    ctx.strokeStyle = s.c || col;
     ctx.globalAlpha = base * (s.k === 2 ? 0.45 : 1);
     ctx.setLineDash(s.k === 1 ? [5, 4] : d.dash ? [6, 4] : []);
     ctx.beginPath();

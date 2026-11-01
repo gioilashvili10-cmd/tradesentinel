@@ -25,6 +25,7 @@ import { deleteSession, deleteSessionRec, loadSessionRecs, loadSessions, saveSes
 import { deleteSessionBars, getSessionBars, putSessionBars } from "@/lib/backtest/barsCache";
 import { SessionsHub } from "@/components/backtest/SessionsHub";
 import { DrawStyleBar, DrawToolbar } from "@/components/backtest/DrawToolbar";
+import { DrawSettings } from "@/components/backtest/DrawSettings";
 import { TOOL_HOTKEY, TOOL_META } from "@/lib/backtest/drawings";
 import { scriptNeeds, type IndConfig } from "@/lib/backtest/indicators";
 import { nsGet, nsSet } from "@/lib/storage";
@@ -286,6 +287,8 @@ function BacktestPage() {
   const [symQuery, setSymQuery] = useState("");
   const [editChart, setEditChart] = useState(false);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; price: number } | null>(null);
+  const [dctx, setDctx] = useState<{ x: number; y: number; id: string } | null>(null);
+  const [dset, setDset] = useState<string | null>(null);
   const [hasSel, setHasSel] = useState(false);
   const [selId, setSelId] = useState<string | null>(null);
   const [magnet, setMagnet] = useState(false);
@@ -304,15 +307,15 @@ function BacktestPage() {
   useEffect(() => { try { nsSet("ts-backtest-layout-v1", JSON.stringify({ layout, sync })); } catch { /* ignore */ } }, [layout, sync]);
   // any open popover closes on an outside press; popovers stop their own presses
   useEffect(() => {
-    if (!ctxMenu && !menu) return;
-    const close = () => { setCtxMenu(null); setMenu(null); };
+    if (!ctxMenu && !menu && !dctx) return;
+    const close = () => { setCtxMenu(null); setMenu(null); setDctx(null); };
     window.addEventListener("pointerdown", close);
     window.addEventListener("scroll", close, true);
     return () => {
       window.removeEventListener("pointerdown", close);
       window.removeEventListener("scroll", close, true);
     };
-  }, [ctxMenu, menu]);
+  }, [ctxMenu, menu, dctx]);
   // the workspace is full-screen: lock page scroll while it is open
   useEffect(() => {
     if (phase !== "replay") return;
@@ -1260,7 +1263,7 @@ function BacktestPage() {
                   onLineDrag={pn.symbol === symbol ? (id, p) => setDragLv({ id, price: p }) : undefined}
                   onLineDrop={pn.symbol === symbol ? onLineDrop : undefined}
                   onLineClose={pn.symbol === symbol ? onLineClose : undefined}
-                  onContext={(x, y, pr) => { setActive(k); setCtxMenu({ x, y, price: pr }); }}
+                  onContext={(x, y, pr, did) => { setActive(k); if (did) { setCtxMenu(null); setDctx({ x, y, id: did }); } else { setDctx(null); setCtxMenu({ x, y, price: pr }); } }}
                 />
               </div>
             );
@@ -1318,6 +1321,38 @@ function BacktestPage() {
       </div>
 
       {/* ------------------------------------------------------------ overlays */}
+      {dctx && (() => {
+        const dd = objs.find((x) => x.id === dctx.id);
+        if (!dd) return null;
+        const items: [string, () => void][] = [
+          ["Settings…", () => setDset(dd.id)],
+          ["Clone", () => {
+            const shift = (cur0?.tfMin ?? 5) * 60_000 * 3;
+            const q = (pt: { t: number; p: number } | undefined) => (pt ? { t: pt.t + shift, p: pt.p } : undefined);
+            const nd = { ...dd, id: `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, a: q(dd.a)!, b: q(dd.b), c: q(dd.c), pts: dd.pts?.map((pt) => q(pt)!), m: dd.m?.map((pt) => q(pt)!) };
+            changeDrawings(activeSym, [...objs, nd]);
+            refs.current[cur0?.id]?.selectById(nd.id);
+          }],
+          ["Delete", () => { changeDrawings(activeSym, objs.filter((x) => x.id !== dd.id)); setSelId(null); setHasSel(false); }],
+        ];
+        return (
+          <div role="menu" onPointerDown={stop} className="bt-menu" style={{ position: "fixed", left: Math.min(dctx.x, (typeof window !== "undefined" ? window.innerWidth : 1200) - 190), top: Math.min(dctx.y, (typeof window !== "undefined" ? window.innerHeight : 800) - 150), width: 170, zIndex: 130 }}>
+            {items.map(([label, fn]) => (
+              <button key={label} role="menuitem" type="button" className="bt-mitem" onClick={() => { fn(); setDctx(null); }}>{label}</button>
+            ))}
+          </div>
+        );
+      })()}
+      {dset && (() => {
+        const dd = objs.find((x) => x.id === dset);
+        if (!dd) return null;
+        return (
+          <DrawSettings d={dd}
+            onChange={(patch) => changeDrawings(activeSym, objs.map((x) => (x.id === dd.id ? { ...x, ...patch } : x)))}
+            onCancel={(orig) => { changeDrawings(activeSym, objs.map((x) => (x.id === orig.id ? orig : x))); setDset(null); }}
+            onClose={() => setDset(null)} />
+        );
+      })()}
       {ctxMenu && (() => {
         const px = round(ctxMenu.price, inst.decimals);
         const below = px < price;
