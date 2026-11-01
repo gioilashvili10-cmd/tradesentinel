@@ -1066,15 +1066,13 @@ function BacktestPage() {
                   onChange={(e) => setStartDate(e.target.value)} className="ctl" style={{ width: 170, height: 34 }} aria-label="Start date" />
                 <span className="text-[11.5px] text-muted-foreground">Data available: {toDateInput(bars[0].t)} → {toDateInput(bars[bars.length - 1].t)}</span>
               </div>
-              <input type="range" min={5} max={95} value={startPct} onChange={(e) => { setStartDate(""); setStartPct(Number(e.target.value)); }} className="w-full accent-[var(--theme-metric-accent)]" aria-label="Start position" />
-              <div className="mt-1 text-[11px] text-muted-foreground">{(startIdx).toLocaleString()} candles of history before the start · {(total - startIdx).toLocaleString()} to play</div>
             </div>
 
             <div className="mt-5 grid gap-4 sm:grid-cols-4">
               <Field label="Starting balance"><input type="number" min={100} value={balance} onChange={(e) => setBalance(Number(e.target.value))} className="ctl" /></Field>
-              <Field label="$ per 1.0 move / contract"><input type="number" min={0.0001} step="any" value={pointValue} onChange={(e) => setPointValue(Number(e.target.value))} className="ctl" /></Field>
-              <Field label="Commission / side"><input type="number" min={0} step="any" value={commission} onChange={(e) => setCommission(Number(e.target.value))} className="ctl" /></Field>
-              <Field label="Price decimals"><input type="number" min={0} max={6} value={decimals} onChange={(e) => setDecimals(Math.max(0, Math.min(6, Number(e.target.value))))} className="ctl" /></Field>
+              {source === "csv" && <Field label="$ per 1.0 move / contract"><input type="number" min={0.0001} step="any" value={pointValue} onChange={(e) => setPointValue(Number(e.target.value))} className="ctl" /></Field>}
+              {source === "csv" && <Field label="Commission / side"><input type="number" min={0} step="any" value={commission} onChange={(e) => setCommission(Number(e.target.value))} className="ctl" /></Field>}
+              {source === "csv" && <Field label="Price decimals"><input type="number" min={0} max={6} value={decimals} onChange={(e) => setDecimals(Math.max(0, Math.min(6, Number(e.target.value))))} className="ctl" /></Field>}
             </div>
             <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.03] p-4">
               <div className="flex items-center gap-3">
