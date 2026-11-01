@@ -18,6 +18,19 @@ export interface PropRules {
   dllAction: "lock" | "fail";
   /** Max position size (contracts; 0 = no limit). */
   maxContracts: number;
+  /** After a pass or a fail: start a fresh account and keep replaying instead of stopping. */
+  autoRestart: boolean;
+  /** Where the new attempt begins: right here, the next trading day or the next week. */
+  restartSkip: "none" | "day" | "week";
+}
+
+export interface AttemptRec {
+  n: number;
+  result: "passed" | "failed";
+  reason: string;
+  from: number;
+  to: number;
+  profit: number;
 }
 
 export interface PropState {
@@ -30,9 +43,11 @@ export interface PropState {
   status: "active" | "locked" | "passed" | "failed";
   reason?: string;
   at?: number;
+  /** When this attempt began. */
+  since?: number;
 }
 
-export const DEFAULT_RULES: PropRules = { enabled: false, preset: "custom", target: 3000, maxLoss: 2000, trail: "eod", lock: true, dll: 0, dllAction: "lock", maxContracts: 0 };
+export const DEFAULT_RULES: PropRules = { enabled: false, preset: "custom", target: 3000, maxLoss: 2000, trail: "eod", lock: true, dll: 0, dllAction: "lock", maxContracts: 0, autoRestart: false, restartSkip: "none" };
 
 const r50 = (n: number) => Math.round(n / 50) * 50;
 

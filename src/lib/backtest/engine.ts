@@ -1,5 +1,5 @@
 import type { Bar } from "./core";
-import { dayKeyOf, floorOf, type PropRules, type PropState } from "./prop";
+import { dayKeyOf, floorOf, type AttemptRec, type PropRules, type PropState } from "./prop";
 
 export type Side = "long" | "short";
 export type OrderKind = "limit" | "stop";
@@ -67,6 +67,8 @@ export interface State {
   seq: number;
   /** Evaluation tracking while `settings.rules` is enabled. */
   prop?: PropState;
+  /** Finished evaluation attempts (when auto-restart is on). */
+  attempts?: AttemptRec[];
 }
 
 export const newState = (settings: Settings): State => ({
@@ -268,6 +270,16 @@ function flatten(st: State, price: number, time: number): State {
   return { ...closed, orders: [] };
 }
 
+/** After a pass/fail: record the attempt and open a fresh account (same settings) starting at time `t`. */
+export function restartAttempt(st: State, t: number): State {
+  const r = st.settings.rules;
+  const ps = st.prop;
+  if (!r?.enabled || !ps || (ps.status !== "failed" && ps.status !== "passed")) return st;
+  const start = st.settings.startBalance;
+  const rec: AttemptRec = { n: (st.attempts?.length ?? 0) + 1, result: ps.status, reason: ps.reason ?? "", from: ps.since ?? ps.at ?? t, to: ps.at ?? t, profit: st.balance - start };
+  return { ...st, balance: start, position: null, orders: [], attempts: [...(st.attempts ?? []), rec], prop: { peak: start, dayKey: "", dayStart: start, status: "active", since: t } };
+}
+
 /** Evaluate the prop-firm rules after a candle: trailing floor, daily loss limit, profit target. */
 function propCheck(st: State, bar: Bar): State {
   const r = st.settings.rules;
@@ -279,7 +291,7 @@ function propCheck(st: State, bar: Bar): State {
   const dk = dayKeyOf(bar.t);
   if (dk !== ps.dayKey) {
     // new trading day: reset the daily counters, trailing-EOD floor catches up with the closing balance
-    ps = { ...ps, dayKey: dk, dayStart: s.balance, peak: Math.max(ps.peak, s.balance), status: ps.status === "locked" ? "active" : ps.status };
+    ps = { ...ps, since: ps.since ?? bar.t, dayKey: dk, dayStart: s.balance, peak: Math.max(ps.peak, s.balance), status: ps.status === "locked" ? "active" : ps.status };
   }
   const { best, worst } = extremes(s, bar);
   if (r.trail === "intraday") ps = { ...ps, peak: Math.max(ps.peak, best) };

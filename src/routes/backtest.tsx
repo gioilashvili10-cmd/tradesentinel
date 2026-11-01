@@ -18,10 +18,10 @@ import {
   INSTRUMENTS, TIMEFRAMES, baseIntervalMin, bucketStart, parseCsv, type Bar, type Instrument,
 } from "@/lib/backtest/core";
 import {
-  cancelOrder, checkLevels, closePartial, computeStats, marketOrder, moveOrder, newState, onBar, placeOrder, propBlock, propView, reversePosition, setLevels, unrealized,
+  cancelOrder, checkLevels, closePartial, computeStats, marketOrder, moveOrder, newState, onBar, placeOrder, propBlock, propView, restartAttempt, reversePosition, setLevels, unrealized,
   type Side, type State,
 } from "@/lib/backtest/engine";
-import { DEFAULT_RULES, PRESETS, applyPreset, type PropRules } from "@/lib/backtest/prop";
+import { DEFAULT_RULES, PRESETS, applyPreset, dayKeyOf, type PropRules } from "@/lib/backtest/prop";
 import { deleteSession, deleteSessionRec, loadSessionRecs, loadSessions, saveSessionRec, type SavedSession, type SessionRec } from "@/lib/backtest/sessions";
 import { deleteSessionBars, getSessionBars, putSessionBars } from "@/lib/backtest/barsCache";
 import { SessionsHub } from "@/components/backtest/SessionsHub";
@@ -517,6 +517,24 @@ function BacktestPage() {
     for (let n = 0; n < k && i < end; n++) {
       i += 1;
       s = onBar(s, all[i]);
+      const rl = s.settings.rules;
+      if (rl?.enabled && rl.autoRestart && s.prop && (s.prop.status === "failed" || s.prop.status === "passed")) {
+        // the attempt is over: record it, open a fresh account and (optionally) jump to a later date
+        const was = s.prop.status, why = s.prop.reason;
+        let j = i;
+        if (rl.restartSkip !== "none") {
+          const k0 = dayKeyOf(all[i].t);
+          while (j < end) {
+            j += 1;
+            const kj = dayKeyOf(all[j].t);
+            if (kj !== k0 && (rl.restartSkip === "day" || new Date(kj).getUTCDay() === 1)) break;
+          }
+        }
+        s = restartAttempt(s, all[j].t);
+        i = j;
+        toast(`Attempt ${s.attempts?.length ?? 1} ${was}${why ? `: ${why}` : ""}. New attempt started${rl.restartSkip === "none" ? "" : ` on ${new Date(all[j].t).toLocaleDateString()}`}.`);
+        if (rl.restartSkip !== "none") break;
+      }
     }
     if (i === end) setPlaying(false);
     stRef.current = s;
@@ -1059,6 +1077,16 @@ function BacktestPage() {
                       </select>
                     </Field>
                   </div>
+                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                    <Field label="After the account passes or fails">
+                      <select className="ctl" aria-label="After attempt ends" value={rules.autoRestart ? rules.restartSkip : "stop"} onChange={(e) => setRules((r) => (e.target.value === "stop" ? { ...r, autoRestart: false } : { ...r, autoRestart: true, restartSkip: e.target.value as PropRules["restartSkip"] }))}>
+                        <option value="stop">Stop trading</option>
+                        <option value="none">Restart here and keep going</option>
+                        <option value="day">Restart on the next trading day</option>
+                        <option value="week">Restart next Monday</option>
+                      </select>
+                    </Field>
+                  </div>
                   <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">Presets are approximate (scaled to your balance) and firms change their rules: edit the numbers to match your plan. The trading day resets at 17:00 New York time. If a candle could hit both the floor and your target, the loss is assumed first.</p>
                 </>
               )}
@@ -1084,7 +1112,7 @@ function BacktestPage() {
 
   /* ---------------------------------------------------------------- replay */
   const atEnd = cur >= bars.length - 1;
-  const net = st ? st.balance - st.settings.startBalance : 0;
+  const net = st ? st.closed.reduce((a, t) => a + t.net, 0) : 0;
   const lay = layoutOf(layout);
   const cur0 = panes[active];
   const tfChoices = TIMEFRAMES.filter((t) => t.min >= baseMin);
@@ -1122,6 +1150,19 @@ function BacktestPage() {
               <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 99, background: col ? `${col}22` : "rgba(255,255,255,.08)", color: col ?? "inherit", fontWeight: 600, textTransform: "uppercase", letterSpacing: ".06em" }}>{pv.status === "active" ? "Active" : pv.status}</span>
             </div>
             {pv.reason && col && <div style={{ fontSize: 12, color: col, margin: "6px 0 2px" }}>{pv.reason}</div>}
+            {(st.attempts?.length ?? 0) > 0 && (
+              <div style={{ margin: "6px 0 8px", padding: "8px 10px", borderRadius: 9, background: "rgba(255,255,255,.04)" }}>
+                <div style={{ fontSize: 11.5, opacity: 0.7, marginBottom: 4 }}>
+                  Attempt {(st.attempts?.length ?? 0) + 1} · {st.attempts!.filter((a) => a.result === "passed").length} passed · {st.attempts!.filter((a) => a.result === "failed").length} failed
+                </div>
+                {st.attempts!.slice(-4).map((a) => (
+                  <div key={a.n} style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5, padding: "1px 0" }}>
+                    <span style={{ color: a.result === "passed" ? "#51e08a" : "#ff6b6b" }}>#{a.n} {a.result}</span>
+                    <span className="metric-num" style={{ opacity: 0.75 }}>{new Date(a.from).toLocaleDateString()} → {new Date(a.to).toLocaleDateString()} · {money(a.profit, { signed: true })}</span>
+                  </div>
+                ))}
+              </div>
+            )}
             {row("Equity", money(pv.equity))}
             {row(r.trail === "static" ? "Loss floor (static)" : "Loss floor (trailing)", money(pv.floor))}
             {row("Room to floor", money(pv.cushion), pv.cushion < r.maxLoss * 0.25 ? "#ff6b6b" : undefined)}
