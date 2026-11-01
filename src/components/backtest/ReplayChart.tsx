@@ -223,6 +223,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       if (cs[i].l < min) min = cs[i].l;
       if (cs[i].h > max) max = cs[i].h;
     }
+    const dMin = min, dMax = max;
     // keep the position's own levels on screen, unless they'd flatten the candles (> 3x the candle range)
     const span0 = max - min || 1;
     for (const l of ls) {
@@ -235,6 +236,15 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     const span = max - min || 1;
     min -= span * 0.08;
     max += span * 0.08;
+    const rsv = props.current.figures?.reserve;
+    if (rsv && !vr.current && (rsv.top || rsv.bottom)) {
+      const usable = plotH - rsv.top - rsv.bottom;
+      if (usable > 60) {
+        const sc = (max - min) / usable;
+        min -= sc * rsv.bottom;
+        max += sc * rsv.top;
+      }
+    }
     if (vr.current) {
       // a manual range that no longer overlaps the candles (other symbol / timeframe) would show an empty chart → back to auto
       if (vr.current.max < min || vr.current.min > max || !(vr.current.max > vr.current.min)) vr.current = null;
@@ -244,6 +254,13 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     const pOf = (y: number) => max - ((y - top) / plotH) * (max - min);
     const xOf = (i: number) => (i - first) * step + step / 2;
     geo.current = { top, plotH, min, max, step, first, plotW, panesH };
+    const rowY = (r: { place: string; index: number; h: number }) => {
+      const st = r.h + 2;
+      if (r.place === "top") return top + 4 + r.index * st;
+      if (r.place === "bottom") return top + plotH - 4 - (r.index + 1) * st;
+      if (r.place === "above") return yOf(dMax) - 8 - (r.index + 1) * st;
+      return yOf(dMin) + 8 + r.index * st;
+    };
 
     ctx.font = MONO;
     ctx.textBaseline = "middle";
@@ -328,17 +345,25 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       for (const bx of fig.boxes) {
         const x1 = FX(bx.t1), x2 = FX(bx.t2);
         if (x2 < 0 || x1 > plotW) continue;
-        const y1 = yOf(bx.hi), y2 = yOf(bx.lo);
+        const y1 = bx.row ? rowY(bx.row) : yOf(bx.hi), y2 = bx.row ? y1 + bx.row.h : yOf(bx.lo);
         const xa = Math.max(0, x1), xb = Math.min(plotW, x2);
         if (y2 < top || y1 > top + plotH) continue;
         ctx.fillStyle = bx.fill;
         ctx.fillRect(xa, y1, Math.max(1, xb - xa), Math.max(1, y2 - y1));
         ctx.strokeStyle = bx.border;
+        ctx.lineWidth = bx.borderWidth ?? 1;
         ctx.strokeRect(xa + 0.5, y1 + 0.5, Math.max(1, xb - xa) - 1, Math.max(1, y2 - y1) - 1);
-        if (bx.text) {
-          ctx.font = `600 ${FS}px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif`;
+        ctx.lineWidth = 1;
+        if (bx.text && (xb - xa > 12 || !bx.row)) {
+          const tpx = bx.row ? Math.max(8, Math.min(FS, bx.row.h - 5)) : FS;
+          ctx.font = `600 ${tpx}px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif`;
           ctx.fillStyle = bx.textColor || "#ddd";
           ctx.textAlign = "center";
+          if (bx.row) {
+            // keep the letter visible while the box is partly off screen
+            const cxm = (xa + xb) / 2;
+            ctx.fillText(ctx.measureText(bx.text).width + 6 > xb - xa ? bx.text.split(" ")[0] : bx.text, cxm, y1 + bx.row.h / 2 + 0.5);
+          } else
           ctx.fillText(bx.text, (xa + xb) / 2, y1 + 11);
           ctx.font = MONO;
           ctx.textAlign = "left";
@@ -436,6 +461,19 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       ctx.setLineDash([]);
       ctx.lineWidth = 1;
       for (const lb of fig.labels) {
+        if (lb.row) {
+          const ry = rowY(lb.row);
+          const tpx = Math.max(8, Math.min(lb.size, lb.row.h - 4));
+          ctx.font = `700 ${tpx}px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif`;
+          const tw2 = ctx.measureText(lb.text).width;
+          const lx = lb.sx ?? 6;
+          ctx.fillStyle = "rgba(8,8,10,0.78)";
+          ctx.fillRect(lx - 3, ry, tw2 + 8, lb.row.h);
+          ctx.fillStyle = lb.color;
+          ctx.textAlign = "left";
+          ctx.fillText(lb.text, lx + 1, ry + lb.row.h / 2 + 0.5);
+          continue;
+        }
         const lines = lb.text.split("\n");
         const px = Math.max(8, lb.size);
         ctx.font = `600 ${px}px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif`;

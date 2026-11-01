@@ -2,6 +2,7 @@ import { forwardRef, useMemo } from "react";
 import { ReplayChart, type ChartHandle, type ChartLine, type ExecMark, type ChartStyle, type DrawKind, type Drawing, type Overlay as ChartOverlay } from "./ReplayChart";
 import { baseIntervalMin, candlesAt, resample, type Bar } from "@/lib/backtest/core";
 import { computeFigures, computeIndicators, scriptNeeds, type IndConfig } from "@/lib/backtest/indicators";
+import { isScriptKind } from "@/lib/backtest/scripts";
 
 export function tfLabel(min: number) {
   if (min % 1440 === 0) return `${min / 1440}D`;
@@ -63,7 +64,7 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
     return m;
   }, [needs, p.companions, p.symbol, tfMin]);
   const figures = useMemo(() => {
-    if (!p.inds.some((i) => i.on && ["killzones", "smtqt", "trueopens"].includes(i.kind))) return undefined;
+    if (!p.inds.some((i) => i.on && isScriptKind(i.kind))) return undefined;
     return computeFigures(p.inds, {
       candles, tfMin, symbol: p.symbol ?? "", decimals: p.decimals,
       getCandles: (sy) => { const c = compFull[sy]; return c ? candlesAt(c.bars, c.full, nowT, tfMin) : null; },

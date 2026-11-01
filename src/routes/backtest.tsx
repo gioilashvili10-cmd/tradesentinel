@@ -250,7 +250,7 @@ function BacktestPage() {
   const [inds, setInds] = useState<IndConfig[]>(() => {
     try {
       const v = JSON.parse(nsGet("ts-backtest-inds-v2") || "null");
-      if (Array.isArray(v)) return v.filter((x) => x && typeof x.id === "string" && ["ema", "sma", "vwap", "bb", "rsi", "vol", "killzones", "smtqt", "trueopens"].includes(x.kind) && typeof x.period === "number" && typeof x.color === "string");
+      if (Array.isArray(v)) return v.filter((x) => x && typeof x.id === "string" && ["ema", "sma", "vwap", "bb", "rsi", "vol", "killzones", "smtqt", "trueopens", "qtace"].includes(x.kind) && typeof x.period === "number" && typeof x.color === "string");
     } catch { /* ignore */ }
     return [];
   });

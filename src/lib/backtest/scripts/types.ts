@@ -2,11 +2,13 @@ import type { Bar } from "../core";
 
 /** Things a script-style indicator can draw on the chart. Times are epoch ms, prices are chart prices. */
 export interface FLine { t1: number; p1: number; t2: number; p2: number; color: string; width: number; dash: "solid" | "dotted" | "dashed"; vertical?: boolean }
-export interface FBox { t1: number; t2: number; hi: number; lo: number; fill: string; border: string; text?: string; textColor?: string }
-export interface FLabel { t: number; p: number; text: string; color: string; pos: "up" | "down" | "left" | "right" | "center"; size: number; anchor?: "top" | "bottom" }
+/** A strip drawn in screen pixels instead of at prices (cycle rows): `top`/`bottom` = plot edge, `above`/`below` = next to the visible candles. */
+export interface FRow { place: "top" | "bottom" | "above" | "below"; index: number; h: number }
+export interface FBox { t1: number; t2: number; hi: number; lo: number; fill: string; border: string; text?: string; textColor?: string; row?: FRow; borderWidth?: number }
+export interface FLabel { t: number; p: number; text: string; color: string; pos: "up" | "down" | "left" | "right" | "center"; size: number; anchor?: "top" | "bottom"; row?: FRow; /** with `row`: draw at this screen x (px from the left edge) instead of at time t */ sx?: number }
 export interface FCell { text: string; color: string; bg?: string }
 export interface FTable { pos: "tl" | "tc" | "tr" | "ml" | "mc" | "mr" | "bl" | "bc" | "br"; size: number; rows: FCell[][] }
-export interface Figures { lines: FLine[]; boxes: FBox[]; labels: FLabel[]; tables: FTable[] }
+export interface Figures { lines: FLine[]; boxes: FBox[]; labels: FLabel[]; tables: FTable[]; /** pixels the chart keeps free at the top / bottom of the price scale for pixel rows */ reserve?: { top: number; bottom: number } }
 export const emptyFigures = (): Figures => ({ lines: [], boxes: [], labels: [], tables: [] });
 
 export type Opts = Record<string, any>;

@@ -183,6 +183,7 @@ export function computeFigures(cfg: IndConfig[], ctx: import("./scripts/types").
     try {
       const f = def.run(ctx, o);
       all.lines.push(...f.lines); all.boxes.push(...f.boxes); all.labels.push(...f.labels); all.tables.push(...f.tables);
+      if (f.reserve) all.reserve = { top: Math.max(all.reserve?.top ?? 0, f.reserve.top), bottom: Math.max(all.reserve?.bottom ?? 0, f.reserve.bottom) };
     } catch (e) {
       console.error(`indicator ${def.name} failed`, e);
     }
