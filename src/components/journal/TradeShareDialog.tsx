@@ -19,6 +19,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { extractLayout, renderFrame, type RenderSpec } from "@/lib/shareCanvas";
 import { fmtMoney } from "@/lib/format";
 import { fetchMarketBars } from "@/lib/market.functions";
+import { readChartScreenshot } from "@/lib/chartRead.functions";
+import { buildFromShot, loadShot } from "@/lib/screenshotSeries";
 import {
   alignSeries,
   buildChart,
@@ -96,6 +98,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
 
   // ── real price action ──
   const fetchBars = useServerFn(fetchMarketBars);
+  const readShot = useServerFn(readChartScreenshot);
   const [series, setSeries] = useState<SeriesRecord | null>(null);
   const [seriesBusy, setSeriesBusy] = useState(false);
   const [seriesMsg, setSeriesMsg] = useState<string | null>(null);
@@ -182,6 +185,8 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
         setSeries(saved);
         return;
       }
+      if (await fromScreenshot(true, () => alive)) return;
+      if (!alive) return;
       await fetchOnline(true, () => alive);
     })();
     return () => {
@@ -249,6 +254,55 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
   useEffect(() => {
     if (!open) previewAudioRef.current?.pause();
   }, [open]);
+
+  /** Draws the price action from the trade's own chart screenshot (candles traced from the picture, fills read by AI). */
+  async function fromScreenshot(silent: boolean, alive: () => boolean = () => true): Promise<boolean> {
+    if (!trade) return false;
+    const src = trade.chartImages?.[0] || trade.chartImage;
+    if (!src) {
+      if (!silent) setSeriesMsg("This trade has no chart screenshot. Add one in the journal first.");
+      return false;
+    }
+    setSeriesBusy(true);
+    if (!silent) setSeriesMsg(null);
+    try {
+      const shot = await loadShot(src);
+      const r = await readShot({ data: { image: shot.b64, mime: "image/jpeg", width: shot.width, height: shot.height } });
+      if (!alive()) return false;
+      if (!r.ok) {
+        if (!silent || r.error === "no_key")
+          setSeriesMsg(r.error === "no_key" ? "Screenshot reading isn't switched on yet (ANTHROPIC_API_KEY missing)." : "Couldn't read the screenshot. Try again.");
+        return false;
+      }
+      const out = buildFromShot(trade, shot, r.read);
+      if ("error" in out) {
+        if (!silent) setSeriesMsg(out.error);
+        return false;
+      }
+      const rec: SeriesRecord = { bars: out.bars, source: "screenshot", interval: out.interval, savedAt: Date.now() };
+      await saveSeries(trade.id, rec);
+      await saveExecs(trade.id, out.execs);
+      const upd: Partial<Trade> = {};
+      if (!trade.entryPrice) upd.entryPrice = out.entryPrice;
+      if (!trade.exitPrice) upd.exitPrice = out.exitPrice;
+      if (!trade.entryTime) upd.entryTime = out.entryTime;
+      if (!trade.exitTime) upd.exitTime = out.exitTime;
+      if (Object.keys(upd).length) {
+        saveTrades(loadTrades().map((x) => (x.id === trade.id ? { ...x, ...upd } : x)));
+        setPatch((p) => ({ ...p, ...upd }));
+      }
+      spanRef.current = computeSpan({ ...trade, ...upd } as Trade, out.execs);
+      setExecs(out.execs);
+      setSeries(rec);
+      setUseAnyway(true);
+      return true;
+    } catch (e) {
+      if (!silent && alive()) setSeriesMsg((e as Error).message || "Couldn't read the screenshot.");
+      return false;
+    } finally {
+      if (alive()) setSeriesBusy(false);
+    }
+  }
 
   async function fetchOnline(silent: boolean, alive: () => boolean = () => true) {
     if (!trade) return;
@@ -947,6 +1001,9 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
                 {seriesMsg && <div className="mt-1 text-amber-400">{seriesMsg}</div>}
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2">
+                <Button type="button" size="sm" disabled={seriesBusy} onClick={() => void fromScreenshot(false)} className="col-span-2 gap-1.5">
+                  {seriesBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5" />} Draw from chart screenshot
+                </Button>
                 <Button type="button" variant="outline" size="sm" disabled={seriesBusy} onClick={() => csvRef.current?.click()} className="gap-1.5 border-border/60">
                   <Upload className="h-3.5 w-3.5" /> Import CSV
                 </Button>

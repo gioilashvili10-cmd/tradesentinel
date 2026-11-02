@@ -14,7 +14,7 @@ export interface Bar {
 }
 export interface SeriesRecord {
   bars: Bar[];
-  source: "csv" | "online";
+  source: "csv" | "online" | "screenshot";
   /** bar length in ms */
   interval: number;
   savedAt: number;

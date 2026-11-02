@@ -1,0 +1,126 @@
+/**
+ * Turns a journal chart screenshot into what the share card animates: a price line (candles traced from the picture,
+ * prices calibrated from the axis labels the AI read) and the buy / sell executions drawn on it.
+ */
+import { calibrate, extractCandles, type PxCandle } from "./chartVision";
+import type { ChartRead } from "./chartRead.functions";
+import type { Bar, Exec } from "./priceSeries";
+import type { Trade } from "./trades";
+
+const MAX_SIDE = 1600;
+
+export interface Shot {
+  img: ImageData;
+  width: number;
+  height: number;
+  /** the same (possibly downscaled) picture as JPEG, for the AI */
+  b64: string;
+}
+
+/** Decode a data/blob URL, shrink to at most 1600px, and hand back its pixels. */
+export async function loadShot(src: string): Promise<Shot> {
+  const im = new Image();
+  im.crossOrigin = "anonymous";
+  await new Promise<void>((res, rej) => {
+    im.onload = () => res();
+    im.onerror = () => rej(new Error("Couldn't open the screenshot."));
+    im.src = src;
+  });
+  const k = Math.min(1, MAX_SIDE / Math.max(im.naturalWidth, im.naturalHeight));
+  const w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d", { willReadFrequently: true })!;
+  ctx.drawImage(im, 0, 0, w, h);
+  return { img: ctx.getImageData(0, 0, w, h), width: w, height: h, b64: c.toDataURL("image/jpeg", 0.92).split(",")[1] };
+}
+
+const hhmm = (min: number) => {
+  const m = ((Math.round(min) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+};
+const toMin = (s: string | null | undefined): number | null => {
+  const m = /^(\d{1,2}):(\d{2})/.exec(s ?? "");
+  return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : null;
+};
+const SIZES = [1, 2, 3, 5, 10, 15, 30, 60, 240];
+
+export interface FromShot {
+  bars: Bar[];
+  interval: number;
+  execs: Exec[];
+  /** what the picture tells about the trade, to fill gaps in the journal entry */
+  entryPrice?: number;
+  exitPrice?: number;
+  entryTime?: string;
+  exitTime?: string;
+}
+
+export function buildFromShot(trade: Trade, shot: Shot, ai: ChartRead): FromShot | { error: string } {
+  const r = extractCandles(shot.img);
+  if (!r) return { error: "Couldn't find candles in this screenshot." };
+  const cs = r.candles;
+  // execution anchor → nearest candle
+  const nearest = (x: number) => {
+    let best = 0;
+    for (let i = 1; i < cs.length; i++) if (Math.abs(cs[i].x - x) < Math.abs(cs[best].x - x)) best = i;
+    return best;
+  };
+  const exs = ai.executions.filter((e) => e.x >= r.plot.x0 - 30 && e.x <= r.plot.x1 + 30);
+  if (exs.length < 2) return { error: "I couldn't see the buy / sell markers on the chart." };
+
+  // pixel row → price
+  const pairs = ai.priceAxis.map((p) => ({ y: p.y, price: p.price }));
+  let toPrice = calibrate(pairs);
+  if (!toPrice) {
+    const withPrice = exs.filter((e) => e.price && e.price > 0).map((e) => ({ y: e.y, price: e.price as number }));
+    toPrice = calibrate(withPrice);
+  }
+  if (!toPrice) return { error: "Couldn't read the price scale of the chart." };
+
+  // candle index → minutes of the day
+  const pitch = (() => {
+    const g = cs.slice(1).map((c, i) => c.x - cs[i].x).sort((a, b) => a - b);
+    return g[Math.floor(g.length / 2)] || 1;
+  })();
+  let size = ai.candleMinutes && ai.candleMinutes > 0 ? ai.candleMinutes : 0;
+  let minAt: (x: number) => number;
+  const tx = ai.timeAxis.map((t) => ({ x: t.x, m: toMin(t.time) })).filter((t): t is { x: number; m: number } => t.m !== null).sort((a, b) => a.x - b.x);
+  for (let i = 1; i < tx.length; i++) while (tx[i].m < tx[i - 1].m) tx[i].m += 1440; // past midnight
+  if (tx.length >= 2 && tx[tx.length - 1].x > tx[0].x) {
+    const perPx = (tx[tx.length - 1].m - tx[0].m) / (tx[tx.length - 1].x - tx[0].x);
+    if (!size) size = SIZES.reduce((b, s) => (Math.abs(s - pitch * perPx) < Math.abs(b - pitch * perPx) ? s : b), 1);
+    minAt = (x) => tx[0].m + (x - tx[0].x) * perPx;
+  } else {
+    size = size || 1;
+    const firstT = toMin(exs[0].time) ?? toMin(trade.entryTime) ?? (() => { const d = new Date(trade.datetime); return d.getHours() * 60 + d.getMinutes(); })();
+    const x0 = exs[0].x;
+    minAt = (x) => firstT + ((x - x0) / pitch) * size;
+  }
+  const base = new Date(trade.datetime);
+  base.setHours(0, 0, 0, 0);
+  const day0 = base.getTime();
+  const bars: Bar[] = cs.map((c: PxCandle) => {
+    const m = Math.round(minAt(c.x) / size) * size;
+    const o = toPrice!(c.up ? c.bot : c.top), cl = toPrice!(c.up ? c.top : c.bot);
+    return { t: day0 + m * 60_000, o, h: toPrice!(c.hi), l: toPrice!(c.lo), c: cl };
+  });
+  // strictly increasing times (rounding can collide when candles are very dense)
+  for (let i = 1; i < bars.length; i++) if (bars[i].t <= bars[i - 1].t) bars[i].t = bars[i - 1].t + size * 60_000;
+
+  const qtyDefault = trade.quantity && trade.quantity > 0 ? trade.quantity : 1;
+  const execs: Exec[] = exs
+    .map((e) => {
+      const i = nearest(e.x);
+      const b = bars[i];
+      let p = e.price && e.price > 0 ? e.price : toPrice!(e.y);
+      const span = Math.max(b.h - b.l, 1e-9);
+      if (p < b.l - span * 3 || p > b.h + span * 3) p = Math.min(b.h, Math.max(b.l, toPrice!(e.y)));
+      return { x: e.x, side: e.side, price: p, qty: e.qty && e.qty > 0 ? e.qty : qtyDefault, t: b.t };
+    })
+    .sort((a, b) => a.t - b.t)
+    .map((e, k): Exec => ({ id: `s${k}`, side: e.side, price: Math.round(e.price * 1e4) / 1e4, time: hhmm((e.t - day0) / 60_000), qty: e.qty }));
+  const first = execs[0], last = execs[execs.length - 1];
+  return { bars, interval: size * 60_000, execs, entryPrice: first.price, exitPrice: last.price, entryTime: first.time, exitTime: last.time };
+}
