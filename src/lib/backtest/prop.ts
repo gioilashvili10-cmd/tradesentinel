@@ -59,7 +59,7 @@ export const PRESETS: { id: string; name: string; make: (balance: number) => Omi
 
 export function applyPreset(id: string, balance: number, cur: PropRules): PropRules {
   const p = PRESETS.find((x) => x.id === id);
-  return p ? { ...cur, ...p.make(balance), preset: id } : { ...cur, preset: "custom" };
+  return p ? { ...cur, ...p.make(balance), autoRestart: cur.autoRestart, restartSkip: cur.restartSkip, preset: id } : { ...cur, preset: "custom" };
 }
 
 const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
