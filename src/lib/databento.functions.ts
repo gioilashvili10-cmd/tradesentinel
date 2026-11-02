@@ -4,6 +4,21 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { resample, type Bar } from "@/lib/backtest/core";
 import { DATABENTO_DATASET, databentoSymbol, parseOhlcvCsv, windowFor } from "@/lib/backtest/databento";
 
+/** Big bar arrays overflow the server-function serializer, so bars travel as one compact string. */
+function packBars(bars: Bar[]): string {
+  return bars.map((b) => `${b.t},${b.o},${b.h},${b.l},${b.c},${b.v ?? ""}`).join(";");
+}
+
+export function unpackBars(s: string): Bar[] {
+  if (!s) return [];
+  return s.split(";").map((row) => {
+    const [t, o, h, l, c, v] = row.split(",");
+    const bar: Bar = { t: +t, o: +o, h: +h, l: +l, c: +c };
+    if (v) bar.v = +v;
+    return bar;
+  });
+}
+
 const cache = new Map<string, { at: number; bars: Bar[] }>();
 
 /**
@@ -33,7 +48,7 @@ export const fetchFuturesBars = createServerFn({ method: "POST" })
     const agg = data.aggMin ?? 1;
     const ck = `${sym}|${win.start}|${win.end}|${agg}`;
     const hit = cache.get(ck);
-    if (hit && Date.now() - hit.at < 30 * 60_000) return { ok: true as const, bars: hit.bars };
+    if (hit && Date.now() - hit.at < 30 * 60_000) return { ok: true as const, packed: packBars(hit.bars) };
 
     const body = new URLSearchParams({
       dataset: DATABENTO_DATASET,
@@ -66,5 +81,5 @@ export const fetchFuturesBars = createServerFn({ method: "POST" })
     if (bars.length < 100) return { ok: false as const, error: "no_data" as const };
     const out = agg > 1 ? resample(bars, agg) : bars;
     cache.set(ck, { at: Date.now(), bars: out });
-    return { ok: true as const, bars: out };
+    return { ok: true as const, packed: packBars(out) };
   });

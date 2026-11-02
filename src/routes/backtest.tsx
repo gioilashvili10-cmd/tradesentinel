@@ -12,7 +12,7 @@ import { LayoutIcon, LayoutMenu, layoutOf, type LayoutId, type SyncState } from 
 import { SymbolSearch } from "@/components/backtest/SymbolSearch";
 import { ChartSettings } from "@/components/backtest/ChartSettings";
 import { fetchBacktestBars } from "@/lib/backtest.functions";
-import { fetchFuturesBars } from "@/lib/databento.functions";
+import { fetchFuturesBars, unpackBars } from "@/lib/databento.functions";
 import { DATABENTO_MIN_DATE, MICRO_START, MICRO_TWIN, hasDeepHistory } from "@/lib/backtest/databento";
 import {
   INSTRUMENTS, TIMEFRAMES, baseIntervalMin, bucketStart, parseCsv, type Bar, type Instrument,
@@ -59,7 +59,11 @@ const round = (p: number, dec: number) => Number(p.toFixed(dec));
 
 function BacktestPage() {
   const fetchBars = useServerFn(fetchBacktestBars);
-  const fetchDeep = useServerFn(fetchFuturesBars);
+  const fetchDeepRaw = useServerFn(fetchFuturesBars);
+  const fetchDeep = async (args: Parameters<typeof fetchDeepRaw>[0]) => {
+    const r = await fetchDeepRaw(args);
+    return r.ok ? { ok: true as const, bars: unpackBars(r.packed) } : r;
+  };
   const [phase, setPhase] = useState<"setup" | "replay">("setup");
 
   /* ---------------------------------------------------------------- setup */
