@@ -3,7 +3,11 @@ import { LegalPageLayout } from "@/components/LegalPageLayout";
 
 export const Route = createFileRoute("/refunds")({
   head: () => ({
+    links: [{ rel: "canonical", href: "https://tradesentinel.co/refunds" }],
     meta: [
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://tradesentinel.co/refunds" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Refund Policy — Trade Sentinel" },
       { name: "description", content: "Refund policy for Trade Sentinel subscriptions by Sentinel Ltd." },
       { property: "og:title", content: "Refund Policy — Trade Sentinel" },

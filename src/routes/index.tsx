@@ -58,12 +58,15 @@ const FAQ: { q: string; a: string }[] = [
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://tradesentinel.co" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Trade Sentinel — Trade Smarter, Trade Disciplined" },
       { name: "description", content: "Trade Sentinel is the all-in-one trading journal that tracks your psychology, reveals your edge, and helps you become a consistently profitable trader." },
       { property: "og:title", content: "Trade Sentinel — Trade Smarter, Trade Disciplined" },
       { property: "og:description", content: "Premium trading journal & analytics for disciplined traders." },
     ],
-    links: [{ rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" }],
+    links: [{ rel: "canonical", href: "https://tradesentinel.co" }, { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" }],
   }),
   component: Landing,
 });
