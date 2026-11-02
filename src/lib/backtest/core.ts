@@ -86,10 +86,16 @@ export const INSTRUMENTS: Instrument[] = [
 
 export const TIMEFRAMES = [
   { id: "1m", min: 1 },
+  { id: "2m", min: 2 },
+  { id: "3m", min: 3 },
   { id: "5m", min: 5 },
+  { id: "10m", min: 10 },
   { id: "15m", min: 15 },
   { id: "30m", min: 30 },
+  { id: "45m", min: 45 },
   { id: "1h", min: 60 },
+  { id: "2h", min: 120 },
+  { id: "3h", min: 180 },
   { id: "4h", min: 240 },
   { id: "1D", min: 1440 },
   { id: "1W", min: 10080 },

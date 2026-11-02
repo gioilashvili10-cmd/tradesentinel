@@ -402,6 +402,20 @@ function BacktestPage() {
   const [selId, setSelId] = useState<string | null>(null);
   const [magnet, setMagnet] = useState(false);
   const [locked, setLocked] = useState(false);
+  /** starred interval sizes: shown as one-click buttons in the top bar (saved in this browser) */
+  const [favTf, setFavTf] = useState<number[]>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem("bt.favTf") || "null");
+      if (Array.isArray(v) && v.every((x) => typeof x === "number")) return v;
+    } catch { /* storage blocked */ }
+    return [1, 3, 5, 15, 60, 240, 1440, 10080, 43200];
+  });
+  const toggleFavTf = (min: number) =>
+    setFavTf((f) => {
+      const n = f.includes(min) ? f.filter((x) => x !== min) : [...f, min].sort((a, b) => a - b);
+      try { localStorage.setItem("bt.favTf", JSON.stringify(n)); } catch { /* ignore */ }
+      return n;
+    });
   const [hideDraw, setHideDraw] = useState(false);
   const [drawMap, setDrawMap] = useState<Record<string, Drawing[]>>({});
   const drawRef = useRef<Record<string, Drawing[]>>({});
@@ -1417,6 +1431,12 @@ function BacktestPage() {
           <ChevronDown className="h-4 w-4" style={{ opacity: 0.6 }} />
         </button>
 
+        {tfChoices.filter((t) => favTf.includes(t.min)).map((t) => (
+          <button key={t.id} type="button" className="bt-tbtn bt-hide-sm" aria-label={`Interval ${t.id}`} aria-pressed={cur0?.tfMin === t.min} onClick={() => changeTf(t.min)}
+            style={{ fontWeight: 600, padding: "0 8px", ...(cur0?.tfMin === t.min ? { background: "rgba(255,255,255,.12)" } : {}) }}>
+            {t.id === "1D" ? "D" : t.id === "1W" ? "W" : t.id === "1M" ? "M" : t.id}
+          </button>
+        ))}
         <div style={{ position: "relative" }} onPointerDown={stop}>
           <button type="button" className="bt-tbtn" aria-label="Change interval" aria-expanded={menu === "tf"} onClick={() => setMenu(menu === "tf" ? null : "tf")}>
             <span style={{ fontWeight: 600 }}>{tfLabel(cur0?.tfMin ?? 5)}</span>
@@ -1428,6 +1448,11 @@ function BacktestPage() {
                 <button key={t.id} type="button" className="bt-mitem" aria-label={`Interval ${t.id}`} onClick={() => changeTf(t.min)}>
                   <span style={{ flex: 1 }}>{t.id}</span>
                   {cur0?.tfMin === t.min && <Check className="h-4 w-4" />}
+                  <span role="button" aria-label={favTf.includes(t.min) ? `Remove ${t.id} from favourites` : `Add ${t.id} to favourites`} title="Show in the top bar"
+                    onClick={(e) => { e.stopPropagation(); toggleFavTf(t.min); }}
+                    style={{ marginLeft: 8, fontSize: 15, lineHeight: 1, color: favTf.includes(t.min) ? "#f5c542" : "rgba(255,255,255,.35)" }}>
+                    {favTf.includes(t.min) ? "★" : "☆"}
+                  </span>
                 </button>
               ))}
               <form className="bt-mcustom" onSubmit={(e) => { e.preventDefault(); changeTf(Number((e.currentTarget.elements.namedItem("m") as HTMLInputElement).value)); }}>
