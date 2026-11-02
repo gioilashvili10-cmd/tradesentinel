@@ -436,7 +436,8 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       const y = Math.min(yo, yc), h = Math.max(1, Math.abs(yo - yc));
       const bx = Math.round(x - bodyW / 2), bw = Math.max(1, Math.round(bodyW));
       if (sty.bodyOn) {
-        ctx.fillStyle = body;
+        // too narrow for an outline: paint the body in the outline colour so hollow / light candles don't vanish
+        ctx.fillStyle = bw <= 3 && (sty.borders || border !== body) ? border : body;
         ctx.fillRect(bx, Math.round(y), bw, Math.round(h));
       }
       if ((sty.borders || !sty.bodyOn) && bw > 3) {
