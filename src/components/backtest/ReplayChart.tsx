@@ -242,11 +242,11 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       if (cs[i].h > max) max = cs[i].h;
     }
     const dMin = min, dMax = max;
-    // keep the position's own levels on screen, unless they'd flatten the candles (> 3x the candle range)
+    // keep the position's own levels on screen, unless they'd flatten the candles (> 2x the candle range)
     const span0 = max - min || 1;
     for (const l of ls) {
       if (l.tone === "muted") continue;
-      if (l.price > min - span0 * 1.5 && l.price < max + span0 * 1.5) {
+      if (l.price > min - span0 * 0.5 && l.price < max + span0 * 0.5) {
         if (l.price < min) min = l.price;
         if (l.price > max) max = l.price;
       }
