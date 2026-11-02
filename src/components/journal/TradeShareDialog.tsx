@@ -539,7 +539,9 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
       const stream = canvas.captureStream(OUT_FPS);
 
       // optional soundtrack
-      const totalSec = (animMs + HOLD_MS) / 1000;
+      const vidDurMs = vid && Number.isFinite(vid.duration) && vid.duration > 0 ? Math.min(60_000, vid.duration * 1000) : 0;
+      const TOTAL_MS = Math.max(animMs + HOLD_MS, vidDurMs);
+      const totalSec = TOTAL_MS / 1000;
       let audioReady = false;
       let fadeGain: GainNode | null = null;
       if (soundUrl) {
@@ -611,9 +613,9 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
           renderFrame(ctx, spec, Math.min(1, el / animMs));
           if (el - lastStatus > 300) {
             lastStatus = el;
-            setStatus(`Recording… ${Math.min(100, Math.round((el / (animMs + HOLD_MS)) * 100))}%`);
+            setStatus(`Recording… ${Math.min(100, Math.round((el / TOTAL_MS) * 100))}%`);
           }
-          if (el >= animMs + HOLD_MS) resolve();
+          if (el >= TOTAL_MS) resolve();
           else requestAnimationFrame(tick);
         };
         tick();

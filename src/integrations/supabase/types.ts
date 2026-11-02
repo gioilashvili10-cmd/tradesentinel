@@ -53,6 +53,83 @@ export type Database = {
         }
         Relationships: []
       }
+      analyses: {
+        Row: {
+          bias: string | null
+          created_at: string
+          day: string
+          id: string
+          name: string
+          notes: string
+          result: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bias?: string | null
+          created_at?: string
+          day?: string
+          id?: string
+          name?: string
+          notes?: string
+          result?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bias?: string | null
+          created_at?: string
+          day?: string
+          id?: string
+          name?: string
+          notes?: string
+          result?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      analysis_shots: {
+        Row: {
+          analysis_id: string
+          caption: string
+          created_at: string
+          id: string
+          image: string | null
+          position: number
+          user_id: string
+        }
+        Insert: {
+          analysis_id: string
+          caption?: string
+          created_at?: string
+          id?: string
+          image?: string | null
+          position?: number
+          user_id: string
+        }
+        Update: {
+          analysis_id?: string
+          caption?: string
+          created_at?: string
+          id?: string
+          image?: string | null
+          position?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "analysis_shots_analysis_id_fkey"
+            columns: ["analysis_id"]
+            isOneToOne: false
+            referencedRelation: "analyses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       discipline_rules: {
         Row: {
           active: boolean
@@ -83,6 +160,51 @@ export type Database = {
           sort_order?: number
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      period_reviews: {
+        Row: {
+          created_at: string
+          id: string
+          lessons: string
+          mistakes: string
+          mood: string | null
+          period_start: string
+          period_type: string
+          plan: string
+          rating: number | null
+          updated_at: string
+          user_id: string
+          went_well: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          lessons?: string
+          mistakes?: string
+          mood?: string | null
+          period_start: string
+          period_type: string
+          plan?: string
+          rating?: number | null
+          updated_at?: string
+          user_id: string
+          went_well?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          lessons?: string
+          mistakes?: string
+          mood?: string | null
+          period_start?: string
+          period_type?: string
+          plan?: string
+          rating?: number | null
+          updated_at?: string
+          user_id?: string
+          went_well?: string
         }
         Relationships: []
       }
@@ -134,6 +256,57 @@ export type Database = {
           subscription_tier?: string
           updated_at?: string
           username?: string | null
+        }
+        Relationships: []
+      }
+      review_entries: {
+        Row: {
+          bias: string | null
+          created_at: string
+          has_result_image: boolean | null
+          id: string
+          image: string | null
+          outcome: string
+          period_start: string
+          period_type: string
+          prediction: string
+          result: string
+          result_image: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bias?: string | null
+          created_at?: string
+          has_result_image?: boolean | null
+          id?: string
+          image?: string | null
+          outcome?: string
+          period_start: string
+          period_type: string
+          prediction?: string
+          result?: string
+          result_image?: string | null
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bias?: string | null
+          created_at?: string
+          has_result_image?: boolean | null
+          id?: string
+          image?: string | null
+          outcome?: string
+          period_start?: string
+          period_type?: string
+          prediction?: string
+          result?: string
+          result_image?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -400,112 +573,6 @@ export type Database = {
           },
         ]
       }
-      period_reviews: {
-        Row: {
-          created_at: string
-          id: string
-          lessons: string
-          mistakes: string
-          mood: string | null
-          period_start: string
-          period_type: string
-          plan: string
-          rating: number | null
-          updated_at: string
-          user_id: string
-          went_well: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          lessons?: string
-          mistakes?: string
-          mood?: string | null
-          period_start: string
-          period_type: string
-          plan?: string
-          rating?: number | null
-          updated_at?: string
-          user_id: string
-          went_well?: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          lessons?: string
-          mistakes?: string
-          mood?: string | null
-          period_start?: string
-          period_type?: string
-          plan?: string
-          rating?: number | null
-          updated_at?: string
-          user_id?: string
-          went_well?: string
-        }
-        Relationships: []
-      }
-      analyses: {
-        Row: { bias: string | null; created_at: string; day: string; id: string; name: string; notes: string; result: string; status: string; updated_at: string; user_id: string }
-        Insert: { bias?: string | null; created_at?: string; day?: string; id?: string; name?: string; notes?: string; result?: string; status?: string; updated_at?: string; user_id: string }
-        Update: { bias?: string | null; created_at?: string; day?: string; id?: string; name?: string; notes?: string; result?: string; status?: string; updated_at?: string; user_id?: string }
-        Relationships: []
-      }
-      analysis_shots: {
-        Row: { analysis_id: string; caption: string; created_at: string; id: string; image: string | null; position: number; user_id: string }
-        Insert: { analysis_id: string; caption?: string; created_at?: string; id?: string; image?: string | null; position?: number; user_id: string }
-        Update: { analysis_id?: string; caption?: string; created_at?: string; id?: string; image?: string | null; position?: number; user_id?: string }
-        Relationships: []
-      }
-      review_entries: {
-        Row: {
-          bias: string | null
-          created_at: string
-          has_result_image: boolean | null
-          id: string
-          image: string | null
-          outcome: string
-          period_start: string
-          period_type: string
-          prediction: string
-          result: string
-          result_image: string | null
-          title: string
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          bias?: string | null
-          created_at?: string
-          id?: string
-          image?: string | null
-          outcome?: string
-          period_start: string
-          period_type: string
-          prediction?: string
-          result?: string
-          result_image?: string | null
-          title?: string
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          bias?: string | null
-          created_at?: string
-          id?: string
-          image?: string | null
-          outcome?: string
-          period_start?: string
-          period_type?: string
-          prediction?: string
-          result?: string
-          result_image?: string | null
-          title?: string
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       trading_goals: {
         Row: {
           auto_track: boolean
@@ -612,6 +679,7 @@ export type Database = {
         Args: { check_env?: string; user_uuid: string }
         Returns: boolean
       }
+      has_app_access: { Args: { uid: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
