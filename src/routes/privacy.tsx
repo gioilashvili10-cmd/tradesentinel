@@ -3,7 +3,11 @@ import { LegalPageLayout } from "@/components/LegalPageLayout";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
+    links: [{ rel: "canonical", href: "https://tradesentinel.co/privacy" }],
     meta: [
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://tradesentinel.co/privacy" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Privacy Notice — Trade Sentinel" },
       { name: "description", content: "How Sentinel Ltd. collects and processes personal data in Trade Sentinel." },
       { property: "og:title", content: "Privacy Notice — Trade Sentinel" },

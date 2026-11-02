@@ -3,7 +3,11 @@ import { LegalPageLayout } from "@/components/LegalPageLayout";
 
 export const Route = createFileRoute("/terms")({
   head: () => ({
+    links: [{ rel: "canonical", href: "https://tradesentinel.co/terms" }],
     meta: [
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://tradesentinel.co/terms" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Terms of Service — Trade Sentinel" },
       { name: "description", content: "Terms of Service for Trade Sentinel by Sentinel Ltd." },
       { property: "og:title", content: "Terms of Service — Trade Sentinel" },
