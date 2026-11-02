@@ -120,12 +120,16 @@ interface Props {
 }
 export interface ChartHandle {
   resetView: () => void;
+  /** Zoom out so every loaded candle is on screen. */
+  fitAll: () => void;
   deleteSelected: () => void;
   hasSelection: () => boolean;
   selectById: (id: string | null) => void;
   snapshot: () => string | null;
 }
 
+/** Most candles that can be on screen at once (years of daily candles are thousands). */
+const MAX_VISIBLE = 200000;
 const AXIS_W = 74;
 const AXIS_H = 26;
 const PAD_T = 12;
@@ -413,15 +417,16 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       ctx.stroke();
     }
 
-    // candles
+    // candles (thousands on screen: merge candles that share a pixel column so the picture stays sharp and fast)
     const bodyW = Math.max(1, Math.min(step * 0.72, 22));
-    for (let i = i0; i <= i1; i++) {
-      const c = cs[i];
-      const up = sty.prevClose && i > 0 ? c.c >= cs[i - 1].c : c.c >= c.o;
+    const squeeze = step < 1.4;
+    let colX = NaN, col: { o: number; h: number; l: number; c: number } | null = null, prevC = i0 > 0 ? cs[i0 - 1].c : NaN;
+    const paintCandle = (c: { o: number; h: number; l: number; c: number }, x0: number, prev: number) => {
+      const up = sty.prevClose && !Number.isNaN(prev) ? c.c >= prev : c.c >= c.o;
       const body = (up ? sty.upBody : sty.downBody) || (up ? UP : DOWN);
       const wick = (up ? sty.upWick : sty.downWick) || body;
       const border = (up ? sty.upBorder : sty.downBorder) || body;
-      const x = Math.round(xOf(i)) + 0.5;
+      const x = Math.round(x0) + 0.5;
       if (sty.wickOn) {
         ctx.strokeStyle = wick;
         ctx.lineWidth = 1;
@@ -441,7 +446,25 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         ctx.strokeStyle = border;
         ctx.strokeRect(bx + 0.5, Math.round(y) + 0.5, bw - 1, Math.max(1, Math.round(h) - 1));
       }
+    };
+    for (let i = i0; i <= i1; i++) {
+      const c = cs[i];
+      if (!squeeze) {
+        paintCandle(c, xOf(i), i > 0 ? cs[i - 1].c : NaN);
+        continue;
+      }
+      const xr = Math.round(xOf(i));
+      if (col && xr === colX) {
+        if (c.h > col.h) col.h = c.h;
+        if (c.l < col.l) col.l = c.l;
+        col.c = c.c;
+      } else {
+        if (col) { paintCandle(col, colX, prevC); prevC = col.c; }
+        col = { o: c.o, h: c.h, l: c.l, c: c.c };
+        colX = xr;
+      }
     }
+    if (col) paintCandle(col, colX, prevC);
 
     // script indicators: lines, labels and tables on top of the candles
     if (fig) {
@@ -938,6 +961,11 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
   }, [schedule, token]);
 
   useImperativeHandle(ref, () => ({
+    fitAll: () => {
+      view.current = { visible: MAX_VISIBLE, offset: 0 };
+      vr.current = null;
+      schedule();
+    },
     resetView: () => {
       view.current = { visible: 90, offset: 0 };
       vr.current = null;
@@ -1205,7 +1233,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         const mid = (d.sMin + d.sMax) / 2, half = ((d.sMax - d.sMin) / 2) / f;
         vr.current = { min: mid - half, max: mid + half };
       } else if (d.kind === "tscale" && d.sVis != null) {
-        view.current.visible = Math.max(15, Math.min(600, Math.round(d.sVis / Math.exp((p.x - d.startX) * 0.006))));
+        view.current.visible = Math.max(15, Math.min(MAX_VISIBLE, Math.round(d.sVis / Math.exp((p.x - d.startX) * 0.006))));
       } else if (d.kind === "line" && d.id) {
         props.current.onLineDrag?.(d.id, priceAt(p.y));
       } else if (d.kind === "boxdrag") {
@@ -1289,7 +1317,8 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         schedule();
         return;
       }
-      view.current.visible = Math.max(15, Math.min(600, Math.round(view.current.visible * f)));
+      const vis0 = view.current.visible, r0 = Math.round(vis0 * f);
+      view.current.visible = Math.max(15, Math.min(MAX_VISIBLE, f > 1 ? Math.max(vis0 + 1, r0) : Math.min(vis0 - 1, r0)));
       schedule();
     };
     el.addEventListener("wheel", h, { passive: false });

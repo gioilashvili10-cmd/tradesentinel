@@ -1561,6 +1561,7 @@ function BacktestPage() {
         const general: [string, () => void][] = [
           ["Edit chart…", () => setEditChart(true)],
           ["Reset view", () => refs.current[cur0?.id]?.resetView()],
+          ["Show all data", () => refs.current[cur0?.id]?.fitAll()],
           ["Indicators…", () => setIndOpen(true)],
           ["Remove drawings", () => changeDrawings(activeSym, [])],
         ];
