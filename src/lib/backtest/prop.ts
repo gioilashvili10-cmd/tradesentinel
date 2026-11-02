@@ -52,9 +52,9 @@ export const DEFAULT_RULES: PropRules = { enabled: false, preset: "custom", targ
 const r50 = (n: number) => Math.round(n / 50) * 50;
 
 export const PRESETS: { id: string; name: string; make: (balance: number) => Omit<PropRules, "enabled" | "preset"> }[] = [
-  { id: "topstep", name: "Topstep Combine", make: (b) => ({ target: r50(b * 0.06), maxLoss: r50(b * 0.04), trail: "eod", lock: true, dll: r50(b * 0.02), dllAction: "lock", maxContracts: 0 }) },
-  { id: "apex", name: "Apex Trader Funding", make: (b) => ({ target: r50(b * 0.06), maxLoss: r50(b * 0.05), trail: "intraday", lock: true, dll: 0, dllAction: "lock", maxContracts: 0 }) },
-  { id: "ftmo", name: "FTMO Challenge", make: (b) => ({ target: r50(b * 0.1), maxLoss: r50(b * 0.1), trail: "static", lock: false, dll: r50(b * 0.05), dllAction: "fail", maxContracts: 0 }) },
+  { id: "topstep", name: "Topstep Combine", make: (b) => ({ target: r50(b * 0.06), maxLoss: r50(b * 0.04), trail: "eod", lock: true, dll: r50(b * 0.02), dllAction: "lock", maxContracts: 0, autoRestart: false, restartSkip: "none" }) },
+  { id: "apex", name: "Apex Trader Funding", make: (b) => ({ target: r50(b * 0.06), maxLoss: r50(b * 0.05), trail: "intraday", lock: true, dll: 0, dllAction: "lock", maxContracts: 0, autoRestart: false, restartSkip: "none" }) },
+  { id: "ftmo", name: "FTMO Challenge", make: (b) => ({ target: r50(b * 0.1), maxLoss: r50(b * 0.1), trail: "static", lock: false, dll: r50(b * 0.05), dllAction: "fail", maxContracts: 0, autoRestart: false, restartSkip: "none" }) },
 ];
 
 export function applyPreset(id: string, balance: number, cur: PropRules): PropRules {
