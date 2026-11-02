@@ -85,6 +85,32 @@ export async function getSessionBars(sessionId: string, symbols: string[]): Prom
   });
 }
 
+/** Whichever of `keys` are stored (the optional earlier-years tiers: missing ones are simply left out). */
+export async function getSessionBarsLoose(sessionId: string, keys: string[]): Promise<Record<string, Bar[]>> {
+  const db = await open();
+  if (!db || keys.length === 0) { db?.close(); return {}; }
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE, "readonly");
+      const os = tx.objectStore(STORE);
+      const out: Record<string, Bar[]> = {};
+      let left = keys.length;
+      for (const k of keys) {
+        const r = os.get(key(sessionId, k));
+        r.onsuccess = () => {
+          const v = r.result as Float64Array | undefined;
+          if (v && v.length >= 6) out[k] = unpackBars(v);
+          if (--left === 0) { db.close(); resolve(out); }
+        };
+        r.onerror = () => { if (--left === 0) { db.close(); resolve(out); } };
+      }
+    } catch {
+      db.close();
+      resolve({});
+    }
+  });
+}
+
 export async function deleteSessionBars(sessionId: string): Promise<void> {
   const db = await open();
   if (!db) return;

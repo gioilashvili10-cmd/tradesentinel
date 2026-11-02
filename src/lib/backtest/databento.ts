@@ -38,33 +38,115 @@ export function windowFor(from: string, days: number, latestEnd: number): { star
   return { start: iso(start), end: iso(end) };
 }
 
-/** Parse a CSV response of the ohlcv-1m schema (columns found by header name, so extra columns are fine). */
-export function parseOhlcvCsv(text: string): Bar[] {
-  const lines = text.split("\n");
-  if (lines.length < 2) return [];
-  const head = lines[0].trim().split(",");
-  const ix = (n: string) => head.indexOf(n);
-  const [it, io, ih, il, ic, iv] = [ix("ts_event"), ix("open"), ix("high"), ix("low"), ix("close"), ix("volume")];
-  if ([it, io, ih, il, ic].some((k) => k < 0)) return [];
-  const out: Bar[] = [];
-  for (let k = 1; k < lines.length; k++) {
-    const line = lines[k].trim();
-    if (!line) continue;
+/**
+ * Line parser for the CSV of an OHLCV schema (ohlcv-1m / ohlcv-1h / …). Columns are found by header name, so extra
+ * columns are fine. The first line it sees is the header; after that it returns one candle per row (null for junk).
+ */
+export function ohlcvLineParser(): (line: string) => Bar | null {
+  let ix: number[] | null = null; // time, open, high, low, close, volume
+  let bad = false;
+  return (raw: string) => {
+    const line = raw.trim();
+    if (!line || bad) return null;
+    if (!ix) {
+      const head = line.split(",");
+      const f = (n: string) => head.indexOf(n);
+      ix = [f("ts_event"), f("open"), f("high"), f("low"), f("close"), f("volume")];
+      if (ix.slice(0, 5).some((k) => k < 0)) bad = true;
+      return null;
+    }
     const f = line.split(",");
     let t: number;
-    const raw = f[it];
-    if (/^\d{15,}$/.test(raw)) t = Math.floor(Number(BigInt(raw) / 1_000_000n)); // nanoseconds
-    else t = Date.parse(raw.length > 23 ? raw.slice(0, 23) + "Z" : raw);
-    let o = Number(f[io]), h = Number(f[ih]), l = Number(f[il]), c = Number(f[ic]);
-    if (![t, o, h, l, c].every(Number.isFinite)) continue;
+    const tr = f[ix[0]];
+    if (/^\d{15,}$/.test(tr)) t = Math.floor(Number(BigInt(tr) / 1_000_000n)); // nanoseconds
+    else t = Date.parse(tr.length > 23 ? tr.slice(0, 23) + "Z" : tr);
+    let o = Number(f[ix[1]]), h = Number(f[ix[2]]), l = Number(f[ix[3]]), c = Number(f[ix[4]]);
+    if (![t, o, h, l, c].every(Number.isFinite)) return null;
     // fixed-point prices (1e-9) if the server ignored pretty_px
     if (c > 1e8) {
       o /= 1e9; h /= 1e9; l /= 1e9; c /= 1e9;
     }
-    if (o <= 0 || h <= 0 || l <= 0 || c <= 0) continue;
-    const v = iv >= 0 ? Number(f[iv]) : undefined;
-    out.push({ t, o, h, l, c, v: v != null && Number.isFinite(v) ? v : undefined });
+    if (o <= 0 || h <= 0 || l <= 0 || c <= 0) return null;
+    const v = ix[5] >= 0 ? Number(f[ix[5]]) : undefined;
+    return { t, o, h, l, c, v: v != null && Number.isFinite(v) ? v : undefined };
+  };
+}
+
+/** Sort by time and merge rows that share a timestamp. */
+export function tidyBars(bars: Bar[]): Bar[] {
+  let sorted = true;
+  for (let i = 1; i < bars.length; i++) if (bars[i].t < bars[i - 1].t) { sorted = false; break; }
+  const all = sorted ? bars : bars.slice().sort((a, b) => a.t - b.t);
+  const out: Bar[] = [];
+  for (const b of all) {
+    const last = out[out.length - 1];
+    if (last && last.t === b.t) {
+      if (b.h > last.h) last.h = b.h;
+      if (b.l < last.l) last.l = b.l;
+      last.c = b.c;
+      if (b.v != null) last.v = (last.v ?? 0) + b.v;
+    } else out.push(b);
   }
-  out.sort((a, b) => a.t - b.t);
-  return out.filter((b, i) => i === 0 || b.t !== out[i - 1].t);
+  return out;
+}
+
+/** Parse a whole CSV text (header line first). */
+export function parseOhlcvCsv(text: string): Bar[] {
+  const parse = ohlcvLineParser();
+  const out: Bar[] = [];
+  let s = 0;
+  for (;;) {
+    const nl = text.indexOf("\n", s);
+    const b = parse(nl === -1 ? text.slice(s) : text.slice(s, nl));
+    if (b) out.push(b);
+    if (nl === -1) break;
+    s = nl + 1;
+  }
+  return tidyBars(out);
+}
+
+/**
+ * Read a CSV response while it downloads and (optionally) aggregate the candles to `aggMin` minutes on the fly, so a
+ * request for months of 1-minute data never holds the whole text in memory (the server has very little of it).
+ */
+export async function readOhlcvCsv(body: ReadableStream<Uint8Array>, aggMin: number): Promise<Bar[]> {
+  const parse = ohlcvLineParser();
+  const out: Bar[] = [];
+  const ms = Math.max(1, aggMin) * 60_000;
+  let cur: Bar | null = null;
+  const add = (b: Bar) => {
+    if (ms === 60_000) return void out.push(b);
+    const k = Math.floor(b.t / ms) * ms;
+    if (cur && cur.t === k) {
+      if (b.h > cur.h) cur.h = b.h;
+      if (b.l < cur.l) cur.l = b.l;
+      cur.c = b.c;
+      if (b.v != null) cur.v = (cur.v ?? 0) + b.v;
+    } else {
+      if (cur) out.push(cur);
+      cur = { t: k, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v };
+    }
+  };
+  const reader = body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    buf += value ? dec.decode(value, { stream: true }) : dec.decode();
+    let s = 0;
+    for (let nl = buf.indexOf("\n", s); nl !== -1; nl = buf.indexOf("\n", s)) {
+      const b = parse(buf.slice(s, nl));
+      if (b) add(b);
+      s = nl + 1;
+    }
+    buf = buf.slice(s);
+    if (done) {
+      const b = parse(buf);
+      if (b) add(b);
+      break;
+    }
+  }
+  const tail = cur as Bar | null;
+  if (tail) out.push(tail);
+  return tidyBars(out);
 }

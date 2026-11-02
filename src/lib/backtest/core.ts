@@ -1,4 +1,5 @@
 /** Shared types + data helpers for the Backtest (replay) feature. Pure — no React, no network. */
+import { bucketStart as sessionBucket, MONTH_MIN, type Anchor } from "./session";
 
 export interface Bar {
   /** Open time, epoch ms (UTC). */
@@ -91,6 +92,8 @@ export const TIMEFRAMES = [
   { id: "1h", min: 60 },
   { id: "4h", min: 240 },
   { id: "1D", min: 1440 },
+  { id: "1W", min: 10080 },
+  { id: "1M", min: 43200 },
 ] as const;
 export type TfId = (typeof TIMEFRAMES)[number]["id"];
 
@@ -103,18 +106,31 @@ export function baseIntervalMin(bars: Bar[]): number {
   return Math.max(1, Math.round(gaps[Math.floor(gaps.length / 2)] / 60_000));
 }
 
-/** Bucket start for a timeframe, aligned to epoch (daily buckets align to UTC midnight). */
-export function bucketStart(t: number, tfMin: number): number {
-  const ms = tfMin * 60_000;
-  return Math.floor(t / ms) * ms;
+export { anchorOf, nyOffsetMs, sessionDate, sessionDay, MONTH_MIN, WEEK_MIN, type Anchor } from "./session";
+
+/**
+ * Bucket start for a timeframe. `anchor` says which calendar the daily / weekly / monthly candles follow
+ * (CME futures sessions start 18:00 New York; default is UTC midnight).
+ */
+export function bucketStart(t: number, tfMin: number, anchor: Anchor = "utc"): number {
+  return sessionBucket(t, tfMin, anchor);
+}
+
+/** Start of the candle that follows the one containing `t`. */
+export function nextBucketStart(t: number, tfMin: number, anchor: Anchor = "utc"): number {
+  const k = sessionBucket(t, tfMin, anchor);
+  if (tfMin >= MONTH_MIN) return sessionBucket(k + 35 * 86_400_000, tfMin, anchor);
+  const n = k + tfMin * 60_000;
+  const b = sessionBucket(n, tfMin, anchor);
+  return b > k ? b : sessionBucket(n + 3 * 3_600_000, tfMin, anchor); // (a 25-hour day or a week with a clock change)
 }
 
 /** Aggregate `bars` into `tfMin` candles. Input must be sorted ascending. */
-export function resample(bars: Bar[], tfMin: number): Bar[] {
+export function resample(bars: Bar[], tfMin: number, anchor: Anchor = "utc"): Bar[] {
   const out: Bar[] = [];
   let cur: Bar | null = null;
   for (const b of bars) {
-    const k = bucketStart(b.t, tfMin);
+    const k = sessionBucket(b.t, tfMin, anchor);
     if (!cur || cur.t !== k) {
       if (cur) out.push(cur);
       cur = { t: k, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v };
@@ -129,12 +145,36 @@ export function resample(bars: Bar[], tfMin: number): Bar[] {
   return out;
 }
 
+/** One candle from bars[a..b) — every bar of the range is known to share a bucket that starts at `t`. */
+function fold(bars: Bar[], a: number, b: number, t: number): Bar {
+  const f = bars[a];
+  const out: Bar = { t, o: f.o, h: f.h, l: f.l, c: bars[b - 1].c, v: f.v };
+  for (let i = a + 1; i < b; i++) {
+    const x = bars[i];
+    if (x.h > out.h) out.h = x.h;
+    if (x.l < out.l) out.l = x.l;
+    if (x.v != null) out.v = (out.v ?? 0) + x.v;
+  }
+  return out;
+}
+
+/** First index in `bars` (sorted by t) whose time is >= `t`. */
+export function lowerBound(bars: { t: number }[], t: number): number {
+  let a = 0, b = bars.length;
+  while (a < b) {
+    const mid = (a + b) >> 1;
+    if (bars[mid].t < t) a = mid + 1;
+    else b = mid;
+  }
+  return a;
+}
+
 /**
  * Candles visible at replay time `nowT`: every bar up to then, aggregated to `tfMin`.
  * `full` is `resample(bars, tfMin)` computed once (null when tfMin is the base interval);
  * only the candle that is still forming is rebuilt, so stepping stays cheap on long histories.
  */
-export function candlesAt(bars: Bar[], full: Bar[] | null, nowT: number, tfMin: number): Bar[] {
+export function candlesAt(bars: Bar[], full: Bar[] | null, nowT: number, tfMin: number, anchor: Anchor = "utc"): Bar[] {
   let lo = 0, hi = bars.length;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
@@ -142,16 +182,59 @@ export function candlesAt(bars: Bar[], full: Bar[] | null, nowT: number, tfMin: 
     else hi = mid;
   }
   if (!full || lo === 0) return bars.slice(0, lo);
-  const key = bucketStart(bars[lo - 1].t, tfMin);
-  let k = lo - 1;
-  while (k > 0 && bucketStart(bars[k - 1].t, tfMin) === key) k -= 1;
-  let a = 0, b = full.length;
-  while (a < b) {
-    const mid = (a + b) >> 1;
-    if (full[mid].t < key) a = mid + 1;
-    else b = mid;
+  const key = sessionBucket(bars[lo - 1].t, tfMin, anchor);
+  const k = lowerBound(bars, key);
+  const a = lowerBound(full, key);
+  const out = full.slice(0, a);
+  out.push(fold(bars, Math.min(k, lo - 1), lo, key));
+  return out;
+}
+
+/**
+ * Coarse history that comes before the detailed candles (e.g. hourly bars of 2010–2025 plus daily bars of 2000–2010).
+ * `res` is the length of one bar in minutes; a tier can only build candles that are a whole multiple of it.
+ */
+export interface Tier {
+  res: number;
+  bars: Bar[];
+}
+
+/** Join candle series that follow each other; a candle that was cut by the seam is merged back into one. */
+export function stitch(parts: Bar[][]): Bar[] {
+  const out: Bar[] = [];
+  for (const p of parts) {
+    for (const b of p) {
+      const last = out[out.length - 1];
+      if (last && last.t === b.t) {
+        if (b.h > last.h) last.h = b.h;
+        if (b.l < last.l) last.l = b.l;
+        last.c = b.c;
+        if (b.v != null) last.v = (last.v ?? 0) + b.v;
+      } else out.push({ ...b });
+    }
   }
-  return [...full.slice(0, a), ...resample(bars.slice(k, lo), tfMin)];
+  return out;
+}
+
+/** `past` (coarse history, built once) followed by `fine` (the detailed candles up to the replay clock). */
+export function joinPast(past: Bar[], fine: Bar[]): Bar[] {
+  if (!past.length) return fine;
+  if (!fine.length) return past;
+  const a = past[past.length - 1], b = fine[0];
+  if (a.t < b.t) return past.concat(fine);
+  const seam: Bar = { t: a.t, o: a.o, h: Math.max(a.h, b.h), l: Math.min(a.l, b.l), c: b.c, v: a.v != null || b.v != null ? (a.v ?? 0) + (b.v ?? 0) : undefined };
+  const out = past.slice(0, past.length - 1);
+  out.push(seam);
+  for (let i = 1; i < fine.length; i++) out.push(fine[i]);
+  return out;
+}
+
+/** Candles of `tfMin` minutes that the coarse tiers can build (nothing when the size is finer than every tier). */
+export function tierCandles(tiers: Tier[] | undefined, tfMin: number, anchor: Anchor = "utc"): Bar[] {
+  if (!tiers?.length) return [];
+  const parts: Bar[][] = [];
+  for (const t of tiers) if (t.bars.length && t.res <= tfMin && tfMin % t.res === 0) parts.push(resample(t.bars, tfMin, anchor));
+  return stitch(parts);
 }
 
 /* ------------------------------------------------------------------ CSV */

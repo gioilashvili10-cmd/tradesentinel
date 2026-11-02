@@ -1,10 +1,12 @@
 import { forwardRef, useMemo } from "react";
 import { ReplayChart, type ChartHandle, type ChartLine, type ExecMark, type ChartStyle, type DrawKind, type Drawing, type Overlay as ChartOverlay } from "./ReplayChart";
-import { baseIntervalMin, candlesAt, resample, type Bar } from "@/lib/backtest/core";
+import { anchorOf, baseIntervalMin, candlesAt, joinPast, resample, tierCandles, type Bar, type Tier } from "@/lib/backtest/core";
 import { computeFigures, computeIndicators, scriptNeeds, type IndConfig } from "@/lib/backtest/indicators";
 import { isScriptKind } from "@/lib/backtest/scripts";
 
 export function tfLabel(min: number) {
+  if (min % 43200 === 0) return `${min / 43200}M`;
+  if (min % 10080 === 0) return `${min / 10080}W`;
   if (min % 1440 === 0) return `${min / 1440}D`;
   if (min % 60 === 0) return `${min / 60}h`;
   return `${min}m`;
@@ -15,6 +17,8 @@ interface Props {
   decimals: number;
   /** Full base-interval history for this symbol; null while loading. */
   bars: Bar[] | null;
+  /** Coarser history that comes before `bars` (hourly / daily candles of earlier years), for bigger candle sizes. */
+  hist?: Tier[];
   /** Replay clock: only bars at or before this time are shown. */
   nowT: number;
   tfMin: number;
@@ -46,10 +50,14 @@ interface Props {
 /** One chart of the workspace: any symbol / timeframe, locked to the shared replay clock. */
 export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, ref) {
   const { bars, nowT, tfMin } = p;
+  const anchor = useMemo(() => anchorOf(p.symbol ?? ""), [p.symbol]);
   const base = useMemo(() => (bars ? baseIntervalMin(bars) : 1), [bars]);
   // the whole history resampled once; each step only rebuilds the candle that is still forming
-  const full = useMemo(() => (bars && tfMin > base ? resample(bars, tfMin) : null), [bars, tfMin, base]);
-  const candles = useMemo(() => (bars ? candlesAt(bars, full, nowT, tfMin) : []), [bars, nowT, tfMin, full]);
+  const full = useMemo(() => (bars && tfMin > base ? resample(bars, tfMin, anchor) : null), [bars, tfMin, base, anchor]);
+  // earlier years (coarse tiers) are built once per candle size and never change while replaying
+  const past = useMemo(() => tierCandles(p.hist, tfMin, anchor), [p.hist, tfMin, anchor]);
+  const fine = useMemo(() => (bars ? candlesAt(bars, full, nowT, tfMin, anchor) : []), [bars, nowT, tfMin, full, anchor]);
+  const candles = useMemo(() => joinPast(past, fine), [past, fine]);
   const ind = useMemo(() => computeIndicators(candles, p.inds), [candles, p.inds]);
   // other loaded instruments, resampled once per interval, cut at the replay clock
   const needs = useMemo(() => scriptNeeds(p.inds), [p.inds]);
@@ -59,7 +67,7 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
       const b = p.companions?.[sy];
       if (!b || b.length === 0 || sy === p.symbol) continue;
       const bs = baseIntervalMin(b);
-      m[sy] = { bars: b, full: tfMin > bs ? resample(b, tfMin) : null };
+      m[sy] = { bars: b, full: tfMin > bs ? resample(b, tfMin, anchorOf(sy)) : null };
     }
     return m;
   }, [needs, p.companions, p.symbol, tfMin]);
@@ -67,7 +75,7 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
     if (!p.inds.some((i) => i.on && isScriptKind(i.kind))) return undefined;
     return computeFigures(p.inds, {
       candles, tfMin, symbol: p.symbol ?? "", decimals: p.decimals,
-      getCandles: (sy) => { const c = compFull[sy]; return c ? candlesAt(c.bars, c.full, nowT, tfMin) : null; },
+      getCandles: (sy) => { const c = compFull[sy]; return c ? candlesAt(c.bars, c.full, nowT, tfMin, anchorOf(sy)) : null; },
     });
   }, [candles, p.inds, compFull, nowT, tfMin, p.symbol, p.decimals]);
   const overlays: ChartOverlay[] = useMemo(() => {
@@ -118,6 +126,7 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
           panes={ind.panes}
           chartStyle={p.style}
           watermarkText={`${p.name} · ${tfLabel(tfMin)}`}
+          tfMin={tfMin}
           syncCross={p.syncCross}
           tool={p.active ? p.tool : null}
           drawings={p.drawings}

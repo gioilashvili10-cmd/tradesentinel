@@ -15,7 +15,7 @@ const RANGES = {
 
 const cache = new Map<string, { at: number; bars: Raw[]; interval: number }>();
 
-async function chunk(sym: string, interval: "1m" | "5m", from: number, to: number): Promise<Raw[]> {
+async function chunk(sym: string, interval: "1m" | "5m" | "1d", from: number, to: number): Promise<Raw[]> {
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?period1=${Math.floor(from / 1000)}&period2=${Math.floor(to / 1000)}&interval=${interval}&includePrePost=true`;
   const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" } });
   if (!res.ok) return [];
@@ -60,4 +60,32 @@ export const fetchBacktestBars = createServerFn({ method: "POST" })
     const intervalMin = interval === "1m" ? 1 : 5;
     cache.set(key, { at: Date.now(), bars, interval: intervalMin });
     return { ok: true as const, bars, intervalMin };
+  });
+
+const dailyCache = new Map<string, { at: number; bars: Raw[] }>();
+
+/**
+ * Daily candles from the start of Yahoo's history (Nasdaq futures: Sept 2000) up to `to` (exclusive) —
+ * the oldest tier of the chart's history, for years before the minute/hour data begins.
+ */
+export const fetchDailyHistory = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ symbol: z.string().regex(/^[A-Za-z0-9.=^_-]{1,20}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }))
+  .handler(async ({ data }) => {
+    const to = Date.parse(`${data.to}T00:00:00Z`);
+    if (!Number.isFinite(to)) return { ok: false as const, error: "bad_range" as const };
+    const key = `${data.symbol}|${data.to}`;
+    const hit = dailyCache.get(key);
+    if (hit && Date.now() - hit.at < 6 * 3_600_000) return { ok: true as const, bars: hit.bars };
+    let all: Raw[] = [];
+    try {
+      all = await chunk(data.symbol, "1d", Date.UTC(1990, 0, 1), to);
+    } catch {
+      return { ok: false as const, error: "source_error" as const };
+    }
+    all.sort((x, y) => x.t - y.t);
+    const bars = all.filter((b, i) => b.t < to && (i === 0 || b.t !== all[i - 1].t) && b.h >= b.l && b.o > 0 && b.c > 0);
+    if (bars.length < 200) return { ok: false as const, error: "no_data" as const };
+    dailyCache.set(key, { at: Date.now(), bars });
+    return { ok: true as const, bars };
   });

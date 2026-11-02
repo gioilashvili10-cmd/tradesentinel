@@ -1,5 +1,6 @@
+import { timeAxis } from "@/lib/backtest/axis";
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, forwardRef } from "react";
-import type { Bar } from "@/lib/backtest/core";
+import { sessionDate, type Bar } from "@/lib/backtest/core";
 import type { Figures } from "@/lib/backtest/scripts/types";
 import type { Pane } from "@/lib/backtest/indicators";
 import { TOOL_META, defaultStop, dragDrawing, hitDrawing as hitDrawingGeo, idxOfT, paintDrawing, tOfIdx, type DPoint, type DrawKind, type Drawing, type Geo, type Handle } from "@/lib/backtest/drawings";
@@ -95,6 +96,8 @@ interface Props {
   chartStyle?: ChartStyle;
   /** Text for the watermark (symbol + interval). */
   watermarkText?: string;
+  /** candle size in minutes (daily and bigger candles are dated by trading day) */
+  tfMin?: number;
   marks?: ExecMark[];
   /** Boxes / lines / labels / tables drawn by script indicators. */
   figures?: Figures;
@@ -148,7 +151,7 @@ function niceStep(range: number, target: number) {
   return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * mag;
 }
 
-export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, className, tool = null, drawings = [], onDrawings, onToolDone, onSelect, overlays = [], panes = [], chartStyle = DEFAULT_CHART_STYLE, watermarkText = "", marks = [], figures, onContext, syncCross = false, fill = false, magnet = false, locked = false, hidden = false }, ref) {
+export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, className, tool = null, drawings = [], onDrawings, onToolDone, onSelect, overlays = [], panes = [], chartStyle = DEFAULT_CHART_STYLE, watermarkText = "", tfMin = 0, marks = [], figures, onContext, syncCross = false, fill = false, magnet = false, locked = false, hidden = false }, ref) {
   const wrap = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const view = useRef({ visible: 90, offset: 0 });
@@ -162,8 +165,8 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
   const draft = useRef<{ kind: DrawKind; a: DPoint; b: DPoint; c?: DPoint; pts?: DPoint[]; m?: DPoint[]; stage: 0 | 1 | 2 | 3 } | null>(null);
   const selected = useRef<string | null>(null);
   const dDrag = useRef<{ id: string; mode: "move" | Handle; from: DPoint; orig: Drawing } | null>(null);
-  const props = useRef({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, watermarkText, marks, figures, onContext, syncCross, magnet, locked, hidden });
-  props.current = { candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, watermarkText, marks, figures, onContext, syncCross, magnet, locked, hidden };
+  const props = useRef({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, watermarkText, tfMin, marks, figures, onContext, syncCross, magnet, locked, hidden });
+  props.current = { candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, watermarkText, tfMin, marks, figures, onContext, syncCross, magnet, locked, hidden };
   const raf = useRef(0);
   const token = useRef({}).current;
 
@@ -296,38 +299,32 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       ctx.fillText(p.toFixed(dec), plotW + 8, y);
     }
 
-    // time labels (every ~95px) + day separators; day labels win when they would collide
+    // time axis: days + HH:MM when zoomed in, calendar ticks (months, years…) when zoomed out or on daily+ candles
     ctx.textAlign = "center";
-    const every = Math.max(1, Math.round(95 / step));
-    const dayLabels: { x: number; text: string }[] = [];
-    const timeLabels: { x: number; text: string }[] = [];
-    let prevDay = -1, prevMonth = -1;
-    for (let i = i0; i <= i1; i++) {
-      const d = new Date(cs[i].t);
-      const day = d.getDate();
-      const isNewDay = prevDay !== -1 && day !== prevDay;
-      prevDay = day;
-      if (sty.vGridOn && sty.gridOn !== undefined && i % every === 0) {
+    ctx.font = `700 ${FS}px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif`;
+    const ax = timeAxis({ cs, i0, i1, step, daily: props.current.tfMin >= 1440, measure: (t) => ctx.measureText(t).width });
+    ctx.font = MONO;
+    const dayLabels = ax.dayMarks.map((m) => ({ x: xOf(m.i), text: m.text }));
+    const timeLabels = ax.timeMarks.map((m) => ({ x: xOf(m.i), text: m.text }));
+    if (sty.vGridOn && sty.gridOn !== undefined) {
+      ctx.strokeStyle = GRID;
+      ctx.beginPath();
+      for (const i of ax.grid) {
         const gx = Math.round(xOf(i)) + 0.5;
-        ctx.strokeStyle = GRID;
-        ctx.beginPath();
         ctx.moveTo(gx, top);
         ctx.lineTo(gx, top + plotH);
-        ctx.stroke();
       }
-      if (isNewDay) {
+      ctx.stroke();
+    }
+    if (ax.seps.length) {
+      ctx.strokeStyle = ink(0.08);
+      ctx.beginPath();
+      for (const i of ax.seps) {
         const x = Math.round(xOf(i) - step / 2) + 0.5;
-        ctx.strokeStyle = ink(0.08);
-        ctx.beginPath();
         ctx.moveTo(x, top);
         ctx.lineTo(x, top + plotH);
-        ctx.stroke();
       }
-      const newMonth = prevMonth !== -1 && d.getMonth() !== prevMonth;
-      prevMonth = d.getMonth();
-      const dayText = i === i0 && !isNewDay ? `${d.toLocaleString(undefined, { month: "short" })} ${day}` : newMonth ? d.toLocaleString(undefined, { month: "short" }) : String(day);
-      if (isNewDay || (i === i0 && every > 1)) dayLabels.push({ x: xOf(i), text: dayText });
-      else if (i % every === 0) timeLabels.push({ x: xOf(i), text: `${pad2(d.getHours())}:${pad2(d.getMinutes())}` });
+      ctx.stroke();
     }
     const ly = top + plotH + panesH + AXIS_H / 2 + 2;
     ctx.fillStyle = TEXT;
@@ -906,7 +903,12 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       const idx = Math.round((m.x - step / 2) / step + first);
       if (idx >= 0 && idx < n) {
         const d = new Date(cs[idx].t);
-        const tl = `${d.toLocaleString(undefined, { month: "short" })} ${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+        const tfm = props.current.tfMin;
+        const sd = tfm >= 1440 ? sessionDate(cs[idx].t, "cme") : null; // daily+ candles are named by their trading day
+        const mon = (m: number) => new Date(2000, m, 15).toLocaleString(undefined, { month: "short" });
+        const tl = sd
+          ? tfm >= 43200 ? `${mon(sd.m)} ${sd.y}` : `${mon(sd.m)} ${sd.d}, ${sd.y}`
+          : `${d.toLocaleString(undefined, { month: "short" })} ${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
         ctx.textAlign = "center";
         const w = ctx.measureText(tl).width + 14;
         const x = Math.min(Math.max(m.x, w / 2), plotW - w / 2);

@@ -11,11 +11,11 @@ import { IndicatorModal } from "@/components/backtest/IndicatorModal";
 import { LayoutIcon, LayoutMenu, layoutOf, type LayoutId, type SyncState } from "@/components/backtest/layouts";
 import { SymbolSearch } from "@/components/backtest/SymbolSearch";
 import { ChartSettings } from "@/components/backtest/ChartSettings";
-import { fetchBacktestBars } from "@/lib/backtest.functions";
+import { fetchBacktestBars, fetchDailyHistory } from "@/lib/backtest.functions";
 import { fetchFuturesBars, unpackBars } from "@/lib/databento.functions";
-import { DATABENTO_MIN_DATE, MICRO_START, MICRO_TWIN, hasDeepHistory } from "@/lib/backtest/databento";
+import { DATABENTO_MIN_DATE, MICRO_START, MICRO_TWIN, hasDeepHistory, tidyBars } from "@/lib/backtest/databento";
 import {
-  INSTRUMENTS, TIMEFRAMES, baseIntervalMin, bucketStart, parseCsv, type Bar, type Instrument,
+  INSTRUMENTS, TIMEFRAMES, anchorOf, baseIntervalMin, nextBucketStart, parseCsv, sessionDay, type Bar, type Instrument, type Tier,
 } from "@/lib/backtest/core";
 import {
   cancelOrder, checkLevels, closePartial, computeStats, marketOrder, moveOrder, newState, onBar, placeOrder, propBlock, propView, restartAttempt, reversePosition, setLevels, unrealized,
@@ -23,7 +23,7 @@ import {
 } from "@/lib/backtest/engine";
 import { DEFAULT_RULES, PRESETS, applyPreset, dayKeyOf, type PropRules } from "@/lib/backtest/prop";
 import { deleteSession, deleteSessionRec, loadSessionRecs, loadSessions, saveSessionRec, type SavedSession, type SessionRec } from "@/lib/backtest/sessions";
-import { deleteSessionBars, getSessionBars, putSessionBars } from "@/lib/backtest/barsCache";
+import { deleteSessionBars, getSessionBars, getSessionBarsLoose, putSessionBars } from "@/lib/backtest/barsCache";
 import { SessionsHub } from "@/components/backtest/SessionsHub";
 import { DrawStyleBar, DrawToolbar } from "@/components/backtest/DrawToolbar";
 import { DrawSettings } from "@/components/backtest/DrawSettings";
@@ -64,6 +64,7 @@ function BacktestPage() {
     const r = await fetchDeepRaw(args);
     return r.ok ? { ok: true as const, bars: unpackBars(r.packed) } : r;
   };
+  const fetchDaily = useServerFn(fetchDailyHistory);
   const [phase, setPhase] = useState<"setup" | "replay">("setup");
 
   /* ---------------------------------------------------------------- setup */
@@ -76,12 +77,13 @@ function BacktestPage() {
   const dayMs = 86_400_000;
   const dayNum = (d: string) => { const [y, m, dd] = d.split("-").map(Number); return Date.UTC(y, (m || 1) - 1, dd || 1); };
   const isoDay = (t: number) => new Date(t).toISOString().slice(0, 10);
-  /** Futures always load the whole available history (May 2019 → two days ago), limited by the candle size. */
-  const [deepTf, setDeepTf] = useState<"1" | "5" | "15" | "60">("15");
-  const DEEP_MAX: Record<string, number> = { "1": 180, "5": 730, "15": 7000, "60": 7000 };
-  const effTf = deepTf;
+  /**
+   * Futures load 1-minute candles for the replay period (the last year) plus the whole history behind them as coarser
+   * tiers (hourly back to 2010, daily back to 2000) for the high timeframes. There is nothing to choose.
+   */
+  const FINE_DAYS = 365;
   const deepTo = isoDay(Date.now() - 2 * dayMs);
-  const deepFrom = isoDay(Math.max(dayNum(DATABENTO_MIN_DATE), dayNum(deepTo) - DEEP_MAX[effTf] * dayMs));
+  const deepFrom = isoDay(Math.max(dayNum(DATABENTO_MIN_DATE), dayNum(deepTo) - FINE_DAYS * dayMs));
   const deepDays = Math.round((dayNum(deepTo) - dayNum(deepFrom)) / dayMs);
   /** Candle size of a custom-date load: bigger candles allow longer periods (years of history). */
   const deepErr: string | null = null;
@@ -93,6 +95,8 @@ function BacktestPage() {
     else if (range === "custom") setRange(RANGES[0].id);
   }, [symbol, range]);
   const [bars, setBars] = useState<Bar[]>([]);
+  /** Coarser candles of the years before `bars` (per symbol): hourly since 2010, daily since 2000. */
+  const [hist, setHist] = useState<Record<string, Tier[]>>({});
   const [loadedLabel, setLoadedLabel] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pointValue, setPointValue] = useState(2);
@@ -164,6 +168,7 @@ function BacktestPage() {
     // the picks changed: previously loaded data no longer matches
     setBars([]);
     setStore({});
+    setHist({});
     setLoadedLabel("");
   };
 
@@ -175,42 +180,87 @@ function BacktestPage() {
     unsupported: "That instrument has no deep history yet.",
     source_error: "The data provider didn't respond. Try again in a moment.",
   };
-  /** Load [deepFrom, deepTo] in 180-day chunks (a few at a time) and stitch them together. */
-  const loadDeepSymbol = async (sy: string): Promise<{ ok: true; bars: Bar[] } | { ok: false; error: string }> => {
-    const agg = Number(effTf);
-    const t0 = dayNum(deepFrom), t1 = dayNum(deepTo);
-    const chunks: { from: string; days: number; sym: string }[] = [];
-    // micro futures only exist since May 2019: older history comes from the full-size twin (same price level)
+  const why = (e: string, d?: string) => (DEEP_ERR[e] ?? DEEP_ERR.source_error) + (d ? ` (${d})` : "");
+  type Loaded = { ok: true; bars: Bar[]; hist?: Tier[]; warn?: string } | { ok: false; error: string; detail?: string };
+  /**
+   * Futures history in two layers, loaded a few requests at a time:
+   *  - replay candles of the chosen size for the replay period (month-sized requests, so the server stays light)
+   *  - coarser tiers before them: hourly candles back to 2010 and daily candles back to 2000 (for 1h … monthly charts)
+   */
+  const loadDeepSymbol = async (sy: string, o?: { agg?: number; fromDay?: string; toDay?: string; fineOnly?: boolean }): Promise<Loaded> => {
+    const agg = o?.agg ?? 1;
+    const from = o?.fromDay ?? deepFrom, to = o?.toDay ?? deepTo;
+    const t0 = dayNum(from), t1 = dayNum(to), tMin = dayNum(DATABENTO_MIN_DATE);
     const twin = MICRO_TWIN[sy];
     const cut = dayNum(MICRO_START);
-    const spans: [number, number, string][] = twin && t0 < cut ? [[t0, Math.min(cut, t1), twin], ...(t1 > cut ? [[cut, t1, sy] as [number, number, string]] : [])] : [[t0, t1, sy]];
-    for (const [s0, s1, csym] of spans) {
-      for (let a = s0; a < s1; a += 180 * dayMs) {
-        const days = Math.min(180, Math.round((s1 - a) / dayMs));
-        chunks.push(days >= 3 ? { from: isoDay(a), days, sym: csym } : { from: isoDay(s1 - 3 * dayMs), days: 3, sym: csym });
+    type Job = { kind: "fine" | "hour" | "day"; sym: string; from: string; days: number };
+    // micro futures only exist since May 2019: older history comes from the full-size twin (same index, same price level)
+    const split = (a: number, b: number): [number, number, string][] => (!twin || a >= cut ? [[a, b, sy]] : b > cut ? [[a, cut, twin], [cut, b, sy]] : [[a, b, twin]]);
+    const jobs: Job[] = [];
+    const addSpan = (a: number, b: number, kind: "fine" | "hour", step: number) => {
+      for (const [s0, s1, csym] of split(a, b)) {
+        for (let x = s0; x < s1; x += step * dayMs) {
+          const days = Math.min(step, Math.round((s1 - x) / dayMs));
+          jobs.push(days >= 3 ? { kind, sym: csym, from: isoDay(x), days } : { kind, sym: csym, from: isoDay(s1 - 3 * dayMs), days: 3 });
+        }
       }
+    };
+    const fineKind = agg === 60 ? "hour" : "fine";
+    addSpan(t0, t1, fineKind, agg === 60 ? 1600 : agg === 1 ? 45 : 120);
+    const nFine = jobs.length;
+    if (!o?.fineOnly) {
+      if (agg !== 60 && t0 - tMin > 7 * dayMs) addSpan(tMin, t0, "hour", 1600);
+      if (hasDeepHistory(sy)) jobs.push({ kind: "day", sym: twin ?? sy, from: DATABENTO_MIN_DATE, days: 0 });
     }
-    const parts: (Bar[] | null)[] = new Array(chunks.length).fill(null);
-    let done = 0, fatal: string | null = null, next = 0;
+    const out: (Bar[] | null)[] = new Array(jobs.length).fill(null);
+    const lost: string[] = [];
+    let done = 0, next = 0, fatal: { error: string; detail?: string } | null = null;
     const worker = async () => {
-      while (fatal == null) {
+      while (!fatal) {
         const k = next++;
-        if (k >= chunks.length) return;
-        let r: Awaited<ReturnType<typeof fetchDeep>>;
-        try { r = await fetchDeep({ data: { symbol: chunks[k].sym, from: chunks[k].from, days: chunks[k].days, aggMin: agg } }); } catch { fatal = "source_error"; return; }
-        if (r.ok) parts[k] = r.bars;
-        else if (!(r.error === "no_data" && k > 0)) { fatal = r.error; return; }
+        if (k >= jobs.length) return;
+        const j = jobs[k];
+        let r: { bars?: Bar[]; error?: string; detail?: string } = {};
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            const x = j.kind === "day"
+              ? await fetchDaily({ data: { symbol: j.sym, to: j.from } })
+              : await fetchDeep({ data: j.kind === "hour" ? { symbol: j.sym, from: j.from, days: j.days, tier: "hour" as const } : { symbol: j.sym, from: j.from, days: j.days, aggMin: agg } });
+            if (x.ok) { r = { bars: x.bars }; break; }
+            r = { error: x.error, detail: "detail" in x ? x.detail : undefined };
+            if (x.error !== "source_error") break;
+          } catch (e) {
+            r = { error: "source_error", detail: e instanceof Error ? e.message.slice(0, 120) : "network" };
+          }
+          await new Promise((res) => setTimeout(res, 700 * (attempt + 1)));
+        }
+        if (r.bars) out[k] = r.bars;
+        else if (k < nFine) {
+          // the replay candles themselves: a quiet stretch may have no data, but anything else stops the load
+          if (!(r.error === "no_data" && k > 0)) { fatal = { error: r.error ?? "source_error", detail: r.detail }; return; }
+        } else lost.push(j.kind === "day" ? "daily 2000–2010" : `hourly ${j.from.slice(0, 4)}`);
         done += 1;
-        setLoadProg(`${lookup(sy).name} ${done}/${chunks.length}`);
+        setLoadProg(`${lookup(sy).name} ${done}/${jobs.length}`);
       }
     };
     await Promise.all([worker(), worker(), worker()]);
     setLoadProg("");
-    if (fatal) return { ok: false, error: fatal };
-    const all = parts.flatMap((p) => p ?? []).sort((x, y) => x.t - y.t);
-    const out: Bar[] = [];
-    for (const b of all) if (!out.length || out[out.length - 1].t !== b.t) out.push(b);
-    return out.length >= 60 ? { ok: true, bars: out } : { ok: false, error: "no_data" };
+    if (fatal) return { ok: false, ...(fatal as { error: string; detail?: string }) };
+    const gather = (pred: (k: number) => boolean) => tidyBars(jobs.flatMap((_, k) => (pred(k) && out[k] ? out[k]! : [])));
+    const fine = gather((k) => k < nFine);
+    if (fine.length < 60) return { ok: false, error: "no_data" };
+    const tiers: Tier[] = [];
+    if (!o?.fineOnly) {
+      if (agg !== 60) {
+        const hourly = gather((k) => k >= nFine && jobs[k].kind === "hour").filter((b) => b.t + 3_600_000 <= fine[0].t);
+        if (hourly.length > 24) tiers.push({ res: 60, bars: hourly });
+      }
+      const firstT = tiers[0]?.bars[0]?.t ?? fine[0].t;
+      const cutDay = sessionDay(firstT, "cme");
+      const daily = gather((k) => jobs[k].kind === "day").filter((b) => sessionDay(b.t, "cme") < cutDay);
+      if (daily.length > 100) tiers.unshift({ res: 1440, bars: daily });
+    }
+    return { ok: true, bars: fine, hist: tiers, warn: lost.length ? `Some earlier history couldn't be loaded (${[...new Set(lost)].join(", ")}); the high-timeframe charts may start later.` : undefined };
   };
   const loadMarket = async () => {
     setLoading(true);
@@ -228,8 +278,7 @@ function BacktestPage() {
         setBars([]);
         return;
       }
-      type Res = { ok: true; bars: Bar[] } | { ok: false; error: string };
-      const get = async (sy: string): Promise<Res> => {
+      const get = async (sy: string): Promise<Loaded> => {
         try {
           if (deep) {
             if (!hasDeepHistory(sy)) return { ok: false, error: "unsupported" };
@@ -243,25 +292,31 @@ function BacktestPage() {
       const results = await Promise.all(list.map(get));
       const main = results[0];
       if (!main.ok) {
-        setError(deep ? DEEP_ERR[main.error] ?? DEEP_ERR.source_error : main.error === "no_data" ? `No data came back for ${lookup(symbol).name} in this range. Try another range or instrument.` : main.error === "network" ? "Couldn't reach the server. Check your connection and try again." : "The data source didn't respond. Try again in a moment.");
+        setError(deep ? why(main.error, main.detail) : main.error === "no_data" ? `No data came back for ${lookup(symbol).name} in this range. Try another range or instrument.` : main.error === "network" ? "Couldn't reach the server. Check your connection and try again." : "The data source didn't respond. Try again in a moment.");
         setBars([]);
         return;
       }
       const st2: Record<string, Bar[]> = {};
+      const h2: Record<string, Tier[]> = {};
       const failed: string[] = [];
-      results.slice(1).forEach((r, k) => {
-        const sy = list[k + 1];
-        if (r.ok) st2[sy] = r.bars;
-        else failed.push(lookup(sy).name);
+      results.forEach((r, k) => {
+        const sy = list[k];
+        if (!r.ok) { if (k > 0) failed.push(lookup(sy).name); return; }
+        if (r.hist?.length) h2[sy] = r.hist;
+        if (k > 0) st2[sy] = r.bars;
       });
       if (failed.length) {
         toast.error(`No ${deep ? "deep-history " : ""}data for ${failed.join(", ")}, so it was left out.`);
         setOthers((o) => o.filter((sy) => st2[sy]));
       }
-      setStartDate(deep ? isoDay(Math.max(dayNum(deepFrom) + 30 * dayMs, dayNum(deepTo) - 365 * dayMs)) : "");
+      const warn = results.find((r) => r.ok && r.warn);
+      if (warn && warn.ok && warn.warn) toast.error(warn.warn);
+      setStartDate(deep ? isoDay(Math.max(main.bars[0].t + 30 * dayMs, dayNum(deepTo) - 365 * dayMs)) : "");
       setBars(main.bars);
       setStore(st2);
-      setLoadedLabel(`${[symbol, ...Object.keys(st2)].map((sy) => lookup(sy).name).join(" + ")} · ${main.bars.length.toLocaleString()} candles · ${isoDay(main.bars[0].t)} → ${isoDay(main.bars[main.bars.length - 1].t)}`);
+      setHist(h2);
+      const histFrom = h2[symbol]?.[0]?.bars[0]?.t;
+      setLoadedLabel(`${[symbol, ...Object.keys(st2)].map((sy) => lookup(sy).name).join(" + ")} · ${main.bars.length.toLocaleString()} candles · ${isoDay(main.bars[0].t)} → ${isoDay(main.bars[main.bars.length - 1].t)}${histFrom ? ` · history behind it from ${isoDay(histFrom)}` : ""}`);
     } finally {
       setLoading(false);
     }
@@ -279,6 +334,7 @@ function BacktestPage() {
       return;
     }
     setStartDate("");
+    setHist({});
     setBars(r.bars);
     setLoadedLabel(`${f.name} · ${r.bars.length.toLocaleString()} candles${r.skipped ? ` (${r.skipped} rows skipped)` : ""}`);
     setSymbol(f.name.replace(/\.[^.]+$/, "").slice(0, 24) || "CSV");
@@ -477,7 +533,12 @@ function BacktestPage() {
     meta.current = { createdAt: Date.now(), strategy: newStrategy.trim(), startT: bars[startIdx].t, dataFrom: bars[0].t, dataTo: bars[bars.length - 1].t };
     setSessionName(name);
     // keep the candles in this browser so the session can be resumed later (also offline)
-    void putSessionBars(id, { [symbol]: bars, ...Object.fromEntries(syms.slice(1).map((sy) => [sy, store[sy]])) });
+    void putSessionBars(id, {
+      [symbol]: bars,
+      ...Object.fromEntries(syms.slice(1).map((sy) => [sy, store[sy]])),
+      // earlier-years tiers (hourly / daily) are stored next to the replay candles
+      ...Object.fromEntries(syms.flatMap((sy) => (hist[sy] ?? []).map((t) => [`${sy}~r${t.res}`, t.bars] as const))),
+    });
     enterReplay(bars, syms, st0, startIdx);
   };
 
@@ -508,6 +569,16 @@ function BacktestPage() {
       setBars(main);
       barsRef.current = main;
       setStore(extra);
+      const keys = rec.symbols.flatMap((sy) => [`${sy}~r60`, `${sy}~r1440`]);
+      const tierData = await getSessionBarsLoose(rec.id, keys);
+      const h2: Record<string, Tier[]> = {};
+      for (const sy of rec.symbols) {
+        const ts: Tier[] = [];
+        if (tierData[`${sy}~r1440`]) ts.push({ res: 1440, bars: tierData[`${sy}~r1440`] });
+        if (tierData[`${sy}~r60`]) ts.push({ res: 60, bars: tierData[`${sy}~r60`] });
+        if (ts.length) h2[sy] = ts;
+      }
+      setHist(h2);
       sessionId.current = rec.id;
       meta.current = { createdAt: rec.createdAt, strategy: rec.strategy, startT: rec.startT, dataFrom: rec.dataFrom, dataTo: rec.dataTo };
       setSessionName(rec.name);
@@ -606,7 +677,7 @@ function BacktestPage() {
   const nextCandle = () => {
     const tfMin = panes[active]?.tfMin ?? 5;
     const b = barsRef.current;
-    const target = bucketStart(b[curRef.current].t, tfMin) + tfMin * 60_000;
+    const target = nextBucketStart(b[curRef.current].t, tfMin, anchorOf(panes[active]?.symbol ?? symbol));
     let k = 0;
     let i = curRef.current;
     while (i + 1 < b.length && b[i + 1].t < target) {
@@ -841,9 +912,8 @@ function BacktestPage() {
     void (async () => {
       for (const sy of missing) {
         try {
-          const span = Math.ceil((bars[bars.length - 1].t - bars[0].t) / 86400000) + 2;
-          const r = hasDeepHistory(sy)
-            ? await fetchDeep({ data: { symbol: sy, from: toDateInput(bars[0].t), days: Math.max(3, Math.min(190, span)) } })
+          const r: Loaded = hasDeepHistory(sy)
+            ? await loadDeepSymbol(sy, { agg: baseMin, fromDay: isoDay(bars[0].t + 3 * dayMs), toDay: isoDay(bars[bars.length - 1].t), fineOnly: true })
             : range !== "custom" ? await fetchBars({ data: { symbol: sy, range } }) : ({ ok: false, error: "unsupported" } as const);
           if (r.ok) setStore((m) => ({ ...m, [sy]: r.bars }));
           else toast.error(`No data for ${instOf(sy).name} — the SMT indicator can't compare against it.`);
@@ -869,6 +939,8 @@ function BacktestPage() {
             : await fetchBars({ data: { symbol: sym, range } });
         if (!r.ok) return toast.error(`No data for ${instOf(sym).name} in this range.`);
         setStore((m) => ({ ...m, [sym]: r.bars }));
+        const h = (r as { hist?: Tier[] }).hist;
+        if (h?.length) setHist((m) => ({ ...m, [sym]: h }));
       } catch {
         return toast.error("Couldn't load that symbol. Try again.");
       } finally {
@@ -1025,21 +1097,6 @@ function BacktestPage() {
                 {loading ? (loadProg ? `Loading ${loadProg}…` : "Loading…") : "Load data"}
               </button>
             </div>
-            {range === "custom" && (
-              <div className="mt-4 flex flex-wrap items-end gap-4 rounded-xl border border-white/10 bg-white/[0.02] p-4">
-                <Field label="Candle size">
-                  <select className="ctl" aria-label="Candle size" style={{ width: 230 }} value={deepTf} onChange={(e) => setDeepTf(e.target.value as typeof deepTf)}>
-                    <option value="15">15 minutes · full history</option>
-                    <option value="60">1 hour · full history</option>
-                    <option value="5">5 minutes · last 2 years</option>
-                    <option value="1">1 minute · last 6 months</option>
-                  </select>
-                </Field>
-                <p className="min-w-[220px] flex-1 text-[12px] leading-relaxed text-muted-foreground">
-                  Loads all real CME futures history available ({deepFrom} → {deepTo}). Smaller candles cover a shorter period. Choose where the replay starts after loading.
-                </p>
-              </div>
-            )}
             </>
           ) : (
             <div>
@@ -1055,7 +1112,7 @@ function BacktestPage() {
           {error && <p className="mt-4 text-[12.5px] text-destructive">{error}</p>}
           {source === "market" && (
             <p className="mt-4 text-[11.5px] leading-relaxed text-muted-foreground">
-              Futures (MNQ, MES, NQ, ES, YM, GC, CL…): the full history since 2010 loads at once (Nasdaq and S&P micros use the full-size contract before May 2019). Forex, stocks and crypto: the last ~2 months, or upload a CSV for older history.
+              Futures (MNQ, MES, NQ, ES, YM, GC, CL…): 1-minute candles to replay, with the whole history behind them — hourly since 2010 and daily since 2000 (Nasdaq and S&P micros use the full-size contract before May 2019). Forex, stocks and crypto: the last ~2 months, or upload a CSV for older history.
             </p>
           )}
         </Card>
@@ -1443,6 +1500,7 @@ function BacktestPage() {
                   name={pi.name}
                   decimals={pi.decimals}
                   bars={barsOf(pn.symbol)}
+                  hist={hist[pn.symbol]}
                   nowT={now}
                   tfMin={pn.tfMin}
                   inds={inds}

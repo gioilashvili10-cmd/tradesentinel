@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { resample, type Bar } from "@/lib/backtest/core";
-import { DATABENTO_DATASET, databentoSymbol, parseOhlcvCsv, windowFor } from "@/lib/backtest/databento";
+import type { Bar } from "@/lib/backtest/core";
+import { DATABENTO_DATASET, databentoSymbol, readOhlcvCsv, windowFor } from "@/lib/backtest/databento";
 
 /** Big bar arrays overflow the server-function serializer, so bars travel as one compact string. */
 function packBars(bars: Bar[]): string {
@@ -20,9 +20,15 @@ export function unpackBars(s: string): Bar[] {
 }
 
 const cache = new Map<string, { at: number; bars: Bar[] }>();
+const CACHE_MAX = 40;
+
+type Fail = { ok: false; error: "no_key" | "bad_key" | "unsupported" | "bad_range" | "no_data" | "source_error"; detail: string };
+const fail = (error: Fail["error"], detail = ""): Fail => ({ ok: false, error, detail });
 
 /**
- * Minute candles for CME futures from Databento, for a window you pick (e.g. 4 weeks starting 2021-03-01).
+ * Candles for CME futures from Databento, for a window you pick (e.g. 45 days starting 2021-03-01).
+ *  - default: 1-minute data, optionally aggregated to 5/15/60 minutes on the server (the candles are streamed, never held as text)
+ *  - tier "hour": hourly candles straight from the provider — years in one call (the long-history tier for high timeframes)
  * The API key lives only in the server environment (DATABENTO_API_KEY) and never reaches the browser.
  */
 export const fetchFuturesBars = createServerFn({ method: "POST" })
@@ -31,29 +37,33 @@ export const fetchFuturesBars = createServerFn({ method: "POST" })
     z.object({
       symbol: z.string().regex(/^[A-Za-z0-9.=^_-]{1,20}$/),
       from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      days: z.number().int().min(3).max(190),
+      days: z.number().int().min(3).max(1700),
       /** Aggregate the minute candles on the server (5/15/60) so years of history stay light. */
       aggMin: z.number().int().refine((v) => v === 1 || v === 5 || v === 15 || v === 60).optional(),
+      tier: z.enum(["fine", "hour"]).optional(),
     }),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data }): Promise<{ ok: true; packed: string } | Fail> => {
     const key = process.env.DATABENTO_API_KEY;
-    if (!key) return { ok: false as const, error: "no_key" as const };
+    if (!key) return fail("no_key");
     const sym = databentoSymbol(data.symbol);
-    if (!sym) return { ok: false as const, error: "unsupported" as const };
+    if (!sym) return fail("unsupported");
+    const hour = data.tier === "hour";
+    if (!hour && data.days > 190) return fail("bad_range", "minute data: at most 190 days per request");
     // Databento serves history up to ~yesterday on historical-only plans
     const win = windowFor(data.from, data.days, Date.now() - 2 * 86_400_000);
-    if (!win) return { ok: false as const, error: "bad_range" as const };
+    if (!win) return fail("bad_range");
 
-    const agg = data.aggMin ?? 1;
-    const ck = `${sym}|${win.start}|${win.end}|${agg}`;
+    const schema = hour ? "ohlcv-1h" : "ohlcv-1m";
+    const agg = hour ? 1 : data.aggMin ?? 1;
+    const ck = `${sym}|${schema}|${win.start}|${win.end}|${agg}`;
     const hit = cache.get(ck);
-    if (hit && Date.now() - hit.at < 30 * 60_000) return { ok: true as const, packed: packBars(hit.bars) };
+    if (hit && Date.now() - hit.at < 30 * 60_000) return { ok: true, packed: packBars(hit.bars) };
 
     const body = new URLSearchParams({
       dataset: DATABENTO_DATASET,
       symbols: sym,
-      schema: "ohlcv-1m",
+      schema,
       stype_in: "continuous",
       start: win.start,
       end: win.end,
@@ -68,18 +78,24 @@ export const fetchFuturesBars = createServerFn({ method: "POST" })
         headers: { Authorization: "Basic " + Buffer.from(`${key}:`).toString("base64"), "Content-Type": "application/x-www-form-urlencoded" },
         body,
       });
-    } catch {
-      return { ok: false as const, error: "source_error" as const };
+    } catch (e) {
+      return fail("source_error", `network: ${e instanceof Error ? e.message : String(e)}`.slice(0, 160));
     }
-    if (res.status === 401 || res.status === 403) return { ok: false as const, error: "bad_key" as const };
+    if (res.status === 401 || res.status === 403) return fail("bad_key", `HTTP ${res.status}`);
     if (!res.ok) {
       const msg = (await res.text().catch(() => "")).slice(0, 300);
       console.error("databento error", res.status, msg);
-      return { ok: false as const, error: res.status === 422 ? ("bad_range" as const) : ("source_error" as const) };
+      return fail(res.status === 422 ? "bad_range" : "source_error", `Databento HTTP ${res.status}: ${msg.replace(/\s+/g, " ").slice(0, 140)}`);
     }
-    const bars = parseOhlcvCsv(await res.text());
-    if (bars.length < 100) return { ok: false as const, error: "no_data" as const };
-    const out = agg > 1 ? resample(bars, agg) : bars;
-    cache.set(ck, { at: Date.now(), bars: out });
-    return { ok: true as const, packed: packBars(out) };
+    let bars: Bar[];
+    try {
+      if (!res.body) return fail("source_error", "empty response");
+      bars = await readOhlcvCsv(res.body, agg);
+    } catch (e) {
+      return fail("source_error", `stream: ${e instanceof Error ? e.message : String(e)}`.slice(0, 160));
+    }
+    if (bars.length < (hour ? 20 : 100)) return fail("no_data");
+    if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value as string);
+    cache.set(ck, { at: Date.now(), bars });
+    return { ok: true, packed: packBars(bars) };
   });
