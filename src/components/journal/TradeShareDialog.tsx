@@ -99,6 +99,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
   // ── real price action ──
   const fetchBars = useServerFn(fetchMarketBars);
   const readShot = useServerFn(readChartScreenshot);
+  const triedShot = useRef(new Set<string>());
   const [series, setSeries] = useState<SeriesRecord | null>(null);
   const [seriesBusy, setSeriesBusy] = useState(false);
   const [seriesMsg, setSeriesMsg] = useState<string | null>(null);
@@ -181,12 +182,21 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
       spanRef.current = computeSpan(trade, ex);
       const saved = await loadSeries(trade.id);
       if (!alive) return;
+      if (saved?.source === "screenshot") {
+        setSeries(saved);
+        setUseAnyway(true);
+        return;
+      }
+      // the chart screenshot is the preferred source: it shows exactly what the trader saw (tried once per trade per visit)
+      if ((trade.chartImages?.[0] || trade.chartImage) && !triedShot.current.has(trade.id)) {
+        triedShot.current.add(trade.id);
+        if (await fromScreenshot(true, () => alive)) return;
+        if (!alive) return;
+      }
       if (saved) {
         setSeries(saved);
         return;
       }
-      if (await fromScreenshot(true, () => alive)) return;
-      if (!alive) return;
       await fetchOnline(true, () => alive);
     })();
     return () => {
@@ -206,7 +216,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
   }, [open]);
 
   const execPts = useMemo(() => (trade ? execPoints(trade, execs) : []), [trade, execs]);
-  const multi = execPts.length > 2;
+  const multi = execPts.length > 2 || (execPts.length === 2 && series?.source === "screenshot");
   const span = useMemo(() => (trade ? computeSpan(trade, execs) : null), [trade, execs]);
   spanRef.current = span;
   const times = span ? { entry: span.entry, exit: span.exit } : null;

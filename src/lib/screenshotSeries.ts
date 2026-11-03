@@ -90,9 +90,21 @@ export function buildFromShot(trade: Trade, shot: Shot, ai: ChartRead): FromShot
   const tx = ai.timeAxis.map((t) => ({ x: t.x, m: toMin(t.time) })).filter((t): t is { x: number; m: number } => t.m !== null).sort((a, b) => a.x - b.x);
   for (let i = 1; i < tx.length; i++) while (tx[i].m < tx[i - 1].m) tx[i].m += 1440; // past midnight
   if (tx.length >= 2 && tx[tx.length - 1].x > tx[0].x) {
-    const perPx = (tx[tx.length - 1].m - tx[0].m) / (tx[tx.length - 1].x - tx[0].x);
-    if (!size) size = SIZES.reduce((b, s) => (Math.abs(s - pitch * perPx) < Math.abs(b - pitch * perPx) ? s : b), 1);
-    minAt = (x) => tx[0].m + (x - tx[0].x) * perPx;
+    // piecewise between the clock labels (the chart skips closed hours and weekends, so one global slope would drift)
+    const seg = (x: number) => {
+      let i = 0;
+      while (i < tx.length - 2 && x > tx[i + 1].x) i++;
+      return i;
+    };
+    const perPxAt = (i: number) => (tx[i + 1].m - tx[i].m) / Math.max(1, tx[i + 1].x - tx[i].x);
+    if (!size) {
+      const mid = perPxAt(seg(cs[Math.floor(cs.length / 2)].x));
+      size = SIZES.reduce((b, v) => (Math.abs(v - pitch * mid) < Math.abs(b - pitch * mid) ? v : b), 1);
+    }
+    minAt = (x) => {
+      const i = seg(x);
+      return tx[i].m + (x - tx[i].x) * perPxAt(i);
+    };
   } else {
     size = size || 1;
     if (!exs.length) return { error: "I couldn't read the time axis of this chart." };
@@ -100,9 +112,12 @@ export function buildFromShot(trade: Trade, shot: Shot, ai: ChartRead): FromShot
     const x0 = exs[0].x;
     minAt = (x) => firstT + ((x - x0) / pitch) * size;
   }
-  const base = new Date(trade.datetime);
-  base.setHours(0, 0, 0, 0);
-  const day0 = base.getTime();
+  // the trade's own day carries the executions: the chart's earlier days go before it
+  const tradeDay = new Date(trade.datetime);
+  tradeDay.setHours(0, 0, 0, 0);
+  const tradeDay0 = tradeDay.getTime();
+  const refX = exs.length ? exs[0].x : cs[cs.length - 1].x;
+  const day0 = tradeDay0 - Math.floor(minAt(refX) / 1440) * 86_400_000;
   const bars: Bar[] = cs.map((c: PxCandle) => {
     const m = Math.round(minAt(c.x) / size) * size;
     const o = toPrice!(c.up ? c.bot : c.top), cl = toPrice!(c.up ? c.top : c.bot);
@@ -118,13 +133,13 @@ export function buildFromShot(trade: Trade, shot: Shot, ai: ChartRead): FromShot
       const m = toMin(hm);
       if (m === null) return -1;
       let best = -1, bd = Infinity;
-      bars.forEach((b, i) => { const d = Math.abs(b.t - (day0 + m * 60_000)); if (d < bd) { bd = d; best = i; } });
+      bars.forEach((b, i) => { const d = Math.abs(b.t - (tradeDay0 + m * 60_000)); if (d < bd) { bd = d; best = i; } });
       return bd <= Math.max(size, 5) * 60_000 * 2 ? best : -1;
     };
     const ie = at(trade.entryTime), ix = at(trade.exitTime);
     if (ie < 0 || ix < 0) return { error: "I couldn't match your entry / exit times to this chart." };
     const long = (trade.direction ?? "Long") !== "Short";
-    const mk = (id: string, side: "B" | "S", price: number, i: number): Exec => ({ id, side, price, time: hhmm((bars[i].t - day0) / 60_000), qty: qtyDefault });
+    const mk = (id: string, side: "B" | "S", price: number, i: number): Exec => ({ id, side, price, time: hhmm((bars[i].t - tradeDay0) / 60_000), qty: qtyDefault });
     const ex2 = [mk("s0", long ? "B" : "S", trade.entryPrice as number, ie), mk("s1", long ? "S" : "B", trade.exitPrice as number, ix)];
     return { bars, interval: size * 60_000, execs: ex2 };
   }
@@ -138,7 +153,7 @@ export function buildFromShot(trade: Trade, shot: Shot, ai: ChartRead): FromShot
       return { x: e.x, side: e.side, price: p, qty: e.qty && e.qty > 0 ? e.qty : qtyDefault, t: b.t };
     })
     .sort((a, b) => a.t - b.t)
-    .map((e, k): Exec => ({ id: `s${k}`, side: e.side, price: Math.round(e.price * 1e4) / 1e4, time: hhmm((e.t - day0) / 60_000), qty: e.qty }));
+    .map((e, k): Exec => ({ id: `s${k}`, side: e.side, price: Math.round(e.price * 1e4) / 1e4, time: hhmm((e.t - tradeDay0) / 60_000), qty: e.qty }));
   const first = execs[0], last = execs[execs.length - 1];
   return { bars, interval: size * 60_000, execs, entryPrice: first.price, exitPrice: last.price, entryTime: first.time, exitTime: last.time };
 }

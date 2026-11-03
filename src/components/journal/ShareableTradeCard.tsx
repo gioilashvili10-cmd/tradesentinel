@@ -223,9 +223,9 @@ function PriceLine({
       </g>
       {f < 1 && f > 0 && <circle cx={cx} cy={hy} r={px(9)} fill="#fff" style={{ filter: "drop-shadow(0 0 10px #fff)" }} />}
       {/* the higher price gets its label above the line, the lower one below — they never collide */}
-      {chart.execs?.slice(1, -1).map(badge)}
-      {marker("Entry", chart.entry.t, chart.entry.p, long, chart.entry.p < chart.exit.p)}
-      {marker("Exit", chart.exit.t, chart.exit.p, !long, chart.exit.p <= chart.entry.p)}
+      {chart.execs?.map(badge)}
+      {!chart.execs && marker("Entry", chart.entry.t, chart.entry.p, long, chart.entry.p < chart.exit.p)}
+      {!chart.execs && marker("Exit", chart.exit.t, chart.exit.p, !long, chart.exit.p <= chart.entry.p)}
     </svg>
   );
 }

@@ -485,7 +485,7 @@ function drawPriceLine(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: numbe
     ctx.fillText(label, bx, by + bh / 2 + 1);
     ctx.restore();
   };
-  chart.execs?.slice(1, -1).forEach((e) => {
+  chart.execs?.forEach((e) => {
     const x = X(e.t);
     if (cx < x) return;
     const y = Y(e.p);
@@ -512,7 +512,9 @@ function drawPriceLine(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: numbe
     ctx.fillText(e.side, x, y + 1);
     ctx.restore();
   });
-  marker("Entry", chart.entry.t, chart.entry.p, spec.long, chart.entry.p < chart.exit.p);
-  marker("Exit", chart.exit.t, chart.exit.p, !spec.long, chart.exit.p <= chart.entry.p);
+  if (!chart.execs) {
+    marker("Entry", chart.entry.t, chart.entry.p, spec.long, chart.entry.p < chart.exit.p);
+    marker("Exit", chart.exit.t, chart.exit.p, !spec.long, chart.exit.p <= chart.entry.p);
+  }
   ctx.restore();
 }

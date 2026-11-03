@@ -261,7 +261,7 @@ export function buildChart(
     exit: { t: times.exit, p: exitPrice },
     min,
     max,
-    ...(execs && execs.length > 2 ? { execs, pv } : {}),
+    ...(execs && execs.length >= 2 ? { execs, pv } : {}),
   };
 }
 
