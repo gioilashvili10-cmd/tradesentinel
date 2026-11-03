@@ -60,7 +60,11 @@ export const Route = createFileRoute("/")({
     meta: [
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://tradesentinel.co" },
+      { property: "og:image", content: "https://tradesentinel.co/og-image.png" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: "https://tradesentinel.co/og-image.png" },
       { title: "Trade Sentinel — Trade Smarter, Trade Disciplined" },
       { name: "description", content: "Trade Sentinel is the all-in-one trading journal that tracks your psychology, reveals your edge, and helps you become a consistently profitable trader." },
       { property: "og:title", content: "Trade Sentinel — Trade Smarter, Trade Disciplined" },

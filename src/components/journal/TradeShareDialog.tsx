@@ -271,7 +271,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
       if (!alive()) return false;
       if (!r.ok) {
         if (!silent || r.error === "no_key")
-          setSeriesMsg(r.error === "no_key" ? "Screenshot reading isn't switched on yet (ANTHROPIC_API_KEY missing)." : "Couldn't read the screenshot. Try again.");
+          setSeriesMsg(r.error === "no_key" ? "Screenshot reading is not available on the server yet." : "Couldn't read the screenshot. Try again.");
         return false;
       }
       const out = buildFromShot(trade, shot, r.read);

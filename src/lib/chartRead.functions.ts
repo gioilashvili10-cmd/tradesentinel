@@ -5,7 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 /**
  * Reads what a chart screenshot says in words: the price-axis labels, the clock labels, the candle size and every
  * buy / sell execution marker (position + price + size). The candles themselves are traced in the browser by pixel
- * analysis (chartVision.ts); this is only the "reading" part. Needs the ANTHROPIC_API_KEY secret on the server.
+ * analysis (chartVision.ts); this is only the "reading" part. Uses ANTHROPIC_API_KEY when set, otherwise the Lovable AI gateway (LOVABLE_API_KEY, provisioned by Lovable Cloud).
  */
 const PROMPT = (w: number, h: number) => `This is a trading chart screenshot, ${w}x${h} pixels (origin top-left). Look at the main chart only.
 Answer with ONE JSON object and nothing else, using pixel coordinates of THIS image:
@@ -41,26 +41,39 @@ export const readChartScreenshot = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }): Promise<{ ok: true; read: ChartRead } | { ok: false; error: "no_key" | "source_error" | "unreadable"; detail?: string }> => {
-    const key = process.env.ANTHROPIC_API_KEY;
-    if (!key) return { ok: false, error: "no_key" };
+    const anthropic = process.env.ANTHROPIC_API_KEY;
+    const lovable = process.env.LOVABLE_API_KEY;
+    if (!anthropic && !lovable) return { ok: false, error: "no_key" };
+    const prompt = PROMPT(data.width, data.height);
     let res: Response;
     try {
-      res = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-        body: JSON.stringify({
-          model: "claude-sonnet-5-5",
-          max_tokens: 1800,
-          messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: data.mime, data: data.image } }, { type: "text", text: PROMPT(data.width, data.height) }] }],
-        }),
-      });
+      res = anthropic
+        ? await fetch("https://api.anthropic.com/v1/messages", {
+            method: "POST",
+            headers: { "x-api-key": anthropic, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+            body: JSON.stringify({
+              model: "claude-sonnet-5-5",
+              max_tokens: 1800,
+              messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: data.mime, data: data.image } }, { type: "text", text: prompt }] }],
+            }),
+          })
+        : await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${lovable}`, "content-type": "application/json" },
+            body: JSON.stringify({
+              model: "google/gemini-2.5-pro",
+              messages: [{ role: "user", content: [{ type: "image_url", image_url: { url: `data:${data.mime};base64,${data.image}` } }, { type: "text", text: prompt }] }],
+            }),
+          });
     } catch (e) {
       return { ok: false, error: "source_error", detail: e instanceof Error ? e.message.slice(0, 120) : "network" };
     }
     if (!res.ok) return { ok: false, error: "source_error", detail: `HTTP ${res.status}: ${(await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 140)}` };
     try {
-      const j = (await res.json()) as { content?: { type: string; text?: string }[] };
-      const text = (j.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
+      const j = (await res.json()) as { content?: { type: string; text?: string }[]; choices?: { message?: { content?: string } }[] };
+      const text = anthropic
+        ? (j.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("")
+        : (j.choices?.[0]?.message?.content ?? "");
       const m = /\{[\s\S]*\}/.exec(text);
       if (!m) return { ok: false, error: "unreadable" };
       return { ok: true, read: Out.parse(JSON.parse(m[0])) };
