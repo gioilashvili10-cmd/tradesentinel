@@ -53,6 +53,29 @@ export function getSession(): Session | null {
   return readCachedSession();
 }
 
+/** Re-fetches the user from the backend and rewrites the cached session.
+ *  The profiles table name wins over auth metadata so a name saved on one
+ *  device shows up on every device, even if metadata is stale. */
+export async function refreshSession(): Promise<Session | null> {
+  try {
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data.user) return readCachedSession();
+    const next = sessionFromSupabaseUser(data.user);
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("full_name, username, avatar_url")
+      .eq("id", data.user.id)
+      .maybeSingle();
+    const profileName = (profile?.full_name || profile?.username || "").trim();
+    if (profileName) next.fullName = profileName;
+    if (profile?.avatar_url) next.avatarUrl = profile.avatar_url;
+    writeCachedSession(next);
+    return next;
+  } catch {
+    return readCachedSession();
+  }
+}
+
 /** Resolves to the session, or `null` when the email must be confirmed first (a confirmation link was sent). */
 export async function register(fullName: string, email: string, password: string): Promise<Session | null> {
   const cleanName = fullName.trim();
