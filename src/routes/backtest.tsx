@@ -454,7 +454,7 @@ function BacktestPage() {
     const add: Record<string, Drawing[]> = {};
     for (const sy of missing) {
       try {
-        const v = JSON.parse(nsGet(`ts-backtest-draw-${sy}`) || "[]");
+        const v = JSON.parse(nsGet(`ts-backtest-draw-${sessionId.current ?? "x"}-${sy}`) || "[]");
         add[sy] = Array.isArray(v) ? v : [];
       } catch { add[sy] = []; }
     }
@@ -472,7 +472,8 @@ function BacktestPage() {
     lastDrawTs.current = t;
     drawRef.current = { ...drawRef.current, [sym]: next };
     setDrawMap(drawRef.current);
-    try { nsSet(`ts-backtest-draw-${sym}`, JSON.stringify(next)); } catch { /* ignore */ }
+    // drawings belong to the session they were made in (a new session starts with a clean chart)
+    try { nsSet(`ts-backtest-draw-${sessionId.current ?? "x"}-${sym}`, JSON.stringify(next)); } catch { /* ignore */ }
   }, []);
   const undo = () => {
     const e = undoSt.current.pop();
@@ -512,6 +513,10 @@ function BacktestPage() {
 
   /** Open the replay workspace on `mainBars` at candle `curIdx` with account state `st0`. */
   const enterReplay = (mainBars: Bar[], syms: string[], st0: State, curIdx: number) => {
+    drawRef.current = {};
+    setDrawMap({});
+    undoSt.current = [];
+    redoSt.current = [];
     const bm = baseIntervalMin(mainBars);
     const defTf = bm <= 5 ? 5 : TIMEFRAMES.find((t) => t.min >= bm)?.min ?? bm;
     let lay = layout;
@@ -911,6 +916,9 @@ function BacktestPage() {
   };
 
   const removeRec = (id: string) => {
+    for (const sy of loadSessionRecs().find((r) => r.id === id)?.symbols ?? []) {
+      try { nsSet(`ts-backtest-draw-${id}-${sy}`, "[]"); } catch { /* ignore */ }
+    }
     deleteSessionRec(id);
     void deleteSessionBars(id);
     const next = loadSessionRecs();

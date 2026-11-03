@@ -172,7 +172,8 @@ export interface Geo {
 
 const THREE = new Set<DrawKind>(["channel", "fibext", "triangle", "pitchfork", "schiff", "modschiff", "fibchannel", "rotrect", "arc", "projection"]);
 
-export type Handle = "a" | "b" | "c" | `m${number}`;
+/** a = whole tool (entry end), b = target, c = stop, w = width (long / short tools) */
+export type Handle = "a" | "b" | "c" | "w" | `m${number}`;
 
 /** Where the draggable handles of a drawing are on screen. */
 export function handlesOf(d: Drawing, g: Geo): { key: Handle; x: number; y: number }[] {
@@ -182,7 +183,9 @@ export function handlesOf(d: Drawing, g: Geo): { key: Handle; x: number; y: numb
   if (d.kind === "long" || d.kind === "short") {
     if (!d.b || !d.c) return [];
     const B = g.toPx(d.b);
-    return [{ key: "a", x: A.x, y: A.y }, { key: "b", x: B.x, y: B.y }, { key: "c", x: B.x, y: g.yOf(d.c.p) }];
+    const x1 = A.x, x2 = Math.max(B.x, A.x + 40), xm = (x1 + x2) / 2;
+    // entry (move the whole tool), target, stop, and the right edge (width)
+    return [{ key: "a", x: x1, y: A.y }, { key: "b", x: xm, y: B.y }, { key: "c", x: xm, y: g.yOf(d.c.p) }, { key: "w", x: x2, y: A.y }];
   }
   if (d.kind === "hline" || d.kind === "vline" || d.kind === "cross" || d.kind === "hray" || d.kind === "text" || d.kind === "arrowup" || d.kind === "arrowdown" || d.kind === "avwap") return [{ key: "a", x: A.x, y: A.y }];
   if (d.kind === "brush" || d.kind === "highlighter") return [];
@@ -293,9 +296,9 @@ export function hitDrawing(d: Drawing, g: Geo, x: number, y: number): Handle | "
     case "short": {
       if (!d.c) return null;
       const yc = g.yOf(d.c.p);
-      const x1 = Math.min(A.x, B.x), x2 = Math.max(A.x, B.x);
+      const x1 = A.x, x2 = Math.max(B.x, A.x + 40);
       const y1 = Math.min(A.y, B.y, yc), y2 = Math.max(A.y, B.y, yc);
-      return x >= x1 && x <= x2 && y >= y1 && y <= y2 ? "move" : null;
+      return x >= x1 - 3 && x <= x2 + 3 && y >= y1 - 3 && y <= y2 + 3 ? "move" : null;
     }
   }
   return null;
@@ -312,8 +315,10 @@ export function dragDrawing(o: Drawing, mode: Handle | "move", from: DPoint, now
     return { ...o, m, a: m[0], b: m[1] };
   }
   if (o.kind === "long" || o.kind === "short") {
-    if (mode === "a") return { ...o, a: now, c: o.c && { t: now.t, p: o.c.p } };
-    if (mode === "b") return { ...o, b: now };
+    // the entry end carries the whole tool; target and stop only move their own price; "w" stretches the width in time
+    if (mode === "a") return { ...o, a: sh(o.a), b: o.b && sh(o.b), c: o.c && sh(o.c) };
+    if (mode === "b") return { ...o, b: { t: o.b?.t ?? o.a.t, p: now.p } };
+    if (mode === "w") return { ...o, b: { t: Math.max(now.t, o.a.t + 1), p: o.b?.p ?? o.a.p } };
     return { ...o, c: { t: o.a.t, p: now.p } };
   }
   return { ...o, [mode]: now } as Drawing;
@@ -670,30 +675,77 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
           });
         }
       } else if (d.kind === "long" || d.kind === "short") {
+        const isLong = d.kind === "long";
         const stopP = d.c?.p ?? defaultStop(d.a.p, d.b.p);
         const yS = g.yOf(stopP);
-        const x1 = Math.min(A.x, B.x), x2 = Math.max(A.x, B.x, x1 + 40);
+        const x1 = A.x, x2 = Math.max(B.x, A.x + 40);
+        const yT = B.y;
+        const alpha = preview ? 0.7 : 1;
         ctx.setLineDash([]);
         const zone = (ya: number, yb: number, color: string) => {
+          const top = Math.min(ya, yb), h = Math.abs(yb - ya);
+          ctx.globalAlpha = preview ? 0.12 : 0.18;
           ctx.fillStyle = color;
-          ctx.globalAlpha = preview ? 0.14 : 0.2;
-          ctx.fillRect(x1, Math.min(ya, yb), x2 - x1, Math.abs(yb - ya));
-          ctx.globalAlpha = preview ? 0.7 : 1;
+          ctx.fillRect(x1, top, x2 - x1, h);
+          ctx.globalAlpha = alpha;
           ctx.strokeStyle = color;
-          ctx.strokeRect(x1, Math.min(ya, yb), x2 - x1, Math.abs(yb - ya));
+          ctx.lineWidth = 1;
+          ctx.strokeRect(Math.round(x1) + 0.5, Math.round(top) + 0.5, Math.round(x2 - x1), Math.round(h));
         };
-        zone(A.y, B.y, UP);
+        zone(A.y, yT, UP);
         zone(A.y, yS, DOWN);
-        ctx.strokeStyle = col;
-        line(x1, A.y, x2, A.y);
+        // entry line
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = "rgba(255,255,255,0.85)";
+        ctx.lineWidth = 1.2;
+        line(x1, Math.round(A.y) + 0.5, x2, Math.round(A.y) + 0.5);
+        ctx.lineWidth = 1;
         // profit is up for a long and down for a short
-        const sg = d.kind === "long" ? 1 : -1;
+        const sg = isLong ? 1 : -1;
         const gain = sg * (d.b.p - d.a.p), risk = -sg * (stopP - d.a.p);
         const rr = risk !== 0 ? Math.abs(gain / risk) : 0;
+        const pct = (v: number) => ((v / d.a.p) * 100).toFixed(2);
         const mid = (x1 + x2) / 2;
-        chip(ctx, `Target ${gain >= 0 ? "+" : ""}${gain.toFixed(dec)} (${((gain / d.a.p) * 100).toFixed(2)}%)`, mid, B.y + (B.y < A.y ? -14 : 14), UP, plotW);
-        chip(ctx, `Stop ${(-risk >= 0 ? "+" : "") + (-risk).toFixed(dec)} (${((-risk / d.a.p) * 100).toFixed(2)}%)`, mid, yS + (yS < A.y ? -14 : 14), DOWN, plotW);
-        chip(ctx, `${d.kind === "long" ? "LONG" : "SHORT"} · R:R ${rr.toFixed(2)}`, mid, A.y, col, plotW);
+        // labels sit inside their zone next to the entry line, on solid chips (like TradingView's position tool)
+        const tag = (text: string, cy: number, color: string) => {
+          ctx.font = "600 11.5px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif";
+          const w = ctx.measureText(text).width + 16;
+          const cx = Math.min(Math.max(mid, w / 2 + 2), plotW - w / 2 - 2);
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.roundRect(cx - w / 2, cy - 10, w, 20, 5);
+          ctx.fill();
+          ctx.fillStyle = "#fff";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(text, cx, cy);
+          ctx.font = MONO;
+        };
+        const placeIn = (yEdge: number) => (yEdge < A.y ? Math.min(A.y - 16, Math.max(yEdge + 16, yEdge + 14)) : Math.max(A.y + 16, Math.min(yEdge - 16, yEdge - 14)));
+        const zoneTall = (ye: number) => Math.abs(ye - A.y) >= 38;
+        if (zoneTall(yT)) tag(`Target  ${gain >= 0 ? "+" : ""}${gain.toFixed(dec)}  (${pct(gain)}%)`, placeIn(yT), UP);
+        if (zoneTall(yS)) tag(`Stop  ${-risk >= 0 ? "+" : ""}${(-risk).toFixed(dec)}  (${pct(-risk)}%)`, placeIn(yS), DOWN);
+        // R:R badge on the entry line, right edge
+        {
+          const text = `${isLong ? "LONG" : "SHORT"}  ·  R:R ${rr.toFixed(2)}`;
+          ctx.font = "700 11.5px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif";
+          const w = ctx.measureText(text).width + 16;
+          const cx = Math.min(Math.max(mid, w / 2 + 2), plotW - w / 2 - 2);
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = "rgba(24,24,28,0.96)";
+          ctx.strokeStyle = "rgba(255,255,255,0.7)";
+          ctx.beginPath();
+          ctx.roundRect(cx - w / 2, A.y - 10, w, 20, 5);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#fff";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(text, cx, A.y);
+          ctx.font = MONO;
+        }
+        ctx.globalAlpha = 1;
       }
       break;
     }
