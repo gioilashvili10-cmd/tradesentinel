@@ -35,7 +35,7 @@ export const DEFAULT_SHARE_OPTIONS: TradeShareOptions = {
   showPriceLine: true,
   blurChart: false,
   hideAmount: false,
-  ratio: "9:16",
+  ratio: "4:5",
   theme: "midnight",
   dim: 0.25,
 };

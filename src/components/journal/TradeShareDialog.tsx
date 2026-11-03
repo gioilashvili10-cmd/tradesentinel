@@ -49,7 +49,7 @@ interface Props {
 
 const ANIM_BASE_MS = 2600;
 const ANIM_CHART_MS = 5200;
-const RATIO_LIST: ShareRatio[] = ["9:16", "4:5", "1:1", "16:9"];
+const RATIO_LIST: ShareRatio[] = ["4:5", "1:1", "9:16", "16:9"];
 const THEME_LIST: Array<{ id: ShareTheme; label: string; swatch: string }> = [
   { id: "midnight", label: "Midnight", swatch: "#5ce39a" },
   { id: "emerald", label: "Emerald", swatch: "#34d399" },

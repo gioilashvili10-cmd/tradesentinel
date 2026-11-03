@@ -18,10 +18,10 @@ export const Route = createFileRoute("/news")({
   component: NewsPage,
 });
 
-const IMPACT: Record<NewsImpact, { label: string; dot: string; chip: string }> = {
-  High: { label: "High", dot: "bg-[#ff5a5f]", chip: "border-[#ff5a5f]/40 text-[#ff8a8e]" },
-  Medium: { label: "Medium", dot: "bg-[#ffb020]", chip: "border-[#ffb020]/40 text-[#ffc965]" },
-  Low: { label: "Low", dot: "bg-[#c9c24a]", chip: "border-[#c9c24a]/35 text-[#d8d27a]" },
+const IMPACT: Record<NewsImpact, { label: string; dot: string; chip: string; bar: string; glow: string }> = {
+  High: { label: "High", dot: "bg-[#ff5a5f]", chip: "border-[#ff5a5f]/40 text-[#ff8a8e]", bar: "bg-[#ff5a5f]", glow: "rgba(255,90,95,0.16)" },
+  Medium: { label: "Medium", dot: "bg-[#ffb020]", chip: "border-[#ffb020]/40 text-[#ffc965]", bar: "bg-[#ffb020]", glow: "rgba(255,176,32,0.14)" },
+  Low: { label: "Low", dot: "bg-[#c9c24a]", chip: "border-[#c9c24a]/35 text-[#d8d27a]", bar: "bg-[#c9c24a]/70", glow: "rgba(201,194,74,0.10)" },
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -123,11 +123,11 @@ function NewsPage() {
     <div className="relative mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
       <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04]">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.09] to-white/[0.02] shadow-[0_8px_30px_-12px_rgba(255,255,255,0.25)]">
             <Newspaper className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-xl font-semibold tracking-tight">Economic News</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">Economic News</h1>
             <p className="mt-0.5 text-[12.5px] text-muted-foreground">USD events · times in {tz.replace("_", " ")}</p>
           </div>
         </div>
@@ -140,14 +140,14 @@ function NewsPage() {
         </button>
       </div>
 
-      <div className="mb-5 inline-flex rounded-full border border-white/10 bg-white/[0.03] p-1">
+      <div className="mb-6 inline-flex rounded-full border border-white/10 bg-white/[0.03] p-1 shadow-inner">
         {([["calendar", "Calendar"], ["breaking", "Breaking"]] as const).map(([k, l]) => (
           <button
             key={k}
             type="button"
             onClick={() => setTab(k)}
             aria-pressed={tab === k}
-            className={cn("h-8 rounded-full px-5 text-[12.5px] font-medium transition-colors", tab === k ? "bg-white/[0.12] text-foreground" : "text-muted-foreground hover:text-foreground")}
+            className={cn("h-8 rounded-full px-5 text-[12.5px] font-medium transition-colors", tab === k ? "bg-white/[0.14] text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
           >
             {l}
           </button>
@@ -172,21 +172,28 @@ function NewsPage() {
 
       {tab === "calendar" && (<>
       {/* Next event */}
-      <Card className="dashboard-widget relative mb-4 overflow-hidden p-6">
+      <Card className="dashboard-widget relative mb-4 overflow-hidden p-6 sm:p-8">
+        {next && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full blur-3xl"
+            style={{ background: `radial-gradient(closest-side, ${IMPACT[next.impact].glow}, transparent)` }}
+          />
+        )}
         {next ? (
           <div className="flex flex-wrap items-end justify-between gap-5">
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
                 <span className={cn("h-2 w-2 rounded-full", IMPACT[next.impact].dot)} /> Next · {next.impact} impact
               </div>
-              <div className="mt-2 text-[1.35rem] font-semibold leading-tight tracking-tight">{next.title}</div>
+              <div className="mt-3 text-[1.5rem] font-semibold leading-tight tracking-tight sm:text-[1.7rem]">{next.title}</div>
               <div className="mt-1.5 text-[12.5px] text-muted-foreground">
                 {dayLabel(next.ts)} · {timeStr(next.ts)}
                 {next.forecast && <> · Forecast <span className="metric-num text-foreground">{next.forecast}</span></>}
                 {next.previous && <> · Previous <span className="metric-num text-foreground">{next.previous}</span></>}
               </div>
             </div>
-            <div className="metric-num text-[2.4rem] font-bold leading-none tabular-nums sm:text-[3rem]">{countdown(next.ts - now)}</div>
+            <div className="metric-num relative rounded-2xl border border-white/10 bg-black/25 px-5 py-3 text-[2.2rem] font-bold leading-none tabular-nums sm:text-[2.8rem]">{countdown(next.ts - now)}</div>
           </div>
         ) : (
           <div className="text-[13px] text-muted-foreground">
@@ -262,10 +269,13 @@ function NewsPage() {
           {status === "error" ? "Couldn't load the calendar." : status === "ready" ? "No events for the selected impact levels this week." : "Loading…"}
         </Card>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-8">
           {groups.map((g) => (
             <section key={g.ts}>
-              <h2 className="mb-2.5 px-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{dayLabel(g.ts)}</h2>
+              <h2 className="mb-3 flex items-center gap-3 px-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                <span>{dayLabel(g.ts)}</span>
+                <span className="h-px flex-1 bg-gradient-to-r from-white/12 to-transparent" />
+              </h2>
               <Card className="dashboard-widget divide-y divide-white/[0.06] overflow-hidden p-0">
                 {g.items.map((e) => {
                   const past = e.ts <= now;
@@ -274,18 +284,19 @@ function NewsPage() {
                     <div
                       key={e.id}
                       className={cn(
-                        "grid grid-cols-[56px_1fr] items-center gap-x-4 gap-y-1 px-4 py-3.5 sm:grid-cols-[64px_1fr_auto]",
+                        "relative grid grid-cols-[56px_1fr] items-center gap-x-4 gap-y-1.5 py-4 pl-5 pr-4 transition-colors hover:bg-white/[0.025] sm:grid-cols-[64px_1fr_auto]",
                         past && "opacity-45",
                         isNext && "bg-white/[0.04]",
                       )}
                     >
+                      <span className={cn("absolute left-0 top-3 bottom-3 w-[3px] rounded-r-full", IMPACT[e.impact].bar)} />
                       <div className="metric-num text-[15px] font-semibold tabular-nums">{timeStr(e.ts)}</div>
                       <div className="flex min-w-0 items-center gap-2.5">
                         <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", IMPACT[e.impact].dot)} title={`${e.impact} impact`} />
                         <span className="truncate text-[14px] font-medium">{e.title}</span>
                         {isNext && <span className="shrink-0 rounded-full border border-white/20 px-2 py-0.5 text-[10px] uppercase tracking-wider">Next</span>}
                       </div>
-                      <div className="col-start-2 flex gap-5 text-[12px] sm:col-start-3">
+                      <div className="col-start-2 flex gap-6 text-[12.5px] sm:col-start-3">
                         <Fig label="Actual" v={e.actual} strong />
                         <Fig label="Forecast" v={e.forecast} />
                         <Fig label="Previous" v={e.previous} />
@@ -311,7 +322,7 @@ function NewsPage() {
 
 function Fig({ label, v, strong }: { label: string; v: string; strong?: boolean }) {
   return (
-    <div className="min-w-[56px]">
+    <div className="min-w-[60px] text-right sm:text-left">
       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
       <div className={cn("metric-num mt-0.5 tabular-nums", strong ? "font-semibold" : "text-foreground/80")}>{v || "—"}</div>
     </div>
