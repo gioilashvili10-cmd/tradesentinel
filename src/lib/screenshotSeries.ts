@@ -62,6 +62,63 @@ export function looksLikePrice(bars: Bar[]): boolean {
   return Number.isFinite(ac) && ac > -0.6;
 }
 
+export interface Tile {
+  b64: string;
+  w: number;
+  h: number;
+  /** tile origin in the shot's pixels and the magnification used */
+  x0: number;
+  y0: number;
+  k: number;
+}
+
+/**
+ * Zoomed crops of the chart area for a second, closer look at the small execution markers: the candle area is cut into
+ * overlapping pieces, each enlarged (up to 3x) so a 10 px arrow becomes readable.
+ */
+export function zoomTiles(shot: Shot): Tile[] {
+  const r = extractCandles(shot.img);
+  if (!r) return [];
+  const x0 = Math.max(0, Math.floor(r.plot.x0 - 24)), x1 = Math.min(shot.width, Math.ceil(r.plot.x1 + 24));
+  const y0 = Math.max(0, Math.floor(r.plot.y0 - 50)), y1 = Math.min(shot.height, Math.ceil(r.plot.y1 + 50));
+  const full = document.createElement("canvas");
+  full.width = shot.width;
+  full.height = shot.height;
+  full.getContext("2d")!.putImageData(shot.img, 0, 0);
+  const n = Math.max(1, Math.min(4, Math.round((x1 - x0) / 420)));
+  const step = (x1 - x0) / n;
+  const out: Tile[] = [];
+  for (let i = 0; i < n; i++) {
+    const tx0 = Math.max(x0, Math.round(x0 + i * step - step * 0.15)), tx1 = Math.min(x1, Math.round(x0 + (i + 1) * step + step * 0.15));
+    const w = tx1 - tx0, h = y1 - y0;
+    if (w < 60 || h < 60) continue;
+    const k = Math.min(3, 1400 / Math.max(w, h));
+    const c = document.createElement("canvas");
+    c.width = Math.max(100, Math.round(w * k));
+    c.height = Math.max(100, Math.round(h * k));
+    const cx = c.getContext("2d")!;
+    cx.imageSmoothingQuality = "high";
+    cx.drawImage(full, tx0, y0, w, h, 0, 0, c.width, c.height);
+    out.push({ b64: c.toDataURL("image/jpeg", 0.92).split(",")[1], w: c.width, h: c.height, x0: tx0, y0, k: c.width / w });
+  }
+  return out;
+}
+
+/** Markers read from the zoomed tiles → shot pixels, with the same marker seen in two overlapping tiles merged. */
+export function mergeTileMarkers(tiles: Tile[], reads: ({ executions: ChartRead["executions"] } | null)[]): ChartRead["executions"] {
+  const all: ChartRead["executions"] = [];
+  reads.forEach((rd, i) => {
+    const t = tiles[i];
+    if (!rd || !t) return;
+    for (const e of rd.executions) {
+      const x = t.x0 + e.x / t.k, y = t.y0 + e.y / t.k;
+      if (all.some((q) => q.side === e.side && Math.abs(q.x - x) < 8 && Math.abs(q.y - y) < 14)) continue;
+      all.push({ ...e, x, y });
+    }
+  });
+  return all;
+}
+
 export interface FromShot {
   bars: Bar[];
   interval: number;

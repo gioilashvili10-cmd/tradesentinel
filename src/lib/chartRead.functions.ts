@@ -18,6 +18,11 @@ Answer with ONE JSON object and nothing else, using pixel coordinates of THIS im
 }
 "executions" are the buy / sell markers drawn on the chart (arrows, flags, tags, labels such as "Buy 5 @ 29774.00"). x,y = the tip/anchor point of the marker on the candles. Use price/qty/time only when printed next to the marker, otherwise null. Return [] for a list you cannot see. Never guess numbers that are not visible.`;
 
+const MARKERS_PROMPT = (w: number, h: number) => `This is a ZOOMED-IN part of a trading chart, ${w}x${h} pixels (origin top-left). Find every buy / sell execution marker drawn on the candles: arrows, flags, small tags or labels such as "B", "S", "Buy", "Sell", "Buy 5 @ 29774.00", triangles, circles with letters. Look carefully at every candle, markers can be small.
+Answer with ONE JSON object and nothing else:
+{"executions": [{"side": "B" | "S", "x": number, "y": number, "price": number | null, "qty": number | null, "time": "HH:MM" | null}]}
+x,y = pixel position of the marker's tip / anchor point in THIS image. side B = buy (usually green / up arrow), S = sell (usually red / down arrow). Use price / qty / time only when printed next to the marker, otherwise null. Return {"executions": []} when there is none. Never invent markers.`;
+
 const Out = z.object({
   symbol: z.string().nullable().optional(),
   candleMinutes: z.number().nullable().optional(),
@@ -38,13 +43,14 @@ export const readChartScreenshot = createServerFn({ method: "POST" })
       mime: z.enum(["image/jpeg", "image/png", "image/webp"]),
       width: z.number().int().min(100).max(4000),
       height: z.number().int().min(100).max(4000),
+      task: z.enum(["full", "markers"]).default("full"),
     }),
   )
   .handler(async ({ data }): Promise<{ ok: true; read: ChartRead } | { ok: false; error: "no_key" | "source_error" | "unreadable"; detail?: string }> => {
     const anthropic = process.env.ANTHROPIC_API_KEY;
     const lovable = process.env.LOVABLE_API_KEY;
     if (!anthropic && !lovable) return { ok: false, error: "no_key" };
-    const prompt = PROMPT(data.width, data.height);
+    const prompt = data.task === "markers" ? MARKERS_PROMPT(data.width, data.height) : PROMPT(data.width, data.height);
     let res: Response;
     try {
       res = anthropic

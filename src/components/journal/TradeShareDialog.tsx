@@ -20,7 +20,7 @@ import { extractLayout, renderFrame, type RenderSpec } from "@/lib/shareCanvas";
 import { fmtMoney } from "@/lib/format";
 import { fetchMarketBars } from "@/lib/market.functions";
 import { readChartScreenshot } from "@/lib/chartRead.functions";
-import { buildFromShot, loadShot, looksLikePrice } from "@/lib/screenshotSeries";
+import { buildFromShot, loadShot, looksLikePrice, mergeTileMarkers, zoomTiles } from "@/lib/screenshotSeries";
 import {
   alignSeries,
   buildChart,
@@ -285,7 +285,18 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
           setSeriesMsg(r.error === "no_key" ? "Screenshot reading is not available on the server yet." : "Couldn't read the screenshot. Try again.");
         return false;
       }
-      const out = buildFromShot(trade, shot, r.read);
+      let read = r.read;
+      if (read.executions.length < 2) {
+        // markers are small: look again at enlarged pieces of the chart
+        const tiles = zoomTiles(shot);
+        const reads = await Promise.all(
+          tiles.map((t) => readShot({ data: { image: t.b64, mime: "image/jpeg", width: t.w, height: t.h, task: "markers" } }).then((x) => (x.ok ? x.read : null)).catch(() => null)),
+        );
+        if (!alive()) return false;
+        const found = mergeTileMarkers(tiles, reads);
+        if (found.length >= 2) read = { ...read, executions: found };
+      }
+      const out = buildFromShot(trade, shot, read);
       if ("error" in out) {
         if (!silent) setSeriesMsg(out.error);
         return false;
