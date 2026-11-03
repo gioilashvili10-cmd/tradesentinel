@@ -58,8 +58,18 @@ export interface Settings {
   rules?: PropRules;
 }
 
+/** One execution, exactly as it happened (scale-ins stay separate; they are not merged into the average entry). */
+export interface Fill {
+  t: number;
+  price: number;
+  side: "buy" | "sell";
+  size: number;
+}
+
 export interface State {
   position: Position | null;
+  /** Every execution in order (older saved sessions don't have it). */
+  fills?: Fill[];
   orders: PendingOrder[];
   closed: ClosedTrade[];
   balance: number;
@@ -72,7 +82,7 @@ export interface State {
 }
 
 export const newState = (settings: Settings): State => ({
-  position: null, orders: [], closed: [], balance: settings.startBalance, settings, seq: 0,
+  position: null, orders: [], closed: [], fills: [], balance: settings.startBalance, settings, seq: 0,
   ...(settings.rules?.enabled ? { prop: { peak: settings.startBalance, dayKey: "", dayStart: settings.startBalance, status: "active" as const } } : {}),
 });
 
@@ -93,6 +103,7 @@ export function propBlock(st: State, addSize = 0, side?: Side): string | null {
 }
 
 const dir = (s: Side) => (s === "long" ? 1 : -1);
+const withFill = (st: State, side: Side, size: number, price: number, t: number): State => ({ ...st, fills: [...(st.fills ?? []), { t, price, side: side === "long" ? "buy" : "sell", size }] });
 
 export function unrealized(st: State, price: number): number {
   const p = st.position;
@@ -126,19 +137,19 @@ function reduceAt(st: State, qty: number, price: number, time: number, reason: E
     risk,
     partial: !full,
   };
-  return {
+  return withFill({
     ...st,
     position: full ? null : { ...p, size: round8(p.size - q) },
     closed: [...st.closed, t],
     balance: st.balance + net,
     seq: st.seq + 1,
-  };
+  }, p.side === "long" ? "short" : "long", q, price, time);
 }
 const round8 = (n: number) => Math.round(n * 1e8) / 1e8;
 const closeAt = (st: State, price: number, time: number, reason: ExitReason) => (st.position ? reduceAt(st, st.position.size, price, time, reason) : st);
 
 function openNew(st: State, side: Side, size: number, price: number, time: number, sl: number | null, tp: number | null): State {
-  return { ...st, seq: st.seq + 1, position: { id: `p${st.seq + 1}`, side, entry: price, size, sl, tp, initialSl: sl, openedAt: time } };
+  return withFill({ ...st, seq: st.seq + 1, position: { id: `p${st.seq + 1}`, side, entry: price, size, sl, tp, initialSl: sl, openedAt: time } }, side, size, price, time);
 }
 
 /** Validate SL/TP are on the correct side of `ref`. Returns an error string or null. */
@@ -164,7 +175,7 @@ export function marketOrder(st: State, side: Side, size: number, price: number, 
     const entry = (p.entry * p.size + price * size) / total;
     const next: Position = { ...p, entry, size: round8(total), sl: sl ?? p.sl, tp: tp ?? p.tp };
     if (next.initialSl == null && sl != null) next.initialSl = sl;
-    return { ...st, position: next };
+    return withFill({ ...st, position: next }, side, size, price, time);
   }
   if (size < p.size - 1e-9) return reduceAt(st, size, price, time, reason);
   const rest = round8(size - p.size);

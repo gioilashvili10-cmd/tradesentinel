@@ -782,6 +782,18 @@ function BacktestPage() {
   const marks: ExecMark[] = useMemo(() => {
     if (!st || !cstyle.execMarks) return [];
     const out: ExecMark[] = [];
+    if (st.fills) {
+      // every execution on its own: a scale-in is a new mark at ITS price, the earlier one stays where it was
+      const merged: typeof st.fills = [];
+      for (const f of st.fills) {
+        const l = merged[merged.length - 1];
+        // a reversal is one order that closes and opens at the same price: show it as one mark
+        if (l && l.t === f.t && l.price === f.price && l.side === f.side) merged[merged.length - 1] = { ...l, size: l.size + f.size };
+        else merged.push(f);
+      }
+      for (const f of merged) out.push({ t: f.t, price: f.price, side: f.side, label: `${f.side === "buy" ? "Buy" : "Sell"} ${f.size} @ ${f.price}`, size: f.size });
+      return out;
+    }
     for (const t of st.closed) {
       const long = t.side === "long";
       out.push({ t: t.openedAt, price: t.entry, side: long ? "buy" : "sell", label: `${long ? "Buy" : "Sell"} ${t.size} @ ${t.entry}`, size: t.size });
