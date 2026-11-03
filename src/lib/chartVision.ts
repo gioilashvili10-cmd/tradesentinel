@@ -56,10 +56,26 @@ export function extractCandles(img: PxImage, region?: PxRegion): PxResult | null
   const R: PxRegion = region ?? { x0: Math.round(W * 0.01), x1: Math.round(W * 0.935), y0: Math.round(H * 0.07), y1: Math.round(H * 0.93) };
   const col = extractColour(img, R);
   const mono = extractMono(img, R);
-  if (!col) return mono;
-  if (!mono) return col;
-  // coloured candles win unless the black/white reading found clearly more of them
-  return mono.candles.length > col.candles.length * 1.25 ? mono : col;
+  if (!col || col.candles.length < 12) return mono && mono.candles.length >= 12 ? mono : col ?? mono;
+  if (!mono || mono.candles.length < 12) return col;
+  // two readers, two readings: keep the one that behaves like a price chart (each candle opens where the last closed)
+  return mess(mono) < mess(col) - 0.08 ? mono : col;
+}
+
+/** How jumpy a reading is: median open-vs-previous-close gap relative to the median candle size (0 = perfect). */
+function mess(r: PxResult): number {
+  const c = r.candles;
+  const med = (v: number[]) => v.slice().sort((a, b) => a - b)[Math.floor(v.length / 2)];
+  const gaps: number[] = [], hs: number[] = [];
+  for (let i = 1; i < c.length; i++) {
+    const prevClose = c[i - 1].up ? c[i - 1].top : c[i - 1].bot;
+    const open = c[i].up ? c[i].bot : c[i].top;
+    gaps.push(Math.abs(open - prevClose));
+    hs.push(c[i].lo - c[i].hi);
+  }
+  const h = med(hs) || 1;
+  const tall = hs.filter((x) => x > h * 8).length / hs.length;
+  return med(gaps) / h + tall * 10;
 }
 
 function extractColour(img: PxImage, R: PxRegion): PxResult | null {
@@ -207,7 +223,31 @@ function extractMono(img: PxImage, R: PxRegion): PxResult | null {
   for (let k = 1; k < 64; k++) if (hist[k] > hist[bk]) bk = k;
   const bg = bk * 4 + 2;
   const THR = 42;
-  const raw = (x: number, y: number) => Math.abs(L[y * bw + x] - bg) >= THR;
+  const lum0 = (x: number, y: number) => Math.abs(L[y * bw + x] - bg) >= THR;
+  // The candles' own colours: the colours of thin (1 px) vertical strokes — wicks. Anything else that differs from the
+  // background (trend lines, position boxes, text, drawings) has other colours and is ignored.
+  const pal = new Map<number, { n: number; r: number; g: number; b: number }>();
+  for (let y = 1; y < bh - 1; y++) {
+    for (let x = 1; x < bw - 1; x++) {
+      if (!lum0(x, y) || !lum0(x, y - 1) || !lum0(x, y + 1) || lum0(x - 1, y) || lum0(x + 1, y)) continue;
+      const i = ((R.y0 + y) * W + R.x0 + x) * 4;
+      const key = ((data[i] >> 4) << 8) | ((data[i + 1] >> 4) << 4) | (data[i + 2] >> 4);
+      const e = pal.get(key) ?? { n: 0, r: 0, g: 0, b: 0 };
+      e.n++; e.r += data[i]; e.g += data[i + 1]; e.b += data[i + 2];
+      pal.set(key, e);
+    }
+  }
+  const ranked = [...pal.values()].sort((a, b) => b.n - a.n);
+  const palette = ranked.length && ranked[0].n >= 6 ? ranked.filter((e) => e.n >= ranked[0].n * 0.3).slice(0, 2).map((e) => [e.r / e.n, e.g / e.n, e.b / e.n]) : [];
+  const nearPalette = (x: number, y: number) => {
+    const i = ((R.y0 + y) * W + R.x0 + x) * 4;
+    for (const c of palette) {
+      const dr = data[i] - c[0], dg = data[i + 1] - c[1], db = data[i + 2] - c[2];
+      if (dr * dr + dg * dg + db * db <= 70 * 70) return true;
+    }
+    return false;
+  };
+  const raw = (x: number, y: number) => lum0(x, y) && (palette.length === 0 || nearPalette(x, y));
   // frames, borders and full-width level lines are not candles: rows / columns that are ink nearly all the way across
   const badRow = new Uint8Array(bh), badCol = new Uint8Array(bw);
   for (let y = 0; y < bh; y++) {
@@ -236,6 +276,58 @@ function extractMono(img: PxImage, R: PxRegion): PxResult | null {
       if (!on && a >= 0) {
         if (x - a >= 30) for (let k = a; k < x; k++) if (!raw(k, y - 2) && !raw(k, y + 2)) lineMask[y * bw + k] = 1;
         a = -1;
+      }
+    }
+  }
+  // long thin VERTICAL lines (edges of position boxes, session lines): a stroke >= 60 px with nothing beside it
+  for (let x = 2; x < bw - 2; x++) {
+    let a = -1;
+    for (let y = 0; y <= bh; y++) {
+      const on = y < bh && raw(x, y);
+      if (on && a < 0) a = y;
+      if (!on && a >= 0) {
+        if (y - a >= 60) {
+          let alone = 0;
+          for (let k = a; k < y; k++) if (!raw(x - 2, k) && !raw(x + 2, k)) alone++;
+          if (alone >= (y - a) * 0.95) for (let k = a; k < y; k++) lineMask[k * bw + x] = 1;
+        }
+        a = -1;
+      }
+    }
+  }
+  // long thin objects of any slope (trend lines, rays, channels): a connected piece of ink that is wide but nearly empty
+  {
+    const seen = new Uint8Array(bw * bh);
+    const stack: number[] = [];
+    for (let y0 = 0; y0 < bh; y0++) {
+      for (let x0 = 0; x0 < bw; x0++) {
+        const s0 = y0 * bw + x0;
+        if (seen[s0] || badRow[y0] || badCol[x0] || lineMask[s0] || !raw(x0, y0)) continue;
+        const members: number[] = [];
+        let xa = x0, xb = x0, ya = y0, yb = y0;
+        stack.push(s0);
+        seen[s0] = 1;
+        while (stack.length) {
+          const c = stack.pop()!;
+          members.push(c);
+          const cx = c % bw, cy = (c / bw) | 0;
+          if (cx < xa) xa = cx;
+          if (cx > xb) xb = cx;
+          if (cy < ya) ya = cy;
+          if (cy > yb) yb = cy;
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              const nx = cx + dx, ny = cy + dy;
+              if (nx < 0 || ny < 0 || nx >= bw || ny >= bh) continue;
+              const ns = ny * bw + nx;
+              if (seen[ns] || badRow[ny] || badCol[nx] || lineMask[ns] || !raw(nx, ny)) continue;
+              seen[ns] = 1;
+              stack.push(ns);
+            }
+          }
+        }
+        const w = xb - xa + 1, h = yb - ya + 1;
+        if (w >= 50 && members.length / (w * h) < 0.12) for (const m of members) lineMask[m] = 1;
       }
     }
   }
@@ -334,6 +426,14 @@ function extractMono(img: PxImage, R: PxRegion): PxResult | null {
       const bad = bands.filter((q) => q !== main && (q.n < main.n * 0.15 || q.a > bh * 0.88 || q.b < bh * 0.08));
       keep = keep.filter((m) => !bad.some((q) => m.hi - R.y0 >= q.a - 1 && m.lo - R.y0 <= q.b + 1));
     }
+  }
+
+  // overlay leftovers (box edges, labels glued to a candle) show up as absurdly tall "candles"
+  {
+    const hs = keep.map((m) => m.lo - m.hi).sort((a, b) => a - b);
+    const mh = hs[Math.floor(hs.length / 2)] || 1;
+    const cap = Math.max(60, mh * 6);
+    keep = keep.filter((m) => m.lo - m.hi <= cap);
   }
 
   // direction: choose, for every candle, which end of the body is the close — the one nearest the next open

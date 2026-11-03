@@ -59,7 +59,22 @@ export function looksLikePrice(bars: Bar[]): boolean {
   for (const v of r) den += v * v;
   if (den === 0) return false;
   const ac = num / den;
-  return Number.isFinite(ac) && ac > -0.6;
+  if (!Number.isFinite(ac) || ac <= -0.6) return false;
+  // continuity: a real candle opens about where the previous one closed — a misread picture jumps around
+  const med = (v: number[]) => v.slice().sort((a, b) => a - b)[Math.floor(v.length / 2)];
+  const gaps: number[] = [], ranges: number[] = [];
+  for (let i = 1; i < bars.length; i++) {
+    gaps.push(Math.abs(bars[i].o - bars[i - 1].c));
+    ranges.push(bars[i].h - bars[i].l);
+  }
+  const mr = med(ranges);
+  if (mr > 0 && med(gaps) > mr * 0.9) return false;
+  // and no candle may be absurdly tall next to the others
+  const tall = ranges.filter((x) => x > Math.max(mr * 8, 1e-9)).length;
+  if (tall > bars.length * 0.02) return false;
+  // a close almost never jumps more than a few candle-heights; a misread picture does it all the time
+  const big = r.filter((v) => Math.abs(v) > 4 * Math.max(mr, 1e-9)).length / r.length;
+  return big < 0.08;
 }
 
 export interface Tile {
