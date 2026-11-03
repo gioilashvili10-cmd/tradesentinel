@@ -20,7 +20,7 @@ import { extractLayout, renderFrame, type RenderSpec } from "@/lib/shareCanvas";
 import { fmtMoney } from "@/lib/format";
 import { fetchMarketBars } from "@/lib/market.functions";
 import { readChartScreenshot } from "@/lib/chartRead.functions";
-import { buildFromShot, loadShot } from "@/lib/screenshotSeries";
+import { buildFromShot, loadShot, looksLikePrice } from "@/lib/screenshotSeries";
 import {
   alignSeries,
   buildChart,
@@ -182,7 +182,8 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
       spanRef.current = computeSpan(trade, ex);
       const saved = await loadSeries(trade.id);
       if (!alive) return;
-      if (saved?.source === "screenshot") {
+      const badShot = saved?.source === "screenshot" && !looksLikePrice(saved.bars);
+      if (saved?.source === "screenshot" && !badShot) {
         setSeries(saved);
         setUseAnyway(true);
         return;
@@ -193,7 +194,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
         if (await fromScreenshot(true, () => alive)) return;
         if (!alive) return;
       }
-      if (saved) {
+      if (saved && !badShot) {
         setSeries(saved);
         return;
       }

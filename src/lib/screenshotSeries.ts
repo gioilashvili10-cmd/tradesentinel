@@ -46,6 +46,22 @@ const toMin = (s: string | null | undefined): number | null => {
 };
 const SIZES = [1, 2, 3, 5, 10, 15, 30, 60, 240];
 
+/**
+ * Sanity check for a traced series. Real prices wander; a perfectly regular up-down-up-down saw (what a misread picture
+ * produces) has returns that flip sign every candle. Returns false for such garbage.
+ */
+export function looksLikePrice(bars: Bar[]): boolean {
+  if (bars.length < 12) return false;
+  const r: number[] = [];
+  for (let i = 1; i < bars.length; i++) r.push(bars[i].c - bars[i - 1].c);
+  let num = 0, den = 0;
+  for (let i = 0; i + 1 < r.length; i++) num += r[i] * r[i + 1];
+  for (const v of r) den += v * v;
+  if (den === 0) return false;
+  const ac = num / den;
+  return Number.isFinite(ac) && ac > -0.6;
+}
+
 export interface FromShot {
   bars: Bar[];
   interval: number;
@@ -141,6 +157,7 @@ export function buildFromShot(trade: Trade, shot: Shot, ai: ChartRead): FromShot
     const long = (trade.direction ?? "Long") !== "Short";
     const mk = (id: string, side: "B" | "S", price: number, i: number): Exec => ({ id, side, price, time: hhmm((bars[i].t - tradeDay0) / 60_000), qty: qtyDefault });
     const ex2 = [mk("s0", long ? "B" : "S", trade.entryPrice as number, ie), mk("s1", long ? "S" : "B", trade.exitPrice as number, ix)];
+    if (!looksLikePrice(bars)) return { error: "This screenshot doesn't look like a normal candle chart I can trace." };
     return { bars, interval: size * 60_000, execs: ex2 };
   }
   const execs: Exec[] = exs
@@ -154,6 +171,7 @@ export function buildFromShot(trade: Trade, shot: Shot, ai: ChartRead): FromShot
     })
     .sort((a, b) => a.t - b.t)
     .map((e, k): Exec => ({ id: `s${k}`, side: e.side, price: Math.round(e.price * 1e4) / 1e4, time: hhmm((e.t - tradeDay0) / 60_000), qty: e.qty }));
+  if (!looksLikePrice(bars)) return { error: "This screenshot doesn't look like a normal candle chart I can trace." };
   const first = execs[0], last = execs[execs.length - 1];
   return { bars, interval: size * 60_000, execs, entryPrice: first.price, exitPrice: last.price, entryTime: first.time, exitTime: last.time };
 }
