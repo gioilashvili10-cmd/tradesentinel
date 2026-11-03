@@ -241,6 +241,7 @@ export function startAuthSync(onInitialResolved?: () => void) {
       if (event === "SIGNED_OUT" || event === "TOKEN_REFRESHED" || event === "SIGNED_IN" || event === "INITIAL_SESSION" || event === "USER_UPDATED") {
         const u = session?.user;
         writeCachedSession(u ? sessionFromSupabaseUser(u) : null);
+        if (u) void refreshSession();
         if (event === "INITIAL_SESSION") markResolved();
       }
     });
