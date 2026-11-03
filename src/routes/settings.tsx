@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Camera, Loader2, Save, Trash2, Upload, User as UserIcon } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { getSession, onAuthChange, type Session } from "@/lib/auth";
+import { getSession, onAuthChange, refreshSession, type Session } from "@/lib/auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -161,6 +161,9 @@ function SettingsPage() {
           { onConflict: "id" },
         );
       if (profErr) throw profErr;
+      const fresh = await refreshSession();
+      if (fresh) setSession(fresh);
+      setUsername(trimmed);
       toast.success("Username saved.");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not save username.");
