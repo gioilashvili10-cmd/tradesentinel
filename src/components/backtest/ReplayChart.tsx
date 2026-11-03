@@ -681,12 +681,20 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
 
     // execution marks (fills)
     if (sty.execMarks) {
+      const stack = new Map<string, number>();
       for (const m of props.current.marks ?? []) {
         const fi = idxOfT(cs, m.t);
         const x = Math.round((fi - first) * step + step / 2) + 0.5;
         if (x < 0 || x > plotW || m.price < min || m.price > max) continue;
-        const y = yOf(m.price);
         const buy = m.side === "buy";
+        // the marker sits outside its candle: a buy hangs below the candle's low, a sell stands above its high
+        const ci = Math.max(0, Math.min(cs.length - 1, Math.floor(fi + 1e-6)));
+        const key = `${ci}|${buy ? 1 : 0}`;
+        const nth = stack.get(key) ?? 0;
+        stack.set(key, nth + 1);
+        const szS = Math.max(6, Math.min(26, sty.execSize || 12));
+        const gap = 4 + nth * (szS * 2.3 + FS + 12);
+        const y = (buy ? yOf(cs[ci].l) + gap : yOf(cs[ci].h) - gap);
         const tv = sty.execShape === "tradingview";
         const col = (buy ? sty.execBuy : sty.execSell) || (buy ? "#2962ff" : "#f23645");
         const d = buy ? 1 : -1; // marker sits below a buy, above a sell
