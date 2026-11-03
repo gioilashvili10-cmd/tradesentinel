@@ -229,12 +229,13 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
 
     const v = view.current;
     v.visible = Math.max(12, Math.min(v.visible, Math.max(12, n + 40)));
-    v.offset = Math.max(0, Math.min(v.offset, Math.max(0, n - 8)));
+    // negative offset = empty room to the right of the last candle (drag the chart to the left, like TradingView)
+    v.offset = Math.max(-Math.round(v.visible * 0.8), Math.min(v.offset, Math.max(0, n - 8)));
     const rightPad = Math.max(3, Math.round(v.visible * 0.05));
     const step = plotW / (v.visible + rightPad);
     const last = n - 1 - v.offset;
     const first = last - v.visible + 1;
-    const i0 = Math.max(0, first), i1 = last;
+    const i0 = Math.max(0, first), i1 = Math.min(last, n - 1);
 
     let min = Infinity, max = -Infinity;
     for (let i = i0; i <= i1; i++) {
