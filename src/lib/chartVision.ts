@@ -52,8 +52,18 @@ const hueDist = (a: number, b: number) => {
  * @param region where to look (defaults to the middle of the picture: header text, price axis and time axis are left out)
  */
 export function extractCandles(img: PxImage, region?: PxRegion): PxResult | null {
-  const { width: W, height: H, data } = img;
-  const R: PxRegion = region ?? { x0: Math.round(W * 0.01), x1: Math.round(W * 0.92), y0: Math.round(H * 0.07), y1: Math.round(H * 0.93) };
+  const { width: W, height: H } = img;
+  const R: PxRegion = region ?? { x0: Math.round(W * 0.01), x1: Math.round(W * 0.935), y0: Math.round(H * 0.07), y1: Math.round(H * 0.93) };
+  const col = extractColour(img, R);
+  const mono = extractMono(img, R);
+  if (!col) return mono;
+  if (!mono) return col;
+  // coloured candles win unless the black/white reading found clearly more of them
+  return mono.candles.length > col.candles.length * 1.25 ? mono : col;
+}
+
+function extractColour(img: PxImage, R: PxRegion): PxResult | null {
+  const { width: W, data } = img;
   const bw = R.x1 - R.x0, bh = R.y1 - R.y0;
   if (bw < 40 || bh < 40) return null;
 
@@ -154,7 +164,12 @@ export function extractCandles(img: PxImage, region?: PxRegion): PxResult | null
   }
   if (candles.length < 5) return null;
   candles.sort((p, q) => p.x - q.x);
-  // 5) drop strays far away from the main run (header text, a stray arrow…): keep the longest run with regular gaps
+  return mainRun(candles);
+}
+
+/** Drop strays far away from the main run (header text, a stray arrow…): keep the longest run with regular gaps. */
+function mainRun(candles: PxCandle[]): PxResult | null {
+  if (candles.length < 5) return null;
   const gaps = candles.slice(1).map((c, i) => c.x - candles[i].x).sort((p, q) => p - q);
   const pitch = Math.max(1, gaps[Math.floor(gaps.length / 2)]);
   let bestS = 0, bestLen = 0, s = 0;
@@ -167,6 +182,203 @@ export function extractCandles(img: PxImage, region?: PxRegion): PxResult | null
   const run = candles.slice(bestS, bestS + bestLen);
   if (run.length < 5) return null;
   return { candles: run, plot: { x0: run[0].x, x1: run[run.length - 1].x, y0: Math.min(...run.map((c) => c.hi)), y1: Math.max(...run.map((c) => c.lo)) } };
+}
+
+/**
+ * Black & white / grey charts (no green-red): ink = pixels clearly lighter or darker than the background.
+ * Candles are the columns with a vertical stroke of at least 2 px (grid lines, dotted price lines and 1 px level lines
+ * are too faint or too thin). Up / down is not visible in grey, so it is inferred: an open sits where the previous close was.
+ */
+function extractMono(img: PxImage, R: PxRegion): PxResult | null {
+  const { width: W, data } = img;
+  const bw = R.x1 - R.x0, bh = R.y1 - R.y0;
+  if (bw < 40 || bh < 40) return null;
+  const L = new Uint8Array(bw * bh);
+  const hist = new Float64Array(64);
+  for (let y = 0; y < bh; y++) {
+    for (let x = 0; x < bw; x++) {
+      const i = ((R.y0 + y) * W + R.x0 + x) * 4;
+      const l = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+      L[y * bw + x] = l;
+      hist[l >> 2] += 1;
+    }
+  }
+  let bk = 0;
+  for (let k = 1; k < 64; k++) if (hist[k] > hist[bk]) bk = k;
+  const bg = bk * 4 + 2;
+  const THR = 42;
+  const raw = (x: number, y: number) => Math.abs(L[y * bw + x] - bg) >= THR;
+  // frames, borders and full-width level lines are not candles: rows / columns that are ink nearly all the way across
+  const badRow = new Uint8Array(bh), badCol = new Uint8Array(bw);
+  for (let y = 0; y < bh; y++) {
+    let n = 0;
+    for (let x = 0; x < bw; x++) if (raw(x, y)) n++;
+    if (n > bw * 0.8) badRow[y] = 1;
+  }
+  for (let x = 0; x < bw; x++) {
+    let n = 0, strokes = 0, prev = false;
+    for (let y = 0; y < bh; y++) {
+      const on = raw(x, y);
+      if (on) n++;
+      if (on && !prev) strokes++;
+      prev = on;
+    }
+    // solid full-height lines, and dashed vertical lines (crosshair, session separators): many strokes in one column
+    if (n > bh * 0.85 || (strokes >= 8 && n > bh * 0.2)) badCol[x] = 1;
+  }
+  // thin horizontal lines (position / price levels): long ink runs with nothing 2 px above and below
+  const lineMask = new Uint8Array(bw * bh);
+  for (let y = 2; y < bh - 2; y++) {
+    let a = -1;
+    for (let x = 0; x <= bw; x++) {
+      const on = x < bw && raw(x, y);
+      if (on && a < 0) a = x;
+      if (!on && a >= 0) {
+        if (x - a >= 30) for (let k = a; k < x; k++) if (!raw(k, y - 2) && !raw(k, y + 2)) lineMask[y * bw + k] = 1;
+        a = -1;
+      }
+    }
+  }
+  const ink = (x: number, y: number) => !badRow[y] && !badCol[x] && !lineMask[y * bw + x] && raw(x, y);
+
+  // vertical strokes (>= 2 px) of every column; neighbouring columns join one candle only when their strokes overlap,
+  // so text sitting under / over the candles stays a separate (and later discarded) object
+  type G = { xa: number; xb: number; hi: number; lo: number };
+  const groups: G[] = [];
+  let open: G[] = [];
+  for (let x = 0; x < bw; x++) {
+    const next: G[] = [];
+    let a = -1;
+    for (let y = 0; y <= bh; y++) {
+      const on = y < bh && ink(x, y);
+      if (on && a < 0) a = y;
+      if (!on && a >= 0) {
+        const b = y - 1;
+        if (b - a + 1 >= 2 && b - a + 1 < bh * 0.9) {
+          const g = open.find((q) => a <= q.lo + 2 && b >= q.hi - 2) ?? next.find((q) => q.xa === x && a <= q.lo + 2 && b >= q.hi - 2);
+          if (g) {
+            g.xb = x;
+            g.hi = Math.min(g.hi, a);
+            g.lo = Math.max(g.lo, b);
+            if (!next.includes(g)) next.push(g);
+          } else {
+            const ng: G = { xa: x, xb: x, hi: a, lo: b };
+            groups.push(ng);
+            next.push(ng);
+          }
+        }
+        a = -1;
+      }
+    }
+    open = next;
+  }
+  if (groups.length < 5) return null;
+  const widths = groups.map((g) => g.xb - g.xa + 1).sort((p, q) => p - q);
+  const medW = widths[Math.floor(widths.length / 2)];
+
+  interface M { x: number; hi: number; lo: number; top: number; bot: number; hollow: boolean; body: boolean }
+  const ms: M[] = [];
+  const push = (xa: number, xb: number, hi: number, lo: number) => {
+    if (lo - hi < 1) return;
+    const w = xb - xa + 1;
+    const need = w <= 3 ? w : w === 4 ? 3 : Math.ceil(w * 0.7);
+    let bt = Infinity, bb = -Infinity;
+    if (w >= 3) {
+      for (let y = hi; y <= lo; y++) {
+        let n = 0;
+        for (let x = xa; x <= xb; x++) if (ink(x, y)) n++;
+        if (n >= need) { if (y < bt) bt = y; if (y > bb) bb = y; }
+      }
+    }
+    const body = Number.isFinite(bt) && bb > bt;
+    if (!body) { bt = bb = (hi + lo) / 2; }
+    // filled or hollow: is the middle of the body ink?
+    let hollow = false;
+    if (body && bb - bt >= 4 && w >= 4) {
+      const cy = Math.round((bt + bb) / 2), cx = Math.round((xa + xb) / 2);
+      hollow = !ink(cx, cy);
+    }
+    ms.push({ x: R.x0 + (xa + xb) / 2, hi: R.y0 + hi, lo: R.y0 + lo, top: R.y0 + bt, bot: R.y0 + bb, hollow, body });
+  };
+  for (const g of groups) {
+    const w = g.xb - g.xa + 1;
+    if (w > Math.max(24, medW * 5)) continue;
+    if (medW >= 3 && w > medW * 1.7) {
+      const n = Math.round(w / (medW + 1));
+      const each = w / n;
+      for (let k = 0; k < n; k++) push(Math.round(g.xa + k * each), Math.max(Math.round(g.xa + (k + 1) * each) - 1, Math.round(g.xa + k * each)), g.hi, g.lo);
+    } else push(g.xa, g.xb, g.hi, g.lo);
+  }
+  ms.sort((p, q) => p.x - q.x);
+  const run = mainRun(ms.map((m) => ({ x: m.x, hi: m.hi, lo: m.lo, top: m.top, bot: m.bot, up: false })));
+  if (!run) return null;
+  let keep = ms.filter((m) => m.x >= run.candles[0].x && m.x <= run.candles[run.candles.length - 1].x);
+  // text of the time axis / labels that looks like candles: it forms its own band of rows, cut off from the price action
+  {
+    const cover = new Int32Array(bh + 2);
+    for (const m of keep) for (let y = Math.max(0, Math.floor(m.hi - R.y0)); y <= Math.min(bh - 1, Math.ceil(m.lo - R.y0)); y++) cover[y]++;
+    const bands: { a: number; b: number; n: number }[] = [];
+    let cur: { a: number; b: number; n: number } | null = null;
+    for (let y = 0; y < bh; y++) {
+      if (cover[y] > 0) {
+        if (cur && y - cur.b <= 12) cur.b = y;
+        else { cur = { a: y, b: y, n: 0 }; bands.push(cur); }
+      }
+    }
+    for (const m of keep) {
+      const bd = bands.find((q) => m.hi - R.y0 >= q.a - 1 && m.lo - R.y0 <= q.b + 1);
+      if (bd) bd.n++;
+    }
+    if (bands.length > 1) {
+      const main = bands.reduce((p, q) => (q.n > p.n ? q : p));
+      const bad = bands.filter((q) => q !== main && (q.n < main.n * 0.15 || q.a > bh * 0.88 || q.b < bh * 0.08));
+      keep = keep.filter((m) => !bad.some((q) => m.hi - R.y0 >= q.a - 1 && m.lo - R.y0 <= q.b + 1));
+    }
+  }
+
+  // direction: choose, for every candle, which end of the body is the close — the one nearest the next open
+  const cost = (c: M, down: boolean, n: M, nDown: boolean) => {
+    const close = down ? c.bot : c.top;
+    const nOpen = nDown ? n.top : n.bot;
+    return Math.abs(close - nOpen);
+  };
+  const fixed = (c: M): boolean | null => null;
+  void fixed;
+  const hollowN = keep.filter((m) => m.body && m.hollow).length, solidN = keep.filter((m) => m.body && !m.hollow).length;
+  const twoKinds = hollowN >= keep.length * 0.12 && solidN >= keep.length * 0.12;
+  const n = keep.length;
+  let down: boolean[];
+  if (twoKinds) {
+    // two kinds of body (e.g. black / white): decide which kind is "down" by how well the opens follow the closes
+    const score = (solidIsDown: boolean) => {
+      let t = 0;
+      for (let i = 0; i + 1 < n; i++) t += cost(keep[i], keep[i].hollow !== solidIsDown, keep[i + 1], keep[i + 1].hollow !== solidIsDown);
+      return t;
+    };
+    const solidIsDown = score(true) <= score(false);
+    down = keep.map((m) => m.hollow !== solidIsDown);
+  } else {
+    // one kind of body: pick the direction chain with the smallest open/close mismatch (2-state Viterbi)
+    const best = [[0, 0]], from: number[][] = [[0, 0]];
+    for (let i = 1; i < n; i++) {
+      best[i] = [0, 0];
+      from[i] = [0, 0];
+      for (let s = 0; s < 2; s++) {
+        let bv = Infinity, bp = 0;
+        for (let p = 0; p < 2; p++) {
+          const v = best[i - 1][p] + cost(keep[i - 1], p === 1, keep[i], s === 1);
+          if (v < bv) { bv = v; bp = p; }
+        }
+        best[i][s] = bv;
+        from[i][s] = bp;
+      }
+    }
+    let s = best[n - 1][1] < best[n - 1][0] ? 1 : 0;
+    down = new Array(n).fill(false);
+    for (let i = n - 1; i >= 0; i--) { down[i] = s === 1; s = from[i][s]; }
+  }
+  const candles = keep.map((m, i) => ({ x: m.x, hi: m.hi, lo: m.lo, top: m.top, bot: m.bot, up: !down[i] }));
+  return { candles, plot: run.plot };
 }
 
 /** Pixel y → price from two (or more) axis labels, least-squares line. */

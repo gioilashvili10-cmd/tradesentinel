@@ -68,7 +68,8 @@ export function buildFromShot(trade: Trade, shot: Shot, ai: ChartRead): FromShot
     return best;
   };
   const exs = ai.executions.filter((e) => e.x >= r.plot.x0 - 30 && e.x <= r.plot.x1 + 30);
-  if (exs.length < 2) return { error: "I couldn't see the buy / sell markers on the chart." };
+  const byJournal = exs.length < 2 && !!trade.entryPrice && !!trade.exitPrice && toMin(trade.entryTime) !== null && toMin(trade.exitTime) !== null;
+  if (exs.length < 2 && !byJournal) return { error: "I couldn't see the buy / sell markers on the chart." };
 
   // pixel row → price
   const pairs = ai.priceAxis.map((p) => ({ y: p.y, price: p.price }));
@@ -94,6 +95,7 @@ export function buildFromShot(trade: Trade, shot: Shot, ai: ChartRead): FromShot
     minAt = (x) => tx[0].m + (x - tx[0].x) * perPx;
   } else {
     size = size || 1;
+    if (!exs.length) return { error: "I couldn't read the time axis of this chart." };
     const firstT = toMin(exs[0].time) ?? toMin(trade.entryTime) ?? (() => { const d = new Date(trade.datetime); return d.getHours() * 60 + d.getMinutes(); })();
     const x0 = exs[0].x;
     minAt = (x) => firstT + ((x - x0) / pitch) * size;
@@ -110,6 +112,22 @@ export function buildFromShot(trade: Trade, shot: Shot, ai: ChartRead): FromShot
   for (let i = 1; i < bars.length; i++) if (bars[i].t <= bars[i - 1].t) bars[i].t = bars[i - 1].t + size * 60_000;
 
   const qtyDefault = trade.quantity && trade.quantity > 0 ? trade.quantity : 1;
+  if (byJournal) {
+    // no markers drawn: place the journal's own entry / exit on the candles of those times
+    const at = (hm: string | undefined) => {
+      const m = toMin(hm);
+      if (m === null) return -1;
+      let best = -1, bd = Infinity;
+      bars.forEach((b, i) => { const d = Math.abs(b.t - (day0 + m * 60_000)); if (d < bd) { bd = d; best = i; } });
+      return bd <= Math.max(size, 5) * 60_000 * 2 ? best : -1;
+    };
+    const ie = at(trade.entryTime), ix = at(trade.exitTime);
+    if (ie < 0 || ix < 0) return { error: "I couldn't match your entry / exit times to this chart." };
+    const long = (trade.direction ?? "Long") !== "Short";
+    const mk = (id: string, side: "B" | "S", price: number, i: number): Exec => ({ id, side, price, time: hhmm((bars[i].t - day0) / 60_000), qty: qtyDefault });
+    const ex2 = [mk("s0", long ? "B" : "S", trade.entryPrice as number, ie), mk("s1", long ? "S" : "B", trade.exitPrice as number, ix)];
+    return { bars, interval: size * 60_000, execs: ex2 };
+  }
   const execs: Exec[] = exs
     .map((e) => {
       const i = nearest(e.x);
