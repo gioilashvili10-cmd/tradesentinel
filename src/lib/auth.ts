@@ -224,6 +224,7 @@ export function startAuthSync(onInitialResolved?: () => void) {
       if (u) {
         const next = sessionFromSupabaseUser(u);
         if (!cached || cached.userId !== next.userId) writeCachedSession(next);
+        void refreshSession();
       } else if (cached) {
         writeCachedSession(null);
       }
