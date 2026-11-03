@@ -49,13 +49,15 @@ export const RATIOS: Record<ShareRatio, { w: number; h: number }> = {
 
 export const THEMES: Record<
   ShareTheme,
-  { base: string; glow: string; pos: string; neg: string; ink: string; aura: string }
+  { base: string; glow: string; pos: string; neg: string; pillPos: string; pillNeg: string; ink: string; aura: string }
 > = {
   midnight: {
     base: "#080b0a",
     glow: "rgba(92,227,154,0.20)",
     pos: "#7CF6A8",
     neg: "#FF8B8B",
+    pillPos: "#22E584",
+    pillNeg: "#FF5F7E",
     ink: "#08130d",
     aura: "#5ce39a",
   },
@@ -64,6 +66,8 @@ export const THEMES: Record<
     glow: "rgba(52,211,153,0.30)",
     pos: "#6EE7B7",
     neg: "#FCA5A5",
+    pillPos: "#10D97A",
+    pillNeg: "#FB4D6D",
     ink: "#032218",
     aura: "#34d399",
   },
@@ -72,6 +76,8 @@ export const THEMES: Record<
     glow: "rgba(255,255,255,0.14)",
     pos: "#F5F5F5",
     neg: "#BDBDBD",
+    pillPos: "#F5F5F5",
+    pillNeg: "#8a8a8a",
     ink: "#0a0a0a",
     aura: "#e5e5e5",
   },
@@ -80,10 +86,38 @@ export const THEMES: Record<
     glow: "rgba(251,146,60,0.26)",
     pos: "#FDBA74",
     neg: "#F87171",
+    pillPos: "#FFAB4A",
+    pillNeg: "#F8504F",
     ink: "#1c0b04",
     aura: "#fb923c",
   },
 };
+
+/** Country flag for a futures/CFD ticker root (best-effort; defaults to US). */
+export function tickerFlag(ticker: string): string {
+  const t = ticker.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const root = t.replace(/(U6|Z6|H6|M6|U5|Z5|H5|M5|[FGHJKMNQUVXZ]\d{1,2})$/i, "");
+  const MAP: Record<string, string> = {
+    // US indices / energy / metals / rates / softs
+    ES: "🇺🇸", MES: "🇺🇸", NQ: "🇺🇸", MNQ: "🇺🇸", YM: "🇺🇸", MYM: "🇺🇸", RTY: "🇺🇸", M2K: "🇺🇸",
+    SPX: "🇺🇸", NDX: "🇺🇸", DJI: "🇺🇸", RUT: "🇺🇸", VIX: "🇺🇸",
+    CL: "🇺🇸", MCL: "🇺🇸", NG: "🇺🇸", GC: "🇺🇸", MGC: "🇺🇸", SI: "🇺🇸", SIL: "🇺🇸", HG: "🇺🇸",
+    ZN: "🇺🇸", ZB: "🇺🇸", ZF: "🇺🇸", ZT: "🇺🇸", UB: "🇺🇸",
+    ZC: "🇺🇸", ZW: "🇺🇸", ZS: "🇺🇸", KC: "🇺🇸", SB: "🇺🇸", CT: "🇺🇸", LE: "🇺🇸", HE: "🇺🇸",
+    AAPL: "🇺🇸", MSFT: "🇺🇸", NVDA: "🇺🇸", TSLA: "🇺🇸", AMZN: "🇺🇸", GOOGL: "🇺🇸", META: "🇺🇸", AMD: "🇺🇸", NFLX: "🇺🇸", PLTR: "🇺🇸",
+    // FX futures
+    "6E": "🇪🇺", "6J": "🇯🇵", "6B": "🇬🇧", "6A": "🇦🇺", "6C": "🇨🇦", "6S": "🇨🇭", "6N": "🇳🇿",
+    EURUSD: "🇪🇺", GBPUSD: "🇬🇧", USDJPY: "🇯🇵", AUDUSD: "🇦🇺", USDCAD: "🇨🇦", USDCHF: "🇨🇭", NZDUSD: "🇳🇿",
+    // International indices
+    DAX: "🇩🇪", FDAX: "🇩🇪", FESX: "🇪🇺", STOXX: "🇪🇺", FTSE: "🇬🇧", Z: "🇬🇧", CAC: "🇫🇷",
+    N225: "🇯🇵", NK225: "🇯🇵", NKY: "🇯🇵", HSI: "🇭🇰", XAUUSD: "🌐", XAGUSD: "🌐",
+    // Crypto
+    BTC: "₿", MBT: "₿", ETH: "Ξ", SOL: "🌐", XRP: "🌐", DOGE: "🌐",
+  };
+  if (MAP[root]) return MAP[root];
+  if (MAP[t]) return MAP[t];
+  return "🇺🇸";
+}
 
 interface Props {
   trade: Trade;
