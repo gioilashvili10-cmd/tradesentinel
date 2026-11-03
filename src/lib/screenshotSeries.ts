@@ -152,8 +152,20 @@ export function buildFromShot(trade: Trade, shot: Shot, ai: ChartRead): FromShot
       bars.forEach((b, i) => { const d = Math.abs(b.t - (tradeDay0 + m * 60_000)); if (d < bd) { bd = d; best = i; } });
       return bd <= Math.max(size, 5) * 60_000 * 2 ? best : -1;
     };
-    const ie = at(trade.entryTime), ix = at(trade.exitTime);
-    if (ie < 0 || ix < 0) return { error: "I couldn't match your entry / exit times to this chart." };
+    let ie = at(trade.entryTime), ix = at(trade.exitTime);
+    if (ie < 0 || ix < 0 || ie >= ix) {
+      // the clock didn't line up (other time zone / not on screen): find the candles by price instead — the trade is
+      // normally at the right end of its own screenshot, so take the last candle that touched the exit, and the last one
+      // before it that touched the entry
+      const ep = trade.entryPrice as number, xp = trade.exitPrice as number;
+      const tol = Math.max(...bars.map((b) => b.h)) * 0 + (Math.max(...bars.map((b) => b.h)) - Math.min(...bars.map((b) => b.l))) * 0.004;
+      const hit = (b: Bar, p: number) => p >= b.l - tol && p <= b.h + tol;
+      ix = -1;
+      for (let i = bars.length - 1; i >= 0; i--) if (hit(bars[i], xp)) { ix = i; break; }
+      ie = -1;
+      if (ix > 0) for (let i = ix - 1; i >= 0; i--) if (hit(bars[i], ep)) { ie = i; break; }
+      if (ie < 0 || ix < 0) return { error: "I couldn't find your entry and exit on this chart." };
+    }
     const long = (trade.direction ?? "Long") !== "Short";
     const mk = (id: string, side: "B" | "S", price: number, i: number): Exec => ({ id, side, price, time: hhmm((bars[i].t - tradeDay0) / 60_000), qty: qtyDefault });
     const ex2 = [mk("s0", long ? "B" : "S", trade.entryPrice as number, ie), mk("s1", long ? "S" : "B", trade.exitPrice as number, ix)];

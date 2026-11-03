@@ -1006,7 +1006,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
                   </div>
                 ) : (
                   <span className="text-muted-foreground">
-                    No price data yet — loading online. If it doesn't appear, import a CSV from your chart (TradingView → Export chart data, 1m bars).
+                    No price data yet. Press the button below to draw it from your chart screenshot.
                   </span>
                 )}
                 {seriesMsg && <div className="mt-1 text-amber-400">{seriesMsg}</div>}
@@ -1015,23 +1015,6 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
                 <Button type="button" size="sm" disabled={seriesBusy} onClick={() => void fromScreenshot(false)} className="col-span-2 gap-1.5">
                   {seriesBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5" />} Draw from chart screenshot
                 </Button>
-                <Button type="button" variant="outline" size="sm" disabled={seriesBusy} onClick={() => csvRef.current?.click()} className="gap-1.5 border-border/60">
-                  <Upload className="h-3.5 w-3.5" /> Import CSV
-                </Button>
-                <Button type="button" variant="outline" size="sm" disabled={seriesBusy} onClick={() => void fetchOnline(false)} className="gap-1.5 border-border/60">
-                  Fetch online
-                </Button>
-                <input
-                  ref={csvRef}
-                  type="file"
-                  accept=".csv,text/csv,text/plain"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) void importCsv(f);
-                    e.target.value = "";
-                  }}
-                />
               </div>
             </div>
 
