@@ -289,7 +289,15 @@ function BacktestPage() {
           return { ok: false, error: "network" };
         }
       };
-      const results = await Promise.all(list.map(get));
+      // one instrument at a time: two at once doubled the parallel requests and memory, which made the data fail or come back partial
+      const results: Loaded[] = [];
+      for (const sy of list) {
+        let r = await get(sy);
+        if (!r.ok && r.error === "source_error") r = await get(sy); // one more try before leaving it out
+        results.push(r);
+        if (!r.ok && results.length === 1) break; // main instrument failed: nothing else matters
+      }
+      while (results.length < list.length) results.push({ ok: false, error: "source_error" });
       const main = results[0];
       if (!main.ok) {
         setError(deep ? why(main.error, main.detail) : main.error === "no_data" ? `No data came back for ${lookup(symbol).name} in this range. Try another range or instrument.` : main.error === "network" ? "Couldn't reach the server. Check your connection and try again." : "The data source didn't respond. Try again in a moment.");
@@ -303,7 +311,12 @@ function BacktestPage() {
         const sy = list[k];
         if (!r.ok) { if (k > 0) failed.push(lookup(sy).name); return; }
         if (r.hist?.length) h2[sy] = r.hist;
-        if (k > 0) st2[sy] = r.bars;
+        if (k > 0) {
+          // keep only candles inside the main instrument's period so both charts share the same clock
+          const m0 = main.bars[0].t, m1 = main.bars[main.bars.length - 1].t;
+          const cut = r.bars.filter((b) => b.t >= m0 - 3_600_000 && b.t <= m1);
+          if (cut.length >= 60) st2[sy] = cut; else failed.push(lookup(sy).name);
+        }
       });
       if (failed.length) {
         toast.error(`No ${deep ? "deep-history " : ""}data for ${failed.join(", ")}, so it was left out.`);
