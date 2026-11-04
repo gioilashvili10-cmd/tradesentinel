@@ -449,8 +449,8 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
 
   const t = trade as Trade & { size?: number | string; contracts?: number };
   const sum = multi ? execSummary(execPts, trade.direction === "Long") : null;
-  const entryPrice = sum?.avgEntry ?? t.entryPrice;
-  const exitPrice = sum?.avgExit ?? t.exitPrice;
+  const entryPrice = sum?.avgEntry ?? t.entryPrice ?? chart?.entry.p;
+  const exitPrice = sum?.avgExit ?? t.exitPrice ?? chart?.exit.p;
   const size = sum?.contracts ?? t.quantity ?? t.size ?? t.contracts;
 
   const settle = () => {
@@ -742,9 +742,9 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
           </DialogTitle>
         </DialogHeader>
 
-        <div className="grid gap-6 p-6 lg:grid-cols-[1fr_340px]">
+        <div className="grid items-start gap-4 p-4 lg:grid-cols-[1fr_340px]">
           {/* Preview */}
-          <div className="glass-card min-w-0 overflow-hidden rounded-2xl p-3">
+          <div className="glass-card min-w-0 self-start overflow-hidden rounded-2xl p-3 lg:sticky lg:top-3">
             <div className="mb-2 flex items-center justify-between">
               <div className="text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
                 Preview
@@ -753,7 +753,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
                 {options.ratio} · {CW}×{CH}
               </div>
             </div>
-            <div className="flex min-h-[260px] items-center justify-center overflow-auto py-2">
+            <div className="flex items-center justify-center overflow-auto py-1">
               <div
                 style={{
                   width: Math.round(CW * previewScale),
@@ -792,8 +792,8 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
           </div>
 
           {/* Settings */}
-          <div className="space-y-5">
-            <div className="glass-card rounded-2xl p-5">
+          <div className="space-y-3">
+            <div className="glass-card rounded-2xl p-4">
               <div className="mb-3 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
                 Format
               </div>
@@ -836,7 +836,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
               </div>
             </div>
 
-            <div className="glass-card rounded-2xl p-5">
+            <div className="glass-card rounded-2xl p-4">
               <ToggleRow
                 label="Multiple executions"
                 hint="Scale in / out — every fill on one animated card"
@@ -926,7 +926,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
               )}
             </div>
 
-            <div className="glass-card rounded-2xl p-5">
+            <div className="glass-card rounded-2xl p-4">
               <div className="mb-3 flex items-center justify-between">
                 <div className="text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
                   Price action
@@ -1029,7 +1029,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
               </div>
             </div>
 
-            <div className="glass-card rounded-2xl p-5">
+            <div className="glass-card rounded-2xl p-4">
               <div className="mb-3 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
                 Background
               </div>
@@ -1060,7 +1060,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
               </p>
             </div>
 
-            <div className="glass-card rounded-2xl p-5">
+            <div className="glass-card rounded-2xl p-4">
               <div className="mb-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
                 <Volume2 className="h-3.5 w-3.5" /> Sound
               </div>
@@ -1117,7 +1117,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
               )}
             </div>
 
-            <div className="glass-card rounded-2xl p-5">
+            <div className="glass-card rounded-2xl p-4">
               <div className="mb-4 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
                 Share Card Settings
               </div>
