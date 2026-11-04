@@ -335,6 +335,18 @@ export function DrawStyleBar({ d, onChange, onDelete, onClone }: { d: Drawing; o
         document.body,
       )}
       <span className="bt-style-sep" />
+      {isPos && po ? (
+        <div className="bt-swatches" style={{ gap: 10 }}>
+          <label title="Target colour" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, opacity: 0.85 }}>
+            Target
+            <input type="color" aria-label="Target colour" value={po.targetColor && /^#[0-9a-f]{6}$/i.test(po.targetColor) ? po.targetColor : "#22ab94"} onChange={(e) => setPos({ targetColor: e.target.value })} style={{ width: 22, height: 22, padding: 0, border: 0, background: "none" }} />
+          </label>
+          <label title="Stop colour" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, opacity: 0.85 }}>
+            Stop
+            <input type="color" aria-label="Stop colour" value={po.stopColor && /^#[0-9a-f]{6}$/i.test(po.stopColor) ? po.stopColor : "#f23645"} onChange={(e) => setPos({ stopColor: e.target.value })} style={{ width: 22, height: 22, padding: 0, border: 0, background: "none" }} />
+          </label>
+        </div>
+      ) : (
       <div className="bt-swatches">
         {DRAW_COLORS.map((c) => (
           <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={col === c} className="bt-sw" style={{ background: c }} onClick={() => onChange({ color: c })} />
@@ -343,6 +355,7 @@ export function DrawStyleBar({ d, onChange, onDelete, onClone }: { d: Drawing; o
           <input type="color" aria-label="Custom colour" value={/^#[0-9a-f]{6}$/i.test(col) ? col : "#f2f2ee"} onChange={(e) => onChange({ color: e.target.value })} />
         </label>
       </div>
+      )}
       {hasWidth && (
         <>
           <span className="bt-style-sep" />
@@ -378,9 +391,9 @@ export function DrawStyleBar({ d, onChange, onDelete, onClone }: { d: Drawing; o
             >
               <div style={{ display: "grid", gridTemplateColumns: "1fr auto", alignItems: "center", rowGap: 8 }}>
                 <span>Stop color</span>
-                <input type="color" aria-label="Stop colour" value={po.stopColor && /^#[0-9a-f]{6}$/i.test(po.stopColor) ? po.stopColor : "#e5484d"} onChange={(e) => setPos({ stopColor: e.target.value })} />
+                <input type="color" aria-label="Stop colour" value={po.stopColor && /^#[0-9a-f]{6}$/i.test(po.stopColor) ? po.stopColor : "#f23645"} onChange={(e) => setPos({ stopColor: e.target.value })} />
                 <span>Target color</span>
-                <input type="color" aria-label="Target colour" value={po.targetColor && /^#[0-9a-f]{6}$/i.test(po.targetColor) ? po.targetColor : "#26a65b"} onChange={(e) => setPos({ targetColor: e.target.value })} />
+                <input type="color" aria-label="Target colour" value={po.targetColor && /^#[0-9a-f]{6}$/i.test(po.targetColor) ? po.targetColor : "#22ab94"} onChange={(e) => setPos({ targetColor: e.target.value })} />
                 <span>Zone opacity</span>
                 <input type="range" min={5} max={60} value={Math.round(po.fill * 100)} onChange={(e) => setPos({ fill: Number(e.target.value) / 100 })} style={{ width: 110 }} />
               </div>

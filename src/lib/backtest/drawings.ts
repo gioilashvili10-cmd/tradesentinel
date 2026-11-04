@@ -710,7 +710,7 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
         const yT = B.y;
         const alpha = preview ? 0.7 : 1;
         const po = posOpts(d);
-        const UPc = po.targetColor || UP, DOWNc = po.stopColor || DOWN;
+        const UPc = po.targetColor || "#22ab94", DOWNc = po.stopColor || "#f23645";
         ctx.setLineDash([]);
         const zone = (ya: number, yb: number, color: string) => {
           const top = Math.min(ya, yb), h = Math.abs(yb - ya);
@@ -720,6 +720,32 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
         };
         zone(A.y, yT, UPc);
         zone(A.y, yS, DOWNc);
+        // the part of each zone that price has actually travelled through gets darker (follows the chart)
+        {
+          const sgn0 = isLong ? 1 : -1;
+          let fav = d.a.p, adv = d.a.p;
+          for (let i = Math.max(0, Math.floor(idxOfT(cs, d.a.t))); i < cs.length; i++) {
+            const bt = cs[i].t;
+            if (bt < d.a.t) continue;
+            if (bt > d.b.t) break;
+            const hi = cs[i].h, lo = cs[i].l;
+            const f = sgn0 === 1 ? hi : lo, a2 = sgn0 === 1 ? lo : hi;
+            if (sgn0 * (f - fav) > 0) fav = f;
+            if (sgn0 * (a2 - adv) < 0) adv = a2;
+          }
+          const clampTo = (v: number, lim: number) => (sgn0 * (v - lim) > 0 ? lim : v);
+          const favY = g.yOf(clampTo(fav, d.b.p));
+          const advP = sgn0 === 1 ? Math.max(adv, stopP) : Math.min(adv, stopP);
+          const advY = g.yOf(advP);
+          const dark = (ya: number, yb: number, color: string) => {
+            if (Math.abs(yb - ya) < 0.5) return;
+            ctx.globalAlpha = (preview ? 0.7 : 1) * Math.min(0.5, po.fill * 1.3);
+            ctx.fillStyle = color;
+            ctx.fillRect(x1, Math.min(ya, yb), x2 - x1, Math.abs(yb - ya));
+          };
+          if (fav !== d.a.p) dark(A.y, favY, UPc);
+          if (adv !== d.a.p) dark(A.y, advY, DOWNc);
+        }
         // entry line
         ctx.globalAlpha = alpha;
         ctx.strokeStyle = "rgba(255,255,255,0.85)";

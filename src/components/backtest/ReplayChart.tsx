@@ -1225,6 +1225,17 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         props.current.onToolDone?.();
         return;
       }
+      if (tl === "long" || tl === "short") {
+        // one click places the tool at a default size; the handles are used to shape it afterwards
+        const tgt = fromPx(p.x + 150, p.y + (tl === "long" ? -70 : 70), false);
+        const b = { t: Math.max(tgt.t, pt.t + 1), p: tgt.p };
+        const d: Drawing = { id: newId(), kind: tl, a: pt, b, c: { t: pt.t, p: defaultStop(pt.p, b.p) } };
+        commit([...props.current.drawings, d]);
+        select(d.id);
+        props.current.onToolDone?.();
+        schedule();
+        return;
+      }
       draft.current = { kind: tl, a: pt, b: pt, stage: 0, ...(meta.points === "free" ? { pts: [pt] } : {}) };
       drag.current = { kind: "draw", startX: p.x, startOffset: 0, moved: false };
       return;
