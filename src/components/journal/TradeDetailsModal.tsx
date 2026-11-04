@@ -170,7 +170,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
         }}
       >
         {/* Top bar */}
-        <div className="sticky top-0 z-10 border-b border-foreground/[0.07] bg-background/70 px-4 py-4 backdrop-blur-2xl sm:px-6">
+        <div className="sticky top-0 z-10 border-b border-foreground/[0.07] bg-background/70 px-4 py-3 backdrop-blur-2xl sm:px-6 sm:py-4">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
             <button
               type="button"
@@ -180,14 +180,14 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
               <ArrowLeft className="h-4 w-4" />
               Back
             </button>
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="flex items-center justify-end gap-1.5 sm:gap-2">
               <Button
                 size="sm"
                 onClick={() => setShareOpen(true)}
                 className="h-9 gap-1.5 rounded-full border border-primary/40 bg-primary/15 px-4 text-primary shadow-[0_0_22px_-8px_rgba(var(--theme-ui-rgb),calc(0.6*var(--glow)))] hover:bg-primary/25 hover:text-primary"
               >
                 <Share2 className="h-4 w-4" />
-                Share Card
+                <span className="hidden sm:inline">Share Card</span><span className="sm:hidden">Share</span>
               </Button>
               <Button
                 size="sm"
@@ -196,7 +196,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                 className="h-9 rounded-full border-foreground/10 bg-foreground/[0.04] px-4"
               >
                 <Download className="h-4 w-4" />
-                Export
+                <span className="hidden sm:inline">Export</span>
               </Button>
               {onEdit && (
                 <Button
@@ -209,7 +209,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                   className="h-9 rounded-full border-foreground/10 bg-foreground/[0.04] px-4"
                 >
                   <Pencil className="h-4 w-4" />
-                  Edit
+                  <span className="hidden sm:inline">Edit</span>
                 </Button>
               )}
               {onDelete && (
@@ -222,14 +222,14 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                   className="h-9 rounded-full border border-destructive/30 bg-destructive/15 px-4 text-destructive hover:bg-destructive/25 hover:text-destructive"
                 >
                   <Trash2 className="h-4 w-4" />
-                  Delete
+                  <span className="hidden sm:inline">Delete</span>
                 </Button>
               )}
             </div>
           </div>
 
           {/* Ticker header */}
-          <div className="mx-auto mt-4 flex max-w-7xl items-center gap-3.5">
+          <div className="mx-auto mt-4 hidden max-w-7xl items-center gap-3.5 sm:flex">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-violet-300/25 bg-gradient-to-br from-violet-500/30 to-violet-500/10 text-xs font-bold tracking-wide text-violet-200 shadow-[0_8px_24px_-12px_rgba(139,92,246,calc(0.9*var(--glow)))]">
               {t.ticker.slice(0, 3).toUpperCase()}
             </div>
@@ -314,6 +314,19 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
             </div>
           )}
 
+
+          {/* Numbers at a glance */}
+          <div className="rise-in grid grid-cols-2 gap-2.5 sm:grid-cols-4" style={{ animationDelay: "80ms" }}>
+            <Tile icon={<DollarSign className="h-3.5 w-3.5" />} label="Net P&L" value={fmtMoney(t.returned)} tone={isWin ? "pos" : isLoss ? "neg" : "flat"} />
+            <Tile icon={<Target className="h-3.5 w-3.5" />} label="R multiple" value={rr ? `${rr > 0 ? "+" : ""}${rr.toFixed(2)}R` : "—"} tone={rr > 0 ? "pos" : rr < 0 ? "neg" : "flat"} />
+            <Tile icon={<AlertTriangle className="h-3.5 w-3.5" />} label="Risk" value={fmtMoney(t.risked, { signed: false })} />
+            <Tile icon={<Layers className="h-3.5 w-3.5" />} label="Contracts" value={t.quantity ? String(t.quantity) : "—"} />
+            <Tile icon={<Timer className="h-3.5 w-3.5" />} label="Hold time" value={duration} />
+            <Tile icon={<Crosshair className="h-3.5 w-3.5" />} label="Points moved" value={moved !== null ? `${moved >= 0 ? "+" : ""}${moved.toFixed(2)}` : "—"} tone={moved === null ? "flat" : moved > 0 ? "pos" : moved < 0 ? "neg" : "flat"} />
+            <Tile icon={<DollarSign className="h-3.5 w-3.5" />} label="P&L / contract" value={t.quantity ? fmtMoney(t.returned / t.quantity) : "—"} tone={isWin ? "pos" : isLoss ? "neg" : "flat"} />
+            <Tile icon={<TrendingUp className="h-3.5 w-3.5" />} label="Return on risk" value={t.risked > 0 ? `${((t.returned / t.risked) * 100).toFixed(0)}%` : "—"} tone={isWin ? "pos" : isLoss ? "neg" : "flat"} />
+          </div>
+
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_330px]">
             {/* LEFT: more charts + notes */}
             <div className="min-w-0 space-y-5">
@@ -334,7 +347,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                 </div>
               )}
               {!images.length && (
-                <div className="flex flex-col items-center justify-center gap-2 rounded-[1.4rem] border border-dashed border-foreground/15 bg-foreground/[0.02] px-4 py-10 text-center">
+                <div className="flex flex-col items-center justify-center gap-2 rounded-[1.4rem] border border-dashed border-foreground/15 bg-foreground/[0.02] px-4 py-6 text-center">
                   <ImageIcon className="h-5 w-5 text-muted-foreground/70" />
                   <p className="text-xs text-muted-foreground">No screenshot attached to this trade.</p>
                 </div>
@@ -345,6 +358,22 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                   <div className="td-group px-5 py-4 text-[15px] leading-relaxed text-foreground/90">{t.notes}</div>
                 </div>
               )}
+              <div className="rise-in" style={{ animationDelay: "160ms" }}>
+                <div className="td-caption">Trade review</div>
+                <div className="td-group grid gap-px overflow-hidden sm:grid-cols-2">
+                  <ReviewCell icon={<Compass className="h-4 w-4" />} label="Narrative" value={typeof t.narrativeCorrect === "boolean" ? (t.narrativeCorrect ? "Correct" : "Wrong") : "—"} tone={typeof t.narrativeCorrect === "boolean" ? (t.narrativeCorrect ? "pos" : "neg") : "flat"} />
+                  <ReviewCell icon={<Newspaper className="h-4 w-4" />} label="News" value={t.news ? "News active" : "No news"} tone={t.news ? "neg" : "flat"} />
+                  <ReviewCell icon={<Clock className="h-4 w-4" />} label="Day & session" value={`${weekday}${t.session ? " · " + t.session : ""}`} />
+                  <ReviewCell icon={<Info className="h-4 w-4" />} label="Emotion" value={t.emotion ?? "—"} />
+                </div>
+                {(t.confluences?.length ?? 0) > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {t.confluences!.map((c) => (
+                      <span key={c} className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[12px] font-medium text-primary">{c}</span>
+                    ))}
+                  </div>
+                )}
+              </div>
               <div className="rise-in" style={{ animationDelay: "180ms" }}>
                 <div className="td-caption">Tags</div>
                 <div className="flex flex-wrap gap-2">
@@ -544,6 +573,29 @@ function TapeEnd({ label, time, price, right }: { label: string; time?: string; 
       <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">{label}</div>
       <div className="metric-num mt-0.5 text-lg font-bold tabular-nums">{time ?? "—"}</div>
       <div className="metric-num text-[12px] tabular-nums text-muted-foreground">{price ?? ""}</div>
+    </div>
+  );
+}
+
+function Tile({ icon, label, value, tone = "flat" }: { icon: React.ReactNode; label: string; value: React.ReactNode; tone?: "pos" | "neg" | "flat" }) {
+  const c = tone === "pos" ? "text-primary" : tone === "neg" ? "text-destructive" : "text-foreground";
+  return (
+    <div className="min-w-0 rounded-2xl border border-foreground/10 bg-foreground/[0.03] px-4 py-3">
+      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{icon}{label}</div>
+      <div className={`metric-num mt-1.5 truncate text-[19px] font-bold tabular-nums ${c}`}>{value}</div>
+    </div>
+  );
+}
+
+function ReviewCell({ icon, label, value, tone = "flat" }: { icon: React.ReactNode; label: string; value: React.ReactNode; tone?: "pos" | "neg" | "flat" }) {
+  const c = tone === "pos" ? "text-primary" : tone === "neg" ? "text-destructive" : "text-foreground/90";
+  return (
+    <div className="flex items-center gap-3 bg-background/40 px-4 py-3">
+      <span className="text-muted-foreground">{icon}</span>
+      <div className="min-w-0">
+        <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</div>
+        <div className={`truncate text-[14px] font-semibold ${c}`}>{value}</div>
+      </div>
     </div>
   );
 }
