@@ -1709,19 +1709,40 @@ function BacktestPage() {
       )}
       {indOpen && <IndicatorModal inds={inds} onChange={setInds} onClose={() => setIndOpen(false)} />}
       {editChart && <ChartSettings value={cstyle} onChange={setCstyle} onClose={() => setEditChart(false)} />}
-      {intervalPrompt !== null && (
-        <div className="bt-prompt-back" onPointerDown={() => setIntervalPrompt(null)}>
-          <form className="bt-prompt" onPointerDown={stop} onSubmit={(e) => { e.preventDefault(); changeTf(Number(intervalPrompt)); setIntervalPrompt(null); }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-              <span style={{ opacity: 0.6, fontSize: 15 }}>Interval</span>
-              <input autoFocus inputMode="numeric" aria-label="Custom interval in minutes" value={intervalPrompt}
-                onChange={(e) => setIntervalPrompt(e.target.value.replace(/[^0-9]/g, "").slice(0, 5))}
+      {intervalPrompt !== null && (() => {
+        // "15" = minutes, "1H", "4h" = hours, "1D" = days, "1W" = weeks, "1M" (capital) = month
+        const m = /^(\d{1,4})([a-zA-Z]?)$/.exec(intervalPrompt);
+        const unit: Record<string, [number, string]> = { "": [1, "minute"], m: [1, "minute"], h: [60, "hour"], H: [60, "hour"], d: [1440, "day"], D: [1440, "day"], w: [10080, "week"], W: [10080, "week"], M: [43200, "month"] };
+        const u = m ? unit[m[2]] : undefined;
+        const n = m ? Number(m[1]) : 0;
+        const mins = m && u && n > 0 ? n * u[0] : null;
+        const label = mins && u ? `${n} ${u[1]}${n === 1 ? "" : "s"}` : null;
+        const submit = () => { if (mins) { changeTf(mins); setIntervalPrompt(null); } else toast.error("Type a number, then m, h, D, W or M."); };
+        return (
+          <div className="bt-prompt-back" onPointerDown={() => setIntervalPrompt(null)}>
+            <form className="bt-prompt" onPointerDown={stop} onSubmit={(e) => { e.preventDefault(); submit(); }}>
+              <div style={{ fontSize: 11, letterSpacing: "0.22em", textTransform: "uppercase", opacity: 0.5, marginBottom: 10 }}>Change interval</div>
+              <input autoFocus aria-label="Interval" value={intervalPrompt} spellCheck={false} autoComplete="off" autoCapitalize="off"
+                onChange={(e) => {
+                  const v = e.target.value.replace(/[^0-9a-zA-Z]/g, "");
+                  const digits = (v.match(/^\d{0,4}/)?.[0]) ?? "";
+                  const rest = v.slice(digits.length, digits.length + 1);
+                  setIntervalPrompt(digits + (rest && /[mhdwMHDW]/.test(rest) ? rest : ""));
+                }}
                 onKeyDown={(e) => { if (e.key === "Escape") setIntervalPrompt(null); }} />
-            </div>
-            <div style={{ textAlign: "center", fontSize: 12.5, opacity: 0.65, marginTop: 10 }}>{intervalPrompt || "—"} minutes · press Enter</div>
-          </form>
-        </div>
-      )}
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 12, fontSize: 13 }}>
+                <span style={{ fontWeight: 600, opacity: label ? 0.95 : 0.4 }}>{label ?? "—"}</span>
+                <span style={{ opacity: 0.45, fontSize: 11.5 }}>Enter ↵</span>
+              </div>
+              <div style={{ display: "flex", gap: 6, marginTop: 12 }}>
+                {["m", "h", "D", "W", "M"].map((x) => (
+                  <button key={x} type="button" className="bt-unit" onClick={() => setIntervalPrompt((cur) => ((cur ?? "").replace(/[^0-9]/g, "") || "1") + x)}>{x}</button>
+                ))}
+              </div>
+            </form>
+          </div>
+        );
+      })()}
       <Styles />
     </div>
   );
@@ -1850,8 +1871,8 @@ function Styles() {
       .bt-sico{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex-shrink:0;border-radius:99px;background:rgba(255,255,255,.1);font-size:12px;font-weight:700;text-transform:uppercase}
       .bt-scat{display:inline-block;padding:1px 7px;border-radius:5px;background:rgba(255,255,255,.09);font-size:10px;letter-spacing:.06em;text-transform:uppercase;opacity:.85;white-space:nowrap}
       .bt-prompt-back{position:fixed;inset:0;z-index:150;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)}
-      .bt-prompt{min-width:300px;padding:22px 26px;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:rgba(8,8,10,.98);box-shadow:0 30px 80px rgba(0,0,0,.7)}
-      .bt-prompt input{width:130px;height:46px;padding:0 14px;font-size:26px;font-weight:700;border:1px solid #3b82f6;border-radius:10px;background:#000;outline:none;color:inherit}
+      .bt-prompt{width:320px;padding:20px 22px;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:rgba(8,8,10,.98);box-shadow:0 30px 80px rgba(0,0,0,.7)}
+      .bt-prompt input{width:100%;height:52px;padding:0 16px;font-size:28px;font-weight:700;letter-spacing:.02em;border:1px solid rgba(255,255,255,.22);border-radius:12px;background:rgba(255,255,255,.04);outline:none;color:inherit}.bt-prompt input:focus{border-color:rgba(255,255,255,.55)}.bt-unit{flex:1;height:30px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font-size:13px;font-weight:600;cursor:pointer}.bt-unit:hover{background:rgba(255,255,255,.1)}
       .ctl{width:100%;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);padding:0 12px;font-size:13px;color:inherit;outline:none;transition:border-color .15s,background .15s}
       .ctl:focus{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.06)}
       .ctl option{background:#0c0c0e;color:#f2f2ee}
