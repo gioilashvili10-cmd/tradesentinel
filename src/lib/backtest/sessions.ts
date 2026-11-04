@@ -72,12 +72,17 @@ export function loadSessionRecs(): SessionRec[] {
   }
 }
 export function saveSessionRec(r: SessionRec): boolean {
-  try {
-    nsSet(REC_KEY, JSON.stringify([r, ...loadSessionRecs().filter((x) => x.id !== r.id)].slice(0, 40)));
-    return true;
-  } catch {
-    return false; // storage full / blocked: the replay keeps working, it just can't be resumed
+  const others = loadSessionRecs().filter((x) => x.id !== r.id);
+  // storage full? drop the oldest sessions until it fits, so the one you are working on is never lost
+  for (const keep of [39, 25, 15, 8, 4, 2, 0]) {
+    try {
+      nsSet(REC_KEY, JSON.stringify([r, ...others.slice(0, keep)]));
+      return true;
+    } catch {
+      /* try with fewer */
+    }
   }
+  return false; // storage blocked: the replay keeps working, it just can't be resumed
 }
 export function deleteSessionRec(id: string) {
   try {

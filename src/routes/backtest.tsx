@@ -744,6 +744,7 @@ function BacktestPage() {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || (e.target as HTMLElement | null)?.isContentEditable) return;
       if (e.ctrlKey || e.metaKey || e.altKey || !/^[a-zA-Z]$/.test(e.key)) return;
+      if (e.shiftKey && e.code === "KeyF" && phase === "replay") return; // Shift+F maximises the chart
       e.preventDefault();
       setPicker({ mode: phase === "setup" ? "setup" : "pane", seed: e.key.toUpperCase() });
     };
