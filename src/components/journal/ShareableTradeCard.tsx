@@ -139,6 +139,21 @@ interface Props {
 
 const fmtNum = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+/**
+ * Where the price line lives on the card. In 16:9 the card is two halves: trade info on the left, the line on the
+ * right. Other ratios keep the line in the band under the brand row.
+ */
+export function lineBox(ratio: ShareRatio, W: number, H: number): { left: number; top: number; w: number; h: number } {
+  if (ratio === "16:9") {
+    const left = Math.round(W * 0.5) + 24;
+    const top = 150;
+    return { left, top, w: W - 64 - left, h: H - top - 150 };
+  }
+  const padX = ratio === "1:1" ? 60 : 72;
+  const band = { "9:16": [150, 440], "4:5": [132, 218], "1:1": [128, 360] }[ratio] as number[];
+  return { left: padX, top: band[0], w: W - padX * 2, h: band[1] };
+}
+
 /** The animated price line with exact entry / exit markers. */
 function PriceLine({
   chart, p, W, H, ratio, up, accent, px, long,
@@ -146,13 +161,8 @@ function PriceLine({
   chart: ChartData; p: number; W: number; H: number; ratio: ShareRatio; up: boolean; accent: string;
   px: (n: number) => number; long: boolean;
 }) {
-  const padX = ratio === "16:9" ? 64 : ratio === "1:1" ? 60 : 72;
-  const w = W - padX * 2;
-  // The free band between the brand row and the ticker row, per layout (px at full size).
-  const band = { "9:16": [150, 440], "4:5": [132, 218], "1:1": [128, 360], "16:9": [124, 360] }[ratio];
-  const top = band[0];
-  const h = band[1];
-  void H;
+  const box = lineBox(ratio, W, H);
+  const padX = box.left, w = box.w, top = box.top, h = box.h;
   const padY = Math.min(px(78), h * 0.27);
   const t0 = chart.pts[0].t;
   const t1 = chart.pts[chart.pts.length - 1].t;
@@ -536,7 +546,7 @@ export const ShareableTradeCard = memo(
           style={{
             position: "relative",
             display: compact ? "grid" : "flex",
-            gridTemplateColumns: compact ? (landscape ? "minmax(0, 0.9fr) minmax(0, 1.1fr)" : "1fr 1fr") : undefined,
+            gridTemplateColumns: compact ? (landscape ? "minmax(0, 1fr) minmax(0, 1fr)" : "1fr 1fr") : undefined,
             gridTemplateRows: compact ? "auto auto" : undefined,
             flexDirection: compact ? undefined : "column",
             columnGap: compact ? px(64) : undefined,
@@ -633,14 +643,14 @@ export const ShareableTradeCard = memo(
 
           <div
             style={{
-              display: compact ? "grid" : "flex",
-              gridTemplateColumns: compact ? "repeat(2, minmax(0, 1fr))" : undefined,
-              flexDirection: compact ? undefined : "column",
+              display: compact && !landscape ? "grid" : "flex",
+              gridTemplateColumns: compact && !landscape ? "repeat(2, minmax(0, 1fr))" : undefined,
+              flexDirection: compact && !landscape ? undefined : "column",
               columnGap: compact ? px(38) : undefined,
-              gap: compact ? px(8) : 6,
+              gap: compact ? px(landscape ? 2 : 8) : 6,
               marginTop: compact ? 0 : px(18),
-              gridColumn: compact ? "2" : undefined,
-              gridRow: compact ? "1 / span 2" : undefined,
+              gridColumn: compact ? (landscape ? "1" : "2") : undefined,
+              gridRow: compact ? (landscape ? "3" : "1 / span 2") : undefined,
               alignSelf: compact ? "center" : undefined,
             }}
           >

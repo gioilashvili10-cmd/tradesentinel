@@ -3,7 +3,7 @@
  * The DOM card is measured once (positions, fonts, colours) and then redrawn on a canvas every frame
  * with the same animation curves — so export runs at a smooth 60fps instead of screenshotting the DOM per frame.
  */
-import { THEMES, clamp01, phase, pop, type ShareRatio, type TradeShareOptions } from "@/components/journal/ShareableTradeCard";
+import { THEMES, clamp01, lineBox, phase, pop, type ShareRatio, type TradeShareOptions } from "@/components/journal/ShareableTradeCard";
 import { LOGO_PATH } from "@/lib/logo-path";
 import type { ChartData } from "./priceSeries";
 
@@ -357,11 +357,8 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
 function drawPriceLine(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: number, accent: string, px: (n: number) => number) {
   const chart = spec.chart!;
   const { W, ratio } = spec;
-  const padX = ratio === "16:9" ? 64 : ratio === "1:1" ? 60 : 72;
-  const w = W - padX * 2;
-  const band = { "9:16": [150, 440], "4:5": [132, 218], "1:1": [128, 360], "16:9": [124, 360] }[ratio];
-  const top = band[0];
-  const h = band[1];
+  const box = lineBox(ratio, W, spec.H);
+  const padX = box.left, w = box.w, top = box.top, h = box.h;
   const padY = Math.min(px(78), h * 0.27);
   const t0 = chart.pts[0].t;
   const t1 = chart.pts[chart.pts.length - 1].t;
