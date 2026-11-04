@@ -206,7 +206,7 @@ function BacktestPage() {
       }
     };
     const fineKind = agg === 60 ? "hour" : "fine";
-    addSpan(t0, t1, fineKind, agg === 60 ? 1600 : agg === 1 ? 45 : 120);
+    addSpan(t0, t1, fineKind, agg === 60 ? 1600 : agg === 1 ? 30 : 90);
     const nFine = jobs.length;
     if (!o?.fineOnly) {
       if (agg !== 60 && t0 - tMin > 7 * dayMs) addSpan(tMin, t0, "hour", 1600);
@@ -226,18 +226,20 @@ function BacktestPage() {
         if (k >= jobs.length) return;
         const j = jobs[k];
         let r: { bars?: Bar[]; error?: string; detail?: string } = {};
-        for (let attempt = 0; attempt < 3; attempt++) {
+        for (let attempt = 0; attempt < 5; attempt++) {
           try {
-            const x = j.kind === "day"
-              ? await fetchDaily({ data: { symbol: j.sym, to: j.from } })
-              : await fetchDeep({ data: j.kind === "hour" ? { symbol: j.sym, from: j.from, days: j.days, tier: "hour" as const } : { symbol: j.sym, from: j.from, days: j.days, aggMin: agg } });
+            const call = j.kind === "day"
+              ? fetchDaily({ data: { symbol: j.sym, to: j.from } })
+              : fetchDeep({ data: j.kind === "hour" ? { symbol: j.sym, from: j.from, days: j.days, tier: "hour" as const } : { symbol: j.sym, from: j.from, days: j.days, aggMin: agg } });
+            // a request that hangs must not freeze the whole load
+            const x = await Promise.race([call, new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timeout")), 100_000))]);
             if (x.ok) { r = { bars: x.bars }; break; }
             r = { error: x.error, detail: "detail" in x ? x.detail : undefined };
             if (x.error !== "source_error") break;
           } catch (e) {
             r = { error: "source_error", detail: e instanceof Error ? e.message.slice(0, 120) : "network" };
           }
-          await new Promise((res) => setTimeout(res, 700 * (attempt + 1)));
+          await new Promise((res) => setTimeout(res, 800 * (attempt + 1)));
         }
         if (r.bars) out[k] = r.bars;
         else if (k < nFine) {
@@ -248,7 +250,7 @@ function BacktestPage() {
         if (k < nFine) { fineLeft -= 1; if (fineLeft === 0) resolveFine(); setLoadProg(`${lookup(sy).name} ${Math.min(done, nFine)}/${nFine}`); }
       }
     };
-    const pool = Promise.all(Array.from({ length: 8 }, () => worker()));
+    const pool = Promise.all(Array.from({ length: 5 }, () => worker()));
     await finePromise;
     setLoadProg("");
     if (fatal) { await pool; return { ok: false, ...(fatal as { error: string; detail?: string }) }; }

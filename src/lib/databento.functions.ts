@@ -71,16 +71,24 @@ export const fetchFuturesBars = createServerFn({ method: "POST" })
       pretty_px: "true",
       pretty_ts: "true",
     });
-    let res: Response;
-    try {
-      res = await fetch("https://hist.databento.com/v0/timeseries.get_range", {
-        method: "POST",
-        headers: { Authorization: "Basic " + Buffer.from(`${key}:`).toString("base64"), "Content-Type": "application/x-www-form-urlencoded" },
-        body,
-      });
-    } catch (e) {
-      return fail("source_error", `network: ${e instanceof Error ? e.message : String(e)}`.slice(0, 160));
+    let res: Response | null = null;
+    let netErr = "";
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        res = await fetch("https://hist.databento.com/v0/timeseries.get_range", {
+          method: "POST",
+          headers: { Authorization: "Basic " + Buffer.from(`${key}:`).toString("base64"), "Content-Type": "application/x-www-form-urlencoded" },
+          body,
+        });
+        if (res.status !== 429 && res.status < 500) break; // rate limit / provider hiccup: try again
+        await res.body?.cancel().catch(() => {});
+      } catch (e) {
+        netErr = `network: ${e instanceof Error ? e.message : String(e)}`.slice(0, 160);
+        res = null;
+      }
+      await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
     }
+    if (!res) return fail("source_error", netErr || "no response");
     if (res.status === 401 || res.status === 403) return fail("bad_key", `HTTP ${res.status}`);
     if (!res.ok) {
       const msg = (await res.text().catch(() => "")).slice(0, 300);
