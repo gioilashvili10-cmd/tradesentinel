@@ -424,26 +424,33 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       const body = (up ? sty.upBody : sty.downBody) || (up ? UP : DOWN);
       const wick = (up ? sty.upWick : sty.downWick) || body;
       const border = (up ? sty.upBorder : sty.downBorder) || body;
-      const x = Math.round(x0) + 0.5;
+      // everything is snapped to whole DEVICE pixels, so wicks and outlines stay crisp on any screen scaling
+      const cx = Math.floor(x0 * dpr); // device column of the wick
+      const x = (cx + 0.5) / dpr;
+      const lw = 1 / dpr;
+      const dy = (v: number) => Math.round(v * dpr) / dpr;
       if (sty.wickOn) {
         ctx.strokeStyle = wick;
-        ctx.lineWidth = 1;
+        ctx.lineWidth = lw;
         ctx.beginPath();
-        ctx.moveTo(x, yOf(c.h));
-        ctx.lineTo(x, yOf(c.l));
+        ctx.moveTo(x, dy(yOf(c.h)));
+        ctx.lineTo(x, dy(yOf(c.l)));
         ctx.stroke();
       }
-      const yo = yOf(c.o), yc = yOf(c.c);
-      const y = Math.min(yo, yc), h = Math.max(1, Math.abs(yo - yc));
-      const bx = Math.round(x - bodyW / 2), bw = Math.max(1, Math.round(bodyW));
+      const yo = dy(yOf(c.o)), yc = dy(yOf(c.c));
+      const y = Math.min(yo, yc), h = Math.max(lw, Math.abs(yo - yc));
+      let nb = Math.max(1, Math.round(bodyW * dpr));
+      if (nb % 2 === 0) nb += 1; // odd, so the wick sits exactly in the middle
+      const bx = (cx - (nb - 1) / 2) / dpr, bw = nb / dpr;
       if (sty.bodyOn) {
         // too narrow for an outline: paint the body in the outline colour so hollow / light candles don't vanish
-        ctx.fillStyle = bw <= 3 && (sty.borders || border !== body) ? border : body;
-        ctx.fillRect(bx, Math.round(y), bw, Math.round(h));
+        ctx.fillStyle = nb <= 3 && (sty.borders || border !== body) ? border : body;
+        ctx.fillRect(bx, y, bw, h);
       }
-      if ((sty.borders || !sty.bodyOn) && bw > 3) {
+      if ((sty.borders || !sty.bodyOn) && nb > 3) {
         ctx.strokeStyle = border;
-        ctx.strokeRect(bx + 0.5, Math.round(y) + 0.5, bw - 1, Math.max(1, Math.round(h) - 1));
+        ctx.lineWidth = lw;
+        ctx.strokeRect(bx + lw / 2, y + lw / 2, bw - lw, Math.max(lw, h - lw));
       }
     };
     for (let i = i0; i <= i1; i++) {
