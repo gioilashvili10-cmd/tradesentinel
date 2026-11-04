@@ -745,6 +745,9 @@ function BacktestPage() {
         e.preventDefault();
         if (e.shiftKey) undoRef.current.redo();
         else undoRef.current.undo();
+      } else if (e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && e.code === "KeyF") {
+        e.preventDefault();
+        zoomKey.current(); // Shift+F: maximise the active chart
       } else if (e.code === "Space") {
         e.preventDefault();
         setPlaying((p) => !p);
@@ -1021,6 +1024,7 @@ function BacktestPage() {
     a.download = `${activeSym}-${new Date(now).toISOString().slice(0, 16).replace(/[:T]/g, "-")}.png`;
     a.click();
   };
+  const zoomKey = useRef<() => void>(() => {});
   const [zoomPane, setZoomPane] = useState<string | null>(null);
   useEffect(() => {
     const h = () => { if (!document.fullscreenElement) setZoomPane(null); };
@@ -1036,6 +1040,7 @@ function BacktestPage() {
       else if (!on && document.fullscreenElement) void document.exitFullscreen();
     } catch { /* not supported */ }
   };
+  zoomKey.current = () => { const pn = panes[active] ?? panes[0]; if (pn) zoomChart(pn.id); };
   const toggleFullscreen = () => {
     try {
       if (document.fullscreenElement) void document.exitFullscreen();
