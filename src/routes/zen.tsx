@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Card } from "@/components/ui/card";
 import { BreathingExercise } from "@/components/zen/BreathingExercise";
+import { CooldownTimer, PreTradeChecklist } from "@/components/zen/ZenTools";
 import { Leaf, Sparkles } from "lucide-react";
 
 export const Route = createFileRoute("/zen")({
@@ -47,6 +48,14 @@ function ZenPage() {
         </div>
 
         <div className="grid gap-6">
+          <div className="grid gap-6 md:grid-cols-2">
+            <Card className="zen-card-in border-border/60 bg-card/70 p-6 backdrop-blur" style={{ animationDelay: "40ms" }}>
+              <PreTradeChecklist />
+            </Card>
+            <Card className="zen-card-in border-border/60 bg-card/70 p-6 backdrop-blur" style={{ animationDelay: "60ms" }}>
+              <CooldownTimer />
+            </Card>
+          </div>
           <Card
             className="zen-card-in border-border/60 bg-card/70 p-8 backdrop-blur transition-shadow duration-500 hover:shadow-[0_0_60px_-20px_rgba(var(--theme-ui-rgb),calc(0.45*var(--glow)))]"
             style={{ animationDelay: "80ms" }}
