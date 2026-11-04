@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Eye, EyeOff, GripVertical, Lock, LockOpen, Magnet, MousePointer2, Star, Trash2 } from "lucide-react";
-import { DRAW_COLORS, TOOL_GROUPS, TOOL_HOTKEY, TOOL_META, type DrawKind, type Drawing } from "@/lib/backtest/drawings";
+import { DRAW_COLORS, POS_STATS, TOOL_GROUPS, TOOL_HOTKEY, TOOL_META, posOpts, type DrawKind, type Drawing, type PosStat } from "@/lib/backtest/drawings";
 
 /** Small line icons for every drawing tool (24x24 grid, stroke = currentColor). */
 export function ToolIcon({ kind, size = 20 }: { kind: DrawKind; size?: number }) {
@@ -261,6 +261,11 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
 /** Floating style bar for the selected drawing. */
 export function DrawStyleBar({ d, onChange, onDelete, onClone }: { d: Drawing; onChange: (patch: Partial<Drawing>) => void; onDelete: () => void; onClone: () => void }) {
   const col = d.color || "";
+  const isPos = d.kind === "long" || d.kind === "short";
+  const [cfg, setCfg] = useState<{ x: number; y: number } | null>(null);
+  const po = isPos ? posOpts(d) : null;
+  const setPos = (patch: Partial<NonNullable<Drawing["pos"]>>) => onChange({ pos: { ...(d.pos ?? {}), ...patch } });
+  const toggleStat = (k: PosStat) => { if (po) setPos({ stats: po.stats.includes(k) ? po.stats.filter((x) => x !== k) : [...po.stats, k] }); };
   const hasWidth = !["text", "arrowup", "arrowdown", "long", "short"].includes(d.kind);
   const canDash = !["text", "arrowup", "arrowdown", "brush", "highlighter", "avwap"].includes(d.kind);
   return (
@@ -294,6 +299,54 @@ export function DrawStyleBar({ d, onChange, onDelete, onClone }: { d: Drawing; o
       )}
       {d.kind === "text" && (
         <button type="button" aria-label="Edit text" className="bt-sbtn" title="Edit text" onClick={() => { const t = window.prompt("Text", d.text || ""); if (t && t.trim()) onChange({ text: t.trim().slice(0, 80) }); }}>Aa</button>
+      )}
+      {isPos && po && (
+        <>
+          <span className="bt-style-sep" />
+          <button type="button" aria-label="Position settings" aria-pressed={!!cfg} className="bt-sbtn" title="Settings" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setCfg((v) => (v ? null : { x: Math.max(8, Math.min(r.left, window.innerWidth - 290)), y: r.bottom + 8 })); }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
+          </button>
+          {cfg && createPortal(
+            <div
+              role="dialog"
+              aria-label="Position settings"
+              onPointerDown={(e) => e.stopPropagation()}
+              style={{ position: "fixed", top: cfg.y, left: cfg.x, zIndex: 90, width: 270, padding: 14, borderRadius: 14, background: "rgba(22,22,26,0.98)", border: "1px solid rgba(255,255,255,0.1)", boxShadow: "0 18px 50px rgba(0,0,0,0.6)", color: "#e8e8ea", fontSize: 13, display: "grid", gap: 10 }}
+            >
+              <div style={{ display: "grid", gridTemplateColumns: "1fr auto", alignItems: "center", rowGap: 8 }}>
+                <span>Stop color</span>
+                <input type="color" aria-label="Stop colour" value={po.stopColor && /^#[0-9a-f]{6}$/i.test(po.stopColor) ? po.stopColor : "#e5484d"} onChange={(e) => setPos({ stopColor: e.target.value })} />
+                <span>Target color</span>
+                <input type="color" aria-label="Target colour" value={po.targetColor && /^#[0-9a-f]{6}$/i.test(po.targetColor) ? po.targetColor : "#26a65b"} onChange={(e) => setPos({ targetColor: e.target.value })} />
+                <span>Zone opacity</span>
+                <input type="range" min={5} max={60} value={Math.round(po.fill * 100)} onChange={(e) => setPos({ fill: Number(e.target.value) / 100 })} style={{ width: 110 }} />
+              </div>
+              <label style={{ display: "flex", gap: 8, alignItems: "center", cursor: "pointer" }}>
+                <input type="checkbox" checked={po.labels} onChange={(e) => setPos({ labels: e.target.checked })} /> Price labels
+              </label>
+              <div style={{ fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", opacity: 0.5 }}>Stats</div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+                {POS_STATS.map((s) => (
+                  <label key={s.k} style={{ display: "flex", gap: 6, alignItems: "center", cursor: "pointer", fontSize: 12 }}>
+                    <input type="checkbox" checked={po.stats.includes(s.k)} onChange={() => toggleStat(s.k)} /> {s.name}
+                  </label>
+                ))}
+              </div>
+              {po.stats.includes("qty") && (
+                <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  Qty <input type="number" min={1} value={po.qty} onChange={(e) => setPos({ qty: Math.max(1, Math.round(Number(e.target.value) || 1)) })} style={{ width: 70, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 6, padding: "2px 6px", color: "inherit" }} />
+                </label>
+              )}
+              <label style={{ display: "flex", gap: 8, alignItems: "center", cursor: "pointer" }}>
+                <input type="checkbox" checked={po.compact} onChange={(e) => setPos({ compact: e.target.checked })} /> Compact stats mode
+              </label>
+              <label style={{ display: "flex", gap: 8, alignItems: "center", cursor: "pointer" }}>
+                <input type="checkbox" checked={po.always} onChange={(e) => setPos({ always: e.target.checked })} /> Always show stats
+              </label>
+            </div>,
+            document.body,
+          )}
+        </>
       )}
       <span className="bt-style-sep" />
       <button type="button" aria-label="Clone drawing" className="bt-sbtn" title="Clone" onClick={onClone}>

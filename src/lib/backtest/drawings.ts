@@ -37,6 +37,34 @@ export interface Drawing {
   color?: string;
   w?: number;
   dash?: boolean;
+  /** Long / Short position tool settings (TradingView-style). */
+  pos?: PosOpts;
+}
+
+export type PosStat = "tp" | "tpPrice" | "tpPct" | "rr" | "sl" | "slPrice" | "slPct" | "qty";
+export interface PosOpts {
+  stopColor?: string;
+  targetColor?: string;
+  fill?: number;
+  labels?: boolean;
+  stats?: PosStat[];
+  compact?: boolean;
+  always?: boolean;
+  qty?: number;
+}
+export const POS_STATS: { k: PosStat; name: string }[] = [
+  { k: "tp", name: "TP amount" },
+  { k: "tpPrice", name: "TP price" },
+  { k: "tpPct", name: "TP percent offset" },
+  { k: "rr", name: "Risk/reward ratio" },
+  { k: "sl", name: "SL amount" },
+  { k: "slPrice", name: "SL price" },
+  { k: "slPct", name: "SL percent offset" },
+  { k: "qty", name: "Qty" },
+];
+export function posOpts(d: Drawing): Required<Omit<PosOpts, "stopColor" | "targetColor">> & Pick<PosOpts, "stopColor" | "targetColor"> {
+  const o = d.pos ?? {};
+  return { stopColor: o.stopColor, targetColor: o.targetColor, fill: o.fill ?? 0.18, labels: o.labels ?? false, stats: o.stats ?? ["tp", "rr", "sl"], compact: o.compact ?? false, always: o.always ?? true, qty: o.qty ?? 1 };
 }
 
 /** 1 = a click, 2 = a drag, 3 = a drag then a click, "free" = freehand. */
@@ -681,19 +709,17 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
         const x1 = A.x, x2 = Math.max(B.x, A.x + 40);
         const yT = B.y;
         const alpha = preview ? 0.7 : 1;
+        const po = posOpts(d);
+        const UPc = po.targetColor || UP, DOWNc = po.stopColor || DOWN;
         ctx.setLineDash([]);
         const zone = (ya: number, yb: number, color: string) => {
           const top = Math.min(ya, yb), h = Math.abs(yb - ya);
-          ctx.globalAlpha = preview ? 0.12 : 0.18;
+          ctx.globalAlpha = (preview ? 0.7 : 1) * po.fill;
           ctx.fillStyle = color;
           ctx.fillRect(x1, top, x2 - x1, h);
-          ctx.globalAlpha = alpha;
-          ctx.strokeStyle = color;
-          ctx.lineWidth = 1;
-          ctx.strokeRect(Math.round(x1) + 0.5, Math.round(top) + 0.5, Math.round(x2 - x1), Math.round(h));
         };
-        zone(A.y, yT, UP);
-        zone(A.y, yS, DOWN);
+        zone(A.y, yT, UPc);
+        zone(A.y, yS, DOWNc);
         // entry line
         ctx.globalAlpha = alpha;
         ctx.strokeStyle = "rgba(255,255,255,0.85)";
@@ -706,13 +732,16 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
         const rr = risk !== 0 ? Math.abs(gain / risk) : 0;
         const pct = (v: number) => ((v / d.a.p) * 100).toFixed(2);
         const mid = (x1 + x2) / 2;
-        // labels sit inside their zone next to the entry line, on solid chips (like TradingView's position tool)
-        const tag = (text: string, cy: number, color: string) => {
-          ctx.font = "600 11.5px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif";
+        const showStats = po.always || selected || preview;
+        const has = (k: PosStat) => po.stats.includes(k);
+        const FONT = "600 11.5px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif";
+        // labels sit inside their zone on solid chips (like TradingView's position tool)
+        const tag = (text: string, cy: number, color: string, bold = false, dark = false) => {
+          ctx.font = bold ? FONT.replace("600", "700") : FONT;
           const w = ctx.measureText(text).width + 16;
           const cx = Math.min(Math.max(mid, w / 2 + 2), plotW - w / 2 - 2);
           ctx.globalAlpha = alpha;
-          ctx.fillStyle = color;
+          ctx.fillStyle = dark ? "rgba(24,24,28,0.96)" : color;
           ctx.beginPath();
           ctx.roundRect(cx - w / 2, cy - 10, w, 20, 5);
           ctx.fill();
@@ -724,26 +753,46 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
         };
         const placeIn = (yEdge: number) => (yEdge < A.y ? Math.min(A.y - 16, Math.max(yEdge + 16, yEdge + 14)) : Math.max(A.y + 16, Math.min(yEdge - 16, yEdge - 14)));
         const zoneTall = (ye: number) => Math.abs(ye - A.y) >= 38;
-        if (zoneTall(yT)) tag(`Target  ${gain >= 0 ? "+" : ""}${gain.toFixed(dec)}  (${pct(gain)}%)`, placeIn(yT), UP);
-        if (zoneTall(yS)) tag(`Stop  ${-risk >= 0 ? "+" : ""}${(-risk).toFixed(dec)}  (${pct(-risk)}%)`, placeIn(yS), DOWN);
-        // R:R badge on the entry line, right edge
-        {
-          const text = `${isLong ? "LONG" : "SHORT"}  ·  R:R ${rr.toFixed(2)}`;
-          ctx.font = "700 11.5px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif";
-          const w = ctx.measureText(text).width + 16;
-          const cx = Math.min(Math.max(mid, w / 2 + 2), plotW - w / 2 - 2);
-          ctx.globalAlpha = alpha;
-          ctx.fillStyle = "rgba(24,24,28,0.96)";
-          ctx.strokeStyle = "rgba(255,255,255,0.7)";
-          ctx.beginPath();
-          ctx.roundRect(cx - w / 2, A.y - 10, w, 20, 5);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = "#fff";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(text, cx, A.y);
-          ctx.font = MONO;
+        const sgn = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(dec)}`;
+        const sideText = (word: string, val: number, price: number, amt: PosStat, pr: PosStat, pc: PosStat) => {
+          const parts: string[] = [];
+          if (has(amt)) parts.push(`${sgn(val)} (${pct(val)}%)`);
+          else if (has(pc)) parts.push(`${pct(val)}%`);
+          if (has(pr)) parts.push(`@ ${price.toFixed(dec)}`);
+          if (!parts.length) return "";
+          return (po.compact ? "" : `${word}  `) + parts.join("  ");
+        };
+        if (showStats) {
+          const tt = sideText("Target", gain, d.b.p, "tp", "tpPrice", "tpPct");
+          const st = sideText("Stop", -risk, stopP, "sl", "slPrice", "slPct");
+          if (tt && zoneTall(yT)) tag(tt, placeIn(yT), UPc);
+          if (st && zoneTall(yS)) tag(st, placeIn(yS), DOWNc);
+          const mp: string[] = [];
+          if (!po.compact) mp.push(isLong ? "LONG" : "SHORT");
+          if (has("rr")) mp.push(`R:R ${rr.toFixed(2)}`);
+          if (has("qty")) mp.push(`Qty ${po.qty}`);
+          if (mp.length) tag(mp.join("  ·  "), A.y, "", true, true);
+        }
+        // price labels on the right edge (entry / target / stop levels)
+        if (po.labels) {
+          const lab = (price: number, y: number, color: string) => {
+            ctx.font = MONO;
+            const text = price.toFixed(dec);
+            const w = ctx.measureText(text).width + 10;
+            const lx = Math.min(x2, plotW - 2) - w;
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.roundRect(lx, y - 8, w, 16, 3);
+            ctx.fill();
+            ctx.fillStyle = "#fff";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(text, lx + w / 2, y);
+          };
+          lab(d.a.p, A.y, "rgba(24,24,28,0.96)");
+          lab(d.b.p, yT, UPc);
+          lab(stopP, yS, DOWNc);
         }
         ctx.globalAlpha = 1;
       }
