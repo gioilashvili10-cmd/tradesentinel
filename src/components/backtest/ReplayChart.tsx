@@ -228,14 +228,14 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     if (n === 0 || plotW < 50 || plotH < 50) return;
 
     const v = view.current;
-    v.visible = Math.max(12, Math.min(v.visible, Math.max(12, n + 40)));
+    v.visible = Math.max(4, Math.min(v.visible, Math.max(12, n + 40)));
     // negative offset = empty room to the right of the last candle (drag the chart to the left, like TradingView)
-    v.offset = Math.max(-Math.round(v.visible * 0.8), Math.min(v.offset, Math.max(0, n - 8)));
-    const rightPad = Math.max(3, Math.round(v.visible * 0.05));
+    v.offset = Math.max(-v.visible * 0.8, Math.min(v.offset, Math.max(0, n - Math.min(8, v.visible))));
+    const rightPad = Math.max(2, v.visible * 0.05);
     const step = plotW / (v.visible + rightPad);
     const last = n - 1 - v.offset;
     const first = last - v.visible + 1;
-    const i0 = Math.max(0, first), i1 = Math.min(last, n - 1);
+    const i0 = Math.max(0, Math.floor(first)), i1 = Math.min(Math.ceil(last), n - 1);
 
     let min = Infinity, max = -Infinity;
     for (let i = i0; i <= i1; i++) {
@@ -416,7 +416,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     }
 
     // candles (thousands on screen: merge candles that share a pixel column so the picture stays sharp and fast)
-    const bodyW = Math.max(1, Math.min(step * 0.72, 22));
+    const bodyW = Math.max(1, Math.min(step * 0.78, 180));
     const squeeze = step < 1.4;
     let colX = NaN, col: { o: number; h: number; l: number; c: number } | null = null, prevC = i0 > 0 ? cs[i0 - 1].c : NaN;
     const paintCandle = (c: { o: number; h: number; l: number; c: number }, x0: number, prev: number) => {
@@ -1233,7 +1233,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     if (d) {
       if (Math.abs(p.x - d.startX) > 2 || d.kind === "line" || d.kind === "dmove" || d.kind === "draw") d.moved = true;
       if (d.kind === "pan") {
-        view.current.offset = Math.round(d.startOffset + (p.x - d.startX) / geo.current.step);
+        view.current.offset = d.startOffset + (p.x - d.startX) / geo.current.step;
         // vertical drag pans the prices too (and switches off auto-fit) — like TradingView
         const dy = p.y - (d.startY ?? p.y);
         if (d.sMin != null && d.sMax != null && (vr.current || Math.abs(dy) > 14)) {
@@ -1245,7 +1245,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         const mid = (d.sMin + d.sMax) / 2, half = ((d.sMax - d.sMin) / 2) / f;
         vr.current = { min: mid - half, max: mid + half };
       } else if (d.kind === "tscale" && d.sVis != null) {
-        view.current.visible = Math.max(15, Math.min(MAX_VISIBLE, Math.round(d.sVis / Math.exp((p.x - d.startX) * 0.006))));
+        view.current.visible = Math.max(4, Math.min(MAX_VISIBLE, d.sVis / Math.exp((p.x - d.startX) * 0.006)));
       } else if (d.kind === "line" && d.id) {
         props.current.onLineDrag?.(d.id, priceAt(p.y));
       } else if (d.kind === "boxdrag") {
@@ -1329,8 +1329,9 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         schedule();
         return;
       }
-      const vis0 = view.current.visible, r0 = Math.round(vis0 * f);
-      view.current.visible = Math.max(15, Math.min(MAX_VISIBLE, f > 1 ? Math.max(vis0 + 1, r0) : Math.min(vis0 - 1, r0)));
+      // smooth, fractional zoom (proportional to how far the wheel / trackpad moved)
+      const fz = Math.exp(Math.max(-60, Math.min(60, e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY)) * 0.0022);
+      view.current.visible = Math.max(4, Math.min(MAX_VISIBLE, view.current.visible * fz));
       schedule();
     };
     el.addEventListener("wheel", h, { passive: false });
