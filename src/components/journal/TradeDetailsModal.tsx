@@ -144,6 +144,10 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
   const strategy = t.confluences?.[0] || "—";
   const weekday = t.datetime ? new Date(t.datetime).toLocaleDateString(undefined, { weekday: "long" }) : "—";
   const duration = holdDuration(t.entryTime, t.exitTime);
+  const moved =
+    t.entryPrice !== undefined && t.exitPrice !== undefined
+      ? (t.exitPrice - t.entryPrice) * (t.direction === "Long" ? 1 : -1)
+      : null;
   const tags = [
     ...(t.psychTags ?? []),
     `result:${t.status.toLowerCase().replace(/[^a-z]/g, "")}`,
@@ -246,194 +250,150 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
         </div>
 
         {/* Body */}
-        <div className="mx-auto grid max-w-7xl gap-5 px-4 py-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-          {/* LEFT column */}
-          <div className="min-w-0 space-y-5">
-            {/* Hero P&L */}
+        <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 sm:px-6">
+          {/* Cinematic hero: the chart itself is the backdrop */}
+          <div
+            className="rise-in group relative isolate overflow-hidden rounded-[2rem] border border-foreground/10 bg-black"
+            style={{ minHeight: images.length ? 360 : 240 }}
+          >
+            {images[0] && (
+              <button type="button" onClick={() => setLightboxIndex(0)} className="absolute inset-0 -z-10 block h-full w-full" aria-label="Expand chart screenshot">
+                <img src={images[0]} alt="" className="h-full w-full object-cover opacity-70 transition-transform duration-700 group-hover:scale-[1.03]" />
+              </button>
+            )}
             <div
-              className="rise-in relative overflow-hidden rounded-[1.75rem] border border-foreground/10"
+              className="pointer-events-none absolute inset-0 -z-10"
               style={{
-                background: isWin
-                  ? "radial-gradient(120% 150% at 0% 0%, rgba(var(--theme-ui-rgb), calc(0.05 + 0.15 * var(--glow))), transparent 62%), rgba(var(--tint-rgb), 0.03)"
-                  : isLoss
-                    ? "radial-gradient(120% 150% at 0% 0%, rgba(var(--theme-neg-rgb), calc(0.05 + 0.15 * var(--glow))), transparent 62%), rgba(var(--tint-rgb), 0.03)"
-                    : "rgba(var(--tint-rgb), 0.035)",
-                boxShadow: "0 1px 0 rgba(var(--tint-rgb), 0.06) inset",
+                background: `linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.05) 32%, rgba(0,0,0,0.72) 72%, rgba(0,0,0,0.94) 100%), radial-gradient(90% 70% at 0% 100%, ${isWin ? "rgba(var(--theme-ui-rgb),0.28)" : isLoss ? "rgba(var(--theme-neg-rgb),0.30)" : "rgba(255,255,255,0.06)"}, transparent 70%)`,
               }}
-            >
-              <div className="px-6 pb-4 pt-5 sm:px-8 sm:pt-6">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                    Total P&amp;L
-                  </div>
-                  <span
-                    className={`rounded-full border px-3 py-1 text-[11px] font-semibold ${
-                      isWin
-                        ? "border-primary/30 bg-primary/10 text-primary"
-                        : isLoss
-                          ? "border-destructive/30 bg-destructive/10 text-destructive"
-                          : "border-foreground/10 bg-foreground/[0.05] text-foreground/70"
-                    }`}
-                  >
-                    {t.status}
-                  </span>
+            />
+            <div className="pointer-events-none flex items-start justify-between gap-3 p-5 sm:p-6">
+              <div className="flex items-center gap-2.5">
+                <span className="rounded-full bg-white/90 px-3 py-1 text-[12px] font-extrabold tracking-wide text-black">{t.ticker.toUpperCase()}</span>
+                <span className={`rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] backdrop-blur ${dirBadgeClass}`}>{dirLabel}</span>
+              </div>
+              <span className="rounded-full border border-white/15 bg-black/40 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/80 backdrop-blur">
+                {t.status}
+              </span>
+            </div>
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-4 p-5 sm:p-7">
+              <div className="min-w-0">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.3em] text-white/55">Total P&amp;L</div>
+                <div
+                  className={`metric-num mt-1 text-5xl leading-none tracking-tight sm:text-7xl ${isWin ? "text-primary" : isLoss ? "text-destructive" : "text-white"}`}
+                  style={{ fontWeight: 800, textShadow: "0 8px 40px rgba(0,0,0,0.6)" }}
+                >
+                  {fmtMoney(t.returned)}
                 </div>
-                <div className="mt-3 flex items-center gap-3.5">
-                  {isLoss ? (
-                    <TrendingDown className="h-8 w-8 shrink-0 text-destructive" />
-                  ) : (
-                    <TrendingUp className={`h-8 w-8 shrink-0 ${isWin ? "text-primary" : "text-foreground/60"}`} />
-                  )}
-                  <div
-                    className={`metric-num text-4xl leading-none tracking-tight sm:text-5xl ${
-                      isWin ? "text-primary" : isLoss ? "text-destructive" : "text-foreground"
-                    }`}
-                    style={{ fontWeight: 800 }}
-                  >
-                    {fmtMoney(t.returned)}
-                  </div>
+                <div className="mt-2 text-[12px] text-white/60">
+                  {t.session ? `${t.session} · ` : ""}{weekday} · {fmtDateShort(t.datetime)} · risked {fmtMoney(t.risked, { signed: false })}
                 </div>
               </div>
-              <div className="grid grid-cols-3 border-t border-foreground/[0.08] bg-black/15">
-                <HeroTile
-                  icon={<AlertTriangle className="h-3.5 w-3.5 text-amber-400" />}
-                  label="Risk"
-                  value={fmtMoney(t.risked, { signed: false })}
-                  tone="flat"
-                />
-                <HeroTile
-                  icon={<Target className="h-3.5 w-3.5 text-primary" />}
-                  label="R Multiple"
-                  value={rr ? `${rr > 0 ? "+" : ""}${rr.toFixed(2)}R` : "—"}
-                  tone={rr > 0 ? "pos" : rr < 0 ? "neg" : "flat"}
-                />
-                <HeroTile
-                  icon={<DollarSign className="h-3.5 w-3.5 text-primary" />}
-                  label="Realized"
-                  value={fmtMoney(t.returned)}
-                  tone={isWin ? "pos" : isLoss ? "neg" : "flat"}
-                />
+              <RGauge r={rr} tone={isWin ? "pos" : isLoss ? "neg" : "flat"} />
+            </div>
+          </div>
+
+          {/* Trade tape: entry → exit on one line */}
+          {(t.entryTime || t.exitTime || t.entryPrice !== undefined) && (
+            <div className="rise-in rounded-[1.4rem] border border-foreground/10 bg-foreground/[0.025] px-5 py-4 sm:px-7" style={{ animationDelay: "60ms" }}>
+              <div className="flex items-center gap-3 sm:gap-5">
+                <TapeEnd label="Entry" time={t.entryTime} price={t.entryPrice} />
+                <div className="relative flex-1">
+                  <div
+                    className="h-[2px] w-full rounded-full"
+                    style={{ background: `linear-gradient(90deg, rgba(255,255,255,0.18), ${isWin ? "rgb(var(--theme-ui-rgb))" : isLoss ? "rgb(var(--theme-neg-rgb))" : "rgba(255,255,255,0.4)"})` }}
+                  />
+                  <span className="absolute left-0 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full border border-foreground/40 bg-background" />
+                  <span className={`absolute right-0 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full ${isWin ? "bg-primary" : isLoss ? "bg-destructive" : "bg-foreground/60"}`} />
+                  <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-foreground/10 bg-background px-3 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                    {duration}{moved !== null ? ` · ${moved >= 0 ? "+" : ""}${moved.toFixed(2)} pts` : ""}
+                  </div>
+                </div>
+                <TapeEnd label="Exit" time={t.exitTime} price={t.exitPrice} right />
               </div>
             </div>
+          )}
 
-            {/* Chart Screenshots section */}
-            <div className="rise-in" style={{ animationDelay: "140ms" }}>
-              <div className="td-caption flex items-center justify-between">
-                <span className="flex items-center gap-1.5">
-                  <ImageIcon className="h-3.5 w-3.5" />
-                  Chart Screenshots
-                </span>
-                {images.length > 0 && (
-                  <span className="rounded-full bg-foreground/[0.08] px-2 py-0.5 font-mono text-[10px] normal-case tracking-normal">
-                    {images.length}
-                  </span>
-                )}
-              </div>
-              {images.length > 0 ? (
-                <div className={`grid grid-cols-1 gap-4 ${images.length > 1 ? "sm:grid-cols-2" : ""}`}>
-                  {images.map((src, i) => (
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_330px]">
+            {/* LEFT: more charts + notes */}
+            <div className="min-w-0 space-y-5">
+              {images.length > 1 && (
+                <div className="rise-in grid grid-cols-2 gap-3" style={{ animationDelay: "100ms" }}>
+                  {images.slice(1).map((src, i) => (
                     <button
                       key={i}
                       type="button"
-                      onClick={() => setLightboxIndex(i)}
-                      className="group relative block w-full overflow-hidden rounded-[1.4rem] border border-foreground/10 bg-black transition-all duration-500 hover:border-primary/40 hover:shadow-[0_0_44px_-18px_rgba(var(--theme-ui-rgb),calc(0.6*var(--glow)))]"
-                      aria-label={`Expand chart screenshot ${i + 1}`}
+                      onClick={() => setLightboxIndex(i + 1)}
+                      className="group relative block overflow-hidden rounded-[1.3rem] border border-foreground/10 bg-black transition-all hover:border-primary/40"
+                      aria-label={`Expand chart screenshot ${i + 2}`}
                     >
-                      <img
-                        src={src}
-                        alt={`Trade chart screenshot ${i + 1}`}
-                        loading="lazy"
-                        decoding="async"
-                        className={`w-full object-contain transition-transform duration-500 group-hover:scale-[1.015] ${
-                          images.length > 1 ? "max-h-[22rem]" : "max-h-[36rem]"
-                        }`}
-                      />
-                      <span className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-foreground/10 bg-background/60 px-3 py-1.5 text-[11px] font-medium text-foreground/90 opacity-0 backdrop-blur-md transition-opacity group-hover:opacity-100">
-                        <Maximize2 className="h-3 w-3" />
-                        Expand
-                      </span>
-                      <span className="absolute bottom-3 left-3 rounded-full bg-black/55 px-2 py-0.5 font-mono text-[10px] text-white/90 backdrop-blur">
-                        #{i + 1}
-                      </span>
+                      <img src={src} alt="" loading="lazy" className="max-h-64 w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+                      <span className="absolute bottom-2 left-2 rounded-full bg-black/55 px-2 py-0.5 font-mono text-[10px] text-white/90 backdrop-blur">#{i + 2}</span>
                     </button>
                   ))}
                 </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center gap-2 rounded-[1.4rem] border border-dashed border-foreground/15 bg-foreground/[0.02] px-4 py-12 text-center">
+              )}
+              {!images.length && (
+                <div className="flex flex-col items-center justify-center gap-2 rounded-[1.4rem] border border-dashed border-foreground/15 bg-foreground/[0.02] px-4 py-10 text-center">
                   <ImageIcon className="h-5 w-5 text-muted-foreground/70" />
                   <p className="text-xs text-muted-foreground">No screenshot attached to this trade.</p>
                 </div>
               )}
-            </div>
-
-            {/* Trade facts — compact tile grid */}
-            <div className="rise-in" style={{ animationDelay: "140ms" }}>
-              <div className="td-caption">Trade Metadata</div>
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
-                <Fact icon={<MapPin className="h-3.5 w-3.5" />} label="Session">{t.session ?? "—"}</Fact>
-                <Fact icon={<Calendar className="h-3.5 w-3.5" />} label="Day">{weekday}</Fact>
-                <Fact icon={<Clock className="h-3.5 w-3.5" />} label="Time" mono>
-                  {t.entryTime ? `${t.entryTime}${t.exitTime ? ` → ${t.exitTime}` : ""}` : "—"}
-                </Fact>
-                <Fact icon={<Timer className="h-3.5 w-3.5" />} label="Duration" mono>{duration}</Fact>
-                {(t.entryPrice !== undefined || t.exitPrice !== undefined) && (
-                  <Fact icon={<Crosshair className="h-3.5 w-3.5" />} label="Entry → Exit" mono wide>
-                    {t.entryPrice ?? "—"} → {t.exitPrice ?? "—"}
-                  </Fact>
-                )}
-                {t.quantity ? (
-                  <Fact icon={<Layers className="h-3.5 w-3.5" />} label="Contracts" mono>{t.quantity}</Fact>
-                ) : null}
-                <Fact icon={<Newspaper className="h-3.5 w-3.5" />} label="News">{t.news ? "On" : "Off"}</Fact>
-                {typeof t.narrativeCorrect === "boolean" && (
-                  <Fact icon={<Compass className="h-3.5 w-3.5" />} label="Narrative">{t.narrativeCorrect ? "Correct" : "Wrong"}</Fact>
-                )}
-                <Fact icon={<BarChart3 className="h-3.5 w-3.5" />} label="Setup">{strategy}</Fact>
-              </div>
-            </div>
-
-            {t.notes && (
-              <div className="rise-in" style={{ animationDelay: "200ms" }}>
-                <div className="td-caption">Notes</div>
-                <div className="td-group px-5 py-4 text-[15px] leading-relaxed text-foreground/90">{t.notes}</div>
-              </div>
-            )}
-          </div>
-
-          {/* RIGHT sidebar */}
-          <div className="min-w-0 space-y-6 lg:sticky lg:top-40 lg:self-start">
-            <div className="rise-in" style={{ animationDelay: "100ms" }}>
-              <div className="td-caption">Trade Info</div>
-              <div className="td-group">
-                <ListRow icon={<Target className="h-4 w-4 text-primary" />} label="Strategy">
-                  {strategy}
-                </ListRow>
-                <ListRow icon={<MapPin className="h-4 w-4 text-primary" />} label="Account">
-                  {accountName || "—"}
-                </ListRow>
-                <ListRow icon={<Info className="h-4 w-4 text-primary" />} label="Trade Type">
-                  <span
-                    className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${dirBadgeClass}`}
-                  >
-                    {dirLabel}
-                  </span>
-                </ListRow>
-              </div>
-            </div>
-
-            <div className="rise-in" style={{ animationDelay: "160ms" }}>
-              <div className="td-caption">Tags</div>
-              <div className="td-group px-5 py-4">
+              {t.notes && (
+                <div className="rise-in" style={{ animationDelay: "140ms" }}>
+                  <div className="td-caption">Notes</div>
+                  <div className="td-group px-5 py-4 text-[15px] leading-relaxed text-foreground/90">{t.notes}</div>
+                </div>
+              )}
+              <div className="rise-in" style={{ animationDelay: "180ms" }}>
+                <div className="td-caption">Tags</div>
                 <div className="flex flex-wrap gap-2">
-                  {tags.length === 0 && <span className="text-xs text-muted-foreground">No tags</span>}
                   {tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-full bg-foreground/[0.07] px-3 py-1 font-mono text-[11px] text-foreground/85"
-                    >
-                      {tag}
-                    </span>
+                    <span key={tag} className="rounded-full border border-foreground/10 bg-foreground/[0.04] px-3 py-1 font-mono text-[11px] text-foreground/80">{tag}</span>
                   ))}
+                </div>
+              </div>
+            </div>
+
+            {/* RIGHT: the trade as a printed ticket */}
+            <div className="rise-in min-w-0 lg:sticky lg:top-40 lg:self-start" style={{ animationDelay: "120ms" }}>
+              <div className="relative rounded-[1.6rem] border border-foreground/10 bg-gradient-to-b from-foreground/[0.07] to-foreground/[0.02] shadow-[0_30px_80px_-40px_rgba(0,0,0,0.9)]">
+                <div className="px-6 pb-4 pt-5">
+                  <div className="flex items-center justify-between">
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.3em] text-muted-foreground">Trade ticket</div>
+                    <div className="font-mono text-[10px] text-muted-foreground">#{t.id.replace(/[^a-z0-9]/gi, "").slice(-6).toUpperCase()}</div>
+                  </div>
+                  <div className="mt-3 flex items-baseline justify-between">
+                    <div className="text-3xl font-extrabold tracking-tight">{t.ticker.toUpperCase()}</div>
+                    <div className={`text-sm font-bold tracking-[0.2em] ${t.direction === "Long" ? "text-primary" : "text-destructive"}`}>{t.direction === "Long" ? "▲ LONG" : "▼ SHORT"}</div>
+                  </div>
+                </div>
+                <div className="relative">
+                  <div className="mx-5 border-t border-dashed border-foreground/20" />
+                  <span className="absolute -left-2.5 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full border border-foreground/10 bg-background" />
+                  <span className="absolute -right-2.5 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full border border-foreground/10 bg-background" />
+                </div>
+                <dl className="space-y-2.5 px-6 py-4 font-mono text-[12.5px]">
+                  <TicketRow k="Account" v={accountName || "—"} />
+                  <TicketRow k="Setup" v={strategy} />
+                  <TicketRow k="Session" v={t.session ?? "—"} />
+                  {t.quantity ? <TicketRow k="Contracts" v={String(t.quantity)} /> : null}
+                  <TicketRow k="Risk" v={fmtMoney(t.risked, { signed: false })} />
+                  <TicketRow k="News" v={t.news ? "ON" : "OFF"} />
+                  {typeof t.narrativeCorrect === "boolean" && <TicketRow k="Narrative" v={t.narrativeCorrect ? "CORRECT" : "WRONG"} />}
+                </dl>
+                <div className="relative">
+                  <div className="mx-5 border-t border-dashed border-foreground/20" />
+                  <span className="absolute -left-2.5 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full border border-foreground/10 bg-background" />
+                  <span className="absolute -right-2.5 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full border border-foreground/10 bg-background" />
+                </div>
+                <div className="px-6 pb-5 pt-4">
+                  <div className="flex h-10 items-end gap-[2px] opacity-70" aria-hidden>
+                    {Array.from(t.id.replace(/[^a-z0-9]/gi, "").padEnd(28, "x").slice(0, 28)).map((c, i) => (
+                      <span key={i} className="bg-foreground" style={{ width: 1 + (c.charCodeAt(0) % 3), height: `${55 + (c.charCodeAt(0) % 5) * 11}%` }} />
+                    ))}
+                  </div>
+                  <div className="mt-2 text-center font-mono text-[10px] tracking-[0.3em] text-muted-foreground">TRADESENTINEL.CO</div>
                 </div>
               </div>
             </div>
@@ -553,6 +513,47 @@ function Fact({
         {label}
       </div>
       <div className={`mt-1 truncate text-[15px] font-semibold text-foreground/95 ${mono ? "metric-num tabular-nums" : ""}`}>{children}</div>
+    </div>
+  );
+}
+
+function RGauge({ r, tone }: { r: number; tone: "pos" | "neg" | "flat" }) {
+  const v = Math.max(-3, Math.min(3, r));
+  const th = Math.PI * (1 - (v + 3) / 6);
+  const cx = 60, cy = 62, R = 48;
+  const x = cx + R * Math.cos(th), y = cy - R * Math.sin(th);
+  const col = tone === "pos" ? "rgb(var(--theme-ui-rgb))" : tone === "neg" ? "rgb(var(--theme-neg-rgb))" : "rgba(255,255,255,0.7)";
+  return (
+    <div className="shrink-0 text-center">
+      <svg width="120" height="74" viewBox="0 0 120 74" aria-hidden>
+        <path d="M12 62 A48 48 0 0 1 108 62" fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="4" strokeLinecap="round" />
+        <path d={`M${cx} ${cy - R} A48 48 0 0 ${v >= 0 ? 1 : 0} ${x.toFixed(1)} ${y.toFixed(1)}`} fill="none" stroke={col} strokeWidth="4" strokeLinecap="round" />
+        <circle cx={x} cy={y} r="5.5" fill={col} />
+        <text x="60" y="58" textAnchor="middle" fontSize="19" fontWeight="800" fill="#fff" style={{ fontVariantNumeric: "tabular-nums" }}>
+          {r ? `${r > 0 ? "+" : ""}${r.toFixed(2)}R` : "—"}
+        </text>
+      </svg>
+      <div className="-mt-1 text-[9px] font-semibold uppercase tracking-[0.3em] text-white/50">R multiple</div>
+    </div>
+  );
+}
+
+function TapeEnd({ label, time, price, right }: { label: string; time?: string; price?: number; right?: boolean }) {
+  return (
+    <div className={`shrink-0 ${right ? "text-right" : ""}`}>
+      <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">{label}</div>
+      <div className="metric-num mt-0.5 text-lg font-bold tabular-nums">{time ?? "—"}</div>
+      <div className="metric-num text-[12px] tabular-nums text-muted-foreground">{price ?? ""}</div>
+    </div>
+  );
+}
+
+function TicketRow({ k, v }: { k: string; v: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <dt className="text-muted-foreground">{k}</dt>
+      <span className="mx-1 h-px flex-1 translate-y-[-3px] border-b border-dotted border-foreground/15" />
+      <dd className="max-w-[55%] truncate text-right font-semibold text-foreground/95">{v}</dd>
     </div>
   );
 }
