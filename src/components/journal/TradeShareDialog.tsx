@@ -734,7 +734,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[95vh] w-[96vw] max-w-6xl overflow-y-auto border-border/60 bg-background p-0">
+      <DialogContent className="max-h-[95vh] w-[96vw] max-w-6xl overflow-y-auto border-border/60 bg-background p-0 lg:overflow-hidden">
         <DialogHeader className="border-b border-white/5 px-6 py-4">
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
             <Share2 className="h-4 w-4 text-primary" />
@@ -742,9 +742,9 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
           </DialogTitle>
         </DialogHeader>
 
-        <div className="grid items-start gap-4 p-4 lg:grid-cols-[1fr_340px]">
+        <div className="grid items-start gap-4 p-4 lg:h-[calc(95vh-64px)] lg:grid-cols-[1fr_340px]">
           {/* Preview */}
-          <div className="glass-card min-w-0 self-start overflow-hidden rounded-2xl p-3 lg:sticky lg:top-3">
+          <div className="glass-card min-w-0 overflow-hidden rounded-2xl p-3 lg:self-center">
             <div className="mb-2 flex items-center justify-between">
               <div className="text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
                 Preview
@@ -792,7 +792,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
           </div>
 
           {/* Settings */}
-          <div className="space-y-3">
+          <div className="space-y-3 lg:h-full lg:overflow-y-auto lg:pr-1">
             <div className="glass-card rounded-2xl p-4">
               <div className="mb-3 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
                 Format
