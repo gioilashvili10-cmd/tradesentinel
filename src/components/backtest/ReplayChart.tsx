@@ -110,6 +110,8 @@ interface Props {
   locked?: boolean;
   /** Drawings aren't painted. */
   hidden?: boolean;
+  /** Candle under the pointer (null when it leaves the chart). */
+  onHoverBar?: (i: number | null) => void;
   onContext?: (clientX: number, clientY: number, price: number, drawingId?: string) => void;
   decimals: number;
   lines: ChartLine[];
@@ -151,7 +153,7 @@ function niceStep(range: number, target: number) {
   return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * mag;
 }
 
-export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, className, tool = null, drawings = [], onDrawings, onToolDone, onSelect, overlays = [], panes = [], chartStyle = DEFAULT_CHART_STYLE, watermarkText = "", tfMin = 0, marks = [], figures, onContext, syncCross = false, fill = false, magnet = false, locked = false, hidden = false }, ref) {
+export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, className, tool = null, drawings = [], onDrawings, onToolDone, onSelect, overlays = [], panes = [], chartStyle = DEFAULT_CHART_STYLE, watermarkText = "", tfMin = 0, marks = [], figures, onContext, onHoverBar, syncCross = false, fill = false, magnet = false, locked = false, hidden = false }, ref) {
   const wrap = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const view = useRef<{ visible: number; offset: number; tz?: number }>({ visible: 90, offset: 0 });
@@ -164,9 +166,10 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
   /** stage 0 = dragging; 1 = waiting for the 2nd click; 2 = waiting for the 3rd click. */
   const draft = useRef<{ kind: DrawKind; a: DPoint; b: DPoint; c?: DPoint; pts?: DPoint[]; m?: DPoint[]; stage: 0 | 1 | 2 | 3 } | null>(null);
   const selected = useRef<string | null>(null);
+  const hoverBar = useRef<number | null>(null);
   const hoverRef = useRef<{ id: string; mode: "move" | Handle } | null>(null);
   const dDrag = useRef<{ id: string; mode: "move" | Handle; from: DPoint; orig: Drawing } | null>(null);
-  const props = useRef({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, watermarkText, tfMin, marks, figures, onContext, syncCross, magnet, locked, hidden });
+  const props = useRef({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, watermarkText, tfMin, marks, figures, onContext, onHoverBar, syncCross, magnet, locked, hidden });
   props.current = { candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, watermarkText, tfMin, marks, figures, onContext, syncCross, magnet, locked, hidden };
   const raf = useRef(0);
   const token = useRef({}).current;
@@ -1275,6 +1278,13 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       crossBus.t = fromPx(p.x, p.y).t;
       notifyCross();
     }
+    {
+      // report the candle under the pointer (the header shows its OHLC)
+      const g = geo.current, n = props.current.candles.length;
+      const i = p.x <= g.plotW && n ? Math.round((p.x - g.step / 2) / g.step + g.first) : -1;
+      const hb = i >= 0 && i < n ? i : null;
+      if (hb !== hoverBar.current) { hoverBar.current = hb; props.current.onHoverBar?.(hb); }
+    }
     const d = drag.current;
     if (d) {
       if (Math.abs(p.x - d.startX) > 2 || d.kind === "line" || d.kind === "dmove" || d.kind === "draw") d.moved = true;
@@ -1401,6 +1411,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         onPointerUp={onPointerUp}
         onPointerLeave={() => {
           mouse.current = null;
+          if (hoverBar.current !== null) { hoverBar.current = null; props.current.onHoverBar?.(null); }
           if (hoverRef.current) { hoverRef.current = null; schedule(); }
           if (crossBus.src === token) {
             crossBus.src = null;
