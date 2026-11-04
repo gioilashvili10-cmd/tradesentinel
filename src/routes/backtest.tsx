@@ -422,6 +422,7 @@ function BacktestPage() {
   const [loadingSym, setLoadingSym] = useState<string | null>(null);
   const [menu, setMenu] = useState<null | "symbol" | "tf" | "layout">(null);
   const [indOpen, setIndOpen] = useState(false);
+  const [indEdit, setIndEdit] = useState<string | null>(null);
   const [panel, setPanel] = useState<null | "order" | "objects" | "journal">(null);
   const [intervalPrompt, setIntervalPrompt] = useState<string | null>(null);
   const [symQuery, setSymQuery] = useState("");
@@ -1588,6 +1589,8 @@ function BacktestPage() {
                   nowT={now}
                   tfMin={pn.tfMin}
                   inds={inds}
+                  onInds={setInds}
+                  onEditInd={(id) => { setIndEdit(id); setIndOpen(true); }}
                   companions={allBars}
                   symbol={pn.symbol}
                   style={cstyle}
@@ -1728,7 +1731,7 @@ function BacktestPage() {
           onPick={(i) => { if (!INSTRUMENTS.some((x) => x.symbol === i.symbol)) setCustoms((c) => ({ ...c, [i.symbol]: i })); void changeSymbol(i.symbol); }}
           onClose={() => setPicker(null)} />
       )}
-      {indOpen && <IndicatorModal inds={inds} onChange={setInds} onClose={() => setIndOpen(false)} />}
+      {indOpen && <IndicatorModal inds={inds} onChange={setInds} initialEdit={indEdit} onClose={() => { setIndOpen(false); setIndEdit(null); }} />}
       {editChart && <ChartSettings value={cstyle} onChange={setCstyle} onClose={() => setEditChart(false)} />}
       {intervalPrompt !== null && (() => {
         // "15" = minutes, "1H", "4h" = hours, "1D" = days, "1W" = weeks, "1M" (capital) = month
@@ -1837,6 +1840,7 @@ function Styles() {
       .bt-wd span{display:block;width:16px;background:currentColor;border-radius:2px}
       .bt-wd:hover,.bt-sbtn:hover{background:rgba(255,255,255,.1)}
       .bt-wd[aria-pressed=true],.bt-sbtn[aria-pressed=true]{background:rgba(255,255,255,.18)}
+      .bt-leg-ctl{opacity:0;transition:opacity .12s}.bt-leg-row:hover{background:rgba(127,127,127,.16)}.bt-leg-row:hover .bt-leg-ctl{opacity:1}@media (hover:none){.bt-leg-ctl{opacity:1}}
       .bt-sbtn{min-width:28px;height:28px;padding:0 6px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
       .bt-grid{flex:1;min-width:0;display:grid;gap:1px;background:rgba(255,255,255,.1)}
       .bt-rail{width:60px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:4px;background:rgba(10,10,12,.98);border-left:1px solid rgba(255,255,255,.08)}

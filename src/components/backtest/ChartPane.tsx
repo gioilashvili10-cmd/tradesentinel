@@ -1,7 +1,8 @@
-import { forwardRef, useMemo } from "react";
+import { forwardRef, useMemo, useState, type CSSProperties } from "react";
+import { ChevronDown, ChevronUp, Eye, EyeOff, Settings2, X } from "lucide-react";
 import { ReplayChart, type ChartHandle, type ChartLine, type ExecMark, type ChartStyle, type DrawKind, type Drawing, type Overlay as ChartOverlay } from "./ReplayChart";
 import { anchorOf, baseIntervalMin, candlesAt, joinPast, resample, tierCandles, type Bar, type Tier } from "@/lib/backtest/core";
-import { computeFigures, computeIndicators, scriptNeeds, type IndConfig } from "@/lib/backtest/indicators";
+import { computeFigures, computeIndicators, indicatorName, scriptNeeds, type IndConfig } from "@/lib/backtest/indicators";
 import { isScriptKind } from "@/lib/backtest/scripts";
 
 export function tfLabel(min: number) {
@@ -23,6 +24,8 @@ interface Props {
   nowT: number;
   tfMin: number;
   inds: IndConfig[];
+  onInds?: (next: IndConfig[]) => void;
+  onEditInd?: (id: string) => void;
   style: ChartStyle;
   active: boolean;
   multi: boolean;
@@ -50,6 +53,9 @@ interface Props {
 /** One chart of the workspace: any symbol / timeframe, locked to the shared replay clock. */
 export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, ref) {
   const { bars, nowT, tfMin } = p;
+  const [legendOpen, setLegendOpen] = useState(true);
+  // a hidden indicator keeps its legend row but is not drawn or calculated
+  const effInds = useMemo(() => p.inds.map((i) => (i.hide ? { ...i, on: false } : i)), [p.inds]);
   const anchor = useMemo(() => anchorOf(p.symbol ?? ""), [p.symbol]);
   const base = useMemo(() => (bars ? baseIntervalMin(bars) : 1), [bars]);
   // the whole history resampled once; each step only rebuilds the candle that is still forming
@@ -58,9 +64,9 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
   const past = useMemo(() => tierCandles(p.hist, tfMin, anchor), [p.hist, tfMin, anchor]);
   const fine = useMemo(() => (bars ? candlesAt(bars, full, nowT, tfMin, anchor) : []), [bars, nowT, tfMin, full, anchor]);
   const candles = useMemo(() => joinPast(past, fine), [past, fine]);
-  const ind = useMemo(() => computeIndicators(candles, p.inds), [candles, p.inds]);
+  const ind = useMemo(() => computeIndicators(candles, effInds), [candles, effInds]);
   // other loaded instruments, resampled once per interval, cut at the replay clock
-  const needs = useMemo(() => scriptNeeds(p.inds), [p.inds]);
+  const needs = useMemo(() => scriptNeeds(effInds), [effInds]);
   const compFull = useMemo(() => {
     const m: Record<string, { bars: Bar[]; full: Bar[] | null }> = {};
     for (const sy of needs) {
@@ -72,12 +78,12 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
     return m;
   }, [needs, p.companions, p.symbol, tfMin]);
   const figures = useMemo(() => {
-    if (!p.inds.some((i) => i.on && isScriptKind(i.kind))) return undefined;
-    return computeFigures(p.inds, {
+    if (!effInds.some((i) => i.on && isScriptKind(i.kind))) return undefined;
+    return computeFigures(effInds, {
       candles, tfMin, symbol: p.symbol ?? "", decimals: p.decimals,
       getCandles: (sy) => { const c = compFull[sy]; return c ? candlesAt(c.bars, c.full, nowT, tfMin, anchorOf(sy)) : null; },
     });
-  }, [candles, p.inds, compFull, nowT, tfMin, p.symbol, p.decimals]);
+  }, [candles, effInds, compFull, nowT, tfMin, p.symbol, p.decimals]);
   const overlays: ChartOverlay[] = useMemo(() => {
     const out: ChartOverlay[] = [];
     for (const o of ind.overlays) {
@@ -111,6 +117,32 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
           </span>
         )}
       </div>
+      {(() => {
+        const rows = p.inds.filter((i) => i.on);
+        if (!rows.length || !bars) return null;
+        const mut = lightBg ? "rgba(20,20,24,.55)" : "rgba(255,255,255,.55)";
+        const set = (id: string, patch: Partial<IndConfig>) => p.onInds?.(p.inds.map((x) => (x.id === id ? { ...x, ...patch } : x)));
+        const ib: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 22, height: 22, borderRadius: 6, border: 0, background: "transparent", color: "inherit", cursor: "pointer", padding: 0 };
+        return (
+          <div onPointerDown={(e) => e.stopPropagation()} style={{ position: "absolute", left: 10, top: 34, zIndex: 3, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 1, color: headColor, fontSize: 12.5, maxWidth: "calc(100% - 100px)" }}>
+            {legendOpen && rows.map((c) => (
+              <div key={c.id} className="bt-leg-row" style={{ display: "flex", alignItems: "center", gap: 6, padding: "1px 4px 1px 6px", borderRadius: 8, opacity: c.hide ? 0.5 : 1 }}>
+                <span style={{ width: 8, height: 8, borderRadius: 99, background: c.color, flexShrink: 0 }} />
+                <span style={{ fontWeight: 500, whiteSpace: "nowrap", textShadow: lightBg ? "0 1px 3px rgba(255,255,255,.85)" : "0 1px 4px #000" }}>{indicatorName(c)}</span>
+                <span className="bt-leg-ctl" style={{ display: "inline-flex", alignItems: "center", gap: 0, color: mut }}>
+                  <button type="button" style={ib} aria-label={c.hide ? "Show" : "Hide"} title={c.hide ? "Show" : "Hide"} onClick={() => set(c.id, { hide: !c.hide })}>{c.hide ? <EyeOff size={15} /> : <Eye size={15} />}</button>
+                  <button type="button" style={ib} aria-label="Settings" title="Settings" onClick={() => p.onEditInd?.(c.id)}><Settings2 size={15} /></button>
+                  <button type="button" style={ib} aria-label="Remove" title="Remove" onClick={() => set(c.id, { on: false, hide: false })}><X size={15} /></button>
+                </span>
+              </div>
+            ))}
+            <button type="button" onClick={() => setLegendOpen((v) => !v)} aria-label={legendOpen ? "Collapse indicators" : "Show indicators"} title={legendOpen ? "Collapse" : `${rows.length} indicators`}
+              style={{ display: "inline-flex", alignItems: "center", gap: 4, height: 22, padding: "0 7px", marginTop: 2, borderRadius: 7, border: `1px solid ${lightBg ? "rgba(0,0,0,.14)" : "rgba(255,255,255,.16)"}`, background: lightBg ? "rgba(255,255,255,.7)" : "rgba(20,20,24,.6)", color: headColor, cursor: "pointer", fontSize: 11 }}>
+              {legendOpen ? <ChevronUp size={13} /> : <><ChevronDown size={13} />{rows.length}</>}
+            </button>
+          </div>
+        );
+      })()}
       {!bars ? (
         <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, opacity: 0.6 }}>Loading {p.name}…</div>
       ) : (

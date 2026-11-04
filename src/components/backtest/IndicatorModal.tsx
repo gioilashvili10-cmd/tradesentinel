@@ -5,9 +5,9 @@ import { SCRIPTS, isScriptKind } from "@/lib/backtest/scripts";
 import { defaultsOf, type Field } from "@/lib/backtest/scripts/types";
 import { INDICATOR_CATALOG, indicatorName, newIndicator, type IndConfig } from "@/lib/backtest/indicators";
 
-export function IndicatorModal({ inds, onChange, onClose }: { inds: IndConfig[]; onChange: (v: IndConfig[]) => void; onClose: () => void }) {
+export function IndicatorModal({ inds, onChange, onClose, initialEdit = null }: { inds: IndConfig[]; onChange: (v: IndConfig[]) => void; onClose: () => void; initialEdit?: string | null }) {
   const [q, setQ] = useState("");
-  const [editId, setEditId] = useState<string | null>(null);
+  const [editId, setEditId] = useState<string | null>(initialEdit);
   const editing = inds.find((x) => x.id === editId && isScriptKind(x.kind));
   if (editing && isScriptKind(editing.kind)) {
     const def = SCRIPTS[editing.kind];

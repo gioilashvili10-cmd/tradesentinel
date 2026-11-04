@@ -8,6 +8,8 @@ export interface IndConfig {
   kind: IndKind;
   period: number;
   on: boolean;
+  /** Hidden from the chart but still listed in the legend (the eye button). */
+  hide?: boolean;
   color: string;
   /** Settings of script-style indicators (killzones, SMT, true opens). */
   opts?: Opts;
