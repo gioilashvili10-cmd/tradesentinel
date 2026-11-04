@@ -81,7 +81,7 @@ function BacktestPage() {
    * Futures load 1-minute candles for the replay period (the last year) plus the whole history behind them as coarser
    * tiers (hourly back to 2010, daily back to 2000) for the high timeframes. There is nothing to choose.
    */
-  const FINE_DAYS = 365;
+  const FINE_DAYS = 180;
   const deepTo = isoDay(Date.now() - 2 * dayMs);
   const deepFrom = isoDay(Math.max(dayNum(DATABENTO_MIN_DATE), dayNum(deepTo) - FINE_DAYS * dayMs));
   const deepDays = Math.round((dayNum(deepTo) - dayNum(deepFrom)) / dayMs);
@@ -181,7 +181,7 @@ function BacktestPage() {
     source_error: "The data provider didn't respond. Try again in a moment.",
   };
   const why = (e: string, d?: string) => (DEEP_ERR[e] ?? DEEP_ERR.source_error) + (d ? ` (${d})` : "");
-  type Loaded = { ok: true; bars: Bar[]; hist?: Tier[]; warn?: string } | { ok: false; error: string; detail?: string };
+  type Loaded = { ok: true; bars: Bar[]; hist?: Tier[]; warn?: string; later?: Promise<{ hist: Tier[]; warn?: string }> } | { ok: false; error: string; detail?: string };
   /**
    * Futures history in two layers, loaded a few requests at a time:
    *  - replay candles of the chosen size for the replay period (month-sized requests, so the server stays light)
@@ -215,6 +215,11 @@ function BacktestPage() {
     const out: (Bar[] | null)[] = new Array(jobs.length).fill(null);
     const lost: string[] = [];
     let done = 0, next = 0, fatal: { error: string; detail?: string } | null = null;
+    // the replay candles come back first; the long history behind them keeps loading in the background
+    let fineLeft = nFine;
+    let resolveFine: () => void = () => {};
+    const finePromise = new Promise<void>((res) => { resolveFine = res; });
+    if (nFine === 0) resolveFine();
     const worker = async () => {
       while (!fatal) {
         const k = next++;
@@ -237,20 +242,22 @@ function BacktestPage() {
         if (r.bars) out[k] = r.bars;
         else if (k < nFine) {
           // the replay candles themselves: a quiet stretch may have no data, but anything else stops the load
-          if (!(r.error === "no_data" && k > 0)) { fatal = { error: r.error ?? "source_error", detail: r.detail }; return; }
+          if (!(r.error === "no_data" && k > 0)) { fatal = { error: r.error ?? "source_error", detail: r.detail }; resolveFine(); return; }
         } else lost.push(j.kind === "day" ? "daily 2000–2010" : `hourly ${j.from.slice(0, 4)}`);
         done += 1;
-        setLoadProg(`${lookup(sy).name} ${done}/${jobs.length}`);
+        if (k < nFine) { fineLeft -= 1; if (fineLeft === 0) resolveFine(); setLoadProg(`${lookup(sy).name} ${Math.min(done, nFine)}/${nFine}`); }
       }
     };
-    await Promise.all([worker(), worker(), worker()]);
+    const pool = Promise.all(Array.from({ length: 8 }, () => worker()));
+    await finePromise;
     setLoadProg("");
-    if (fatal) return { ok: false, ...(fatal as { error: string; detail?: string }) };
+    if (fatal) { await pool; return { ok: false, ...(fatal as { error: string; detail?: string }) }; }
     const gather = (pred: (k: number) => boolean) => tidyBars(jobs.flatMap((_, k) => (pred(k) && out[k] ? out[k]! : [])));
     const fine = gather((k) => k < nFine);
     if (fine.length < 60) return { ok: false, error: "no_data" };
-    const tiers: Tier[] = [];
-    if (!o?.fineOnly) {
+    if (o?.fineOnly) return { ok: true, bars: fine, hist: [] };
+    const later = pool.then(() => {
+      const tiers: Tier[] = [];
       if (agg !== 60) {
         const hourly = gather((k) => k >= nFine && jobs[k].kind === "hour").filter((b) => b.t + 3_600_000 <= fine[0].t);
         if (hourly.length > 24) tiers.push({ res: 60, bars: hourly });
@@ -259,8 +266,9 @@ function BacktestPage() {
       const cutDay = sessionDay(firstT, "cme");
       const daily = gather((k) => jobs[k].kind === "day").filter((b) => sessionDay(b.t, "cme") < cutDay);
       if (daily.length > 100) tiers.unshift({ res: 1440, bars: daily });
-    }
-    return { ok: true, bars: fine, hist: tiers, warn: lost.length ? `Some earlier history couldn't be loaded (${[...new Set(lost)].join(", ")}); the high-timeframe charts may start later.` : undefined };
+      return { hist: tiers, warn: lost.length ? `Some earlier history couldn't be loaded (${[...new Set(lost)].join(", ")}); the high-timeframe charts may start later.` : undefined };
+    });
+    return { ok: true, bars: fine, hist: [], later };
   };
   const loadMarket = async () => {
     setLoading(true);
@@ -322,6 +330,14 @@ function BacktestPage() {
         toast.error(`No ${deep ? "deep-history " : ""}data for ${failed.join(", ")}, so it was left out.`);
         setOthers((o) => o.filter((sy) => st2[sy]));
       }
+      results.forEach((r, k) => {
+        if (!r.ok || !r.later) return;
+        const sy = list[k];
+        void r.later.then(({ hist: th, warn }) => {
+          if (th.length) setHist((m) => ({ ...m, [sy]: th }));
+          if (warn) toast.error(warn);
+        }).catch(() => { /* the replay itself doesn't need the earlier years */ });
+      });
       const warn = results.find((r) => r.ok && r.warn);
       if (warn && warn.ok && warn.warn) toast.error(warn.warn);
       setStartDate(deep ? isoDay(Math.max(main.bars[0].t + 30 * dayMs, dayNum(deepTo) - 365 * dayMs)) : "");
@@ -329,7 +345,7 @@ function BacktestPage() {
       setStore(st2);
       setHist(h2);
       const histFrom = h2[symbol]?.[0]?.bars[0]?.t;
-      setLoadedLabel(`${[symbol, ...Object.keys(st2)].map((sy) => lookup(sy).name).join(" + ")} · ${main.bars.length.toLocaleString()} candles · ${isoDay(main.bars[0].t)} → ${isoDay(main.bars[main.bars.length - 1].t)}${histFrom ? ` · history behind it from ${isoDay(histFrom)}` : ""}`);
+      setLoadedLabel(`${[symbol, ...Object.keys(st2)].map((sy) => lookup(sy).name).join(" + ")} · ${main.bars.length.toLocaleString()} candles · ${isoDay(main.bars[0].t)} → ${isoDay(main.bars[main.bars.length - 1].t)}${histFrom ? ` · history behind it from ${isoDay(histFrom)}` : " · earlier history keeps loading in the background"}`);
     } finally {
       setLoading(false);
     }
@@ -991,6 +1007,8 @@ function BacktestPage() {
         setStore((m) => ({ ...m, [sym]: r.bars }));
         const h = (r as { hist?: Tier[] }).hist;
         if (h?.length) setHist((m) => ({ ...m, [sym]: h }));
+        const lt = (r as { later?: Promise<{ hist: Tier[] }> }).later;
+        if (lt) void lt.then((x) => { if (x.hist.length) setHist((m) => ({ ...m, [sym]: x.hist })); }).catch(() => {});
       } catch {
         return toast.error("Couldn't load that symbol. Try again.");
       } finally {
