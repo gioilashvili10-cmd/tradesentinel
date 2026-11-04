@@ -246,9 +246,9 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
         </div>
 
         {/* Body */}
-        <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="mx-auto grid max-w-7xl gap-5 px-4 py-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           {/* LEFT column */}
-          <div className="min-w-0 space-y-6">
+          <div className="min-w-0 space-y-5">
             {/* Hero P&L */}
             <div
               className="rise-in relative overflow-hidden rounded-[1.75rem] border border-foreground/10"
@@ -261,7 +261,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                 boxShadow: "0 1px 0 rgba(var(--tint-rgb), 0.06) inset",
               }}
             >
-              <div className="px-6 pb-5 pt-6 sm:px-8 sm:pt-7">
+              <div className="px-6 pb-4 pt-5 sm:px-8 sm:pt-6">
                 <div className="flex items-center justify-between gap-3">
                   <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                     Total P&amp;L
@@ -285,7 +285,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                     <TrendingUp className={`h-8 w-8 shrink-0 ${isWin ? "text-primary" : "text-foreground/60"}`} />
                   )}
                   <div
-                    className={`metric-num text-5xl leading-none tracking-tight sm:text-6xl ${
+                    className={`metric-num text-4xl leading-none tracking-tight sm:text-5xl ${
                       isWin ? "text-primary" : isLoss ? "text-destructive" : "text-foreground"
                     }`}
                     style={{ fontWeight: 800 }}
@@ -299,6 +299,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                   icon={<AlertTriangle className="h-3.5 w-3.5 text-amber-400" />}
                   label="Risk"
                   value={fmtMoney(t.risked, { signed: false })}
+                  tone="flat"
                 />
                 <HeroTile
                   icon={<Target className="h-3.5 w-3.5 text-primary" />}
@@ -312,68 +313,6 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                   value={fmtMoney(t.returned)}
                   tone={isWin ? "pos" : isLoss ? "neg" : "flat"}
                 />
-              </div>
-            </div>
-
-            {/* Trade Metadata — grouped list */}
-            <div className="rise-in" style={{ animationDelay: "80ms" }}>
-              <div className="td-caption">Trade Metadata</div>
-              <div className="td-group">
-                <ListRow icon={<BarChart3 className="h-4 w-4 text-primary" />} label="Setup">
-                  {strategy}
-                </ListRow>
-                <ListRow icon={<MapPin className="h-4 w-4 text-primary" />} label="Session">
-                  {t.session ? (
-                    <span className="inline-flex rounded-full bg-foreground/[0.07] px-2.5 py-0.5 text-[12px] font-medium">
-                      {t.session}
-                    </span>
-                  ) : (
-                    "—"
-                  )}
-                </ListRow>
-                <ListRow icon={<Newspaper className="h-4 w-4 text-primary" />} label="News">
-                  <span
-                    className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${
-                      t.news ? "bg-primary/15 text-primary" : "bg-foreground/[0.07] text-muted-foreground"
-                    }`}
-                  >
-                    {t.news ? "On" : "Off"}
-                  </span>
-                </ListRow>
-                <ListRow icon={<Calendar className="h-4 w-4 text-primary" />} label="Day">
-                  {weekday}
-                </ListRow>
-                <ListRow icon={<Clock className="h-4 w-4 text-primary" />} label="Time">
-                  <span className="metric-num" style={{ fontWeight: 600 }}>
-                    {t.entryTime ? `${t.entryTime}${t.exitTime ? ` → ${t.exitTime}` : ""}` : "—"}
-                  </span>
-                </ListRow>
-                <ListRow icon={<Timer className="h-4 w-4 text-primary" />} label="Duration">
-                  <span className="metric-num" style={{ fontWeight: 600 }}>{duration}</span>
-                </ListRow>
-                {(t.entryPrice !== undefined || t.exitPrice !== undefined) && (
-                  <ListRow icon={<Crosshair className="h-4 w-4 text-primary" />} label="Entry → Exit price">
-                    <span className="metric-num" style={{ fontWeight: 600 }}>
-                      {t.entryPrice ?? "—"} → {t.exitPrice ?? "—"}
-                    </span>
-                  </ListRow>
-                )}
-                {t.quantity ? (
-                  <ListRow icon={<Layers className="h-4 w-4 text-primary" />} label="Contracts">
-                    <span className="metric-num" style={{ fontWeight: 600 }}>{t.quantity}</span>
-                  </ListRow>
-                ) : null}
-                {typeof t.narrativeCorrect === "boolean" && (
-                  <ListRow icon={<Compass className="h-4 w-4 text-primary" />} label="Narrative">
-                    <span
-                      className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${
-                        t.narrativeCorrect ? "bg-primary/15 text-primary" : "bg-foreground/[0.07] text-muted-foreground"
-                      }`}
-                    >
-                      {t.narrativeCorrect ? "Correct" : "Wrong"}
-                    </span>
-                  </ListRow>
-                )}
               </div>
             </div>
 
@@ -425,6 +364,32 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                   <p className="text-xs text-muted-foreground">No screenshot attached to this trade.</p>
                 </div>
               )}
+            </div>
+
+            {/* Trade facts — compact tile grid */}
+            <div className="rise-in" style={{ animationDelay: "140ms" }}>
+              <div className="td-caption">Trade Metadata</div>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
+                <Fact icon={<MapPin className="h-3.5 w-3.5" />} label="Session">{t.session ?? "—"}</Fact>
+                <Fact icon={<Calendar className="h-3.5 w-3.5" />} label="Day">{weekday}</Fact>
+                <Fact icon={<Clock className="h-3.5 w-3.5" />} label="Time" mono>
+                  {t.entryTime ? `${t.entryTime}${t.exitTime ? ` → ${t.exitTime}` : ""}` : "—"}
+                </Fact>
+                <Fact icon={<Timer className="h-3.5 w-3.5" />} label="Duration" mono>{duration}</Fact>
+                {(t.entryPrice !== undefined || t.exitPrice !== undefined) && (
+                  <Fact icon={<Crosshair className="h-3.5 w-3.5" />} label="Entry → Exit" mono wide>
+                    {t.entryPrice ?? "—"} → {t.exitPrice ?? "—"}
+                  </Fact>
+                )}
+                {t.quantity ? (
+                  <Fact icon={<Layers className="h-3.5 w-3.5" />} label="Contracts" mono>{t.quantity}</Fact>
+                ) : null}
+                <Fact icon={<Newspaper className="h-3.5 w-3.5" />} label="News">{t.news ? "On" : "Off"}</Fact>
+                {typeof t.narrativeCorrect === "boolean" && (
+                  <Fact icon={<Compass className="h-3.5 w-3.5" />} label="Narrative">{t.narrativeCorrect ? "Correct" : "Wrong"}</Fact>
+                )}
+                <Fact icon={<BarChart3 className="h-3.5 w-3.5" />} label="Setup">{strategy}</Fact>
+              </div>
             </div>
 
             {t.notes && (
@@ -560,6 +525,34 @@ function ListRow({
         {label}
       </div>
       <div className="min-w-0 truncate text-right text-sm font-medium text-foreground/95">{children}</div>
+    </div>
+  );
+}
+
+function Fact({
+  icon,
+  label,
+  children,
+  mono,
+  wide,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  children: React.ReactNode;
+  mono?: boolean;
+  wide?: boolean;
+}) {
+  return (
+    <div
+      className={`min-w-0 rounded-2xl border border-foreground/[0.08] bg-foreground/[0.03] px-4 py-3 transition-colors hover:bg-foreground/[0.05] ${
+        wide ? "sm:col-span-2 xl:col-span-2" : ""
+      }`}
+    >
+      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+        <span className="text-primary">{icon}</span>
+        {label}
+      </div>
+      <div className={`mt-1 truncate text-[15px] font-semibold text-foreground/95 ${mono ? "metric-num tabular-nums" : ""}`}>{children}</div>
     </div>
   );
 }
