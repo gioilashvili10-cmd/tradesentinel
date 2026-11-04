@@ -209,7 +209,7 @@ function Index() {
                 icon={<Compass className="h-4 w-4" />}
               />
               <MetricCard label="Max Win" value={fmtMoney(m.maxWin)} sub="Biggest gain" tone="positive" icon={<ArrowUpRight className="h-4 w-4" />} />
-              <MetricCard label="Max Loss" value={fmtMoney(m.maxLoss)} sub="Biggest drawdown" tone="negative" icon={<ArrowDownRight className="h-4 w-4" />} />
+              <MetricCard label="Max Loss" value={fmtMoney(m.maxLoss)} sub="Largest single loss" tone="negative" icon={<ArrowDownRight className="h-4 w-4" />} />
               <MetricCard label="Avg Win R" value={`+${m.avgWinRR.toFixed(2)}R`} sub="Winning trades only" tone="positive" icon={<ArrowUpRight className="h-4 w-4" />} />
             </div>
           </div>

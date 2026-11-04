@@ -195,10 +195,13 @@ function LogTradePage() {
   }, [persistScopedTrades, trades]);
 
   const handleDuplicateTrade = useCallback((trade: Trade) => {
+    // same "YYYY-MM-DDTHH:MM" wall-clock format as every other trade (a UTC ISO string lands hours off and sorts wrong)
+    const now = new Date();
+    const p2 = (n: number) => String(n).padStart(2, "0");
     const clone: Trade = {
       ...trade,
       id: crypto.randomUUID(),
-      datetime: new Date().toISOString(),
+      datetime: `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}T${p2(now.getHours())}:${p2(now.getMinutes())}`,
       copyOf: undefined,
     };
     persistScopedTrades([clone, ...trades]);

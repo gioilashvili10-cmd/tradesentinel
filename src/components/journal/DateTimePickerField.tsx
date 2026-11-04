@@ -285,7 +285,7 @@ export function DateTimePickerField({ value, onChange, className }: Props) {
       </Popover>
       <TimePicker24
         value={time}
-        onChange={(t) => onChange(date ? toLocalIso(date, t) : `${new Date().toISOString().slice(0, 10)}T${t}`)}
+        onChange={(t) => onChange(date ? toLocalIso(date, t) : toLocalIso(new Date(), t))}
       />
     </div>
   );

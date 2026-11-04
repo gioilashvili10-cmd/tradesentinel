@@ -44,6 +44,13 @@ interface Props {
   submitLabel?: string;
 }
 
+/** Current wall-clock time as "YYYY-MM-DDTHH:MM" (local, not UTC — toISOString would be hours off). */
+function localNowIso(): string {
+  const d = new Date();
+  const p2 = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`;
+}
+
 const EMOTIONS: Emotion[] = ["Patient", "Disciplined", "Confident", "FOMO", "Anxious", "Greedy"];
 
 export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, submitLabel }: Props) {
@@ -51,7 +58,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
 
 
   const [datetime, setDatetime] = useState(
-    () => initial?.datetime ?? prefill?.datetime ?? new Date().toISOString().slice(0, 16),
+    () => initial?.datetime ?? prefill?.datetime ?? localNowIso(),
   );
   const [ticker, setTicker] = useState(initial?.ticker ?? prefill?.ticker ?? "");
   const [direction, setDirection] = useState<Direction>(initial?.direction ?? prefill?.direction ?? "Long");
@@ -127,7 +134,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
     setChartUrl("");
     setNarrativeCorrect(false);
     setNews(false);
-    setDatetime(new Date().toISOString().slice(0, 16));
+    setDatetime(localNowIso());
     setCopyMode(false);
     setSelectedAccounts([]);
   }
