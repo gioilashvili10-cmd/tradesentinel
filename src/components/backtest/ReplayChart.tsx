@@ -1051,8 +1051,10 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     return { x: (idxOfT(cs, pt.t) - g.first) * g.step + g.step / 2, y: g.top + ((g.max - pt.p) / (g.max - g.min)) * g.plotH };
   };
   /** With the magnet on, a point near a candle's open/high/low/close sticks to it. */
+  const mods = useRef({ shift: false, ctrl: false });
+  const readMods = (e: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }) => { mods.current = { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey }; };
   const snapPt = (x: number, y: number, pt: DPoint): DPoint => {
-    if (!props.current.magnet) return pt;
+    if (!props.current.magnet && !mods.current.ctrl) return pt; // Ctrl / Cmd held = magnet while pressed
     const cs = props.current.candles, g = geo.current;
     if (!cs.length) return pt;
     const i = Math.max(0, Math.min(cs.length - 1, Math.round((x - g.step / 2) / g.step + g.first)));
@@ -1068,6 +1070,22 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     const g = geo.current, cs = props.current.candles;
     const pt = { t: Math.round(tOfIdx(cs, (x - g.step / 2) / g.step + g.first)), p: priceAt(y) };
     return snap ? snapPt(x, y, pt) : pt;
+  };
+  /** Shift: the line from `anchor` snaps to horizontal, vertical or 45 degrees (measured on screen). */
+  const constrain = (anchor: DPoint, q: DPoint, x: number, y: number): DPoint => {
+    const A = toPx(anchor);
+    const dx = x - A.x, dy = y - A.y;
+    const step = Math.PI / 4;
+    const s = Math.round(Math.atan2(dy, dx) / step) * step;
+    const len = Math.hypot(dx, dy);
+    const c = Math.cos(s), sn = Math.sin(s);
+    if (Math.abs(sn) < 1e-6) return { t: q.t, p: anchor.p };
+    if (Math.abs(c) < 1e-6) return { t: anchor.t, p: q.p };
+    return fromPx(A.x + len * c, A.y + len * sn, false);
+  };
+  const ptFrom = (x: number, y: number, anchor?: DPoint): DPoint => {
+    const q = fromPx(x, y);
+    return mods.current.shift && anchor ? constrain(anchor, q, x, y) : q;
   };
   const makeGeo = (): Geo => {
     const g = geo.current;
@@ -1140,6 +1158,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
+    readMods(e);
     const p = local(e);
     cv.current!.setPointerCapture(e.pointerId);
     const g = geo.current;
@@ -1165,9 +1184,9 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     }
     // drawing a new object
     if (tl && inPlot) {
-      const pt = fromPx(p.x, p.y);
-      const meta = TOOL_META[tl];
       const dr = draft.current;
+      const pt = ptFrom(p.x, p.y, dr && dr.stage > 0 && dr.kind === tl && !dr.m ? (dr.stage === 1 ? dr.a : dr.b) : undefined);
+      const meta = TOOL_META[tl];
       if (meta.points === "multi") {
         if (dr && dr.m && dr.kind === tl) {
           dr.m.push(pt);
@@ -1236,6 +1255,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     drag.current = { kind: "pan", startX: p.x, startY: p.y, startOffset: view.current.offset, moved: false, sMin: vr.current?.min ?? geo.current.min, sMax: vr.current?.max ?? geo.current.max };
   };
   const onPointerMove = (e: React.PointerEvent) => {
+    readMods(e);
     const p = local(e);
     mouse.current = p;
     if (props.current.syncCross && p.x <= geo.current.plotW && props.current.candles.length) {
@@ -1273,8 +1293,8 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
           props.current.onLineDrag?.(d.id, pr);
         }
       } else if (d.kind === "draw" && draft.current) {
-        const q = fromPx(Math.min(p.x, geo.current.plotW), Math.max(geo.current.top, Math.min(p.y, geo.current.top + geo.current.plotH)));
         const dr = draft.current;
+        const q = ptFrom(Math.min(p.x, geo.current.plotW), Math.max(geo.current.top, Math.min(p.y, geo.current.top + geo.current.plotH)), dr.pts ? undefined : dr.a);
         dr.b = q;
         if (dr.pts) {
           const last = toPx(dr.pts[dr.pts.length - 1]);
@@ -1283,14 +1303,15 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         }
       } else if (d.kind === "dmove" && dDrag.current) {
         const dd = dDrag.current;
-        const now = fromPx(p.x, p.y, dd.mode !== "move");
+        let now = fromPx(p.x, p.y, dd.mode !== "move");
+        if (mods.current.shift && (dd.mode === "a" || dd.mode === "b") && dd.orig.b) now = constrain(dd.mode === "b" ? dd.orig.a : dd.orig.b, now, p.x, p.y);
         const next = dragDrawing(dd.orig, dd.mode, dd.from, now);
         commit(props.current.drawings.map((x) => (x.id === dd.orig.id ? next : x)));
       }
     } else if (draft.current && draft.current.stage > 0) {
       // waiting for the next click: the preview follows the pointer
       const dr = draft.current;
-      const q = fromPx(Math.min(p.x, geo.current.plotW), Math.max(geo.current.top, Math.min(p.y, geo.current.top + geo.current.plotH)));
+      const q = ptFrom(Math.min(p.x, geo.current.plotW), Math.max(geo.current.top, Math.min(p.y, geo.current.top + geo.current.plotH)), dr.m ? undefined : dr.stage === 1 ? dr.a : dr.b);
       if (dr.m) dr.b = q;
       else if (dr.stage === 1) { dr.b = q; if (TOOL_META[dr.kind].points === 3) dr.c = q; }
       else dr.c = q;
