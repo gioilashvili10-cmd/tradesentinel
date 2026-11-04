@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Eye, EyeOff, GripVertical, Lock, LockOpen, Magnet, MousePointer2, Star, Trash2 } from "lucide-react";
+import { Eye, EyeOff, GripVertical, LayoutTemplate, Lock, LockOpen, Magnet, MousePointer2, Star, Trash2 } from "lucide-react";
 import { DRAW_COLORS, POS_STATS, TOOL_GROUPS, TOOL_HOTKEY, TOOL_META, posOpts, type DrawKind, type Drawing, type PosStat } from "@/lib/backtest/drawings";
 
 /** Small line icons for every drawing tool (24x24 grid, stroke = currentColor). */
@@ -258,6 +258,25 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
   );
 }
 
+function TplItem({ children, onClick, onRemove }: { key?: string; children: React.ReactNode; onClick: () => void; onRemove?: () => void }) {
+  return (
+    <div
+      role="menuitem"
+      tabIndex={0}
+      onClick={onClick}
+      onKeyDown={(e) => { if (e.key === "Enter") onClick(); }}
+      style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 16px", cursor: "pointer" }}
+      onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(255,255,255,0.07)")}
+      onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+    >
+      <span>{children}</span>
+      {onRemove && (
+        <button type="button" aria-label="Delete template" title="Delete template" onClick={(e) => { e.stopPropagation(); onRemove(); }} style={{ border: 0, background: "transparent", color: "rgba(255,255,255,0.45)", cursor: "pointer", fontSize: 16, lineHeight: 1 }}>×</button>
+      )}
+    </div>
+  );
+}
+
 /** Floating style bar for the selected drawing. */
 export function DrawStyleBar({ d, onChange, onDelete, onClone }: { d: Drawing; onChange: (patch: Partial<Drawing>) => void; onDelete: () => void; onClone: () => void }) {
   const col = d.color || "";
@@ -265,12 +284,56 @@ export function DrawStyleBar({ d, onChange, onDelete, onClone }: { d: Drawing; o
   const [cfg, setCfg] = useState<{ x: number; y: number } | null>(null);
   const po = isPos ? posOpts(d) : null;
   const setPos = (patch: Partial<NonNullable<Drawing["pos"]>>) => onChange({ pos: { ...(d.pos ?? {}), ...patch } });
+  // drawing templates: saved style presets per tool, like TradingView
+  const TPL_KEYS = ["color", "w", "dash", "fill", "levels", "lab", "ext", "rev", "pos"] as const;
+  type Tpl = { name: string; style: Partial<Drawing> };
+  const tplKey = `bt.drawTpl.${d.kind}`;
+  const readTpls = (): Tpl[] => {
+    try { const v = JSON.parse(localStorage.getItem(tplKey) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; }
+  };
+  const [tplMenu, setTplMenu] = useState<{ x: number; y: number } | null>(null);
+  const [tpls, setTpls] = useState<Tpl[]>([]);
+  const writeTpls = (n: Tpl[]) => { setTpls(n); try { localStorage.setItem(tplKey, JSON.stringify(n)); } catch { /* ignore */ } };
+  const applyStyle = (style: Partial<Drawing>) => {
+    const patch: Record<string, unknown> = {};
+    for (const k of TPL_KEYS) patch[k] = (style as Record<string, unknown>)[k];
+    onChange(patch as Partial<Drawing>);
+    setTplMenu(null);
+  };
+  const saveTpl = () => {
+    const name = window.prompt("Template name", "")?.trim().slice(0, 30);
+    if (!name) return;
+    const style: Record<string, unknown> = {};
+    for (const k of TPL_KEYS) if (d[k] !== undefined) style[k] = d[k];
+    writeTpls([...readTpls().filter((t) => t.name !== name), { name, style: style as Partial<Drawing> }]);
+    setTplMenu(null);
+  };
   const toggleStat = (k: PosStat) => { if (po) setPos({ stats: po.stats.includes(k) ? po.stats.filter((x) => x !== k) : [...po.stats, k] }); };
   const hasWidth = !["text", "arrowup", "arrowdown", "long", "short"].includes(d.kind);
   const canDash = !["text", "arrowup", "arrowdown", "brush", "highlighter", "avwap"].includes(d.kind);
   return (
     <div className="bt-style" role="toolbar" aria-label="Drawing style" onPointerDown={(e) => e.stopPropagation()}>
       <span className="bt-style-n">{TOOL_META[d.kind].name}</span>
+      <button type="button" aria-label="Drawing templates" aria-pressed={!!tplMenu} className="bt-sbtn" title="Templates"
+        onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setTpls(readTpls()); setTplMenu((v) => (v ? null : { x: Math.max(8, Math.min(r.left, window.innerWidth - 250)), y: r.bottom + 8 })); }}>
+        <LayoutTemplate className="h-4 w-4" />
+      </button>
+      {tplMenu && createPortal(
+        <div
+          role="menu"
+          aria-label="Drawing templates"
+          onPointerDown={(e) => e.stopPropagation()}
+          style={{ position: "fixed", top: tplMenu.y, left: tplMenu.x, zIndex: 90, width: 240, padding: "6px 0", borderRadius: 12, background: "rgba(20,20,23,0.98)", border: "1px solid rgba(255,255,255,0.1)", boxShadow: "0 18px 50px rgba(0,0,0,0.6)", color: "#e8e8ea", fontSize: 13 }}
+        >
+          <TplItem onClick={saveTpl}>Save Drawing Template As…</TplItem>
+          <TplItem onClick={() => applyStyle({})}>Apply Default Drawing Template</TplItem>
+          {tpls.length > 0 && <div style={{ height: 1, margin: "6px 0", background: "rgba(255,255,255,0.1)" }} />}
+          {tpls.map((t) => (
+            <TplItem key={t.name} onClick={() => applyStyle(t.style)} onRemove={() => writeTpls(tpls.filter((x) => x.name !== t.name))}>{t.name}</TplItem>
+          ))}
+        </div>,
+        document.body,
+      )}
       <span className="bt-style-sep" />
       <div className="bt-swatches">
         {DRAW_COLORS.map((c) => (
