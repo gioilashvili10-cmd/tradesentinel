@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { memo, useMemo } from "react";
-import { CalendarDays, Newspaper, FlaskConical, LayoutDashboard, Leaf, ListChecks, NotebookPen, PencilLine, PenTool, ShieldCheck, Sparkles } from "lucide-react";
+import { CalendarDays, Fingerprint, Newspaper, FlaskConical, LayoutDashboard, Leaf, ListChecks, NotebookPen, PencilLine, PenTool, ShieldCheck, Sparkles } from "lucide-react";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 
 const items = [
@@ -11,6 +11,7 @@ const items = [
   { title: "Backtest", url: "/backtest", icon: FlaskConical },
   { title: "Discipline", url: "/discipline", icon: ListChecks },
   { title: "Reviews", url: "/reviews", icon: NotebookPen },
+  { title: "Trading DNA", url: "/dna", icon: Fingerprint },
   { title: "Vision Board", url: "/vision", icon: Sparkles },
   { title: "Whiteboard", url: "/board", icon: PenTool },
   { title: "Zen Zone", url: "/zen", icon: Leaf },

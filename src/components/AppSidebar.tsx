@@ -2,7 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { memo, useMemo } from "react";
 import {
   Activity,
-  CalendarDays, Newspaper, FlaskConical,
+  CalendarDays, Fingerprint, Newspaper, FlaskConical,
   LayoutDashboard,
   Leaf,
   ListChecks,
@@ -34,6 +34,7 @@ const items = [
   { title: "Backtest", url: "/backtest", icon: FlaskConical },
   { title: "Discipline", url: "/discipline", icon: ListChecks },
   { title: "Reviews", url: "/reviews", icon: NotebookPen },
+  { title: "Trading DNA", url: "/dna", icon: Fingerprint },
 
   { title: "Vision Board", url: "/vision", icon: Sparkles },
   { title: "Whiteboard", url: "/board", icon: PenTool },
