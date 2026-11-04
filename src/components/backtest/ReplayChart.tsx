@@ -154,7 +154,7 @@ function niceStep(range: number, target: number) {
 export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, className, tool = null, drawings = [], onDrawings, onToolDone, onSelect, overlays = [], panes = [], chartStyle = DEFAULT_CHART_STYLE, watermarkText = "", tfMin = 0, marks = [], figures, onContext, syncCross = false, fill = false, magnet = false, locked = false, hidden = false }, ref) {
   const wrap = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
-  const view = useRef({ visible: 90, offset: 0 });
+  const view = useRef<{ visible: number; offset: number; tz?: number }>({ visible: 90, offset: 0 });
   const mouse = useRef<{ x: number; y: number } | null>(null);
   const drag = useRef<{ kind: "pan" | "line" | "draw" | "dmove" | "boxdrag" | "pscale" | "tscale"; id?: string; startX: number; startOffset: number; moved: boolean; startY?: number; sMin?: number; sMax?: number; sVis?: number } | null>(null);
   /** Manual price range (set by dragging the price axis / the chart vertically). null = auto-fit. */
@@ -173,6 +173,13 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
   const [diag, setDiag] = useState<string | null>(null);
   const drawMain = () => {
     raf.current = 0;
+    // wheel zoom glides to its target instead of jumping
+    const vz = view.current;
+    if (vz.tz != null) {
+      const dz = vz.tz - vz.visible;
+      if (Math.abs(dz) < Math.max(0.01, vz.visible * 0.004)) { vz.visible = vz.tz; vz.tz = undefined; }
+      else { vz.visible += dz * 0.3; raf.current = requestAnimationFrame(draw); }
+    }
     const canvas = cv.current, box = wrap.current;
     if (!canvas || !box) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -1252,6 +1259,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         const mid = (d.sMin + d.sMax) / 2, half = ((d.sMax - d.sMin) / 2) / f;
         vr.current = { min: mid - half, max: mid + half };
       } else if (d.kind === "tscale" && d.sVis != null) {
+        view.current.tz = undefined;
         view.current.visible = Math.max(4, Math.min(MAX_VISIBLE, d.sVis / Math.exp((p.x - d.startX) * 0.006)));
       } else if (d.kind === "line" && d.id) {
         props.current.onLineDrag?.(d.id, priceAt(p.y));
@@ -1338,7 +1346,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       }
       // smooth, fractional zoom (proportional to how far the wheel / trackpad moved)
       const fz = Math.exp(Math.max(-60, Math.min(60, e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY)) * 0.0022);
-      view.current.visible = Math.max(4, Math.min(MAX_VISIBLE, view.current.visible * fz));
+      view.current.tz = Math.max(4, Math.min(MAX_VISIBLE, (view.current.tz ?? view.current.visible) * fz));
       schedule();
     };
     el.addEventListener("wheel", h, { passive: false });
