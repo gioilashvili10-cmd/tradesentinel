@@ -234,7 +234,7 @@ function segDist(px: number, py: number, ax: number, ay: number, bx: number, by:
 
 /** Is the pointer on this drawing? Returns the handle being grabbed, or "move" for the body. */
 export function hitDrawing(d: Drawing, g: Geo, x: number, y: number): Handle | "move" | null {
-  for (const h of handlesOf(d, g)) if (Math.hypot(x - h.x, y - h.y) <= 8 && d.kind !== "text" && !(d.kind === "hline")) return h.key;
+  for (const h of handlesOf(d, g)) if (Math.hypot(x - h.x, y - h.y) <= 10 && d.kind !== "text" && !(d.kind === "hline")) return h.key;
   const A = g.toPx(d.a);
   const near = 6;
   if (EXTRA.has(d.kind)) return hitExtra(d, g, x, y);
@@ -380,6 +380,8 @@ export interface PaintEnv {
   UP: string;
   DOWN: string;
   ACC: string;
+  /** the drawing / handle the pointer is over (or dragging) */
+  hover?: { id: string; mode: Handle | "move" } | null;
 }
 
 const MONO = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
@@ -826,14 +828,24 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
     }
   }
   ctx.setLineDash([]);
-  if (selected) {
-    ctx.globalAlpha = 1;
-    ctx.lineWidth = 1.4;
+  const hov = env.hover && env.hover.id === d.id ? env.hover.mode : null;
+  if (selected || hov) {
+    ctx.lineWidth = 1.6;
     ctx.strokeStyle = col;
     for (const h of handlesOf(d, g)) {
-      ctx.fillStyle = "#050505";
+      const hot = hov === h.key;
+      if (hot) {
+        // the handle under the pointer swells and glows, so you can tell it's grabbed
+        ctx.globalAlpha = 0.22;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, 13, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = selected || hot ? 1 : 0.7;
+      ctx.fillStyle = hot ? col : "#050505";
       ctx.beginPath();
-      ctx.arc(h.x, h.y, 5, 0, Math.PI * 2);
+      ctx.arc(h.x, h.y, hot ? 7 : 5, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }

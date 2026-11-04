@@ -164,6 +164,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
   /** stage 0 = dragging; 1 = waiting for the 2nd click; 2 = waiting for the 3rd click. */
   const draft = useRef<{ kind: DrawKind; a: DPoint; b: DPoint; c?: DPoint; pts?: DPoint[]; m?: DPoint[]; stage: 0 | 1 | 2 | 3 } | null>(null);
   const selected = useRef<string | null>(null);
+  const hoverRef = useRef<{ id: string; mode: "move" | Handle } | null>(null);
   const dDrag = useRef<{ id: string; mode: "move" | Handle; from: DPoint; orig: Drawing } | null>(null);
   const props = useRef({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, watermarkText, tfMin, marks, figures, onContext, syncCross, magnet, locked, hidden });
   props.current = { candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, watermarkText, tfMin, marks, figures, onContext, syncCross, magnet, locked, hidden };
@@ -624,7 +625,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     const ACC = cssVar(box, "--theme-ui-accent", "#f2f2ee");
     const px = (pt: DPoint) => ({ x: (idxOfT(cs, pt.t) - first) * step + step / 2, y: yOf(pt.p) });
     const dg: Geo = { cs, toPx: px, yOf, plotW, top, plotH };
-    const penv = { ctx, g: dg, cs, dec, UP, DOWN, ACC };
+    const penv = { ctx, g: dg, cs, dec, UP, DOWN, ACC, hover: dDrag.current ? { id: dDrag.current.id, mode: dDrag.current.mode } : hoverRef.current };
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, top, W, plotH);
@@ -1328,6 +1329,11 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       else dr.c = q;
     } else if (cv.current) {
       const Hc = cv.current.clientHeight;
+      const hd = props.current.tool ? null : hitDrawing(p.x, p.y);
+      hoverRef.current = hd;
+      if (hd && !hitBox(p.x, p.y) && !hitLine(p.y, p.x)) {
+        cv.current.style.cursor = hd.mode === "move" ? "move" : hd.mode === "w" ? "ew-resize" : hd.mode === "b" || hd.mode === "c" ? "ns-resize" : "pointer";
+      } else
       cv.current.style.cursor = p.x > geo.current.plotW ? (p.y >= Hc - AXIS_H ? "pointer" : "ns-resize") : p.y >= Hc - AXIS_H ? "ew-resize" : props.current.tool ? "crosshair" : hitBox(p.x, p.y) ? (p.x >= hitBox(p.x, p.y)!.cx ? "pointer" : "grab") : hitLine(p.y, p.x) ? "ns-resize" : hitDrawing(p.x, p.y) ? "move" : "crosshair";
     }
     schedule();
@@ -1395,6 +1401,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         onPointerUp={onPointerUp}
         onPointerLeave={() => {
           mouse.current = null;
+          if (hoverRef.current) { hoverRef.current = null; schedule(); }
           if (crossBus.src === token) {
             crossBus.src = null;
             crossBus.t = null;

@@ -83,26 +83,27 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
   const [open, setOpen] = useState<{ id: string; top: number } | null>(null);
   const railRef = useRef<HTMLDivElement>(null);
   // favourite tools: starred in the flyouts, shown in a floating bar you can drag anywhere
-  const [favs, setFavs] = useState<DrawKind[]>(() => {
+  const [favs, setFavs] = useState<DrawKind[]>([]);
+  useEffect(() => {
     try {
       const v = JSON.parse(localStorage.getItem("bt.favTools") || "null");
-      if (Array.isArray(v)) return v.filter((k): k is DrawKind => typeof k === "string" && k in TOOL_META);
+      if (Array.isArray(v)) setFavs(v.filter((k): k is DrawKind => typeof k === "string" && k in TOOL_META));
     } catch { /* storage blocked */ }
-    return [];
-  });
+  }, []);
   const toggleFav = (k: DrawKind) =>
     setFavs((f) => {
       const n = f.includes(k) ? f.filter((x) => x !== k) : [...f, k];
       try { localStorage.setItem("bt.favTools", JSON.stringify(n)); } catch { /* ignore */ }
       return n;
     });
-  const [barPos, setBarPos] = useState<{ x: number; y: number } | null>(() => {
+  const [barPos, setBarPos] = useState<{ x: number; y: number } | null>(null);
+  useEffect(() => {
     try {
       const v = JSON.parse(localStorage.getItem("bt.favBarPos") || "null");
-      if (v && typeof v.x === "number" && typeof v.y === "number") return v;
+      // a position saved on a bigger screen must never put the bar out of sight
+      if (v && typeof v.x === "number" && typeof v.y === "number") setBarPos({ x: Math.max(0, Math.min(window.innerWidth - 120, v.x)), y: Math.max(0, Math.min(window.innerHeight - 60, v.y)) });
     } catch { /* ignore */ }
-    return null;
-  });
+  }, []);
   const barRef = useRef<HTMLDivElement>(null);
   const dragBar = (e: React.PointerEvent) => {
     const el = barRef.current;
@@ -211,9 +212,11 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
         createPortal(
           <div
             ref={barRef}
+            onPointerDown={(e) => { if (e.target === e.currentTarget) dragBar(e); }}
             style={{
               position: "fixed",
               zIndex: 70,
+              cursor: "grab",
               left: barPos ? barPos.x : "50%",
               top: barPos ? barPos.y : 96,
               transform: barPos ? undefined : "translateX(-50%)",
@@ -317,6 +320,7 @@ export function DrawStyleBar({ d, onChange, onDelete, onClone }: { d: Drawing; o
       <button type="button" aria-label="Drawing templates" aria-pressed={!!tplMenu} className="bt-sbtn" title="Templates"
         onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setTpls(readTpls()); setTplMenu((v) => (v ? null : { x: Math.max(8, Math.min(r.left, window.innerWidth - 250)), y: r.bottom + 8 })); }}>
         <LayoutTemplate className="h-4 w-4" />
+        <span style={{ marginLeft: 6, fontSize: 12 }}>Save</span>
       </button>
       {tplMenu && createPortal(
         <div
