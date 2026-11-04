@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useServerFn } from "@tanstack/react-start";
-import { AlignJustify, ArrowLeft, ArrowUpRight, Camera, Check, ChevronDown, Eraser, FlaskConical, Layers, ListTree, Maximize, Maximize2, Minimize2, Minus, MousePointer2, NotebookPen, Pause, Play, Plus, Redo2, Ruler, Search, Settings, SkipForward, Square, StepForward, Trash2, TrendingUp, Type, Undo2, Upload, Wallet, X } from "lucide-react";
+import { AlignJustify, ArrowLeft, ArrowUpRight, Camera, Check, ChevronDown, Clock, Eraser, FlaskConical, Layers, ListTree, Maximize, Maximize2, Minimize2, Minus, MousePointer2, NotebookPen, Pause, Play, Plus, Redo2, Ruler, Search, Settings, SkipForward, Square, StepForward, Trash2, TrendingUp, Type, Undo2, Upload, Wallet, X } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { type ChartHandle, type ChartLine, type ExecMark, type DrawKind, type Drawing, type ChartStyle, DEFAULT_CHART_STYLE } from "@/components/backtest/ReplayChart";
@@ -22,6 +22,7 @@ import {
   type Side, type State,
 } from "@/lib/backtest/engine";
 import { DEFAULT_RULES, PRESETS, applyPreset, dayKeyOf, type PropRules } from "@/lib/backtest/prop";
+import { setChartTz, tzLabel, wallDate } from "@/lib/backtest/axis";
 import { deleteSession, deleteSessionRec, loadSessionRecs, loadSessions, saveSessionRec, type SavedSession, type SessionRec } from "@/lib/backtest/sessions";
 import { deleteSessionBars, getSessionBars, getSessionBarsLoose, putSessionBars } from "@/lib/backtest/barsCache";
 import { SessionsHub } from "@/components/backtest/SessionsHub";
@@ -54,7 +55,23 @@ const SPEEDS = [1, 2, 5, 10, 30, 60, 120];
 
 const money = (n: number, opts?: { signed?: boolean }) =>
   `${n < 0 ? "-" : opts?.signed && n > 0 ? "+" : ""}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const fmtDT = (t: number) => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+const fmtDT = (t: number) => wallDate(t).toLocaleString(undefined, { timeZone: "UTC", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+const TZ_LIST: { id: string; name: string }[] = [
+  { id: "local", name: "Local time (this device)" },
+  { id: "UTC", name: "UTC" },
+  { id: "America/New_York", name: "New York" },
+  { id: "America/Chicago", name: "Chicago" },
+  { id: "America/Los_Angeles", name: "Los Angeles" },
+  { id: "Europe/London", name: "London" },
+  { id: "Europe/Berlin", name: "Frankfurt / Berlin" },
+  { id: "Europe/Moscow", name: "Moscow" },
+  { id: "Asia/Tbilisi", name: "Tbilisi" },
+  { id: "Asia/Dubai", name: "Dubai" },
+  { id: "Asia/Kolkata", name: "Mumbai" },
+  { id: "Asia/Singapore", name: "Singapore" },
+  { id: "Asia/Tokyo", name: "Tokyo" },
+  { id: "Australia/Sydney", name: "Sydney" },
+];
 const round = (p: number, dec: number) => Number(p.toFixed(dec));
 
 function BacktestPage() {
@@ -420,7 +437,7 @@ function BacktestPage() {
   const [active, setActive] = useState(0);
   const [store, setStore] = useState<Record<string, Bar[]>>({});
   const [loadingSym, setLoadingSym] = useState<string | null>(null);
-  const [menu, setMenu] = useState<null | "symbol" | "tf" | "layout">(null);
+  const [menu, setMenu] = useState<null | "symbol" | "tf" | "layout" | "tz">(null);
   const [indOpen, setIndOpen] = useState(false);
   const [indEdit, setIndEdit] = useState<string | null>(null);
   const [panel, setPanel] = useState<null | "order" | "objects" | "journal">(null);
@@ -457,6 +474,7 @@ function BacktestPage() {
   const lastDrawTs = useRef(0);
   const refs = useRef<Record<string, ChartHandle | null>>({});
 
+  setChartTz(cstyle.tz); // the axis, crosshair label and clock all read the chart time zone
   useEffect(() => { try { const j = JSON.stringify(cstyle); nsSet("ts-backtest-style-v1", j); localStorage.setItem("ts-backtest-style-device", j); } catch { /* ignore */ } }, [cstyle]);
   useEffect(() => { try { nsSet("ts-backtest-inds-v2", JSON.stringify(inds)); } catch { /* ignore */ } }, [inds]);
   useEffect(() => { try { nsSet("ts-backtest-layout-v1", JSON.stringify({ layout, sync })); } catch { /* ignore */ } }, [layout, sync]);
@@ -1539,12 +1557,28 @@ function BacktestPage() {
           )}
         </div>
 
+        <div style={{ position: "relative" }} onPointerDown={stop}>
+          <button type="button" className="bt-tbtn" aria-label="Time zone" title="Chart time zone" aria-expanded={menu === "tz"} onClick={() => setMenu(menu === "tz" ? null : "tz")}>
+            <Clock className="h-4 w-4" /> <span className="metric-num" style={{ fontSize: 12 }}>{tzLabel(cstyle.tz || "local", now || Date.now())}</span>
+          </button>
+          {menu === "tz" && (
+            <div className="bt-menu" style={{ padding: 6, maxHeight: 360, overflowY: "auto" }}>
+              {TZ_LIST.map((z) => (
+                <button key={z.id} type="button" className="bt-mitem" aria-selected={(cstyle.tz || "local") === z.id} onClick={() => { setCstyle({ ...cstyle, tz: z.id }); setMenu(null); }}>
+                  <span style={{ flex: 1 }}>{z.name}</span>
+                  <span className="metric-num" style={{ opacity: 0.55, fontSize: 11.5 }}>{tzLabel(z.id, now || Date.now())}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
         <div className="bt-sep" />
         <button type="button" className="bt-tbtn" onClick={undo} aria-label="Undo" title="Undo (Ctrl+Z)"><Undo2 className="h-4 w-4" /></button>
         <button type="button" className="bt-tbtn" onClick={redo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><Redo2 className="h-4 w-4" /></button>
 
         <div style={{ flex: 1 }} />
-        <div className="bt-clock metric-num">{fmtDT(now)}</div>
+        <div className="bt-clock metric-num">{fmtDT(now)} <span style={{ opacity: 0.55 }}>{tzLabel(cstyle.tz || "local", now)}</span></div>
         <button type="button" className="bt-tbtn" onClick={shot} aria-label="Screenshot" title="Save screenshot"><Camera className="h-4 w-4" /></button>
         <button type="button" className="bt-tbtn" onClick={toggleFullscreen} aria-label="Fullscreen" title="Fullscreen"><Maximize className="h-4 w-4" /></button>
       </div>

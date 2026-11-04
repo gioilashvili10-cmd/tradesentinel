@@ -1,4 +1,4 @@
-import { timeAxis } from "@/lib/backtest/axis";
+import { setChartTz, timeAxis, wallDate } from "@/lib/backtest/axis";
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, forwardRef } from "react";
 import { sessionDate, type Bar } from "@/lib/backtest/core";
 import type { Figures } from "@/lib/backtest/scripts/types";
@@ -46,6 +46,8 @@ export interface ChartStyle {
   execText: "topstep" | "full" | "side" | "price";
   /** Colour of the execution label text (empty = automatic). */
   execLabel: string;
+  /** Time zone of the time axis: "local", "UTC" or an IANA name. */
+  tz?: string;
   bodyOn: boolean;
   wickOn: boolean;
   /** Colour candles by close vs the PREVIOUS close (TradingView option) instead of close vs open. */
@@ -314,6 +316,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     // time axis: days + HH:MM when zoomed in, calendar ticks (months, years…) when zoomed out or on daily+ candles
     ctx.textAlign = "center";
     ctx.font = `700 ${FS}px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif`;
+    setChartTz(props.current.chartStyle.tz);
     const ax = timeAxis({ cs, i0, i1, step, daily: props.current.tfMin >= 1440, measure: (t) => ctx.measureText(t).width });
     ctx.font = MONO;
     const dayLabels = ax.dayMarks.map((m) => ({ x: xOf(m.i), text: m.text }));
@@ -930,13 +933,14 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       ctx.fillText(pOf(m.y).toFixed(dec), plotW + 8, m.y);
       const idx = Math.round((m.x - step / 2) / step + first);
       if (idx >= 0 && idx < n) {
-        const d = new Date(cs[idx].t);
+        setChartTz(props.current.chartStyle.tz);
+        const d = wallDate(cs[idx].t);
         const tfm = props.current.tfMin;
         const sd = tfm >= 1440 ? sessionDate(cs[idx].t, "cme") : null; // daily+ candles are named by their trading day
         const mon = (m: number) => new Date(2000, m, 15).toLocaleString(undefined, { month: "short" });
         const tl = sd
           ? tfm >= 43200 ? `${mon(sd.m)} ${sd.y}` : `${mon(sd.m)} ${sd.d}, ${sd.y}`
-          : `${d.toLocaleString(undefined, { month: "short" })} ${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+          : `${mon(d.getUTCMonth())} ${d.getUTCDate()} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
         ctx.textAlign = "center";
         const w = ctx.measureText(tl).width + 14;
         const x = Math.min(Math.max(m.x, w / 2), plotW - w / 2);

@@ -34,6 +34,43 @@ export interface AxisOut {
 }
 
 const DAY = 86_400_000;
+
+/* ---------- time zone of the axis: "local" (browser), "UTC" or any IANA name ---------- */
+let TZ = "local";
+export const setChartTz = (z?: string) => { TZ = z || "local"; };
+export const getChartTz = () => TZ;
+const fmts = new Map<string, Intl.DateTimeFormat>();
+const offCache = new Map<string, number>();
+/** Offset (ms) of the axis time zone from UTC at instant `t`. */
+export function tzOffset(t: number, tz: string = TZ): number {
+  if (tz === "local") return -new Date(t).getTimezoneOffset() * 60_000;
+  if (tz === "UTC") return 0;
+  const key = tz + ":" + Math.floor(t / 900_000);
+  const hit = offCache.get(key);
+  if (hit !== undefined) return hit;
+  let f = fmts.get(tz);
+  if (!f) {
+    try { f = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }); }
+    catch { return -new Date(t).getTimezoneOffset() * 60_000; }
+    fmts.set(tz, f);
+  }
+  const p: Record<string, number> = {};
+  for (const x of f.formatToParts(new Date(t))) if (x.type !== "literal") p[x.type] = Number(x.value);
+  const off = Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute) - Math.floor(t / 60_000) * 60_000;
+  if (offCache.size > 4000) offCache.clear();
+  offCache.set(key, off);
+  return off;
+}
+/** A Date whose UTC getters read the wall clock of the axis time zone. */
+export const wallDate = (t: number) => new Date(t + tzOffset(t));
+const fromWall = (w: number) => { let t = w - tzOffset(w); t = w - tzOffset(t); return t; };
+/** Short label such as "UTC+4" for the current axis time zone. */
+export function tzLabel(tz: string = TZ, t: number = Date.now()): string {
+  const o = tzOffset(t, tz) / 3_600_000;
+  if (o === 0) return "UTC";
+  const a = Math.abs(o), h = Math.floor(a), m = Math.round((a - h) * 60);
+  return `UTC${o < 0 ? "-" : "+"}${h}${m ? ":" + String(m).padStart(2, "0") : ""}`;
+}
 const pad2 = (n: number) => String(n).padStart(2, "0");
 const keyOf = (y: number, m: number, d: number) => y * 10000 + (m + 1) * 100 + d;
 
@@ -65,8 +102,8 @@ export function timeAxis(inp: AxisInput): AxisOut {
 
   const dateAt = (i: number) => {
     if (daily) return sessionDate(cs[i].t, "cme");
-    const d = new Date(cs[i].t);
-    return { y: d.getFullYear(), m: d.getMonth(), d: d.getDate() };
+    const d = wallDate(cs[i].t);
+    return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate() };
   };
   const keyAt = (i: number) => {
     const o = dateAt(i);
@@ -77,30 +114,27 @@ export function timeAxis(inp: AxisInput): AxisOut {
   if (!daily && pxPerDay >= 30) {
     const dayCandle = new Set<number>();
     // new day = first candle on/after every local midnight inside the view
-    const d = new Date(tA);
-    d.setHours(24, 0, 0, 0);
+    let wm = (Math.floor((tA + tzOffset(tA)) / DAY) + 1) * DAY; // next midnight of the axis time zone (as wall-clock ms)
     let lastJ = -1;
-    for (let guard = 0; d.getTime() <= tB && guard < 2000; guard++) {
-      const j = lowerBound(cs, d.getTime());
+    for (let guard = 0; fromWall(wm) <= tB && guard < 2000; guard++, wm += DAY) {
+      const j = lowerBound(cs, fromWall(wm));
       if (j > i0 && j <= i1 && j !== lastJ) {
         out.seps.push(j);
         dayCandle.add(j);
-        const cur = new Date(cs[j].t), prev = new Date(cs[j - 1].t);
-        out.dayMarks.push({ i: j, text: cur.getMonth() !== prev.getMonth() ? monthName(cur.getMonth()) : String(cur.getDate()) });
+        const cur = wallDate(cs[j].t), prev = wallDate(cs[j - 1].t);
+        out.dayMarks.push({ i: j, text: cur.getUTCMonth() !== prev.getUTCMonth() ? monthName(cur.getUTCMonth()) : String(cur.getUTCDate()) });
         lastJ = j;
       }
-      d.setDate(d.getDate() + 1);
-      d.setHours(0, 0, 0, 0);
     }
     if (every > 1) {
-      const f = new Date(tA);
-      out.dayMarks.unshift({ i: i0, text: `${monthName(f.getMonth())} ${f.getDate()}` });
+      const f = wallDate(tA);
+      out.dayMarks.unshift({ i: i0, text: `${monthName(f.getUTCMonth())} ${f.getUTCDate()}` });
     }
     for (let i = Math.ceil(i0 / every) * every; i <= i1; i += every) {
       out.grid.push(i);
       if (dayCandle.has(i) || (i === i0 && every > 1)) continue;
-      const x = new Date(cs[i].t);
-      out.timeMarks.push({ i, text: `${pad2(x.getHours())}:${pad2(x.getMinutes())}` });
+      const x = wallDate(cs[i].t);
+      out.timeMarks.push({ i, text: `${pad2(x.getUTCHours())}:${pad2(x.getUTCMinutes())}` });
     }
     return out;
   }
