@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Eye, EyeOff, Lock, LockOpen, Magnet, MousePointer2, Trash2 } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Eye, EyeOff, GripVertical, Lock, LockOpen, Magnet, MousePointer2, Star, Trash2 } from "lucide-react";
 import { DRAW_COLORS, TOOL_GROUPS, TOOL_HOTKEY, TOOL_META, type DrawKind, type Drawing } from "@/lib/backtest/drawings";
 
 /** Small line icons for every drawing tool (24x24 grid, stroke = currentColor). */
@@ -81,6 +82,50 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
   const [last, setLast] = useState<Record<string, DrawKind>>(() => Object.fromEntries(TOOL_GROUPS.map((g) => [g.id, g.sections[0].tools[0]])));
   const [open, setOpen] = useState<{ id: string; top: number } | null>(null);
   const railRef = useRef<HTMLDivElement>(null);
+  // favourite tools: starred in the flyouts, shown in a floating bar you can drag anywhere
+  const [favs, setFavs] = useState<DrawKind[]>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem("bt.favTools") || "null");
+      if (Array.isArray(v)) return v.filter((k): k is DrawKind => typeof k === "string" && k in TOOL_META);
+    } catch { /* storage blocked */ }
+    return [];
+  });
+  const toggleFav = (k: DrawKind) =>
+    setFavs((f) => {
+      const n = f.includes(k) ? f.filter((x) => x !== k) : [...f, k];
+      try { localStorage.setItem("bt.favTools", JSON.stringify(n)); } catch { /* ignore */ }
+      return n;
+    });
+  const [barPos, setBarPos] = useState<{ x: number; y: number } | null>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem("bt.favBarPos") || "null");
+      if (v && typeof v.x === "number" && typeof v.y === "number") return v;
+    } catch { /* ignore */ }
+    return null;
+  });
+  const barRef = useRef<HTMLDivElement>(null);
+  const dragBar = (e: React.PointerEvent) => {
+    const el = barRef.current;
+    if (!el) return;
+    e.preventDefault();
+    const r = el.getBoundingClientRect();
+    const dx = e.clientX - r.left, dy = e.clientY - r.top;
+    let pos = { x: r.left, y: r.top };
+    const mv = (ev: PointerEvent) => {
+      pos = {
+        x: Math.max(0, Math.min(window.innerWidth - r.width, ev.clientX - dx)),
+        y: Math.max(0, Math.min(window.innerHeight - r.height, ev.clientY - dy)),
+      };
+      setBarPos(pos);
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", mv);
+      window.removeEventListener("pointerup", up);
+      try { localStorage.setItem("bt.favBarPos", JSON.stringify(pos)); } catch { /* ignore */ }
+    };
+    window.addEventListener("pointermove", mv);
+    window.addEventListener("pointerup", up);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -147,12 +192,68 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
                   <ToolIcon kind={k} size={22} />
                   <span style={{ flex: 1 }}>{TOOL_META[k].name}</span>
                   {TOOL_HOTKEY[k] && <span className="bt-fly-k">{TOOL_HOTKEY[k]!.label}</span>}
+                  <span
+                    role="button"
+                    aria-label={favs.includes(k) ? "Remove from favourites" : "Add to favourites"}
+                    title={favs.includes(k) ? "Remove from favourites" : "Add to favourites"}
+                    onClick={(e) => { e.stopPropagation(); toggleFav(k); }}
+                    style={{ display: "inline-flex", padding: 3, marginLeft: 6, color: favs.includes(k) ? "#f5c542" : "rgba(255,255,255,0.35)" }}
+                  >
+                    <Star className="h-[15px] w-[15px]" fill={favs.includes(k) ? "currentColor" : "none"} />
+                  </span>
                 </button>
               ))}
             </div>
           ))}
         </div>
       )}
+      {favs.length > 0 && typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={barRef}
+            style={{
+              position: "fixed",
+              zIndex: 70,
+              left: barPos ? barPos.x : "50%",
+              top: barPos ? barPos.y : 96,
+              transform: barPos ? undefined : "translateX(-50%)",
+              display: "flex",
+              alignItems: "center",
+              gap: 2,
+              padding: "5px 8px 5px 2px",
+              borderRadius: 12,
+              background: "rgba(24,24,28,0.96)",
+              border: "1px solid rgba(255,255,255,0.1)",
+              boxShadow: "0 12px 40px rgba(0,0,0,0.55)",
+              backdropFilter: "blur(10px)",
+              color: "#e8e8ea",
+            }}
+          >
+            <span onPointerDown={dragBar} title="Drag" style={{ cursor: "grab", padding: "6px 2px", display: "inline-flex", color: "rgba(255,255,255,0.4)", touchAction: "none" }}>
+              <GripVertical className="h-4 w-4" />
+            </span>
+            {favs.map((k) => (
+              <button
+                key={k}
+                type="button"
+                title={TOOL_META[k].name}
+                aria-label={TOOL_META[k].name}
+                aria-pressed={tool === k}
+                onClick={() => onTool(tool === k ? null : k)}
+                onContextMenu={(e) => { e.preventDefault(); toggleFav(k); }}
+                style={{
+                  display: "inline-flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, borderRadius: 8, border: 0, cursor: "pointer",
+                  color: "inherit", background: tool === k ? "rgba(255,255,255,0.18)" : "transparent",
+                }}
+                onMouseEnter={(e) => { if (tool !== k) e.currentTarget.style.background = "rgba(255,255,255,0.09)"; }}
+                onMouseLeave={(e) => { if (tool !== k) e.currentTarget.style.background = "transparent"; }}
+              >
+                <ToolIcon kind={k} size={20} />
+              </button>
+            ))}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
