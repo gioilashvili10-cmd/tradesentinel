@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { type ChartHandle, type ChartLine, type ExecMark, type DrawKind, type Drawing, type ChartStyle, DEFAULT_CHART_STYLE } from "@/components/backtest/ReplayChart";
 import { ChartPane, tfLabel } from "@/components/backtest/ChartPane";
 import { IndicatorModal } from "@/components/backtest/IndicatorModal";
-import { LayoutIcon, LayoutMenu, layoutOf, type LayoutId, type SyncState } from "@/components/backtest/layouts";
+import { LayoutIcon, LayoutMenu, dividerSegments, layoutOf, type LayoutId, type SyncState } from "@/components/backtest/layouts";
 import { SymbolSearch } from "@/components/backtest/SymbolSearch";
 import { ChartSettings } from "@/components/backtest/ChartSettings";
 import { fetchBacktestBars, fetchDailyHistory } from "@/lib/backtest.functions";
@@ -415,6 +415,9 @@ function BacktestPage() {
     } catch { /* ignore */ }
     return [[]];
   });
+  // "All charts" checkbox in the indicator window: add / remove / change an indicator on every open chart at once.
+  const [indAll, setIndAll] = useState<boolean>(() => { try { return localStorage.getItem("bt.indAll") === "1"; } catch { return false; } });
+  useEffect(() => { try { localStorage.setItem("bt.indAll", indAll ? "1" : "0"); } catch { /* ignore */ } }, [indAll]);
   const setIndsAt = (k: number, next: IndConfig[]) => setIndsAll((a) => { const b = a.slice(); while (b.length <= k) b.push(b[0] ?? []); b[k] = next; return b; });
   const [cstyle, setCstyle] = useState<ChartStyle>(() => {
     try {
@@ -1329,9 +1332,8 @@ function BacktestPage() {
   const atEnd = cur >= bars.length - 1;
   const net = st ? st.closed.reduce((a, t) => a + t.net, 0) : 0;
   const lay = layoutOf(layout);
-  const fracs = (css: string) => { const a = css.split(/\s+/).map((t) => parseFloat(t) || 1); const t = a.reduce((x, y) => x + y, 0); return a.map((v) => v / t); };
-  const colF = split[layout]?.c?.length === fracs(lay.cols).length ? split[layout].c : fracs(lay.cols);
-  const rowF = split[layout]?.r?.length === fracs(lay.rows).length ? split[layout].r : fracs(lay.rows);
+  const colF = split[layout]?.c?.length === lay.colsF.length ? split[layout].c : (() => { const t = lay.colsF.reduce((a, b) => a + b, 0); return lay.colsF.map((v) => v / t); })();
+  const rowF = split[layout]?.r?.length === lay.rowsF.length ? split[layout].r : (() => { const t = lay.rowsF.reduce((a, b) => a + b, 0); return lay.rowsF.map((v) => v / t); })();
   const colsCss = colF.map((f) => `minmax(0,${f}fr)`).join(" ");
   const rowsCss = rowF.map((f) => `minmax(0,${f}fr)`).join(" ");
   const showDivs = !zoomPane && panes.length >= lay.count;
@@ -1645,7 +1647,7 @@ function BacktestPage() {
         <div className="bt-grid" ref={gridRef} style={{ gridTemplateColumns: colsCss, gridTemplateRows: rowsCss, position: "relative", userSelect: dragDiv ? "none" : undefined }}>
           {panes.slice(0, lay.count).map((pn, k) => {
             const pi = instOf(pn.symbol);
-            const cell = lay.cells?.[k];
+            const cell = lay.cells[k] ? { row: `${lay.cells[k][1] + 1} / span ${lay.cells[k][3]}`, col: `${lay.cells[k][0] + 1} / span ${lay.cells[k][2]}` } : undefined;
             const zoomed = zoomPane === pn.id;
             if (zoomPane && !zoomed && panes.slice(0, lay.count).some((x) => x.id === zoomPane)) return null;
             return (
@@ -1689,13 +1691,15 @@ function BacktestPage() {
               </div>
             );
           })}
-          {showDivs && colF.slice(0, -1).map((_, i) => {
-            const pos = colF.slice(0, i + 1).reduce((x, y) => x + y, 0);
-            return <div key={`vd${i}`} className="bt-div bt-div-c" role="separator" aria-orientation="vertical" title="Drag to resize · double-click to reset" style={{ left: `${pos * 100}%` }} data-on={dragDiv || undefined} onPointerDown={startDiv("c", i)} onDoubleClick={resetDiv} />;
+          {showDivs && dividerSegments(lay, "c").map((sg) => {
+            const pos = colF.slice(0, sg.i + 1).reduce((x, y) => x + y, 0);
+            const t0 = rowF.slice(0, sg.from).reduce((x, y) => x + y, 0), t1 = rowF.slice(0, sg.to).reduce((x, y) => x + y, 0);
+            return <div key={`vd${sg.i}-${sg.from}`} className="bt-div bt-div-c" role="separator" aria-orientation="vertical" title="Drag to resize · double-click to reset" style={{ left: `${pos * 100}%`, top: `${t0 * 100}%`, height: `${(t1 - t0) * 100}%` }} data-on={dragDiv || undefined} onPointerDown={startDiv("c", sg.i)} onDoubleClick={resetDiv} />;
           })}
-          {showDivs && rowF.slice(0, -1).map((_, i) => {
-            const pos = rowF.slice(0, i + 1).reduce((x, y) => x + y, 0);
-            return <div key={`hd${i}`} className="bt-div bt-div-r" role="separator" aria-orientation="horizontal" title="Drag to resize · double-click to reset" style={{ top: `${pos * 100}%`, left: layout === "3a" ? `${colF[0] * 100}%` : 0 }} data-on={dragDiv || undefined} onPointerDown={startDiv("r", i)} onDoubleClick={resetDiv} />;
+          {showDivs && dividerSegments(lay, "r").map((sg) => {
+            const pos = rowF.slice(0, sg.i + 1).reduce((x, y) => x + y, 0);
+            const l0 = colF.slice(0, sg.from).reduce((x, y) => x + y, 0), l1 = colF.slice(0, sg.to).reduce((x, y) => x + y, 0);
+            return <div key={`hd${sg.i}-${sg.from}`} className="bt-div bt-div-r" role="separator" aria-orientation="horizontal" title="Drag to resize · double-click to reset" style={{ top: `${pos * 100}%`, left: `${l0 * 100}%`, width: `${(l1 - l0) * 100}%` }} data-on={dragDiv || undefined} onPointerDown={startDiv("r", sg.i)} onDoubleClick={resetDiv} />;
           })}
         </div>
         </div>
@@ -1812,7 +1816,22 @@ function BacktestPage() {
           onPick={(i) => { if (!INSTRUMENTS.some((x) => x.symbol === i.symbol)) setCustoms((c) => ({ ...c, [i.symbol]: i })); void changeSymbol(i.symbol); }}
           onClose={() => setPicker(null)} />
       )}
-      {indOpen && <IndicatorModal inds={inds} onChange={(next) => setIndsAt(active, next)} initialEdit={indEdit} onClose={() => { setIndOpen(false); setIndEdit(null); }} />}
+      {indOpen && <IndicatorModal inds={inds} multi={panes.length > 1} all={indAll} onAll={setIndAll} onChange={(next) => {
+        if (!indAll || panes.length < 2) return setIndsAt(active, next);
+        const prevIds = new Set(inds.map((x) => x.id)), nextById = new Map(next.map((x) => [x.id, x]));
+        const added = next.filter((x) => !prevIds.has(x.id));
+        const removed = new Set(inds.filter((x) => !nextById.has(x.id)).map((x) => x.id));
+        setIndsAll((a) => {
+          const b = a.slice();
+          while (b.length < panes.length) b.push(b[0] ?? []);
+          return b.map((list, k) => {
+            if (k >= panes.length) return list;
+            if (k === active) return next;
+            const kept = list.filter((x) => !removed.has(x.id)).map((x) => (nextById.has(x.id) && prevIds.has(x.id) ? nextById.get(x.id)! : x));
+            return [...kept, ...added.filter((x) => !kept.some((y) => y.id === x.id))];
+          });
+        });
+      }} initialEdit={indEdit} onClose={() => { setIndOpen(false); setIndEdit(null); }} />}
       {editChart && <ChartSettings value={cstyle} onChange={setCstyle} onClose={() => setEditChart(false)} />}
       {intervalPrompt !== null && (() => {
         // "15" = minutes, "1H", "4h" = hours, "1D" = days, "1W" = weeks, "1M" (capital) = month
@@ -1926,9 +1945,9 @@ function Styles() {
       .bt-grid{flex:1;min-width:0;display:grid;gap:1px;background:rgba(255,255,255,.1)}
       .bt-div{position:absolute;z-index:30;touch-action:none}
       .bt-div::after{content:"";position:absolute;background:rgba(255,255,255,0);transition:background .12s}
-      .bt-div-c{top:0;bottom:0;width:11px;margin-left:-5px;cursor:col-resize}
+      .bt-div-c{width:11px;margin-left:-5px;cursor:col-resize}
       .bt-div-c::after{left:4px;right:4px;top:0;bottom:0}
-      .bt-div-r{right:0;height:11px;margin-top:-5px;cursor:row-resize}
+      .bt-div-r{height:11px;margin-top:-5px;cursor:row-resize}
       .bt-div-r::after{top:4px;bottom:4px;left:0;right:0}
       .bt-div:hover::after,.bt-div[data-on]::after{background:rgba(41,98,255,.85)}
       .bt-rail{width:60px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:4px;background:rgba(10,10,12,.98);border-left:1px solid rgba(255,255,255,.08)}

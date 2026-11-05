@@ -1,35 +1,90 @@
-export type LayoutId = "1" | "2c" | "2r" | "3a" | "3c" | "3r" | "4";
+export type LayoutId = string;
 
-interface LayoutDef {
+/** A cell: [col, row, colSpan, rowSpan] on the layout's track grid. */
+export type Cell = [number, number, number, number];
+
+export interface LayoutDef {
   id: LayoutId;
   count: number;
-  cols: string;
-  rows: string;
-  /** Optional per-cell placement (CSS grid-row / grid-column) for uneven layouts. */
-  cells?: { row?: string; col?: string }[];
-  /** Icon rectangles in a 20x14 box: [x, y, w, h]. */
-  icon: [number, number, number, number][];
+  /** default track sizes (relative) */
+  colsF: number[];
+  rowsF: number[];
+  cells: Cell[];
 }
 
+const eq = (n: number) => Array.from({ length: n }, () => 1);
+const L = (id: string, colsF: number[], rowsF: number[], cells: Cell[]): LayoutDef => ({ id, count: cells.length, colsF, rowsF, cells });
+const cols = (n: number): Cell[] => Array.from({ length: n }, (_, i) => [i, 0, 1, 1] as Cell);
+const rows = (n: number): Cell[] => Array.from({ length: n }, (_, i) => [0, i, 1, 1] as Cell);
+
 export const LAYOUTS: LayoutDef[] = [
-  { id: "1", count: 1, cols: "1fr", rows: "1fr", icon: [[1, 1, 18, 12]] },
-  { id: "2c", count: 2, cols: "1fr 1fr", rows: "1fr", icon: [[1, 1, 8.5, 12], [10.5, 1, 8.5, 12]] },
-  { id: "2r", count: 2, cols: "1fr", rows: "1fr 1fr", icon: [[1, 1, 18, 5.5], [1, 7.5, 18, 5.5]] },
-  { id: "3a", count: 3, cols: "2fr 1fr", rows: "1fr 1fr", cells: [{ row: "1 / span 2" }, {}, {}], icon: [[1, 1, 11.5, 12], [13.5, 1, 5.5, 5.5], [13.5, 7.5, 5.5, 5.5]] },
-  { id: "3c", count: 3, cols: "1fr 1fr 1fr", rows: "1fr", icon: [[1, 1, 5.3, 12], [7.35, 1, 5.3, 12], [13.7, 1, 5.3, 12]] },
-  { id: "3r", count: 3, cols: "1fr", rows: "1fr 1fr 1fr", icon: [[1, 1, 18, 3.4], [1, 5.3, 18, 3.4], [1, 9.6, 18, 3.4]] },
-  { id: "4", count: 4, cols: "1fr 1fr", rows: "1fr 1fr", icon: [[1, 1, 8.5, 5.5], [10.5, 1, 8.5, 5.5], [1, 7.5, 8.5, 5.5], [10.5, 7.5, 8.5, 5.5]] },
+  L("1", [1], [1], [[0, 0, 1, 1]]),
+  // 2
+  L("2c", eq(2), [1], cols(2)),
+  L("2r", [1], eq(2), rows(2)),
+  // 3
+  L("3c", eq(3), [1], cols(3)),
+  L("3r", [1], eq(3), rows(3)),
+  L("3a", [2, 1], eq(2), [[0, 0, 1, 2], [1, 0, 1, 1], [1, 1, 1, 1]]),
+  L("3b", [1, 2], eq(2), [[0, 0, 1, 1], [0, 1, 1, 1], [1, 0, 1, 2]]),
+  L("3d", eq(2), [2, 1], [[0, 0, 2, 1], [0, 1, 1, 1], [1, 1, 1, 1]]),
+  L("3e", eq(2), [1, 2], [[0, 0, 1, 1], [1, 0, 1, 1], [0, 1, 2, 1]]),
+  // 4
+  L("4", eq(2), eq(2), [[0, 0, 1, 1], [1, 0, 1, 1], [0, 1, 1, 1], [1, 1, 1, 1]]),
+  L("4r", [1], eq(4), rows(4)),
+  L("4c", eq(4), [1], cols(4)),
+  L("4a", [2, 1], eq(3), [[0, 0, 1, 3], [1, 0, 1, 1], [1, 1, 1, 1], [1, 2, 1, 1]]),
+  L("4b", [1, 2], eq(3), [[0, 0, 1, 1], [0, 1, 1, 1], [0, 2, 1, 1], [1, 0, 1, 3]]),
+  L("4d", eq(3), [2, 1], [[0, 0, 3, 1], [0, 1, 1, 1], [1, 1, 1, 1], [2, 1, 1, 1]]),
+  L("4e", eq(3), [1, 2], [[0, 0, 1, 1], [1, 0, 1, 1], [2, 0, 1, 1], [0, 1, 3, 1]]),
+  L("4f", eq(3), eq(2), [[0, 0, 1, 2], [1, 0, 1, 1], [1, 1, 1, 1], [2, 0, 1, 2]]),
+  L("4g", eq(3), eq(2), [[0, 0, 2, 1], [2, 0, 1, 1], [0, 1, 1, 1], [1, 1, 2, 1]]),
+  L("4h", eq(2), [1, 1, 1], [[0, 0, 2, 1], [0, 1, 1, 2], [1, 1, 1, 1], [1, 2, 1, 1]]),
+  // 5
+  L("5r", [1], eq(5), rows(5)),
+  L("5c", eq(5), [1], cols(5)),
+  L("5a", eq(6), eq(2), [[0, 0, 3, 1], [3, 0, 3, 1], [0, 1, 2, 1], [2, 1, 2, 1], [4, 1, 2, 1]]),
+  L("5b", eq(6), eq(2), [[0, 0, 2, 1], [2, 0, 2, 1], [4, 0, 2, 1], [0, 1, 3, 1], [3, 1, 3, 1]]),
+  L("5d", [2, 1], eq(4), [[0, 0, 1, 4], [1, 0, 1, 1], [1, 1, 1, 1], [1, 2, 1, 1], [1, 3, 1, 1]]),
+  L("5e", [1, 2], eq(4), [[0, 0, 1, 1], [0, 1, 1, 1], [0, 2, 1, 1], [0, 3, 1, 1], [1, 0, 1, 4]]),
+  L("5f", eq(4), [2, 1], [[0, 0, 4, 1], [0, 1, 1, 1], [1, 1, 1, 1], [2, 1, 1, 1], [3, 1, 1, 1]]),
+  L("5g", eq(4), [1, 2], [[0, 0, 1, 1], [1, 0, 1, 1], [2, 0, 1, 1], [3, 0, 1, 1], [0, 1, 4, 1]]),
+  L("5h", [2, 1, 1], eq(2), [[0, 0, 1, 2], [1, 0, 1, 1], [2, 0, 1, 1], [1, 1, 1, 1], [2, 1, 1, 1]]),
+  L("5i", [1, 1, 2], eq(2), [[0, 0, 1, 1], [1, 0, 1, 1], [0, 1, 1, 1], [1, 1, 1, 1], [2, 0, 1, 2]]),
 ];
 
 export const layoutOf = (id: LayoutId) => LAYOUTS.find((l) => l.id === id) ?? LAYOUTS[0];
 
+/** Divider segments for a layout: where a track boundary is not crossed by a spanning cell. */
+export function dividerSegments(l: LayoutDef, axis: "c" | "r"): { i: number; from: number; to: number }[] {
+  const nTracks = axis === "c" ? l.colsF.length : l.rowsF.length;
+  const nCross = axis === "c" ? l.rowsF.length : l.colsF.length;
+  const out: { i: number; from: number; to: number }[] = [];
+  for (let i = 0; i < nTracks - 1; i++) {
+    let start = -1;
+    for (let k = 0; k <= nCross; k++) {
+      const crossed = k < nCross && l.cells.some(([c, r, cs, rs]) => {
+        const a = axis === "c" ? c : r, as = axis === "c" ? cs : rs, b = axis === "c" ? r : c, bs = axis === "c" ? rs : cs;
+        return a <= i && a + as > i + 1 && b <= k && b + bs > k;
+      });
+      if (k < nCross && !crossed) { if (start < 0) start = k; }
+      else if (start >= 0) { out.push({ i, from: start, to: k }); start = -1; }
+    }
+  }
+  return out;
+}
+
 export function LayoutIcon({ id, size = 24 }: { id: LayoutId; size?: number }) {
   const l = layoutOf(id);
+  const tc = l.colsF.reduce((a, b) => a + b, 0), tr = l.rowsF.reduce((a, b) => a + b, 0);
+  const pre = (a: number[], n: number) => a.slice(0, n).reduce((x, y) => x + y, 0);
   return (
     <svg width={size} height={(size * 14) / 20} viewBox="0 0 20 14" fill="none" aria-hidden="true">
-      {l.icon.map(([x, y, w, h], i) => (
-        <rect key={i} x={x} y={y} width={w} height={h} rx="1.2" stroke="currentColor" strokeWidth="1.2" />
-      ))}
+      {l.cells.map(([c, r, cs, rs], i) => {
+        const x = 1 + (pre(l.colsF, c) / tc) * 18, w = (l.colsF.slice(c, c + cs).reduce((a, b) => a + b, 0) / tc) * 18;
+        const y = 1 + (pre(l.rowsF, r) / tr) * 12, h = (l.rowsF.slice(r, r + rs).reduce((a, b) => a + b, 0) / tr) * 12;
+        return <rect key={i} x={x + 0.6} y={y + 0.6} width={Math.max(1, w - 1.2)} height={Math.max(1, h - 1.2)} rx="1" stroke="currentColor" strokeWidth="1.1" />;
+      })}
     </svg>
   );
 }
@@ -58,14 +113,21 @@ export function LayoutMenu({
     </div>
   );
   return (
-    <div style={{ width: 280 }}>
-      <div className="grid grid-cols-4 gap-1.5 p-1">
-        {LAYOUTS.map((l) => (
-          <button key={l.id} type="button" aria-label={`${l.count} chart layout ${l.id}`} aria-pressed={layout === l.id} onClick={() => onLayout(l.id)}
-            className="flex h-11 items-center justify-center rounded-lg transition-colors"
-            style={{ background: layout === l.id ? "rgba(255,255,255,.16)" : "rgba(255,255,255,.04)", color: layout === l.id ? "#fff" : "rgba(255,255,255,.6)" }}>
-            <LayoutIcon id={l.id} />
-          </button>
+    <div style={{ width: "min(430px, 92vw)" }}>
+      <div className="p-1">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <div key={n} className="flex items-center gap-2 border-b border-white/[0.06] py-1.5 last:border-b-0">
+            <span className="w-4 shrink-0 text-center text-[12px] text-muted-foreground">{n}</span>
+            <div className="flex flex-wrap gap-1">
+              {LAYOUTS.filter((l) => l.count === n).map((l) => (
+                <button key={l.id} type="button" aria-label={`${l.count} chart layout ${l.id}`} aria-pressed={layout === l.id} onClick={() => onLayout(l.id)}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg transition-colors"
+                  style={{ background: layout === l.id ? "rgba(255,255,255,.16)" : "rgba(255,255,255,.04)", color: layout === l.id ? "#fff" : "rgba(255,255,255,.6)" }}>
+                  <LayoutIcon id={l.id} size={22} />
+                </button>
+              ))}
+            </div>
+          </div>
         ))}
       </div>
       <div className="mt-2 border-t border-white/[0.08] px-2 pt-3">

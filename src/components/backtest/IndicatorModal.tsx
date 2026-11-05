@@ -5,7 +5,7 @@ import { SCRIPTS, isScriptKind } from "@/lib/backtest/scripts";
 import { defaultsOf, type Field } from "@/lib/backtest/scripts/types";
 import { INDICATOR_CATALOG, indicatorName, newIndicator, type IndConfig } from "@/lib/backtest/indicators";
 
-export function IndicatorModal({ inds, onChange, onClose, initialEdit = null }: { inds: IndConfig[]; onChange: (v: IndConfig[]) => void; onClose: () => void; initialEdit?: string | null }) {
+export function IndicatorModal({ inds, onChange, onClose, initialEdit = null, multi = false, all = false, onAll }: { inds: IndConfig[]; onChange: (v: IndConfig[]) => void; onClose: () => void; initialEdit?: string | null; multi?: boolean; all?: boolean; onAll?: (v: boolean) => void }) {
   const [q, setQ] = useState("");
   const [editId, setEditId] = useState<string | null>(initialEdit);
   const editing = inds.find((x) => x.id === editId && isScriptKind(x.kind));
@@ -64,6 +64,12 @@ export function IndicatorModal({ inds, onChange, onClose, initialEdit = null }: 
           <div>
             <div style={{ fontSize: 18, fontWeight: 600 }}>Indicators</div>
             <div style={{ fontSize: 12.5, opacity: 0.6, marginTop: 2 }}>Search the library, then add what you need to the chart.</div>
+            {multi && onAll && (
+              <label style={{ display: "inline-flex", alignItems: "center", gap: 8, marginTop: 10, fontSize: 13, cursor: "pointer", padding: "6px 10px", borderRadius: 8, background: all ? "rgba(41,98,255,.18)" : "rgba(255,255,255,.06)", border: `1px solid ${all ? "rgba(41,98,255,.6)" : "rgba(255,255,255,.12)"}` }}>
+                <input type="checkbox" checked={all} onChange={(e) => onAll(e.target.checked)} style={{ width: 16, height: 16 }} />
+                Apply to all charts <span style={{ opacity: 0.55, fontSize: 12 }}>{all ? "· every open chart" : "· this chart only"}</span>
+              </label>
+            )}
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="bt-tbtn"><X className="h-4 w-4" /></button>
         </div>

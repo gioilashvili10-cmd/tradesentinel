@@ -146,6 +146,23 @@ function cssVar(el: Element, name: string, fallback: string) {
   const v = getComputedStyle(el).getPropertyValue(name).trim();
   return v || fallback;
 }
+/** "#rgb" / "#rrggbb" / "#rrggbbaa" / "rgb(a)(…)" → [r, g, b, a] (null when it can't be read). */
+function rgbOf(c: string): [number, number, number, number] | null {
+  const t = (c || "").trim();
+  let m = /^#([0-9a-f]{3,8})$/i.exec(t);
+  if (m) {
+    let h = m[1];
+    if (h.length === 3 || h.length === 4) h = h.split("").map((x) => x + x).join("");
+    if (h.length !== 6 && h.length !== 8) return null;
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16), h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1];
+  }
+  m = /^rgba?\(([^)]+)\)$/i.exec(t);
+  if (m) {
+    const a = m[1].split(/[,\s/]+/).filter(Boolean).map(parseFloat);
+    if (a.length >= 3 && a.every((x) => Number.isFinite(x))) return [a[0], a[1], a[2], a[3] ?? 1];
+  }
+  return null;
+}
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
 function niceStep(range: number, target: number) {
@@ -433,6 +450,13 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     const bodyW = Math.max(1, Math.min(step * 0.78, 180));
     const squeeze = step < 1.4;
     let colX = NaN, col: { o: number; h: number; l: number; c: number } | null = null, prevC = i0 > 0 ? cs[i0 - 1].c : NaN;
+    const bgRgb = rgbOf(sty.bg || "#0a0a0c");
+    const hollow = (col: string) => {
+      const m = rgbOf(col);
+      if (!m) return false;
+      if (m[3] < 0.3) return true;
+      return !!bgRgb && Math.abs(m[0] - bgRgb[0]) + Math.abs(m[1] - bgRgb[1]) + Math.abs(m[2] - bgRgb[2]) < 60;
+    };
     const paintCandle = (c: { o: number; h: number; l: number; c: number }, x0: number, prev: number) => {
       const up = sty.prevClose && !Number.isNaN(prev) ? c.c >= prev : c.c >= c.o;
       const body = (up ? sty.upBody : sty.downBody) || (up ? UP : DOWN);
@@ -458,7 +482,8 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       const bx = (cx - (nb - 1) / 2) / dpr, bw = nb / dpr;
       if (sty.bodyOn) {
         // too narrow for an outline: paint the body in the outline colour so hollow / light candles don't vanish
-        ctx.fillStyle = nb <= 3 && (sty.borders || border !== body) ? border : body;
+        // (only when the body itself is see-through / the canvas colour; a normal coloured body keeps its colour, so black outlines can't turn a squeezed chart black)
+        ctx.fillStyle = nb <= 3 && (sty.borders || border !== body) && hollow(body) ? border : body;
         ctx.fillRect(bx, y, bw, h);
       }
       if ((sty.borders || !sty.bodyOn) && nb > 3) {
@@ -758,7 +783,8 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         ctx.lineJoin = "miter";
         ctx.lineWidth = 1;
         if (sty.execLabels) {
-          ctx.font = `600 ${Math.max(9, FS - 1)}px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif`;
+          const LF = Math.max(9, Math.min(FS - 1, Math.round(sz * 0.8))); // label text follows the marker size (smaller, tidier)
+          ctx.font = `600 ${LF}px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif`;
           ctx.textAlign = "center";
           const LAB = sty.execLabel || col;
           ctx.fillStyle = LAB;
@@ -768,10 +794,10 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
             const pr = m.price.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
             const t2 = `${buy ? "+" : "-"} ${m.size} @ ${pr}`;
             // text centred beyond the tail of the arrow, in TopStep's blue
-            ctx.font = `${FS + 1}px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif`;
+            ctx.font = `${LF}px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif`;
             ctx.textAlign = "center";
             ctx.fillStyle = sty.execLabel || "#5b5fe0";
-            ctx.fillText(t2, x, y0 + d * (sz * 2.3 + 12));
+            ctx.fillText(t2, x, y0 + d * (sz * 2.3 + 10));
             ctx.font = MONO;
             continue;
           }
