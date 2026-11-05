@@ -750,7 +750,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
                 Preview
               </div>
               <div className="text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
-                {options.ratio} · {CW}×{CH}
+                {options.ratio} · {CW}×{CH} · build 11-05b
               </div>
             </div>
             <div className="flex items-center justify-center overflow-auto py-1">
