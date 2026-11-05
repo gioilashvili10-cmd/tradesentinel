@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { Sparkles, Plus, Trash2, CheckCircle2, Circle, Target, Quote, Shuffle, CalendarClock, Flame } from "lucide-react";
+import { Telescope, Sparkles, Plus, Trash2, CheckCircle2, Circle, Target, Quote, Shuffle, CalendarClock, Flame } from "lucide-react";
 
 export const Route = createFileRoute("/vision")({
   head: () => ({
@@ -119,7 +119,7 @@ function VisionPage() {
       <div className="relative mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <div className="mb-6 flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-primary/40 bg-primary/10 text-primary" style={{ boxShadow: "0 0 28px rgba(var(--theme-ui-rgb),calc(0.28*var(--glow)))" }}>
-            <Sparkles className="h-5 w-5" />
+            <Telescope className="h-5 w-5" />
           </div>
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-foreground">Vision Board</h1>
