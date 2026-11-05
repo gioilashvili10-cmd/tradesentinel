@@ -731,11 +731,12 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       const stack = new Map<string, number>();
       for (const m of props.current.marks ?? []) {
         const fi = idxOfT(cs, m.t);
-        const x = Math.round((fi - first) * step + step / 2) + 0.5;
+        // snap to the candle that CONTAINS the fill (a 10:02 fill on a 5m chart belongs to the 10:00 candle, not to a spot between candles)
+        const ci = Math.max(0, Math.min(cs.length - 1, Math.floor(fi + 1e-6)));
+        const x = Math.round((ci - first) * step + step / 2) + 0.5;
         if (x < 0 || x > plotW || m.price < min || m.price > max) continue;
         const buy = m.side === "buy";
         // the marker sits outside its candle: a buy hangs below the candle's low, a sell stands above its high
-        const ci = Math.max(0, Math.min(cs.length - 1, Math.floor(fi + 1e-6)));
         const key = `${ci}|${buy ? 1 : 0}`;
         const nth = stack.get(key) ?? 0;
         stack.set(key, nth + 1);
