@@ -125,10 +125,20 @@ function isoToTimeInput(v: string | null | undefined): string | undefined {
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
+/** The cloud returns a UTC timestamp; the app everywhere else uses local wall-clock "YYYY-MM-DDTHH:MM". Converting here keeps
+ *  day grouping, sorting and session detection identical for trades created locally and trades pulled from the cloud. */
+function cloudToLocalDatetime(v: string): string {
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v)) return v; // already local format
+  const d = new Date(v);
+  if (isNaN(d.getTime())) return v;
+  const p2 = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`;
+}
+
 function rowToTrade(r: TradeRow): Trade {
   return {
     id: r.id,
-    datetime: r.datetime,
+    datetime: cloudToLocalDatetime(r.datetime),
     ticker: r.ticker,
     direction: r.direction as Direction,
     status: r.status as TradeStatus,
