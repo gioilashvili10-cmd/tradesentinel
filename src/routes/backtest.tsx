@@ -405,13 +405,17 @@ function BacktestPage() {
   const [dragLv, setDragLv] = useState<{ id: string; price: number } | null>(null);
   const [sessionName, setSessionName] = useState("");
   const [tool, setTool] = useState<DrawKind | null>(null);
-  const [inds, setInds] = useState<IndConfig[]>(() => {
+  // Indicators are kept per chart (index in the split layout); `inds` is the active chart's list.
+  const okInds = (v: unknown): IndConfig[] => (Array.isArray(v) ? v.filter((x) => x && typeof x.id === "string" && ["ema", "sma", "vwap", "bb", "rsi", "vol", "killzones", "smtqt", "trueopens", "qtace"].includes(x.kind) && typeof x.period === "number" && typeof x.color === "string") : []);
+  const [indsAll, setIndsAll] = useState<IndConfig[][]>(() => {
     try {
-      const v = JSON.parse(nsGet("ts-backtest-inds-v2") || "null");
-      if (Array.isArray(v)) return v.filter((x) => x && typeof x.id === "string" && ["ema", "sma", "vwap", "bb", "rsi", "vol", "killzones", "smtqt", "trueopens", "qtace"].includes(x.kind) && typeof x.period === "number" && typeof x.color === "string");
+      const v3 = JSON.parse(nsGet("ts-backtest-inds-v3") || "null");
+      if (Array.isArray(v3) && v3.length) return v3.map(okInds);
+      return [okInds(JSON.parse(nsGet("ts-backtest-inds-v2") || "null"))];
     } catch { /* ignore */ }
-    return [];
+    return [[]];
   });
+  const setIndsAt = (k: number, next: IndConfig[]) => setIndsAll((a) => { const b = a.slice(); while (b.length <= k) b.push(b[0] ?? []); b[k] = next; return b; });
   const [cstyle, setCstyle] = useState<ChartStyle>(() => {
     try {
       const v = JSON.parse(nsGet("ts-backtest-style-v1") || localStorage.getItem("ts-backtest-style-device") || "null");
@@ -433,8 +437,16 @@ function BacktestPage() {
     } catch { /* ignore */ }
     return { symbol: false, interval: false, crosshair: true };
   });
+  // Draggable dividers between split charts: per-layout fractions of width (c) and height (r).
+  const [split, setSplit] = useState<Record<string, { c: number[]; r: number[] }>>(() => {
+    try { return JSON.parse(nsGet("ts-backtest-split-v1") || "{}") || {}; } catch { return {}; }
+  });
+  useEffect(() => { try { nsSet("ts-backtest-split-v1", JSON.stringify(split)); } catch { /* ignore */ } }, [split]);
+  const gridRef = useRef<HTMLDivElement | null>(null);
+  const [dragDiv, setDragDiv] = useState(false);
   const [panes, setPanes] = useState<{ id: string; symbol: string; tfMin: number }[]>([]);
   const [active, setActive] = useState(0);
+  const inds = indsAll[active] ?? indsAll[0] ?? [];
   const [store, setStore] = useState<Record<string, Bar[]>>({});
   const [loadingSym, setLoadingSym] = useState<string | null>(null);
   const [menu, setMenu] = useState<null | "symbol" | "tf" | "layout" | "tz">(null);
@@ -476,7 +488,7 @@ function BacktestPage() {
 
   setChartTz(cstyle.tz); // the axis, crosshair label and clock all read the chart time zone
   useEffect(() => { try { const j = JSON.stringify(cstyle); nsSet("ts-backtest-style-v1", j); localStorage.setItem("ts-backtest-style-device", j); } catch { /* ignore */ } }, [cstyle]);
-  useEffect(() => { try { nsSet("ts-backtest-inds-v2", JSON.stringify(inds)); } catch { /* ignore */ } }, [inds]);
+  useEffect(() => { try { nsSet("ts-backtest-inds-v3", JSON.stringify(indsAll)); } catch { /* ignore */ } }, [indsAll]);
   useEffect(() => { try { nsSet("ts-backtest-layout-v1", JSON.stringify({ layout, sync })); } catch { /* ignore */ } }, [layout, sync]);
   // any open popover closes on an outside press; popovers stop their own presses
   useEffect(() => {
@@ -989,7 +1001,7 @@ function BacktestPage() {
   const instOf = (sym: string): Instrument => (sym === symbol ? inst : INSTRUMENTS.find((i) => i.symbol === sym) ?? customs[sym] ?? { symbol: sym, name: sym, pointValue: 1, decimals: 2 });
   const barsOf = (sym: string): Bar[] | null => (sym === symbol ? bars : store[sym] ?? null);
   // script indicators that compare markets (SMT) need the other instruments' candles for the same period
-  const needsList = useMemo(() => scriptNeeds(inds), [inds]);
+  const needsList = useMemo(() => [...new Set(indsAll.flatMap((l) => scriptNeeds(l)))], [indsAll]);
   const triedExtra = useRef<Set<string>>(new Set());
   const allBars = useMemo(() => ({ [symbol]: bars, ...store }), [symbol, bars, store]);
   useEffect(() => {
@@ -1052,6 +1064,7 @@ function BacktestPage() {
   const changeLayout = (l: LayoutId) => {
     const n = layoutOf(l).count;
     setLayout(l);
+    setIndsAll((a) => { const b = a.slice(); while (b.length < n) b.push(b[0] ?? []); return b; });
     setPanes((ps) => (n <= ps.length ? ps.slice(0, n) : [...ps, ...Array.from({ length: n - ps.length }, (_, k) => ({ id: `p${Date.now().toString(36)}${k}`, symbol, tfMin: ps[0]?.tfMin ?? 5 }))]));
     setActive((a) => Math.min(a, n - 1));
   };
@@ -1316,6 +1329,32 @@ function BacktestPage() {
   const atEnd = cur >= bars.length - 1;
   const net = st ? st.closed.reduce((a, t) => a + t.net, 0) : 0;
   const lay = layoutOf(layout);
+  const fracs = (css: string) => { const a = css.split(/\s+/).map((t) => parseFloat(t) || 1); const t = a.reduce((x, y) => x + y, 0); return a.map((v) => v / t); };
+  const colF = split[layout]?.c?.length === fracs(lay.cols).length ? split[layout].c : fracs(lay.cols);
+  const rowF = split[layout]?.r?.length === fracs(lay.rows).length ? split[layout].r : fracs(lay.rows);
+  const colsCss = colF.map((f) => `minmax(0,${f}fr)`).join(" ");
+  const rowsCss = rowF.map((f) => `minmax(0,${f}fr)`).join(" ");
+  const showDivs = !zoomPane && panes.length >= lay.count;
+  const startDiv = (axis: "c" | "r", i: number) => (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const el = gridRef.current; if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const arr = (axis === "c" ? colF : rowF).slice();
+    const before = arr.slice(0, i).reduce((x, y) => x + y, 0);
+    const pair = arr[i] + arr[i + 1];
+    const MIN = 0.12;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    setDragDiv(true);
+    const move = (ev: PointerEvent) => {
+      const pos = axis === "c" ? (ev.clientX - rect.left) / rect.width : (ev.clientY - rect.top) / rect.height;
+      const a = Math.min(pair - MIN, Math.max(MIN, pos - before));
+      const next = arr.slice(); next[i] = a; next[i + 1] = pair - a;
+      setSplit((sp) => ({ ...sp, [layout]: { c: axis === "c" ? next : colF, r: axis === "r" ? next : rowF } }));
+    };
+    const up = () => { setDragDiv(false); window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+  };
+  const resetDiv = () => setSplit((sp) => { const n = { ...sp }; delete n[layout]; return n; });
   const cur0 = panes[active];
   const tfChoices = TIMEFRAMES.filter((t) => t.min >= baseMin);
   const stop = (e: React.PointerEvent) => e.stopPropagation();
@@ -1603,7 +1642,7 @@ function BacktestPage() {
               }} />
           </div>
         )}
-        <div className="bt-grid" style={{ gridTemplateColumns: lay.cols, gridTemplateRows: lay.rows }}>
+        <div className="bt-grid" ref={gridRef} style={{ gridTemplateColumns: colsCss, gridTemplateRows: rowsCss, position: "relative", userSelect: dragDiv ? "none" : undefined }}>
           {panes.slice(0, lay.count).map((pn, k) => {
             const pi = instOf(pn.symbol);
             const cell = lay.cells?.[k];
@@ -1622,9 +1661,9 @@ function BacktestPage() {
                   hist={hist[pn.symbol]}
                   nowT={now}
                   tfMin={pn.tfMin}
-                  inds={inds}
-                  onInds={setInds}
-                  onEditInd={(id) => { setIndEdit(id); setIndOpen(true); }}
+                  inds={indsAll[k] ?? indsAll[0] ?? []}
+                  onInds={(next) => setIndsAt(k, next)}
+                  onEditInd={(id) => { setActive(k); setIndEdit(id); setIndOpen(true); }}
                   companions={allBars}
                   symbol={pn.symbol}
                   style={cstyle}
@@ -1649,6 +1688,14 @@ function BacktestPage() {
                 />
               </div>
             );
+          })}
+          {showDivs && colF.slice(0, -1).map((_, i) => {
+            const pos = colF.slice(0, i + 1).reduce((x, y) => x + y, 0);
+            return <div key={`vd${i}`} className="bt-div bt-div-c" role="separator" aria-orientation="vertical" title="Drag to resize · double-click to reset" style={{ left: `${pos * 100}%` }} data-on={dragDiv || undefined} onPointerDown={startDiv("c", i)} onDoubleClick={resetDiv} />;
+          })}
+          {showDivs && rowF.slice(0, -1).map((_, i) => {
+            const pos = rowF.slice(0, i + 1).reduce((x, y) => x + y, 0);
+            return <div key={`hd${i}`} className="bt-div bt-div-r" role="separator" aria-orientation="horizontal" title="Drag to resize · double-click to reset" style={{ top: `${pos * 100}%`, left: layout === "3a" ? `${colF[0] * 100}%` : 0 }} data-on={dragDiv || undefined} onPointerDown={startDiv("r", i)} onDoubleClick={resetDiv} />;
           })}
         </div>
         </div>
@@ -1765,7 +1812,7 @@ function BacktestPage() {
           onPick={(i) => { if (!INSTRUMENTS.some((x) => x.symbol === i.symbol)) setCustoms((c) => ({ ...c, [i.symbol]: i })); void changeSymbol(i.symbol); }}
           onClose={() => setPicker(null)} />
       )}
-      {indOpen && <IndicatorModal inds={inds} onChange={setInds} initialEdit={indEdit} onClose={() => { setIndOpen(false); setIndEdit(null); }} />}
+      {indOpen && <IndicatorModal inds={inds} onChange={(next) => setIndsAt(active, next)} initialEdit={indEdit} onClose={() => { setIndOpen(false); setIndEdit(null); }} />}
       {editChart && <ChartSettings value={cstyle} onChange={setCstyle} onClose={() => setEditChart(false)} />}
       {intervalPrompt !== null && (() => {
         // "15" = minutes, "1H", "4h" = hours, "1D" = days, "1W" = weeks, "1M" (capital) = month
@@ -1877,6 +1924,13 @@ function Styles() {
       .bt-leg-ctl{opacity:0;transition:opacity .12s}.bt-leg-row:hover{background:rgba(127,127,127,.16)}.bt-leg-row:hover .bt-leg-ctl{opacity:1}@media (hover:none){.bt-leg-ctl{opacity:1}}
       .bt-sbtn{min-width:28px;height:28px;padding:0 6px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
       .bt-grid{flex:1;min-width:0;display:grid;gap:1px;background:rgba(255,255,255,.1)}
+      .bt-div{position:absolute;z-index:30;touch-action:none}
+      .bt-div::after{content:"";position:absolute;background:rgba(255,255,255,0);transition:background .12s}
+      .bt-div-c{top:0;bottom:0;width:11px;margin-left:-5px;cursor:col-resize}
+      .bt-div-c::after{left:4px;right:4px;top:0;bottom:0}
+      .bt-div-r{right:0;height:11px;margin-top:-5px;cursor:row-resize}
+      .bt-div-r::after{top:4px;bottom:4px;left:0;right:0}
+      .bt-div:hover::after,.bt-div[data-on]::after{background:rgba(41,98,255,.85)}
       .bt-rail{width:60px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:4px;background:rgba(10,10,12,.98);border-left:1px solid rgba(255,255,255,.08)}
       .bt-rbtn{display:flex;flex-direction:column;align-items:center;gap:3px;width:50px;padding:8px 0;border-radius:10px;font-size:10px;opacity:.7;transition:background .15s,opacity .15s}
       .bt-rbtn:hover{background:rgba(255,255,255,.08);opacity:1}
