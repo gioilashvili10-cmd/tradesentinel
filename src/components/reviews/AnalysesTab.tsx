@@ -283,63 +283,77 @@ function AnalysisDoc({ a, onBack, note }: { a: Analysis; onBack: () => void; not
         </div>
       </div>
 
-      <Card className="space-y-5 p-5 sm:p-7">
-        <input
-          value={form.name}
-          onChange={(e) => edit({ name: e.target.value })}
-          onBlur={flush}
-          aria-label="Analysis name"
-          className="w-full bg-transparent text-3xl font-bold outline-none placeholder:opacity-40"
-          placeholder="Untitled analysis"
-        />
-
-        <div className="grid gap-3 text-sm sm:grid-cols-[110px_1fr] sm:items-center">
-          <span className="opacity-60">Status</span>
-          <div className="flex flex-wrap gap-1.5">
-            {STATUS_ORDER.map((st) => {
-              const m = STATUS_META[st];
-              const on = a.status === st;
-              return (
-                <button
-                  key={st}
-                  onClick={() => void updateAnalysis(a.id, { status: st })}
-                  className="rounded-md border px-2.5 py-1 text-xs font-medium transition"
-                  style={on ? { background: `${m.color}30`, borderColor: m.color, color: m.color } : { borderColor: "rgba(255,255,255,0.12)", opacity: 0.7 }}
-                >
-                  {m.label}
-                </button>
-              );
-            })}
-          </div>
-          <span className="opacity-60">Date</span>
+      <Card className="overflow-hidden p-0">
+        <div className="relative border-b border-white/[0.07] px-5 pb-6 pt-7 sm:px-8" style={{ background: `radial-gradient(120% 140% at 0% 0%, ${STATUS_META[a.status].color}26, transparent 60%)` }}>
+          <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.28em] opacity-50">Market analysis</div>
           <input
-            type="date"
-            value={a.day}
-            onChange={(e) => e.target.value && void updateAnalysis(a.id, { day: e.target.value })}
-            className="w-40 rounded-md border border-white/10 bg-transparent px-2 py-1 text-sm"
+            value={form.name}
+            onChange={(e) => edit({ name: e.target.value })}
+            onBlur={flush}
+            aria-label="Analysis name"
+            className="w-full bg-transparent text-3xl font-bold tracking-tight outline-none placeholder:opacity-40 sm:text-4xl"
+            placeholder="Untitled analysis"
           />
-          <span className="opacity-60">Bias</span>
-          <div className="flex gap-1.5">
-            {BIAS.map((b) => (
-              <button
-                key={b}
-                onClick={() => void updateAnalysis(a.id, { bias: a.bias === b ? null : b })}
-                className={`rounded-md border px-2.5 py-1 text-xs transition ${a.bias === b ? "border-white/40 bg-white/15 font-semibold" : "border-white/10 opacity-70 hover:opacity-100"}`}
-              >
-                {b}
-              </button>
-            ))}
+          <div className="mt-5 grid gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
+              <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] opacity-55">Status</div>
+              <div className="flex flex-wrap gap-1.5">
+                {STATUS_ORDER.map((st) => {
+                  const m = STATUS_META[st];
+                  const on = a.status === st;
+                  return (
+                    <button
+                      key={st}
+                      onClick={() => void updateAnalysis(a.id, { status: st })}
+                      className="rounded-full border px-2.5 py-1 text-[11px] font-medium transition hover:opacity-100"
+                      style={on ? { background: `${m.color}2e`, borderColor: m.color, color: m.color, boxShadow: `0 0 14px -4px ${m.color}` } : { borderColor: "rgba(255,255,255,0.12)", opacity: 0.65 }}
+                    >
+                      {m.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
+              <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] opacity-55">Date</div>
+              <input
+                type="date"
+                value={a.day}
+                onChange={(e) => e.target.value && void updateAnalysis(a.id, { day: e.target.value })}
+                className="w-full rounded-lg border border-white/10 bg-black/20 px-2.5 py-1.5 text-sm"
+              />
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
+              <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] opacity-55">Bias</div>
+              <div className="flex gap-1.5">
+                {BIAS.map((b) => {
+                  const on = a.bias === b;
+                  const c = b === "Bullish" ? "#34d399" : b === "Bearish" ? "#f87171" : "#fbbf24";
+                  return (
+                    <button
+                      key={b}
+                      onClick={() => void updateAnalysis(a.id, { bias: on ? null : b })}
+                      className="flex-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition hover:opacity-100"
+                      style={on ? { background: `${c}26`, borderColor: c, color: c, boxShadow: `0 0 14px -4px ${c}` } : { borderColor: "rgba(255,255,255,0.12)", opacity: 0.65 }}
+                    >
+                      {b}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </div>
 
+        <div className="space-y-7 px-5 py-6 sm:px-8 sm:py-8">
         <div>
-          <label className="mb-1.5 block text-sm font-semibold">My prediction / notes</label>
-          <Textarea value={form.notes} onChange={(e) => edit({ notes: e.target.value })} onBlur={flush} rows={4} placeholder="Weekly bias, daily levels, what I expect to happen…" />
+          <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.18em] opacity-60">My prediction / notes</label>
+          <Textarea value={form.notes} onChange={(e) => edit({ notes: e.target.value })} onBlur={flush} rows={5} placeholder="Weekly bias, daily levels, what I expect to happen…" />
         </div>
 
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <div className="text-sm font-semibold">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.18em] opacity-60">
               Screenshots <span className="font-normal opacity-60">· {a.shots.length}</span>
             </div>
             <button onClick={() => fileRef.current?.click()} className="flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs hover:bg-white/10">
@@ -362,7 +376,7 @@ function AnalysisDoc({ a, onBack, note }: { a: Analysis; onBack: () => void; not
               Paste screenshots here (Ctrl+V), use “Add screenshot”, or send them from the Whiteboard — they all stack in this one file.
             </p>
           ) : (
-            <div className="space-y-5">
+            <div className="grid gap-5 lg:grid-cols-2">
               {a.shots.map((s, i) => (
                 <ShotBlock key={s.id} a={a} s={s} first={i === 0} last={i === a.shots.length - 1} onZoom={setZoom} />
               ))}
@@ -371,10 +385,11 @@ function AnalysisDoc({ a, onBack, note }: { a: Analysis; onBack: () => void; not
         </div>
 
         <div>
-          <label className="mb-1.5 block text-sm font-semibold">What actually happened</label>
+          <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.18em] opacity-60">What actually happened</label>
           <Textarea value={form.result} onChange={(e) => edit({ result: e.target.value })} onBlur={flush} rows={3} placeholder="Result, and what you learned…" />
         </div>
         <div className="min-h-5">{note}</div>
+        </div>
       </Card>
 
       {zoom && (
@@ -396,8 +411,8 @@ function ShotBlock({ a, s, first, last, onZoom }: { a: Analysis; s: Shot; first:
   const ib = "rounded-full p-1.5 opacity-60 hover:bg-white/10 hover:opacity-100 disabled:opacity-20";
   return (
     <div className="group">
-      <button type="button" onClick={() => img && onZoom(img)} className="block w-full overflow-hidden rounded-xl border border-white/10 bg-black/20">
-        {img ? <img src={img} alt={s.caption || "Chart"} className="w-full" /> : <div className="h-48 animate-pulse bg-white/5" />}
+      <button type="button" onClick={() => img && onZoom(img)} className="relative block w-full overflow-hidden rounded-2xl border border-white/10 bg-black/20 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.9)] transition hover:border-white/25">
+        {img ? <img src={img} alt={s.caption || "Chart"} className="max-h-[440px] w-full object-contain" /> : <div className="h-48 animate-pulse bg-white/5" />}
       </button>
       <div className="mt-1.5 flex items-center gap-1">
         <input
