@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
@@ -246,7 +247,7 @@ function AnalysisDoc({ a, onBack, note }: { a: Analysis; onBack: () => void; not
 
   useEffect(() => {
     if (!zoom) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setZoom(null);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setZoom(null); // Lightbox also closes on backdrop click
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [zoom]);
@@ -392,15 +393,41 @@ function AnalysisDoc({ a, onBack, note }: { a: Analysis; onBack: () => void; not
         </div>
       </Card>
 
-      {zoom && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4" onClick={() => setZoom(null)}>
-          <button className="absolute right-4 top-4 rounded-full bg-white/10 p-2" aria-label="Close">
-            <X className="h-5 w-5" />
-          </button>
-          <img src={zoom} alt="Chart" className="max-h-full max-w-full rounded-lg object-contain" />
-        </div>
-      )}
+      {zoom && <Lightbox src={zoom} onClose={() => setZoom(null)} />}
     </div>
+  );
+}
+
+/** Click the backdrop (or press Esc) to close; click the picture to zoom in, click again to zoom out. */
+function Lightbox({ src, onClose }: { src: string; onClose: () => void }) {
+  const [big, setBig] = useState(false);
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, []);
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[300] overflow-auto bg-black/85 backdrop-blur-sm"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+    >
+      <button type="button" className="fixed right-4 top-4 z-10 rounded-full bg-white/10 p-2 hover:bg-white/20" aria-label="Close" onClick={onClose}>
+        <X className="h-5 w-5" />
+      </button>
+      <div className={big ? "flex min-h-full min-w-full items-start justify-center p-4" : "flex h-full w-full items-center justify-center p-4"}>
+        <img
+          src={src}
+          alt="Chart"
+          onClick={(e) => { e.stopPropagation(); setBig((v) => !v); }}
+          draggable={false}
+          className={`rounded-lg shadow-2xl ${big ? "max-w-none cursor-zoom-out" : "max-h-full max-w-full cursor-zoom-in object-contain"}`}
+          style={big ? { width: "auto", maxWidth: "none", minWidth: "170%" } : undefined}
+        />
+      </div>
+    </div>,
+    document.body,
   );
 }
 
