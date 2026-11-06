@@ -23,27 +23,35 @@ export function ns(key: string): string {
 
 export function nsGet(key: string): string | null {
   if (typeof window === "undefined") return null;
-  return localStorage.getItem(ns(key));
+  try { return localStorage.getItem(ns(key)); } catch { return null; } // blocked / private-mode storage must not crash the page
 }
 
 export function nsSet(key: string, val: string) {
   if (typeof window === "undefined") return;
-  localStorage.setItem(ns(key), val);
+  try {
+    localStorage.setItem(ns(key), val);
+  } catch (e) {
+    // a full disk quota is reported to the caller (it can shrink what it saves); a blocked storage is just ignored
+    const name = (e as { name?: string } | null)?.name ?? "";
+    if (/quota/i.test(name) || (e as { code?: number } | null)?.code === 22 || (e as { code?: number } | null)?.code === 1014) throw e;
+  }
 }
 
 export function nsRemove(key: string) {
   if (typeof window === "undefined") return;
-  localStorage.removeItem(ns(key));
+  try { localStorage.removeItem(ns(key)); } catch { /* ignore */ }
 }
 
 /** Migrate any legacy unscoped key to the given user's namespace. */
 export function migrateLegacyKeysTo(userId: string, keys: string[]) {
   if (typeof window === "undefined") return;
   for (const k of keys) {
-    const legacy = localStorage.getItem(k);
-    if (legacy !== null && localStorage.getItem(`u:${userId}:${k}`) === null) {
-      localStorage.setItem(`u:${userId}:${k}`, legacy);
-      localStorage.removeItem(k);
-    }
+    try {
+      const legacy = localStorage.getItem(k);
+      if (legacy !== null && localStorage.getItem(`u:${userId}:${k}`) === null) {
+        localStorage.setItem(`u:${userId}:${k}`, legacy);
+        localStorage.removeItem(k);
+      }
+    } catch { /* ignore */ }
   }
 }

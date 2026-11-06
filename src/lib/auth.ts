@@ -25,8 +25,10 @@ function readCachedSession(): Session | null {
 
 function writeCachedSession(s: Session | null) {
   if (typeof window === "undefined") return;
-  if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s));
-  else localStorage.removeItem(SESSION_KEY);
+  try {
+    if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s));
+    else localStorage.removeItem(SESSION_KEY);
+  } catch { /* storage blocked: keep going, the in-memory session still works */ }
   window.dispatchEvent(new Event(EVT));
 }
 

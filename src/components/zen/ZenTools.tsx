@@ -14,7 +14,8 @@ const KEY = "zen-pretrade-v1";
 
 /** A short ritual to run before every entry. Resets itself each day. */
 export function PreTradeChecklist() {
-  const day = new Date().toISOString().slice(0, 10);
+  const nowD = new Date();
+  const day = `${nowD.getFullYear()}-${String(nowD.getMonth() + 1).padStart(2, "0")}-${String(nowD.getDate()).padStart(2, "0")}`; // local day (UTC would reset the list at 04:00 in Tbilisi)
   const [done, setDone] = useState<boolean[]>(() => ITEMS.map(() => false));
   useEffect(() => {
     try {

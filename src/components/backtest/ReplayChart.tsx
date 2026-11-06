@@ -582,7 +582,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       for (const tb of fig.tables) {
         const px = Math.max(8, tb.size);
         ctx.font = `${px}px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif`;
-        const cols = Math.max(...tb.rows.map((r) => r.length));
+        const cols = Math.max(1, ...tb.rows.map((r) => r.length));
         const cw = new Array<number>(cols).fill(0);
         for (const r of tb.rows) r.forEach((c, k) => (cw[k] = Math.max(cw[k], ctx.measureText(c.text).width + 14)));
         const rh = px + 8;
