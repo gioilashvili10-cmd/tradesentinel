@@ -358,7 +358,7 @@ export const defaultStop = (entry: number, target: number) => entry - (target - 
 /** Anchored VWAP from the candle at `d.a`: one point per candle (volume-weighted; equal weights if the feed has no volume). */
 export function avwapPoints(cs: Bar[], d: Drawing): DPoint[] {
   if (!cs.length) return [];
-  const start = Math.max(0, Math.ceil(idxOfT(cs, d.a.t) - 1e-9));
+  const start = Math.max(0, Math.floor(idxOfT(cs, d.a.t) + 1e-9));
   const hasVol = cs.some((c) => (c.v ?? 0) > 0);
   let pv = 0, vv = 0;
   const out: DPoint[] = [];
@@ -722,31 +722,27 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
         };
         zone(A.y, yT, UPc);
         zone(A.y, yS, DOWNc);
-        // the part of each zone that price has actually travelled through gets darker (follows the chart)
+        // the zone between the entry and the LIVE price (the close of the current candle, i.e. the candle body, not its wick) gets darker
         {
           const sgn0 = isLong ? 1 : -1;
-          let fav = d.a.p, adv = d.a.p;
-          for (let i = Math.max(0, Math.floor(idxOfT(cs, d.a.t))); i < cs.length; i++) {
-            const bt = cs[i].t;
-            if (bt < d.a.t) continue;
-            if (bt > d.b.t) break;
-            const hi = cs[i].h, lo = cs[i].l;
-            const f = sgn0 === 1 ? hi : lo, a2 = sgn0 === 1 ? lo : hi;
-            if (sgn0 * (f - fav) > 0) fav = f;
-            if (sgn0 * (a2 - adv) < 0) adv = a2;
+          const iS = Math.max(0, Math.floor(idxOfT(cs, d.a.t) + 1e-9));
+          const iE = Math.min(cs.length - 1, Math.floor(idxOfT(cs, d.b.t) + 1e-9));
+          if (cs.length && iE >= iS && iS <= cs.length - 1) {
+            const live = cs[iE].c;
+            const dark = (ya: number, yb: number, color: string) => {
+              if (Math.abs(yb - ya) < 0.5) return;
+              ctx.globalAlpha = (preview ? 0.7 : 1) * Math.min(0.5, po.fill * 1.3);
+              ctx.fillStyle = color;
+              ctx.fillRect(x1, Math.min(ya, yb), x2 - x1, Math.abs(yb - ya));
+            };
+            if (sgn0 * (live - d.a.p) > 0) {
+              const lim = sgn0 * (live - d.b.p) > 0 ? d.b.p : live; // never past the target
+              dark(A.y, g.yOf(lim), UPc);
+            } else if (sgn0 * (live - d.a.p) < 0) {
+              const lim = sgn0 === 1 ? Math.max(live, stopP) : Math.min(live, stopP); // never past the stop
+              dark(A.y, g.yOf(lim), DOWNc);
+            }
           }
-          const clampTo = (v: number, lim: number) => (sgn0 * (v - lim) > 0 ? lim : v);
-          const favY = g.yOf(clampTo(fav, d.b.p));
-          const advP = sgn0 === 1 ? Math.max(adv, stopP) : Math.min(adv, stopP);
-          const advY = g.yOf(advP);
-          const dark = (ya: number, yb: number, color: string) => {
-            if (Math.abs(yb - ya) < 0.5) return;
-            ctx.globalAlpha = (preview ? 0.7 : 1) * Math.min(0.5, po.fill * 1.3);
-            ctx.fillStyle = color;
-            ctx.fillRect(x1, Math.min(ya, yb), x2 - x1, Math.abs(yb - ya));
-          };
-          if (fav !== d.a.p) dark(A.y, favY, UPc);
-          if (adv !== d.a.p) dark(A.y, advY, DOWNc);
         }
         // entry line
         ctx.globalAlpha = alpha;

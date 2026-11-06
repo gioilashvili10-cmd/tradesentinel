@@ -172,6 +172,9 @@ function niceStep(range: number, target: number) {
   return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * mag;
 }
 
+/** Drawings are anchored to the MIDDLE of a candle (open + half the timeframe), so switching timeframes keeps them on the same spot. */
+const halfTf = (tfMin: number | undefined) => (tfMin && tfMin > 0 ? tfMin * 30_000 : 0);
+
 export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, className, tool = null, drawings = [], onDrawings, onToolDone, onSelect, overlays = [], panes = [], chartStyle = DEFAULT_CHART_STYLE, watermarkText = "", tfMin = 0, marks = [], figures, onContext, onHoverBar, syncCross = false, fill = false, magnet = false, locked = false, hidden = false }, ref) {
   const wrap = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
@@ -654,7 +657,8 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
 
     // drawings
     const ACC = cssVar(box, "--theme-ui-accent", "#f2f2ee");
-    const px = (pt: DPoint) => ({ x: (idxOfT(cs, pt.t) - first) * step + step / 2, y: yOf(pt.p) });
+    const HT = halfTf(props.current.tfMin);
+    const px = (pt: DPoint) => ({ x: (idxOfT(cs, pt.t - HT) - first) * step + step / 2, y: yOf(pt.p) });
     const dg: Geo = { cs, toPx: px, yOf, plotW, top, plotH };
     const penv = { ctx, g: dg, cs, dec, UP, DOWN, ACC, hover: dDrag.current ? { id: dDrag.current.id, mode: dDrag.current.mode } : hoverRef.current };
     ctx.save();
@@ -929,7 +933,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
 
     // crosshair mirrored from another synced chart
     if (props.current.syncCross && crossBus.t != null && crossBus.src !== token) {
-      const x = Math.round((idxOfT(cs, crossBus.t) - first) * step + step / 2) + 0.5;
+      const x = Math.round((idxOfT(cs, crossBus.t - halfTf(props.current.tfMin)) - first) * step + step / 2) + 0.5;
       if (x >= 0 && x <= plotW) {
         ctx.strokeStyle = sty.crosshair || ink(0.28);
         ctx.setLineDash([3, 4]);
@@ -1083,7 +1087,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
 
   const toPx = (pt: DPoint) => {
     const g = geo.current, cs = props.current.candles;
-    return { x: (idxOfT(cs, pt.t) - g.first) * g.step + g.step / 2, y: g.top + ((g.max - pt.p) / (g.max - g.min)) * g.plotH };
+    return { x: (idxOfT(cs, pt.t - halfTf(props.current.tfMin)) - g.first) * g.step + g.step / 2, y: g.top + ((g.max - pt.p) / (g.max - g.min)) * g.plotH };
   };
   /** With the magnet on, a point near a candle's open/high/low/close sticks to it. */
   const mods = useRef({ shift: false, ctrl: false });
@@ -1099,11 +1103,11 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       const d = Math.abs(g.top + ((g.max - v) / (g.max - g.min)) * g.plotH - y);
       if (d < bd) { bd = d; best = v; }
     }
-    return bd <= 30 ? { t: c.t, p: best } : pt;
+    return bd <= 30 ? { t: c.t + halfTf(props.current.tfMin), p: best } : pt;
   };
   const fromPx = (x: number, y: number, snap = true): DPoint => {
     const g = geo.current, cs = props.current.candles;
-    const pt = { t: Math.round(tOfIdx(cs, (x - g.step / 2) / g.step + g.first)), p: priceAt(y) };
+    const pt = { t: Math.round(tOfIdx(cs, (x - g.step / 2) / g.step + g.first) + halfTf(props.current.tfMin)), p: priceAt(y) };
     return snap ? snapPt(x, y, pt) : pt;
   };
   /** Shift: the line from `anchor` snaps to horizontal, vertical or 45 degrees (measured on screen). */
