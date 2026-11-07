@@ -26,16 +26,14 @@ export function computePerformanceScore(trades: Trade[]): PerfScore {
   const awl = al > 0 ? aw / al : aw > 0 ? 3 : 0;
   const avgWinLoss = Math.min(100, (awl / 3) * 100);
 
-  const returns = trades.map((t) => t.returned);
-  const mean = returns.length ? returns.reduce((a, b) => a + b, 0) / returns.length : 0;
-  const variance = returns.length
-    ? returns.reduce((s, r) => s + (r - mean) ** 2, 0) / returns.length
-    : 0;
-  const std = Math.sqrt(variance);
-  const scale = Math.max(Math.abs(mean), 1);
-  const consistency = trades.length
-    ? Math.max(0, Math.min(100, 100 - (std / (scale * 2)) * 100))
-    : 0;
+  // Consistency = how many of your trading days finished green (a std/mean ratio is ~0 for almost every real trader, which made this axis meaningless).
+  const dayNet = new Map<string, number>();
+  for (const t of trades) {
+    const day = (t.datetime || "").slice(0, 10);
+    dayNet.set(day, (dayNet.get(day) ?? 0) + t.returned);
+  }
+  const days = [...dayNet.values()];
+  const consistency = days.length ? (days.filter((v) => v > 0).length / days.length) * 100 : 0;
 
   let peak = 0;
   let equity = 0;

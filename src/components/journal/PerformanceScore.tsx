@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { Activity } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { computePerformanceScore } from "@/lib/performance";
 import type { Trade } from "@/lib/trades";
@@ -17,6 +16,7 @@ const TRACK = "rgba(var(--tint-rgb), 0.1)";
 const GRID = "rgba(var(--tint-rgb), 0.14)";
 const LABEL = "rgba(var(--tint-rgb), 0.72)";
 
+const quality = (v: number) => (v >= 70 ? ACC : v >= 40 ? "#f5b94a" : "var(--theme-neg-accent)");
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
 const grade = (s: number) => (s >= 85 ? "Excellent" : s >= 70 ? "Strong" : s >= 50 ? "Developing" : "Needs work");
 
@@ -47,6 +47,7 @@ function Radar({ dims, score, reveal, compact }: VProps) {
           const [x, y] = pt(i, 100);
           return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke={GRID} strokeWidth="1" />;
         })}
+        <polygon points={poly(() => 70)} fill="none" stroke={ACC} strokeOpacity="0.35" strokeWidth="1" strokeDasharray="2 5" />
         <polygon
           points={poly((i) => clamp(dims[i].value) * g)}
           fill="color-mix(in srgb, var(--theme-metric-accent) 20%, transparent)"
@@ -64,9 +65,12 @@ function Radar({ dims, score, reveal, compact }: VProps) {
           return (
             <g key={d.label} onMouseEnter={() => setHov(i)} onMouseLeave={() => setHov(null)} onClick={() => setHov(on ? null : i)} style={{ cursor: "default" }}>
               {on && <line x1={cx} y1={cy} x2={ex} y2={ey} stroke={ACC} strokeOpacity="0.45" strokeWidth="1" />}
-              <circle cx={x} cy={y} r={on ? 5.4 : 3.6} fill={ACC} style={{ transition: "r 120ms" }} />
-              <text x={lx} y={ly} textAnchor={anchor} dominantBaseline="middle" fontSize="11.5" fontWeight="600" style={{ fill: on ? ACC : LABEL, transition: "fill 120ms" }}>
+              <circle cx={x} cy={y} r={on ? 5.4 : 3.8} fill={quality(d.value)} stroke="rgba(10,10,12,0.9)" strokeWidth="1.5" style={{ transition: "r 120ms" }} />
+              <text x={lx} y={ly - 7} textAnchor={anchor} dominantBaseline="middle" fontSize="11" fontWeight="600" style={{ fill: on ? ACC : LABEL, transition: "fill 120ms" }}>
                 {d.label}
+              </text>
+              <text x={lx} y={ly + 8} textAnchor={anchor} dominantBaseline="middle" fontSize="13" fontWeight="800" style={{ fill: quality(d.value) }}>
+                {Math.round(clamp(d.value))}
               </text>
               {/* generous invisible hit areas: the dot and the label */}
               <circle cx={x} cy={y} r="16" fill="transparent" />
@@ -95,7 +99,11 @@ function Radar({ dims, score, reveal, compact }: VProps) {
             <div className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground">Score</div>
             <div className="mt-1.5"><BigScore score={score} reveal={reveal} size="text-[2.6rem]" /></div>
           </div>
-          <span className="rounded-full border border-white/10 px-3 py-1 text-[12px] text-muted-foreground">{grade(score)}</span>
+          <div className="min-w-0 text-right text-[12px] leading-relaxed text-muted-foreground">
+            <div><span style={{ color: "var(--theme-neg-accent)" }}>▼</span> Work on <b className="font-semibold text-foreground">{[...dims].sort((a, b) => a.value - b.value)[0]?.label}</b></div>
+            <div><span style={{ color: ACC }}>▲</span> Strongest <b className="font-semibold text-foreground">{[...dims].sort((a, b) => b.value - a.value)[0]?.label}</b></div>
+            <span className="mt-1 inline-block rounded-full border border-white/10 px-3 py-0.5">{grade(score)}</span>
+          </div>
         </div>
       )}
       {compact && <div className="mt-1 text-center"><BigScore score={score} reveal={reveal} size="text-xl" /></div>}
@@ -236,6 +244,18 @@ interface VProps {
   compact?: boolean;
 }
 
+/** Header mark: a small live ring that fills to the current score (not a decorative icon). */
+function ScoreMark({ score }: { score: number }) {
+  const R = 15, C = 2 * Math.PI * R;
+  return (
+    <svg viewBox="0 0 40 40" className="h-10 w-10 shrink-0" role="img" aria-label={`Score ${score.toFixed(0)}`}>
+      <circle cx="20" cy="20" r={R} fill="none" stroke={TRACK} strokeWidth="4" />
+      <circle cx="20" cy="20" r={R} fill="none" stroke={ACC} strokeWidth="4" strokeLinecap="round" strokeDasharray={`${(C * clamp(score)) / 100} ${C}`} transform="rotate(-90 20 20)" />
+      <text x="20" y="24" textAnchor="middle" fontSize="11" fontWeight="800" style={{ fill: "currentColor" }}>{Math.round(score)}</text>
+    </svg>
+  );
+}
+
 /** Body of the Performance Score tile; also used for the Settings previews. */
 export function ScoreView({ dims, score, style, compact }: { dims: ScoreDim[]; score: number; style: ScoreStyle; compact?: boolean }) {
   const reveal = useReveal(style + ":" + score.toFixed(2), 1200);
@@ -259,9 +279,7 @@ export function PerformanceScore({ trades }: { trades: Trade[] }) {
   return (
     <Card className="dashboard-widget relative h-full overflow-hidden p-5 sm:p-6">
       <div className="mb-6 flex items-center gap-3.5">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04]">
-          <Activity className="h-[18px] w-[18px]" />
-        </div>
+        <ScoreMark score={score} />
         <div className="min-w-0">
           <h3 className="text-[15px] font-semibold leading-tight tracking-tight">Performance Score</h3>
           <p className="mt-0.5 text-[12px] text-muted-foreground">Six measures of how you trade</p>
