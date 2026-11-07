@@ -103,6 +103,8 @@ function BacktestPage() {
    * tiers (hourly back to 2010, daily back to 2000) for the high timeframes. There is nothing to choose.
    */
   const [winDays, setWinDays] = useState<number>(() => { const v = readJSON<number>("ts-backtest-windays-v1", 30); return [14, 30, 90, 180].includes(v) ? v : 30; });
+  const winDaysRef = useRef(30);
+  winDaysRef.current = winDays;
   const deepTo = isoDay(Date.now() - 2 * dayMs);
   const deepFrom = isoDay(Math.max(dayNum(DATABENTO_MIN_DATE), dayNum(deepTo) - winDays * dayMs));
   const deepDays = Math.round((dayNum(deepTo) - dayNum(deepFrom)) / dayMs);
@@ -645,6 +647,21 @@ function BacktestPage() {
   barsRef.current = bars;
   const nameRef = useRef("");
   const symsRef = useRef<string[]>([]);
+  const storeRef = useRef<Record<string, Bar[]>>({});
+  storeRef.current = store;
+  const loadRef = useRef(loadDeepSymbol);
+  loadRef.current = loadDeepSymbol;
+  /** The replay can run on past the loaded candles: the next period is fetched ahead of the cursor (futures only). */
+  const extendable = source === "market" && hasDeepHistory(symbol);
+  const extendableRef = useRef(false);
+  extendableRef.current = extendable;
+  const latestEndRef = useRef(0);
+  latestEndRef.current = dayNum(deepTo);
+  const stalled = useRef(false); // playback reached the loaded end while more data exists: continue when it arrives
+  const extending = useRef(false);
+  const extFails = useRef(0);
+  const noMore = useRef(false);
+  const [extState, setExtState] = useState<"idle" | "loading">("idle");
   const customsRef = useRef<Record<string, Instrument>>({});
   const decRef = useRef(2);
   nameRef.current = sessionName;
@@ -826,12 +843,88 @@ function BacktestPage() {
         if (rl.restartSkip !== "none") break;
       }
     }
-    if (i === end) setPlaying(false);
+    if (i === end) {
+      setPlaying(false);
+      // there is more data after the loaded end: keep going automatically as soon as it has been fetched
+      if (extendableRef.current && !noMore.current && all[end].t < latestEndRef.current - 86_400_000) stalled.current = true;
+    }
     stRef.current = s;
     curRef.current = i;
     setSt(s);
     setCur(i);
   }, []);
+
+  const MAX_TOTAL_BARS = 1_600_000; // keeps the tab's memory in check (~4 years of 1-minute candles for one instrument)
+  const extendData = useCallback(async () => {
+    if (extending.current || noMore.current) return;
+    const main = barsRef.current;
+    const mainSym = symsRef.current[0];
+    if (!main.length || !mainSym) return;
+    extending.current = true;
+    setExtState("loading");
+    try {
+      const mainLast = main[main.length - 1].t;
+      const toMs = Math.min(latestEndRef.current, dayNum(isoDay(mainLast)) + Math.max(30, winDaysRef.current) * dayMs);
+      if (toMs - mainLast < dayMs) { noMore.current = true; return; }
+      const toDay = isoDay(toMs);
+      const fetchMore = async (sy: string, after: number) => {
+        const r = await loadRef.current(sy, { fromDay: isoDay(after), toDay, fineOnly: true });
+        return r.ok ? r.bars.filter((b) => b.t > after) : null;
+      };
+      const addMain = await fetchMore(mainSym, mainLast);
+      if (!addMain || addMain.length === 0) {
+        if (!addMain && ++extFails.current < 4) { window.setTimeout(() => { extending.current = false; void extendData(); }, 4000 * extFails.current); return; }
+        if (!addMain) toast.error("Couldn't load the next period. Check your connection; the replay stops at the last loaded candle.");
+        else toast("You've reached the latest available data.");
+        noMore.current = true;
+        return;
+      }
+      extFails.current = 0;
+      const newLast = addMain[addMain.length - 1].t;
+      const cur0 = storeRef.current;
+      const extra: Record<string, Bar[]> = {};
+      for (const sy of Object.keys(cur0)) {
+        const have = cur0[sy];
+        if (!have?.length || sy === mainSym) continue;
+        const more = await fetchMore(sy, have[have.length - 1].t).catch(() => null);
+        const cutMore = more ? more.filter((b) => b.t <= newLast) : [];
+        if (cutMore.length) extra[sy] = cutMore;
+      }
+      const nextMain = barsRef.current.concat(addMain);
+      barsRef.current = nextMain;
+      setBars(nextMain);
+      if (Object.keys(extra).length) setStore((st) => ({ ...st, ...Object.fromEntries(Object.entries(extra).map(([sy, add]) => [sy, (st[sy] ?? []).concat(add)])) }));
+      meta.current.dataTo = newLast;
+      // keep the stored copy of the session (for resuming later) in step with what has been played
+      if (sessionId.current) {
+        void putSessionBars(sessionId.current, { [mainSym]: nextMain, ...Object.fromEntries(Object.entries(extra).map(([sy, add]) => [sy, (cur0[sy] ?? []).concat(add)])) });
+      }
+      let total = nextMain.length;
+      for (const sy of Object.keys(cur0)) if (sy !== mainSym) total += (cur0[sy]?.length ?? 0) + (extra[sy]?.length ?? 0);
+      if (total > MAX_TOTAL_BARS) {
+        noMore.current = true;
+        toast("Very long session: the loaded candles reached the memory limit. Start a new session from this date to keep going.");
+      }
+      if (stalled.current) { stalled.current = false; setPlaying(true); }
+    } catch {
+      if (++extFails.current < 4) window.setTimeout(() => { extending.current = false; void extendData(); }, 4000 * extFails.current);
+      else { noMore.current = true; toast.error("Couldn't load the next period; the replay stops at the last loaded candle."); }
+    } finally {
+      // (a scheduled retry above resets the flag itself)
+      if (extFails.current === 0 || noMore.current || extFails.current >= 4) extending.current = false;
+      setExtState("idle");
+    }
+  }, []);
+  // a new replay starts with a clean slate
+  useEffect(() => { if (phase === "replay") { noMore.current = false; extFails.current = 0; stalled.current = false; } }, [phase]);
+  // approaching the loaded end: fetch the next period in the background
+  useEffect(() => {
+    if (phase !== "replay" || !extendable || extending.current || noMore.current) return;
+    const all = barsRef.current;
+    if (!all.length || all.length - 1 - cur > 12_000) return;
+    if (all[all.length - 1].t >= latestEndRef.current - 86_400_000) return;
+    void extendData();
+  }, [cur, bars, phase, extendable, extendData]);
 
   // playback clock
   useEffect(() => {
@@ -1864,6 +1957,7 @@ function BacktestPage() {
         </button>
         <button type="button" onClick={() => advance(1)} disabled={atEnd} className="bt-tbtn" aria-label="Step one candle" title="Step (→)"><StepForward className="h-[18px] w-[18px]" /></button>
         <button type="button" onClick={nextCandle} disabled={atEnd} className="bt-tbtn" aria-label="Next candle on this timeframe" title="Jump to next candle"><SkipForward className="h-[18px] w-[18px]" /></button>
+        {extState === "loading" && <span className="bt-hide-sm text-[11px] text-muted-foreground" role="status" aria-live="polite">Loading next period…</span>}
         <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="ctl bt-hide-sm" aria-label="Speed" style={{ width: 68, height: 32, padding: "0 8px", fontSize: 12 }}>
           {SPEEDS.map((sp) => <option key={sp} value={sp}>{sp}x</option>)}
         </select>
