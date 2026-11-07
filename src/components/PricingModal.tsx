@@ -40,7 +40,7 @@ export function PricingModal({
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [simulating, setSimulating] = useState(false);
-  const [cycle, setCycle] = useState<Cycle>("yearly");
+  const [pickedCycle, setCycle] = useState<Cycle>("yearly");
   const sub = useSubscription();
   const session = getSession();
   const isSandbox = getPaddleEnvironment() === "sandbox";
@@ -108,6 +108,8 @@ export function PricingModal({
       }
     : {};
 
+  // The server puts returning users (trial already used) on monthly Pro only, so never offer them yearly.
+  const cycle: Cycle = trialEligible ? pickedCycle : "monthly";
   const yearly = cycle === "yearly";
   const price = yearly ? 90 : 10;
   const cta = loading ? null : trialEligible ? "Start 7-day free trial" : yearly ? "Subscribe · $90 / year" : "Subscribe · $10 / month";
@@ -139,7 +141,7 @@ export function PricingModal({
           </DialogHeader>
 
           {/* billing period */}
-          <div role="tablist" aria-label="Billing period" className="mx-auto mt-7 grid w-full max-w-[280px] grid-cols-2 rounded-full border border-white/10 bg-white/[0.03] p-1 text-[12.5px] font-medium">
+          {trialEligible && <div role="tablist" aria-label="Billing period" className="mx-auto mt-7 grid w-full max-w-[280px] grid-cols-2 rounded-full border border-white/10 bg-white/[0.03] p-1 text-[12.5px] font-medium">
             {(["monthly", "yearly"] as const).map((c) => (
               <button
                 key={c}
@@ -156,10 +158,10 @@ export function PricingModal({
                 {c === "yearly" && <span className={cn("ml-1.5 text-[10px] font-semibold", cycle === c ? "text-emerald-700" : "text-primary")}>−25%</span>}
               </button>
             ))}
-          </div>
+          </div>}
 
           {/* price */}
-          <div className="mt-8 text-center">
+          <div className={cn("text-center", trialEligible ? "mt-8" : "mt-7")}>
             <div className="flex items-baseline justify-center gap-2">
               {yearly && <span className="metric-num text-[15px] text-muted-foreground line-through decoration-white/30">$120</span>}
               <span className="metric-num tabular-nums leading-none" style={{ fontSize: "4.2rem", fontWeight: 200, letterSpacing: "-0.045em" }}>${price}</span>

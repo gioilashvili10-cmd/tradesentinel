@@ -34,6 +34,7 @@ export function SubscriptionGate() {
   // the paywall covers the very page the user needs to complete payment on.
   const isCheckoutFlow =
     pathname.startsWith("/checkout") ||
+    pathname.startsWith("/thank-you") || // the webhook can land a few seconds after payment: never cover the success page with the paywall
     pathname.startsWith("/auth") ||
     pathname.startsWith("/reset-password");
 
