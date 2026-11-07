@@ -102,9 +102,9 @@ function BacktestPage() {
    * Futures load 1-minute candles for the replay period (the last year) plus the whole history behind them as coarser
    * tiers (hourly back to 2010, daily back to 2000) for the high timeframes. There is nothing to choose.
    */
-  const FINE_DAYS = 180;
+  const [winDays, setWinDays] = useState<number>(() => { const v = readJSON<number>("ts-backtest-windays-v1", 30); return [14, 30, 90, 180].includes(v) ? v : 30; });
   const deepTo = isoDay(Date.now() - 2 * dayMs);
-  const deepFrom = isoDay(Math.max(dayNum(DATABENTO_MIN_DATE), dayNum(deepTo) - FINE_DAYS * dayMs));
+  const deepFrom = isoDay(Math.max(dayNum(DATABENTO_MIN_DATE), dayNum(deepTo) - winDays * dayMs));
   const deepDays = Math.round((dayNum(deepTo) - dayNum(deepFrom)) / dayMs);
   /** Candle size of a custom-date load: bigger candles allow longer periods (years of history). */
   const deepErr: string | null = null;
@@ -203,10 +203,58 @@ function BacktestPage() {
   };
   const why = (e: string, d?: string) => (DEEP_ERR[e] ?? DEEP_ERR.source_error) + (d ? ` (${d})` : "");
   type Loaded = { ok: true; bars: Bar[]; hist?: Tier[]; warn?: string; later?: Promise<{ hist: Tier[]; warn?: string }> } | { ok: false; error: string; detail?: string };
+  type DeepJob = { kind: "fine" | "hour" | "day"; sym: string; from: string; days: number };
+  type JobResult = { bars?: Bar[]; error?: string; detail?: string };
+  /** One request with retries. A request that hangs is cut after 45 s, so a bad connection can't freeze the load for minutes. */
+  const runDeepJob = async (j: DeepJob, agg: number): Promise<JobResult> => {
+    let r: JobResult = {};
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const call = j.kind === "day"
+          ? fetchDaily({ data: { symbol: j.sym, to: j.from } })
+          : fetchDeep({ data: j.kind === "hour" ? { symbol: j.sym, from: j.from, days: j.days, tier: "hour" as const } : { symbol: j.sym, from: j.from, days: j.days, aggMin: agg } });
+        const x = await Promise.race([call, new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timeout")), 45_000))]);
+        if (x.ok) return { bars: x.bars };
+        r = { error: x.error, detail: "detail" in x ? x.detail : undefined };
+        if (x.error !== "source_error") return r;
+      } catch (e) {
+        r = { error: "source_error", detail: e instanceof Error ? e.message.slice(0, 120) : "network" };
+      }
+      await new Promise((res) => setTimeout(res, 700 * (attempt + 1)));
+    }
+    return r;
+  };
+  /** Run jobs a few at a time; `each` gets every result as it arrives and can return false to stop the rest. */
+  const runDeepPool = async (jobs: DeepJob[], size: number, agg: number, each: (k: number, r: JobResult) => boolean | void) => {
+    let next = 0, stop = false;
+    await Promise.all(Array.from({ length: Math.min(size, jobs.length) }, async () => {
+      while (!stop) {
+        const k = next++;
+        if (k >= jobs.length) return;
+        if (each(k, await runDeepJob(jobs[k], agg)) === false) stop = true;
+      }
+    }));
+  };
   /**
-   * Futures history in two layers, loaded a few requests at a time:
-   *  - replay candles of the chosen size for the replay period (month-sized requests, so the server stays light)
-   *  - coarser tiers before them: hourly candles back to 2010 and daily candles back to 2000 (for 1h … monthly charts)
+   * The long history behind the replay candles (hourly since 2010, daily since 2000) never depends on the chosen start date:
+   * it is loaded once per instrument, in the background, and every replay window only cuts what lies before it.
+   */
+  const tierCache = useRef<Record<string, { hour: Bar[]; day: Bar[]; done: Promise<string[]> }>>({});
+  const loadGen = useRef(0);
+  const cutTiers = (e: { hour: Bar[]; day: Bar[] }, firstFine: number, agg: number): Tier[] => {
+    const tiers: Tier[] = [];
+    if (agg !== 60) {
+      const hourly = e.hour.filter((b) => b.t + 3_600_000 <= firstFine);
+      if (hourly.length > 24) tiers.push({ res: 60, bars: hourly });
+    }
+    const cutDay = sessionDay(tiers[0]?.bars[0]?.t ?? firstFine, "cme");
+    const daily = e.day.filter((b) => sessionDay(b.t, "cme") < cutDay);
+    if (daily.length > 100) tiers.unshift({ res: 1440, bars: daily });
+    return tiers;
+  };
+  /**
+   * Futures candles: the replay window in 1-minute candles (a few requests in parallel), plus the long history as tiers
+   * (see tierCache). The replay candles come back first; the tiers keep loading in the background (`later`).
    */
   const loadDeepSymbol = async (sy: string, o?: { agg?: number; fromDay?: string; toDay?: string; fineOnly?: boolean }): Promise<Loaded> => {
     const agg = o?.agg ?? 1;
@@ -214,87 +262,66 @@ function BacktestPage() {
     const t0 = dayNum(from), t1 = dayNum(to), tMin = dayNum(DATABENTO_MIN_DATE);
     const twin = MICRO_TWIN[sy];
     const cut = dayNum(MICRO_START);
-    type Job = { kind: "fine" | "hour" | "day"; sym: string; from: string; days: number };
     // micro futures only exist since May 2019: older history comes from the full-size twin (same index, same price level)
     const split = (a: number, b: number): [number, number, string][] => (!twin || a >= cut ? [[a, b, sy]] : b > cut ? [[a, cut, twin], [cut, b, sy]] : [[a, b, twin]]);
-    const jobs: Job[] = [];
-    const addSpan = (a: number, b: number, kind: "fine" | "hour", step: number) => {
+    const jobsFor = (a: number, b: number, kind: "fine" | "hour", step: number): DeepJob[] => {
+      const jobs: DeepJob[] = [];
       for (const [s0, s1, csym] of split(a, b)) {
         for (let x = s0; x < s1; x += step * dayMs) {
           const days = Math.min(step, Math.round((s1 - x) / dayMs));
           jobs.push(days >= 3 ? { kind, sym: csym, from: isoDay(x), days } : { kind, sym: csym, from: isoDay(s1 - 3 * dayMs), days: 3 });
         }
       }
+      return jobs;
     };
-    const fineKind = agg === 60 ? "hour" : "fine";
-    addSpan(t0, t1, fineKind, agg === 60 ? 1600 : agg === 1 ? 30 : 90);
-    const nFine = jobs.length;
-    if (!o?.fineOnly) {
-      if (agg !== 60 && t0 - tMin > 7 * dayMs) addSpan(tMin, t0, "hour", 1600);
-      if (hasDeepHistory(sy)) jobs.push({ kind: "day", sym: twin ?? sy, from: DATABENTO_MIN_DATE, days: 0 });
-    }
-    const out: (Bar[] | null)[] = new Array(jobs.length).fill(null);
-    const lost: string[] = [];
-    let done = 0, next = 0, fatal: { error: string; detail?: string } | null = null;
-    // the replay candles come back first; the long history behind them keeps loading in the background
-    let fineLeft = nFine;
-    let resolveFine: () => void = () => {};
-    const finePromise = new Promise<void>((res) => { resolveFine = res; });
-    if (nFine === 0) resolveFine();
-    const worker = async () => {
-      while (!fatal) {
-        const k = next++;
-        if (k >= jobs.length) return;
-        const j = jobs[k];
-        let r: { bars?: Bar[]; error?: string; detail?: string } = {};
-        for (let attempt = 0; attempt < 5; attempt++) {
-          try {
-            const call = j.kind === "day"
-              ? fetchDaily({ data: { symbol: j.sym, to: j.from } })
-              : fetchDeep({ data: j.kind === "hour" ? { symbol: j.sym, from: j.from, days: j.days, tier: "hour" as const } : { symbol: j.sym, from: j.from, days: j.days, aggMin: agg } });
-            // a request that hangs must not freeze the whole load
-            const x = await Promise.race([call, new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timeout")), 100_000))]);
-            if (x.ok) { r = { bars: x.bars }; break; }
-            r = { error: x.error, detail: "detail" in x ? x.detail : undefined };
-            if (x.error !== "source_error") break;
-          } catch (e) {
-            r = { error: "source_error", detail: e instanceof Error ? e.message.slice(0, 120) : "network" };
-          }
-          await new Promise((res) => setTimeout(res, 800 * (attempt + 1)));
-        }
-        if (r.bars) out[k] = r.bars;
-        else if (k < nFine) {
-          // the replay candles themselves: a quiet stretch may have no data, but anything else stops the load
-          if (!(r.error === "no_data" && k > 0)) { fatal = { error: r.error ?? "source_error", detail: r.detail }; resolveFine(); return; }
-        } else lost.push(j.kind === "day" ? "daily 2000–2010" : `hourly ${j.from.slice(0, 4)}`);
-        done += 1;
-        if (k < nFine) { fineLeft -= 1; if (fineLeft === 0) resolveFine(); setLoadProg(`${lookup(sy).name} ${Math.min(done, nFine)}/${nFine}`); }
-      }
-    };
-    const pool = Promise.all(Array.from({ length: 5 }, () => worker()));
-    await finePromise;
+    const span = Math.max(1, Math.round((t1 - t0) / dayMs));
+    // short pieces, so several requests work at the same time and the first candles arrive quickly
+    const fineStep = agg === 60 ? 1600 : agg === 1 ? Math.max(7, Math.min(30, Math.ceil(span / 4))) : 90;
+    const fineJobs = jobsFor(t0, t1, agg === 60 ? "hour" : "fine", fineStep);
+    const out: (Bar[] | null)[] = fineJobs.map(() => null);
+    let fatal = null as { error: string; detail?: string } | null;
+    let done = 0;
+    await runDeepPool(fineJobs, 5, agg, (k, r) => {
+      if (r.bars) out[k] = r.bars;
+      // a quiet stretch may have no data, but anything else stops the load
+      else if (!(r.error === "no_data" && k > 0)) { fatal = { error: r.error ?? "source_error", detail: r.detail }; return false; }
+      done += 1;
+      setLoadProg(`${lookup(sy).name} ${done}/${fineJobs.length}`);
+    });
     setLoadProg("");
-    if (fatal) { await pool; return { ok: false, ...(fatal as { error: string; detail?: string }) }; }
-    const gather = (pred: (k: number) => boolean) => tidyBars(jobs.flatMap((_, k) => (pred(k) && out[k] ? out[k]! : [])));
-    const fine = gather((k) => k < nFine);
+    if (fatal) return { ok: false, ...(fatal as { error: string; detail?: string }) };
+    const fine = tidyBars(out.flatMap((x) => x ?? []));
     if (fine.length < 60) return { ok: false, error: "no_data" };
     if (o?.fineOnly) return { ok: true, bars: fine, hist: [] };
-    const later = pool.then(() => {
-      const tiers: Tier[] = [];
-      if (agg !== 60) {
-        const hourly = gather((k) => k >= nFine && jobs[k].kind === "hour").filter((b) => b.t + 3_600_000 <= fine[0].t);
-        if (hourly.length > 24) tiers.push({ res: 60, bars: hourly });
-      }
-      const firstT = tiers[0]?.bars[0]?.t ?? fine[0].t;
-      const cutDay = sessionDay(firstT, "cme");
-      const daily = gather((k) => jobs[k].kind === "day").filter((b) => sessionDay(b.t, "cme") < cutDay);
-      if (daily.length > 100) tiers.unshift({ res: 1440, bars: daily });
-      return { hist: tiers, warn: lost.length ? `Some earlier history couldn't be loaded (${[...new Set(lost)].join(", ")}); the high-timeframe charts may start later.` : undefined };
-    });
+
+    let entry = tierCache.current[sy];
+    if (!entry) {
+      const e = { hour: [] as Bar[], day: [] as Bar[], done: Promise.resolve([] as string[]) };
+      tierCache.current[sy] = entry = e;
+      const jobs: DeepJob[] = [...jobsFor(tMin, dayNum(deepTo), "hour", 1600), { kind: "day", sym: twin ?? sy, from: DATABENTO_MIN_DATE, days: 0 }];
+      e.done = (async () => {
+        const res: (Bar[] | null)[] = jobs.map(() => null);
+        const lost: string[] = [];
+        await runDeepPool(jobs, 3, 1, (k, r) => {
+          if (r.bars) res[k] = r.bars;
+          else lost.push(jobs[k].kind === "day" ? "daily 2000–2010" : `hourly ${jobs[k].from.slice(0, 4)}`);
+        });
+        e.hour = tidyBars(jobs.flatMap((j, k) => (j.kind === "hour" && res[k] ? res[k]! : [])));
+        e.day = tidyBars(jobs.flatMap((j, k) => (j.kind === "day" && res[k] ? res[k]! : [])));
+        if (lost.length) delete tierCache.current[sy]; // something is missing: the next load tries again
+        return lost;
+      })();
+    }
+    const e = entry;
+    const later = e.done.then((lost) => ({
+      hist: cutTiers(e, fine[0].t, agg),
+      warn: lost.length ? `Some earlier history couldn't be loaded (${[...new Set(lost)].join(", ")}); the high-timeframe charts may start later.` : undefined,
+    }));
     return { ok: true, bars: fine, hist: [], later };
   };
   /** `win`: the user picked a start date outside the loaded candles: load the 1-minute candles around that date instead. */
-  const loadMarket = async (win?: { startDay: string }) => {
+  const loadMarket = async (win?: { startDay: string; days?: number }) => {
+    const gen = ++loadGen.current;
     setLoading(true);
     setError(null);
     const prevStart = startDate;
@@ -306,7 +333,7 @@ function BacktestPage() {
         const sd = dayNum(win.startDay);
         winRange = {
           fromDay: isoDay(Math.max(dayNum(DATABENTO_MIN_DATE), sd - 3 * dayMs)),
-          toDay: isoDay(Math.min(dayNum(deepTo), sd + FINE_DAYS * dayMs)),
+          toDay: isoDay(Math.min(dayNum(deepTo), sd + (win.days ?? winDays) * dayMs)),
         };
       }
       if (deep && deepErr) {
@@ -371,13 +398,14 @@ function BacktestPage() {
         if (!r.ok || !r.later) return;
         const sy = list[k];
         void r.later.then(({ hist: th, warn }) => {
+          if (gen !== loadGen.current) return; // another period was loaded meanwhile: these tiers belong to the old one
           if (th.length) setHist((m) => ({ ...m, [sy]: th }));
           if (warn) toast.error(warn);
         }).catch(() => { /* the replay itself doesn't need the earlier years */ });
       });
       const warn = results.find((r) => r.ok && r.warn);
       if (warn && warn.ok && warn.warn) toast.error(warn.warn);
-      setStartDate(deep ? (win ? win.startDay : isoDay(Math.max(main.bars[0].t + 30 * dayMs, dayNum(deepTo) - 365 * dayMs))) : "");
+      setStartDate(deep ? (win ? win.startDay : isoDay(main.bars[0].t + 3 * dayMs)) : "");
       setBars(main.bars);
       setStore(st2);
       setHist(h2);
@@ -661,7 +689,10 @@ function BacktestPage() {
   };
 
   const start = () => {
-    if (bars.length < 60) return;
+    if (bars.length < 60 || loading) return;
+    // never open the replay on candles that don't contain the chosen day (they are still being fetched)
+    if (range === "custom" && source === "market" && hasDeepHistory(symbol) && /^\d{4}-\d{2}-\d{2}$/.test(startDate)
+      && (dayNum(startDate) < dayNum(toDateInput(bars[0].t)) || dayNum(startDate) > dayNum(toDateInput(bars[Math.max(0, bars.length - 31)].t)))) return;
     const syms = [symbol, ...others.filter((sy) => store[sy])].slice(0, 4);
     const st0 = newState({ pointValue, commission, startBalance: balance, ...(rules.enabled ? { rules } : {}) });
     const id = `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
@@ -1172,6 +1203,27 @@ function BacktestPage() {
 
   if (phase === "setup") {
     const total = bars.length;
+    const deepPick = source === "market" && range === "custom" && hasDeepHistory(symbol);
+    /** The chosen start day lies outside the candles that are loaded: they are (about to be) fetched, so no replay yet. */
+    const pendingWin = deepPick && total >= 60 && /^\d{4}-\d{2}-\d{2}$/.test(startDate)
+      && (dayNum(startDate) < dayNum(toDateInput(bars[0].t)) || dayNum(startDate) > dayNum(toDateInput(bars[Math.max(0, total - 31)].t)));
+    const canStart = total >= 60 && !loading && !pendingWin;
+    const winChips = (
+      <div>
+        <span className="mb-1.5 block text-[11px] uppercase tracking-[0.12em] text-muted-foreground">Candles to load</span>
+        <div className="sdp-chips" role="group" aria-label="How many days of candles to load">
+          {([[14, "2 weeks"], [30, "1 month"], [90, "3 months"], [180, "6 months"]] as const).map(([n, l]) => (
+            <button key={n} type="button" className="sdp-chip" aria-pressed={winDays === n} disabled={loading}
+              style={winDays === n ? { background: "#f2f2ee", color: "#0b0b0d", borderColor: "#f2f2ee" } : undefined}
+              onClick={() => {
+                setWinDays(n);
+                writeJSON("ts-backtest-windays-v1", n);
+                if (total >= 60 && deepPick && /^\d{4}-\d{2}-\d{2}$/.test(startDate)) { triedDay.current = startDate; void loadMarket({ startDay: startDate, days: n }); }
+              }}>{l}</button>
+          ))}
+        </div>
+      </div>
+    );
     return (
       <div className="bt-page mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
         {header}
@@ -1253,10 +1305,19 @@ function BacktestPage() {
                 </select>
               </Field>
               )}
-              <button type="button" onClick={() => { triedDay.current = null; void loadMarket(); }} disabled={loading} className="btn-primary">
+              <button type="button" onClick={() => { triedDay.current = startDate; void loadMarket(deepPick && startDate ? { startDay: startDate } : undefined); }} disabled={loading} className="btn-primary">
                 {loading ? (loadProg ? `Loading ${loadProg}…` : "Loading…") : "Load data"}
               </button>
             </div>
+            {deepPick && total < 60 && (
+              <div className="mt-5 grid gap-5">
+                <div>
+                  <span className="mb-1.5 block text-[11px] uppercase tracking-[0.12em] text-muted-foreground">Start date</span>
+                  <StartDatePicker value={startDate || deepFrom} disabled={loading} min={DATABENTO_MIN_DATE} max={isoDay(dayNum(deepTo) - 3 * dayMs)} onChange={(v) => setStartDate(v)} />
+                </div>
+                {winChips}
+              </div>
+            )}
             </>
           ) : (
             <div>
@@ -1272,7 +1333,7 @@ function BacktestPage() {
           {error && <p className="mt-4 text-[12.5px] text-destructive">{error}</p>}
           {source === "market" && (
             <p className="mt-4 text-[11.5px] leading-relaxed text-muted-foreground">
-              Futures (MNQ, MES, NQ, ES, YM, GC, CL…): 1-minute candles to replay, with the whole history behind them — hourly since 2010 and daily since 2000 (Nasdaq and S&P micros use the full-size contract before May 2019). Forex, stocks and crypto: the last ~2 months, or upload a CSV for older history.
+              Futures (MNQ, MES, NQ, ES, YM, GC, CL…): 1-minute candles from any day since 2010, with the long hourly and daily history behind them (Nasdaq and S&P micros use the full-size contract before May 2019). Forex: the last ~2 months, or upload a CSV for older history.
             </p>
           )}
         </Card>
@@ -1286,11 +1347,11 @@ function BacktestPage() {
               <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
                 <div>
                   <div className="text-[10.5px] uppercase tracking-[0.18em] text-muted-foreground">Replay starts</div>
-                  <div className="metric-num mt-1.5 text-[26px] font-light leading-none tracking-tight">{fmtDT(bars[startIdx].t)}</div>
+                  <div className="metric-num mt-1.5 text-[26px] font-light leading-none tracking-tight">{pendingWin ? startDate : fmtDT(bars[startIdx].t)}</div>
                 </div>
                 <div className="text-[11.5px] leading-relaxed text-muted-foreground sm:max-w-[320px] sm:text-right">
                   {source === "market" && hasDeepHistory(symbol)
-                    ? loading ? "Loading candles around that date…" : `Pick any day since ${DATABENTO_MIN_DATE}. Loaded now: ${toDateInput(bars[0].t)} → ${toDateInput(bars[bars.length - 1].t)}. A date outside it loads its own period.`
+                    ? loading ? `Loading candles${loadProg ? ` · ${loadProg}` : ""}… the replay opens when they are ready.` : pendingWin ? "Loading the candles for that date…" : `Loaded: ${toDateInput(bars[0].t)} → ${toDateInput(bars[bars.length - 1].t)}. Pick any day since ${DATABENTO_MIN_DATE}; a date outside the loaded period loads its own.`
                     : `Data available: ${toDateInput(bars[0].t)} → ${toDateInput(bars[bars.length - 1].t)}`}
                 </div>
               </div>
@@ -1300,6 +1361,7 @@ function BacktestPage() {
                   max={source === "market" && hasDeepHistory(symbol) ? isoDay(dayNum(deepTo) - 3 * dayMs) : toDateInput(bars[bars.length - 31]?.t ?? bars[bars.length - 1].t)}
                   onChange={(v) => setStartDate(v)} />
               </div>
+              {deepPick && <div className="mt-4">{winChips}</div>}
             </div>
 
             <div className="mt-5 grid gap-4 sm:grid-cols-4">
@@ -1373,8 +1435,8 @@ function BacktestPage() {
                 Set “$ per 1.0 move” for what you trade: 1 for stocks/crypto, 2 for MNQ, 5 for MES, 100000 per standard lot of EUR/USD.
               </p>
             )}
-            <button type="button" onClick={start} disabled={!(balance > 0) || !(pointValue > 0)} className="btn-primary mt-6">
-              <Play className="h-4 w-4" /> Start replay
+            <button type="button" onClick={start} disabled={!canStart || !(balance > 0) || !(pointValue > 0)} className="btn-primary mt-6">
+              <Play className="h-4 w-4" /> {loading || pendingWin ? "Loading candles…" : "Start replay"}
             </button>
           </Card>
         )}
