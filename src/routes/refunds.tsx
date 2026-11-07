@@ -103,9 +103,9 @@ function RefundsPage() {
       <address className="not-italic text-sm text-muted-foreground">
         <strong className="text-foreground/75">Sentinel Ltd.</strong>
         <br />
-        123 Business Street, Suite 100
+        Aghmasheneblis 44
         <br />
-        London, EC1A 1BB, United Kingdom
+        Kobuleti, Georgia
       </address>
     </LegalPageLayout>
   );

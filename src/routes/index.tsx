@@ -654,7 +654,7 @@ function Landing() {
         </p>
         <p className="lp-faint mt-6">© {new Date().getFullYear()} Sentinel Ltd. Trade Sentinel — trade with an edge.</p>
         <p className="lp-faint mx-auto mt-2 max-w-2xl text-[10.5px] leading-relaxed">
-          Sentinel Ltd., 123 Business Street, Suite 100, London, EC1A 1BB, United Kingdom. Our order process is conducted by our online reseller
+          Sentinel Ltd., Aghmasheneblis 44, Kobuleti, Georgia. Our order process is conducted by our online reseller
           Paddle.com, the Merchant of Record for all our orders.
         </p>
       </footer>
