@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ReactNode } from "react";
+import { SUPPORT_EMAIL } from "@/lib/legal";
 import { Scale, Shield, RefreshCcw, ArrowLeft, Sparkles } from "lucide-react";
 
 interface LegalPageLayoutProps {
@@ -97,14 +98,26 @@ export function LegalPageLayout({ title, subtitle, icon, lastUpdated = "July 19,
 
         {/* Bottom CTA */}
         <div className="mt-16 flex flex-col items-center gap-4 rounded-2xl border border-border/40 bg-card/40 p-8 text-center backdrop-blur-sm">
-          <p className="text-sm text-muted-foreground">Questions about these policies?</p>
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90"
-            style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))" }}
-          >
-            Contact support via the app
-          </Link>
+          <p className="text-sm text-muted-foreground">
+            {SUPPORT_EMAIL ? "Questions about these policies?" : "Questions about these policies? Write to the address in the Contact section above."}
+          </p>
+          {SUPPORT_EMAIL ? (
+            <a
+              href={`mailto:${SUPPORT_EMAIL}`}
+              className="inline-flex items-center justify-center rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90"
+              style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))" }}
+            >
+              {SUPPORT_EMAIL}
+            </a>
+          ) : (
+            <Link
+              to="/"
+              className="inline-flex items-center justify-center rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90"
+              style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))" }}
+            >
+              Back to Trade Sentinel
+            </Link>
+          )}
         </div>
 
         {/* Footer mini */}

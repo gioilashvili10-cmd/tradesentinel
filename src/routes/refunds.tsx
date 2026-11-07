@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalPageLayout } from "@/components/LegalPageLayout";
+import { LEGAL_UPDATED, SUPPORT_EMAIL } from "@/lib/legal";
 
 export const Route = createFileRoute("/refunds")({
   head: () => ({
@@ -24,7 +25,7 @@ function RefundsPage() {
       title="Refund Policy"
       subtitle="Our trial, cancellation, and refund terms for Trade Sentinel subscriptions."
       icon="refunds"
-      lastUpdated="July 19, 2026"
+      lastUpdated={LEGAL_UPDATED}
     >
       <p>
         This page is maintained by <strong>Sentinel Ltd.</strong> and describes the refund policy for
@@ -33,8 +34,8 @@ function RefundsPage() {
 
       <h2 className="text-xl font-semibold text-foreground">7-day free trial</h2>
       <p>
-        New Pro subscriptions include a <strong>7-day free trial</strong>. You are not charged
-        during the trial, and you can cancel at any time before it ends from your account settings. No
+        New Pro subscriptions include a <strong>7-day free trial</strong>. A payment method is
+        required to start the trial, but you are not charged during it, and you can cancel at any time before it ends from your account settings. No
         refund is needed because no payment has been taken during the trial period.
       </p>
 
@@ -63,8 +64,8 @@ function RefundsPage() {
           and look up your order using the email address you used at checkout, or
         </li>
         <li>
-          Contact Sentinel Ltd. support from inside the app and we will forward the request to Paddle
-          on your behalf.
+          Write to Sentinel Ltd. at the address below{SUPPORT_EMAIL ? <> or email <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary hover:underline">{SUPPORT_EMAIL}</a></> : null}
+          {" "}and we will forward the request to Paddle on your behalf.
         </li>
       </ol>
       <p>
@@ -86,10 +87,19 @@ function RefundsPage() {
         until the end of the period you have already paid for.
       </p>
 
+      <h2 className="text-xl font-semibold text-foreground">Your statutory rights</h2>
+      <p>
+        This policy does not affect any rights you have by law as a consumer, such as a right to
+        cancel or to a remedy where the Service is not as described. Paddle's{" "}
+        <a href="https://www.paddle.com/legal/checkout-buyer-terms" target="_blank" rel="noreferrer" className="text-primary hover:underline">Buyer Terms</a>{" "}
+        also apply to your purchase.
+      </p>
+
       <h2 className="text-xl font-semibold text-foreground">Contact</h2>
       <p>
-        Questions about a refund? Contact Sentinel Ltd. through the support form or account settings
-        inside the app, or reach Paddle directly at{" "}
+        Questions about a refund? Write to Sentinel Ltd. at the address below
+        {SUPPORT_EMAIL ? <>, email <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary hover:underline">{SUPPORT_EMAIL}</a>,</> : null}
+        {" "}or reach Paddle directly at{" "}
         <a
           href="https://paddle.net"
           target="_blank"

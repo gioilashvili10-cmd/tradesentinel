@@ -9,22 +9,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { SmokeBackground } from "@/components/landing/SmokeBackground";
 
-const TESTIMONIALS: { q: string; n: string; r: string }[] = [
-  { q: "I found out 71% of my losses came from one session. Cut it, and my month flipped green.", n: "Marcus D.", r: "NQ futures · 3 yrs" },
-  { q: "The tilt lock is the feature I didn't know I needed. It has saved me more than the sub costs, twice over.", n: "Ana R.", r: "FX swing trader" },
-  { q: "First journal I actually open every day. Logging a trade takes seconds, not a spreadsheet ritual.", n: "Deniz K.", r: "Prop firm funded" },
-  { q: "Seeing R:R plotted against my emotion tags was uncomfortable — and exactly what fixed my sizing.", n: "Jonas W.", r: "Crypto perps" },
-  { q: "My weekly review went from two hours of copy-paste to eleven minutes with better answers.", n: "Priya S.", r: "Options income" },
-  { q: "Passed my second funded challenge after using the goal tracker to force 1% risk max.", n: "Tom B.", r: "ES / MES" },
-  { q: "The calendar view made my Monday problem obvious. I now sit out Monday opens entirely.", n: "Leo F.", r: "Index futures" },
-  { q: "Clean, fast, and it looks like a trading desk instead of a to-do app. Big deal for daily use.", n: "Sara M.", r: "Gold + FX" },
-  { q: "I stopped arguing with myself about my edge. The numbers just settle it now.", n: "Ravi N.", r: "Swing equities" },
-];
-
 const FAQ: { q: string; a: string }[] = [
             {
               q: "How much does Trade Sentinel cost?",
-              a: "Trade Sentinel Pro is available on a monthly or yearly subscription. You can start with a free account to explore the interface, and upgrade to Pro to unlock unlimited trades, advanced analytics, and priority features. Pricing is shown in the Pricing section above.",
+              a: "Trade Sentinel Pro is a monthly ($10/month) or yearly ($90/year) subscription. New accounts start with a 7-day free trial; a payment method is required to start it, and you are not charged until the trial ends. Cancel any time before then and you pay nothing. The final price, including any taxes for your region, is shown in the checkout before you confirm.",
             },
             {
               q: "Which markets and instruments does it support?",
@@ -67,7 +55,7 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image", content: "https://tradesentinel.co/og-image.png" },
       { title: "Trade Sentinel — Trade Smarter, Trade Disciplined" },
-      { name: "description", content: "Trade Sentinel is the all-in-one trading journal that tracks your psychology, reveals your edge, and helps you become a consistently profitable trader." },
+      { name: "description", content: "Trade Sentinel is the all-in-one trading journal that tracks your psychology, reveals your edge, and helps you review your trades and spot patterns in your own results." },
       { property: "og:title", content: "Trade Sentinel — Trade Smarter, Trade Disciplined" },
       { property: "og:description", content: "Premium trading journal & analytics for disciplined traders." },
     ],
@@ -328,12 +316,12 @@ function Landing() {
           </h1>
           <div className="lp-cta-row lp-rise" style={{ "--d": "250ms" } as CSSProperties}>
             <button onClick={goStart} className="lp-btn lp-btn-solid">
-              Sign up free <ArrowRight className="h-4 w-4" />
+              Start 7-day free trial <ArrowRight className="h-4 w-4" />
             </button>
             <button onClick={() => smoothTo("features")} className="lp-btn">See it work</button>
           </div>
           <p className="lp-mono lp-faint lp-hero-note lp-rise" style={{ "--d": "450ms" } as CSSProperties}>
-            Free forever plan · Pro from $7.50/mo
+            7-day free trial · Pro from $7.50/mo billed yearly
           </p>
         </div>
         <div className="lp-scroll lp-faint lp-mono" aria-hidden>
@@ -348,7 +336,7 @@ function Landing() {
           <div data-reveal>
             <p className="lp-mono lp-faint">The edge engine</p>
             <h2 className="lp-h2 lp-bright">
-              Your journal should <span className="lp-serif">make you money.</span>
+              Your journal should <span className="lp-serif">sharpen your edge.</span>
             </h2>
             <p className="lp-lead lp-dim">
               Trade Sentinel turns your raw trade history into a brutally honest edge report — which setups pay, which sessions bleed you,
@@ -477,36 +465,6 @@ function Landing() {
         </div>
       </section>
 
-      {/* Testimonials */}
-      <section className="lp-section">
-        <div className="lp-wrap">
-          <div className="lp-center" data-reveal>
-            <p className="lp-mono lp-faint">Trader verdicts</p>
-            <h2 className="lp-h2 lp-bright">
-              The review that matters is <span className="lp-serif">your equity curve.</span>
-            </h2>
-          </div>
-          <div className="ts-scroll-wrap ts-fade-y lp-quotes" data-reveal>
-            {[0, 1, 2].map((col) => (
-              <div key={col} className={cn("ts-scroll-col flex flex-col gap-3.5", col === 1 && "slow")} style={{ animationDelay: `${col * -6}s` }}>
-                {[...TESTIMONIALS.slice(col * 3, col * 3 + 3), ...TESTIMONIALS.slice(col * 3, col * 3 + 3)].map((t, i) => (
-                  <figure key={i} className="lp-quote">
-                    <blockquote className="lp-bright">“{t.q}”</blockquote>
-                    <figcaption>
-                      <span className="lp-avatar lp-dim">{t.n.slice(0, 2).toUpperCase()}</span>
-                      <span>
-                        <span className="lp-bright block font-semibold">{t.n}</span>
-                        <span className="lp-faint block">{t.r}</span>
-                      </span>
-                    </figcaption>
-                  </figure>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* Pricing */}
       <section id="pricing" className="lp-section scroll-mt-16">
         <div className="lp-wrap lp-center">
@@ -515,7 +473,7 @@ function Landing() {
             <h2 className="lp-h2 lp-bright">
               Cheaper than <span className="lp-serif">one bad trade.</span>
             </h2>
-            <p className="lp-lead lp-dim">7 days free, no card charged today. One click to cancel.</p>
+            <p className="lp-lead lp-dim">7 days free. Nothing is charged today. Cancel with one click before day 7 and you pay nothing.</p>
           </div>
 
           <div className="lp-plans">
@@ -631,10 +589,10 @@ function Landing() {
           <h2 className="lp-h2 lp-bright" style={{ marginTop: 0 }}>
             Your next 100 trades <span className="lp-serif">deserve better.</span>
           </h2>
-          <p className="lp-lead lp-dim">Log them properly and let the data tell you what to keep. Start free in under a minute — no card, no setup call, no fluff.</p>
+          <p className="lp-lead lp-dim">Log them properly and let the data tell you what to keep. Start your 7-day free trial in under a minute. A payment method is needed to start it and nothing is charged until day 7.</p>
           <div className="lp-cta-row">
             <button onClick={goStart} className="lp-btn lp-btn-solid">
-              Start free now <ArrowRight className="h-4 w-4" />
+              Start free trial <ArrowRight className="h-4 w-4" />
             </button>
             <button onClick={() => smoothTo("pricing")} className="lp-btn">Compare plans</button>
           </div>
@@ -650,9 +608,11 @@ function Landing() {
         <p className="lp-disclaimer lp-faint">
           <strong className="lp-dim">Disclaimer:</strong> Trade Sentinel is an analytical trading journal and educational software tool. We do not provide
           financial advice, investment advice, trading signals, or broker services. Trading financial markets involves high risk, and users are solely
-          responsible for their trading decisions.
+          responsible for their trading decisions. Past performance does not guarantee future results. Backtests and replays use historical data
+          and simulated execution, which have inherent limitations and do not reflect real market conditions such as slippage, liquidity or fees.
+          Figures shown on this page are sample data for illustration, not real results.
         </p>
-        <p className="lp-faint mt-6">© {new Date().getFullYear()} Sentinel Ltd. Trade Sentinel — trade with an edge.</p>
+        <p className="lp-faint mt-6">© {new Date().getFullYear()} Sentinel Ltd. Trade Sentinel — trade with discipline.</p>
         <p className="lp-faint mx-auto mt-2 max-w-2xl text-[10.5px] leading-relaxed">
           Sentinel Ltd., Aghmasheneblis 44, Kobuleti, Georgia. Our order process is conducted by our online reseller
           Paddle.com, the Merchant of Record for all our orders.

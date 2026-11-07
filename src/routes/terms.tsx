@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { LegalPageLayout } from "@/components/LegalPageLayout";
+import { LEGAL_UPDATED, SUPPORT_EMAIL } from "@/lib/legal";
 
 export const Route = createFileRoute("/terms")({
   head: () => ({
@@ -24,7 +25,7 @@ function TermsPage() {
       title="Terms of Service"
       subtitle="The rules and responsibilities that govern your use of Trade Sentinel."
       icon="terms"
-      lastUpdated="July 19, 2026"
+      lastUpdated={LEGAL_UPDATED}
     >
       <p>
         This page is maintained by <strong>Sentinel Ltd.</strong> to describe the terms that govern
@@ -52,6 +53,16 @@ function TermsPage() {
         analysis and educational purposes only.
       </p>
 
+      <h3 className="text-base font-semibold text-foreground">Market data, replays and simulated results</h3>
+      <p>
+        The replay / backtesting tools run on historical market data supplied by third parties and
+        simulate order execution. That data may be delayed, incomplete or inaccurate, and simulated
+        results are hypothetical: they do not reflect slippage, liquidity, fees or the psychological
+        pressure of live trading, and they are not a prediction or promise of future results. The
+        data is provided only for your personal use inside the Service and may not be copied,
+        redistributed or resold.
+      </p>
+
       <div
         className="rounded-xl border border-primary/30 bg-primary/10 p-5"
         style={{ boxShadow: "0 0 25px rgba(var(--theme-ui-rgb),calc(0.15*var(--glow)))" }}
@@ -66,7 +77,7 @@ function TermsPage() {
 
       <h2 className="text-xl font-semibold text-foreground">3. Eligibility & accounts</h2>
       <p>
-        You must be of legal age in your jurisdiction to use the Service. You are responsible for
+        You must be at least 18 years old and of legal age in your jurisdiction to use the Service. You are responsible for
         keeping your credentials confidential and for all activity that happens under your account,
         and you agree to provide accurate information and keep it up to date.
       </p>
@@ -134,7 +145,8 @@ function TermsPage() {
         your use of the Service is capped at the fees you paid us in the twelve (12) months preceding
         the claim. We are not liable for indirect, consequential, or special damages, including loss
         of profits, trading losses, data, or goodwill. Nothing in these Terms excludes liability for
-        fraud, death, or personal injury where required by law.
+        fraud, death, or personal injury where required by law, or limits any statutory rights you have
+        as a consumer.
       </p>
 
       <h2 className="text-xl font-semibold text-foreground">10. Suspension & termination</h2>
@@ -154,15 +166,24 @@ function TermsPage() {
 
       <h2 className="text-xl font-semibold text-foreground">12. Governing law</h2>
       <p>
-        These Terms are governed by the laws of England and Wales, without regard to conflict-of-laws
-        principles. Disputes will be resolved in the competent courts of London, England, unless
-        mandatory local law provides otherwise.
+        These Terms are governed by the laws of Georgia, without regard to conflict-of-laws
+        principles. Disputes will be resolved in the competent courts of Georgia. If you are a
+        consumer, this does not take away the protection of the mandatory consumer-protection rules
+        of the country where you live, and you may also bring a claim in the courts of your country
+        of residence where those rules allow it.
       </p>
 
       <h2 className="text-xl font-semibold text-foreground">13. Contact</h2>
       <p>
-        Questions about these Terms? Contact Sentinel Ltd. via the support form or account settings
-        inside the app.
+        Questions about these Terms? Write to Sentinel Ltd. at the address in section 1.
+        {SUPPORT_EMAIL ? (
+          <>
+            {" "}You can also email{" "}
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary hover:underline">{SUPPORT_EMAIL}</a>.
+          </>
+        ) : null}{" "}
+        Questions about payments, invoices or refunds can also go directly to Paddle at{" "}
+        <a href="https://paddle.net" target="_blank" rel="noreferrer" className="text-primary hover:underline">paddle.net</a>.
       </p>
     </LegalPageLayout>
   );

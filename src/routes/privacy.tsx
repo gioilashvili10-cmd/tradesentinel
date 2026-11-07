@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalPageLayout } from "@/components/LegalPageLayout";
+import { LEGAL_UPDATED, SUPPORT_EMAIL } from "@/lib/legal";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
@@ -24,7 +25,7 @@ function PrivacyPage() {
       title="Privacy Notice"
       subtitle="How we collect, use, and protect your personal data while you use Trade Sentinel."
       icon="privacy"
-      lastUpdated="July 19, 2026"
+      lastUpdated={LEGAL_UPDATED}
     >
       <p>
         This page is maintained by <strong>Sentinel Ltd.</strong> to explain how personal data is
@@ -112,8 +113,8 @@ function PrivacyPage() {
       <h2 className="text-xl font-semibold text-foreground">5. International transfers</h2>
       <p>
         Some of our providers may process data outside your country of residence, including outside
-        the UK/EEA. Where applicable, we rely on Standard Contractual Clauses or equivalent
-        safeguards to protect that data.
+        Georgia and the UK/EEA. Where applicable, we rely on Standard Contractual Clauses or
+        equivalent safeguards to protect that data.
       </p>
 
       <h2 className="text-xl font-semibold text-foreground">6. Data retention</h2>
@@ -126,11 +127,12 @@ function PrivacyPage() {
 
       <h2 className="text-xl font-semibold text-foreground">7. Your rights</h2>
       <p>
-        Depending on where you live, you may have the right to access, correct, delete, or export your
-        personal data, to restrict or object to certain processing, and to withdraw consent. UK/EEA
-        users additionally have the right to lodge a complaint with their local supervisory
-        authority. We will respond to verified requests within the time required by applicable law
-        (within one month for GDPR requests).
+        Under the Law of Georgia on Personal Data Protection and, where it applies to you, the GDPR /
+        UK GDPR, you may have the right to access, correct, delete, or export your personal data, to
+        restrict or object to certain processing, and to withdraw consent at any time. You can lodge
+        a complaint with the Personal Data Protection Service of Georgia or, if you live in the
+        UK/EEA, with your local supervisory authority. We will respond to verified requests within the
+        time required by applicable law (within one month for GDPR requests).
       </p>
 
       <h2 className="text-xl font-semibold text-foreground">8. Security</h2>
@@ -140,18 +142,25 @@ function PrivacyPage() {
         system is perfectly secure, and you also play a role by keeping your credentials safe.
       </p>
 
-      <h2 className="text-xl font-semibold text-foreground">9. Cookies</h2>
+      <h2 className="text-xl font-semibold text-foreground">9. Cookies and local storage</h2>
       <p>
-        We use strictly necessary cookies and local storage to keep you signed in and to store
-        preferences. We may use limited analytics cookies to understand product usage in aggregate.
-        You can control cookies via your browser settings; disabling essential cookies will break
-        sign-in.
+        We use strictly necessary cookies and browser storage to keep you signed in and to remember
+        your preferences (for example chart settings and layouts). We do not use advertising cookies
+        or cross-site tracking. Our pages load web fonts from Google Fonts, which means your browser
+        sends your IP address to Google when a page opens. You can control cookies and storage via
+        your browser settings; disabling the essential ones will break sign-in.
       </p>
 
       <h2 className="text-xl font-semibold text-foreground">10. Contact</h2>
       <p>
-        To exercise a privacy right or ask a question, contact Sentinel Ltd. through the support
-        form or account settings inside the app.
+        To exercise a privacy right or ask a question, write to Sentinel Ltd. at the address in
+        section 1.
+        {SUPPORT_EMAIL ? (
+          <>
+            {" "}You can also email{" "}
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary hover:underline">{SUPPORT_EMAIL}</a>.
+          </>
+        ) : null}
       </p>
     </LegalPageLayout>
   );

@@ -324,6 +324,14 @@ function AuthPage() {
               </button>
             </form>
 
+            {isSignup && (
+              <p className="au-switch" style={{ fontSize: 12, lineHeight: 1.55, opacity: 0.75 }}>
+                By creating an account you agree to our{" "}
+                <a href="/terms" target="_blank" rel="noreferrer" className="au-link">Terms of Service</a> and{" "}
+                <a href="/privacy" target="_blank" rel="noreferrer" className="au-link">Privacy Notice</a>.
+              </p>
+            )}
+
             <p className="au-switch">
               {isSignup ? "Already have an account?" : "New to Trade Sentinel?"}{" "}
               <button type="button" onClick={() => { setErrorMsg(null); setMode(isSignup ? "login" : "signup"); }} className="au-link">
