@@ -191,9 +191,9 @@ export function PricingModal({
           </Button>
 
           <p className="mt-4 text-center text-[11.5px] leading-relaxed text-muted-foreground">
-            {trialEligible
-              ? "No charge until day 7 · Card, Apple Pay, Google Pay"
-              : "Billed immediately · Card, Apple Pay, Google Pay"}
+            {trialEligible ? "No charge until day 7" : "Billed immediately"} · 30-day money-back guarantee
+            <br />
+            Secure payment by Paddle · your card details never touch our servers
           </p>
 
           {isSandbox && (

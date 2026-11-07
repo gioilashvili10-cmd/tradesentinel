@@ -359,6 +359,26 @@ function CheckoutPage() {
               ? "You won't be charged today. Cancel any time before day 7."
               : "Your trial was already used, so this starts paid Pro immediately."}
           </p>
+
+          {/* trust */}
+          <div className="mt-6 grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-3">
+            {[
+              { t: "30-day money-back", d: "Not happy? Full refund within 30 days of purchase." },
+              { t: "Paid through Paddle", d: "Our Merchant of Record: they handle payment, taxes and receipts." },
+              { t: "Card never touches us", d: "Details go straight to Paddle's encrypted form. We never see or store them." },
+            ].map((x) => (
+              <div key={x.t} className="bg-black px-4 py-4">
+                <div className="text-[12.5px] font-medium">{x.t}</div>
+                <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">{x.d}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-4 text-center text-[11.5px] leading-relaxed text-muted-foreground">
+            Run by Sentinel Ltd. ·{" "}
+            <Link to="/terms" className="underline decoration-white/20 underline-offset-4 hover:text-white">Terms</Link> ·{" "}
+            <Link to="/privacy" className="underline decoration-white/20 underline-offset-4 hover:text-white">Privacy</Link> ·{" "}
+            <Link to="/refunds" className="underline decoration-white/20 underline-offset-4 hover:text-white">Refund policy</Link>
+          </p>
         </section>
       </main>
     </div>
