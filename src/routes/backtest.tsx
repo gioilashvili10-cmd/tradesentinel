@@ -28,6 +28,9 @@ import { deleteSessionBars, getSessionBars, getSessionBarsLoose, putSessionBars 
 import { SessionsHub } from "@/components/backtest/SessionsHub";
 import { DrawStyleBar, DrawToolbar } from "@/components/backtest/DrawToolbar";
 import { DrawSettings } from "@/components/backtest/DrawSettings";
+import { rememberDrawStyle } from "@/lib/backtest/drawDefaults";
+import { loadChartTemplates, saveChartTemplates, type ChartTemplate } from "@/lib/backtest/chartTemplates";
+import { readJSON, writeJSON } from "@/lib/backtest/persist";
 import { TOOL_HOTKEY, TOOL_META } from "@/lib/backtest/drawings";
 import { scriptNeeds, type IndConfig } from "@/lib/backtest/indicators";
 import { nsGet, nsSet } from "@/lib/storage";
@@ -409,7 +412,7 @@ function BacktestPage() {
   const okInds = (v: unknown): IndConfig[] => (Array.isArray(v) ? v.filter((x) => x && typeof x.id === "string" && ["ema", "sma", "vwap", "bb", "rsi", "vol", "killzones", "smtqt", "trueopens", "qtace"].includes(x.kind) && typeof x.period === "number" && typeof x.color === "string") : []);
   const [indsAll, setIndsAll] = useState<IndConfig[][]>(() => {
     try {
-      const v3 = JSON.parse(nsGet("ts-backtest-inds-v3") || "null");
+      const v3 = readJSON<unknown>("ts-backtest-inds-v3", null);
       if (Array.isArray(v3) && v3.length) return v3.map(okInds);
       return [okInds(JSON.parse(nsGet("ts-backtest-inds-v2") || "null"))];
     } catch { /* ignore */ }
@@ -418,38 +421,60 @@ function BacktestPage() {
   // "All charts" checkbox in the indicator window: add / remove / change an indicator on every open chart at once.
   const [indAll, setIndAll] = useState<boolean>(() => { try { return localStorage.getItem("bt.indAll") === "1"; } catch { return false; } });
   useEffect(() => { try { localStorage.setItem("bt.indAll", indAll ? "1" : "0"); } catch { /* ignore */ } }, [indAll]);
+  // Chart templates (right-click menu → Chart template, and the Edit chart panel)
+  const [chartTpls, setChartTpls] = useState<ChartTemplate[]>(() => loadChartTemplates());
+  const [tplSub, setTplSub] = useState(false);
   const setIndsAt = (k: number, next: IndConfig[]) => setIndsAll((a) => { const b = a.slice(); while (b.length <= k) b.push(b[0] ?? []); b[k] = next; return b; });
   const [cstyle, setCstyle] = useState<ChartStyle>(() => {
     try {
-      const v = JSON.parse(nsGet("ts-backtest-style-v1") || localStorage.getItem("ts-backtest-style-device") || "null");
-      if (v && typeof v === "object") return { ...DEFAULT_CHART_STYLE, ...v };
+      const v = readJSON<unknown>("ts-backtest-style-v1", null) ?? JSON.parse(localStorage.getItem("ts-backtest-style-device") || "null");
+      if (v && typeof v === "object") return { ...DEFAULT_CHART_STYLE, ...(v as object) };
     } catch { /* ignore */ }
     return DEFAULT_CHART_STYLE;
   });
   const [layout, setLayout] = useState<LayoutId>(() => {
     try {
-      const v = JSON.parse(nsGet("ts-backtest-layout-v1") || "null");
+      const v = readJSON<{ layout?: string; sync?: object } | null>("ts-backtest-layout-v1", null);
       if (v?.layout) return v.layout as LayoutId;
     } catch { /* ignore */ }
     return "1";
   });
   const [sync, setSync] = useState<SyncState>(() => {
     try {
-      const v = JSON.parse(nsGet("ts-backtest-layout-v1") || "null");
+      const v = readJSON<{ layout?: string; sync?: object } | null>("ts-backtest-layout-v1", null);
       if (v?.sync) return { symbol: false, interval: false, crosshair: true, ...v.sync };
     } catch { /* ignore */ }
     return { symbol: false, interval: false, crosshair: true };
   });
   // Draggable dividers between split charts: per-layout fractions of width (c) and height (r).
   const [split, setSplit] = useState<Record<string, { c: number[]; r: number[] }>>(() => {
-    try { return JSON.parse(nsGet("ts-backtest-split-v1") || "{}") || {}; } catch { return {}; }
+    try { return readJSON<Record<string, { c: number[]; r: number[] }>>("ts-backtest-split-v1", {}) || {}; } catch { return {}; }
   });
-  useEffect(() => { try { nsSet("ts-backtest-split-v1", JSON.stringify(split)); } catch { /* ignore */ } }, [split]);
+  useEffect(() => { writeJSON("ts-backtest-split-v1", split); }, [split]);
   const gridRef = useRef<HTMLDivElement | null>(null);
   const [dragDiv, setDragDiv] = useState(false);
   const [panes, setPanes] = useState<{ id: string; symbol: string; tfMin: number }[]>([]);
   const [active, setActive] = useState(0);
   const inds = indsAll[active] ?? indsAll[0] ?? [];
+  const saveChartTpl = () => {
+    const name = window.prompt("Template name", "")?.trim().slice(0, 30);
+    if (!name) return;
+    const t: ChartTemplate = { id: `t${Date.now().toString(36)}`, name, style: { ...cstyle }, inds: inds.map((x) => ({ ...x })) };
+    const next = [...chartTpls.filter((x) => x.name.toLowerCase() !== name.toLowerCase()), t].sort((a, b) => a.name.localeCompare(b.name));
+    setChartTpls(next);
+    saveChartTemplates(next);
+    toast.success(`Template “${name}” saved`);
+  };
+  const applyChartTpl = (t: ChartTemplate) => {
+    setCstyle({ ...DEFAULT_CHART_STYLE, ...t.style, tz: cstyle.tz }); // the time zone is a personal setting, not part of the look
+    setIndsAt(active, t.inds.map((x) => ({ ...x })));
+    toast.success(`Template “${t.name}” applied`);
+  };
+  const deleteChartTpl = (id: string) => {
+    const next = chartTpls.filter((x) => x.id !== id);
+    setChartTpls(next);
+    saveChartTemplates(next);
+  };
   const [store, setStore] = useState<Record<string, Bar[]>>({});
   const [loadingSym, setLoadingSym] = useState<string | null>(null);
   const [menu, setMenu] = useState<null | "symbol" | "tf" | "layout" | "tz">(null);
@@ -490,13 +515,13 @@ function BacktestPage() {
   const refs = useRef<Record<string, ChartHandle | null>>({});
 
   setChartTz(cstyle.tz); // the axis, crosshair label and clock all read the chart time zone
-  useEffect(() => { try { const j = JSON.stringify(cstyle); nsSet("ts-backtest-style-v1", j); localStorage.setItem("ts-backtest-style-device", j); } catch { /* ignore */ } }, [cstyle]);
-  useEffect(() => { try { nsSet("ts-backtest-inds-v3", JSON.stringify(indsAll)); } catch { /* ignore */ } }, [indsAll]);
-  useEffect(() => { try { nsSet("ts-backtest-layout-v1", JSON.stringify({ layout, sync })); } catch { /* ignore */ } }, [layout, sync]);
+  useEffect(() => { writeJSON("ts-backtest-style-v1", cstyle); }, [cstyle]);
+  useEffect(() => { writeJSON("ts-backtest-inds-v3", indsAll); }, [indsAll]);
+  useEffect(() => { writeJSON("ts-backtest-layout-v1", { layout, sync }); }, [layout, sync]);
   // any open popover closes on an outside press; popovers stop their own presses
   useEffect(() => {
     if (!ctxMenu && !menu && !dctx) return;
-    const close = () => { setCtxMenu(null); setMenu(null); setDctx(null); };
+    const close = () => { setCtxMenu(null); setMenu(null); setDctx(null); setTplSub(false); };
     window.addEventListener("pointerdown", close);
     window.addEventListener("scroll", close, true);
     return () => {
@@ -1633,7 +1658,7 @@ function BacktestPage() {
         {selD && !hideDraw && (
           <div className="bt-style-wrap">
             <DrawStyleBar d={selD}
-              onChange={(patch) => changeDrawings(activeSym, objs.map((x) => (x.id === selD.id ? { ...x, ...patch } : x)))}
+              onChange={(patch) => { const nx = { ...selD, ...patch }; rememberDrawStyle(nx); changeDrawings(activeSym, objs.map((x) => (x.id === selD.id ? nx : x))); }}
               onDelete={() => { refs.current[cur0?.id]?.deleteSelected(); setSelId(null); setHasSel(false); }}
               onClone={() => {
                 const shift = (cur0?.tfMin ?? 5) * 60_000 * 3;
@@ -1783,7 +1808,7 @@ function BacktestPage() {
           <DrawSettings d={dd}
             onChange={(patch) => changeDrawings(activeSym, objs.map((x) => (x.id === dd.id ? { ...x, ...patch } : x)))}
             onCancel={(orig) => { changeDrawings(activeSym, objs.map((x) => (x.id === orig.id ? orig : x))); setDset(null); }}
-            onClose={() => setDset(null)} />
+            onClose={() => { rememberDrawStyle(dd); setDset(null); }} />
         );
       })()}
       {ctxMenu && (() => {
@@ -1808,6 +1833,29 @@ function BacktestPage() {
             {general.map(([label, fn]) => (
               <button key={label} role="menuitem" type="button" className="bt-mitem" onClick={() => { fn(); setCtxMenu(null); }}>{label}</button>
             ))}
+            <div className="bt-sep-h" style={{ height: 1, background: "rgba(255,255,255,.1)", margin: "4px 0" }} />
+            <div style={{ position: "relative" }}>
+              <button role="menuitem" type="button" aria-haspopup="menu" aria-expanded={tplSub} className="bt-mitem" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}
+                onClick={() => setTplSub((v) => !v)} onMouseEnter={() => setTplSub(true)}>
+                <span>Chart template</span><span aria-hidden style={{ opacity: 0.6 }}>›</span>
+              </button>
+              {tplSub && (() => {
+                const vw = typeof window !== "undefined" ? window.innerWidth : 1200;
+                const flip = Math.min(ctxMenu.x, vw - 230) + 210 + 206 > vw;
+                return (
+                  <div role="menu" aria-label="Chart template" onPointerDown={stop} className="bt-menu" style={{ top: -6, ...(flip ? { right: "calc(100% + 6px)", left: "auto" } : { left: "calc(100% + 6px)" }), width: 200, maxHeight: 320, overflowY: "auto", zIndex: 131 }}>
+                    <button role="menuitem" type="button" className="bt-mitem" onClick={() => { saveChartTpl(); setCtxMenu(null); setTplSub(false); }}>Save as…</button>
+                    {chartTpls.length > 0 && <div style={{ height: 1, background: "rgba(255,255,255,.1)", margin: "4px 0" }} />}
+                    {chartTpls.map((t) => (
+                      <div key={t.id} style={{ display: "flex", alignItems: "center" }}>
+                        <button role="menuitem" type="button" className="bt-mitem" style={{ flex: 1, minWidth: 0, textAlign: "left", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} onClick={() => { applyChartTpl(t); setCtxMenu(null); setTplSub(false); }}>{t.name}</button>
+                        <button type="button" aria-label={`Delete template ${t.name}`} title="Delete template" onClick={() => { if (window.confirm(`Delete template “${t.name}”?`)) deleteChartTpl(t.id); }} style={{ border: 0, background: "transparent", color: "rgba(255,255,255,.45)", cursor: "pointer", fontSize: 16, padding: "0 10px" }}>×</button>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
+            </div>
           </div>
         );
       })()}
@@ -1832,7 +1880,7 @@ function BacktestPage() {
           });
         });
       }} initialEdit={indEdit} onClose={() => { setIndOpen(false); setIndEdit(null); }} />}
-      {editChart && <ChartSettings value={cstyle} onChange={setCstyle} onClose={() => setEditChart(false)} />}
+      {editChart && <ChartSettings value={cstyle} onChange={setCstyle} onClose={() => setEditChart(false)} templates={chartTpls} onSaveTemplate={saveChartTpl} onApplyTemplate={applyChartTpl} onDeleteTemplate={deleteChartTpl} />}
       {intervalPrompt !== null && (() => {
         // "15" = minutes, "1H", "4h" = hours, "1D" = days, "1W" = weeks, "1M" (capital) = month
         const m = /^(\d{1,4})([a-zA-Z]?)$/.exec(intervalPrompt);

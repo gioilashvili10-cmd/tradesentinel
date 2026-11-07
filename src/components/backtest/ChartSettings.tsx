@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { DEFAULT_CHART_STYLE, type ChartStyle } from "./ReplayChart";
+import type { ChartTemplate } from "@/lib/backtest/chartTemplates";
 
 /** Any CSS colour -> #rrggbb (colour inputs only accept hex). */
 function toHex(css: string, fallback: string) {
@@ -145,7 +146,11 @@ const Sel = ({ label, v, opts, on }: { label: string; v: string; opts: [string, 
 );
 const H = ({ children }: { children: React.ReactNode }) => <div className="mb-1 mt-4 text-[11px] uppercase tracking-[0.14em] text-muted-foreground first:mt-0">{children}</div>;
 
-export function ChartSettings({ value, onChange, onClose }: { value: ChartStyle; onChange: (v: ChartStyle) => void; onClose: () => void }) {
+export function ChartSettings({ value, onChange, onClose, templates = [], onSaveTemplate, onApplyTemplate, onDeleteTemplate }: {
+  value: ChartStyle; onChange: (v: ChartStyle) => void; onClose: () => void;
+  templates?: ChartTemplate[]; onSaveTemplate?: () => void; onApplyTemplate?: (t: ChartTemplate) => void; onDeleteTemplate?: (id: string) => void;
+}) {
+  const [tplOpen, setTplOpen] = useState(false);
   const defaults = useMemo(() => {
     const cs = getComputedStyle(document.documentElement);
     const up = toHex(cs.getPropertyValue("--theme-metric-accent").trim(), "#9be3b4");
@@ -215,7 +220,24 @@ export function ChartSettings({ value, onChange, onClose }: { value: ChartStyle;
         <Toggle on={value.extendLines} label="Extend price lines across chart" onTap={() => set({ extendLines: !value.extendLines })} />
         <Sel label="Order / position tag" v={value.align} opts={[["left", "Left"], ["center", "Center"], ["right", "Right"]]} on={(x) => set({ align: x as ChartStyle["align"] })} />
       </div>
-      <div className="border-t border-white/[0.08] px-4 py-3">
+      <div className="border-t border-white/[0.08] px-4 py-3" style={{ display: "grid", gap: 8, position: "relative" }}>
+        {onSaveTemplate && (
+          <>
+            {tplOpen && (
+              <div role="menu" aria-label="Chart templates" className="rounded-xl border border-white/10" style={{ position: "absolute", left: 12, right: 12, bottom: "calc(100% - 8px)", maxHeight: 240, overflowY: "auto", background: "rgba(20,20,23,.98)", boxShadow: "0 18px 50px rgba(0,0,0,.6)", padding: "6px 0", zIndex: 5 }}>
+                <button type="button" role="menuitem" className="w-full px-4 py-2 text-left text-[13px] hover:bg-white/[0.07]" onClick={() => { onSaveTemplate(); setTplOpen(false); }}>Save as…</button>
+                {templates.length > 0 && <div style={{ height: 1, margin: "6px 0", background: "rgba(255,255,255,.1)" }} />}
+                {templates.map((t) => (
+                  <div key={t.id} className="flex items-center hover:bg-white/[0.07]">
+                    <button type="button" role="menuitem" className="min-w-0 flex-1 truncate px-4 py-2 text-left text-[13px]" onClick={() => { onApplyTemplate?.(t); setTplOpen(false); }}>{t.name}</button>
+                    <button type="button" aria-label={`Delete template ${t.name}`} title="Delete template" className="px-3 text-[16px] text-white/45 hover:text-white" onClick={() => { if (window.confirm(`Delete template “${t.name}”?`)) onDeleteTemplate?.(t.id); }}>×</button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <button type="button" aria-haspopup="menu" aria-expanded={tplOpen} onClick={() => setTplOpen((v) => !v)} className="btn-ghost w-full">Template ▾</button>
+          </>
+        )}
         <button type="button" onClick={() => onChange(DEFAULT_CHART_STYLE)} className="btn-ghost w-full">Reset to defaults</button>
       </div>
     </div>

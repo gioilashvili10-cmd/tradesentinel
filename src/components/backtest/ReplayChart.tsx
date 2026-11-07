@@ -3,6 +3,7 @@ import { useCallback, useEffect, useImperativeHandle, useRef, useState, forwardR
 import { sessionDate, type Bar } from "@/lib/backtest/core";
 import type { Figures } from "@/lib/backtest/scripts/types";
 import type { Pane } from "@/lib/backtest/indicators";
+import { withDrawDefaults } from "@/lib/backtest/drawDefaults";
 import { TOOL_META, defaultStop, dragDrawing, hitDrawing as hitDrawingGeo, idxOfT, paintDrawing, tOfIdx, type DPoint, type DrawKind, type Drawing, type Geo, type Handle } from "@/lib/backtest/drawings";
 
 export interface ChartLine {
@@ -1186,7 +1187,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
   /** Turn the draft into a real drawing. */
   const finishDraft = (dr: NonNullable<typeof draft.current>) => {
     draft.current = null;
-    const nd: Drawing = { id: newId(), kind: dr.kind, a: dr.a, b: dr.b };
+    const nd: Drawing = withDrawDefaults({ id: newId(), kind: dr.kind, a: dr.a, b: dr.b });
     if (dr.kind === "long" || dr.kind === "short") nd.c = { t: dr.a.t, p: defaultStop(dr.a.p, dr.b.p) };
     else if (dr.c) nd.c = dr.c;
     if (dr.pts) { nd.pts = dr.pts; delete nd.b; }
@@ -1252,12 +1253,12 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         if (tl === "text" || tl === "note") {
           const txt = window.prompt(tl === "note" ? "Note" : "Text", "");
           if (txt && txt.trim()) {
-            const d: Drawing = { id: newId(), kind: tl, a: pt, text: txt.trim().slice(0, 80) };
+            const d: Drawing = withDrawDefaults({ id: newId(), kind: tl, a: pt, text: txt.trim().slice(0, 80) });
             commit([...props.current.drawings, d]);
             select(d.id);
           }
         } else {
-          const d: Drawing = { id: newId(), kind: tl, a: pt };
+          const d: Drawing = withDrawDefaults({ id: newId(), kind: tl, a: pt });
           commit([...props.current.drawings, d]);
           select(d.id);
         }
@@ -1268,7 +1269,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         // one click places the tool at a default size; the handles are used to shape it afterwards
         const tgt = fromPx(p.x + 150, p.y + (tl === "long" ? -70 : 70), false);
         const b = { t: Math.max(tgt.t, pt.t + 1), p: tgt.p };
-        const d: Drawing = { id: newId(), kind: tl, a: pt, b, c: { t: pt.t, p: defaultStop(pt.p, b.p) } };
+        const d: Drawing = withDrawDefaults({ id: newId(), kind: tl, a: pt, b, c: { t: pt.t, p: defaultStop(pt.p, b.p) } });
         commit([...props.current.drawings, d]);
         select(d.id);
         props.current.onToolDone?.();
