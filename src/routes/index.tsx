@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { LogoMark } from "@/components/LogoMark";
 import { ArrowRight, Check, TrendingUp, Shield, BarChart3, PencilLine, LineChart, Brain } from "lucide-react";
+import { VerifiedSeal } from "@/components/VerifiedSeal";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { getSession } from "@/lib/auth";
@@ -168,6 +169,7 @@ const NAV: { label: string; id: string }[] = [
   { label: "Features", id: "features" },
   { label: "Process", id: "how-it-works" },
   { label: "Pricing", id: "pricing" },
+  { label: "Trust", id: "trust" },
   { label: "FAQ", id: "faq" },
 ];
 
@@ -565,7 +567,39 @@ function Landing() {
               );
             })}
           </div>
-          <p className="lp-faint mt-6 text-xs">No charge until day 7. Secure checkout powered by Paddle.</p>
+          <p className="lp-faint mt-6 inline-flex items-center justify-center gap-2 text-xs">
+            <VerifiedSeal size={14} className="text-[#f4f4f1]" /> No charge until day 7 · 30-day money-back guarantee · Secure checkout by Paddle
+          </p>
+        </div>
+      </section>
+
+      {/* Trust */}
+      <section id="trust" className="lp-section scroll-mt-16">
+        <div className="lp-wrap lp-center">
+          <div data-reveal>
+            <p className="lp-mono lp-faint">Trust</p>
+            <h2 className="lp-h2 lp-bright">
+              Paying a new tool should feel <span className="lp-serif">safe.</span>
+            </h2>
+            <p className="lp-lead lp-dim">Here is exactly how your money and your data are handled.</p>
+          </div>
+          <div className="lp-trust" data-reveal>
+            {[
+              { t: "Paid through Paddle", d: "Paddle is our Merchant of Record. They process the payment, handle taxes and send your receipt." },
+              { t: "Your card never touches us", d: "Card details go straight into Paddle's encrypted checkout. We never see or store them." },
+              { t: "30-day money-back guarantee", d: "Not for you? Request a full refund within 30 days of purchase. No questions about trading results." },
+              { t: "Your journal stays private", d: "Encrypted in transit, isolated per account with row-level access control. We do not sell personal data." },
+            ].map((x) => (
+              <div key={x.t} className="lp-trust-item">
+                <VerifiedSeal size={26} className="text-[#f4f4f1]" />
+                <h3 className="lp-bright">{x.t}</h3>
+                <p className="lp-dim">{x.d}</p>
+              </div>
+            ))}
+          </div>
+          <p className="lp-faint mt-8 text-xs">
+            Run by Sentinel Ltd. · <Link to="/terms" className="lp-dim underline underline-offset-4">Terms</Link> · <Link to="/privacy" className="lp-dim underline underline-offset-4">Privacy</Link> · <Link to="/refunds" className="lp-dim underline underline-offset-4">Refund policy</Link>
+          </p>
         </div>
       </section>
 

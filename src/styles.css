@@ -2396,6 +2396,12 @@ html .lp .lp-bignum { color: transparent !important; }
 /* pricing */
 .lp-plans { margin: 64px auto 0; max-width: 860px; display: grid; gap: 16px; grid-template-columns: 1fr; }
 @media (min-width: 720px) { .lp-plans { grid-template-columns: 1fr 1fr; } }
+.lp-trust { margin: 56px auto 0; max-width: 980px; display: grid; gap: 1px; grid-template-columns: 1fr; background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 20px; overflow: hidden; }
+@media (min-width: 720px) { .lp-trust { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1000px) { .lp-trust { grid-template-columns: repeat(4, 1fr); } }
+.lp-trust-item { background: #050505; padding: 28px 24px; text-align: left; }
+.lp-trust-item h3 { margin: 18px 0 8px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.lp-trust-item p { margin: 0; font-size: 13px; line-height: 1.6; }
 .lp-plan { display: flex; flex-direction: column; text-align: left; transition: transform 400ms cubic-bezier(.2, .8, .2, 1), border-color 300ms ease; }
 .lp-plan:hover { transform: translateY(-4px); border-color: var(--lp-line-2); }
 .lp-plan.is-featured { border-color: rgba(255, 255, 255, 0.28); background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.025)); }
