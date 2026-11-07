@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { VerifiedSeal } from "@/components/VerifiedSeal";
 import { useSubscription } from "@/hooks/useSubscription";
 import { getSession } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -125,7 +126,9 @@ export function PricingModal({
 
         <div className="relative px-7 pb-7 pt-9 sm:px-9">
           <DialogHeader className="items-center space-y-0 text-center">
-            <div className="text-[11px] font-medium uppercase tracking-[0.26em] text-primary">Trade Sentinel Pro</div>
+            <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.26em] text-primary">
+              Trade Sentinel Pro <VerifiedSeal size={16} className="text-primary" />
+            </div>
             <DialogTitle className="mt-3 text-[1.7rem] font-semibold leading-tight tracking-tight">
               {forced ? "Choose your plan" : "Unlock everything"}
             </DialogTitle>
@@ -193,7 +196,9 @@ export function PricingModal({
           <p className="mt-4 text-center text-[11.5px] leading-relaxed text-muted-foreground">
             {trialEligible ? "No charge until day 7" : "Billed immediately"} · 30-day money-back guarantee
             <br />
-            Secure payment by Paddle · your card details never touch our servers
+            <span className="mt-1.5 inline-flex items-center gap-1.5">
+              <VerifiedSeal size={14} className="text-primary" /> Secure payment by Paddle · your card details never touch our servers
+            </span>
           </p>
 
           {isSandbox && (

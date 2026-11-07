@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, Check, Loader2, Lock, RefreshCw, ShieldCheck, ExternalLink } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, Loader2, RefreshCw, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { VerifiedSeal } from "@/components/VerifiedSeal";
 import { initializePaddle, getPaddleEnvironment } from "@/lib/paddle";
 import { preparePaddleCheckout } from "@/utils/checkout.functions";
 import { getSession } from "@/lib/auth";
@@ -229,7 +230,7 @@ function CheckoutPage() {
           <ArrowLeft className="h-4 w-4" /> Back
         </Link>
         <div className="flex items-center gap-4 text-[12px] text-muted-foreground">
-          <span className="hidden items-center gap-1.5 sm:inline-flex"><Lock className="h-3.5 w-3.5" /> Encrypted &amp; secure</span>
+          <span className="hidden items-center gap-1.5 sm:inline-flex"><VerifiedSeal size={15} className="text-white" /> Secure checkout</span>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-2.5 py-1 text-[10.5px] font-medium uppercase tracking-[0.16em]">
             <span className={`h-1.5 w-1.5 rounded-full ${isLiveCheckout ? "bg-emerald-400" : "bg-amber-400"}`} />
             {isLiveCheckout ? "Live" : "Test"}
@@ -240,7 +241,9 @@ function CheckoutPage() {
       <main className="relative z-10 mx-auto grid max-w-6xl gap-10 px-5 pb-20 pt-4 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-16 lg:pt-10">
         {/* Plan summary */}
         <section className="lg:sticky lg:top-10 lg:self-start">
-          <div className="text-[11px] font-medium uppercase tracking-[0.24em] text-primary">Trade Sentinel Pro</div>
+          <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.24em] text-primary">
+            Trade Sentinel Pro <VerifiedSeal size={16} className="text-primary" />
+          </div>
           <h1 className="mt-4 text-[2rem] font-semibold leading-[1.1] tracking-tight sm:text-[2.6rem]">
             {startsWithTrial ? <>Start your 7-day <span className="text-primary">free trial</span></> : <>Activate <span className="text-primary">Pro</span></>}
           </h1>
@@ -354,7 +357,7 @@ function CheckoutPage() {
           </div>
 
           <p className="mt-5 flex items-center justify-center gap-2 text-center text-[12px] text-muted-foreground">
-            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-primary" />
+            <VerifiedSeal size={15} className="text-primary" />
             {startsWithTrial
               ? "You won't be charged today. Cancel any time before day 7."
               : "Your trial was already used, so this starts paid Pro immediately."}
@@ -368,7 +371,10 @@ function CheckoutPage() {
               { t: "Card never touches us", d: "Details go straight to Paddle's encrypted form. We never see or store them." },
             ].map((x) => (
               <div key={x.t} className="bg-black px-4 py-4">
-                <div className="text-[12.5px] font-medium">{x.t}</div>
+                <div className="flex items-center gap-2 text-[12.5px] font-medium">
+                  <VerifiedSeal size={18} className="text-primary" />
+                  {x.t}
+                </div>
                 <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">{x.d}</p>
               </div>
             ))}
