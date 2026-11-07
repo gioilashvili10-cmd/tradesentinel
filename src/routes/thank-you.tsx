@@ -1,9 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { LogoMark } from "@/components/LogoMark";
-import { useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 
 export const Route = createFileRoute("/thank-you")({
   head: () => ({
@@ -22,86 +19,35 @@ export const Route = createFileRoute("/thank-you")({
 });
 
 function ThankYouPage() {
-  const glowRef = useRef<HTMLDivElement>(null);
-  function handleMouseMove(e: React.MouseEvent<HTMLDivElement>) {
-    const el = glowRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    el.style.setProperty("--mouse-x", `${e.clientX - rect.left}px`);
-    el.style.setProperty("--mouse-y", `${e.clientY - rect.top}px`);
-  }
-
   return (
-    <div
-      ref={glowRef}
-      onMouseMove={handleMouseMove}
-      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-10"
-    >
-      {/* Cyberpunk grid */}
-      <div className="auth-grid-bg" />
-      {/* Mouse-tracking neon glow */}
-      <div className="auth-mouse-glow" />
-      {/* Ambient neon aura */}
-      <div
-        className="auth-aura pointer-events-none absolute left-1/2 top-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
-        style={{ background: "radial-gradient(circle, rgba(var(--theme-ui-rgb),0.28), rgba(var(--theme-ui-rgb),0.05) 55%, transparent 72%)" }}
-      />
-      <div
-        className="pointer-events-none absolute inset-0 opacity-40"
-        style={{ background: "radial-gradient(ellipse 800px 500px at 50% 100%, rgba(var(--theme-ui-rgb),0.08), transparent 70%)" }}
-      />
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-black px-5 py-10 text-white">
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[520px]" style={{ background: "radial-gradient(55% 100% at 50% 0%, rgba(var(--theme-ui-rgb), calc(0.16 * var(--glow))), transparent 70%)" }} />
 
-      <Card className="auth-card animate-auth-in relative z-10 w-full max-w-md rounded-2xl p-8 text-center">
-        <div className="mb-6 flex flex-col items-center gap-3">
-          <div
-            className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-primary/40 bg-primary/10 text-primary"
-            style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),calc(0.4*var(--glow)))" }}
-          >
-            <LogoMark className="h-6 w-6" />
-          </div>
-          <div>
-            <div className="text-xl font-bold tracking-tight text-foreground">Trade Sentinel</div>
-            <div
-              className="text-[10px] font-bold uppercase tracking-widest text-primary"
-              style={{ textShadow: "0 0 10px rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))" }}
-            >
-              ✦ Premium Trading Journal
-            </div>
+      <main className="relative z-10 w-full max-w-md text-center">
+        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border border-primary/30">
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <Check className="h-7 w-7" strokeWidth={2.2} />
           </div>
         </div>
 
-        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl border border-primary/30 bg-primary/10 text-primary shadow-[0_0_40px_-10px_rgba(var(--theme-ui-rgb),calc(0.6*var(--glow)))]">
-          <CheckCircle2 className="h-8 w-8" />
-        </div>
-
-        <h1 className="mb-3 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Thank you for joining <span className="text-primary">Trade Sentinel</span>
-        </h1>
-
-        <p className="mb-6 text-sm text-muted-foreground">
-          Your account is ready. Start logging your trades and building your edge with institutional-grade analytics.
+        <div className="mt-8 text-[11px] font-medium uppercase tracking-[0.26em] text-primary">Welcome to Pro</div>
+        <h1 className="mt-3 text-[2.1rem] font-semibold leading-tight tracking-tight sm:text-[2.6rem]">You're all set.</h1>
+        <p className="mx-auto mt-4 max-w-sm text-[14px] leading-relaxed text-muted-foreground">
+          Your account is active. Log your trades, review your week and build your edge with the numbers behind it.
         </p>
 
-        <div className="flex flex-col gap-3">
-          <Button
-            asChild
-            className="auth-cta w-full gap-2"
-          >
+        <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:justify-center">
+          <Button asChild className="h-12 rounded-full bg-white px-8 text-[14px] font-semibold text-black hover:bg-white/90">
             <Link to="/dashboard">
-              Go to Dashboard
-              <ArrowRight className="h-4 w-4" />
+              Go to dashboard
+              <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
           </Button>
-
-          <Button
-            variant="outline"
-            asChild
-            className="w-full border-border/60 bg-background/40 hover:border-primary/40 hover:bg-primary/5"
-          >
-            <Link to="/">Back to Home</Link>
+          <Button asChild variant="ghost" className="h-12 rounded-full px-6 text-[14px] text-muted-foreground hover:bg-white/5 hover:text-white">
+            <Link to="/">Back to home</Link>
           </Button>
         </div>
-      </Card>
+      </main>
     </div>
   );
 }
