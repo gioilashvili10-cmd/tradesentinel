@@ -292,12 +292,22 @@ function BacktestPage() {
     });
     return { ok: true, bars: fine, hist: [], later };
   };
-  const loadMarket = async () => {
+  /** `win`: the user picked a start date outside the loaded candles: load the 1-minute candles around that date instead. */
+  const loadMarket = async (win?: { startDay: string }) => {
     setLoading(true);
     setError(null);
+    const prevStart = startDate;
     try {
       const list = [symbol, ...others];
       const deep = range === "custom";
+      let winRange: { fromDay: string; toDay: string } | undefined;
+      if (win && deep) {
+        const sd = dayNum(win.startDay);
+        winRange = {
+          fromDay: isoDay(Math.max(dayNum(DATABENTO_MIN_DATE), sd - 3 * dayMs)),
+          toDay: isoDay(Math.min(dayNum(deepTo), sd + FINE_DAYS * dayMs)),
+        };
+      }
       if (deep && deepErr) {
         setError(deepErr);
         setBars([]);
@@ -312,7 +322,7 @@ function BacktestPage() {
         try {
           if (deep) {
             if (!hasDeepHistory(sy)) return { ok: false, error: "unsupported" };
-            return await loadDeepSymbol(sy);
+            return await loadDeepSymbol(sy, winRange);
           }
           return await fetchBars({ data: { symbol: sy, range: range as Exclude<RangeId, "custom"> } });
         } catch {
@@ -330,8 +340,9 @@ function BacktestPage() {
       while (results.length < list.length) results.push({ ok: false, error: "source_error" });
       const main = results[0];
       if (!main.ok) {
+        if (win) setStartDate(prevStart); // keep what was loaded; the picked date simply wasn't available
         setError(deep ? why(main.error, main.detail) : main.error === "no_data" ? `No data came back for ${lookup(symbol).name} in this range. Try another range or instrument.` : main.error === "network" ? "Couldn't reach the server. Check your connection and try again." : "The data source didn't respond. Try again in a moment.");
-        setBars([]);
+        if (!win) setBars([]);
         return;
       }
       const st2: Record<string, Bar[]> = {};
@@ -362,7 +373,7 @@ function BacktestPage() {
       });
       const warn = results.find((r) => r.ok && r.warn);
       if (warn && warn.ok && warn.warn) toast.error(warn.warn);
-      setStartDate(deep ? isoDay(Math.max(main.bars[0].t + 30 * dayMs, dayNum(deepTo) - 365 * dayMs)) : "");
+      setStartDate(deep ? (win ? win.startDay : isoDay(Math.max(main.bars[0].t + 30 * dayMs, dayNum(deepTo) - 365 * dayMs))) : "");
       setBars(main.bars);
       setStore(st2);
       setHist(h2);
@@ -372,6 +383,19 @@ function BacktestPage() {
       setLoading(false);
     }
   };
+
+  // Start date outside the loaded candles (any day back to 2010 can be picked): load the period around it.
+  const triedDay = useRef<string | null>(null);
+  useEffect(() => {
+    if (source !== "market" || loading || bars.length < 60 || !hasDeepHistory(symbol) || range !== "custom") return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || triedDay.current === startDate) return;
+    const t = dayNum(startDate);
+    if (t >= dayNum(toDateInput(bars[0].t)) && t <= dayNum(toDateInput(bars[Math.max(0, bars.length - 31)].t))) return;
+    if (t < dayNum(DATABENTO_MIN_DATE) || t > dayNum(deepTo) - 3 * dayMs) return;
+    const h = setTimeout(() => { triedDay.current = startDate; void loadMarket({ startDay: startDate }); }, 700);
+    return () => clearTimeout(h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startDate, bars, loading, source, symbol, range]);
 
   const onCsv = async (f: File | undefined) => {
     if (!f) return;
@@ -1062,7 +1086,7 @@ function BacktestPage() {
         const r =
           range === "custom"
             ? hasDeepHistory(sym)
-              ? await loadDeepSymbol(sym)
+              ? await loadDeepSymbol(sym, bars.length ? { fromDay: isoDay(bars[0].t), toDay: isoDay(bars[bars.length - 1].t) } : undefined)
               : ({ ok: false, error: "unsupported" } as const)
             : await fetchBars({ data: { symbol: sym, range } });
         if (!r.ok) return toast.error(`No data for ${instOf(sym).name} in this range.`);
@@ -1226,7 +1250,7 @@ function BacktestPage() {
                 </select>
               </Field>
               )}
-              <button type="button" onClick={() => void loadMarket()} disabled={loading} className="btn-primary">
+              <button type="button" onClick={() => { triedDay.current = null; void loadMarket(); }} disabled={loading} className="btn-primary">
                 {loading ? (loadProg ? `Loading ${loadProg}…` : "Loading…") : "Load data"}
               </button>
             </div>
@@ -1262,9 +1286,15 @@ function BacktestPage() {
               </div>
               <div className="mb-3 flex flex-wrap items-center gap-3">
                 <label className="text-[12px] text-muted-foreground" htmlFor="bt-start-date">Start date</label>
-                <input id="bt-start-date" type="date" value={startDate || toDateInput(bars[startIdx].t)} min={toDateInput(bars[0].t)} max={toDateInput(bars[bars.length - 31]?.t ?? bars[bars.length - 1].t)}
-                  onChange={(e) => setStartDate(e.target.value)} className="ctl" style={{ width: 170, height: 34 }} aria-label="Start date" />
-                <span className="text-[11.5px] text-muted-foreground">Data available: {toDateInput(bars[0].t)} → {toDateInput(bars[bars.length - 1].t)}</span>
+                <input id="bt-start-date" type="date" value={startDate || toDateInput(bars[startIdx].t)}
+                  min={source === "market" && hasDeepHistory(symbol) ? DATABENTO_MIN_DATE : toDateInput(bars[0].t)}
+                  max={source === "market" && hasDeepHistory(symbol) ? isoDay(dayNum(deepTo) - 3 * dayMs) : toDateInput(bars[bars.length - 31]?.t ?? bars[bars.length - 1].t)}
+                  onChange={(e) => { if (e.target.value) setStartDate(e.target.value); }} disabled={loading} className="ctl" style={{ width: 170, height: 34 }} aria-label="Start date" />
+                <span className="text-[11.5px] text-muted-foreground">
+                  {source === "market" && hasDeepHistory(symbol)
+                    ? loading ? "Loading candles around that date…" : `Any day since ${DATABENTO_MIN_DATE}. Loaded now: ${toDateInput(bars[0].t)} → ${toDateInput(bars[bars.length - 1].t)}; another date loads its own period.`
+                    : `Data available: ${toDateInput(bars[0].t)} → ${toDateInput(bars[bars.length - 1].t)}`}
+                </span>
               </div>
             </div>
 
