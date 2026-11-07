@@ -67,7 +67,7 @@ export interface ChartStyle {
 }
 export const DEFAULT_CHART_STYLE: ChartStyle = {
   bg: "", grid: "", gridOn: true, crosshair: "", crossStyle: "dashed",
-  upBody: "", downBody: "", upWick: "", downWick: "", upBorder: "", downBorder: "", borders: false, priceLine: true, execMarks: false, execLabels: true, execShape: "topstep", execSize: 12, execBuy: "", execSell: "", execOutline: true, execText: "topstep", execLabel: "",
+  upBody: "", downBody: "", upWick: "", downWick: "", upBorder: "", downBorder: "", borders: false, priceLine: true, execMarks: false, execLabels: true, execShape: "topstep", execSize: 8, execBuy: "", execSell: "", execOutline: true, execText: "topstep", execLabel: "",
   bodyOn: true, wickOn: true, prevClose: false, vGridOn: false, textColor: "", textSize: 12, watermark: "none",
   pnlUnit: "money", reverseBtn: true, extendLines: true, align: "center",
 };

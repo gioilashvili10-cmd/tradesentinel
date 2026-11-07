@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Search, X } from "lucide-react";
-import { INSTRUMENTS, INST_CATEGORIES, instrumentCategory, type InstCategory, type Instrument } from "@/lib/backtest/core";
+import { INSTRUMENTS, INST_CATEGORIES, instrumentCategory, isPickable, type InstCategory, type Instrument } from "@/lib/backtest/core";
 
 type Mode = "multi" | "single";
 
@@ -29,7 +29,7 @@ export function SymbolSearch({
     }
   }, []);
 
-  const all = useMemo(() => [...INSTRUMENTS, ...Object.values(customs).filter((c) => !INSTRUMENTS.some((i) => i.symbol === c.symbol))], [customs]);
+  const all = useMemo(() => [...INSTRUMENTS, ...Object.values(customs).filter((c) => !INSTRUMENTS.some((i) => i.symbol === c.symbol))].filter((i) => isPickable(i.symbol)), [customs]);
   const query = q.trim().toLowerCase();
   const rows = useMemo(() => {
     const scored: { i: Instrument; score: number }[] = [];
@@ -50,14 +50,6 @@ export function SymbolSearch({
     return scored.map((x) => x.i);
   }, [all, query, cat]);
 
-  // any Yahoo ticker can be used even when it isn't in the list (e.g. a stock)
-  const adhoc = useMemo<Instrument | null>(() => {
-    const t = q.trim().toUpperCase();
-    if (!/^[A-Z0-9.^=-]{1,15}$/.test(t)) return null;
-    if (all.some((i) => i.symbol.toUpperCase() === t)) return null;
-    return { symbol: t, name: t, pointValue: 1, decimals: 2 };
-  }, [q, all]);
-
   const full = mode === "multi" && selected.length >= max;
   const pick = (i: Instrument) => {
     if (mode === "multi" && !selected.includes(i.symbol) && full) return;
@@ -76,12 +68,12 @@ export function SymbolSearch({
       <div role="dialog" aria-label="Symbol search" className="bt-modal" style={{ width: 640 }} onPointerDown={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "16px 20px 10px" }}>
           <Search className="h-5 w-5" style={{ opacity: 0.7 }} />
-          <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search symbol or company" aria-label="Search symbols"
+          <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search futures or forex pairs" aria-label="Search symbols"
             style={{ flex: 1, background: "transparent", outline: "none", fontSize: 18, color: "inherit", minWidth: 0 }}
             onKeyDown={(e) => {
               if (e.key === "Escape") onClose();
               else if (e.key === "Enter") {
-                const first = rows[0] ?? adhoc;
+                const first = rows[0];
                 if (first) pick(first);
               }
             }} />
@@ -97,17 +89,7 @@ export function SymbolSearch({
           ))}
         </div>
         <div style={{ overflowY: "auto", flex: 1, minHeight: 120, borderTop: "1px solid rgba(255,255,255,.07)" }}>
-          {adhoc && cat === "All" && (
-            <button type="button" className="bt-srow" onClick={() => pick(adhoc)}>
-              <span className="bt-sico">{adhoc.symbol.slice(0, 1)}</span>
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 600 }}>{adhoc.symbol}</div>
-                <div style={{ fontSize: 12, opacity: 0.6 }}>Use “{adhoc.symbol}” as a Yahoo Finance ticker (stocks, ETFs, anything)</div>
-              </span>
-              {selected.includes(adhoc.symbol) && <Check className="h-4 w-4" />}
-            </button>
-          )}
-          {rows.length === 0 && !adhoc && <div style={{ padding: "28px 20px", textAlign: "center", opacity: 0.6, fontSize: 13.5 }}>Nothing matches “{q}”.</div>}
+          {rows.length === 0 && <div style={{ padding: "28px 20px", textAlign: "center", opacity: 0.6, fontSize: 13.5 }}>Nothing matches “{q}”.</div>}
           {rows.map((i) => {
             const on = selected.includes(i.symbol);
             return (

@@ -6,9 +6,10 @@
  *           candle is Sun/Mon-Thu 18:00 → 17:00 next day and carries the date of the day it closes
  *           (what TradingView shows for NQ1!, ES1!, …). Weeks start with the Sunday-evening session.
  *  - "ny":  stocks, ETFs, indices — the New York calendar day (pre- and after-market stay in their own day).
- *  - "utc": forex, crypto and anything unknown — UTC days (the previous behaviour).
+ *  - "fx":  forex spot. The trading day starts 17:00 New York time (what TradingView shows for EURUSD etc.).
+ *  - "utc": crypto and anything unknown — UTC days (the previous behaviour).
  */
-export type Anchor = "utc" | "ny" | "cme";
+export type Anchor = "utc" | "ny" | "cme" | "fx";
 
 const H = 3_600_000;
 const DAY = 86_400_000;
@@ -45,7 +46,7 @@ export function nyOffsetMs(t: number): number {
   return t >= s && t < e ? -4 * H : -5 * H;
 }
 
-const shiftOf = (a: Anchor) => (a === "cme" ? 6 * H : 0);
+const shiftOf = (a: Anchor) => (a === "cme" ? 6 * H : a === "fx" ? 7 * H : 0);
 
 /** Index of the trading day (days since 1970-01-01 of its date) that contains `t`. */
 export function sessionDay(t: number, anchor: Anchor): number {
@@ -103,5 +104,6 @@ export function bucketStart(t: number, tfMin: number, anchor: Anchor = "utc"): n
 export function anchorOf(symbol: string): Anchor {
   if (symbol.endsWith("=F")) return "cme";
   if (symbol.startsWith("^") || /^[A-Z]{1,5}(\.[A-Z])?$/.test(symbol)) return "ny"; // indices, stocks and ETFs
-  return "utc"; // forex, crypto, CSV files
+  if (symbol.endsWith("=X")) return "fx"; // forex pairs
+  return "utc"; // crypto, CSV files
 }

@@ -115,18 +115,6 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
       <div style={{ position: "absolute", left: 12, top: 8, zIndex: 2, pointerEvents: "none", display: "flex", gap: 8, alignItems: "baseline", fontSize: 12, color: headColor, textShadow: lightBg ? "0 1px 3px rgba(255,255,255,.85)" : "0 1px 4px #000", whiteSpace: "nowrap", maxWidth: "calc(100% - 96px)", overflow: "hidden" }}>
         <span style={{ fontWeight: 600, flexShrink: 0 }}>{p.name}</span>
         <span style={{ opacity: 0.6, flexShrink: 0 }}>{tfLabel(tfMin)}</span>
-        {last && (
-          <span className="metric-num" style={{ fontVariantNumeric: "tabular-nums", opacity: 0.85 }}>
-            O {last.o.toFixed(p.decimals)} H {last.h.toFixed(p.decimals)} L {last.l.toFixed(p.decimals)} C {last.c.toFixed(p.decimals)}
-            {chg != null && chgPct != null ? (
-              <span style={{ marginLeft: 8, color: chg >= 0 ? "var(--theme-metric-accent)" : "var(--theme-neg-accent)" }}>
-                {chg >= 0 ? "+" : ""}{chg.toFixed(p.decimals)} ({chg >= 0 ? "+" : ""}{chgPct.toFixed(2)}%)
-              </span>
-            ) : (
-              <span style={{ marginLeft: 6, color: up ? "var(--theme-metric-accent)" : "var(--theme-neg-accent)" }}>{up ? "▲" : "▼"}</span>
-            )}
-          </span>
-        )}
       </div>
       {(() => {
         const rows = p.inds.filter((i) => i.on);

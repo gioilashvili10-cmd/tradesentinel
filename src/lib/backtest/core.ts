@@ -20,8 +20,11 @@ export interface Instrument {
 }
 
 export type InstCategory = "Futures" | "Forex" | "Crypto" | "Indices" | "Stocks" | "Funds";
-export const INST_CATEGORIES: InstCategory[] = ["Futures", "Forex", "Crypto", "Indices", "Stocks", "Funds"];
+/** The markets that can be picked. Older saved sessions may still hold other symbols; those keep working (see INSTRUMENTS). */
+export const INST_CATEGORIES: InstCategory[] = ["Futures", "Forex"];
 const FUNDS = new Set(["SPY", "QQQ", "IWM", "DIA", "GLD", "SLV", "TLT", "XLK", "XLF", "XLE", "ARKK", "SMH", "USO"]);
+/** Instruments offered in the symbol search. */
+export const isPickable = (symbol: string) => INST_CATEGORIES.includes(instrumentCategory(symbol));
 export function instrumentCategory(symbol: string): InstCategory {
   if (symbol.endsWith("=F")) return "Futures";
   if (symbol.endsWith("=X")) return "Forex";
@@ -31,6 +34,7 @@ export function instrumentCategory(symbol: string): InstCategory {
   return "Stocks";
 }
 
+/** $ per 1.0 price move per standard lot. For forex pairs that do not quote in USD the exact value is computed when the data loads (server); these are only fallbacks. */
 export const INSTRUMENTS: Instrument[] = [
   { symbol: "MNQ=F", name: "Micro Nasdaq (MNQ)", pointValue: 2, decimals: 2 },
   { symbol: "NQ=F", name: "Nasdaq (NQ)", pointValue: 20, decimals: 2 },
@@ -44,18 +48,18 @@ export const INSTRUMENTS: Instrument[] = [
   { symbol: "CL=F", name: "Crude Oil (CL)", pointValue: 1000, decimals: 2 },
   { symbol: "EURUSD=X", name: "EUR/USD", pointValue: 100000, decimals: 5 },
   { symbol: "GBPUSD=X", name: "GBP/USD", pointValue: 100000, decimals: 5 },
-  { symbol: "USDJPY=X", name: "USD/JPY", pointValue: 1000, decimals: 3 },
+  { symbol: "USDJPY=X", name: "USD/JPY", pointValue: 650, decimals: 3 },
   { symbol: "BTC-USD", name: "Bitcoin", pointValue: 1, decimals: 2 },
   { symbol: "ETH-USD", name: "Ethereum", pointValue: 1, decimals: 2 },
   { symbol: "SPY", name: "SPY (S&P 500 ETF)", pointValue: 1, decimals: 2 },
   { symbol: "QQQ", name: "QQQ (Nasdaq ETF)", pointValue: 1, decimals: 2 },
   { symbol: "DX-Y.NYB", name: "US Dollar Index (DXY)", pointValue: 1, decimals: 3 },
   { symbol: "AUDUSD=X", name: "AUD/USD", pointValue: 100000, decimals: 5 },
-  { symbol: "USDCAD=X", name: "USD/CAD", pointValue: 100000, decimals: 5 },
-  { symbol: "USDCHF=X", name: "USD/CHF", pointValue: 100000, decimals: 5 },
+  { symbol: "USDCAD=X", name: "USD/CAD", pointValue: 72000, decimals: 5 },
+  { symbol: "USDCHF=X", name: "USD/CHF", pointValue: 125000, decimals: 5 },
   { symbol: "NZDUSD=X", name: "NZD/USD", pointValue: 100000, decimals: 5 },
-  { symbol: "EURJPY=X", name: "EUR/JPY", pointValue: 1000, decimals: 3 },
-  { symbol: "GBPJPY=X", name: "GBP/JPY", pointValue: 1000, decimals: 3 },
+  { symbol: "EURJPY=X", name: "EUR/JPY", pointValue: 650, decimals: 3 },
+  { symbol: "GBPJPY=X", name: "GBP/JPY", pointValue: 650, decimals: 3 },
   { symbol: "SI=F", name: "Silver (SI)", pointValue: 5000, decimals: 3 },
   { symbol: "NG=F", name: "Natural Gas (NG)", pointValue: 10000, decimals: 3 },
   { symbol: "ZB=F", name: "30Y T-Bond (ZB)", pointValue: 1000, decimals: 2 },

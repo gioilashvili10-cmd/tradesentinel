@@ -346,6 +346,9 @@ function BacktestPage() {
         if (!win) setBars([]);
         return;
       }
+      // forex pairs that don't quote in USD: the server computes the exact $ value of the lot from the current rate
+      const lotValue = (main as { pointValue?: number }).pointValue;
+      if (!deep && lotValue && lotValue > 0) setPointValue(lotValue);
       const st2: Record<string, Bar[]> = {};
       const h2: Record<string, Tier[]> = {};
       const failed: string[] = [];
@@ -1246,8 +1249,7 @@ function BacktestPage() {
               {!hasDeepHistory(symbol) && (
               <Field label="History">
                 <select value={range} onChange={(e) => setRange(e.target.value as RangeId)} className="ctl">
-                  <option value="custom">Choose dates (from – to) · 2019 → today · futures</option>
-                  {RANGES.map((r) => <option key={r.id} value={r.id}>{r.label} (any instrument)</option>)}
+                  {RANGES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
                 </select>
               </Field>
               )}
