@@ -4,12 +4,18 @@ export interface PerfDimension {
   key: string;
   label: string;
   value: number;
+  /** the real number behind the 0–100 score, e.g. "1.82" or "-$420" */
+  detail?: string;
+  /** short caption under the number, e.g. "12 W · 9 L" */
+  note?: string;
 }
 
 export interface PerfScore {
   dimensions: PerfDimension[];
   score: number;
 }
+
+const usd = (n: number) => `${n < 0 ? "-" : ""}$${Math.round(Math.abs(n)).toLocaleString("en-US")}`;
 
 export function computePerformanceScore(trades: Trade[]): PerfScore {
   const m = computeMetrics(trades);
@@ -51,13 +57,14 @@ export function computePerformanceScore(trades: Trade[]): PerfScore {
   const rf = mdd > 0 ? m.netPnL / mdd : m.netPnL > 0 ? 3 : 0;
   const recovery = Math.max(0, Math.min(100, (rf / 3) * 100));
 
+  const greenDays = days.filter((v) => v > 0).length;
   const dimensions: PerfDimension[] = [
-    { key: "win", label: "Win %", value: winPct },
-    { key: "pf", label: "Profit Factor", value: profitFactor },
-    { key: "awl", label: "Avg Win/Loss", value: avgWinLoss },
-    { key: "rec", label: "Recovery Factor", value: recovery },
-    { key: "dd", label: "Max Drawdown", value: maxDrawdown },
-    { key: "cons", label: "Consistency", value: consistency },
+    { key: "win", label: "Win %", value: winPct, detail: trades.length ? `${winPct.toFixed(0)}%` : "—", note: `${wins.length}W · ${losses.length}L` },
+    { key: "pf", label: "Profit Factor", value: profitFactor, detail: gl > 0 ? pf.toFixed(2) : gp > 0 ? "∞" : "—", note: gl > 0 ? "profit per $1 lost" : "no losses yet" },
+    { key: "awl", label: "Avg Win/Loss", value: avgWinLoss, detail: al > 0 ? `${awl.toFixed(2)}×` : aw > 0 ? "∞" : "—", note: wins.length || losses.length ? `${usd(aw)} / ${usd(-al)}` : "" },
+    { key: "rec", label: "Recovery Factor", value: recovery, detail: mdd > 0 ? rf.toFixed(2) : m.netPnL > 0 ? "∞" : "—", note: "net P&L ÷ drawdown" },
+    { key: "dd", label: "Max Drawdown", value: maxDrawdown, detail: trades.length ? usd(-mdd) : "—", note: "peak to trough" },
+    { key: "cons", label: "Consistency", value: consistency, detail: days.length ? `${consistency.toFixed(0)}%` : "—", note: `${greenDays} of ${days.length} days green` },
   ];
 
   const score = trades.length
