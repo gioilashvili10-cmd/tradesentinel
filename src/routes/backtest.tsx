@@ -10,6 +10,7 @@ import { ChartPane, tfLabel } from "@/components/backtest/ChartPane";
 import { IndicatorModal } from "@/components/backtest/IndicatorModal";
 import { LayoutIcon, LayoutMenu, dividerSegments, layoutOf, type LayoutId, type SyncState } from "@/components/backtest/layouts";
 import { SymbolSearch } from "@/components/backtest/SymbolSearch";
+import { StartDatePicker } from "@/components/backtest/StartDatePicker";
 import { ChartSettings } from "@/components/backtest/ChartSettings";
 import { fetchBacktestBars, fetchDailyHistory } from "@/lib/backtest.functions";
 import { fetchFuturesBars, unpackBars } from "@/lib/databento.functions";
@@ -1279,22 +1280,23 @@ function BacktestPage() {
             <div className="mb-1 text-[13px] font-semibold">{loadedLabel}</div>
             <div className="text-[12px] text-muted-foreground">{fmtDT(bars[0].t)} → {fmtDT(bars[total - 1].t)}</div>
 
-            <div className="mt-5">
-              <div className="mb-2 flex items-center justify-between text-[12px]">
-                <span className="text-muted-foreground">Start replay at</span>
-                <span className="metric-num font-medium">{fmtDT(bars[startIdx].t)}</span>
+            <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+              <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+                <div>
+                  <div className="text-[10.5px] uppercase tracking-[0.18em] text-muted-foreground">Replay starts</div>
+                  <div className="metric-num mt-1.5 text-[26px] font-light leading-none tracking-tight">{fmtDT(bars[startIdx].t)}</div>
+                </div>
+                <div className="text-[11.5px] leading-relaxed text-muted-foreground sm:max-w-[320px] sm:text-right">
+                  {source === "market" && hasDeepHistory(symbol)
+                    ? loading ? "Loading candles around that date…" : `Pick any day since ${DATABENTO_MIN_DATE}. Loaded now: ${toDateInput(bars[0].t)} → ${toDateInput(bars[bars.length - 1].t)}. A date outside it loads its own period.`
+                    : `Data available: ${toDateInput(bars[0].t)} → ${toDateInput(bars[bars.length - 1].t)}`}
+                </div>
               </div>
-              <div className="mb-3 flex flex-wrap items-center gap-3">
-                <label className="text-[12px] text-muted-foreground" htmlFor="bt-start-date">Start date</label>
-                <input id="bt-start-date" type="date" value={startDate || toDateInput(bars[startIdx].t)}
+              <div className="mt-4">
+                <StartDatePicker value={startDate || toDateInput(bars[startIdx].t)} disabled={loading}
                   min={source === "market" && hasDeepHistory(symbol) ? DATABENTO_MIN_DATE : toDateInput(bars[0].t)}
                   max={source === "market" && hasDeepHistory(symbol) ? isoDay(dayNum(deepTo) - 3 * dayMs) : toDateInput(bars[bars.length - 31]?.t ?? bars[bars.length - 1].t)}
-                  onChange={(e) => { if (e.target.value) setStartDate(e.target.value); }} disabled={loading} className="ctl" style={{ width: 170, height: 34 }} aria-label="Start date" />
-                <span className="text-[11.5px] text-muted-foreground">
-                  {source === "market" && hasDeepHistory(symbol)
-                    ? loading ? "Loading candles around that date…" : `Any day since ${DATABENTO_MIN_DATE}. Loaded now: ${toDateInput(bars[0].t)} → ${toDateInput(bars[bars.length - 1].t)}; another date loads its own period.`
-                    : `Data available: ${toDateInput(bars[0].t)} → ${toDateInput(bars[bars.length - 1].t)}`}
-                </span>
+                  onChange={(v) => setStartDate(v)} />
               </div>
             </div>
 
