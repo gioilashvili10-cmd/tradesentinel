@@ -31,94 +31,61 @@ function BigScore({ score, reveal, size }: { score: number; reveal: number; size
 }
 
 /* ----------------------------------------------------------------------- Radar */
-const SHORT: Record<string, string> = { "Win %": "WIN", "Profit Factor": "PF", "Avg Win/Loss": "W/L", "Recovery Factor": "REC", "Max Drawdown": "DD", "Consistency": "CONS" };
-
-/** The shape of your edge: one hexagon, the real number behind every corner, and a marker on the weakest link. */
+/** Quiet, editorial layout: one large light number, a hairline shape, six honest lines. */
 function Radar({ dims, score, reveal, compact }: VProps) {
   const n = dims.length;
-  const cx = 120, cy = 118, R = 78;
+  const cx = 70, cy = 70, R = 54;
   const ang = (i: number) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
-  const pt = (i: number, v: number, r = R) => [cx + r * (v / 100) * Math.cos(ang(i)), cy + r * (v / 100) * Math.sin(ang(i))] as const;
+  const pt = (i: number, v: number) => [cx + R * (v / 100) * Math.cos(ang(i)), cy + R * (v / 100) * Math.sin(ang(i))] as const;
   const poly = (v: (i: number) => number) => dims.map((_, i) => pt(i, v(i)).join(",")).join(" ");
   const g = easeInOutCubic(reveal);
-  const [hov, setHov] = useState<number | null>(null);
   const weakest = dims.reduce((w, d, i) => (d.value < dims[w].value ? i : w), 0);
-  const strongest = dims.reduce((w, d, i) => (d.value > dims[w].value ? i : w), 0);
-  const uid = useMemo(() => Math.random().toString(36).slice(2, 7), []);
-  const svg = (
-    <svg viewBox="0 0 240 236" className={cn("mx-auto w-full shrink-0", compact ? "max-w-[230px]" : "max-w-[290px]")} role="img" aria-label="Performance shape">
-      <defs>
-        <radialGradient id={`rg-${uid}`} cx="50%" cy="50%" r="60%">
-          <stop offset="0%" stopColor="var(--theme-metric-accent)" stopOpacity="0.5" />
-          <stop offset="100%" stopColor="var(--theme-metric-accent)" stopOpacity="0.08" />
-        </radialGradient>
-      </defs>
-      {[33, 66, 100].map((l) => (
-        <polygon key={l} points={poly(() => l)} fill="none" stroke={GRID} strokeWidth="1" />
-      ))}
-      {dims.map((_, i) => {
-        const [x, y] = pt(i, 100);
-        return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke={GRID} strokeWidth="1" strokeDasharray="1 4" />;
-      })}
-      {/* the 70-point "strong" line */}
-      <polygon points={poly(() => 70)} fill="none" stroke={ACC} strokeOpacity="0.4" strokeWidth="1" strokeDasharray="3 4" />
-      <polygon points={poly((i) => clamp(dims[i].value) * g)} fill={`url(#rg-${uid})`} stroke={ACC} strokeWidth="1.8" strokeLinejoin="round" style={{ filter: "drop-shadow(0 0 7px color-mix(in srgb, var(--theme-metric-accent) 45%, transparent))" }} />
+  const shape = (
+    <svg viewBox="0 0 140 140" className={cn("shrink-0", compact ? "h-[150px] w-[150px]" : "h-[132px] w-[132px]")} role="img" aria-label="Performance shape">
+      <polygon points={poly(() => 100)} fill="none" stroke={GRID} strokeWidth="0.8" />
+      <polygon points={poly(() => 50)} fill="none" stroke={GRID} strokeWidth="0.8" />
+      <polygon points={poly((i) => clamp(dims[i].value) * g)} fill="color-mix(in srgb, var(--theme-metric-accent) 9%, transparent)" stroke={ACC} strokeWidth="1.1" strokeLinejoin="round" />
       {dims.map((d, i) => {
         const [x, y] = pt(i, clamp(d.value) * g);
-        const [lx, ly] = pt(i, 100, R + 17);
-        const c = Math.cos(ang(i));
-        const anchor = Math.abs(c) < 0.2 ? "middle" : c > 0 ? "start" : "end";
-        const on = hov === i;
-        const weak = i === weakest && dims.length > 1 && d.value < 70;
-        return (
-          <g key={d.label} onMouseEnter={() => setHov(i)} onMouseLeave={() => setHov(null)} style={{ cursor: "default" }}>
-            {weak && <circle cx={x} cy={y} r="9" fill="none" stroke="var(--theme-neg-accent)" strokeOpacity="0.55" strokeWidth="1.2" strokeDasharray="2 2" />}
-            <circle cx={x} cy={y} r={on ? 4.6 : 3} fill={quality(d.value)} style={{ transition: "r 120ms" }} />
-            <text x={lx} y={ly} textAnchor={anchor} dominantBaseline="middle" fontSize="10" fontWeight="700" letterSpacing="0.08em" style={{ fill: on ? ACC : LABEL, transition: "fill 120ms" }}>
-              {SHORT[d.label] ?? d.label}
-            </text>
-            <circle cx={x} cy={y} r="14" fill="transparent" />
-          </g>
-        );
+        return i === weakest && d.value < 70 ? <circle key={d.label} cx={x} cy={y} r="2.6" fill="var(--theme-neg-accent)" /> : null;
       })}
     </svg>
   );
-  if (compact) {
-    return <div>{svg}<div className="mt-1 text-center"><BigScore score={score} reveal={reveal} size="text-xl" /></div></div>;
-  }
+  if (compact) return <div className="flex flex-col items-center">{shape}<div className="mt-1"><BigScore score={score} reveal={reveal} size="text-xl" /></div></div>;
   return (
-    <div>
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-5">
-        <div className="mx-auto w-full max-w-[290px] shrink-0 sm:mx-0">{svg}</div>
-        <ul className="min-w-[250px] flex-1 divide-y divide-white/[0.06]">
-          {dims.map((d, i) => {
-            const on = hov === i;
-            return (
-              <li key={d.label} onMouseEnter={() => setHov(i)} onMouseLeave={() => setHov(null)} className="py-2.5 first:pt-0 last:pb-0" style={{ opacity: 0.35 + 0.65 * easeInOutCubic(stage(reveal, i, dims.length, 0.6)) }}>
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-[12.5px]" style={{ color: on ? "var(--foreground)" : LABEL }}>{d.label}</span>
-                  <span className="metric-num text-[1.05rem] font-bold leading-none" style={{ color: quality(d.value) }}>{d.detail ?? Math.round(d.value)}</span>
-                </div>
-                <div className="relative mt-2 h-[4px] rounded-full" style={{ background: TRACK }}>
-                  <div className="h-full rounded-full" style={{ width: `${clamp(d.value) * easeInOutCubic(stage(reveal, i, dims.length))}%`, background: quality(d.value), boxShadow: on ? `0 0 10px ${quality(d.value)}` : undefined }} />
-                  <span className="absolute -top-[3px] h-[10px] w-px" style={{ left: "70%", background: "rgba(var(--tint-rgb), 0.35)" }} />
-                </div>
-                {d.note && <div className="mt-1 text-[11px] text-muted-foreground/80">{d.note}</div>}
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-      <div className="mt-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-t border-white/[0.07] pt-4">
-        <div className="flex items-end gap-3">
-          <BigScore score={score} reveal={reveal} size="text-[2.6rem]" />
-          <span className="pb-1 text-[12px] text-muted-foreground">/ 100 · {grade(score)}</span>
+    <div className="grid items-center gap-x-14 gap-y-8 md:grid-cols-[auto_1fr]">
+      <div className="flex items-center gap-7 md:flex-col md:items-start md:gap-6">
+        <div>
+          <div className="metric-num leading-none tabular-nums" style={{ color: "var(--foreground)", fontSize: "4.6rem", fontWeight: 200, letterSpacing: "-0.045em" }}>
+            {Math.round(score * easeInOutCubic(reveal))}
+          </div>
+          <div className="mt-2.5 flex items-center gap-2 text-[10.5px] font-medium uppercase tracking-[0.22em] text-muted-foreground">
+            <span className="h-px w-5" style={{ background: ACC }} />
+            {grade(score)}
+          </div>
         </div>
-        <div className="text-right text-[12px] leading-relaxed text-muted-foreground">
-          <div><span style={{ color: "var(--theme-neg-accent)" }}>▼</span> Weakest link <b className="font-semibold text-foreground">{dims[weakest]?.label}</b></div>
-          <div><span style={{ color: ACC }}>▲</span> Your edge <b className="font-semibold text-foreground">{dims[strongest]?.label}</b></div>
-        </div>
+        {shape}
       </div>
+      <ul className="min-w-0">
+        {dims.map((d, i) => {
+          const weak = i === weakest && d.value < 70;
+          const col = weak ? "var(--theme-neg-accent)" : ACC;
+          return (
+            <li key={d.label} title={d.note} className="border-b border-white/[0.06] py-3.5 first:pt-0 last:border-b-0 last:pb-0" style={{ opacity: 0.3 + 0.7 * easeInOutCubic(stage(reveal, i, dims.length, 0.6)) }}>
+              <div className="flex items-baseline justify-between gap-4">
+                <span className="flex items-baseline gap-2 text-[12.5px] text-muted-foreground">
+                  {d.label}
+                  {weak && <span className="text-[9.5px] font-medium uppercase tracking-[0.18em]" style={{ color: col }}>weakest</span>}
+                </span>
+                <span className="metric-num text-[15px] font-medium tabular-nums">{d.detail ?? Math.round(d.value)}</span>
+              </div>
+              <div className="mt-2.5 h-px w-full" style={{ background: TRACK }}>
+                <div className="h-[2px] -translate-y-[0.5px] rounded-full" style={{ width: `${clamp(d.value) * easeInOutCubic(stage(reveal, i, dims.length))}%`, background: col, opacity: weak ? 1 : 0.8 }} />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
