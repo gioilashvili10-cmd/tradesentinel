@@ -84,7 +84,8 @@ export function tidyBars(bars: Bar[]): Bar[] {
       if (b.h > last.h) last.h = b.h;
       if (b.l < last.l) last.l = b.l;
       last.c = b.c;
-      if (b.v != null) last.v = (last.v ?? 0) + b.v;
+      // the same minute can arrive twice (neighbouring requests overlap by a few days): that's one candle, not double the volume
+      if (b.v != null) last.v = Math.max(last.v ?? 0, b.v);
     } else out.push(b);
   }
   return out;

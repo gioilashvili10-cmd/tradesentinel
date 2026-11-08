@@ -155,11 +155,14 @@ function BacktestPage() {
     const hi = bars.length - 30;
     if (startDate) {
       const [y, m, d] = startDate.split("-").map(Number);
-      const target = new Date(y, (m || 1) - 1, d || 1).getTime();
+      // futures / forex: the picked day is the TRADING day (opens 17:00 New York the evening before), the same wherever you are
+      const an = anchorOf(symbol);
+      const sess = an !== "utc";
+      const target = sess ? Date.UTC(y, (m || 1) - 1, d || 1) / dayMs : new Date(y, (m || 1) - 1, d || 1).getTime();
       let a = 0, b = bars.length;
       while (a < b) {
         const mid = (a + b) >> 1;
-        if (bars[mid].t < target) a = mid + 1;
+        if ((sess ? sessionDay(bars[mid].t, an) : bars[mid].t) < target) a = mid + 1;
         else b = mid;
       }
       return Math.max(Math.min(30, hi), Math.min(hi, a)); // keep a little history on screen even for the first day
@@ -730,14 +733,22 @@ function BacktestPage() {
   };
 
   /** One button does it all: load the candles around the chosen day, then open the replay. */
+  const going = useRef(false);
   const go = async () => {
-    if (loading) return;
+    if (loading || going.current) return;
     if (source === "csv") return start();
-    const deep = range === "custom" && hasDeepHistory(symbol);
-    const day = /^\d{4}-\d{2}-\d{2}$/.test(startDate) ? startDate : deepFrom;
-    triedDay.current = day;
-    const out = await loadMarket(deep ? { startDay: day } : undefined);
-    if (out) start(out);
+    going.current = true; // a second click while the candles load must not start a second load
+    try {
+      const deep = range === "custom" && hasDeepHistory(symbol);
+      const day = /^\d{4}-\d{2}-\d{2}$/.test(startDate) ? startDate : deepFrom;
+      triedDay.current = day;
+      const out = await loadMarket(deep ? { startDay: day } : undefined);
+      if (out) start(out);
+    } catch {
+      setError("Something went wrong while loading the candles. Try again.");
+    } finally {
+      going.current = false;
+    }
   };
 
   const openSession = async (id: string) => {
