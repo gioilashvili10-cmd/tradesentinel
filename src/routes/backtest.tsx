@@ -79,6 +79,15 @@ const TZ_LIST: { id: string; name: string }[] = [
 ];
 const round = (p: number, dec: number) => Number(p.toFixed(dec));
 
+/**
+ * Leaving the page inside the app unmounts it. These survive that: the open replay's candles stay in memory (coming back is
+ * instant, no waiting), and a load that was still running finishes in the background and opens the replay when you return.
+ */
+type Live = { id: string; bars: Bar[]; store: Record<string, Bar[]>; hist: Record<string, Tier[]> };
+let LIVE: Live | null = null;
+let LOADING = false;
+let ON_READY: ((id: string) => void) | null = null;
+
 function BacktestPage() {
   const fetchBars = useServerFn(fetchBacktestBars);
   const fetchDeepRaw = useServerFn(fetchFuturesBars);
@@ -729,7 +738,21 @@ function BacktestPage() {
       // earlier-years tiers (hourly / daily) are stored next to the replay candles
       ...Object.fromEntries(syms.flatMap((sy) => (over ? [] : hist[sy] ?? []).map((t) => [`${sy}~r${t.res}`, t.bars] as const))),
     });
+    // the session exists from this moment (even if you leave the page right now)
+    saveSessionRec({
+      id, name, strategy: meta.current.strategy, createdAt: meta.current.createdAt, updatedAt: Date.now(), symbols: syms,
+      customs: Object.fromEntries(syms.filter((sy) => customs[sy]).map((sy) => [sy, customs[sy]])),
+      pointValue: st0.settings.pointValue, decimals, commission: st0.settings.commission, startBalance: st0.settings.startBalance,
+      dataFrom: sBars[0].t, dataTo: sBars[sBars.length - 1].t, startT: sBars[sIdx].t, cursorT: sBars[sIdx].t, state: st0,
+    });
     enterReplay(sBars, syms, st0, sIdx);
+    if (!mounted.current) {
+      // you left the page while the candles loaded: keep them for when you come back
+      const live: Live = { id, bars: sBars, store: sStore, hist: {} };
+      LIVE = live;
+      for (const l of over?.laters ?? []) void l.p.then(({ hist: th }) => { if (LIVE === live && th.length) live.hist[l.sy] = th; }).catch(() => {});
+      ON_READY?.(id);
+    }
   };
 
   /** One button does it all: load the candles around the chosen day, then open the replay. */
@@ -738,6 +761,7 @@ function BacktestPage() {
     if (loading || going.current) return;
     if (source === "csv") return start();
     going.current = true; // a second click while the candles load must not start a second load
+    LOADING = true;
     try {
       const deep = range === "custom" && hasDeepHistory(symbol);
       const day = /^\d{4}-\d{2}-\d{2}$/.test(startDate) ? startDate : deepFrom;
@@ -748,15 +772,18 @@ function BacktestPage() {
       setError("Something went wrong while loading the candles. Try again.");
     } finally {
       going.current = false;
+      LOADING = false;
     }
   };
 
   const openSession = async (id: string) => {
-    const rec = recs.find((r) => r.id === id);
+    const rec = recs.find((r) => r.id === id) ?? loadSessionRecs().find((r) => r.id === id);
     if (!rec || opening) return;
     setOpening(true);
     try {
-      const data = await getSessionBars(rec.id, rec.symbols);
+      const live = LIVE && LIVE.id === rec.id ? LIVE : null;
+      LIVE = null;
+      const data = live ? { [rec.symbols[0]]: live.bars, ...live.store } : await getSessionBars(rec.id, rec.symbols);
       if (!data) {
         toast.error("This session's candles aren't stored in this browser (cleared site data?). Start a new session with the same dates.");
         return;
@@ -779,9 +806,9 @@ function BacktestPage() {
       barsRef.current = main;
       setStore(extra);
       const keys = rec.symbols.flatMap((sy) => [`${sy}~r60`, `${sy}~r1440`]);
-      const tierData = await getSessionBarsLoose(rec.id, keys);
-      const h2: Record<string, Tier[]> = {};
-      for (const sy of rec.symbols) {
+      const tierData = live ? {} : await getSessionBarsLoose(rec.id, keys);
+      const h2: Record<string, Tier[]> = live ? { ...live.hist } : {};
+      for (const sy of live ? [] : rec.symbols) {
         const ts: Tier[] = [];
         if (tierData[`${sy}~r1440`]) ts.push({ res: 1440, bars: tierData[`${sy}~r1440`] });
         if (tierData[`${sy}~r60`]) ts.push({ res: 60, bars: tierData[`${sy}~r60`] });
@@ -822,6 +849,30 @@ function BacktestPage() {
       cursorT: t,
       state: s,
     });
+  }, []);
+
+  const openRef = useRef(openSession);
+  openRef.current = openSession;
+  const mounted = useRef(true);
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  const histRef = useRef(hist);
+  histRef.current = hist;
+  const [bgLoad, setBgLoad] = useState(false);
+  useEffect(() => {
+    mounted.current = true;
+    ON_READY = (id) => { setBgLoad(false); void openRef.current(id); };
+    if (LIVE && loadSessionRecs().some((r) => r.id === LIVE!.id)) void openRef.current(LIVE.id); // you left mid-replay: back where you were
+    else if (LOADING) setBgLoad(true); // you left while candles were loading: they finish in the background
+    return () => {
+      mounted.current = false;
+      ON_READY = null;
+      if (phaseRef.current === "replay" && sessionId.current) {
+        persist(); // the 700 ms autosave would not have fired
+        LIVE = { id: sessionId.current, bars: barsRef.current, store: storeRef.current, hist: histRef.current };
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // autosave: shortly after anything changes, and when the tab is hidden or closed
@@ -999,9 +1050,9 @@ function BacktestPage() {
         e.preventDefault();
         if (e.shiftKey) undoRef.current.redo();
         else undoRef.current.undo();
-      } else if (e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && e.code === "KeyF") {
+      } else if ((e.shiftKey || e.ctrlKey || e.metaKey) && !e.altKey && e.code === "KeyF") {
         e.preventDefault();
-        zoomKey.current(); // Shift+F: maximise the active chart
+        zoomKey.current(); // Ctrl+F / Shift+F: full screen with every chart of the layout (not the browser's find box)
       } else if (e.code === "Space") {
         e.preventDefault();
         setPlaying((p) => !p);
@@ -1181,6 +1232,7 @@ function BacktestPage() {
     setRecs(loadSessionRecs());
     setFocusId(sessionId.current);
     setSaved(loadSessions());
+    LIVE = null;
     setView("hub");
     setPhase("setup");
   };
@@ -1297,13 +1349,14 @@ function BacktestPage() {
       else if (!on && document.fullscreenElement) void document.exitFullscreen();
     } catch { /* not supported */ }
   };
-  zoomKey.current = () => { const pn = panes[active] ?? panes[0]; if (pn) zoomChart(pn.id); };
   const toggleFullscreen = () => {
     try {
       if (document.fullscreenElement) void document.exitFullscreen();
       else void document.documentElement.requestFullscreen();
     } catch { /* not supported */ }
   };
+  // the whole workspace goes full screen with its layout intact; one single chart is maximised only with its own corner button
+  zoomKey.current = () => { if (zoomPane) setZoomPane(null); toggleFullscreen(); };
 
   /* =================================================================== UI */
   const header = (
@@ -1322,7 +1375,7 @@ function BacktestPage() {
     const total = bars.length;
     const deepPick = source === "market" && range === "custom" && hasDeepHistory(symbol);
     const csvReady = source === "csv" && total >= 60;
-    const canStart = !loading && (source === "market" || csvReady) && balance > 0 && pointValue > 0;
+    const canStart = !loading && !bgLoad && (source === "market" || csvReady) && balance > 0 && pointValue > 0;
     const switchSource = (k: Source) => {
       setSource(k);
       setBars([]); setStore({}); setHist({}); setLoadedLabel(""); setError(null); setStartDate("");
@@ -1488,7 +1541,7 @@ function BacktestPage() {
               </NwSection>
 
               <div className="nw-foot">
-                <span className="text-[12px] text-muted-foreground">{loading ? `Loading candles${loadProg ? ` · ${loadProg}` : ""}…` : ""}</span>
+                <span className="text-[12px] text-muted-foreground">{bgLoad ? "Your candles are still loading: the replay opens by itself when they are ready." : loading ? `Loading candles${loadProg ? ` · ${loadProg}` : ""}…` : ""}</span>
                 <button type="button" onClick={() => void go()} disabled={!canStart} className="nw-go">
                   <Play className="h-4 w-4" /> {loading ? "Loading candles…" : "Start replay"}
                 </button>
