@@ -35,6 +35,16 @@ export function NwSwitch({ on, onClick, label }: { on: boolean; onClick: () => v
   );
 }
 
+/** Compact labelled control (short label, never wraps). */
+export function NwField({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="nw-f">
+      <span title={label}>{label}</span>
+      {children}
+    </label>
+  );
+}
+
 /** Label above a block of controls. */
 export function NwLabel({ children }: { children: ReactNode }) {
   return <span className="nw-lab">{children}</span>;
@@ -53,6 +63,7 @@ export function NwStyles() {
       .nw-lab{display:block;margin-bottom:7px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--nw-mute)}
       .nw-grid{display:grid;gap:16px}
       .nw-grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .nw-grid-3{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
       .nw-grid-4{grid-template-columns:repeat(4,minmax(0,1fr))}
       .nw-row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
       .nw-note{margin-top:14px;font-size:12px;line-height:1.55;color:var(--nw-mute)}
@@ -86,11 +97,26 @@ export function NwStyles() {
       .nw-loaded b{color:var(--foreground);font-weight:600}
       .nw-dot{width:7px;height:7px;border-radius:99px;background:var(--theme-metric-accent,#30d158)}
       .nw-when{font-size:30px;font-weight:300;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+      .nw-f{display:block;min-width:0}
+      .nw-f>span{display:block;margin-bottom:5px;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--nw-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .nw-rules{margin-top:16px;padding-top:16px;border-top:1px solid var(--nw-line)}
+      .nw-rules .ctl{height:36px;font-size:13px;border-radius:10px;padding-left:11px;padding-right:8px}
+      .nw-rules .nw-grid-3+.nw-grid-3,.nw-more .nw-grid-3{margin-top:12px}
+      .nw-rules .nw-grid-3{margin-top:0}
+      .nw-rules .nw-grid-3:first-child{row-gap:12px}
+      .nw-more{margin-top:14px}
+      .nw-more summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;list-style:none;font-size:12.5px;color:var(--nw-mute);transition:color .15s}
+      .nw-more summary::-webkit-details-marker{display:none}
+      .nw-more summary::before{content:"+";display:inline-block;width:14px;text-align:center;font-size:15px;line-height:1}
+      .nw-more[open] summary::before{content:"–"}
+      .nw-more[open] summary{margin-bottom:12px}
+      .nw-more summary:hover{color:var(--foreground)}
       .nw-sub{margin-top:20px;padding:16px 18px;border:1px solid var(--nw-line);border-radius:16px;background:var(--nw-soft)}
       .nw-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:20px 28px;border-top:1px solid var(--nw-line);background:var(--nw-soft)}
       @media (max-width:720px){
         .nw-sec{padding:22px 18px}.nw-foot{padding:16px 18px}
         .nw-grid-2,.nw-grid-4{grid-template-columns:minmax(0,1fr)}
+        .nw-grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}
         .nw-when{font-size:24px}
         .nw-foot .nw-go{width:100%}
       }

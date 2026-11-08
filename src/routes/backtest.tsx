@@ -10,7 +10,7 @@ import { ChartPane, tfLabel } from "@/components/backtest/ChartPane";
 import { IndicatorModal } from "@/components/backtest/IndicatorModal";
 import { LayoutIcon, LayoutMenu, dividerSegments, layoutOf, type LayoutId, type SyncState } from "@/components/backtest/layouts";
 import { SymbolSearch } from "@/components/backtest/SymbolSearch";
-import { NwLabel, NwPanel, NwSection, NwSeg, NwStyles, NwSwitch } from "@/components/backtest/SetupUI";
+import { NwField, NwLabel, NwPanel, NwSection, NwSeg, NwStyles, NwSwitch } from "@/components/backtest/SetupUI";
 import { StartDatePicker } from "@/components/backtest/StartDatePicker";
 import { ChartSettings } from "@/components/backtest/ChartSettings";
 import { fetchBacktestBars, fetchDailyHistory } from "@/lib/backtest.functions";
@@ -1502,53 +1502,54 @@ function BacktestPage() {
                     </div>
                     <NwSwitch label="Prop firm rules" on={rules.enabled} onClick={() => setRules((r) => (r.enabled ? { ...r, enabled: false } : applyPreset(r.preset === "custom" ? "topstep" : r.preset, balance, { ...r, enabled: true })))} />
                   </div>
-                      {rules.enabled && (
-                <>
-                  <div className="mt-4 grid gap-4 sm:grid-cols-4">
-                    <Field label="Preset">
-                      <select className="ctl" aria-label="Prop firm preset" value={rules.preset} onChange={(e) => setRules((r) => applyPreset(e.target.value, balance, r))}>
-                        {PRESETS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-                        <option value="custom">Custom</option>
-                      </select>
-                    </Field>
-                    <Field label="Profit target ($)"><input type="number" min={0} step="any" value={rules.target} onChange={(e) => setRules((r) => ({ ...r, target: Math.max(0, Number(e.target.value)), preset: "custom" }))} className="ctl" /></Field>
-                    <Field label="Max loss ($)"><input type="number" min={1} step="any" value={rules.maxLoss} onChange={(e) => setRules((r) => ({ ...r, maxLoss: Math.max(1, Number(e.target.value)), preset: "custom" }))} className="ctl" /></Field>
-                    <Field label="Max loss type">
-                      <select className="ctl" aria-label="Max loss type" value={rules.trail} onChange={(e) => setRules((r) => ({ ...r, trail: e.target.value as PropRules["trail"], preset: "custom" }))}>
-                        <option value="eod">Trailing (end of day)</option>
-                        <option value="intraday">Trailing (intraday)</option>
-                        <option value="static">Static</option>
-                      </select>
-                    </Field>
-                  </div>
-                  <div className="mt-4 grid gap-4 sm:grid-cols-4">
-                    <Field label="Daily loss limit ($, 0 = off)"><input type="number" min={0} step="any" value={rules.dll} onChange={(e) => setRules((r) => ({ ...r, dll: Math.max(0, Number(e.target.value)), preset: "custom" }))} className="ctl" /></Field>
-                    <Field label="When daily limit is hit">
-                      <select className="ctl" aria-label="Daily loss action" value={rules.dllAction} onChange={(e) => setRules((r) => ({ ...r, dllAction: e.target.value as PropRules["dllAction"], preset: "custom" }))}>
-                        <option value="lock">Lock trading for the day</option>
-                        <option value="fail">Fail the account</option>
-                      </select>
-                    </Field>
-                    <Field label="Max contracts (0 = off)"><input type="number" min={0} step={1} value={rules.maxContracts} onChange={(e) => setRules((r) => ({ ...r, maxContracts: Math.max(0, Number(e.target.value)), preset: "custom" }))} className="ctl" /></Field>
-                    <Field label="Trailing stops at start balance">
-                      <select className="ctl" aria-label="Lock trailing" disabled={rules.trail === "static"} value={rules.lock ? "yes" : "no"} onChange={(e) => setRules((r) => ({ ...r, lock: e.target.value === "yes", preset: "custom" }))}>
-                        <option value="yes">Yes</option>
-                        <option value="no">No</option>
-                      </select>
-                    </Field>
-                  </div>
-                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                    <Field label="After the account passes or fails">
-                      <select className="ctl" aria-label="After attempt ends" value={rules.autoRestart ? rules.restartSkip : "stop"} onChange={(e) => setRules((r) => (e.target.value === "stop" ? { ...r, autoRestart: false } : { ...r, autoRestart: true, restartSkip: e.target.value as PropRules["restartSkip"] }))}>
-                        <option value="stop">Stop trading</option>
-                        <option value="none">Restart here and keep going</option>
-                        <option value="day">Restart on the next trading day</option>
-                        <option value="week">Restart next Monday</option>
-                      </select>
-                    </Field>
-                  </div>
-                  <p className="nw-note">Presets are approximate and scaled to your balance: edit the numbers to match your firm. Trading day resets at 17:00 New York; if one candle hits both your floor and target, the loss counts first.</p>
-                </>
+                  {rules.enabled && (
+                    <div className="nw-rules">
+                      <div className="nw-grid nw-grid-3">
+                        <NwField label="Preset">
+                          <select className="ctl" aria-label="Prop firm preset" value={rules.preset} onChange={(e) => setRules((r) => applyPreset(e.target.value, balance, r))}>
+                            {PRESETS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                            <option value="custom">Custom</option>
+                          </select>
+                        </NwField>
+                        <NwField label="Profit target ($)"><input type="number" min={0} step="any" value={rules.target} onChange={(e) => setRules((r) => ({ ...r, target: Math.max(0, Number(e.target.value)), preset: "custom" }))} className="ctl" /></NwField>
+                        <NwField label="Max loss ($)"><input type="number" min={1} step="any" value={rules.maxLoss} onChange={(e) => setRules((r) => ({ ...r, maxLoss: Math.max(1, Number(e.target.value)), preset: "custom" }))} className="ctl" /></NwField>
+                        <NwField label="Loss type">
+                          <select className="ctl" aria-label="Max loss type" value={rules.trail} onChange={(e) => setRules((r) => ({ ...r, trail: e.target.value as PropRules["trail"], preset: "custom" }))}>
+                            <option value="eod">Trailing · end of day</option>
+                            <option value="intraday">Trailing · intraday</option>
+                            <option value="static">Static</option>
+                          </select>
+                        </NwField>
+                        <NwField label="Daily limit ($, 0 = off)"><input type="number" min={0} step="any" value={rules.dll} onChange={(e) => setRules((r) => ({ ...r, dll: Math.max(0, Number(e.target.value)), preset: "custom" }))} className="ctl" /></NwField>
+                        <NwField label="When hit">
+                          <select className="ctl" aria-label="Daily loss action" value={rules.dllAction} onChange={(e) => setRules((r) => ({ ...r, dllAction: e.target.value as PropRules["dllAction"], preset: "custom" }))}>
+                            <option value="lock">Lock for the day</option>
+                            <option value="fail">Fail the account</option>
+                          </select>
+                        </NwField>
+                      </div>
+                      <details className="nw-more">
+                        <summary>More options</summary>
+                        <div className="nw-grid nw-grid-3">
+                          <NwField label="Max contracts (0 = off)"><input type="number" min={0} step={1} value={rules.maxContracts} onChange={(e) => setRules((r) => ({ ...r, maxContracts: Math.max(0, Number(e.target.value)), preset: "custom" }))} className="ctl" /></NwField>
+                          <NwField label="Trail stops at start">
+                            <select className="ctl" aria-label="Lock trailing" disabled={rules.trail === "static"} value={rules.lock ? "yes" : "no"} onChange={(e) => setRules((r) => ({ ...r, lock: e.target.value === "yes", preset: "custom" }))}>
+                              <option value="yes">Yes</option>
+                              <option value="no">No</option>
+                            </select>
+                          </NwField>
+                          <NwField label="After pass / fail">
+                            <select className="ctl" aria-label="After attempt ends" value={rules.autoRestart ? rules.restartSkip : "stop"} onChange={(e) => setRules((r) => (e.target.value === "stop" ? { ...r, autoRestart: false } : { ...r, autoRestart: true, restartSkip: e.target.value as PropRules["restartSkip"] }))}>
+                              <option value="stop">Stop trading</option>
+                              <option value="none">Restart here</option>
+                              <option value="day">Next trading day</option>
+                              <option value="week">Next Monday</option>
+                            </select>
+                          </NwField>
+                        </div>
+                        <p className="nw-note">Presets are approximate: edit the numbers to match your firm. The trading day resets at 17:00 New York; if one candle hits both your floor and target, the loss counts first.</p>
+                      </details>
+                    </div>
                       )}
                 </div>
               </NwSection>
