@@ -1050,6 +1050,8 @@ function BacktestPage() {
         e.preventDefault();
         if (e.shiftKey) undoRef.current.redo();
         else undoRef.current.undo();
+      } else if (e.key === "Escape" && focusRef.current) {
+        setFocus(false);
       } else if ((e.shiftKey || e.ctrlKey || e.metaKey) && !e.altKey && e.code === "KeyF") {
         e.preventDefault();
         zoomKey.current(); // Ctrl+F / Shift+F: full screen with every chart of the layout (not the browser's find box)
@@ -1335,8 +1337,12 @@ function BacktestPage() {
   };
   const zoomKey = useRef<() => void>(() => {});
   const [zoomPane, setZoomPane] = useState<string | null>(null);
+  /** Focus mode (Ctrl+F): only the charts, edge to edge, plus the floating favourite tools. */
+  const [focus, setFocus] = useState(false);
+  const focusRef = useRef(false);
+  focusRef.current = focus;
   useEffect(() => {
-    const h = () => { if (!document.fullscreenElement) setZoomPane(null); };
+    const h = () => { if (!document.fullscreenElement) { setZoomPane(null); setFocus(false); } };
     document.addEventListener("fullscreenchange", h);
     return () => document.removeEventListener("fullscreenchange", h);
   }, []);
@@ -1356,7 +1362,15 @@ function BacktestPage() {
     } catch { /* not supported */ }
   };
   // the whole workspace goes full screen with its layout intact; one single chart is maximised only with its own corner button
-  zoomKey.current = () => { if (zoomPane) setZoomPane(null); toggleFullscreen(); };
+  zoomKey.current = () => {
+    if (zoomPane) setZoomPane(null);
+    const on = !focus;
+    setFocus(on);
+    try {
+      if (on && !document.fullscreenElement) void document.documentElement.requestFullscreen();
+      else if (!on && document.fullscreenElement) void document.exitFullscreen();
+    } catch { /* not supported: focus mode still works inside the page */ }
+  };
 
   /* =================================================================== UI */
   const header = (
@@ -1766,7 +1780,7 @@ function BacktestPage() {
   // Rendered into <body>: an ancestor with a transform/filter (page transitions) would otherwise
   // become the containing block of this position:fixed layer and squash it.
   const workspace = (
-    <div className="bt-ws" data-bt-workspace>
+    <div className="bt-ws" data-bt-workspace data-focus={focus ? "1" : undefined}>
       {/* ------------------------------------------------------------ top bar */}
       <div className="bt-top">
         <button type="button" className="bt-tbtn" onClick={finishAndExit} aria-label="Exit replay" title="Exit replay"><ArrowLeft className="h-5 w-5" /></button>
@@ -1855,7 +1869,7 @@ function BacktestPage() {
       {/* ---------------------------------------------------------- workspace */}
       <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
         <DrawToolbar tool={tool} onTool={setTool} magnet={magnet} onMagnet={setMagnet} locked={locked} onLocked={setLocked} hidden={hideDraw} onHidden={setHideDraw}
-          hasObjects={objs.length > 0} onClear={() => { changeDrawings(activeSym, []); setSelId(null); setHasSel(false); }} />
+          hasObjects={objs.length > 0} compact={focus} onClear={() => { changeDrawings(activeSym, []); setSelId(null); setHasSel(false); }} />
 
         <div style={{ flex: 1, minWidth: 0, position: "relative", display: "flex" }}>
         {selD && !hideDraw && (
@@ -2206,6 +2220,7 @@ function Styles() {
       .bt-rbtn{display:flex;flex-direction:column;align-items:center;gap:3px;width:50px;padding:8px 0;border-radius:10px;font-size:10px;opacity:.7;transition:background .15s,opacity .15s}
       .bt-rbtn:hover{background:rgba(255,255,255,.08);opacity:1}
       .bt-rbtn[aria-pressed=true]{background:rgba(255,255,255,.16);opacity:1}
+      .bt-ws[data-focus] .bt-top,.bt-ws[data-focus] .bt-bottom,.bt-ws[data-focus] .bt-panel,.bt-ws[data-focus] .bt-zoom{display:none !important}
       .bt-panel{width:340px;max-width:60vw;flex-shrink:0;display:flex;flex-direction:column;background:rgba(10,10,12,.99);border-left:1px solid rgba(255,255,255,.08)}
       .bt-panel-h{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;font-size:14px;font-weight:600;border-bottom:1px solid rgba(255,255,255,.08)}
       .bt-sec{padding:14px;border-bottom:1px solid rgba(255,255,255,.06)}

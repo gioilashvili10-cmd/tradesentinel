@@ -75,10 +75,12 @@ interface Props {
   onHidden: (v: boolean) => void;
   hasObjects: boolean;
   onClear: () => void;
+  /** Focus mode: the rail is hidden, only the floating favourites bar stays. */
+  compact?: boolean;
 }
 
 /** TradingView-style left toolbar: tool groups with flyout menus, magnet, lock, hide, remove all. */
-export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, hidden, onHidden, hasObjects, onClear }: Props) {
+export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, hidden, onHidden, hasObjects, onClear, compact }: Props) {
   const [last, setLast] = useState<Record<string, DrawKind>>(() => Object.fromEntries(TOOL_GROUPS.map((g) => [g.id, g.sections[0].tools[0]])));
   const [open, setOpen] = useState<{ id: string; top: number } | null>(null);
   const railRef = useRef<HTMLDivElement>(null);
@@ -88,6 +90,7 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
     try {
       const v = JSON.parse(localStorage.getItem("bt.favTools") || "null");
       if (Array.isArray(v)) setFavs(v.filter((k): k is DrawKind => typeof k === "string" && k in TOOL_META));
+      else setFavs(["trend", "hline", "rect", "fib", "long", "short"]); // a ready-made bar until you pick your own (star a tool in its menu)
     } catch { /* storage blocked */ }
   }, []);
   const toggleFav = (k: DrawKind) =>
@@ -148,7 +151,7 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
   const grp = open ? TOOL_GROUPS.find((g) => g.id === open.id) : null;
 
   return (
-    <div className="bt-left" ref={railRef}>
+    <div className="bt-left" ref={railRef} style={compact ? { display: "none" } : undefined}>
       <button type="button" title="Cursor" aria-label="Cursor" aria-pressed={tool === null} className="bt-tool" onClick={() => onTool(null)}>
         <MousePointer2 className="h-[18px] w-[18px]" />
       </button>
@@ -198,7 +201,7 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
                     aria-label={favs.includes(k) ? "Remove from favourites" : "Add to favourites"}
                     title={favs.includes(k) ? "Remove from favourites" : "Add to favourites"}
                     onClick={(e) => { e.stopPropagation(); toggleFav(k); }}
-                    style={{ display: "inline-flex", padding: 3, marginLeft: 6, color: favs.includes(k) ? "#f5c542" : "rgba(255,255,255,0.35)" }}
+                    style={{ display: "inline-flex", padding: 3, marginLeft: 6, color: favs.includes(k) ? "#f5c542" : "rgba(255,255,255,0.55)" }}
                   >
                     <Star className="h-[15px] w-[15px]" fill={favs.includes(k) ? "currentColor" : "none"} />
                   </span>
