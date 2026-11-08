@@ -58,7 +58,7 @@ const CSS = `
  * Start-date picker of the backtest setup: a calendar with month / year selects (so 10 years back is two clicks)
  * plus one-tap "N months / years back" chips. All dates are plain yyyy-mm-dd strings (no time zones involved).
  */
-export function StartDatePicker({ value, min, max, onChange, disabled }: { value: string; min: string; max: string; onChange: (v: string) => void; disabled?: boolean }) {
+export function StartDatePicker({ value, min, max, onChange, disabled, quick = true }: { value: string; min: string; max: string; onChange: (v: string) => void; disabled?: boolean; quick?: boolean }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
   const trig = useRef<HTMLButtonElement>(null);
@@ -138,14 +138,14 @@ export function StartDatePicker({ value, min, max, onChange, disabled }: { value
         <span className="metric-num">{long(cur)}</span>
         <svg width="10" height="6" viewBox="0 0 10 6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ opacity: 0.55 }}><path d="M1 1l4 4 4-4" /></svg>
       </button>
-      <div className="sdp-chips" role="group" aria-label="Jump back from the latest day">
+      {quick && <div className="sdp-chips" role="group" aria-label="Jump back from the latest day">
         {QUICK.map(([label, k]) => {
           const t = subMonths(max, k);
           return (
             <button key={label} type="button" className="sdp-chip" disabled={disabled || t < min} onClick={() => pick(t)}>{label} ago</button>
           );
         })}
-      </div>
+      </div>}
       {open && createPortal(
         <div ref={pop} role="dialog" aria-label="Choose start date" className="sdp-pop" style={{ left: pos.left, top: pos.top }}>
           <style>{CSS}</style>

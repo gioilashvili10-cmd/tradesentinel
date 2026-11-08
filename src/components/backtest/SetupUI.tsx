@@ -6,11 +6,11 @@ export function NwPanel({ children }: { children: ReactNode }) {
   return <div className="nw">{children}</div>;
 }
 
-export function NwSection({ n, title, aside, children }: { n: number; title: string; aside?: ReactNode; children: ReactNode }) {
+export function NwSection({ n, title, aside, children }: { n?: number; title: string; aside?: ReactNode; children: ReactNode }) {
   return (
     <section className="nw-sec">
       <header className="nw-sec-head">
-        <span className="nw-num">{String(n).padStart(2, "0")}</span>
+        {n != null && <span className="nw-num">{String(n).padStart(2, "0")}</span>}
         <h2 className="nw-title">{title}</h2>
         {aside && <div className="nw-aside">{aside}</div>}
       </header>
@@ -73,6 +73,10 @@ export function NwStyles() {
       .nw .bt-chip-add:hover{color:var(--foreground);border-color:var(--foreground)}
       .nw .ctl{height:40px;border-radius:12px;border-color:var(--nw-line);background:var(--nw-soft)}
       .nw .ctl:focus{border-color:var(--nw-mute)}
+      .nw-link{font-size:12.5px;color:var(--nw-mute);text-decoration:underline;text-underline-offset:3px;transition:color .15s}
+      .nw-link:hover:not(:disabled){color:var(--foreground)}
+      .nw-link:disabled{opacity:.5}
+      .nw-hint{display:flex;align-items:center;min-height:42px;font-size:12.5px;color:var(--nw-mute)}
       .nw-go{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 24px;border-radius:999px;background:var(--foreground);color:var(--background);font-size:13.5px;font-weight:600;transition:opacity .15s,transform .15s}
       .nw-go:hover:not(:disabled){opacity:.88}
       .nw-go:active:not(:disabled){transform:scale(.98)}

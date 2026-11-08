@@ -103,9 +103,8 @@ function BacktestPage() {
    * Futures load 1-minute candles for the replay period (the last year) plus the whole history behind them as coarser
    * tiers (hourly back to 2010, daily back to 2000) for the high timeframes. There is nothing to choose.
    */
-  const [winDays, setWinDays] = useState<number>(() => { const v = readJSON<number>("ts-backtest-windays-v1", 30); return [14, 30, 90, 180].includes(v) ? v : 30; });
+  const winDays = 30;
   const winDaysRef = useRef(30);
-  winDaysRef.current = winDays;
   const deepTo = isoDay(Date.now() - 2 * dayMs);
   const deepFrom = isoDay(Math.max(dayNum(DATABENTO_MIN_DATE), dayNum(deepTo) - winDays * dayMs));
   const deepDays = Math.round((dayNum(deepTo) - dayNum(deepFrom)) / dayMs);
@@ -116,7 +115,7 @@ function BacktestPage() {
   // futures always load by dates; other instruments (forex, stocks, crypto) use the quick ranges
   useEffect(() => {
     if (hasDeepHistory(symbol)) { if (range !== "custom") setRange("custom"); }
-    else if (range === "custom") setRange(RANGES[0].id);
+    else if (range === "custom") setRange("4w");
   }, [symbol, range]);
   const [bars, setBars] = useState<Bar[]>([]);
   /** Coarser candles of the years before `bars` (per symbol): hourly since 2010, daily since 2000. */
@@ -150,7 +149,7 @@ function BacktestPage() {
   }, []);
 
   const baseMin = useMemo(() => baseIntervalMin(bars), [bars]);
-  const startIdx = useMemo(() => {
+  const idxFor = (bars: Bar[], startDate: string) => {
     if (bars.length < 60) return 0;
     const lowest = Math.min(150, Math.floor(bars.length * 0.2));
     const hi = bars.length - 30;
@@ -166,7 +165,8 @@ function BacktestPage() {
       return Math.max(Math.min(30, hi), Math.min(hi, a)); // keep a little history on screen even for the first day
     }
     return Math.max(lowest, Math.min(hi, Math.floor((bars.length * startPct) / 100)));
-  }, [bars, startPct, startDate]);
+  };
+  const startIdx = useMemo(() => idxFor(bars, startDate), [bars, startPct, startDate]); // eslint-disable-line react-hooks/exhaustive-deps
   const toDateInput = (t: number) => {
     const d = new Date(t);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -205,6 +205,7 @@ function BacktestPage() {
     source_error: "The data provider didn't respond. Try again in a moment.",
   };
   const why = (e: string, d?: string) => (DEEP_ERR[e] ?? DEEP_ERR.source_error) + (d ? ` (${d})` : "");
+  type LoadOut = { bars: Bar[]; store: Record<string, Bar[]>; startDay: string; laters: { sy: string; p: Promise<{ hist: Tier[]; warn?: string }> }[]; others: string[] };
   type Loaded = { ok: true; bars: Bar[]; hist?: Tier[]; warn?: string; later?: Promise<{ hist: Tier[]; warn?: string }> } | { ok: false; error: string; detail?: string };
   type DeepJob = { kind: "fine" | "hour" | "day"; sym: string; from: string; days: number };
   type JobResult = { bars?: Bar[]; error?: string; detail?: string };
@@ -323,7 +324,7 @@ function BacktestPage() {
     return { ok: true, bars: fine, hist: [], later };
   };
   /** `win`: the user picked a start date outside the loaded candles: load the 1-minute candles around that date instead. */
-  const loadMarket = async (win?: { startDay: string; days?: number }) => {
+  const loadMarket = async (win?: { startDay: string; days?: number }): Promise<LoadOut | null> => {
     const gen = ++loadGen.current;
     setLoading(true);
     setError(null);
@@ -342,12 +343,12 @@ function BacktestPage() {
       if (deep && deepErr) {
         setError(deepErr);
         setBars([]);
-        return;
+        return null;
       }
       if (deep && !hasDeepHistory(symbol)) {
         setError("Picking a date works for CME futures (MNQ, MES, NQ, ES, YM, M2K, GC, CL…). Make a futures instrument the first one.");
         setBars([]);
-        return;
+        return null;
       }
       const get = async (sy: string): Promise<Loaded> => {
         try {
@@ -374,7 +375,7 @@ function BacktestPage() {
         if (win) setStartDate(prevStart); // keep what was loaded; the picked date simply wasn't available
         setError(deep ? why(main.error, main.detail) : main.error === "no_data" ? `No data came back for ${lookup(symbol).name} in this range. Try another range or instrument.` : main.error === "network" ? "Couldn't reach the server. Check your connection and try again." : "The data source didn't respond. Try again in a moment.");
         if (!win) setBars([]);
-        return;
+        return null;
       }
       // forex pairs that don't quote in USD: the server computes the exact $ value of the lot from the current rate
       const lotValue = (main as { pointValue?: number }).pointValue;
@@ -397,9 +398,11 @@ function BacktestPage() {
         toast.error(`No ${deep ? "deep-history " : ""}data for ${failed.join(", ")}, so it was left out.`);
         setOthers((o) => o.filter((sy) => st2[sy]));
       }
+      const laters: LoadOut["laters"] = [];
       results.forEach((r, k) => {
         if (!r.ok || !r.later) return;
         const sy = list[k];
+        laters.push({ sy, p: r.later });
         void r.later.then(({ hist: th, warn }) => {
           if (gen !== loadGen.current) return; // another period was loaded meanwhile: these tiers belong to the old one
           if (th.length) setHist((m) => ({ ...m, [sy]: th }));
@@ -408,29 +411,20 @@ function BacktestPage() {
       });
       const warn = results.find((r) => r.ok && r.warn);
       if (warn && warn.ok && warn.warn) toast.error(warn.warn);
-      setStartDate(deep ? (win ? win.startDay : isoDay(main.bars[0].t + 3 * dayMs)) : "");
+      const startDay = deep ? (win ? win.startDay : isoDay(main.bars[0].t + 3 * dayMs)) : "";
+      setStartDate(startDay);
       setBars(main.bars);
       setStore(st2);
       setHist(h2);
       const histFrom = h2[symbol]?.[0]?.bars[0]?.t;
       setLoadedLabel(`${[symbol, ...Object.keys(st2)].map((sy) => lookup(sy).name).join(" + ")} · ${main.bars.length.toLocaleString()} candles · ${isoDay(main.bars[0].t)} → ${isoDay(main.bars[main.bars.length - 1].t)}${histFrom ? ` · history behind it from ${isoDay(histFrom)}` : " · earlier history keeps loading in the background"}`);
+      return { bars: main.bars, store: st2, startDay, laters, others: Object.keys(st2) };
     } finally {
       setLoading(false);
     }
   };
 
-  // Start date outside the loaded candles (any day back to 2010 can be picked): load the period around it.
   const triedDay = useRef<string | null>(null);
-  useEffect(() => {
-    if (source !== "market" || loading || bars.length < 60 || !hasDeepHistory(symbol) || range !== "custom") return;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || triedDay.current === startDate) return;
-    const t = dayNum(startDate);
-    if (t >= dayNum(toDateInput(bars[0].t)) && t <= dayNum(toDateInput(bars[Math.max(0, bars.length - 31)].t))) return;
-    if (t < dayNum(DATABENTO_MIN_DATE) || t > dayNum(deepTo) - 3 * dayMs) return;
-    const h = setTimeout(() => { triedDay.current = startDate; void loadMarket({ startDay: startDate }); }, 700);
-    return () => clearTimeout(h);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [startDate, bars, loading, source, symbol, range]);
 
   const onCsv = async (f: File | undefined) => {
     if (!f) return;
@@ -706,26 +700,44 @@ function BacktestPage() {
     setPhase("replay");
   };
 
-  const start = () => {
-    if (bars.length < 60 || loading) return;
-    // never open the replay on candles that don't contain the chosen day (they are still being fetched)
-    if (range === "custom" && source === "market" && hasDeepHistory(symbol) && /^\d{4}-\d{2}-\d{2}$/.test(startDate)
-      && (dayNum(startDate) < dayNum(toDateInput(bars[0].t)) || dayNum(startDate) > dayNum(toDateInput(bars[Math.max(0, bars.length - 31)].t)))) return;
-    const syms = [symbol, ...others.filter((sy) => store[sy])].slice(0, 4);
+  /** `over`: the candles that were just loaded (state hasn't caught up yet); without it the loaded state (CSV) is used. */
+  const start = (over?: LoadOut) => {
+    const sBars = over ? over.bars : bars;
+    const sStore = over ? over.store : store;
+    const sIdx = over ? idxFor(over.bars, over.startDay) : startIdx;
+    if (sBars.length < 60 || (loading && !over)) return;
+    const syms = [symbol, ...others.filter((sy) => sStore[sy])].slice(0, 4);
     const st0 = newState({ pointValue, commission, startBalance: balance, ...(rules.enabled ? { rules } : {}) });
     const id = `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
     sessionId.current = id;
-    const name = newName.trim() || `${lookup(symbol).name} · ${new Date(bars[startIdx].t).toLocaleDateString()}`;
-    meta.current = { createdAt: Date.now(), strategy: newStrategy.trim(), startT: bars[startIdx].t, dataFrom: bars[0].t, dataTo: bars[bars.length - 1].t };
+    const name = newName.trim() || `${lookup(symbol).name} · ${new Date(sBars[sIdx].t).toLocaleDateString()}`;
+    meta.current = { createdAt: Date.now(), strategy: newStrategy.trim(), startT: sBars[sIdx].t, dataFrom: sBars[0].t, dataTo: sBars[sBars.length - 1].t };
     setSessionName(name);
+    // the replay owns these candles from now on (the state setters in the loader may still be catching up)
+    if (over) { setBars(over.bars); barsRef.current = over.bars; setStore(over.store); storeRef.current = over.store; }
+    for (const l of over?.laters ?? []) {
+      // earlier-years tiers arrive after the replay has opened: keep them with the session too
+      void l.p.then(({ hist: th }) => { if (sessionId.current === id && th.length) void putSessionBars(id, Object.fromEntries(th.map((t) => [`${l.sy}~r${t.res}`, t.bars]))); }).catch(() => {});
+    }
     // keep the candles in this browser so the session can be resumed later (also offline)
     void putSessionBars(id, {
-      [symbol]: bars,
-      ...Object.fromEntries(syms.slice(1).map((sy) => [sy, store[sy]])),
+      [symbol]: sBars,
+      ...Object.fromEntries(syms.slice(1).map((sy) => [sy, sStore[sy]])),
       // earlier-years tiers (hourly / daily) are stored next to the replay candles
-      ...Object.fromEntries(syms.flatMap((sy) => (hist[sy] ?? []).map((t) => [`${sy}~r${t.res}`, t.bars] as const))),
+      ...Object.fromEntries(syms.flatMap((sy) => (over ? [] : hist[sy] ?? []).map((t) => [`${sy}~r${t.res}`, t.bars] as const))),
     });
-    enterReplay(bars, syms, st0, startIdx);
+    enterReplay(sBars, syms, st0, sIdx);
+  };
+
+  /** One button does it all: load the candles around the chosen day, then open the replay. */
+  const go = async () => {
+    if (loading) return;
+    if (source === "csv") return start();
+    const deep = range === "custom" && hasDeepHistory(symbol);
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(startDate) ? startDate : deepFrom;
+    triedDay.current = day;
+    const out = await loadMarket(deep ? { startDay: day } : undefined);
+    if (out) start(out);
   };
 
   const openSession = async (id: string) => {
@@ -1298,26 +1310,16 @@ function BacktestPage() {
   if (phase === "setup") {
     const total = bars.length;
     const deepPick = source === "market" && range === "custom" && hasDeepHistory(symbol);
-    /** The chosen start day lies outside the candles that are loaded: they are (about to be) fetched, so no replay yet. */
-    const pendingWin = deepPick && total >= 60 && /^\d{4}-\d{2}-\d{2}$/.test(startDate)
-      && (dayNum(startDate) < dayNum(toDateInput(bars[0].t)) || dayNum(startDate) > dayNum(toDateInput(bars[Math.max(0, total - 31)].t)));
-    const canStart = total >= 60 && !loading && !pendingWin;
-    const winChips = (
-      <div>
-        <span className="mb-1.5 block text-[11px] uppercase tracking-[0.12em] text-muted-foreground">Candles to load</span>
-        <div className="sdp-chips" role="group" aria-label="How many days of candles to load">
-          {([[14, "2 weeks"], [30, "1 month"], [90, "3 months"], [180, "6 months"]] as const).map(([n, l]) => (
-            <button key={n} type="button" className="sdp-chip" aria-pressed={winDays === n} disabled={loading}
-              style={winDays === n ? { background: "#f2f2ee", color: "#0b0b0d", borderColor: "#f2f2ee" } : undefined}
-              onClick={() => {
-                setWinDays(n);
-                writeJSON("ts-backtest-windays-v1", n);
-                if (total >= 60 && deepPick && /^\d{4}-\d{2}-\d{2}$/.test(startDate)) { triedDay.current = startDate; void loadMarket({ startDay: startDate, days: n }); }
-              }}>{l}</button>
-          ))}
-        </div>
-      </div>
-    );
+    const csvReady = source === "csv" && total >= 60;
+    const canStart = !loading && (source === "market" || csvReady) && balance > 0 && pointValue > 0;
+    const switchSource = (k: Source) => {
+      setSource(k);
+      setBars([]); setStore({}); setHist({}); setLoadedLabel(""); setError(null); setStartDate("");
+      if (k === "market" && !INSTRUMENTS.some((i) => i.symbol === symbol)) {
+        const i = lookup("MNQ=F");
+        setSymbol(i.symbol); setOthers([]); setPointValue(i.pointValue); setDecimals(i.decimals);
+      }
+    };
     return (
       <div className="bt-page mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
         {header}
@@ -1360,108 +1362,69 @@ function BacktestPage() {
               </button>
             )}
             <NwPanel>
-              <NwSection n={1} title="Session">
+              <NwSection title="Session">
                 <div className="nw-grid nw-grid-2">
-                  <Field label="Session name"><input value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={60} placeholder="e.g. MNQ · NY open" className="ctl" aria-label="New session name" /></Field>
+                  <Field label="Name"><input value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={60} placeholder="e.g. MNQ · NY open" className="ctl" aria-label="New session name" /></Field>
                   <Field label="Strategy (optional)"><input value={newStrategy} onChange={(e) => setNewStrategy(e.target.value)} maxLength={80} placeholder="e.g. Liquidity sweep + FVG" className="ctl" aria-label="Strategy" /></Field>
                 </div>
               </NwSection>
 
-              <NwSection n={2} title="Market" aside={<NwSeg label="Data source" value={source} onChange={(k) => setSource(k)} options={[["market", "Market data"], ["csv", "Upload CSV"]] as const} />}>
+              <NwSection title="Market" aside={
+                <button type="button" className="nw-link" onClick={() => switchSource(source === "market" ? "csv" : "market")} disabled={loading}>
+                  {source === "market" ? "Use my own CSV" : "Use market data"}
+                </button>
+              }>
                 {source === "market" ? (
-                  <>
-                    <div className="nw-row">
-                      <div className="min-w-0 flex-1">
-                        <NwLabel>Instruments</NwLabel>
-                        <div className="bt-chips">
-                          {[symbol, ...others].map((sy, k) => (
-                            <span key={sy} className="bt-chip">
-                              {k === 0 && <em>Trading</em>}
-                              {lookup(sy).name}
-                              {[symbol, ...others].length > 1 && <button type="button" aria-label={`Remove ${lookup(sy).name}`} onClick={() => togglePick(lookup(sy))}><X className="h-3.5 w-3.5" /></button>}
-                            </span>
-                          ))}
-                          <button type="button" className="bt-chip bt-chip-add" aria-label="Add instruments" onClick={() => setPicker({ mode: "setup", seed: "" })}><Plus className="h-3.5 w-3.5" /> Add</button>
-                        </div>
+                  <div className="nw-grid nw-grid-2">
+                    <div className="min-w-0">
+                      <NwLabel>Instruments</NwLabel>
+                      <div className="bt-chips">
+                        {[symbol, ...others].map((sy, k) => (
+                          <span key={sy} className="bt-chip">
+                            {k === 0 && <em>Trading</em>}
+                            {lookup(sy).name}
+                            {[symbol, ...others].length > 1 && <button type="button" aria-label={`Remove ${lookup(sy).name}`} onClick={() => togglePick(lookup(sy))}><X className="h-3.5 w-3.5" /></button>}
+                          </span>
+                        ))}
+                        <button type="button" className="bt-chip bt-chip-add" aria-label="Add instruments" onClick={() => setPicker({ mode: "setup", seed: "" })}><Plus className="h-3.5 w-3.5" /> Add</button>
                       </div>
-                      {!hasDeepHistory(symbol) && (
-                        <div style={{ width: 190 }}>
-                          <Field label="History">
-                            <select value={range} onChange={(e) => setRange(e.target.value as RangeId)} className="ctl">
-                              {RANGES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
-                            </select>
-                          </Field>
-                        </div>
-                      )}
-                      <button type="button" onClick={() => { triedDay.current = startDate; void loadMarket(deepPick && startDate ? { startDay: startDate } : undefined); }} disabled={loading} className={cn("nw-go", total >= 60 && "nw-go-ghost")}>
-                        {loading ? (loadProg ? `Loading ${loadProg}…` : "Loading…") : total >= 60 ? "Reload data" : "Load data"}
-                      </button>
                     </div>
-                    {deepPick && total < 60 && (
-                      <div className="mt-6 grid gap-5">
-                        <div>
-                          <NwLabel>Start date</NwLabel>
-                          <StartDatePicker value={startDate || deepFrom} disabled={loading} min={DATABENTO_MIN_DATE} max={isoDay(dayNum(deepTo) - 3 * dayMs)} onChange={(v) => setStartDate(v)} />
-                        </div>
-                        {winChips}
-                      </div>
-                    )}
-                  </>
+                    <div className="min-w-0">
+                      <NwLabel>Start date</NwLabel>
+                      {deepPick ? (
+                        <StartDatePicker quick={false} value={startDate || deepFrom} disabled={loading} min={DATABENTO_MIN_DATE} max={isoDay(dayNum(deepTo) - 3 * dayMs)} onChange={(v) => setStartDate(v)} />
+                      ) : (
+                        <div className="nw-hint">Forex: the latest 4 weeks of 1-minute candles</div>
+                      )}
+                    </div>
+                  </div>
                 ) : (
                   <div className="nw-row" style={{ alignItems: "center" }}>
                     <input ref={fileRef} type="file" accept=".csv,.txt,text/csv" className="hidden" onChange={(e) => { void onCsv(e.target.files?.[0]); e.target.value = ""; }} />
-                    <p className="nw-note" style={{ margin: 0, maxWidth: 440 }}>Any OHLC export (TradingView, Dukascopy, MT4/MT5, your broker). The file stays in your browser.</p>
-                    <button type="button" onClick={() => fileRef.current?.click()} className={cn("nw-go", total >= 60 && "nw-go-ghost")}>
-                      <Upload className="h-4 w-4" /> {total >= 60 ? "Replace file" : "Choose CSV file"}
+                    <div className="min-w-0 text-[13px]">{csvReady ? <><b className="font-semibold">{loadedLabel}</b></> : <span className="text-muted-foreground">Any OHLC export (TradingView, Dukascopy, MT4/MT5…). Stays in your browser.</span>}</div>
+                    <button type="button" onClick={() => fileRef.current?.click()} className="nw-go nw-go-ghost">
+                      <Upload className="h-4 w-4" /> {csvReady ? "Replace file" : "Choose CSV file"}
                     </button>
                   </div>
                 )}
                 {error && <p className="nw-err">{error}</p>}
-                {source === "market" && <p className="nw-note">Futures: 1-minute candles from any day since 2010. Forex: the last ~2 months; upload a CSV for older history.</p>}
               </NwSection>
 
-              {total >= 60 && (
-                <>
-                  <NwSection n={3} title="Replay">
-                    <div className="nw-loaded">
-                      <span className="nw-dot" />
-                      {loadedLabel && <b>{loadedLabel}</b>}
-                      <span>{fmtDT(bars[0].t)} → {fmtDT(bars[total - 1].t)}</span>
+              <NwSection title="Account">
+                <div className="nw-grid nw-grid-4">
+                  <Field label="Starting balance"><input type="number" min={100} value={balance} onChange={(e) => setBalance(Number(e.target.value))} className="ctl" /></Field>
+                  {source === "csv" && <Field label="$ per 1.0 move"><input type="number" min={0.0001} step="any" value={pointValue} onChange={(e) => setPointValue(Number(e.target.value))} className="ctl" /></Field>}
+                  {source === "csv" && <Field label="Commission / side"><input type="number" min={0} step="any" value={commission} onChange={(e) => setCommission(Number(e.target.value))} className="ctl" /></Field>}
+                  {source === "csv" && <Field label="Price decimals"><input type="number" min={0} max={6} value={decimals} onChange={(e) => setDecimals(Math.max(0, Math.min(6, Number(e.target.value))))} className="ctl" /></Field>}
+                </div>
+                <div className="nw-sub">
+                  <div className="flex items-center gap-3">
+                    <div className="flex-1">
+                      <div className="text-[13.5px] font-semibold">Prop firm rules</div>
+                      <div className="text-[12px] text-muted-foreground">Profit target, max loss and daily loss limit.</div>
                     </div>
-                    <div className="nw-row mt-5">
-                      <div>
-                        <NwLabel>Replay starts</NwLabel>
-                        <div className="nw-when metric-num">{pendingWin ? startDate : fmtDT(bars[startIdx].t)}</div>
-                      </div>
-                      {source === "market" && hasDeepHistory(symbol) && (loading || pendingWin) && (
-                        <div className="text-[12px] text-muted-foreground">{loading ? `Loading candles${loadProg ? ` · ${loadProg}` : ""}…` : "Loading the candles for that date…"}</div>
-                      )}
-                    </div>
-                    <div className="mt-4">
-                      <StartDatePicker value={startDate || toDateInput(bars[startIdx].t)} disabled={loading}
-                        min={source === "market" && hasDeepHistory(symbol) ? DATABENTO_MIN_DATE : toDateInput(bars[0].t)}
-                        max={source === "market" && hasDeepHistory(symbol) ? isoDay(dayNum(deepTo) - 3 * dayMs) : toDateInput(bars[bars.length - 31]?.t ?? bars[bars.length - 1].t)}
-                        onChange={(v) => setStartDate(v)} />
-                    </div>
-                    {deepPick && <div className="mt-5">{winChips}</div>}
-                  </NwSection>
-
-                  <NwSection n={4} title="Account">
-                    <div className="nw-grid nw-grid-4">
-                      <Field label="Starting balance"><input type="number" min={100} value={balance} onChange={(e) => setBalance(Number(e.target.value))} className="ctl" /></Field>
-                      {source === "csv" && <Field label="$ per 1.0 move / contract"><input type="number" min={0.0001} step="any" value={pointValue} onChange={(e) => setPointValue(Number(e.target.value))} className="ctl" /></Field>}
-                      {source === "csv" && <Field label="Commission / side"><input type="number" min={0} step="any" value={commission} onChange={(e) => setCommission(Number(e.target.value))} className="ctl" /></Field>}
-                      {source === "csv" && <Field label="Price decimals"><input type="number" min={0} max={6} value={decimals} onChange={(e) => setDecimals(Math.max(0, Math.min(6, Number(e.target.value))))} className="ctl" /></Field>}
-                    </div>
-                    {source === "csv" && <p className="nw-note">“$ per 1.0 move”: 2 for MNQ, 5 for MES, 1 for stocks, 100000 per standard lot of EUR/USD.</p>}
-                    <div className="nw-sub">
-                      <div className="flex items-center gap-3">
-                        <div className="flex-1">
-                          <div className="text-[13.5px] font-semibold">Prop firm rules</div>
-                          <div className="text-[12px] text-muted-foreground">Profit target, max loss and daily loss limit, like a funded-account evaluation.</div>
-                        </div>
-                        <NwSwitch label="Prop firm rules" on={rules.enabled} onClick={() => setRules((r) => (r.enabled ? { ...r, enabled: false } : applyPreset(r.preset === "custom" ? "topstep" : r.preset, balance, { ...r, enabled: true })))} />
-                      </div>
+                    <NwSwitch label="Prop firm rules" on={rules.enabled} onClick={() => setRules((r) => (r.enabled ? { ...r, enabled: false } : applyPreset(r.preset === "custom" ? "topstep" : r.preset, balance, { ...r, enabled: true })))} />
+                  </div>
                       {rules.enabled && (
                 <>
                   <div className="mt-4 grid gap-4 sm:grid-cols-4">
@@ -1510,17 +1473,15 @@ function BacktestPage() {
                   <p className="nw-note">Presets are approximate and scaled to your balance: edit the numbers to match your firm. Trading day resets at 17:00 New York; if one candle hits both your floor and target, the loss counts first.</p>
                 </>
                       )}
-                    </div>
-                  </NwSection>
+                </div>
+              </NwSection>
 
-                  <div className="nw-foot">
-                    <span className="text-[12px] text-muted-foreground">{loading || pendingWin ? "Candles are loading, the replay opens when they are ready." : ""}</span>
-                    <button type="button" onClick={start} disabled={!canStart || !(balance > 0) || !(pointValue > 0)} className="nw-go">
-                      <Play className="h-4 w-4" /> {loading || pendingWin ? "Loading candles…" : "Start replay"}
-                    </button>
-                  </div>
-                </>
-              )}
+              <div className="nw-foot">
+                <span className="text-[12px] text-muted-foreground">{loading ? `Loading candles${loadProg ? ` · ${loadProg}` : ""}…` : ""}</span>
+                <button type="button" onClick={() => void go()} disabled={!canStart} className="nw-go">
+                  <Play className="h-4 w-4" /> {loading ? "Loading candles…" : "Start replay"}
+                </button>
+              </div>
             </NwPanel>
           </>
         )}
