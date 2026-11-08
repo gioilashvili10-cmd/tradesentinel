@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useServerFn } from "@tanstack/react-start";
-import { AlignJustify, ArrowLeft, ArrowUpRight, Camera, Check, ChevronDown, Clock, Eraser, FlaskConical, Layers, ListTree, Maximize, Maximize2, Minimize2, Minus, MousePointer2, NotebookPen, Pause, Play, Plus, Redo2, Ruler, Search, Settings, SkipForward, Square, StepForward, Trash2, TrendingUp, Type, Undo2, Upload, Wallet, X } from "lucide-react";
+import { AlignJustify, ArrowLeft, ArrowUpRight, Camera, Check, ChevronDown, Clock, Eraser, FlaskConical, Layers, ListTree, Maximize, Maximize2, Minimize2, Minus, MousePointer2, NotebookPen, Play, Plus, Redo2, Ruler, Search, Settings, Square, Trash2, TrendingUp, Type, Undo2, Upload, Wallet, X } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { type ChartHandle, type ChartLine, type ExecMark, type DrawKind, type Drawing, type ChartStyle, DEFAULT_CHART_STYLE } from "@/components/backtest/ReplayChart";
@@ -10,7 +10,8 @@ import { ChartPane, tfLabel } from "@/components/backtest/ChartPane";
 import { IndicatorModal } from "@/components/backtest/IndicatorModal";
 import { LayoutIcon, LayoutMenu, dividerSegments, layoutOf, type LayoutId, type SyncState } from "@/components/backtest/layouts";
 import { SymbolSearch } from "@/components/backtest/SymbolSearch";
-import { NwField, NwLabel, NwPanel, NwSection, NwSeg, NwStyles, NwSwitch } from "@/components/backtest/SetupUI";
+import { NwField, NwLabel, NwPanel, NwSection, NwStyles, NwSwitch } from "@/components/backtest/SetupUI";
+import { REPLAY_RATES, REPLAY_STEPS, ReplayBar } from "@/components/backtest/ReplayBar";
 import { StartDatePicker } from "@/components/backtest/StartDatePicker";
 import { ChartSettings } from "@/components/backtest/ChartSettings";
 import { fetchBacktestBars, fetchDailyHistory } from "@/lib/backtest.functions";
@@ -56,7 +57,6 @@ const RANGES = [
   { id: "8w", label: "Last 8 weeks · 5m" },
 ] as const;
 type RangeId = (typeof RANGES)[number]["id"] | "custom";
-const SPEEDS = [1, 2, 5, 10, 30, 60, 120];
 
 const money = (n: number, opts?: { signed?: boolean }) =>
   `${n < 0 ? "-" : opts?.signed && n > 0 ? "+" : ""}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -464,7 +464,12 @@ function BacktestPage() {
   const [cur, setCur] = useState(0);
   const [st, setSt] = useState<State | null>(null);
   const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState(5);
+  const [speed, setSpeedRaw] = useState<number>(() => { const v = Math.round(readJSON<number>("ts-backtest-speed-v2", 4)); return v >= 1 && v <= 10 ? v : 4; });
+  const [stepMin, setStepMinRaw] = useState<number>(() => { const v = readJSON<number>("ts-backtest-step-v1", 1); return REPLAY_STEPS.some((x) => x.min === v) ? v : 1; });
+  const setSpeed = (v: number) => { setSpeedRaw(v); writeJSON("ts-backtest-speed-v2", v); };
+  const setStepMin = (v: number) => { setStepMinRaw(v); writeJSON("ts-backtest-step-v1", v); };
+  const stepRef = useRef(stepMin);
+  stepRef.current = stepMin;
   const [size, setSize] = useState(1);
   const [slPts, setSlPts] = useState("");
   const [tpPts, setTpPts] = useState("");
@@ -760,7 +765,7 @@ function BacktestPage() {
   const go = async () => {
     if (loading || going.current) return;
     // the button is never greyed out: say what is missing instead
-    if (source === "csv" && !csvReady) { setError("Choose a CSV file first."); return; }
+    if (source === "csv" && bars.length < 60) { setError("Choose a CSV file first."); return; }
     if (!(balance > 0)) { setError("Enter a starting balance above 0."); return; }
     if (!(pointValue > 0)) { setError("The value per 1.0 move must be above 0."); return; }
     setError(null);
@@ -934,6 +939,22 @@ function BacktestPage() {
     setCur(i);
   }, []);
 
+  /** One replay step = up to the start of the next `mins` period (1m, 5m, 15m, 1h, 4h, 1d, 1w), `times` in a row. */
+  const stepBy = useCallback((mins: number, times = 1) => {
+    const b = barsRef.current;
+    if (!b.length) return;
+    const an = anchorOf(symsRef.current[0] ?? "");
+    const end = b.length - 1;
+    let i = curRef.current;
+    for (let n = 0; n < times && i < end; n++) {
+      const target = nextBucketStart(b[i].t, mins, an);
+      let j = i + 1;
+      while (j < end && b[j].t < target) j++;
+      i = j;
+    }
+    if (i > curRef.current) advance(i - curRef.current);
+  }, [advance]);
+
   const MAX_TOTAL_BARS = 1_600_000; // keeps the tab's memory in check (~4 years of 1-minute candles for one instrument)
   const extendData = useCallback(async () => {
     if (extending.current || noMore.current) return;
@@ -1009,24 +1030,12 @@ function BacktestPage() {
   // playback clock
   useEffect(() => {
     if (!playing) return;
-    const perTick = speed <= 10 ? 1 : Math.round(speed / 10);
-    const every = speed <= 10 ? 1000 / speed : 100;
-    const id = window.setInterval(() => advance(perTick), every);
+    const rate = REPLAY_RATES[speed - 1] ?? 5; // steps per second
+    const perTick = rate <= 10 ? 1 : Math.round(rate / 10);
+    const every = rate <= 10 ? 1000 / rate : 100;
+    const id = window.setInterval(() => stepBy(stepRef.current, perTick), every);
     return () => window.clearInterval(id);
-  }, [playing, speed, advance]);
-
-  const nextCandle = () => {
-    const tfMin = panes[active]?.tfMin ?? 5;
-    const b = barsRef.current;
-    const target = nextBucketStart(b[curRef.current].t, tfMin, anchorOf(panes[active]?.symbol ?? symbol));
-    let k = 0;
-    let i = curRef.current;
-    while (i + 1 < b.length && b[i + 1].t < target) {
-      i += 1;
-      k += 1;
-    }
-    advance(Math.max(1, k + 1)); // land on the first bar of the next candle
-  };
+  }, [playing, speed, stepBy]);
 
   // typing a letter opens the symbol search (like TradingView)
   useEffect(() => {
@@ -1065,7 +1074,7 @@ function BacktestPage() {
         setPlaying((p) => !p);
       } else if (e.code === "ArrowRight") {
         e.preventDefault();
-        advance(1);
+        stepBy(stepRef.current);
       } else if (e.altKey && !e.ctrlKey && !e.metaKey) {
         const hk = (Object.entries(TOOL_HOTKEY) as [DrawKind, { key: string; shift?: boolean }][]).find(([, v]) => e.code === `Key${v.key.toUpperCase()}` && !!v.shift === e.shiftKey);
         if (hk) { e.preventDefault(); setTool(hk[0]); }
@@ -1978,6 +1987,9 @@ function BacktestPage() {
         </div>
       </div>
 
+      <ReplayBar playing={playing} atEnd={atEnd} onPlay={() => { if (!atEnd) setPlaying((p) => !p); }} onForward={() => stepBy(stepMin)}
+        speed={speed} onSpeed={setSpeed} stepMin={stepMin} onStep={setStepMin} note={extState === "loading" ? "Loading next period…" : undefined} />
+
       {/* ------------------------------------------------------------ bottom */}
       <div className="bt-bottom">
         <button type="button" onClick={() => submit("long")} className="bt-buy" aria-label="Buy at market">Buy</button>
@@ -1985,15 +1997,6 @@ function BacktestPage() {
         <input type="number" min={0} step="any" value={size} onChange={(e) => setSize(Number(e.target.value))} className="ctl" aria-label="Size" style={{ width: 64, height: 34 }} />
         <div className="bt-sep" />
         <div style={{ flex: 1, minWidth: 8 }} />
-        <button type="button" onClick={() => (atEnd ? null : setPlaying((p) => !p))} disabled={atEnd} className="bt-tbtn" aria-label={playing ? "Pause" : "Play"} title="Play / Pause (Space)">
-          {playing ? <Pause className="h-[18px] w-[18px]" /> : <Play className="h-[18px] w-[18px]" />}
-        </button>
-        <button type="button" onClick={() => advance(1)} disabled={atEnd} className="bt-tbtn" aria-label="Step one candle" title="Step (→)"><StepForward className="h-[18px] w-[18px]" /></button>
-        <button type="button" onClick={nextCandle} disabled={atEnd} className="bt-tbtn" aria-label="Next candle on this timeframe" title="Jump to next candle"><SkipForward className="h-[18px] w-[18px]" /></button>
-        {extState === "loading" && <span className="bt-hide-sm text-[11px] text-muted-foreground" role="status" aria-live="polite">Loading next period…</span>}
-        <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="ctl bt-hide-sm" aria-label="Speed" style={{ width: 68, height: 32, padding: "0 8px", fontSize: 12 }}>
-          {SPEEDS.map((sp) => <option key={sp} value={sp}>{sp}x</option>)}
-        </select>
         <div className="bt-sep" />
         <div className="bt-bal">
           <span className="metric-num">{money((st?.balance ?? 0) + live)}</span>
