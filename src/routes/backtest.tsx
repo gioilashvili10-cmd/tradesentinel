@@ -2224,7 +2224,7 @@ function Styles() {
       .bt-rbtn{display:flex;flex-direction:column;align-items:center;gap:3px;width:50px;padding:8px 0;border-radius:10px;font-size:10px;opacity:.7;transition:background .15s,opacity .15s}
       .bt-rbtn:hover{background:rgba(255,255,255,.08);opacity:1}
       .bt-rbtn[aria-pressed=true]{background:rgba(255,255,255,.16);opacity:1}
-      .bt-ws[data-focus] .bt-top,.bt-ws[data-focus] .bt-bottom,.bt-ws[data-focus] .bt-panel,.bt-ws[data-focus] .bt-zoom{display:none !important}
+      .bt-ws[data-focus] .bt-top,.bt-ws[data-focus] .bt-bottom,.bt-ws[data-focus] .bt-panel,.bt-ws[data-focus] .bt-rail,.bt-ws[data-focus] .bt-zoom{display:none !important}
       .bt-panel{width:340px;max-width:60vw;flex-shrink:0;display:flex;flex-direction:column;background:rgba(10,10,12,.99);border-left:1px solid rgba(255,255,255,.08)}
       .bt-panel-h{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;font-size:14px;font-weight:600;border-bottom:1px solid rgba(255,255,255,.08)}
       .bt-sec{padding:14px;border-bottom:1px solid rgba(255,255,255,.06)}
