@@ -759,6 +759,11 @@ function BacktestPage() {
   const going = useRef(false);
   const go = async () => {
     if (loading || going.current) return;
+    // the button is never greyed out: say what is missing instead
+    if (source === "csv" && !csvReady) { setError("Choose a CSV file first."); return; }
+    if (!(balance > 0)) { setError("Enter a starting balance above 0."); return; }
+    if (!(pointValue > 0)) { setError("The value per 1.0 move must be above 0."); return; }
+    setError(null);
     if (source === "csv") return start();
     going.current = true; // a second click while the candles load must not start a second load
     LOADING = true;
@@ -1389,7 +1394,7 @@ function BacktestPage() {
     const total = bars.length;
     const deepPick = source === "market" && range === "custom" && hasDeepHistory(symbol);
     const csvReady = source === "csv" && total >= 60;
-    const canStart = !loading && !bgLoad && (source === "market" || csvReady) && balance > 0 && pointValue > 0;
+    const canStart = !loading && !bgLoad;
     const switchSource = (k: Source) => {
       setSource(k);
       setBars([]); setStore({}); setHist({}); setLoadedLabel(""); setError(null); setStartDate("");
@@ -1484,7 +1489,6 @@ function BacktestPage() {
                     </button>
                   </div>
                 )}
-                {error && <p className="nw-err">{error}</p>}
               </NwSection>
 
               <NwSection title="Account">
@@ -1555,7 +1559,7 @@ function BacktestPage() {
               </NwSection>
 
               <div className="nw-foot">
-                <span className="text-[12px] text-muted-foreground">{bgLoad ? "Your candles are still loading: the replay opens by itself when they are ready." : loading ? `Loading candles${loadProg ? ` · ${loadProg}` : ""}…` : ""}</span>
+                <span className={error && !loading && !bgLoad ? "min-w-0 flex-1 text-[12.5px]" : "text-[12px] text-muted-foreground"} style={error && !loading && !bgLoad ? { color: "var(--destructive)" } : undefined}>{bgLoad ? "Your candles are still loading: the replay opens by itself when they are ready." : loading ? `Loading candles${loadProg ? ` · ${loadProg}` : ""}…` : error ?? ""}</span>
                 <button type="button" onClick={() => void go()} disabled={!canStart} className="nw-go">
                   <Play className="h-4 w-4" /> {loading ? "Loading candles…" : "Start replay"}
                 </button>

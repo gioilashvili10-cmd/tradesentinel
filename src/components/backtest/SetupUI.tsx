@@ -87,11 +87,11 @@ export function NwStyles() {
       .nw-link:hover:not(:disabled){color:var(--foreground)}
       .nw-link:disabled{opacity:.5}
       .nw-hint{display:flex;align-items:center;min-height:42px;font-size:12.5px;color:var(--nw-mute)}
-      .nw-go{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 24px;border-radius:999px;background:#f2f2ee;color:#0b0b0d;font-size:13.5px;font-weight:600;transition:opacity .15s,transform .15s}
+      .nw-go{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 24px;border-radius:999px;background:#f2f2ee;color:#0b0b0d;-webkit-text-fill-color:#0b0b0d;font-size:13.5px;font-weight:600;transition:opacity .15s,transform .15s}
       .nw-go:hover:not(:disabled){opacity:.88}
       .nw-go:active:not(:disabled){transform:scale(.98)}
-      .nw-go:disabled{opacity:.35;cursor:not-allowed}
-      .nw-go-ghost{background:transparent;color:var(--foreground);border:1px solid var(--nw-mute)}
+      .nw-go:disabled{opacity:.7;cursor:progress}
+      .nw-go-ghost{background:transparent;color:var(--foreground);-webkit-text-fill-color:var(--foreground);border:1px solid var(--nw-mute)}
       .nw-go-ghost:hover:not(:disabled){background:var(--nw-soft);opacity:1}
       .nw-loaded{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:12.5px;color:var(--nw-mute)}
       .nw-loaded b{color:var(--foreground);font-weight:600}
