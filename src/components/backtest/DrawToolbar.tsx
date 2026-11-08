@@ -89,8 +89,8 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
   useEffect(() => {
     try {
       const v = JSON.parse(localStorage.getItem("bt.favTools") || "null");
-      if (Array.isArray(v)) setFavs(v.filter((k): k is DrawKind => typeof k === "string" && k in TOOL_META));
-      else setFavs(["trend", "hline", "rect", "fib", "long", "short"]); // a ready-made bar until you pick your own (star a tool in its menu)
+      const ok = Array.isArray(v) ? v.filter((k): k is DrawKind => typeof k === "string" && k in TOOL_META) : [];
+      setFavs(ok.length ? ok : ["trend", "hline", "rect", "fib", "long", "short"]); // a ready-made bar until you pick your own (star a tool in its menu)
     } catch { /* storage blocked */ }
   }, []);
   const toggleFav = (k: DrawKind) =>
@@ -107,6 +107,9 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
       if (v && typeof v.x === "number" && typeof v.y === "number") setBarPos({ x: Math.max(0, Math.min(window.innerWidth - 120, v.x)), y: Math.max(0, Math.min(window.innerHeight - 60, v.y)) });
     } catch { /* ignore */ }
   }, []);
+  const [barOn, setBarOn] = useState(true);
+  useEffect(() => { try { if (localStorage.getItem("bt.favBarOn") === "0") setBarOn(false); } catch { /* ignore */ } }, []);
+  const toggleBar = () => setBarOn((v) => { try { localStorage.setItem("bt.favBarOn", v ? "0" : "1"); } catch { /* ignore */ } return !v; });
   const barRef = useRef<HTMLDivElement>(null);
   const dragBar = (e: React.PointerEvent) => {
     const el = barRef.current;
@@ -180,6 +183,7 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
       <button type="button" title={locked ? "Unlock drawings" : "Lock drawings"} aria-label="Lock drawings" aria-pressed={locked} className="bt-tool" onClick={() => onLocked(!locked)}>
         {locked ? <Lock className="h-[18px] w-[18px]" /> : <LockOpen className="h-[18px] w-[18px]" />}
       </button>
+      <button type="button" title={barOn ? "Hide favourite tools bar" : "Show favourite tools bar"} aria-label="Favourite tools bar" aria-pressed={barOn} className="bt-tool" onClick={toggleBar}><Star className="h-[18px] w-[18px]" fill={barOn ? "currentColor" : "none"} /></button>
       <button type="button" title={hidden ? "Show drawings" : "Hide drawings"} aria-label="Hide drawings" aria-pressed={hidden} className="bt-tool" onClick={() => onHidden(!hidden)}>
         {hidden ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
       </button>
@@ -211,14 +215,14 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
           ))}
         </div>
       )}
-      {favs.length > 0 && typeof document !== "undefined" &&
+      {barOn && favs.length > 0 && typeof document !== "undefined" &&
         createPortal(
           <div
             ref={barRef}
             onPointerDown={(e) => { if (e.target === e.currentTarget) dragBar(e); }}
             style={{
               position: "fixed",
-              zIndex: 70,
+              zIndex: 120, // above the full-screen workspace (z-index 100), below its menus and dialogs
               cursor: "grab",
               left: barPos ? barPos.x : "50%",
               top: barPos ? barPos.y : 96,
@@ -226,11 +230,11 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
               display: "flex",
               alignItems: "center",
               gap: 2,
-              padding: "5px 8px 5px 2px",
+              padding: "5px 10px 5px 2px",
               borderRadius: 12,
-              background: "rgba(24,24,28,0.96)",
-              border: "1px solid rgba(255,255,255,0.1)",
-              boxShadow: "0 12px 40px rgba(0,0,0,0.55)",
+              background: "rgba(14,14,17,0.97)",
+              border: "1px solid rgba(255,255,255,0.08)",
+              boxShadow: "0 14px 44px rgba(0,0,0,0.6)",
               backdropFilter: "blur(10px)",
               color: "#e8e8ea",
             }}
@@ -248,13 +252,13 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
                 onClick={() => onTool(tool === k ? null : k)}
                 onContextMenu={(e) => { e.preventDefault(); toggleFav(k); }}
                 style={{
-                  display: "inline-flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, borderRadius: 8, border: 0, cursor: "pointer",
+                  display: "inline-flex", alignItems: "center", justifyContent: "center", width: 38, height: 36, borderRadius: 8, border: 0, cursor: "pointer",
                   color: "inherit", background: tool === k ? "rgba(255,255,255,0.18)" : "transparent",
                 }}
                 onMouseEnter={(e) => { if (tool !== k) e.currentTarget.style.background = "rgba(255,255,255,0.09)"; }}
                 onMouseLeave={(e) => { if (tool !== k) e.currentTarget.style.background = "transparent"; }}
               >
-                <ToolIcon kind={k} size={20} />
+                <ToolIcon kind={k} size={22} />
               </button>
             ))}
           </div>,
