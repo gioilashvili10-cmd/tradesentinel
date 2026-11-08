@@ -54,7 +54,6 @@ interface Props {
 export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, ref) {
   const { bars, nowT, tfMin } = p;
   const [legendOpen, setLegendOpen] = useState(true);
-  const [hov, setHov] = useState<number | null>(null);
   // a hidden indicator keeps its legend row but is not drawn or calculated
   const effInds = useMemo(() => p.inds.map((i) => (i.hide ? { ...i, on: false } : i)), [p.inds]);
   const anchor = useMemo(() => anchorOf(p.symbol ?? ""), [p.symbol]);
@@ -97,15 +96,9 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
     }
     return out;
   }, [ind]);
-  const hi = hov != null && hov < candles.length ? hov : candles.length - 1;
-  const last = candles[hi];
-  const prevC = hi > 0 ? candles[hi - 1] : undefined;
-  const chg = last && prevC ? last.c - prevC.c : null;
-  const chgPct = chg != null && prevC && prevC.c ? (chg / prevC.c) * 100 : null;
   const bgM = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec((p.style?.bg || "").trim());
   const lightBg = bgM ? (0.2126 * parseInt(bgM[1], 16) + 0.7152 * parseInt(bgM[2], 16) + 0.0722 * parseInt(bgM[3], 16)) / 255 > 0.55 : false;
   const headColor = p.style?.textColor || (lightBg ? "#26262c" : undefined);
-  const up = last ? last.c >= last.o : true;
 
   return (
     <div
@@ -171,7 +164,6 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
           locked={p.locked}
           hidden={p.hidden}
           onContext={p.onContext}
-          onHoverBar={setHov}
           className="text-foreground"
           fill
         />
