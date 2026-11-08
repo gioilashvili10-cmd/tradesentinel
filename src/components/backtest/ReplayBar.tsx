@@ -59,9 +59,9 @@ export function ReplayBar({ playing, atEnd, onPlay, onForward, speed, onSpeed, s
     if (!open) return;
     const h = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest("[data-rb-step]")) setOpen(false); };
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    window.addEventListener("pointerdown", h);
+    window.addEventListener("pointerdown", h, true); // capture: the bar itself stops pointer events from bubbling
     window.addEventListener("keydown", k);
-    return () => { window.removeEventListener("pointerdown", h); window.removeEventListener("keydown", k); };
+    return () => { window.removeEventListener("pointerdown", h, true); window.removeEventListener("keydown", k); };
   }, [open]);
 
   const drag = (e: React.PointerEvent) => {
@@ -119,24 +119,24 @@ export function ReplayBar({ playing, atEnd, onPlay, onForward, speed, onSpeed, s
       </span>
       <div className="rb-slider" style={{ ["--p" as string]: `${pct}%` }} title="Replay speed">
         <span className="rb-bub" style={{ left: `calc(${pct}% + ${6.5 - pct * 0.13}px)` }}>{speed}</span>
-        <input type="range" min={1} max={10} step={1} value={speed} aria-label="Replay speed" onChange={(e) => onSpeed(Number(e.target.value))} />
+        <input type="range" min={1} max={10} step={1} value={speed} aria-label="Replay speed" onChange={(e) => onSpeed(Number(e.target.value))} onPointerUp={(e) => e.currentTarget.blur()} />
       </div>
-      <button type="button" className="rb-btn" onClick={onPlay} disabled={atEnd} aria-label={playing ? "Pause" : "Play"} title="Play / Pause (Space)">
+      <button type="button" className="rb-btn" onClick={(e) => { e.currentTarget.blur(); onPlay(); }} disabled={atEnd} aria-label={playing ? "Pause" : "Play"} title="Play / Pause (Space)">
         {playing ? <Pause className="h-[18px] w-[18px]" /> : <Play className="h-[18px] w-[18px]" />}
       </button>
       <div data-rb-step style={{ position: "relative" }}>
-        <button type="button" className="rb-step" onClick={() => setOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={open} title="Replay step: how much time one step moves">
+        <button type="button" className="rb-step" onClick={(e) => { e.currentTarget.blur(); setOpen((o) => !o); }} aria-haspopup="listbox" aria-expanded={open} title="Replay step: how much time one step moves">
           {cur.label} <ChevronUp className="h-3.5 w-3.5" style={{ transition: "transform .2s", transform: open ? "none" : "rotate(180deg)" }} />
         </button>
         {open && (
           <div className="rb-list" role="listbox" aria-label="Replay step" style={{ right: 0 }}>
-            {REPLAY_STEPS.slice().reverse().map((s) => (
-              <button key={s.min} type="button" role="option" aria-selected={s.min === stepMin} onClick={() => { onStep(s.min); setOpen(false); }}>{s.label}</button>
+            {REPLAY_STEPS.map((s) => (
+              <button key={s.min} type="button" role="option" aria-selected={s.min === stepMin} onClick={(e) => { e.currentTarget.blur(); onStep(s.min); setOpen(false); }}>{s.label}</button>
             ))}
           </div>
         )}
       </div>
-      <button type="button" className="rb-btn" onClick={onForward} disabled={atEnd} aria-label="Step forward" title="Step forward (→)">
+      <button type="button" className="rb-btn" onClick={(e) => { e.currentTarget.blur(); onForward(); }} disabled={atEnd} aria-label="Step forward" title="Step forward (→)">
         <StepForward className="h-[18px] w-[18px]" />
       </button>
       {note && <span className="rb-note" role="status" aria-live="polite">{note}</span>}
