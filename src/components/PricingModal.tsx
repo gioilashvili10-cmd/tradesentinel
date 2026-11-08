@@ -28,6 +28,26 @@ const FEATURES = [
 
 type Cycle = "monthly" | "yearly";
 
+// Calm, premium motion: one soft rise-and-fade for the card, the content follows in a quiet stagger, the plan switch glides.
+const PM_CSS = `
+.pm-card[data-state=open]{animation:pm-card .42s cubic-bezier(.2,.7,.2,1) both!important}
+.pm-card[data-state=closed]{animation:pm-card-out .18s ease-in both!important}
+@keyframes pm-card{from{opacity:0;transform:translate(-50%,calc(-50% + 14px))}to{opacity:1;transform:translate(-50%,-50%)}}
+@keyframes pm-card-out{to{opacity:0;transform:translate(-50%,calc(-50% + 6px))}}
+.pm-in{opacity:0;animation:pm-rise .5s cubic-bezier(.2,.7,.2,1) var(--d,0ms) forwards}
+@keyframes pm-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.pm-swap{animation:pm-swap .28s ease-out both}
+@keyframes pm-swap{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.pm-seg{position:relative;display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:260px;padding:3px;border-radius:999px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.03)}
+.pm-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:#fff;transition:transform .38s cubic-bezier(.4,0,.2,1)}
+.pm-tab{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 10px;font-size:12.5px;font-weight:500;color:rgba(255,255,255,.55);transition:color .25s}
+.pm-tab:hover{color:#fff}
+.pm-tab[data-on]{color:#0a0a0c}
+.pm-save{font-size:10px;font-weight:600;color:rgba(255,255,255,.7);transition:color .25s}
+.pm-tab[data-on] .pm-save{color:#0b7a4b}
+@media (prefers-reduced-motion:reduce){.pm-card,.pm-in,.pm-swap{animation:none!important;opacity:1!important}.pm-thumb{transition:none}}
+`;
+
 export function PricingModal({
   open,
   onOpenChange,
@@ -119,20 +139,21 @@ export function PricingModal({
     <Dialog open={open} onOpenChange={forced ? () => {} : onOpenChange}>
       <DialogContent
         {...forcedProps}
-        className="mx-auto max-h-[92vh] w-full max-w-[460px] overflow-y-auto overscroll-contain rounded-3xl border border-white/10 bg-[#0b0b0d] p-0 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.95)]"
+        className="pm-card mx-auto max-h-[92vh] w-full max-w-[440px] overflow-y-auto overscroll-contain rounded-[28px] border border-white/[0.08] bg-[#0a0a0c] p-0 shadow-[0_50px_140px_-40px_rgba(0,0,0,0.98)] data-[state=closed]:animate-none data-[state=open]:animate-none"
       >
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px" style={{ background: "linear-gradient(90deg, transparent, rgba(var(--theme-ui-rgb), 0.7), transparent)" }} />
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-40 opacity-70" style={{ background: "radial-gradient(70% 100% at 50% 0%, rgba(var(--theme-ui-rgb), calc(0.12 * var(--glow))), transparent 75%)" }} />
+        <style>{PM_CSS}</style>
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px" style={{ background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent)" }} />
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-44" style={{ background: "radial-gradient(60% 100% at 50% 0%, rgba(255,255,255,0.07), transparent 78%)" }} />
 
-        <div className="relative px-7 pb-7 pt-9 sm:px-9">
+        <div className="relative px-7 pb-7 pt-10 sm:px-10">
           <DialogHeader className="items-center space-y-0 text-center">
-            <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.26em] text-primary">
-              Trade Sentinel Pro <VerifiedSeal size={16} className="text-primary" />
+            <div className="pm-in flex items-center gap-2 text-[10.5px] font-medium uppercase tracking-[0.3em] text-white/60" style={{ ["--d" as string]: "60ms" }}>
+              Trade Sentinel Pro <VerifiedSeal size={14} className="text-white/80" />
             </div>
-            <DialogTitle className="mt-3 text-[1.7rem] font-semibold leading-tight tracking-tight">
+            <DialogTitle className="pm-in mt-4 text-[1.75rem] font-semibold leading-tight tracking-[-0.02em]" style={{ ["--d" as string]: "110ms" }}>
               {forced ? "Choose your plan" : "Unlock everything"}
             </DialogTitle>
-            <DialogDescription className="mt-2 max-w-[320px] text-[13px] leading-relaxed">
+            <DialogDescription className="pm-in mt-2.5 max-w-[320px] text-[13px] leading-relaxed text-white/55" style={{ ["--d" as string]: "160ms" }}>
               {forced
                 ? trialEligible
                   ? "A Pro plan is required to open your journal. Start with 7 days free."
@@ -144,42 +165,35 @@ export function PricingModal({
           </DialogHeader>
 
           {/* billing period */}
-          {trialEligible && <div role="tablist" aria-label="Billing period" className="mx-auto mt-7 grid w-full max-w-[280px] grid-cols-2 rounded-full border border-white/10 bg-white/[0.03] p-1 text-[12.5px] font-medium">
-            {(["monthly", "yearly"] as const).map((c) => (
-              <button
-                key={c}
-                type="button"
-                role="tab"
-                aria-selected={cycle === c}
-                onClick={() => setCycle(c)}
-                className={cn(
-                  "relative rounded-full px-3 py-2 transition-colors",
-                  cycle === c ? "bg-white text-black" : "text-muted-foreground hover:text-white",
-                )}
-              >
-                {c === "monthly" ? "Monthly" : "Yearly"}
-                {c === "yearly" && <span className={cn("ml-1.5 text-[10px] font-semibold", cycle === c ? "text-emerald-700" : "text-primary")}>−25%</span>}
-              </button>
-            ))}
-          </div>}
+          {trialEligible && (
+            <div role="tablist" aria-label="Billing period" className="pm-in pm-seg mx-auto mt-8" style={{ ["--d" as string]: "210ms" }}>
+              <span aria-hidden className="pm-thumb" style={{ transform: yearly ? "translateX(100%)" : "translateX(0)" }} />
+              {(["monthly", "yearly"] as const).map((c) => (
+                <button key={c} type="button" role="tab" aria-selected={cycle === c} onClick={() => setCycle(c)} className="pm-tab" data-on={cycle === c ? "1" : undefined}>
+                  {c === "monthly" ? "Monthly" : "Yearly"}
+                  {c === "yearly" && <span className="pm-save">−25%</span>}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* price */}
-          <div className={cn("text-center", trialEligible ? "mt-8" : "mt-7")}>
-            <div className="flex items-baseline justify-center gap-2">
-              {yearly && <span className="metric-num text-[15px] text-muted-foreground line-through decoration-white/30">$120</span>}
-              <span className="metric-num tabular-nums leading-none" style={{ fontSize: "4.2rem", fontWeight: 200, letterSpacing: "-0.045em" }}>${price}</span>
-              <span className="text-[14px] text-muted-foreground">/ {yearly ? "year" : "month"}</span>
+          <div className={cn("pm-in text-center", trialEligible ? "mt-9" : "mt-8")} style={{ ["--d" as string]: "260ms" }}>
+            <div key={cycle} className="pm-swap flex items-baseline justify-center gap-2">
+              {yearly && <span className="metric-num text-[15px] text-white/35 line-through decoration-white/25">$120</span>}
+              <span className="metric-num tabular-nums leading-none" style={{ fontSize: "4.4rem", fontWeight: 200, letterSpacing: "-0.05em" }}>${price}</span>
+              <span className="text-[14px] text-white/45">/ {yearly ? "year" : "month"}</span>
             </div>
-            <div className="mt-2 text-[12.5px] text-muted-foreground">
+            <div className="mt-2.5 text-[12.5px] text-white/45">
               {yearly ? "That's $7.50 a month, billed once a year" : "Billed monthly"}
               {trialEligible ? " · after your free week" : ""}
             </div>
           </div>
 
-          <ul className="mx-auto mt-7 max-w-[340px] space-y-3 border-t border-white/[0.07] pt-7">
-            {FEATURES.map((f) => (
-              <li key={f} className="flex items-center gap-3 text-[13.5px] text-foreground/90">
-                <Check className="h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={2.5} />
+          <ul className="mx-auto mt-8 max-w-[340px] space-y-3 border-t border-white/[0.07] pt-8">
+            {FEATURES.map((f, i) => (
+              <li key={f} className="pm-in flex items-center gap-3 text-[13.5px] text-white/85" style={{ ["--d" as string]: `${320 + i * 45}ms` }}>
+                <Check className="h-3.5 w-3.5 shrink-0 text-white/60" strokeWidth={2.25} />
                 {f}
               </li>
             ))}
@@ -188,16 +202,17 @@ export function PricingModal({
           <Button
             onClick={() => handleCheckout(cycle)}
             disabled={loading}
-            className="mt-8 h-12 w-full rounded-full bg-white text-[14px] font-semibold text-black transition-transform hover:bg-white/90 active:scale-[0.99]"
+            className="pm-in mt-9 h-12 w-full rounded-full bg-white text-[14px] font-semibold text-black transition-[background-color,transform] duration-200 hover:bg-white/90 active:scale-[0.985]"
+            style={{ ["--d" as string]: "560ms" }}
           >
             {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : cta}
           </Button>
 
-          <p className="mt-4 text-center text-[11.5px] leading-relaxed text-muted-foreground">
+          <p className="pm-in mt-5 text-center text-[11.5px] leading-relaxed text-white/40" style={{ ["--d" as string]: "620ms" }}>
             {trialEligible ? "No charge until day 7" : "Billed immediately"} · 30-day money-back guarantee
             <br />
             <span className="mt-1.5 inline-flex items-center gap-1.5">
-              <VerifiedSeal size={14} className="text-primary" /> Secure payment by Paddle · your card details never touch our servers
+              <VerifiedSeal size={13} className="text-white/60" /> Secure payment by Paddle · your card details never touch our servers
             </span>
           </p>
 
