@@ -940,10 +940,10 @@ function BacktestPage() {
   }, []);
 
   /** One replay step = up to the start of the next `mins` period (1m, 5m, 15m, 1h, 4h, 1d, 1w), `times` in a row. */
-  const stepBy = useCallback((mins: number, times = 1) => {
+  const stepBy = useCallback((mins: number, times = 1, sym?: string) => {
     const b = barsRef.current;
     if (!b.length) return;
-    const an = anchorOf(symsRef.current[0] ?? "");
+    const an = anchorOf(sym ?? symsRef.current[0] ?? "");
     const end = b.length - 1;
     let i = curRef.current;
     for (let n = 0; n < times && i < end; n++) {
@@ -1069,6 +1069,10 @@ function BacktestPage() {
       } else if ((e.shiftKey || e.ctrlKey || e.metaKey) && !e.altKey && e.code === "KeyF") {
         e.preventDefault();
         zoomKey.current(); // Ctrl+F / Shift+F: full screen with every chart of the layout (not the browser's find box)
+      } else if (e.code === "Space" && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        setPlaying(false);
+        candleKey.current();
       } else if (e.code === "Space") {
         e.preventDefault();
         setPlaying((p) => !p);
@@ -1351,6 +1355,7 @@ function BacktestPage() {
     a.click();
   };
   const zoomKey = useRef<() => void>(() => {});
+  const candleKey = useRef<() => void>(() => {});
   const [zoomPane, setZoomPane] = useState<string | null>(null);
   /** Focus mode (Ctrl+F): only the charts, edge to edge, plus the floating favourite tools. */
   const [focus, setFocus] = useState(false);
@@ -1377,6 +1382,8 @@ function BacktestPage() {
     } catch { /* not supported */ }
   };
   // the whole workspace goes full screen with its layout intact; one single chart is maximised only with its own corner button
+  // Ctrl+Space: skip to the next candle of the timeframe shown on the active chart (no autoplay)
+  candleKey.current = () => { const pn = panes[active] ?? panes[0]; stepBy(pn?.tfMin ?? 5, 1, pn?.symbol); };
   zoomKey.current = () => {
     if (zoomPane) setZoomPane(null);
     const on = !focus;
