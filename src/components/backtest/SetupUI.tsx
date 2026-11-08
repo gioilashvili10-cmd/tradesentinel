@@ -60,16 +60,15 @@ export function NwStyles() {
       .nw-seg{display:inline-flex;padding:3px;border-radius:999px;border:1px solid var(--nw-line);background:var(--nw-soft)}
       .nw-seg button{height:28px;padding:0 15px;border-radius:999px;font-size:12.5px;font-weight:500;color:var(--nw-mute);transition:background .15s,color .15s}
       .nw-seg button:hover{color:var(--foreground)}
-      .nw-seg button[aria-pressed=true]{background:var(--foreground);color:var(--background)}
+      .nw-seg button[aria-pressed=true]{background:#f2f2ee;color:#0b0b0d}
       .nw-seg button:focus-visible,.nw-switch:focus-visible{outline:2px solid var(--nw-mute);outline-offset:2px}
       .nw-switch{position:relative;width:40px;height:23px;flex-shrink:0;border-radius:999px;border:1px solid var(--nw-line);background:var(--nw-soft);transition:background .15s,border-color .15s}
       .nw-switch span{position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:999px;background:var(--nw-mute);transition:transform .15s,background .15s}
-      .nw-switch[aria-checked=true]{background:var(--foreground);border-color:var(--foreground)}
-      .nw-switch[aria-checked=true] span{transform:translateX(17px);background:var(--background)}
+      .nw-switch[aria-checked=true]{background:#f2f2ee;border-color:#f2f2ee}
+      .nw-switch[aria-checked=true] span{transform:translateX(17px);background:#0b0b0d}
       .nw .bt-chips{min-height:0}
       .nw .bt-chip{height:32px;border-color:var(--nw-line);background:var(--nw-soft);font-size:12.5px;font-weight:500}
-      .nw .bt-chip em{background:var(--foreground);color:var(--background);font-weight:600}
-      .nw .bt-chip-add{border-color:var(--nw-mute);color:var(--nw-mute);background:transparent}
+            .nw .bt-chip-add{border-color:var(--nw-mute);color:var(--nw-mute);background:transparent}
       .nw .bt-chip-add:hover{color:var(--foreground);border-color:var(--foreground)}
       .nw .ctl{height:40px;border-radius:12px;border-color:var(--nw-line);background:var(--nw-soft)}
       .nw .ctl:focus{border-color:var(--nw-mute)}
@@ -77,7 +76,7 @@ export function NwStyles() {
       .nw-link:hover:not(:disabled){color:var(--foreground)}
       .nw-link:disabled{opacity:.5}
       .nw-hint{display:flex;align-items:center;min-height:42px;font-size:12.5px;color:var(--nw-mute)}
-      .nw-go{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 24px;border-radius:999px;background:var(--foreground);color:var(--background);font-size:13.5px;font-weight:600;transition:opacity .15s,transform .15s}
+      .nw-go{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 24px;border-radius:999px;background:#f2f2ee;color:#0b0b0d;font-size:13.5px;font-weight:600;transition:opacity .15s,transform .15s}
       .nw-go:hover:not(:disabled){opacity:.88}
       .nw-go:active:not(:disabled){transform:scale(.98)}
       .nw-go:disabled{opacity:.35;cursor:not-allowed}

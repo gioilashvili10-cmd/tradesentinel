@@ -1459,7 +1459,6 @@ function BacktestPage() {
                       <div className="bt-chips">
                         {[symbol, ...others].map((sy, k) => (
                           <span key={sy} className="bt-chip">
-                            {k === 0 && <em>Trading</em>}
                             {lookup(sy).name}
                             {[symbol, ...others].length > 1 && <button type="button" aria-label={`Remove ${lookup(sy).name}`} onClick={() => togglePick(lookup(sy))}><X className="h-3.5 w-3.5" /></button>}
                           </span>
