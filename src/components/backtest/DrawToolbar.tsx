@@ -111,6 +111,19 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
   useEffect(() => { try { if (localStorage.getItem("bt.favBarOn") === "0") setBarOn(false); } catch { /* ignore */ } }, []);
   const toggleBar = () => setBarOn((v) => { try { localStorage.setItem("bt.favBarOn", v ? "0" : "1"); } catch { /* ignore */ } return !v; });
   const barRef = useRef<HTMLDivElement>(null);
+  // entering / leaving full screen or resizing the window must never leave the bar outside the visible area
+  useEffect(() => {
+    const fix = () => setBarPos((p) => {
+      if (!p) return p;
+      const el = barRef.current;
+      const w = el?.offsetWidth ?? 200, h = el?.offsetHeight ?? 46;
+      const x = Math.max(0, Math.min(window.innerWidth - w, p.x)), y = Math.max(0, Math.min(window.innerHeight - h, p.y));
+      return x === p.x && y === p.y ? p : { x, y };
+    });
+    window.addEventListener("resize", fix);
+    document.addEventListener("fullscreenchange", fix);
+    return () => { window.removeEventListener("resize", fix); document.removeEventListener("fullscreenchange", fix); };
+  }, []);
   const dragBar = (e: React.PointerEvent) => {
     const el = barRef.current;
     if (!el) return;
@@ -239,7 +252,7 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
               color: "#e8e8ea",
             }}
           >
-            <span onPointerDown={dragBar} title="Drag" style={{ cursor: "grab", padding: "6px 2px", display: "inline-flex", color: "rgba(255,255,255,0.4)", touchAction: "none" }}>
+            <span onPointerDown={dragBar} title="Drag" style={{ cursor: "grab", padding: "9px 6px", display: "inline-flex", color: "rgba(255,255,255,0.4)", touchAction: "none" }}>
               <GripVertical className="h-4 w-4" />
             </span>
             {favs.map((k) => (

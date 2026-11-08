@@ -43,6 +43,19 @@ export function ReplayBar({ playing, atEnd, onPlay, onForward, speed, onSpeed, s
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const fix = () => setPos((p) => {
+      if (!p) return p;
+      const el = ref.current;
+      const w = el?.offsetWidth ?? 300, h = el?.offsetHeight ?? 44;
+      const x = Math.max(0, Math.min(window.innerWidth - w, p.x)), y = Math.max(0, Math.min(window.innerHeight - h, p.y));
+      return x === p.x && y === p.y ? p : { x, y };
+    });
+    window.addEventListener("resize", fix);
+    document.addEventListener("fullscreenchange", fix);
+    return () => { window.removeEventListener("resize", fix); document.removeEventListener("fullscreenchange", fix); };
+  }, []);
+
+  useEffect(() => {
     if (!open) return;
     const h = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest("[data-rb-step]")) setOpen(false); };
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
