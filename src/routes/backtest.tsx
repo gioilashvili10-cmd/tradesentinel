@@ -10,6 +10,7 @@ import { ChartPane, tfLabel } from "@/components/backtest/ChartPane";
 import { IndicatorModal } from "@/components/backtest/IndicatorModal";
 import { LayoutIcon, LayoutMenu, dividerSegments, layoutOf, type LayoutId, type SyncState } from "@/components/backtest/layouts";
 import { SymbolSearch } from "@/components/backtest/SymbolSearch";
+import { NwLabel, NwPanel, NwSection, NwSeg, NwStyles, NwSwitch } from "@/components/backtest/SetupUI";
 import { StartDatePicker } from "@/components/backtest/StartDatePicker";
 import { ChartSettings } from "@/components/backtest/ChartSettings";
 import { fetchBacktestBars, fetchDailyHistory } from "@/lib/backtest.functions";
@@ -1358,123 +1359,110 @@ function BacktestPage() {
                 <ArrowLeft className="h-4 w-4" /> My sessions
               </button>
             )}
-            <Card className="dashboard-widget mb-4 p-5 sm:p-6">
-              <div className="mb-4 text-[15px] font-semibold tracking-tight">New session</div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Session name"><input value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={60} placeholder="e.g. MNQ · NY open" className="ctl" aria-label="New session name" /></Field>
-                <Field label="Strategy (optional)"><input value={newStrategy} onChange={(e) => setNewStrategy(e.target.value)} maxLength={80} placeholder="e.g. Liquidity sweep + FVG" className="ctl" aria-label="Strategy" /></Field>
-              </div>
-            </Card>
-        <Card className="dashboard-widget mb-4 p-5 sm:p-6">
-          <div className="mb-4 inline-flex rounded-full border border-white/10 bg-white/[0.03] p-1">
-            {([["market", "Market data"], ["csv", "Upload CSV"]] as const).map(([k, l]) => (
-              <button key={k} type="button" onClick={() => setSource(k)} aria-pressed={source === k}
-                className={cn("h-8 rounded-full px-5 text-[12.5px] font-medium transition-colors", source === k ? "bg-white/[0.12] text-foreground" : "text-muted-foreground hover:text-foreground")}>
-                {l}
-              </button>
-            ))}
-          </div>
+            <NwPanel>
+              <NwSection n={1} title="Session">
+                <div className="nw-grid nw-grid-2">
+                  <Field label="Session name"><input value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={60} placeholder="e.g. MNQ · NY open" className="ctl" aria-label="New session name" /></Field>
+                  <Field label="Strategy (optional)"><input value={newStrategy} onChange={(e) => setNewStrategy(e.target.value)} maxLength={80} placeholder="e.g. Liquidity sweep + FVG" className="ctl" aria-label="Strategy" /></Field>
+                </div>
+              </NwSection>
 
-          {source === "market" ? (
-            <>
-            <div className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-              <div className="min-w-0">
-                <span className="mb-1.5 block text-[11px] uppercase tracking-[0.12em] text-muted-foreground">Instruments</span>
-                <div className="bt-chips">
-                  {[symbol, ...others].map((sy, k) => (
-                    <span key={sy} className="bt-chip">
-                      {k === 0 && <em>Trading</em>}
-                      {lookup(sy).name}
-                      {[symbol, ...others].length > 1 && <button type="button" aria-label={`Remove ${lookup(sy).name}`} onClick={() => togglePick(lookup(sy))}><X className="h-3.5 w-3.5" /></button>}
-                    </span>
-                  ))}
-                  <button type="button" className="bt-chip bt-chip-add" aria-label="Add instruments" onClick={() => setPicker({ mode: "setup", seed: "" })}><Plus className="h-3.5 w-3.5" /> Add</button>
-                </div>
-              </div>
-              {!hasDeepHistory(symbol) && (
-              <Field label="History">
-                <select value={range} onChange={(e) => setRange(e.target.value as RangeId)} className="ctl">
-                  {RANGES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
-                </select>
-              </Field>
-              )}
-              <button type="button" onClick={() => { triedDay.current = startDate; void loadMarket(deepPick && startDate ? { startDay: startDate } : undefined); }} disabled={loading} className="btn-primary">
-                {loading ? (loadProg ? `Loading ${loadProg}…` : "Loading…") : "Load data"}
-              </button>
-            </div>
-            {deepPick && total < 60 && (
-              <div className="mt-5 grid gap-5">
-                <div>
-                  <span className="mb-1.5 block text-[11px] uppercase tracking-[0.12em] text-muted-foreground">Start date</span>
-                  <StartDatePicker value={startDate || deepFrom} disabled={loading} min={DATABENTO_MIN_DATE} max={isoDay(dayNum(deepTo) - 3 * dayMs)} onChange={(v) => setStartDate(v)} />
-                </div>
-                {winChips}
-              </div>
-            )}
-            </>
-          ) : (
-            <div>
-              <input ref={fileRef} type="file" accept=".csv,.txt,text/csv" className="hidden" onChange={(e) => { void onCsv(e.target.files?.[0]); e.target.value = ""; }} />
-              <button type="button" onClick={() => fileRef.current?.click()} className="btn-primary">
-                <Upload className="h-4 w-4" /> Choose CSV file
-              </button>
-              <p className="mt-3 text-[12px] leading-relaxed text-muted-foreground">
-                Any OHLC export works (TradingView, Dukascopy, MT4/MT5, your broker): columns for time, open, high, low and close. The file stays in your browser and isn't uploaded.
-              </p>
-            </div>
-          )}
-          {error && <p className="mt-4 text-[12.5px] text-destructive">{error}</p>}
-          {source === "market" && (
-            <p className="mt-4 text-[11.5px] leading-relaxed text-muted-foreground">
-              Futures (MNQ, MES, NQ, ES, YM, GC, CL…): 1-minute candles from any day since 2010, with the long hourly and daily history behind them (Nasdaq and S&P micros use the full-size contract before May 2019). Forex: the last ~2 months, or upload a CSV for older history.
-            </p>
-          )}
-        </Card>
+              <NwSection n={2} title="Market" aside={<NwSeg label="Data source" value={source} onChange={(k) => setSource(k)} options={[["market", "Market data"], ["csv", "Upload CSV"]] as const} />}>
+                {source === "market" ? (
+                  <>
+                    <div className="nw-row">
+                      <div className="min-w-0 flex-1">
+                        <NwLabel>Instruments</NwLabel>
+                        <div className="bt-chips">
+                          {[symbol, ...others].map((sy, k) => (
+                            <span key={sy} className="bt-chip">
+                              {k === 0 && <em>Trading</em>}
+                              {lookup(sy).name}
+                              {[symbol, ...others].length > 1 && <button type="button" aria-label={`Remove ${lookup(sy).name}`} onClick={() => togglePick(lookup(sy))}><X className="h-3.5 w-3.5" /></button>}
+                            </span>
+                          ))}
+                          <button type="button" className="bt-chip bt-chip-add" aria-label="Add instruments" onClick={() => setPicker({ mode: "setup", seed: "" })}><Plus className="h-3.5 w-3.5" /> Add</button>
+                        </div>
+                      </div>
+                      {!hasDeepHistory(symbol) && (
+                        <div style={{ width: 190 }}>
+                          <Field label="History">
+                            <select value={range} onChange={(e) => setRange(e.target.value as RangeId)} className="ctl">
+                              {RANGES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+                            </select>
+                          </Field>
+                        </div>
+                      )}
+                      <button type="button" onClick={() => { triedDay.current = startDate; void loadMarket(deepPick && startDate ? { startDay: startDate } : undefined); }} disabled={loading} className={cn("nw-go", total >= 60 && "nw-go-ghost")}>
+                        {loading ? (loadProg ? `Loading ${loadProg}…` : "Loading…") : total >= 60 ? "Reload data" : "Load data"}
+                      </button>
+                    </div>
+                    {deepPick && total < 60 && (
+                      <div className="mt-6 grid gap-5">
+                        <div>
+                          <NwLabel>Start date</NwLabel>
+                          <StartDatePicker value={startDate || deepFrom} disabled={loading} min={DATABENTO_MIN_DATE} max={isoDay(dayNum(deepTo) - 3 * dayMs)} onChange={(v) => setStartDate(v)} />
+                        </div>
+                        {winChips}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="nw-row" style={{ alignItems: "center" }}>
+                    <input ref={fileRef} type="file" accept=".csv,.txt,text/csv" className="hidden" onChange={(e) => { void onCsv(e.target.files?.[0]); e.target.value = ""; }} />
+                    <p className="nw-note" style={{ margin: 0, maxWidth: 440 }}>Any OHLC export (TradingView, Dukascopy, MT4/MT5, your broker). The file stays in your browser.</p>
+                    <button type="button" onClick={() => fileRef.current?.click()} className={cn("nw-go", total >= 60 && "nw-go-ghost")}>
+                      <Upload className="h-4 w-4" /> {total >= 60 ? "Replace file" : "Choose CSV file"}
+                    </button>
+                  </div>
+                )}
+                {error && <p className="nw-err">{error}</p>}
+                {source === "market" && <p className="nw-note">Futures: 1-minute candles from any day since 2010. Forex: the last ~2 months; upload a CSV for older history.</p>}
+              </NwSection>
 
-        {total >= 60 && (
-          <Card className="dashboard-widget mb-4 p-5 sm:p-6">
-            <div className="mb-1 text-[13px] font-semibold">{loadedLabel}</div>
-            <div className="text-[12px] text-muted-foreground">{fmtDT(bars[0].t)} → {fmtDT(bars[total - 1].t)}</div>
+              {total >= 60 && (
+                <>
+                  <NwSection n={3} title="Replay">
+                    <div className="nw-loaded">
+                      <span className="nw-dot" />
+                      {loadedLabel && <b>{loadedLabel}</b>}
+                      <span>{fmtDT(bars[0].t)} → {fmtDT(bars[total - 1].t)}</span>
+                    </div>
+                    <div className="nw-row mt-5">
+                      <div>
+                        <NwLabel>Replay starts</NwLabel>
+                        <div className="nw-when metric-num">{pendingWin ? startDate : fmtDT(bars[startIdx].t)}</div>
+                      </div>
+                      {source === "market" && hasDeepHistory(symbol) && (loading || pendingWin) && (
+                        <div className="text-[12px] text-muted-foreground">{loading ? `Loading candles${loadProg ? ` · ${loadProg}` : ""}…` : "Loading the candles for that date…"}</div>
+                      )}
+                    </div>
+                    <div className="mt-4">
+                      <StartDatePicker value={startDate || toDateInput(bars[startIdx].t)} disabled={loading}
+                        min={source === "market" && hasDeepHistory(symbol) ? DATABENTO_MIN_DATE : toDateInput(bars[0].t)}
+                        max={source === "market" && hasDeepHistory(symbol) ? isoDay(dayNum(deepTo) - 3 * dayMs) : toDateInput(bars[bars.length - 31]?.t ?? bars[bars.length - 1].t)}
+                        onChange={(v) => setStartDate(v)} />
+                    </div>
+                    {deepPick && <div className="mt-5">{winChips}</div>}
+                  </NwSection>
 
-            <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.02] p-5">
-              <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-                <div>
-                  <div className="text-[10.5px] uppercase tracking-[0.18em] text-muted-foreground">Replay starts</div>
-                  <div className="metric-num mt-1.5 text-[26px] font-light leading-none tracking-tight">{pendingWin ? startDate : fmtDT(bars[startIdx].t)}</div>
-                </div>
-                <div className="text-[11.5px] leading-relaxed text-muted-foreground sm:max-w-[320px] sm:text-right">
-                  {source === "market" && hasDeepHistory(symbol)
-                    ? loading ? `Loading candles${loadProg ? ` · ${loadProg}` : ""}… the replay opens when they are ready.` : pendingWin ? "Loading the candles for that date…" : `Loaded: ${toDateInput(bars[0].t)} → ${toDateInput(bars[bars.length - 1].t)}. Pick any day since ${DATABENTO_MIN_DATE}; a date outside the loaded period loads its own.`
-                    : `Data available: ${toDateInput(bars[0].t)} → ${toDateInput(bars[bars.length - 1].t)}`}
-                </div>
-              </div>
-              <div className="mt-4">
-                <StartDatePicker value={startDate || toDateInput(bars[startIdx].t)} disabled={loading}
-                  min={source === "market" && hasDeepHistory(symbol) ? DATABENTO_MIN_DATE : toDateInput(bars[0].t)}
-                  max={source === "market" && hasDeepHistory(symbol) ? isoDay(dayNum(deepTo) - 3 * dayMs) : toDateInput(bars[bars.length - 31]?.t ?? bars[bars.length - 1].t)}
-                  onChange={(v) => setStartDate(v)} />
-              </div>
-              {deepPick && <div className="mt-4">{winChips}</div>}
-            </div>
-
-            <div className="mt-5 grid gap-4 sm:grid-cols-4">
-              <Field label="Starting balance"><input type="number" min={100} value={balance} onChange={(e) => setBalance(Number(e.target.value))} className="ctl" /></Field>
-              {source === "csv" && <Field label="$ per 1.0 move / contract"><input type="number" min={0.0001} step="any" value={pointValue} onChange={(e) => setPointValue(Number(e.target.value))} className="ctl" /></Field>}
-              {source === "csv" && <Field label="Commission / side"><input type="number" min={0} step="any" value={commission} onChange={(e) => setCommission(Number(e.target.value))} className="ctl" /></Field>}
-              {source === "csv" && <Field label="Price decimals"><input type="number" min={0} max={6} value={decimals} onChange={(e) => setDecimals(Math.max(0, Math.min(6, Number(e.target.value))))} className="ctl" /></Field>}
-            </div>
-            <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.03] p-4">
-              <div className="flex items-center gap-3">
-                <div className="flex-1">
-                  <div className="text-[13.5px] font-semibold">Prop firm rules</div>
-                  <div className="text-[11.5px] text-muted-foreground">Backtest like a funded-account evaluation: profit target, max loss and daily loss limit.</div>
-                </div>
-                <button type="button" role="switch" aria-checked={rules.enabled} aria-label="Prop firm rules" onClick={() => setRules((r) => (r.enabled ? { ...r, enabled: false } : applyPreset(r.preset === "custom" ? "topstep" : r.preset, balance, { ...r, enabled: true })))}
-                  style={{ position: "relative", width: 42, height: 24, borderRadius: 999, border: 0, background: rules.enabled ? "#4f8dff" : "rgba(255,255,255,.16)", transition: "background .15s", flexShrink: 0 }}>
-                  <span style={{ position: "absolute", top: 3, left: rules.enabled ? 21 : 3, width: 18, height: 18, borderRadius: 999, background: "#fff", transition: "left .15s" }} />
-                </button>
-              </div>
-              {rules.enabled && (
+                  <NwSection n={4} title="Account">
+                    <div className="nw-grid nw-grid-4">
+                      <Field label="Starting balance"><input type="number" min={100} value={balance} onChange={(e) => setBalance(Number(e.target.value))} className="ctl" /></Field>
+                      {source === "csv" && <Field label="$ per 1.0 move / contract"><input type="number" min={0.0001} step="any" value={pointValue} onChange={(e) => setPointValue(Number(e.target.value))} className="ctl" /></Field>}
+                      {source === "csv" && <Field label="Commission / side"><input type="number" min={0} step="any" value={commission} onChange={(e) => setCommission(Number(e.target.value))} className="ctl" /></Field>}
+                      {source === "csv" && <Field label="Price decimals"><input type="number" min={0} max={6} value={decimals} onChange={(e) => setDecimals(Math.max(0, Math.min(6, Number(e.target.value))))} className="ctl" /></Field>}
+                    </div>
+                    {source === "csv" && <p className="nw-note">“$ per 1.0 move”: 2 for MNQ, 5 for MES, 1 for stocks, 100000 per standard lot of EUR/USD.</p>}
+                    <div className="nw-sub">
+                      <div className="flex items-center gap-3">
+                        <div className="flex-1">
+                          <div className="text-[13.5px] font-semibold">Prop firm rules</div>
+                          <div className="text-[12px] text-muted-foreground">Profit target, max loss and daily loss limit, like a funded-account evaluation.</div>
+                        </div>
+                        <NwSwitch label="Prop firm rules" on={rules.enabled} onClick={() => setRules((r) => (r.enabled ? { ...r, enabled: false } : applyPreset(r.preset === "custom" ? "topstep" : r.preset, balance, { ...r, enabled: true })))} />
+                      </div>
+                      {rules.enabled && (
                 <>
                   <div className="mt-4 grid gap-4 sm:grid-cols-4">
                     <Field label="Preset">
@@ -1519,25 +1507,26 @@ function BacktestPage() {
                       </select>
                     </Field>
                   </div>
-                  <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">Presets are approximate (scaled to your balance) and firms change their rules: edit the numbers to match your plan. The trading day resets at 17:00 New York time. If a candle could hit both the floor and your target, the loss is assumed first.</p>
+                  <p className="nw-note">Presets are approximate and scaled to your balance: edit the numbers to match your firm. Trading day resets at 17:00 New York; if one candle hits both your floor and target, the loss counts first.</p>
+                </>
+                      )}
+                    </div>
+                  </NwSection>
+
+                  <div className="nw-foot">
+                    <span className="text-[12px] text-muted-foreground">{loading || pendingWin ? "Candles are loading, the replay opens when they are ready." : ""}</span>
+                    <button type="button" onClick={start} disabled={!canStart || !(balance > 0) || !(pointValue > 0)} className="nw-go">
+                      <Play className="h-4 w-4" /> {loading || pendingWin ? "Loading candles…" : "Start replay"}
+                    </button>
+                  </div>
                 </>
               )}
-            </div>
-            {source === "csv" && (
-              <p className="mt-3 text-[11.5px] leading-relaxed text-muted-foreground">
-                Set “$ per 1.0 move” for what you trade: 1 for stocks/crypto, 2 for MNQ, 5 for MES, 100000 per standard lot of EUR/USD.
-              </p>
-            )}
-            <button type="button" onClick={start} disabled={!canStart || !(balance > 0) || !(pointValue > 0)} className="btn-primary mt-6">
-              <Play className="h-4 w-4" /> {loading || pendingWin ? "Loading candles…" : "Start replay"}
-            </button>
-          </Card>
-        )}
-
+            </NwPanel>
           </>
         )}
         {picker?.mode === "setup" && <SymbolSearch mode="multi" selected={[symbol, ...others]} primary={symbol} seed={picker.seed} customs={customs} onPick={togglePick} onClose={() => setPicker(null)} />}
         <Styles />
+        <NwStyles />
       </div>
     );
   }
