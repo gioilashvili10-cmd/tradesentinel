@@ -1071,7 +1071,8 @@ function BacktestPage() {
         if (hk) { e.preventDefault(); setTool(hk[0]); }
       } else if (/^[0-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
-        setIntervalPrompt(e.key);
+        // typing "15" quickly: the 2nd digit can arrive before the box has taken focus, so it must add to the first, not replace it
+        setIntervalPrompt((c) => (c === null ? e.key : /^\d{1,3}$/.test(c) ? c + e.key : c));
       }
     };
     window.addEventListener("keydown", h);
@@ -2115,8 +2116,10 @@ function BacktestPage() {
         return (
           <div className="bt-prompt-back" onPointerDown={() => setIntervalPrompt(null)}>
             <form className="bt-prompt" onPointerDown={stop} onSubmit={(e) => { e.preventDefault(); submit(); }}>
-              <div style={{ fontSize: 11, letterSpacing: "0.22em", textTransform: "uppercase", opacity: 0.5, marginBottom: 10 }}>Change interval</div>
-              <input autoFocus aria-label="Interval" value={intervalPrompt} spellCheck={false} autoComplete="off" autoCapitalize="off"
+              <div className="bt-prompt-h"><span>Interval</span><span>Enter ↵</span></div>
+              <input autoFocus aria-label="Interval" value={intervalPrompt} spellCheck={false} autoComplete="off" autoCapitalize="off" inputMode="text" name="bt-interval"
+                // the first key that opened this box is already in the field: keep typing AFTER it, never before
+                onFocus={(e) => { const el = e.currentTarget; const n = el.value.length; requestAnimationFrame(() => { try { el.setSelectionRange(n, n); } catch { /* ignore */ } }); }}
                 onChange={(e) => {
                   const v = e.target.value.replace(/[^0-9a-zA-Z]/g, "");
                   const digits = (v.match(/^\d{0,4}/)?.[0]) ?? "";
@@ -2124,11 +2127,8 @@ function BacktestPage() {
                   setIntervalPrompt(digits + (rest && /[mhdwMHDW]/.test(rest) ? rest : ""));
                 }}
                 onKeyDown={(e) => { if (e.key === "Escape") setIntervalPrompt(null); }} />
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 12, fontSize: 13 }}>
-                <span style={{ fontWeight: 600, opacity: label ? 0.95 : 0.4 }}>{label ?? "—"}</span>
-                <span style={{ opacity: 0.45, fontSize: 11.5 }}>Enter ↵</span>
-              </div>
-              <div style={{ display: "flex", gap: 6, marginTop: 12 }}>
+              <div className="bt-prompt-l" style={{ opacity: label ? 0.9 : 0.4 }}>{label ?? "e.g. 5, 15, 1h, 4h, 1D"}</div>
+              <div style={{ display: "flex", gap: 5, marginTop: 10 }}>
                 {["m", "h", "D", "W", "M"].map((x) => (
                   <button key={x} type="button" className="bt-unit" onClick={() => setIntervalPrompt((cur) => ((cur ?? "").replace(/[^0-9]/g, "") || "1") + x)}>{x}</button>
                 ))}
@@ -2274,8 +2274,10 @@ function Styles() {
       .bt-sico{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex-shrink:0;border-radius:99px;background:rgba(255,255,255,.1);font-size:12px;font-weight:700;text-transform:uppercase}
       .bt-scat{display:inline-block;padding:1px 7px;border-radius:5px;background:rgba(255,255,255,.09);font-size:10px;letter-spacing:.06em;text-transform:uppercase;opacity:.85;white-space:nowrap}
       .bt-prompt-back{position:fixed;inset:0;z-index:150;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)}
-      .bt-prompt{width:320px;padding:20px 22px;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:rgba(8,8,10,.98);box-shadow:0 30px 80px rgba(0,0,0,.7)}
-      .bt-prompt input{width:100%;height:52px;padding:0 16px;font-size:28px;font-weight:700;letter-spacing:.02em;border:1px solid rgba(255,255,255,.22);border-radius:12px;background:rgba(255,255,255,.04);outline:none;color:inherit}.bt-prompt input:focus{border-color:rgba(255,255,255,.55)}.bt-unit{flex:1;height:30px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font-size:13px;font-weight:600;cursor:pointer}.bt-unit:hover{background:rgba(255,255,255,.1)}
+      .bt-prompt{width:248px;padding:14px 14px 14px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:rgba(10,10,12,.98);box-shadow:0 24px 60px rgba(0,0,0,.6)}
+      .bt-prompt-h{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.16em;text-transform:uppercase;opacity:.45;margin-bottom:8px}
+      .bt-prompt-l{margin-top:8px;font-size:12px;font-weight:500;letter-spacing:.01em}
+      .bt-prompt input{width:100%;height:42px;padding:0 12px;font-size:20px;font-weight:600;letter-spacing:.01em;border:1px solid rgba(255,255,255,.16);border-radius:10px;background:rgba(255,255,255,.04);outline:none;color:inherit;caret-color:currentColor}.bt-prompt input:focus{border-color:rgba(255,255,255,.55)}.bt-unit{flex:1;height:26px;border-radius:7px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font-size:13px;font-weight:600;cursor:pointer}.bt-unit:hover{background:rgba(255,255,255,.1)}
       .ctl{width:100%;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);padding:0 12px;font-size:13px;color:inherit;outline:none;transition:border-color .15s,background .15s}
       .ctl:focus{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.06)}
       .ctl option{background:#0c0c0e;color:#f2f2ee}
