@@ -352,7 +352,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       }
       ctx.stroke();
     }
-    if (ax.seps.length) {
+    if (sty.vGridOn && ax.seps.length) { // the day / session dividers are vertical lines too: they follow the same switch
       ctx.strokeStyle = ink(0.08);
       ctx.beginPath();
       for (const i of ax.seps) {
