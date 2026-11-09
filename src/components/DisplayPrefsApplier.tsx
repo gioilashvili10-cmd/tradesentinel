@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
+import { startLiquidLens } from "@/lib/liquidLens";
 import { NUM_FONTS, clearLocalDisplayPrefs, fontForPage, loadCloudDisplayPrefs, pageKeyForPath, useDisplayPrefs } from "@/lib/display-prefs";
 
 /**
@@ -110,6 +111,10 @@ export function DisplayPrefsApplier() {
       });
     };
   }, [lit]);
+
+  // Liquid glass: real edge refraction (Chromium browsers only; elsewhere it stays the plain frosted look).
+  const lens = prefs.cardStyle === "liquid" || pathname.startsWith("/settings");
+  useEffect(() => (lens ? startLiquidLens() : undefined), [lens]);
 
   useEffect(() => {
     const root = document.documentElement;

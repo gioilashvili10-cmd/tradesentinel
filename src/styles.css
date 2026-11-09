@@ -2754,7 +2754,7 @@ html[data-numfont] [data-n] {
   backdrop-filter: none;
   transition: transform 360ms var(--spring, ease), border-color 240ms ease, background 240ms ease;
 }
-:is([data-cards="clean"],[data-cards="solid"],[data-cards="outline"],[data-cards="elevated"],[data-cards="tinted"],[data-cards="liquid"],[data-cards="obsidian"],[data-cards="aurora"]) .premium-card::before,
+:is([data-cards="clean"],[data-cards="solid"],[data-cards="outline"],[data-cards="elevated"],[data-cards="tinted"],[data-cards="obsidian"],[data-cards="aurora"]) .premium-card::before,
 :is([data-cards="clean"],[data-cards="solid"],[data-cards="outline"],[data-cards="elevated"],[data-cards="tinted"],[data-cards="liquid"],[data-cards="obsidian"],[data-cards="aurora"]) .premium-card::after { display: none; }
 :is([data-cards="clean"],[data-cards="solid"],[data-cards="outline"],[data-cards="elevated"],[data-cards="tinted"],[data-cards="liquid"],[data-cards="obsidian"],[data-cards="aurora"]) :is(.premium-card,.dashboard-widget,.glass-card):hover { transform: none; }
 
@@ -2824,8 +2824,9 @@ html[data-cards="liquid"] .app-atmosphere,
     radial-gradient(240px circle at var(--mx, 16%) var(--my, 0%), rgba(var(--tint-rgb), 0.12), transparent 68%),
     linear-gradient(180deg, rgba(var(--tint-rgb), 0.09) 0%, transparent 34%),
     linear-gradient(135deg, rgba(var(--tint-rgb), 0.075) 0%, rgba(var(--tint-rgb), 0.015) 46%, rgba(var(--tint-rgb), 0.05) 100%);
-  -webkit-backdrop-filter: blur(22px) saturate(230%) brightness(1.05);
-  backdrop-filter: blur(22px) saturate(230%) brightness(1.05);
+  /* --lens (set by src/lib/liquidLens.ts in Chromium browsers) bends the background at the rim; elsewhere it is a no-op */
+  -webkit-backdrop-filter: blur(10px) saturate(230%) brightness(1.05) var(--lens, blur(0px));
+  backdrop-filter: blur(10px) saturate(230%) brightness(1.05) var(--lens, blur(0px));
   border: 1px solid rgba(var(--tint-rgb), 0.11);
   border-radius: 1.5rem;
   box-shadow:
@@ -2845,6 +2846,24 @@ html[data-cards="liquid"] .app-atmosphere,
     inset 0 0 40px rgba(var(--tint-rgb), 0.08),
     0 1px 2px rgba(0, 0, 0, 0.35),
     0 30px 56px -24px rgba(0, 0, 0, 0.8);
+}
+
+/* Rim: bright where the glass catches light, a faint colour split on the opposite edge. Plain gradients, so it looks the same in every browser. */
+[data-cards="liquid"] :is(.premium-card,.dashboard-widget,.glass-card) { position: relative; }
+[data-cards="liquid"] :is(.premium-card,.dashboard-widget,.glass-card)::before {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  opacity: 1;
+  background: linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(140,190,255,0.42) 24%, rgba(255,255,255,0.05) 48%, rgba(255,150,205,0.38) 78%, rgba(255,255,255,0.7) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
 }
 
 [data-cards="obsidian"] :is(.premium-card,.dashboard-widget,.glass-card) {
