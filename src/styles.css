@@ -490,12 +490,12 @@
   transition: opacity 260ms ease;
 }
 .premium-card:hover {
-  transform: translateY(-2px) scale(1.006);
-  border-color: rgba(var(--theme-ui-rgb), 0.24);
+  transform: translateY(-1px);
+  border-color: rgba(var(--theme-ui-rgb), 0.16);
   box-shadow:
-    0 1px 0 rgba(var(--tint-rgb), 0.05) inset,
-    0 24px 54px -30px rgba(0,0,0,0.98),
-    0 0 32px -18px rgba(var(--theme-ui-rgb),calc(0.38*var(--glow)));
+    0 1px 0 rgba(var(--tint-rgb), 0.045) inset,
+    0 20px 48px -30px rgba(0,0,0,0.97),
+    0 0 24px -20px rgba(var(--theme-ui-rgb),calc(0.2*var(--glow)));
 }
 .premium-card:hover::before { opacity: 1; }
 
@@ -513,8 +513,7 @@
   transition: box-shadow 260ms ease, transform 260ms ease;
 }
 .premium-card:hover .icon-halo {
-  box-shadow: 0 0 0 1px rgba(var(--theme-ui-rgb),calc(0.16*var(--glow))), 0 0 20px -2px rgba(var(--theme-ui-rgb),calc(0.32*var(--glow))), 0 0 44px -6px rgba(var(--theme-ui-rgb),calc(0.14*var(--glow))), inset 0 0 18px -8px rgba(var(--theme-ui-rgb),calc(0.38*var(--glow)));
-  transform: scale(1.06);
+  box-shadow: 0 0 0 1px rgba(var(--theme-ui-rgb),calc(0.12*var(--glow))), 0 0 16px -3px rgba(var(--theme-ui-rgb),calc(0.24*var(--glow))), 0 0 34px -8px rgba(var(--theme-ui-rgb),calc(0.1*var(--glow))), inset 0 0 16px -8px rgba(var(--theme-ui-rgb),calc(0.32*var(--glow)));
 }
 .icon-halo.tone-negative {
   background: linear-gradient(135deg, rgba(var(--theme-neg-rgb),0.14), rgba(var(--theme-neg-rgb),0.04));
@@ -552,8 +551,8 @@
   transition: transform 360ms cubic-bezier(.2,.9,.2,1.15), border-color 220ms ease, box-shadow 260ms ease;
 }
 .dashboard-widget:hover {
-  border-color: rgba(var(--theme-ui-rgb), 0.22);
-  box-shadow: 0 1px 0 rgba(var(--tint-rgb), 0.05) inset, 0 24px 54px -30px rgba(0,0,0,0.98), 0 0 32px -20px rgba(var(--theme-ui-rgb),calc(0.34*var(--glow)));
+  border-color: rgba(var(--theme-ui-rgb), 0.15);
+  box-shadow: 0 1px 0 rgba(var(--tint-rgb), 0.045) inset, 0 20px 48px -30px rgba(0,0,0,0.97), 0 0 24px -22px rgba(var(--theme-ui-rgb),calc(0.18*var(--glow)));
 }
 .dashboard-metric-featured {
   min-height: 176px;
@@ -1397,8 +1396,8 @@ html.no-grid [data-theme-grid] {
   background-repeat: no-repeat;
 }
 .premium-card:hover::after {
-  opacity: 1;
-  animation: card-sheen 900ms cubic-bezier(.22,.7,.3,1) both;
+  /* the light sweep on hover was too busy: cards now just settle into their hover state */
+  opacity: 0;
 }
 
 /* Interactive micro-feedback across every page */
@@ -1977,17 +1976,17 @@ html [class*="backdrop-blur-none"] {
     0 1px 0 rgba(var(--tint-rgb), 0.05) inset,
     0 1px 2px rgba(0, 0, 0, 0.45),
     0 24px 48px -26px rgba(0, 0, 0, 0.95);
-  transition: transform 520ms var(--spring), box-shadow 320ms ease, border-color 240ms ease;
+  transition: transform 300ms cubic-bezier(.22,.7,.3,1), box-shadow 300ms ease, border-color 240ms ease;
 }
 .app-shell .glass-card { border-color: rgba(var(--tint-rgb), 0.08); border-radius: 1rem; }
 
 /* ---- Spring hover + press (the original accent border/glow on hover stays) */
 .app-shell .premium-card:hover,
-.app-shell .dashboard-widget:hover { transform: translateY(-2px) scale(1.004); }
-.app-shell .dashboard-metric:hover { transform: translateY(-3px) scale(1.02); }
+.app-shell .dashboard-widget:hover { transform: translateY(-1px); }
+.app-shell .dashboard-metric:hover { transform: translateY(-1px); }
 .app-shell .premium-card:active,
-.app-shell .dashboard-widget:active { transform: scale(0.995); transition-duration: 140ms; }
-.app-shell .dashboard-metric:active { transform: scale(0.975); }
+.app-shell .dashboard-widget:active { transform: scale(0.998); transition-duration: 140ms; }
+.app-shell .dashboard-metric:active { transform: scale(0.992); }
 /* The entrance animation must not keep holding its final transform, otherwise
    it overrides the hover/press transforms above. */
 .app-shell .rise-in,
@@ -2128,15 +2127,15 @@ html [class*="pointer-events-none"][class*="rounded-full"][class*="blur-"]:not([
   box-shadow:
     0 1px 0 rgba(var(--tint-rgb), 0.06) inset,
     0 22px 44px -30px rgba(0, 0, 0, 0.95);
-  transition: transform 520ms var(--spring), box-shadow 320ms ease, border-color 240ms ease;
+  transition: transform 300ms cubic-bezier(.22,.7,.3,1), box-shadow 300ms ease, border-color 240ms ease;
 }
 .trade-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(var(--theme-ui-rgb), calc(0.18 + 0.2 * var(--glow)));
+  transform: translateY(-1px);
+  border-color: rgba(var(--theme-ui-rgb), calc(0.12 + 0.1 * var(--glow)));
   box-shadow:
-    0 1px 0 rgba(var(--tint-rgb), 0.08) inset,
-    0 28px 54px -28px rgba(0, 0, 0, 0.98),
-    0 0 44px -22px rgba(var(--theme-ui-rgb), calc(0.55 * var(--glow)));
+    0 1px 0 rgba(var(--tint-rgb), 0.07) inset,
+    0 24px 48px -30px rgba(0, 0, 0, 0.98),
+    0 0 30px -24px rgba(var(--theme-ui-rgb), calc(0.3 * var(--glow)));
 }
 .trade-card:active { transform: scale(0.992); transition-duration: 140ms; }
 .app-shell .trade-card, .stagger > .trade-card { animation-fill-mode: backwards; }
