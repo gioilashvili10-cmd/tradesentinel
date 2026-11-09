@@ -143,7 +143,7 @@ function VisionPage() {
 
         {/* Progress strip */}
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Card className="col-span-2 flex items-center gap-4 border-border/60 bg-card/70 p-4 backdrop-blur sm:col-span-1">
+          <Card className="dashboard-widget col-span-2 flex items-center gap-4 border-border/60 bg-card/70 p-4 backdrop-blur sm:col-span-1">
             <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden>
               <circle cx="36" cy="36" r={R} fill="none" stroke="currentColor" strokeOpacity="0.12" strokeWidth="6" />
               <circle cx="36" cy="36" r={R} fill="none" stroke="rgb(var(--theme-ui-rgb))" strokeWidth="6" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - pct / 100)} transform="rotate(-90 36 36)" style={{ transition: "stroke-dashoffset .6s ease" }} />
@@ -167,7 +167,7 @@ function VisionPage() {
         </div>
 
         {/* Composer */}
-        <Card className="mt-5 border-border/60 bg-card/80 p-5 backdrop-blur sm:p-6">
+        <Card className="dashboard-widget mt-5 border-border/60 bg-card/80 p-5 backdrop-blur sm:p-6">
           <div className="mb-4 inline-flex rounded-full border border-border/60 bg-background/50 p-1">
             {([["goal", "Goal", <Target key="g" className="h-3.5 w-3.5" />], ["affirmation", "Affirmation", <Quote key="a" className="h-3.5 w-3.5" />]] as const).map(([k, l, ic]) => (
               <button key={k} type="button" onClick={() => setKind(k)} className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${kind === k ? "bg-primary/20 text-primary" : "text-muted-foreground hover:text-foreground"}`}>{ic}{l}</button>

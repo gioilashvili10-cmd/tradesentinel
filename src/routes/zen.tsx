@@ -49,10 +49,10 @@ function ZenPage() {
 
         <div className="grid gap-6">
           <div className="grid gap-6 md:grid-cols-2">
-            <Card className="zen-card-in border-border/60 bg-card/70 p-6 backdrop-blur" style={{ animationDelay: "40ms" }}>
+            <Card className="dashboard-widget zen-card-in border-border/60 bg-card/70 p-6 backdrop-blur" style={{ animationDelay: "40ms" }}>
               <PreTradeChecklist />
             </Card>
-            <Card className="zen-card-in border-border/60 bg-card/70 p-6 backdrop-blur" style={{ animationDelay: "60ms" }}>
+            <Card className="dashboard-widget zen-card-in border-border/60 bg-card/70 p-6 backdrop-blur" style={{ animationDelay: "60ms" }}>
               <CooldownTimer />
             </Card>
           </div>

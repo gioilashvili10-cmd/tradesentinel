@@ -83,14 +83,14 @@ export function WeekdayBreakdown({ trades }: { trades: Trade[] }) {
             <BarChart data={data} margin={{ top: 10, right: 8, left: -8, bottom: 4 }}>
               <defs>
                 <linearGradient id="wbGreen" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#b8ffcf" stopOpacity={1} />
-                  <stop offset="18%" stopColor="#21ff78" stopOpacity={1} />
+                  <stop offset="0%" stopColor="color-mix(in srgb, var(--theme-ui-accent) 45%, white)" stopOpacity={1} />
+                  <stop offset="18%" stopColor="var(--theme-ui-accent)" stopOpacity={1} />
                   <stop offset="100%" stopColor="var(--theme-ui-accent)" stopOpacity={0.42} />
                 </linearGradient>
                 <linearGradient id="wbRed" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#ffd1d6" stopOpacity={1} />
-                  <stop offset="22%" stopColor="#ff3344" stopOpacity={1} />
-                  <stop offset="100%" stopColor="#ff3344" stopOpacity={0.38} />
+                  <stop offset="0%" stopColor="color-mix(in srgb, var(--theme-neg-accent) 45%, white)" stopOpacity={1} />
+                  <stop offset="22%" stopColor="var(--theme-neg-accent)" stopOpacity={1} />
+                  <stop offset="100%" stopColor="var(--theme-neg-accent)" stopOpacity={0.38} />
                 </linearGradient>
                 <filter id="wbGlow" x="-50%" y="-50%" width="200%" height="200%">
                   <feGaussianBlur stdDeviation="5" result="blur" />
@@ -119,7 +119,7 @@ export function WeekdayBreakdown({ trades }: { trades: Trade[] }) {
               />
               <Bar dataKey="netPnL" radius={[8, 8, 0, 0]} fill="rgba(var(--theme-ui-rgb),0.12)" filter="url(#wbHotGlow)" animationDuration={1050} animationEasing="ease-out" barSize={42}>
                 {data.map((d, i) => (
-                  <Cell key={`glow-${i}`} fill={d.netPnL >= 0 ? "rgba(var(--theme-ui-rgb),0.22)" : "rgba(255,51,68,0.2)"} />
+                  <Cell key={`glow-${i}`} fill={d.netPnL >= 0 ? "rgba(var(--theme-ui-rgb),0.22)" : "rgba(var(--theme-neg-rgb),0.2)"} />
                 ))}
               </Bar>
               <Bar dataKey="netPnL" radius={[6, 6, 0, 0]} filter="url(#wbGlow)" animationDuration={900} animationEasing="ease-out">
@@ -168,7 +168,7 @@ export function WeekdayBreakdown({ trades }: { trades: Trade[] }) {
                   strokeWidth={3.2}
                   filter="url(#wbLineGlow)"
                   dot={{ r: 4, fill: "var(--theme-ui-accent)", stroke: "var(--background)", strokeWidth: 2 }}
-                  activeDot={{ r: 7, fill: "#b8ffcf", stroke: "rgba(var(--theme-ui-rgb),0.45)", strokeWidth: 6 }}
+                  activeDot={{ r: 7, fill: "color-mix(in srgb, var(--theme-ui-accent) 45%, white)", stroke: "rgba(var(--theme-ui-rgb),0.45)", strokeWidth: 6 }}
                   animationDuration={1100}
                   animationEasing="ease-out"
                 />
@@ -285,7 +285,7 @@ function DayBadge({
     ? "border-primary/50 bg-primary/10 shadow-[0_0_18px_rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))]"
     : isAmber
       ? "border-amber-400/45 bg-amber-400/10 shadow-[0_0_16px_rgba(251,191,36,calc(0.22*var(--glow)))]"
-      : "border-destructive/50 bg-destructive/10 shadow-[0_0_14px_rgba(255,51,68,calc(0.25*var(--glow)))]";
+      : "border-destructive/50 bg-destructive/10 shadow-[0_0_14px_rgba(var(--theme-neg-rgb),calc(0.25*var(--glow)))]";
   const iconCls = isBest ? "text-primary" : isAmber ? "text-amber-400" : "text-destructive";
   const labelCls = isBest ? "text-primary/80" : isAmber ? "text-amber-400/90" : "text-destructive/80";
   return (

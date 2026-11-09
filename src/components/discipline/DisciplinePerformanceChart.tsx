@@ -91,7 +91,7 @@ export function DisciplinePerformanceChart({ trades }: { trades: Trade[] }) {
   }, [trades, range, version]);
 
   return (
-    <Card className="dsc-sheen relative border-border/60 bg-card/80 p-5 backdrop-blur">
+    <Card className="dashboard-widget dsc-sheen relative border-border/60 bg-card/80 p-5 backdrop-blur">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Activity className="h-4 w-4 text-primary" />

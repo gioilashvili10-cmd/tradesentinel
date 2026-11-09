@@ -100,7 +100,7 @@ export function AnalysesTab({ analyses, cloud }: { analyses: Analysis[]; cloud: 
   if (open) return <AnalysisDoc a={open} onBack={() => setOpenId(null)} note={cloudNote} />;
 
   return (
-    <Card className="p-0">
+    <Card className="dashboard-widget p-0">
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
         <div className="flex flex-wrap gap-1.5 text-xs">
           {(["all", ...STATUS_ORDER] as const).map((f) => {
@@ -284,7 +284,7 @@ function AnalysisDoc({ a, onBack, note }: { a: Analysis; onBack: () => void; not
         </div>
       </div>
 
-      <Card className="overflow-hidden p-0">
+      <Card className="dashboard-widget overflow-hidden p-0">
         <div className="relative border-b border-white/[0.07] px-5 pb-6 pt-7 sm:px-8" style={{ background: `radial-gradient(120% 140% at 0% 0%, ${STATUS_META[a.status].color}26, transparent 60%)` }}>
           <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.28em] opacity-50">Market analysis</div>
           <input

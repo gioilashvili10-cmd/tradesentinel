@@ -299,7 +299,7 @@ function JournalTab() {
       </div>
 
       {/* Period header + strip */}
-      <Card className="overflow-hidden p-0">
+      <Card className="dashboard-widget overflow-hidden p-0">
         <div className="flex items-center justify-between gap-3 px-4 pb-4 pt-5 sm:px-6">
           <button onClick={() => step(-1)} className="grid h-10 w-10 place-items-center rounded-full border border-white/10 bg-white/[0.04] transition hover:bg-white/[0.1]" aria-label="Previous">
             <ChevronLeft className="h-[18px] w-[18px]" />
@@ -354,7 +354,7 @@ function JournalTab() {
           )}
 
           {/* Rating + mindset */}
-          <Card className="space-y-6 p-5 sm:p-6">
+          <Card className="dashboard-widget space-y-6 p-5 sm:p-6">
             <div>
               <div className="flex items-baseline justify-between">
                 <div className="text-[15px] font-semibold">How was your {type === "daily" ? "day" : "week"}?</div>
@@ -430,7 +430,7 @@ function JournalTab() {
 
         {/* Recent */}
         <aside className="lg:sticky lg:top-6 lg:self-start">
-          <Card className="p-5">
+          <Card className="dashboard-widget p-5">
             <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">Past {type} reviews</div>
             {history.length === 0 ? (
               <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">Nothing written yet. Your first review will show up here.</p>

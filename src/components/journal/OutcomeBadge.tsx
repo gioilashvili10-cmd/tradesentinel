@@ -49,9 +49,9 @@ function getConf(status: TradeStatus) {
   if (status === "Loss")
     return {
       icon: "x" as const,
-      cls: "bg-[#ff3344] border-[#ff3344]",
-      glow: "0 0 12px rgba(255,51,68,calc(0.7*var(--glow))), 0 0 24px rgba(255,51,68,calc(0.35*var(--glow)))",
-      text: "text-[#ff5566]",
+      cls: "bg-[var(--theme-neg-accent)] border-[var(--theme-neg-accent)]",
+      glow: "0 0 12px rgba(var(--theme-neg-rgb),calc(0.7*var(--glow))), 0 0 24px rgba(var(--theme-neg-rgb),calc(0.35*var(--glow)))",
+      text: "text-[var(--theme-neg-accent)]",
     };
   if (status === "Partials")
     return {

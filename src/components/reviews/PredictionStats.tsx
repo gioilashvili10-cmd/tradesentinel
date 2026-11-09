@@ -150,7 +150,7 @@ export function PredictionStats({ analyses }: { analyses: Analysis[] }) {
   }, [entries]);
 
   return (
-    <Card className="overflow-hidden p-0">
+    <Card className="dashboard-widget overflow-hidden p-0">
       <div
         className="flex items-center justify-between gap-3 px-5 py-3.5"
         style={{ background: "linear-gradient(180deg, rgba(var(--theme-ui-rgb),0.08), transparent)" }}
