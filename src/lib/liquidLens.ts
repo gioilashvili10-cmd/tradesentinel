@@ -11,7 +11,7 @@
  * scrolling cheap.
  */
 
-const SCOPE = '[data-cards="liquid"] :is(.premium-card,.dashboard-widget,.glass-card)';
+const SCOPE = 'html[data-cards="liquid"] :is(.premium-card,.dashboard-widget,.glass-card):not(.cs-stage *), .cs-stage[data-cards="liquid"] :is(.premium-card,.dashboard-widget,.glass-card)';
 const MAX_W = 760;
 const MAX_H = 420;
 const RIM = 24; // px: how deep the bent edge reaches into the card

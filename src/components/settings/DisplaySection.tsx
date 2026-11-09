@@ -1,5 +1,5 @@
 import { Compass, Type, Gauge, RotateCcw } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ScoreView } from "@/components/journal/PerformanceScore";
 import { StatTile } from "@/components/journal/StatTile";
