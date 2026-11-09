@@ -734,6 +734,15 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     // execution marks (fills)
     if (sty.execMarks) {
       const stack = new Map<string, number>();
+      // how many fills sit on each candle side, so only the outermost marker of a stack carries a label
+      const stackSize = new Map<string, number>();
+      for (const m of props.current.marks ?? []) {
+        const c0 = Math.max(0, Math.min(cs.length - 1, Math.floor(idxOfT(cs, m.t) + 1e-6)));
+        const x0 = Math.round((c0 - first) * step + step / 2) + 0.5;
+        if (x0 < 0 || x0 > plotW || m.price < min || m.price > max) continue; // same visibility test as the draw loop below
+        const k = `${c0}|${m.side === "buy" ? 1 : 0}`;
+        stackSize.set(k, (stackSize.get(k) ?? 0) + 1);
+      }
       for (const m of props.current.marks ?? []) {
         const fi = idxOfT(cs, m.t);
         // snap to the candle that CONTAINS the fill (a 10:02 fill on a 5m chart belongs to the 10:00 candle, not to a spot between candles)
@@ -746,9 +755,12 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         const nth = stack.get(key) ?? 0;
         stack.set(key, nth + 1);
         const szS = Math.max(6, Math.min(26, sty.execSize || 12));
-        const gap = 4 + nth * (szS * 2.3 + FS + 12);
-        const y = (buy ? yOf(cs[ci].l) + gap : yOf(cs[ci].h) - gap);
         const tv = sty.execShape === "tradingview";
+        // several fills on one candle stack tightly, each marker touching the one before it (no gaps, like TradingView)
+        const armLen = sty.execShape === "topstep" ? szS * 2.3 : tv ? szS * 1.9 + 2 : szS;
+        const gap = 4 + nth * (armLen + 2);
+        const outer = nth === (stackSize.get(key) ?? 1) - 1;
+        const y = (buy ? yOf(cs[ci].l) + gap : yOf(cs[ci].h) - gap);
         const col = (buy ? sty.execBuy : sty.execSell) || (buy ? "#2962ff" : "#f23645");
         const d = buy ? 1 : -1; // marker sits below a buy, above a sell
         const sz = Math.max(6, Math.min(26, sty.execSize || 12));
@@ -788,7 +800,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         if ((tv || sty.execOutline) && sty.execShape !== "topstep") ctx.stroke();
         ctx.lineJoin = "miter";
         ctx.lineWidth = 1;
-        if (sty.execLabels) {
+        if (sty.execLabels && outer) {
           const LF = Math.max(9, Math.min(FS - 1, Math.round(sz * 0.8))); // label text follows the marker size (smaller, tidier)
           ctx.font = `600 ${LF}px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif`;
           ctx.textAlign = "center";
