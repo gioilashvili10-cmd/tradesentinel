@@ -149,7 +149,7 @@ export function DisplaySection() {
                   on ? "border-white/60 bg-white/[0.05]" : "border-border/50 hover:border-white/25",
                 )}
               >
-                <div className="pointer-events-none" data-cards={c.id === "glass" ? undefined : c.id}>
+                <div className="cs-stage pointer-events-none" data-cards={c.id === "glass" ? undefined : c.id}>
                   <MetricCard label="Net P/L" value="$4,820" sub="All-time" tone="positive" />
                 </div>
                 <div className="mt-2 flex items-center justify-between px-1.5 pb-0.5">
