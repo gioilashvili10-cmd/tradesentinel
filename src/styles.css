@@ -489,13 +489,58 @@
   opacity: 0.7;
   transition: opacity 260ms ease;
 }
+/* ---- Card hover motion (Settings -> Appearance -> Card animation) -----------
+   Every hover/press rule below reads these variables, so one switch (html[data-motion], or a preview wrapper
+   .mo-stage[data-motion]) changes how all cards move. Soft is the default. */
+:root,
+.mo-stage[data-motion="soft"] {
+  --hv-y: -1px; --hv-s: 1;          /* cards and widgets: lift, grow */
+  --hv-my: -1px; --hv-ms: 1;        /* metric tiles */
+  --hv-ty: -1px;                    /* trade cards */
+  --hv-ly: -1px;                    /* Discipline and Trade Details panels */
+  --hv-press: 0.998; --hv-mpress: 0.992; --hv-tpress: 0.992;
+  --hv-halo: 1.03;                  /* icon chip grows a little */
+  --hv-time: 300ms; --hv-ease: cubic-bezier(.22,.7,.3,1);
+  --hv-edge: 0.16;                  /* border colour on hover */
+  --hv-glow: 0.2; --hv-gb: 24px; --hv-gs: -20px;  /* accent bloom */
+  --hv-sheen-o: 0; --hv-sheen-anim: none;  /* light sweep across the card */
+  --hv-dsc-anim: none;              /* light sweep across Discipline rows */
+}
+html[data-motion="full"],
+.mo-stage[data-motion="full"] {
+  --hv-y: -2px; --hv-s: 1.006;
+  --hv-my: -3px; --hv-ms: 1.02;
+  --hv-ty: -4px;
+  --hv-ly: -2px;
+  --hv-press: 0.995; --hv-mpress: 0.975; --hv-tpress: 0.985;
+  --hv-halo: 1.06;
+  --hv-time: 520ms; --hv-ease: var(--spring);
+  --hv-edge: 0.24;
+  --hv-glow: 0.38; --hv-gb: 32px; --hv-gs: -18px;
+  --hv-sheen-o: 1; --hv-sheen-anim: card-sheen;
+  --hv-dsc-anim: dsc-sheen;
+}
+html[data-motion="off"],
+.mo-stage[data-motion="off"] {
+  --hv-y: 0px; --hv-s: 1;
+  --hv-my: 0px; --hv-ms: 1;
+  --hv-ty: 0px;
+  --hv-ly: 0px;
+  --hv-press: 1; --hv-mpress: 1; --hv-tpress: 1;
+  --hv-halo: 1;
+  --hv-time: 0ms; --hv-ease: linear;
+  --hv-edge: 0.12;
+  --hv-glow: 0; --hv-gb: 24px; --hv-gs: -20px;
+  --hv-sheen-o: 0; --hv-sheen-anim: none;
+  --hv-dsc-anim: none;
+}
 .premium-card:hover {
-  transform: translateY(-1px);
-  border-color: rgba(var(--theme-ui-rgb), 0.16);
+  transform: translateY(var(--hv-y)) scale(var(--hv-s));
+  border-color: rgba(var(--theme-ui-rgb), var(--hv-edge));
   box-shadow:
     0 1px 0 rgba(var(--tint-rgb), 0.045) inset,
     0 20px 48px -30px rgba(0,0,0,0.97),
-    0 0 24px -20px rgba(var(--theme-ui-rgb),calc(0.2*var(--glow)));
+    0 0 var(--hv-gb) var(--hv-gs) rgba(var(--theme-ui-rgb),calc(var(--hv-glow)*var(--glow)));
 }
 .premium-card:hover::before { opacity: 1; }
 
@@ -548,11 +593,11 @@
   background: linear-gradient(180deg, rgba(var(--bg-elev-rgb), 0.78), rgba(var(--bg-rgb), 0.9));
   backdrop-filter: blur(24px) saturate(180%);
   box-shadow: 0 1px 0 rgba(var(--tint-rgb), 0.035) inset, 0 18px 46px -28px rgba(0,0,0,0.95);
-  transition: transform 360ms cubic-bezier(.2,.9,.2,1.15), border-color 220ms ease, box-shadow 260ms ease;
+  transition: transform var(--hv-time) var(--hv-ease), border-color 220ms ease, box-shadow 260ms ease;
 }
 .dashboard-widget:hover {
-  border-color: rgba(var(--theme-ui-rgb), 0.15);
-  box-shadow: 0 1px 0 rgba(var(--tint-rgb), 0.045) inset, 0 20px 48px -30px rgba(0,0,0,0.97), 0 0 24px -22px rgba(var(--theme-ui-rgb),calc(0.18*var(--glow)));
+  border-color: rgba(var(--theme-ui-rgb), var(--hv-edge));
+  box-shadow: 0 1px 0 rgba(var(--tint-rgb), 0.045) inset, 0 20px 48px -30px rgba(0,0,0,0.97), 0 0 var(--hv-gb) var(--hv-gs) rgba(var(--theme-ui-rgb),calc(var(--hv-glow)*var(--glow)));
 }
 .dashboard-metric-featured {
   min-height: 176px;
@@ -1396,8 +1441,9 @@ html.no-grid [data-theme-grid] {
   background-repeat: no-repeat;
 }
 .premium-card:hover::after {
-  /* the light sweep on hover was too busy: cards now just settle into their hover state */
-  opacity: 0;
+  /* the light sweep only runs in Card animation "Full"; otherwise the card just settles into its hover state */
+  opacity: var(--hv-sheen-o);
+  animation: var(--hv-sheen-anim) 900ms cubic-bezier(.22,.7,.3,1) both;
 }
 
 /* Interactive micro-feedback across every page */
@@ -1667,7 +1713,7 @@ html.no-glow .premium-card::after { display: none !important; }
 .dsc-row { animation: dsc-row-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .dsc-lift { transition: transform 260ms cubic-bezier(0.22,1,0.36,1), border-color 260ms ease, box-shadow 260ms ease, background-color 260ms ease; }
 .dsc-lift:hover {
-  transform: translateY(-2px);
+  transform: translateY(var(--hv-ly));
   box-shadow: 0 12px 30px -18px rgba(var(--theme-ui-rgb),calc(0.75*var(--glow)));
 }
 .dsc-checked { animation: dsc-check-pop 420ms cubic-bezier(0.22, 1, 0.36, 1); }
@@ -1682,7 +1728,7 @@ html.no-glow .premium-card::after { display: none !important; }
   background: linear-gradient(100deg, transparent 35%, rgba(255,255,255,0.07) 50%, transparent 65%);
   transform: translateX(-120%);
 }
-.dsc-sheen:hover::after { animation: dsc-sheen 900ms ease-out; }
+.dsc-sheen:hover::after { animation: var(--hv-dsc-anim) 900ms ease-out; }
 .dsc-scanline {
   position: absolute;
   left: 0; right: 0; top: 0;
@@ -1938,7 +1984,7 @@ html [class*="backdrop-blur-none"] {
   pointer-events: none;
 }
 .td-lift { transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease; }
-.td-lift:hover { transform: translateY(-2px); border-color: var(--primary); box-shadow: 0 6px 24px -12px color-mix(in oklab, var(--primary) calc(40% * var(--glow)), transparent); }
+.td-lift:hover { transform: translateY(var(--hv-ly)); border-color: var(--primary); box-shadow: 0 6px 24px -12px color-mix(in oklab, var(--primary) calc(40% * var(--glow)), transparent); }
 
 /* ==========================================================================
    APPLE POLISH
@@ -1976,17 +2022,17 @@ html [class*="backdrop-blur-none"] {
     0 1px 0 rgba(var(--tint-rgb), 0.05) inset,
     0 1px 2px rgba(0, 0, 0, 0.45),
     0 24px 48px -26px rgba(0, 0, 0, 0.95);
-  transition: transform 300ms cubic-bezier(.22,.7,.3,1), box-shadow 300ms ease, border-color 240ms ease;
+  transition: transform var(--hv-time) var(--hv-ease), box-shadow 300ms ease, border-color 240ms ease;
 }
 .app-shell .glass-card { border-color: rgba(var(--tint-rgb), 0.08); border-radius: 1rem; }
 
 /* ---- Spring hover + press (the original accent border/glow on hover stays) */
 .app-shell .premium-card:hover,
-.app-shell .dashboard-widget:hover { transform: translateY(-1px); }
-.app-shell .dashboard-metric:hover { transform: translateY(-1px); }
+.app-shell .dashboard-widget:hover { transform: translateY(var(--hv-y)) scale(var(--hv-s)); }
+.app-shell .dashboard-metric:hover { transform: translateY(var(--hv-my)) scale(var(--hv-ms)); }
 .app-shell .premium-card:active,
-.app-shell .dashboard-widget:active { transform: scale(0.998); transition-duration: 140ms; }
-.app-shell .dashboard-metric:active { transform: scale(0.992); }
+.app-shell .dashboard-widget:active { transform: scale(var(--hv-press)); transition-duration: 140ms; }
+.app-shell .dashboard-metric:active { transform: scale(var(--hv-mpress)); }
 /* The entrance animation must not keep holding its final transform, otherwise
    it overrides the hover/press transforms above. */
 .app-shell .rise-in,
@@ -2100,7 +2146,7 @@ html { font-optical-sizing: auto; }
 }
 .app-shell .premium-card:hover .icon-halo {
   box-shadow: inset 0 0 0 1px rgba(var(--theme-ui-rgb),calc(0.18*var(--glow)));
-  transform: scale(1.06);
+  transform: scale(var(--hv-halo));
 }
 .app-shell .icon-halo.tone-negative { box-shadow: inset 0 0 0 1px rgba(var(--theme-neg-rgb),calc(0.12*var(--glow))); }
 .app-shell .icon-halo.tone-neutral { box-shadow: none; }
@@ -2128,17 +2174,17 @@ html [class*="pointer-events-none"][class*="rounded-full"][class*="blur-"]:not([
   box-shadow:
     0 1px 0 rgba(var(--tint-rgb), 0.06) inset,
     0 22px 44px -30px rgba(0, 0, 0, 0.95);
-  transition: transform 300ms cubic-bezier(.22,.7,.3,1), box-shadow 300ms ease, border-color 240ms ease;
+  transition: transform var(--hv-time) var(--hv-ease), box-shadow 300ms ease, border-color 240ms ease;
 }
 .trade-card:hover {
-  transform: translateY(-1px);
+  transform: translateY(var(--hv-ty));
   border-color: rgba(var(--theme-ui-rgb), calc(0.12 + 0.1 * var(--glow)));
   box-shadow:
     0 1px 0 rgba(var(--tint-rgb), 0.07) inset,
     0 24px 48px -30px rgba(0, 0, 0, 0.98),
-    0 0 30px -24px rgba(var(--theme-ui-rgb), calc(0.3 * var(--glow)));
+    0 0 30px -24px rgba(var(--theme-ui-rgb), calc((var(--hv-glow) + 0.1) * var(--glow)));
 }
-.trade-card:active { transform: scale(0.992); transition-duration: 140ms; }
+.trade-card:active { transform: scale(var(--hv-tpress)); transition-duration: 140ms; }
 .app-shell .trade-card, .stagger > .trade-card { animation-fill-mode: backwards; }
 
 /* iOS-style grouped list used by Trade Details */
@@ -2754,14 +2800,13 @@ html[data-numfont] [data-n] {
 :is(.cs-stage[data-cards="clean"],.cs-stage[data-cards="solid"],.cs-stage[data-cards="outline"],.cs-stage[data-cards="elevated"],.cs-stage[data-cards="tinted"],.cs-stage[data-cards="liquid"],.cs-stage[data-cards="obsidian"],.cs-stage[data-cards="aurora"]) :is(.premium-card,.dashboard-widget,.glass-card) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  transition: transform 360ms var(--spring, ease), border-color 240ms ease, background 240ms ease;
+  transition: transform var(--hv-time) var(--hv-ease), border-color 240ms ease, background 240ms ease;
 }
 :is(html[data-cards="clean"],html[data-cards="solid"],html[data-cards="outline"],html[data-cards="elevated"],html[data-cards="tinted"],html[data-cards="obsidian"],html[data-cards="aurora"]) .premium-card:not(.cs-stage *)::before,
 :is(.cs-stage[data-cards="clean"],.cs-stage[data-cards="solid"],.cs-stage[data-cards="outline"],.cs-stage[data-cards="elevated"],.cs-stage[data-cards="tinted"],.cs-stage[data-cards="obsidian"],.cs-stage[data-cards="aurora"]) .premium-card::before,
 :is(html[data-cards="clean"],html[data-cards="solid"],html[data-cards="outline"],html[data-cards="elevated"],html[data-cards="tinted"],html[data-cards="liquid"],html[data-cards="obsidian"],html[data-cards="aurora"]) .premium-card:not(.cs-stage *)::after,
 :is(.cs-stage[data-cards="clean"],.cs-stage[data-cards="solid"],.cs-stage[data-cards="outline"],.cs-stage[data-cards="elevated"],.cs-stage[data-cards="tinted"],.cs-stage[data-cards="liquid"],.cs-stage[data-cards="obsidian"],.cs-stage[data-cards="aurora"]) .premium-card::after { display: none; }
-:is(html[data-cards="clean"],html[data-cards="solid"],html[data-cards="outline"],html[data-cards="elevated"],html[data-cards="tinted"],html[data-cards="liquid"],html[data-cards="obsidian"],html[data-cards="aurora"]) :is(.premium-card,.dashboard-widget,.glass-card):not(.cs-stage *):hover,
-:is(.cs-stage[data-cards="clean"],.cs-stage[data-cards="solid"],.cs-stage[data-cards="outline"],.cs-stage[data-cards="elevated"],.cs-stage[data-cards="tinted"],.cs-stage[data-cards="liquid"],.cs-stage[data-cards="obsidian"],.cs-stage[data-cards="aurora"]) :is(.premium-card,.dashboard-widget,.glass-card):hover { transform: none; }
+/* (card styles follow the Card animation setting for hover movement) */
 
 /* Clean: flat, hairline */
 html[data-cards="clean"] :is(.premium-card,.dashboard-widget,.glass-card):not(.cs-stage *),

@@ -1,4 +1,4 @@
-import { Compass, Type, Gauge, RotateCcw } from "lucide-react";
+import { Compass, Type, Gauge, MousePointerClick, RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ScoreView } from "@/components/journal/PerformanceScore";
@@ -6,6 +6,7 @@ import { StatTile } from "@/components/journal/StatTile";
 import { WinRateCard } from "@/components/journal/WinRateCard";
 import { MetricCard } from "@/components/journal/MetricCard";
 import {
+  CARD_MOTIONS,
   CARD_STYLES,
   SCORE_STYLES,
   NUM_FONTS,
@@ -155,6 +156,39 @@ export function DisplaySection() {
                 <div className="mt-2 flex items-center justify-between px-1.5 pb-0.5">
                   <span className="text-[13px] font-semibold text-foreground">{c.name}</span>
                   <span className="text-[11px] text-muted-foreground">{on ? "Selected" : c.hint}</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="space-y-4 rounded-xl border border-border/60 bg-black/30 p-4">
+        <Head
+          icon={<MousePointerClick className="h-4 w-4" />}
+          title="Card animation"
+          desc="How cards move when you point at them. Hover the samples to feel each one. It only shows with a mouse or trackpad."
+        />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {CARD_MOTIONS.map((m) => {
+            const on = prefs.cardMotion === m.id;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => update({ cardMotion: m.id })}
+                aria-pressed={on}
+                className={cn(
+                  "rounded-2xl border p-2 text-left transition-all",
+                  on ? "border-white/60 bg-white/[0.05]" : "border-border/50 hover:border-white/25",
+                )}
+              >
+                <div className="mo-stage px-1 py-2" data-motion={m.id}>
+                  <MetricCard label="Net P/L" value="$4,820" sub="All-time" tone="positive" />
+                </div>
+                <div className="mt-2 flex items-center justify-between px-1.5 pb-0.5">
+                  <span className="text-[13px] font-semibold text-foreground">{m.name}</span>
+                  <span className="text-[11px] text-muted-foreground">{on ? "Selected" : m.hint}</span>
                 </div>
               </button>
             );

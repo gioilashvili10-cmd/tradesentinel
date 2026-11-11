@@ -61,9 +61,19 @@ export const CARD_STYLES: { id: CardStyle; name: string; hint: string }[] = [
   { id: "tinted", name: "Tinted", hint: "Theme whisper" },
 ];
 
+/** How much a card moves when the pointer is over it. "soft" is the calm default. */
+export type CardMotion = "full" | "soft" | "off";
+export const CARD_MOTIONS: { id: CardMotion; name: string; hint: string }[] = [
+  { id: "full", name: "Full", hint: "Lifts, grows, light sweep" },
+  { id: "soft", name: "Soft", hint: "A calm 1px lift" },
+  { id: "off", name: "Off", hint: "Cards stay still" },
+];
+
 export interface DisplayPrefs {
   /** Surface of every card: themed glass (default) or flat clean. */
   cardStyle: CardStyle;
+  /** Hover animation of cards. */
+  cardMotion: CardMotion;
   /** Look of the Performance Score tile. */
   scoreStyle: ScoreStyle;
   /** Font used for numbers on every page that has no override. */
@@ -76,7 +86,7 @@ export interface DisplayPrefs {
 }
 
 const KEY = "ts:display-prefs:v1";
-const DEFAULTS: DisplayPrefs = { numFontAll: "default", numFonts: {}, winRateStyle: "classic", statStyle: "classic", cardStyle: "glass", scoreStyle: "ring" };
+const DEFAULTS: DisplayPrefs = { numFontAll: "default", numFonts: {}, winRateStyle: "classic", statStyle: "classic", cardStyle: "glass", cardMotion: "soft", scoreStyle: "ring" };
 const EVT = "ts:display-prefs-change";
 
 const fontIds = new Set(NUM_FONTS.map((f) => f.id));
@@ -96,6 +106,7 @@ function sanitize(raw: unknown): DisplayPrefs {
     numFonts,
     scoreStyle: SCORE_STYLES.some((c) => c.id === r.scoreStyle) ? (r.scoreStyle as ScoreStyle) : "ring",
     cardStyle: CARD_STYLES.some((c) => c.id === r.cardStyle) ? (r.cardStyle as CardStyle) : "glass",
+    cardMotion: CARD_MOTIONS.some((m) => m.id === r.cardMotion) ? (r.cardMotion as CardMotion) : "soft",
     statStyle: styleIds.has(r.statStyle as WinRateStyle) ? (r.statStyle as WinRateStyle) : "classic",
     winRateStyle: styleIds.has(r.winRateStyle as WinRateStyle) ? (r.winRateStyle as WinRateStyle) : "classic",
   };
@@ -111,6 +122,7 @@ const canon = (p: DisplayPrefs) =>
     winRateStyle: p.winRateStyle,
     statStyle: p.statStyle,
     cardStyle: p.cardStyle,
+    cardMotion: p.cardMotion,
     scoreStyle: p.scoreStyle,
   });
 function loadSavedSnap(): string {
