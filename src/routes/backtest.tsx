@@ -1283,9 +1283,11 @@ function BacktestPage() {
   const allBars = useMemo(() => ({ [symbol]: bars, ...store }), [symbol, bars, store]);
   useEffect(() => {
     if (!st || !bars.length) return;
-    const missing = needsList.filter((sy) => sy !== symbol && !store[sy] && !triedExtra.current.has(sy));
+    // one attempt per symbol and data set; a failed attempt is forgotten so enabling the indicator again retries it
+    const tk = (sy: string) => `${sy}|${range}|${bars[0].t}`;
+    const missing = needsList.filter((sy) => sy !== symbol && !store[sy] && !triedExtra.current.has(tk(sy)));
     if (!missing.length) return;
-    missing.forEach((sy) => triedExtra.current.add(sy));
+    missing.forEach((sy) => triedExtra.current.add(tk(sy)));
     void (async () => {
       for (const sy of missing) {
         try {
@@ -1293,8 +1295,9 @@ function BacktestPage() {
             ? await loadDeepSymbol(sy, { agg: baseMin, fromDay: isoDay(bars[0].t + 3 * dayMs), toDay: isoDay(bars[bars.length - 1].t), fineOnly: true })
             : range !== "custom" ? await fetchBars({ data: { symbol: sy, range } }) : ({ ok: false, error: "unsupported" } as const);
           if (r.ok) setStore((m) => ({ ...m, [sy]: r.bars }));
-          else toast.error(`No data for ${instOf(sy).name} — the SMT indicator can't compare against it.`);
+          else { triedExtra.current.delete(tk(sy)); toast.error(`No data for ${instOf(sy).name} — the SMT indicator can't compare against it.`); }
         } catch {
+          triedExtra.current.delete(tk(sy));
           toast.error(`Couldn't load ${instOf(sy).name} for the SMT indicator.`);
         }
       }

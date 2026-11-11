@@ -132,8 +132,9 @@ export function IndicatorModal({ inds, onChange, onClose, initialEdit = null, mu
                   )}
                   {!isScriptKind(c.kind) && <input type="color" value={c.color} aria-label="Colour" onChange={(e) => onChange(inds.map((x) => (x.id === c.id ? { ...x, color: e.target.value } : x)))}
                     style={{ width: 28, height: 24, padding: 0, border: "1px solid rgba(255,255,255,.2)", borderRadius: 6, background: "transparent", cursor: "pointer" }} />}
-                  <button type="button" className="bt-tbtn" aria-label={c.on ? "Hide" : "Show"} onClick={() => onChange(inds.map((x) => (x.id === c.id ? { ...x, on: !x.on } : x)))}>
-                    {c.on ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                  {/* "visible" = on and not hidden from the chart legend; showing it always clears both, so it can never stay stuck */}
+                  <button type="button" className="bt-tbtn" aria-label={c.on && !c.hide ? "Hide" : "Show"} onClick={() => onChange(inds.map((x) => (x.id === c.id ? { ...x, on: !(x.on && !x.hide), hide: false } : x)))}>
+                    {c.on && !c.hide ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
                   </button>
                   <button type="button" className="bt-tbtn" aria-label={`Remove ${indicatorName(c)}`} onClick={() => onChange(inds.filter((x) => x.id !== c.id))}><Trash2 className="h-4 w-4" /></button>
                 </div>
