@@ -1,21 +1,104 @@
 import { forwardRef } from "react";
 import { fmtMoney } from "@/lib/format";
 
+export type ShareVariant = "neon" | "chill" | "paper";
+export const SHARE_VARIANTS: { id: ShareVariant; label: string }[] = [
+  { id: "neon", label: "Neon" },
+  { id: "chill", label: "Chill" },
+  { id: "paper", label: "Paper" },
+];
+
 interface Props {
   displayName: string;
   handle: string;
   todayPnl: number;
   totalBalance: number;
   showBalance?: boolean;
+  /** false hides the name and @handle in the exported image too. */
+  showUsername?: boolean;
+  variant?: ShareVariant;
+}
+
+const money = (n: number) => `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const FONT = "'Plus Jakarta Sans','Inter',system-ui,sans-serif";
+const MONO = "'JetBrains Mono',ui-monospace,monospace";
+
+/** Calm, minimal share cards: lots of air, one big light number, no grid and no glow. */
+function ChillCard({ dark, displayName, handle, todayPnl, totalBalance, showBalance, showUsername }: Required<Omit<Props, "variant">> & { dark: boolean }) {
+  const positive = todayPnl >= 0;
+  const rgb = positive ? "var(--theme-ui-rgb)" : "var(--theme-neg-rgb)";
+  const tone = dark ? `rgb(${rgb})` : `color-mix(in srgb, rgb(${rgb}) 55%, #000)`;
+  const ink = dark ? "245,247,246" : "24,26,25";
+  const dim = (a: number) => `rgba(${ink},${a})`;
+  const text = fmtMoney(todayPnl);
+  const size = Math.min(190, Math.floor(860 / (text.length * 0.56))); // keeps long figures inside the card
+  return (
+    <div
+      style={{
+        boxSizing: "border-box",
+        width: 1080,
+        height: 1350,
+        position: "relative",
+        overflow: "hidden",
+        fontFamily: FONT,
+        color: dim(0.92),
+        padding: "96px 96px 80px",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        background: dark
+          ? `radial-gradient(70% 38% at 50% 108%, rgba(${rgb},0.10), transparent 70%), linear-gradient(180deg,#0d0f10,#080909)`
+          : "linear-gradient(180deg,#f6f3ec,#efebe2)",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+        <span style={{ width: 14, height: 14, borderRadius: 99, background: tone, opacity: 0.9 }} />
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "0.01em", color: dim(0.62) }}>Trade Sentinel</span>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
+        <div style={{ fontSize: 24, fontWeight: 600, letterSpacing: "0.34em", textTransform: "uppercase", color: dim(0.42) }}>Today</div>
+        <div style={{ marginTop: 36, fontSize: size, fontWeight: 300, letterSpacing: "-0.05em", lineHeight: 1, color: tone, whiteSpace: "nowrap" }}>
+          {text}
+        </div>
+        <div style={{ marginTop: 52, width: 96, height: 2, borderRadius: 2, background: dim(0.16) }} />
+        <div style={{ marginTop: 40, fontSize: 28, fontWeight: 500, color: dim(0.5) }}>Group P&amp;L</div>
+        {showBalance && (
+          <div style={{ marginTop: 18, fontSize: 28, fontWeight: 500, color: dim(0.42) }}>
+            Balance <span style={{ fontFamily: MONO, color: dim(0.7) }}>{money(totalBalance)}</span>
+          </div>
+        )}
+      </div>
+
+      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", fontSize: 24, color: dim(0.42) }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          {showUsername && <span style={{ fontWeight: 600, color: dim(0.7), letterSpacing: "0.02em" }}>{displayName}</span>}
+          {showUsername && <span style={{ fontFamily: MONO, fontSize: 20 }}>@{handle}</span>}
+          {!showUsername && <span style={{ fontWeight: 600, color: dim(0.6) }}>tradesentinel.co</span>}
+        </div>
+        <div style={{ fontFamily: MONO, fontSize: 20 }}>
+          {new Date().toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export const ShareablePnLCard = forwardRef<HTMLDivElement, Props>(function ShareablePnLCard(
-  { displayName, handle, todayPnl, totalBalance, showBalance = true },
+  { displayName, handle, todayPnl, totalBalance, showBalance = true, showUsername = true, variant = "neon" },
   ref,
 ) {
   const positive = todayPnl >= 0;
-  const glow = positive ? "rgba(var(--theme-ui-rgb),0.55)" : "rgba(255,80,80,0.55)";
-  const numColor = positive ? "#00ff88" : "#ff6262";
+  const glow = positive ? "rgba(var(--theme-ui-rgb),0.55)" : "rgba(var(--theme-neg-rgb),0.55)";
+  const numColor = positive ? "var(--theme-ui-accent)" : "var(--theme-neg-accent)";
+
+  if (variant !== "neon") {
+    return (
+      <div ref={ref} style={{ width: 1080, height: 1350 }}>
+        <ChillCard dark={variant === "chill"} displayName={displayName} handle={handle} todayPnl={todayPnl} totalBalance={totalBalance} showBalance={showBalance} showUsername={showUsername} />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -100,11 +183,11 @@ export const ShareablePnLCard = forwardRef<HTMLDivElement, Props>(function Share
               fontSize: 22,
             }}
           >
-            {displayName.slice(0, 1)}
+            {showUsername ? displayName.slice(0, 1) : "•"}
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ fontSize: 32, fontWeight: 800, letterSpacing: "-0.02em" }}>{displayName}</div>
-            <div style={{ fontSize: 18, color: "#7ee8a8", fontFamily: "'JetBrains Mono',monospace" }}>@{handle}</div>
+            <div style={{ fontSize: 32, fontWeight: 800, letterSpacing: "-0.02em" }}>{showUsername ? displayName : "Trader"}</div>
+            {showUsername && <div style={{ fontSize: 18, color: "#7ee8a8", fontFamily: "'JetBrains Mono',monospace" }}>@{handle}</div>}
           </div>
         </div>
 
@@ -150,8 +233,8 @@ export const ShareablePnLCard = forwardRef<HTMLDivElement, Props>(function Share
             }}
           >
             Total Balance{"  "}
-            <span style={{ color: "#00ff88", fontFamily: "'JetBrains Mono',monospace" }}>
-              ${totalBalance.toLocaleString()}
+            <span style={{ color: "var(--theme-ui-accent)", fontFamily: "'JetBrains Mono',monospace" }}>
+              {money(totalBalance)}
             </span>
           </div>
         )}

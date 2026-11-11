@@ -8,7 +8,8 @@ import { accountEquity, loadAccounts, type Account } from "@/lib/accounts";
 import { loadTrades } from "@/lib/trades";
 import { getSession } from "@/lib/auth";
 import { fmtMoney } from "@/lib/format";
-import { ShareablePnLCard } from "./ShareablePnLCard";
+import { ShareablePnLCard, SHARE_VARIANTS, type ShareVariant } from "./ShareablePnLCard";
+import { syncedSet } from "@/lib/storage";
 
 
 function isToday(iso: string) {
@@ -26,6 +27,13 @@ export function GroupPnLCard() {
   >([]);
   const [showBalance, setShowBalance] = useState(true);
   const [showUsername, setShowUsername] = useState(true);
+  const [variant, setVariant] = useState<ShareVariant>(() => {
+    try {
+      const v = localStorage.getItem("ts-sharecard-variant");
+      return v === "chill" || v === "paper" || v === "neon" ? v : "chill";
+    } catch { return "chill"; }
+  });
+  const pickVariant = (v: ShareVariant) => { setVariant(v); syncedSet("ts-sharecard-variant", v); };
 
   useEffect(() => {
     const sync = () => {
@@ -78,7 +86,7 @@ export function GroupPnLCard() {
       const dataUrl = await toPng(shareRef.current, {
         pixelRatio: 2,
         cacheBust: true,
-        backgroundColor: "#050708",
+        backgroundColor: variant === "paper" ? "#f6f3ec" : variant === "chill" ? "#080909" : "#050708",
       });
       const blob = await (await fetch(dataUrl)).blob();
       try {
@@ -114,6 +122,8 @@ export function GroupPnLCard() {
           todayPnl={todayPnl}
           totalBalance={totalBalance}
           showBalance={showBalance}
+          showUsername={showUsername}
+          variant={variant}
         />
       </div>
 
@@ -127,6 +137,21 @@ export function GroupPnLCard() {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          <div role="group" aria-label="Share card style" className="inline-flex rounded-md border border-white/10 bg-white/[0.03] p-0.5">
+            {SHARE_VARIANTS.map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                aria-pressed={variant === o.id}
+                onClick={() => pickVariant(o.id)}
+                className={`rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider transition-colors ${
+                  variant === o.id ? "bg-primary/20 text-primary" : "text-foreground/60 hover:text-foreground"
+                }`}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
           <PillButton
             label={sharing ? "Generating…" : "Share Card"}
             icon={<Share2 className="h-3 w-3" />}

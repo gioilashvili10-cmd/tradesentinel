@@ -35,6 +35,7 @@ const RAW_EXACT = new Set([
   "bt.indAll",
   "ts.customColors",
   "ts-journal-view",
+  "ts-sharecard-variant",
   "ts:board:prefs:v2",
   "zen-pretrade-v1",
   "trade-sentinel-vision-v1",

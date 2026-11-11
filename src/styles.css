@@ -2796,16 +2796,16 @@ html[data-numfont] [data-n] {
 }
 
 /* ---- Card styles (set on <html data-cards> or on any wrapper) ------------ */
-:is(html[data-cards="clean"],html[data-cards="solid"],html[data-cards="outline"],html[data-cards="elevated"],html[data-cards="tinted"],html[data-cards="liquid"],html[data-cards="obsidian"],html[data-cards="aurora"]) :is(.premium-card,.dashboard-widget,.glass-card):not(.cs-stage *),
-:is(.cs-stage[data-cards="clean"],.cs-stage[data-cards="solid"],.cs-stage[data-cards="outline"],.cs-stage[data-cards="elevated"],.cs-stage[data-cards="tinted"],.cs-stage[data-cards="liquid"],.cs-stage[data-cards="obsidian"],.cs-stage[data-cards="aurora"]) :is(.premium-card,.dashboard-widget,.glass-card) {
+:is(html[data-cards="clean"],html[data-cards="quiet"],html[data-cards="solid"],html[data-cards="outline"],html[data-cards="elevated"],html[data-cards="tinted"],html[data-cards="liquid"],html[data-cards="obsidian"],html[data-cards="aurora"]) :is(.premium-card,.dashboard-widget,.glass-card):not(.cs-stage *),
+:is(.cs-stage[data-cards="clean"],.cs-stage[data-cards="quiet"],.cs-stage[data-cards="solid"],.cs-stage[data-cards="outline"],.cs-stage[data-cards="elevated"],.cs-stage[data-cards="tinted"],.cs-stage[data-cards="liquid"],.cs-stage[data-cards="obsidian"],.cs-stage[data-cards="aurora"]) :is(.premium-card,.dashboard-widget,.glass-card) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   transition: transform var(--hv-time) var(--hv-ease), border-color 240ms ease, background 240ms ease;
 }
-:is(html[data-cards="clean"],html[data-cards="solid"],html[data-cards="outline"],html[data-cards="elevated"],html[data-cards="tinted"],html[data-cards="obsidian"],html[data-cards="aurora"]) .premium-card:not(.cs-stage *)::before,
-:is(.cs-stage[data-cards="clean"],.cs-stage[data-cards="solid"],.cs-stage[data-cards="outline"],.cs-stage[data-cards="elevated"],.cs-stage[data-cards="tinted"],.cs-stage[data-cards="obsidian"],.cs-stage[data-cards="aurora"]) .premium-card::before,
-:is(html[data-cards="clean"],html[data-cards="solid"],html[data-cards="outline"],html[data-cards="elevated"],html[data-cards="tinted"],html[data-cards="liquid"],html[data-cards="obsidian"],html[data-cards="aurora"]) .premium-card:not(.cs-stage *)::after,
-:is(.cs-stage[data-cards="clean"],.cs-stage[data-cards="solid"],.cs-stage[data-cards="outline"],.cs-stage[data-cards="elevated"],.cs-stage[data-cards="tinted"],.cs-stage[data-cards="liquid"],.cs-stage[data-cards="obsidian"],.cs-stage[data-cards="aurora"]) .premium-card::after { display: none; }
+:is(html[data-cards="clean"],html[data-cards="quiet"],html[data-cards="solid"],html[data-cards="outline"],html[data-cards="elevated"],html[data-cards="tinted"],html[data-cards="obsidian"],html[data-cards="aurora"]) .premium-card:not(.cs-stage *)::before,
+:is(.cs-stage[data-cards="clean"],.cs-stage[data-cards="quiet"],.cs-stage[data-cards="solid"],.cs-stage[data-cards="outline"],.cs-stage[data-cards="elevated"],.cs-stage[data-cards="tinted"],.cs-stage[data-cards="obsidian"],.cs-stage[data-cards="aurora"]) .premium-card::before,
+:is(html[data-cards="clean"],html[data-cards="quiet"],html[data-cards="solid"],html[data-cards="outline"],html[data-cards="elevated"],html[data-cards="tinted"],html[data-cards="liquid"],html[data-cards="obsidian"],html[data-cards="aurora"]) .premium-card:not(.cs-stage *)::after,
+:is(.cs-stage[data-cards="clean"],.cs-stage[data-cards="quiet"],.cs-stage[data-cards="solid"],.cs-stage[data-cards="outline"],.cs-stage[data-cards="elevated"],.cs-stage[data-cards="tinted"],.cs-stage[data-cards="liquid"],.cs-stage[data-cards="obsidian"],.cs-stage[data-cards="aurora"]) .premium-card::after { display: none; }
 /* (card styles follow the Card animation setting for hover movement) */
 
 /* Clean: flat, hairline */
@@ -2818,6 +2818,19 @@ html[data-cards="clean"] :is(.premium-card,.dashboard-widget,.glass-card):not(.c
 }
 html[data-cards="clean"] :is(.premium-card,.dashboard-widget,.glass-card):not(.cs-stage *):hover,
 .cs-stage[data-cards="clean"] :is(.premium-card,.dashboard-widget,.glass-card):hover { border-color: rgba(var(--tint-rgb), 0.2); box-shadow: none; }
+
+/* Quiet: minimal. No border, no shadow, no glow: just a barely-there tile so the numbers do the talking */
+html[data-cards="quiet"] :is(.premium-card,.dashboard-widget,.glass-card):not(.cs-stage *),
+.cs-stage[data-cards="quiet"] :is(.premium-card,.dashboard-widget,.glass-card) {
+  background: rgba(var(--tint-rgb), 0.028);
+  border: 1px solid transparent;
+  border-radius: 1.25rem;
+  box-shadow: none;
+}
+html[data-cards="quiet"] :is(.premium-card,.dashboard-widget,.glass-card):not(.cs-stage *):hover,
+.cs-stage[data-cards="quiet"] :is(.premium-card,.dashboard-widget,.glass-card):hover { background: rgba(var(--tint-rgb), 0.05); border-color: transparent; box-shadow: none; }
+html[data-cards="quiet"] :is(.premium-card,.dashboard-widget,.glass-card):not(.cs-stage *) .icon-halo,
+.cs-stage[data-cards="quiet"] :is(.premium-card,.dashboard-widget,.glass-card) .icon-halo { background: transparent; border-color: transparent; box-shadow: none; }
 
 /* Solid: soft filled tile, no border (Apple widget) */
 html[data-cards="solid"] :is(.premium-card,.dashboard-widget,.glass-card):not(.cs-stage *),
