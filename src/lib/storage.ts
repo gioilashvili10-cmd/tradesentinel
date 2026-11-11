@@ -26,10 +26,22 @@ export function nsGet(key: string): string | null {
   try { return localStorage.getItem(ns(key)); } catch { return null; } // blocked / private-mode storage must not crash the page
 }
 
+/** Lets the cloud mirror (kvSync) hear about every write without this file importing it. */
+type WriteHook = (key: string, val: string | null) => void;
+let writeHook: WriteHook | null = null;
+export function setStorageWriteHook(fn: WriteHook | null) { writeHook = fn; }
+
+/** Writes a device-wide (not per-user) key and mirrors it to the account when it is one of the synced settings. */
+export function syncedSet(key: string, val: string) {
+  try { localStorage.setItem(key, val); } catch { /* blocked / full */ }
+  writeHook?.(key, val);
+}
+
 export function nsSet(key: string, val: string) {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(ns(key), val);
+    writeHook?.(key, val);
   } catch (e) {
     // a full disk quota is reported to the caller (it can shrink what it saves); a blocked storage is just ignored
     const name = (e as { name?: string } | null)?.name ?? "";
@@ -39,7 +51,7 @@ export function nsSet(key: string, val: string) {
 
 export function nsRemove(key: string) {
   if (typeof window === "undefined") return;
-  try { localStorage.removeItem(ns(key)); } catch { /* ignore */ }
+  try { localStorage.removeItem(ns(key)); writeHook?.(key, null); } catch { /* ignore */ }
 }
 
 /** Migrate any legacy unscoped key to the given user's namespace. */

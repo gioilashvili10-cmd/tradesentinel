@@ -36,7 +36,7 @@ import { loadChartTemplates, saveChartTemplates, type ChartTemplate } from "@/li
 import { readJSON, writeJSON } from "@/lib/backtest/persist";
 import { TOOL_HOTKEY, TOOL_META } from "@/lib/backtest/drawings";
 import { scriptNeeds, type IndConfig } from "@/lib/backtest/indicators";
-import { nsGet, nsSet } from "@/lib/storage";
+import { nsGet, nsSet, syncedSet } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/backtest")({
@@ -490,7 +490,7 @@ function BacktestPage() {
   });
   // "All charts" checkbox in the indicator window: add / remove / change an indicator on every open chart at once.
   const [indAll, setIndAll] = useState<boolean>(() => { try { return localStorage.getItem("bt.indAll") === "1"; } catch { return false; } });
-  useEffect(() => { try { localStorage.setItem("bt.indAll", indAll ? "1" : "0"); } catch { /* ignore */ } }, [indAll]);
+  useEffect(() => { try { syncedSet("bt.indAll", indAll ? "1" : "0"); } catch { /* ignore */ } }, [indAll]);
   // Chart templates (right-click menu → Chart template, and the Edit chart panel)
   const [chartTpls, setChartTpls] = useState<ChartTemplate[]>(() => loadChartTemplates());
   const [tplSub, setTplSub] = useState(false);
@@ -572,7 +572,7 @@ function BacktestPage() {
   const toggleFavTf = (min: number) =>
     setFavTf((f) => {
       const n = f.includes(min) ? f.filter((x) => x !== min) : [...f, min].sort((a, b) => a - b);
-      try { localStorage.setItem("bt.favTf", JSON.stringify(n)); } catch { /* ignore */ }
+      try { syncedSet("bt.favTf", JSON.stringify(n)); } catch { /* ignore */ }
       return n;
     });
   const [hideDraw, setHideDraw] = useState(false);

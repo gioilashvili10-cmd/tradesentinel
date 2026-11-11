@@ -1,4 +1,5 @@
 import { captureSeries } from "@/lib/priceCapture";
+import { syncedSet } from "@/lib/storage";
 import { PartialsFixBanner } from "@/components/journal/PartialsFixBanner";
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -157,7 +158,7 @@ function LogTradePage() {
   const changeView = useCallback((v: "grid" | "list") => {
     setView(v);
     try {
-      window.localStorage.setItem("ts-journal-view", v);
+      syncedSet("ts-journal-view", v);
     } catch { /* ignore */ }
   }, []);
 

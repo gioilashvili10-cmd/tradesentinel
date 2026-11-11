@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { syncedSet } from "@/lib/storage";
 import { toast } from "sonner";
 import {
   ArrowUpRight,
@@ -478,7 +479,7 @@ export function DrawBoard() {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(PREFS_KEY, JSON.stringify({ dark, color, size, fill, dash }));
+      syncedSet(PREFS_KEY, JSON.stringify({ dark, color, size, fill, dash }));
     } catch {
       /* ignore */
     }

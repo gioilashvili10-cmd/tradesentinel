@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { syncedSet } from "@/lib/storage";
 import { createPortal } from "react-dom";
 import { Eye, EyeOff, GripVertical, LayoutTemplate, Lock, LockOpen, Magnet, MousePointer2, Star, Trash2 } from "lucide-react";
 import { DRAW_COLORS, POS_STATS, TOOL_GROUPS, TOOL_HOTKEY, TOOL_META, posOpts, type DrawKind, type Drawing, type PosStat } from "@/lib/backtest/drawings";
@@ -96,7 +97,7 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
   const toggleFav = (k: DrawKind) =>
     setFavs((f) => {
       const n = f.includes(k) ? f.filter((x) => x !== k) : [...f, k];
-      try { localStorage.setItem("bt.favTools", JSON.stringify(n)); } catch { /* ignore */ }
+      try { syncedSet("bt.favTools", JSON.stringify(n)); } catch { /* ignore */ }
       return n;
     });
   const [barPos, setBarPos] = useState<{ x: number; y: number } | null>(null);
@@ -109,7 +110,7 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
   }, []);
   const [barOn, setBarOn] = useState(true);
   useEffect(() => { try { if (localStorage.getItem("bt.favBarOn") === "0") setBarOn(false); } catch { /* ignore */ } }, []);
-  const toggleBar = () => setBarOn((v) => { try { localStorage.setItem("bt.favBarOn", v ? "0" : "1"); } catch { /* ignore */ } return !v; });
+  const toggleBar = () => setBarOn((v) => { try { syncedSet("bt.favBarOn", v ? "0" : "1"); } catch { /* ignore */ } return !v; });
   const barRef = useRef<HTMLDivElement>(null);
   // entering / leaving full screen or resizing the window must never leave the bar outside the visible area
   useEffect(() => {
@@ -316,7 +317,7 @@ export function DrawStyleBar({ d, onChange, onDelete, onClone }: { d: Drawing; o
   };
   const [tplMenu, setTplMenu] = useState<{ x: number; y: number } | null>(null);
   const [tpls, setTpls] = useState<Tpl[]>([]);
-  const writeTpls = (n: Tpl[]) => { setTpls(n); try { localStorage.setItem(tplKey, JSON.stringify(n)); } catch { /* ignore */ } };
+  const writeTpls = (n: Tpl[]) => { setTpls(n); try { syncedSet(tplKey, JSON.stringify(n)); } catch { /* ignore */ } };
   const applyStyle = (style: Partial<Drawing>) => {
     const patch: Record<string, unknown> = {};
     for (const k of TPL_KEYS) patch[k] = (style as Record<string, unknown>)[k];

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { syncedSet } from "@/lib/storage";
 import { Button } from "@/components/ui/button";
 import { CheckCircle2, Circle, Pause, Play, RotateCcw, ShieldCheck, Timer } from "lucide-react";
 import { loadTrades } from "@/lib/trades";
@@ -25,7 +26,7 @@ export function PreTradeChecklist() {
   }, [day]);
   const set = (next: boolean[]) => {
     setDone(next);
-    try { localStorage.setItem(KEY, JSON.stringify({ day, done: next })); } catch { /* ignore */ }
+    try { syncedSet(KEY, JSON.stringify({ day, done: next })); } catch { /* ignore */ }
   };
   const n = done.filter(Boolean).length;
   const ready = n === ITEMS.length;

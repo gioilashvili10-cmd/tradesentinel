@@ -12,7 +12,7 @@ import {
   Scripts,
   useNavigate,
 } from "@tanstack/react-router";
-import { lazy, memo, useEffect, useState } from "react";
+import { Fragment, lazy, memo, useCallback, useEffect, useState } from "react";
 
 import appCss from "../styles.css?url";
 import { AppDock } from "@/components/AppDock";
@@ -32,6 +32,7 @@ import { useIsBanned } from "@/hooks/use-is-banned";
 import { getSession, onAuthChange, startAuthSync, type Session } from "@/lib/auth";
 
 import { pullFromCloud, clearCloudState } from "@/lib/cloudSync";
+import { pullKv, resetKvState, startKvSync } from "@/lib/kvSync";
 import { pullDisciplineFromCloud } from "@/lib/discipline";
 import { pullGoalsFromCloud } from "@/lib/goals";
 
@@ -147,6 +148,16 @@ function RootComponent() {
   const [ready, setReady] = useState(false);
   const sessionUserId = session?.userId ?? null;
 
+  // Settings and small work data mirrored to the account (see kvSync.ts). When newer values arrive from another device
+  // the page is rebuilt once so every screen reads them, unless the user is typing at that moment.
+  const [kvVer, setKvVer] = useState(0);
+  const bumpKv = useCallback(() => {
+    const a = document.activeElement as HTMLElement | null;
+    const typing = !!a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable);
+    if (!typing) setKvVer((v) => v + 1);
+  }, []);
+  useEffect(() => startKvSync(bumpKv), [bumpKv]);
+
   useAmbientPerf();
 
   // Register the service worker that makes the site installable as an app.
@@ -186,12 +197,14 @@ function RootComponent() {
         pullGoalsFromCloud(),
         pullDisciplineFromCloud(),
       ]);
+      void pullKv().then((keys) => { if (keys.length) bumpKv(); });
 
 
     } else {
       clearCloudState();
+      resetKvState();
     }
-  }, [session?.userId, ready]);
+  }, [session?.userId, ready, bumpKv]);
 
   useEffect(() => {
     if (!ready) return;
@@ -227,6 +240,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <ThemePreferencesProvider userId={sessionUserId}>
         <ScrollToTop />
+        <Fragment key={kvVer}>
         {showLoader ? (
           <AuthLoadingScreen />
         ) : bare ? (
@@ -237,6 +251,7 @@ function RootComponent() {
         ) : (
           <AuthedShell session={session} pathname={pathname} />
         )}
+        </Fragment>
       </ThemePreferencesProvider>
     </QueryClientProvider>
   );

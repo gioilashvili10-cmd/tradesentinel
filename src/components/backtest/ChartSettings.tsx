@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { syncedSet } from "@/lib/storage";
 import { X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { DEFAULT_CHART_STYLE, type ChartStyle } from "./ReplayChart";
@@ -37,7 +38,7 @@ const CUSTOM_KEY = "ts.customColors";
 function loadCustom(): string[] {
   try { const v = JSON.parse(localStorage.getItem(CUSTOM_KEY) || "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, 10) : []; } catch { return []; }
 }
-function saveCustom(list: string[]) { try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(list)); } catch { /* ignore */ } }
+function saveCustom(list: string[]) { try { syncedSet(CUSTOM_KEY, JSON.stringify(list)); } catch { /* ignore */ } }
 
 function Swatch({ c, cur, onPick }: { c: string; cur: string; onPick: (c: string) => void }) {
   const on = cur.toLowerCase() === c.toLowerCase();

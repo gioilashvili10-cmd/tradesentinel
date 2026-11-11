@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { syncedSet } from "@/lib/storage";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -36,7 +37,7 @@ function load(): Goal[] {
 }
 function save(goals: Goal[]) {
   if (typeof window === "undefined") return;
-  try { localStorage.setItem(KEY, JSON.stringify(goals)); } catch { /* ignore */ }
+  try { syncedSet(KEY, JSON.stringify(goals)); } catch { /* ignore */ }
 }
 
 const STARTER = [
