@@ -27,21 +27,24 @@ export function nsGet(key: string): string | null {
 }
 
 /** Lets the cloud mirror (kvSync) hear about every write without this file importing it. */
-type WriteHook = (key: string, val: string | null) => void;
+type WriteHook = (key: string, val: string | null, prev: string | null) => void;
 let writeHook: WriteHook | null = null;
 export function setStorageWriteHook(fn: WriteHook | null) { writeHook = fn; }
 
 /** Writes a device-wide (not per-user) key and mirrors it to the account when it is one of the synced settings. */
 export function syncedSet(key: string, val: string) {
+  let prev: string | null = null;
+  try { prev = localStorage.getItem(key); } catch { /* ignore */ }
   try { localStorage.setItem(key, val); } catch { /* blocked / full */ }
-  writeHook?.(key, val);
+  writeHook?.(key, val, prev);
 }
 
 export function nsSet(key: string, val: string) {
   if (typeof window === "undefined") return;
   try {
+    const prev = localStorage.getItem(ns(key));
     localStorage.setItem(ns(key), val);
-    writeHook?.(key, val);
+    writeHook?.(key, val, prev);
   } catch (e) {
     // a full disk quota is reported to the caller (it can shrink what it saves); a blocked storage is just ignored
     const name = (e as { name?: string } | null)?.name ?? "";
@@ -51,7 +54,7 @@ export function nsSet(key: string, val: string) {
 
 export function nsRemove(key: string) {
   if (typeof window === "undefined") return;
-  try { localStorage.removeItem(ns(key)); writeHook?.(key, null); } catch { /* ignore */ }
+  try { const prev = localStorage.getItem(ns(key)); localStorage.removeItem(ns(key)); writeHook?.(key, null, prev); } catch { /* ignore */ }
 }
 
 /** Migrate any legacy unscoped key to the given user's namespace. */

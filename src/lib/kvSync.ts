@@ -101,6 +101,7 @@ const warnOnce = (msg: string, e?: unknown) => {
 
 async function flush() {
   timer = null;
+  firstPendingAt = 0;
   const uid = getActiveUserId();
   if (!uid || pending.size === 0) return;
   const batch = [...pending];
@@ -129,16 +130,21 @@ async function flush() {
   }
 }
 
-function onLocalWrite(key: string, val: string | null) {
-  if (!isSyncedKey(key)) return;
+let firstPendingAt = 0;
+const MAX_WAIT = 20_000; // under a constant stream of writes (replaying) still save at least this often
+
+function onLocalWrite(key: string, val: string | null, prev: string | null) {
+  if (!isSyncedKey(key) || val === prev) return; // screens re-write unchanged values when they mount
   const uid = getActiveUserId();
-  if (!uid) return;
+  // before the first pull of this session the browser may still hold stale or default values: never push those over the account
+  if (!uid || pulledFor !== uid) return;
   const meta = readMeta(uid);
   meta[key] = { changed: Date.now(), synced: meta[key]?.synced ?? 0 };
   writeMeta(uid, meta);
   pending.set(key, val);
+  if (!firstPendingAt) firstPendingAt = Date.now();
   if (timer) clearTimeout(timer);
-  timer = setTimeout(() => void flush(), PUSH_DELAY);
+  timer = setTimeout(() => void flush(), Math.max(0, Math.min(PUSH_DELAY, firstPendingAt + MAX_WAIT - Date.now())));
 }
 
 function mergeById(a: string, b: string): string | null {
@@ -208,7 +214,15 @@ export async function pullKv(): Promise<string[]> {
           continue;
         }
       }
-      if (local !== null && !m) { try { localStorage.setItem(`ts-kv-backup:${key}`, local.slice(0, MAX_VALUE)); } catch { /* ignore */ } }
+      if (local !== null && !m) {
+        // first meeting of this browser and the account: keep the richer value (a fresh browser only holds defaults), back up the other
+        if (local.length > row.value.length) {
+          try { localStorage.setItem(`ts-kv-backup:${key}`, row.value.slice(0, MAX_VALUE)); } catch { /* ignore */ }
+          push.push({ user_id: uid, key, value: local, updated_at: stamp });
+          continue;
+        }
+        try { localStorage.setItem(`ts-kv-backup:${key}`, local.slice(0, MAX_VALUE)); } catch { /* ignore */ }
+      }
       writeLocal(key, row.value);
       meta[key] = { changed: cloudT, synced: cloudT };
       changed.push(key);
