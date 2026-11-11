@@ -5,6 +5,26 @@ import { SCRIPTS, isScriptKind } from "@/lib/backtest/scripts";
 import { defaultsOf, type Field } from "@/lib/backtest/scripts/types";
 import { INDICATOR_CATALOG, indicatorName, newIndicator, type IndConfig } from "@/lib/backtest/indicators";
 
+/** Period box that can be cleared and retyped (a clamped controlled input turned "14" into "2" at the first keystroke). */
+function PeriodInput({ value, label, onCommit }: { value: number; label: string; onCommit: (n: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const clamp = (n: number) => Math.max(2, Math.min(500, Math.round(n)));
+  const commit = (txt: string) => {
+    const n = Number(txt);
+    if (txt.trim() !== "" && Number.isFinite(n) && n >= 2) onCommit(clamp(n));
+  };
+  return (
+    <input
+      type="number" inputMode="numeric" min={2} max={500}
+      value={draft ?? String(value)} aria-label={label} className="ctl"
+      style={{ width: 64, height: 28, padding: "0 8px", fontSize: 12 }}
+      onChange={(e) => { setDraft(e.target.value); commit(e.target.value); }}
+      onBlur={() => setDraft(null)}
+      onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+    />
+  );
+}
+
 export function IndicatorModal({ inds, onChange, onClose, initialEdit = null, multi = false, all = false, onAll }: { inds: IndConfig[]; onChange: (v: IndConfig[]) => void; onClose: () => void; initialEdit?: string | null; multi?: boolean; all?: boolean; onAll?: (v: boolean) => void }) {
   const [q, setQ] = useState("");
   const [editId, setEditId] = useState<string | null>(initialEdit);
@@ -91,9 +111,7 @@ export function IndicatorModal({ inds, onChange, onClose, initialEdit = null, mu
                     <button type="button" className="bt-tbtn" aria-label={`${indicatorName(c)} settings`} onClick={() => setEditId(c.id)}><Settings2 className="h-4 w-4" /></button>
                   )}
                   {c.period > 0 && (
-                    <input type="number" min={2} max={500} value={c.period} aria-label={`${indicatorName(c)} period`} className="ctl"
-                      style={{ width: 64, height: 28, padding: "0 8px", fontSize: 12 }}
-                      onChange={(e) => onChange(inds.map((x) => (x.id === c.id ? { ...x, period: Math.max(2, Math.min(500, Math.round(Number(e.target.value)) || 2)) } : x)))} />
+                    <PeriodInput value={c.period} label={`${indicatorName(c)} period`} onCommit={(n) => onChange(inds.map((x) => (x.id === c.id ? { ...x, period: n } : x)))} />
                   )}
                   {!isScriptKind(c.kind) && <input type="color" value={c.color} aria-label="Colour" onChange={(e) => onChange(inds.map((x) => (x.id === c.id ? { ...x, color: e.target.value } : x)))}
                     style={{ width: 28, height: 24, padding: 0, border: "1px solid rgba(255,255,255,.2)", borderRadius: 6, background: "transparent", cursor: "pointer" }} />}

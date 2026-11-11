@@ -1,4 +1,5 @@
 import type { Bar } from "./core";
+import { sessionDay, type Anchor } from "./session";
 import { SCRIPTS, isScriptKind, type ScriptKind } from "./scripts";
 import { defaultsOf, emptyFigures, type Figures, type Opts } from "./scripts/types";
 
@@ -96,12 +97,16 @@ export function bollinger(closes: number[], period: number, mult: number) {
   return { mid, upper, lower };
 }
 
-/** Session VWAP, restarting each UTC day. Falls back to an equal-weighted typical price when there is no volume. */
-export function vwap(bars: Bar[]): Series {
+/**
+ * Session VWAP. It restarts with each trading day of the symbol's own calendar: 18:00 New York for CME futures
+ * (not at UTC midnight, which would cut the evening session in two), the New York day for stocks, UTC for crypto.
+ * Falls back to an equal-weighted typical price when there is no volume.
+ */
+export function vwap(bars: Bar[], anchor: Anchor = "utc"): Series {
   const out: Series = [];
-  let day = -1, pv = 0, vv = 0;
+  let day = Number.NaN, pv = 0, vv = 0;
   for (const b of bars) {
-    const d = Math.floor(b.t / 86_400_000);
+    const d = sessionDay(b.t, anchor);
     if (d !== day) {
       day = d;
       pv = 0;
@@ -116,7 +121,7 @@ export function vwap(bars: Bar[]): Series {
   return out;
 }
 
-export function computeIndicators(bars: Bar[], cfg: IndConfig[]): { overlays: Overlay[]; panes: Pane[] } {
+export function computeIndicators(bars: Bar[], cfg: IndConfig[], anchor: Anchor = "utc"): { overlays: Overlay[]; panes: Pane[] } {
   const closes = bars.map((b) => b.c);
   const overlays: Overlay[] = [];
   const panes: Pane[] = [];
@@ -125,7 +130,7 @@ export function computeIndicators(bars: Bar[], cfg: IndConfig[]): { overlays: Ov
     const p = Math.max(1, Math.round(c.period));
     if (c.kind === "ema") overlays.push({ type: "line", id: c.id, label: `EMA ${p}`, color: c.color, values: ema(closes, p) });
     else if (c.kind === "sma") overlays.push({ type: "line", id: c.id, label: `SMA ${p}`, color: c.color, values: sma(closes, p) });
-    else if (c.kind === "vwap") overlays.push({ type: "line", id: c.id, label: "VWAP", color: c.color, values: vwap(bars) });
+    else if (c.kind === "vwap") overlays.push({ type: "line", id: c.id, label: "VWAP", color: c.color, values: vwap(bars, anchor) });
     else if (c.kind === "bb") {
       const b = bollinger(closes, p, 2);
       overlays.push({ type: "band", id: c.id, label: `BB ${p}, 2`, color: c.color, upper: b.upper, lower: b.lower, mid: b.mid });

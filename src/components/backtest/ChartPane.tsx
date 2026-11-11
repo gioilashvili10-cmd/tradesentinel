@@ -64,7 +64,7 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
   const past = useMemo(() => tierCandles(p.hist, tfMin, anchor), [p.hist, tfMin, anchor]);
   const fine = useMemo(() => (bars ? candlesAt(bars, full, nowT, tfMin, anchor) : []), [bars, nowT, tfMin, full, anchor]);
   const candles = useMemo(() => joinPast(past, fine), [past, fine]);
-  const ind = useMemo(() => computeIndicators(candles, effInds), [candles, effInds]);
+  const ind = useMemo(() => computeIndicators(candles, effInds, anchor), [candles, effInds, anchor]);
   // other loaded instruments, resampled once per interval, cut at the replay clock
   const needs = useMemo(() => scriptNeeds(effInds), [effInds]);
   const compFull = useMemo(() => {
