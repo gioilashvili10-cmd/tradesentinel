@@ -255,8 +255,10 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       ctx.restore();
     }
 
-    const panesList = props.current.panes.slice(0, 2);
-    const panesH = panesList.length * PANE_H;
+    const panesList = props.current.panes.slice(0, 4);
+    // every enabled pane gets drawn; with several, each one gets shorter so the price chart keeps most of the height
+    const paneH = Math.max(44, Math.min(PANE_H, Math.floor(((H - AXIS_H - PAD_T) * 0.45) / Math.max(1, panesList.length))));
+    const panesH = panesList.length * paneH;
     const plotW = W - AXIS_W, plotH = H - AXIS_H - PAD_T - panesH, top = PAD_T;
     const n = cs.length;
     if (n === 0 || plotW < 50 || plotH < 50) return;
@@ -675,7 +677,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
 
     // indicator panes (RSI / volume) under the main chart
     panesList.forEach((pn, k) => {
-      const y0 = top + plotH + k * PANE_H + 6, h = PANE_H - 10;
+      const y0 = top + plotH + k * paneH + 6, h = paneH - 10;
       ctx.strokeStyle = ink(0.09);
       ctx.beginPath();
       ctx.moveTo(0, y0 - 3.5);
@@ -714,6 +716,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       } else {
         let vmax = 0;
         for (let i = i0; i <= i1; i++) vmax = Math.max(vmax, pn.values[i] || 0);
+        const noVol = vmax === 0;
         vmax = vmax || 1;
         const bw = Math.max(1, Math.min(step * 0.72, 22));
         ctx.globalAlpha = 0.55;
@@ -727,7 +730,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         ctx.fillRect(4, y0 - 1, ctx.measureText(pn.label).width + 10, 16);
         ctx.fillStyle = MUTED;
         ctx.fillText(pn.label, 8, y0 + 7);
-        ctx.fillText(vmax >= 1000 ? `${(vmax / 1000).toFixed(1)}k` : vmax.toFixed(0), plotW + 8, y0 + 7);
+        ctx.fillText(noVol ? "no volume" : vmax >= 1000 ? `${(vmax / 1000).toFixed(1)}k` : vmax.toFixed(0), plotW + 8, y0 + 7);
       }
     });
 

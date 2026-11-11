@@ -3,7 +3,8 @@ import { ChevronDown, ChevronUp, Eye, EyeOff, Settings2, X } from "lucide-react"
 import { ReplayChart, type ChartHandle, type ChartLine, type ExecMark, type ChartStyle, type DrawKind, type Drawing, type Overlay as ChartOverlay } from "./ReplayChart";
 import { anchorOf, baseIntervalMin, candlesAt, joinPast, resample, tierCandles, type Bar, type Tier } from "@/lib/backtest/core";
 import { computeFigures, computeIndicators, indicatorName, scriptNeeds, type IndConfig } from "@/lib/backtest/indicators";
-import { isScriptKind } from "@/lib/backtest/scripts";
+import { SCRIPTS, isScriptKind } from "@/lib/backtest/scripts";
+import { defaultsOf } from "@/lib/backtest/scripts/types";
 
 export function tfLabel(min: number) {
   if (min % 43200 === 0) return `${min / 43200}M`;
@@ -121,6 +122,14 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
               <div key={c.id} className="bt-leg-row" style={{ display: "flex", alignItems: "center", gap: 6, padding: "1px 4px 1px 6px", borderRadius: 8, opacity: c.hide ? 0.5 : 1 }}>
                 <span style={{ width: 8, height: 8, borderRadius: 99, background: c.color, flexShrink: 0 }} />
                 <span style={{ fontWeight: 500, whiteSpace: "nowrap", textShadow: lightBg ? "0 1px 3px rgba(255,255,255,.85)" : "0 1px 4px #000" }}>{indicatorName(c)}</span>
+                {(() => {
+                  // an enabled script that draws nothing on this timeframe says why, instead of looking broken
+                  if (c.hide || !isScriptKind(c.kind)) return null;
+                  const def = SCRIPTS[c.kind];
+                  const lim = def.maxTf?.({ ...defaultsOf(def.schema), ...(c.opts ?? {}) });
+                  if (lim == null || tfMin <= lim) return null;
+                  return <span title="Change the chart timeframe or this indicator's settings" style={{ fontSize: 11, opacity: 0.7, whiteSpace: "nowrap" }}>{lim > 0 ? `not shown above ${tfLabel(lim)}` : "nothing selected"}</span>;
+                })()}
                 <span className="bt-leg-ctl" style={{ display: "inline-flex", alignItems: "center", gap: 0, color: mut }}>
                   <button type="button" style={ib} aria-label={c.hide ? "Show" : "Hide"} title={c.hide ? "Show" : "Hide"} onClick={() => set(c.id, { hide: !c.hide })}>{c.hide ? <EyeOff size={15} /> : <Eye size={15} />}</button>
                   <button type="button" style={ib} aria-label="Settings" title="Settings" onClick={() => p.onEditInd?.(c.id)}><Settings2 size={15} /></button>

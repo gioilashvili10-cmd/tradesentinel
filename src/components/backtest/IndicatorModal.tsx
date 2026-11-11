@@ -25,6 +25,24 @@ function PeriodInput({ value, label, onCommit }: { value: number; label: string;
   );
 }
 
+/** Number box for script settings: free typing while editing, clamped when committed. */
+function NumField({ value, min, max, int, label, onCommit }: { value: number; min?: number; max?: number; int: boolean; label: string; onCommit: (n: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <input
+      type="number" className="ctl" value={draft ?? String(value)} min={min} max={max} step={int ? 1 : 0.1} aria-label={label}
+      style={{ width: 76, height: 28, padding: "0 8px", fontSize: 12 }}
+      onChange={(e) => {
+        setDraft(e.target.value);
+        const n = Number(e.target.value);
+        if (e.target.value.trim() !== "" && Number.isFinite(n)) onCommit(Math.max(min ?? -1e9, Math.min(max ?? 1e9, int ? Math.round(n) : n)));
+      }}
+      onBlur={() => setDraft(null)}
+      onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+    />
+  );
+}
+
 export function IndicatorModal({ inds, onChange, onClose, initialEdit = null, multi = false, all = false, onAll }: { inds: IndConfig[]; onChange: (v: IndConfig[]) => void; onClose: () => void; initialEdit?: string | null; multi?: boolean; all?: boolean; onAll?: (v: boolean) => void }) {
   const [q, setQ] = useState("");
   const [editId, setEditId] = useState<string | null>(initialEdit);
@@ -39,8 +57,7 @@ export function IndicatorModal({ inds, onChange, onClose, initialEdit = null, mu
       const v = vals[f.k];
       if (f.type === "bool") return <input type="checkbox" checked={!!v} aria-label={f.label} onChange={(e) => setOpt(f.k, e.target.checked)} style={{ width: 18, height: 18 }} />;
       if (f.type === "color") return <input type="color" value={String(v)} aria-label={f.label} onChange={(e) => setOpt(f.k, e.target.value)} style={{ width: 32, height: 24, padding: 0, border: "1px solid rgba(255,255,255,.2)", borderRadius: 6, background: "transparent", cursor: "pointer" }} />;
-      if (f.type === "int" || f.type === "float") return <input type="number" className="ctl" value={Number(v)} min={f.min} max={f.max} step={f.type === "int" ? 1 : 0.1} aria-label={f.label} style={{ width: 76, height: 28, padding: "0 8px", fontSize: 12 }}
-        onChange={(e) => { const n = Number(e.target.value); if (Number.isFinite(n)) setOpt(f.k, Math.max(f.min ?? -1e9, Math.min(f.max ?? 1e9, f.type === "int" ? Math.round(n) : n))); }} />;
+      if (f.type === "int" || f.type === "float") return <NumField value={Number(v)} min={f.min} max={f.max} int={f.type === "int"} label={f.label} onCommit={(n) => setOpt(f.k, n)} />;
       if (f.type === "select") return <select className="ctl" value={String(v)} aria-label={f.label} onChange={(e) => setOpt(f.k, e.target.value)} style={{ minWidth: 110, height: 28, fontSize: 12 }}>{f.options!.map((o) => <option key={o} value={o}>{o}</option>)}</select>;
       if (f.type === "symbol") return <select className="ctl" value={String(v)} aria-label={f.label} onChange={(e) => setOpt(f.k, e.target.value)} style={{ minWidth: 150, height: 28, fontSize: 12 }}>{INSTRUMENTS.map((i) => <option key={i.symbol} value={i.symbol}>{i.name}</option>)}</select>;
       return <input type="text" className="ctl" value={String(v)} aria-label={f.label} placeholder={f.type === "session" ? "HHMM-HHMM" : ""} onChange={(e) => setOpt(f.k, e.target.value)} style={{ width: f.type === "session" ? 110 : 130, height: 28, padding: "0 8px", fontSize: 12 }} />;

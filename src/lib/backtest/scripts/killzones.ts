@@ -20,7 +20,7 @@ const POS = ["Top Right", "Top Left", "Top Center", "Middle Right", "Middle Left
 
 const schema: Field[] = [
   { k: "maxDays", label: "Session drawing limit", type: "int", def: 3, min: 1, max: 60, group: "Settings", hint: "Only this many drawings are kept for each drawing type." },
-  { k: "tfLimit", label: "Hide on charts at or above", type: "select", def: "30", options: Object.keys(TF_LIMITS), group: "Settings", hint: "Minutes (240 = 4h, D = daily)." },
+  { k: "tfLimit", label: "Hide on charts above", type: "select", def: "30", options: Object.keys(TF_LIMITS), group: "Settings", hint: "Minutes (240 = 4h, D = daily)." },
   { k: "tz", label: "Timezone", type: "select", def: "America/New_York", options: ["America/New_York", "UTC-5", "UTC-4"], group: "Settings" },
   { k: "lblSize", label: "Label size (px)", type: "int", def: 11, min: 8, max: 20, group: "Settings" },
   { k: "txtColor", label: "Text colour", type: "color", def: "#e6e6e6", group: "Settings" },
@@ -321,4 +321,5 @@ export const killzonesScript: ScriptDef = {
   desc: "Killzone boxes, session pivots, D/W/M opens, opening prices · by tradeforopp",
   schema,
   run,
+  maxTf: (o) => TF_LIMITS[o.tfLimit as string] ?? 30,
 };

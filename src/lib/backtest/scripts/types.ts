@@ -30,6 +30,8 @@ export interface ScriptDef {
   /** Instruments (besides the chart's) this script needs data for. */
   needs?: (o: Opts) => string[];
   run: (ctx: RunCtx, o: Opts) => Figures;
+  /** Largest chart timeframe (minutes) at which the script still draws anything, or null when it draws at every timeframe. */
+  maxTf?: (o: Opts) => number | null;
 }
 
 export const defaultsOf = (schema: Field[]): Opts => Object.fromEntries(schema.map((f) => [f.k, f.def]));

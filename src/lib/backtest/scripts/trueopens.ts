@@ -158,4 +158,9 @@ export const trueOpensScript: ScriptDef = {
   desc: "True year / month / week / day / session opens + Above/Below dashboard · by richardbvuwayi",
   schema,
   run,
+  maxTf: (o) => {
+    const on = LV.filter((l) => !!o[`${l.id}_on`]);
+    if (on.some((l) => l.tf >= 1e9)) return null;
+    return on.length ? Math.max(...on.map((l) => l.tf)) : 0;
+  },
 };
