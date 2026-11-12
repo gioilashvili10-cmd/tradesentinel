@@ -9,6 +9,7 @@ import {
   CartesianGrid,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -23,6 +24,8 @@ type Range = "7D" | "30D" | "90D" | "1Y";
 const RANGE_DAYS: Record<Range, number> = { "7D": 7, "30D": 30, "90D": 90, "1Y": 365 };
 
 const PRIMARY = "var(--theme-ui-accent)";
+/** Profit / loss colours: the theme's own positive and negative accents, so the sign of the curve is readable at a glance. */
+const POS = "var(--theme-metric-accent)";
 const DESTRUCTIVE = "var(--theme-neg-accent)";
 const TEXT = "var(--theme-text-accent)";
 const MUTED_TEXT = "rgba(var(--theme-text-rgb), 0.65)";
@@ -46,13 +49,34 @@ export function EquityCharts({ trades }: { trades: Trade[] }) {
     [trades, cutoff],
   );
 
+  // The curve starts at 0 before the first trade, so the first result is drawn as a move and not as a starting value.
   const equityData = useMemo(() => {
     let eq = 0;
-    return sorted.map((t, i) => {
+    const pts = sorted.map((t, i) => {
       eq += t.returned;
       return { i: i + 1, date: shortDate(t.datetime), equity: +eq.toFixed(2) };
     });
+    return pts.length ? [{ i: 0, date: pts[0].date, equity: 0 }, ...pts] : pts;
   }, [sorted]);
+
+  const eqAxis = useMemo(() => {
+    const vals = equityData.map((d) => d.equity);
+    const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+    const span = hi - lo || 1;
+    const raw = span / 4, pow = 10 ** Math.floor(Math.log10(raw));
+    const step = ([1, 2, 2.5, 5, 10].find((m) => m * pow >= raw) ?? 10) * pow;
+    const min = Math.floor(lo / step) * step, max = Math.ceil(hi / step) * step;
+    const ticks: number[] = [];
+    for (let v = min; v <= max + step / 2; v += step) ticks.push(+v.toFixed(6));
+    // where the zero line sits inside the plotted height (0 = top, 1 = bottom): the colour switches there
+    const zero = max === min ? 1 : max / (max - min);
+    // label each day once, on its first point
+    const labelAt: number[] = [];
+    equityData.forEach((d, k) => { if (k > 0 && (k === 1 || d.date !== equityData[k - 1].date)) labelAt.push(d.i); });
+    const keep = Math.max(1, Math.ceil(labelAt.length / 6));
+    const xticks = labelAt.filter((_, k) => k % keep === 0);
+    return { min, max, ticks, zero: Math.max(0, Math.min(1, zero)), xticks };
+  }, [equityData]);
 
   const winRateData = useMemo(() => {
     let w = 0, c = 0;
@@ -133,34 +157,52 @@ export function EquityCharts({ trades }: { trades: Trade[] }) {
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             {tab === "equity" ? (
-              <AreaChart data={equityData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
+              <AreaChart data={equityData} margin={{ top: 10, right: 14, left: 0, bottom: 0 }}>
                 <defs>
+                  {/* line: green above the zero line, red below it, switching exactly at zero */}
+                  <linearGradient id="eqStroke" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset={eqAxis.zero} stopColor={POS} />
+                    <stop offset={eqAxis.zero} stopColor={DESTRUCTIVE} />
+                  </linearGradient>
+                  {/* fill: strongest next to the line's far end, fading to nothing at the zero line */}
                   <linearGradient id="eqGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={equityData[equityData.length - 1]?.equity >= 0 ? PRIMARY : DESTRUCTIVE} stopOpacity={0.75} />
-                    <stop offset="45%" stopColor={equityData[equityData.length - 1]?.equity >= 0 ? PRIMARY : DESTRUCTIVE} stopOpacity={0.28} />
-                    <stop offset="100%" stopColor={equityData[equityData.length - 1]?.equity >= 0 ? PRIMARY : DESTRUCTIVE} stopOpacity={0} />
+                    <stop offset="0%" stopColor={POS} stopOpacity={eqAxis.zero > 0 ? 0.42 : 0} />
+                    <stop offset={eqAxis.zero} stopColor={POS} stopOpacity={0.02} />
+                    <stop offset={eqAxis.zero} stopColor={DESTRUCTIVE} stopOpacity={0.02} />
+                    <stop offset="100%" stopColor={DESTRUCTIVE} stopOpacity={eqAxis.zero < 1 ? 0.42 : 0} />
                   </linearGradient>
                   <filter id="eqGlow" x="-20%" y="-20%" width="140%" height="140%">
                     <feGaussianBlur stdDeviation="3" result="blur" />
-<feComponentTransfer in="blur" result="blurS"><feFuncA type="linear" slope={glowK} /></feComponentTransfer>
+                    <feComponentTransfer in="blur" result="blurS"><feFuncA type="linear" slope={glowK} /></feComponentTransfer>
                     <feMerge>
                       <feMergeNode in="blurS" />
                       <feMergeNode in="SourceGraphic" />
                     </feMerge>
                   </filter>
                 </defs>
-                <CartesianGrid stroke="rgba(var(--theme-ui-rgb),0.22)" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="date" tick={{ fill: MUTED_TEXT, fontSize: 11 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: MUTED_TEXT, fontSize: 11 }} axisLine={false} tickLine={false} />
+                <CartesianGrid stroke="rgba(var(--theme-ui-rgb),0.16)" strokeDasharray="3 3" vertical={false} />
+                <XAxis
+                  dataKey="i" type="number" domain={[0, Math.max(1, equityData.length - 1)]} ticks={eqAxis.xticks}
+                  tickFormatter={(v: number) => equityData[v]?.date ?? ""}
+                  tick={{ fill: MUTED_TEXT, fontSize: 11 }} axisLine={false} tickLine={false} padding={{ left: 6, right: 6 }}
+                />
+                <YAxis
+                  domain={[eqAxis.min, eqAxis.max]} ticks={eqAxis.ticks} width={48}
+                  tickFormatter={(v: number) => (v === 0 ? "0" : `${v < 0 ? "-" : ""}$${Math.abs(v).toLocaleString()}`)}
+                  tick={{ fill: MUTED_TEXT, fontSize: 11 }} axisLine={false} tickLine={false}
+                />
+                <ReferenceLine y={0} stroke="rgba(var(--theme-text-rgb),0.28)" />
                 <Tooltip content={<DarkTooltip suffix="$" />} cursor={{ stroke: "rgba(var(--theme-ui-rgb),0.25)", strokeWidth: 1 }} />
                 <Area
                   type="monotone"
                   dataKey="equity"
-                  stroke={equityData[equityData.length - 1]?.equity >= 0 ? PRIMARY : DESTRUCTIVE}
+                  baseValue={0}
+                  stroke="url(#eqStroke)"
                   strokeWidth={2.5}
                   fill="url(#eqGrad)"
                   filter="url(#eqGlow)"
-                  activeDot={{ r: 5, fill: equityData[equityData.length - 1]?.equity >= 0 ? PRIMARY : DESTRUCTIVE, stroke: TEXT, strokeWidth: 1.5 }}
+                  dot={equityData.length <= 40 ? { r: 3, fill: "var(--bg-elev, #111)", stroke: "url(#eqStroke)", strokeWidth: 1.5 } : false}
+                  activeDot={{ r: 5, fill: TEXT, stroke: "rgba(var(--theme-text-rgb),0.5)", strokeWidth: 1.5 }}
                 />
               </AreaChart>
             ) : tab === "winrate" ? (
@@ -179,7 +221,7 @@ export function EquityCharts({ trades }: { trades: Trade[] }) {
                 <Tooltip content={<DarkTooltip suffix="$" />} cursor={{ fill: "rgba(var(--theme-ui-rgb),0.06)" }} />
                 <Bar dataKey="pnl" radius={[3, 3, 0, 0]}>
                   {dailyData.map((d, i) => (
-                    <Cell key={i} fill={d.pnl >= 0 ? PRIMARY : DESTRUCTIVE} />
+                    <Cell key={i} fill={d.pnl >= 0 ? POS : DESTRUCTIVE} />
                   ))}
                 </Bar>
               </BarChart>
@@ -213,7 +255,7 @@ function DarkTooltip({ active, payload, label, suffix }: any) {
         animation: "page-fade-in 150ms ease-out both",
       }}
     >
-      <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
+      <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{payload[0]?.payload?.date ?? label}</div>
       <div
         className={`metric-num mt-0.5 font-mono text-sm font-bold tabular-nums ${pos ? "neon-pos" : "neon-neg"}`}
       >
