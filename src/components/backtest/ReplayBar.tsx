@@ -78,10 +78,12 @@ export function ReplayBar({ playing, atEnd, onPlay, onForward, speed, onSpeed, s
     const up = () => {
       window.removeEventListener("pointermove", mv);
       window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
       try { localStorage.setItem(POS_KEY, JSON.stringify(p)); } catch { /* ignore */ }
     };
     window.addEventListener("pointermove", mv);
     window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
   };
 
   const cur = REPLAY_STEPS.find((s) => s.min === stepMin) ?? REPLAY_STEPS[0];

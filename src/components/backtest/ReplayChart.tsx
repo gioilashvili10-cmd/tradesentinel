@@ -193,7 +193,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
   const hoverRef = useRef<{ id: string; mode: "move" | Handle } | null>(null);
   const dDrag = useRef<{ id: string; mode: "move" | Handle; from: DPoint; orig: Drawing } | null>(null);
   const props = useRef({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, watermarkText, tfMin, marks, figures, onContext, onHoverBar, syncCross, magnet, locked, hidden });
-  props.current = { candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, watermarkText, tfMin, marks, figures, onContext, syncCross, magnet, locked, hidden };
+  props.current = { candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, watermarkText, tfMin, marks, figures, onContext, onHoverBar, syncCross, magnet, locked, hidden };
   const raf = useRef(0);
   const token = useRef({}).current;
 
@@ -1024,7 +1024,8 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     ro.observe(box);
     return () => {
       ro.disconnect();
-      if (raf.current) cancelAnimationFrame(raf.current);
+      // forget the cancelled frame too, or schedule() would think one is still pending and the chart would stop redrawing
+      if (raf.current) { cancelAnimationFrame(raf.current); raf.current = 0; }
     };
   }, [schedule]);
 

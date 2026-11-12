@@ -975,9 +975,14 @@ function BacktestPage() {
       const addMain = await fetchMore(mainSym, mainLast);
       if (!addMain || addMain.length === 0) {
         if (!addMain && ++extFails.current < 4) { window.setTimeout(() => { extending.current = false; void extendData(); }, 4000 * extFails.current); return; }
-        if (!addMain) toast.error("Couldn't load the next period. Check your connection; the replay stops at the last loaded candle.");
-        else toast("You've reached the latest available data.");
-        noMore.current = true;
+        if (!addMain) {
+          toast.error("Couldn't load the next period. Check your connection; the replay stops at the last loaded candle.");
+          noMore.current = true;
+          window.setTimeout(() => { noMore.current = false; extFails.current = 0; }, 60_000); // try again a minute later
+        } else {
+          toast("You've reached the latest available data.");
+          noMore.current = true;
+        }
         return;
       }
       extFails.current = 0;
@@ -1009,7 +1014,11 @@ function BacktestPage() {
       if (stalled.current) { stalled.current = false; setPlaying(true); }
     } catch {
       if (++extFails.current < 4) window.setTimeout(() => { extending.current = false; void extendData(); }, 4000 * extFails.current);
-      else { noMore.current = true; toast.error("Couldn't load the next period; the replay stops at the last loaded candle."); }
+      else {
+        noMore.current = true;
+        toast.error("Couldn't load the next period; the replay stops at the last loaded candle.");
+        window.setTimeout(() => { noMore.current = false; extFails.current = 0; }, 60_000);
+      }
     } finally {
       // (a scheduled retry above resets the flag itself)
       if (extFails.current === 0 || noMore.current || extFails.current >= 4) extending.current = false;
@@ -1192,7 +1201,9 @@ function BacktestPage() {
   const closeFraction = (f: number) => {
     const s = stRef.current;
     if (!s?.position) return;
-    const q = Math.round(s.position.size * f * 100) / 100;
+    const held = s.position.size;
+    let q = Math.round(held * f * 100) / 100;
+    if (held - q < 0.005) q = held; // never leave a crumb of a position behind
     if (!(q > 0)) return toast.error("That's less than the smallest size.");
     apply(closePartial(s, q, price, now));
   };
@@ -1210,8 +1221,10 @@ function BacktestPage() {
         pendKind === "limit" ? (buy ? "A buy limit must be below the current price." : "A sell limit must be above the current price.") : buy ? "A buy stop must be above the current price." : "A sell stop must be below the current price.",
       );
     }
-    const sl = slPts.trim() ? round(buy ? p - Number(slPts) : p + Number(slPts), inst.decimals) : null;
-    const tp = tpPts.trim() ? round(buy ? p + Number(tpPts) : p - Number(tpPts), inst.decimals) : null;
+    // like the chart menu: an order that only adds to the open position must not overwrite the levels already on it
+    const newPos = !st.position || st.position.side !== side;
+    const sl = newPos && slPts.trim() && Number(slPts) > 0 ? round(buy ? p - Number(slPts) : p + Number(slPts), inst.decimals) : null;
+    const tp = newPos && tpPts.trim() && Number(tpPts) > 0 ? round(buy ? p + Number(tpPts) : p - Number(tpPts), inst.decimals) : null;
     apply(placeOrder(st, { side, kind: pendKind, price: round(p, inst.decimals), size, sl, tp }));
     setPendPrice("");
   };
