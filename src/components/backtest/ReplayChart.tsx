@@ -1,6 +1,6 @@
 import { setChartTz, timeAxis, wallDate } from "@/lib/backtest/axis";
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, forwardRef } from "react";
-import { sessionDate, type Bar } from "@/lib/backtest/core";
+import { candleDate, type Bar } from "@/lib/backtest/core";
 import type { Figures } from "@/lib/backtest/scripts/types";
 import type { Pane } from "@/lib/backtest/indicators";
 import { withDrawDefaults } from "@/lib/backtest/drawDefaults";
@@ -983,7 +983,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         setChartTz(props.current.chartStyle.tz);
         const d = wallDate(cs[idx].t);
         const tfm = props.current.tfMin;
-        const sd = tfm >= 1440 ? sessionDate(cs[idx].t, "cme") : null; // daily+ candles are named by their trading day
+        const sd = tfm >= 1440 ? candleDate(cs[idx].t) : null; // daily+ candles are named by their trading day
         const mon = (m: number) => new Date(2000, m, 15).toLocaleString(undefined, { month: "short" });
         const tl = sd
           ? tfm >= 43200 ? `${mon(sd.m)} ${sd.y}` : `${mon(sd.m)} ${sd.d}, ${sd.y}`

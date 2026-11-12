@@ -6,7 +6,7 @@
  * days → weeks → months → quarters → years → every 2 / 5 / 10 / 20 years, so 20+ years of history stays readable.
  * Positions are found by binary search, so the cost does not depend on how many candles are on screen.
  */
-import { lowerBound, sessionDate } from "./core";
+import { candleDate, lowerBound } from "./core";
 
 export interface AxisInput {
   cs: { t: number }[];
@@ -101,7 +101,7 @@ export function timeAxis(inp: AxisInput): AxisOut {
   const pxPerDay = span > 0 && tB > tA ? (step * span * DAY) / (tB - tA) : Infinity;
 
   const dateAt = (i: number) => {
-    if (daily) return sessionDate(cs[i].t, "cme");
+    if (daily) return candleDate(cs[i].t);
     const d = wallDate(cs[i].t);
     return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate() };
   };

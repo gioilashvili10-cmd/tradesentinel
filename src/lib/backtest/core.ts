@@ -116,7 +116,7 @@ export function baseIntervalMin(bars: Bar[]): number {
   return Math.max(1, Math.round(gaps[Math.floor(gaps.length / 2)] / 60_000));
 }
 
-export { anchorOf, nyOffsetMs, sessionDate, sessionDay, MONTH_MIN, WEEK_MIN, type Anchor } from "./session";
+export { anchorOf, candleDate, nyOffsetMs, sessionDate, sessionDay, MONTH_MIN, WEEK_MIN, type Anchor } from "./session";
 
 /**
  * Bucket start for a timeframe. `anchor` says which calendar the daily / weekly / monthly candles follow

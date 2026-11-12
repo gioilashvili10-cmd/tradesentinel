@@ -58,6 +58,7 @@ export function ohlcvLineParser(): (line: string) => Bar | null {
     const f = line.split(",");
     let t: number;
     const tr = f[ix[0]];
+    if (tr == null) return null; // a cut-off or short row
     if (/^\d{15,}$/.test(tr)) t = Math.floor(Number(BigInt(tr) / 1_000_000n)); // nanoseconds
     else t = Date.parse(tr.length > 23 ? tr.slice(0, 23) + "Z" : tr);
     let o = Number(f[ix[1]]), h = Number(f[ix[2]]), l = Number(f[ix[3]]), c = Number(f[ix[4]]);

@@ -60,6 +60,14 @@ export function sessionDate(t: number, anchor: Anchor): { y: number; m: number; 
   return { y: dt.getUTCFullYear(), m: dt.getUTCMonth(), d: dt.getUTCDate() };
 }
 
+/**
+ * Calendar date a daily-or-bigger candle is named after. It is read from the middle of the candle's first day, so it is
+ * right for every market's own session start (CME 18:00, forex 17:00, stocks 00:00 New York, crypto 00:00 UTC).
+ */
+export function candleDate(t: number): { y: number; m: number; d: number } {
+  return sessionDate(t + 12 * H, "ny");
+}
+
 /** Wall-clock start of a bucket (given in "New York wall time as UTC") → real instant. */
 function wallToUtc(wall: number, anchor: Anchor): number {
   if (anchor === "utc") return wall;
