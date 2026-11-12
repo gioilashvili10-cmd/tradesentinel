@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
-/** Per-page number fonts + Win Rate card style. Stored on this device. */
+/** Number fonts, card / tile styles and card animation. Kept on this device and saved to the account automatically. */
 
 export type NumFontId =
   | "default" | "inter" | "manrope" | "sora" | "grotesk" | "dmmono" | "jbmono" | "plexmono" | "instrument" | "fraunces";
@@ -195,6 +195,29 @@ export function useDisplayDirty() {
   return useSyncExternalStore(subscribe, dirtySnapshot, () => false);
 }
 
+let autoTimer: ReturnType<typeof setTimeout> | null = null;
+/** Every change is saved to the account on its own shortly after the last edit (the Save button stays as a retry). */
+function scheduleAutoSave(delay = 800) {
+  if (typeof window === "undefined") return;
+  if (autoTimer) clearTimeout(autoTimer);
+  autoTimer = setTimeout(() => {
+    autoTimer = null;
+    if (!dirtySnapshot()) return;
+    saveDisplayPrefs().catch((e) => {
+      console.error("display prefs autosave failed", e);
+      scheduleAutoSave(15_000); // try again later; the look is safe on this device meanwhile
+    });
+  }, delay);
+}
+/** Push right away (tab hidden / closing) so nothing is lost. */
+export function flushDisplayPrefs() {
+  if (autoTimer) {
+    clearTimeout(autoTimer);
+    autoTimer = null;
+  }
+  if (dirtySnapshot()) void saveDisplayPrefs().catch(() => scheduleAutoSave(15_000));
+}
+
 /** Store the current look on the account so every device shows it. */
 export async function saveDisplayPrefs(): Promise<void> {
   const cur = read();
@@ -213,11 +236,18 @@ export async function loadCloudDisplayPrefs(): Promise<void> {
   if (raw && typeof raw === "object") {
     const next = sanitize(raw);
     if (dirtySnapshot()) return; // edited while we were fetching
+    if (canon(next) === canon(read())) {
+      setSavedSnap(next);
+      window.dispatchEvent(new Event(EVT));
+      return;
+    }
     setSavedSnap(next);
     write(next);
   } else {
+    // Nothing on the account yet: whatever look this device has becomes the account's look.
     setSavedSnap(DEFAULTS);
     window.dispatchEvent(new Event(EVT));
+    if (dirtySnapshot()) scheduleAutoSave(300);
   }
 }
 
@@ -232,6 +262,7 @@ export function useDisplayPrefs() {
   const update = useCallback((patch: Partial<DisplayPrefs>) => {
     const cur = read();
     write(sanitize({ ...cur, ...patch }));
+    scheduleAutoSave();
   }, []);
   const setPageFont = useCallback((page: PageKey, font: NumFontId | "inherit") => {
     const cur = read();
@@ -239,8 +270,12 @@ export function useDisplayPrefs() {
     if (font === "inherit") delete numFonts[page];
     else numFonts[page] = font;
     write(sanitize({ ...cur, numFonts }));
+    scheduleAutoSave();
   }, []);
-  const reset = useCallback(() => write(DEFAULTS), []);
+  const reset = useCallback(() => {
+    write(DEFAULTS);
+    scheduleAutoSave();
+  }, []);
   return { prefs, update, setPageFont, reset };
 }
 

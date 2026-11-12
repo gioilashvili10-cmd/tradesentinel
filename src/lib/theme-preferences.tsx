@@ -136,6 +136,28 @@ function mix(hex: string, withHex: string, pct: number): string {
   return `rgb(${r}, ${g}, ${bl})`;
 }
 
+/**
+ * Picking a Background Color must actually change the page. The app-wide gradient (on by default) paints over the
+ * canvas with its own Ascent/Descent colours, so the gradient follows the new canvas, and text / accent colours that
+ * would vanish on it (light text on a light canvas and the reverse) are flipped to a readable tone.
+ */
+export function canvasPatch(prefs: ThemePrefs, bg: string): Partial<ThemePrefs> {
+  const light = luminance(bg) > 0.45;
+  const patch: Partial<ThemePrefs> = {
+    bgColor: bg,
+    bgAscent: light ? bg : mixHex(bg, "#ffffff", 0.047),
+    bgDescent: light ? mixHex(bg, "#000000", 0.055) : mixHex(bg, "#ffffff", 0.012),
+  };
+  if (light) {
+    if (luminance(prefs.textColor) > 0.35) patch.textColor = "#0a0a0a";
+    if (luminance(prefs.uiAccent) > 0.55) patch.uiAccent = "#141414";
+  } else {
+    if (luminance(prefs.textColor) < 0.25) patch.textColor = DEFAULTS.textColor;
+    if (luminance(prefs.uiAccent) < 0.12) patch.uiAccent = DEFAULTS.uiAccent;
+  }
+  return patch;
+}
+
 function apply(prefs: ThemePrefs) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;

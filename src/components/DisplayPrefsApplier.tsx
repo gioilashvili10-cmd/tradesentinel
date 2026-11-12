@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { startLiquidLens } from "@/lib/liquidLens";
-import { NUM_FONTS, clearLocalDisplayPrefs, fontForPage, loadCloudDisplayPrefs, pageKeyForPath, useDisplayPrefs } from "@/lib/display-prefs";
+import { NUM_FONTS, clearLocalDisplayPrefs, flushDisplayPrefs, fontForPage, loadCloudDisplayPrefs, pageKeyForPath, useDisplayPrefs } from "@/lib/display-prefs";
 
 /**
  * Tags every element whose text is a plain figure ($1,100.00 · 63.4% · +2.4R · 09:30 …) with `data-n`, so the chosen
@@ -72,11 +72,22 @@ export function DisplayPrefsApplier() {
     });
     const onVisible = () => {
       if (document.visibilityState === "visible") void loadCloudDisplayPrefs();
+      else flushDisplayPrefs();
     };
+    const onFocus = () => void loadCloudDisplayPrefs();
     document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("pagehide", flushDisplayPrefs);
+    // A device that stays open still picks up changes made on another one.
+    const poll = window.setInterval(() => {
+      if (document.visibilityState === "visible") void loadCloudDisplayPrefs();
+    }, 30_000);
     return () => {
       sub.subscription.unsubscribe();
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("pagehide", flushDisplayPrefs);
+      window.clearInterval(poll);
     };
   }, []);
 

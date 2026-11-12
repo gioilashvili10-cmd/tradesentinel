@@ -2,7 +2,7 @@ import { Check, Palette, Sparkles, Frame, Hash, Grid3x3, Paintbrush, Type, Trend
 import { useState, type ReactNode } from "react";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
-import { useThemePreferences } from "@/lib/theme-preferences";
+import { canvasPatch, useThemePreferences } from "@/lib/theme-preferences";
 import { saveDisplayPrefs, useDisplayDirty, useDisplayPrefs } from "@/lib/display-prefs";
 import { ThemeMockPreview } from "@/components/settings/ThemeMockPreview";
 import { SavedThemes } from "@/components/settings/SavedThemes";
@@ -281,7 +281,7 @@ export function AppearanceSection() {
         <ToggleRow
           icon={<Gauge className="h-4 w-4" />}
           title="Performance Mode"
-          description="Stops ambient motion, drops backdrop blur, and thins neon glow down to a single soft layer — the look stays, it just renders cheaper on slower machines."
+          description="Stops ambient motion, drops backdrop blur, and thins neon glow down to a single soft layer. Kept per device on purpose, because it depends on how fast that device is."
           checked={prefs.perfMode}
           onChange={(v) => setPrefs({ perfMode: v })}
         />
@@ -297,7 +297,7 @@ export function AppearanceSection() {
           <div className="min-w-0">
             <div className="text-sm font-semibold text-foreground">Glow Intensity</div>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Controls how strongly everything glows across the whole app. Saved on this device.
+              Controls how strongly everything glows across the whole app. Synced to your account.
             </p>
           </div>
           <div className="shrink-0 rounded-md border border-border/60 px-2 py-1 text-xs font-semibold tabular-nums text-foreground">
@@ -367,9 +367,9 @@ export function AppearanceSection() {
         <ColorPicker
           label="Background Color"
           icon={<Paintbrush className="h-4 w-4" />}
-          description="Root canvas color. Sidebar and cards derive automatically for depth."
+          description="Root canvas color. The background gradient, sidebar and cards follow it automatically."
           value={prefs.bgColor}
-          onChange={(hex) => setPrefs({ bgColor: hex })}
+          onChange={(hex) => setPrefs(canvasPatch(prefs, hex))}
           glow={false}
           presets={BG_PRESETS}
           preview="bg"
@@ -476,7 +476,7 @@ export function AppearanceSection() {
         <div className="flex items-start gap-2 text-[11px] text-muted-foreground">
           <Cloud className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: "var(--theme-ui-accent)" }} />
           <span>
-            Changes preview instantly. Press Save to keep them after closing the site and sync them to your other devices.
+            Changes preview instantly and are saved to your account automatically, so every device shows the same look.
           </span>
         </div>
         <div className="flex flex-col items-stretch gap-2 sm:items-end">

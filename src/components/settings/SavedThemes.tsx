@@ -158,7 +158,7 @@ export function SavedThemes() {
   const applyPreset = (p: Preset) => {
     const { perfMode: _p, ...rest } = p.prefs;
     setPrefs(rest);
-    toast.success(`"${p.name}" applied — press Save Appearance to keep it.`);
+    toast.success(`"${p.name}" applied and saved to your account.`);
   };
 
   return (
