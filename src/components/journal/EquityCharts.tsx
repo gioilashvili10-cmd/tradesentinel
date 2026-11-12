@@ -24,8 +24,8 @@ type Range = "7D" | "30D" | "90D" | "1Y";
 const RANGE_DAYS: Record<Range, number> = { "7D": 7, "30D": 30, "90D": 90, "1Y": 365 };
 
 const PRIMARY = "var(--theme-ui-accent)";
-/** Profit / loss colours: the theme's own positive and negative accents, so the sign of the curve is readable at a glance. */
-const POS = "var(--theme-metric-accent)";
+/** Profit / loss colours: the user's Appearance colours (main accent for profit, loss colour for loss), same as the other dashboard charts. */
+const POS = "var(--theme-ui-accent)";
 const DESTRUCTIVE = "var(--theme-neg-accent)";
 const TEXT = "var(--theme-text-accent)";
 const MUTED_TEXT = "rgba(var(--theme-text-rgb), 0.65)";
