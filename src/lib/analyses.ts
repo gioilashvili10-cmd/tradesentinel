@@ -47,6 +47,8 @@ export const STATUS_ORDER: AnalysisStatus[] = ["in_progress", "correct", "incorr
 const KEY = "ts-analyses-v1";
 const DEL = "ts-analyses-del-v1";
 const SYNCED = "ts-analysis-shots-synced-v1";
+/** Analyses that the cloud confirmed having (this device). */
+const KNOWN = "ts-analyses-known-v1";
 const ACTIVE = "ts-analysis-active-v1";
 const OPEN = "ts-analysis-open-v1";
 const EVT = "ts-analyses-change";
@@ -424,11 +426,22 @@ export async function pullAnalysesFromCloud(): Promise<void> {
       c.shots.forEach((s) => synced.add(s.id)); // cloud already has these images
     } else if (new Date(c.updatedAt) < new Date(l.updatedAt)) toPush.push(l);
   }
-  for (const l of Object.values(store)) if (!cloudIds.has(l.id)) toPush.push(l);
+  // Known to have been in the cloud and now missing = deleted on another device: remove it here instead of re-uploading it.
+  const known = new Set(readList(KNOWN));
+  for (const l of Object.values(store)) {
+    if (cloudIds.has(l.id)) continue;
+    if (known.has(l.id)) delete store[l.id];
+    else toPush.push(l);
+  }
   writeList(SYNCED, [...synced]);
   writeStore(store);
   let ok = true;
-  for (const a of toPush) ok = (await pushAnalysis(a)) && ok;
+  for (const a of toPush) {
+    const pushed = await pushAnalysis(a);
+    if (pushed) cloudIds.add(a.id);
+    ok = pushed && ok;
+  }
+  writeList(KNOWN, [...cloudIds]);
   if (ok) setCloudStatus("synced");
 }
 

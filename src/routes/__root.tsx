@@ -35,6 +35,8 @@ import { pullFromCloud, clearCloudState } from "@/lib/cloudSync";
 import { pullKv, resetKvState, startKvSync } from "@/lib/kvSync";
 import { pullDisciplineFromCloud } from "@/lib/discipline";
 import { pullGoalsFromCloud } from "@/lib/goals";
+import { pullReviewsFromCloud } from "@/lib/reviews";
+import { pullAnalysesFromCloud } from "@/lib/analyses";
 
 import { migrateLegacyKeysTo } from "@/lib/storage";
 
@@ -205,6 +207,28 @@ function RootComponent() {
       resetKvState();
     }
   }, [session?.userId, ready, bumpKv]);
+
+  // Keep this browser in step with the others: when the tab comes back to the foreground, refresh the data that
+  // only used to load at sign-in (goals, discipline rules and reviews, period reviews, analyses). Trades, accounts,
+  // theme and settings already refresh themselves.
+  useEffect(() => {
+    if (!ready || !sessionUserId) return;
+    let last = Date.now();
+    const refresh = () => {
+      if (document.visibilityState !== "visible" || Date.now() - last < 30_000) return;
+      last = Date.now();
+      void pullGoalsFromCloud().catch(() => {});
+      void pullDisciplineFromCloud().catch(() => {});
+      void pullReviewsFromCloud().catch(() => {});
+      void pullAnalysesFromCloud().catch(() => {});
+    };
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [sessionUserId, ready]);
 
   useEffect(() => {
     if (!ready) return;

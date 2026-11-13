@@ -19,6 +19,8 @@ export interface PeriodReview {
 export type CloudStatus = "idle" | "syncing" | "synced" | "offline" | "missing";
 
 const KEY = "ts-period-reviews-v1";
+/** Reviews the cloud confirmed having (this device). */
+const KNOWN = "ts-period-reviews-known-v1";
 const EVT = "ts-reviews-change";
 
 export const reviewId = (type: ReviewType, start: string) => `${type}:${start}`;
@@ -236,11 +238,22 @@ export async function pullReviewsFromCloud(): Promise<void> {
     if (!l || new Date(c.updatedAt) >= new Date(l.updatedAt)) store[id] = c;
     else toPush.push(l);
   }
+  // Known to have been in the cloud and now missing = deleted on another device: drop it here instead of re-uploading it.
+  let known: Set<string>;
+  try { known = new Set(JSON.parse(nsGet(KNOWN) || "[]") as string[]); } catch { known = new Set(); }
   for (const [id, l] of Object.entries(store)) {
-    if (!cloud.has(id)) toPush.push(l);
+    if (cloud.has(id)) continue;
+    if (known.has(id)) delete store[id];
+    else toPush.push(l);
   }
   writeStore(store);
   let ok = true;
-  for (const r of toPush) ok = (await pushOne(r)) && ok;
+  const confirmed = new Set(cloud.keys());
+  for (const r of toPush) {
+    const pushed = await pushOne(r);
+    if (pushed) confirmed.add(reviewId(r.type, r.start));
+    ok = pushed && ok;
+  }
+  nsSet(KNOWN, JSON.stringify([...confirmed]));
   if (ok) setStatus("synced");
 }

@@ -154,11 +154,19 @@ export function activeRules(): DisciplineRule[] {
   return loadRules().filter((r) => r.active);
 }
 
+/** Cloud writes run one after another, and a pull waits for them so it can never overwrite an edit that is still being saved. */
+let pendingSync = 0;
+let syncChain: Promise<unknown> = Promise.resolve();
+function queueSync(job: () => Promise<void>) {
+  pendingSync++;
+  syncChain = syncChain.then(job).catch(() => {}).finally(() => { pendingSync--; });
+}
+
 export function saveRules(list: DisciplineRule[]) {
   const normalized = list.map((r, i) => ({ ...r, sortOrder: i }));
   nsSet(RULES_KEY, JSON.stringify(normalized));
   emit();
-  void syncRulesToCloud(normalized);
+  queueSync(() => syncRulesToCloud(normalized));
 }
 
 export function loadReviews(): TradeReview[] {
@@ -183,14 +191,14 @@ export function saveReview(review: TradeReview) {
       : [review, ...existing];
   nsSet(REVIEWS_KEY, JSON.stringify(next));
   emit();
-  void syncReviewsToCloud(next);
+  queueSync(() => syncReviewsToCloud(next));
 }
 
 export function deleteReviewForTrade(tradeId: string) {
   const next = loadReviews().filter((r) => r.tradeId !== tradeId);
   nsSet(REVIEWS_KEY, JSON.stringify(next));
   emit();
-  void syncReviewsToCloud(next);
+  queueSync(() => syncReviewsToCloud(next));
 }
 
 export function loadDisciplineSettings(): DisciplineSettings {
@@ -267,6 +275,7 @@ async function syncReviewsToCloud(list: TradeReview[]) {
  * time a user opens the feature so the checklist is never empty.
  */
 export async function pullDisciplineFromCloud(): Promise<void> {
+  if (pendingSync > 0) await syncChain;
   const userId = await currentUserId();
   if (!userId) return;
 
