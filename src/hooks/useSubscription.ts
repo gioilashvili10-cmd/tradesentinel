@@ -61,9 +61,12 @@ type Base = Omit<SubscriptionState, "refresh" | "hasProFeatures" | "isWelcomeTri
   hadSub: boolean;
 };
 
+/** Last known state, so a page that mounts a new hook instance does not flash a loading screen over a Pro feature. */
+let lastBase: Base | null = null;
+
 export function useSubscription(): SubscriptionState {
   const [tick, setTick] = useState(0);
-  const [state, setState] = useState<Base>({
+  const [state, setStateRaw] = useState<Base>(lastBase ?? {
     createdAt: null,
     hadSub: false,
     tier: "free",
@@ -78,6 +81,8 @@ export function useSubscription(): SubscriptionState {
     hasUsedTrial: false,
     loading: true,
   });
+
+  const setState = (b: Base) => { lastBase = b; setStateRaw(b); };
 
   useEffect(() => {
     let cancelled = false;
@@ -127,7 +132,7 @@ export function useSubscription(): SubscriptionState {
       const proUntilStr = (profile as { pro_access_until?: string | null } | null)?.pro_access_until ?? null;
       // Every account already had its card-less welcome trial, so a paid plan never starts with a second trial.
       const hasUsedTrial = true;
-      const createdAt = (profile as { created_at?: string | null } | null)?.created_at ?? null;
+      const createdAt = (profile as { created_at?: string | null } | null)?.created_at ?? user.created_at ?? null;
       const proUntil = proUntilStr ? new Date(proUntilStr).getTime() : null;
       const hasTempPro = tier === "pro" && proUntil !== null && proUntil > Date.now();
       const tempExpired = tier === "pro" && proUntil !== null && proUntil <= Date.now();

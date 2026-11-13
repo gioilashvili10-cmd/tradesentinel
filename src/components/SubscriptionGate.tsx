@@ -42,7 +42,6 @@ export function SubscriptionGate() {
 
   // No card wall: every account opens straight into the app on the free plan. The pricing dialog only opens
   // when the user asks for it (Upgrade button) or hits a free-plan limit.
-  void isCheckoutFlow;
   const forcedPaywall = false;
 
   // End of the card-less welcome trial: ask once whether to continue with Pro or stay on the free plan.

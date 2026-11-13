@@ -33,7 +33,7 @@ function CheckoutPage() {
   const [status, setStatus] = useState<"loading" | "ready" | "error" | "success">("loading");
   const [error, setError] = useState<string>("");
   const [errorKind, setErrorKind] = useState<"live-not-approved" | "load" | "generic">("generic");
-  const [startsWithTrial, setStartsWithTrial] = useState(true);
+  const [startsWithTrial, setStartsWithTrial] = useState(false);
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">(
     cycle === "yearly" ? "yearly" : "monthly",
   );
