@@ -111,7 +111,7 @@ export function useSubscription(): SubscriptionState {
       // Read the role row directly instead of rpc("has_role"): the RPC has no
       // EXECUTE grant for `anon`, so a stale/expired token turns a benign
       // "not an admin" into a hard "permission denied for function has_role".
-      const [{ data: profile }, { data: adminRow }] = await Promise.all([
+      const [{ data: profile, error: profileErr }, { data: adminRow }] = await Promise.all([
         supabase
           .from("profiles")
           .select("subscription_tier, pro_access_until, has_used_trial, created_at")
@@ -165,7 +165,7 @@ export function useSubscription(): SubscriptionState {
       const effectiveTier: SubscriptionState["tier"] = tempExpired || tier === "pro" ? "free" : tier;
 
 
-      const { data: sub } = await supabase
+      const { data: sub, error: subErr } = await supabase
         .from("subscriptions")
         .select("status,current_period_start,current_period_end,next_billed_at,cancel_at_period_end,paddle_subscription_id,price_id")
         .eq("user_id", user.id)
@@ -173,6 +173,9 @@ export function useSubscription(): SubscriptionState {
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
+
+      // A failed read (offline, expired token) must never turn a paying user into a free one: keep the last known state.
+      if ((profileErr || subErr) && lastBase?.createdAt) return;
 
       const now = Date.now();
       const status = (sub?.status as string) ?? null;

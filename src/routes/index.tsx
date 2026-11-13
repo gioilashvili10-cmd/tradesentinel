@@ -12,7 +12,7 @@ import { SmokeBackground } from "@/components/landing/SmokeBackground";
 const FAQ: { q: string; a: string }[] = [
             {
               q: "How much does Trade Sentinel cost?",
-              a: "Trade Sentinel is free to start: the journal, analytics and share cards need no card, and every new account gets 7 days of full Pro. Pro (backtesting, discipline checklist, session breakdown, appearance studio) is a monthly ($10/month) or yearly ($90/year) subscription with unlimited trades and accounts and premium share cards. Every new account gets 7 days of full Pro with no card. After that you can stay on the free plan or continue with Pro, which is billed from the day you choose it. Cancel any time before then and you pay nothing. The final price, including any taxes for your region, is shown in the checkout before you confirm.",
+              a: "Trade Sentinel is free to start. The journal (unlimited trades and accounts), analytics, calendar, reviews and share cards need no card, and every new account gets 7 days of full Pro with no card. After that you can stay on the free plan or continue with Pro, which unlocks replay backtesting, the discipline checklist, the session breakdown and the appearance studio. Pro is $10/month or $90/year, billed from the day you choose it, and you can cancel any time. The final price, including any taxes for your region, is shown in the checkout before you confirm.",
             },
             {
               q: "Which markets and instruments does it support?",
