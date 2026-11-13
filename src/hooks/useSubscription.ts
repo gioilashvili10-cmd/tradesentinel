@@ -18,6 +18,11 @@ function addBillingCycle(iso: string | null | undefined, priceId: string | null 
   return date.toISOString();
 }
 
+/** Every account gets this many days of full Pro at sign-up, no card needed. */
+export const WELCOME_TRIAL_DAYS = 7;
+/** Accounts that existed before the card-less trial launched get their 7 days from this moment. */
+const WELCOME_FROM = Date.parse("2026-11-13T00:00:00Z");
+
 export type SubscriptionState = {
   tier: "free" | "pro" | "lifetime_pro";
   status?: string | null;
@@ -38,13 +43,29 @@ export type SubscriptionState = {
   isExpired: boolean;
   /** Whole days until currentPeriodEnd (null if unknown / no upcoming renewal). */
   daysRemaining: number | null;
+  /** Can use Pro features right now: paid / granted Pro / lifetime / admin, or inside the card-less welcome trial. */
+  hasProFeatures: boolean;
+  /** Inside the card-less welcome trial (not paying). */
+  isWelcomeTrial: boolean;
+  /** The welcome trial is over and the account is not Pro: show the "continue or stay free" choice. */
+  welcomeTrialEnded: boolean;
+  welcomeTrialEnd: string | null;
+  welcomeDaysLeft: number | null;
   loading: boolean;
   refresh: () => void;
 };
 
+type Base = Omit<SubscriptionState, "refresh" | "hasProFeatures" | "isWelcomeTrial" | "welcomeTrialEnded" | "welcomeTrialEnd" | "welcomeDaysLeft"> & {
+  /** profiles.created_at, and whether the account ever had a paid subscription. */
+  createdAt: string | null;
+  hadSub: boolean;
+};
+
 export function useSubscription(): SubscriptionState {
   const [tick, setTick] = useState(0);
-  const [state, setState] = useState<Omit<SubscriptionState, "refresh">>({
+  const [state, setState] = useState<Base>({
+    createdAt: null,
+    hadSub: false,
     tier: "free",
     isPro: false,
     isLifetime: false,
@@ -67,6 +88,8 @@ export function useSubscription(): SubscriptionState {
       if (!user) {
         if (!cancelled)
           setState({
+            createdAt: null,
+            hadSub: false,
             tier: "free",
             isPro: false,
             isLifetime: false,
@@ -88,7 +111,7 @@ export function useSubscription(): SubscriptionState {
       const [{ data: profile }, { data: adminRow }] = await Promise.all([
         supabase
           .from("profiles")
-          .select("subscription_tier, pro_access_until, has_used_trial")
+          .select("subscription_tier, pro_access_until, has_used_trial, created_at")
           .eq("id", user.id)
           .maybeSingle(),
         supabase
@@ -102,7 +125,9 @@ export function useSubscription(): SubscriptionState {
       const isAdmin = Boolean(adminRow);
       const tier = ((profile?.subscription_tier as string) || "free") as SubscriptionState["tier"];
       const proUntilStr = (profile as { pro_access_until?: string | null } | null)?.pro_access_until ?? null;
-      const hasUsedTrial = Boolean(profile?.has_used_trial);
+      // Every account already had its card-less welcome trial, so a paid plan never starts with a second trial.
+      const hasUsedTrial = true;
+      const createdAt = (profile as { created_at?: string | null } | null)?.created_at ?? null;
       const proUntil = proUntilStr ? new Date(proUntilStr).getTime() : null;
       const hasTempPro = tier === "pro" && proUntil !== null && proUntil > Date.now();
       const tempExpired = tier === "pro" && proUntil !== null && proUntil <= Date.now();
@@ -113,6 +138,8 @@ export function useSubscription(): SubscriptionState {
           : null;
         if (!cancelled)
           setState({
+            createdAt,
+            hadSub: true,
             tier,
             currentPeriodEnd: hasTempPro ? proUntilStr : null,
             nextBilledAt: hasTempPro ? proUntilStr : null,
@@ -171,6 +198,8 @@ export function useSubscription(): SubscriptionState {
 
       if (!cancelled) {
         setState({
+          createdAt,
+          hadSub: wasSubscriber,
           tier: effectiveTier,
 
           status,
@@ -218,7 +247,22 @@ export function useSubscription(): SubscriptionState {
     };
   }, [tick]);
 
-  return { ...state, refresh: () => setTick((t) => t + 1) };
+  // Card-less welcome trial: derived from the account's creation date, so it works on every device with nothing to store.
+  const { createdAt, hadSub, ...base } = state;
+  const startMs = createdAt ? Math.max(new Date(createdAt).getTime(), WELCOME_FROM) : NaN;
+  const endMs = Number.isFinite(startMs) ? startMs + WELCOME_TRIAL_DAYS * 86_400_000 : null;
+  const eligible = !base.loading && !base.isPro && !base.isAdmin && !base.isLifetime && !hadSub && endMs !== null;
+  const isWelcomeTrial = Boolean(eligible && endMs! > Date.now());
+  const welcomeTrialEnded = Boolean(eligible && endMs! <= Date.now());
+  return {
+    ...base,
+    hasProFeatures: base.isPro || base.isAdmin || base.isLifetime || isWelcomeTrial,
+    isWelcomeTrial,
+    welcomeTrialEnded,
+    welcomeTrialEnd: endMs !== null ? new Date(endMs).toISOString() : null,
+    welcomeDaysLeft: isWelcomeTrial && endMs !== null ? Math.max(1, Math.ceil((endMs - Date.now()) / 86_400_000)) : null,
+    refresh: () => setTick((t) => t + 1),
+  };
 }
 
 /** Ask every mounted useSubscription() to re-read billing state from the DB. */

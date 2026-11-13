@@ -19,9 +19,10 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 const FEATURES = [
-  "Everything in Free, plus:",
-  "Unlimited trades & accounts",
-  "Premium share cards for Discord / X",
+  "Replay backtesting on real market data",
+  "Discipline checklist & streaks",
+  "Session breakdown on your dashboard",
+  "Appearance studio: colours, fonts, saved looks",
   "Priority support",
 ];
 
@@ -64,7 +65,8 @@ export function PricingModal({
   const sub = useSubscription();
   const session = getSession();
   const isSandbox = getPaddleEnvironment() === "sandbox";
-  const trialEligible = !sub.hasUsedTrial;
+  // The card-less 7-day welcome trial replaced the card trial, so a paid plan always starts billing right away.
+  const trialEligible = false;
 
   // Never leave the spinner running: reset it whenever the dialog closes, and
   // the moment access is confirmed (webhook landed) close the dialog outright.
@@ -129,7 +131,7 @@ export function PricingModal({
     : {};
 
   // The server puts returning users (trial already used) on monthly Pro only, so never offer them yearly.
-  const cycle: Cycle = trialEligible ? pickedCycle : "monthly";
+  const cycle: Cycle = pickedCycle;
   const yearly = cycle === "yearly";
   const price = yearly ? 90 : 10;
   const cta = loading ? null : trialEligible ? "Start 7-day free trial" : yearly ? "Subscribe · $90 / year" : "Subscribe · $10 / month";
@@ -159,12 +161,13 @@ export function PricingModal({
                   : "A Pro plan is required to open your journal. Your trial was already used, so billing starts today."
                 : trialEligible
                   ? "7 days free. Cancel any time."
-                  : "Your trial was already used. Subscribe to continue with Pro."}
+                  : sub.welcomeTrialEnded
+                  ? "Your free trial ended. Continue with Pro, or stay on the free plan."
+                  : "Everything unlocked. Cancel any time."}
             </DialogDescription>
           </DialogHeader>
 
           {/* billing period */}
-          {trialEligible && (
             <div role="tablist" aria-label="Billing period" className="pm-in pm-seg mx-auto mt-8" style={{ ["--d" as string]: "210ms" }}>
               <span aria-hidden className="pm-thumb" style={{ transform: yearly ? "translateX(100%)" : "translateX(0)" }} />
               {(["monthly", "yearly"] as const).map((c) => (
@@ -174,7 +177,6 @@ export function PricingModal({
                 </button>
               ))}
             </div>
-          )}
 
           {/* price */}
           <div className={cn("pm-in text-center", trialEligible ? "mt-9" : "mt-8")} style={{ ["--d" as string]: "260ms" }}>

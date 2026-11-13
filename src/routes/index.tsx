@@ -12,7 +12,7 @@ import { SmokeBackground } from "@/components/landing/SmokeBackground";
 const FAQ: { q: string; a: string }[] = [
             {
               q: "How much does Trade Sentinel cost?",
-              a: "Trade Sentinel is free to start: you get the journal (30 trades, 1 account) and replay backtesting with no card. Pro is a monthly ($10/month) or yearly ($90/year) subscription with unlimited trades and accounts and premium share cards. Pro starts with a 7-day free trial; a payment method is required to start it, and you are not charged until the trial ends. Cancel any time before then and you pay nothing. The final price, including any taxes for your region, is shown in the checkout before you confirm.",
+              a: "Trade Sentinel is free to start: the journal, analytics and share cards need no card, and every new account gets 7 days of full Pro. Pro (backtesting, discipline checklist, session breakdown, appearance studio) is a monthly ($10/month) or yearly ($90/year) subscription with unlimited trades and accounts and premium share cards. Every new account gets 7 days of full Pro with no card. After that you can stay on the free plan or continue with Pro, which is billed from the day you choose it. Cancel any time before then and you pay nothing. The final price, including any taxes for your region, is shown in the checkout before you confirm.",
             },
             {
               q: "Which markets and instruments does it support?",
@@ -321,7 +321,7 @@ function Landing() {
             <button onClick={() => smoothTo("features")} className="lp-btn">See it work</button>
           </div>
           <p className="lp-mono lp-faint lp-hero-note lp-rise" style={{ "--d": "450ms" } as CSSProperties}>
-            Free journal &amp; backtesting · no card needed · Pro from $7.50/mo billed yearly
+            7 days of full Pro, no card needed · Pro from $7.50/mo billed yearly
           </p>
         </div>
         <div className="lp-scroll lp-faint lp-mono" aria-hidden>
@@ -473,7 +473,7 @@ function Landing() {
             <h2 className="lp-h2 lp-bright">
               Cheaper than <span className="lp-serif">one bad trade.</span>
             </h2>
-            <p className="lp-lead lp-dim">Start free, no card. Upgrade to Pro when you want more. Pro includes a 7-day free trial, and you can cancel with one click before day 7 to pay nothing.</p>
+            <p className="lp-lead lp-dim">Every account starts with 7 days of full Pro, with no card. After that, stay on the free plan or continue with Pro.</p>
           </div>
 
           <div className="lp-plans">
@@ -487,7 +487,7 @@ function Landing() {
               </div>
               <p className="lp-faint mt-2 text-xs">No card needed. Yours to keep.</p>
               <ul className="mb-8 mt-7 flex-1 list-none p-0">
-                {["Trading journal (30 trades, 1 account)", "Replay backtesting, free", "Analytics, calendar & discipline tools", "Cloud sync across devices"].map((f) => (
+                {["Trading journal, unlimited trades & accounts", "Analytics, calendar & trade reviews", "Share cards & cloud sync", "7 days of full Pro first, no card"].map((f) => (
                   <li key={f} className="lp-feat lp-dim">
                     <Check className="mt-0.5 h-4 w-4 flex-none" />
                     <span>{f}</span>
@@ -504,8 +504,8 @@ function Landing() {
                 title: "Pro Monthly",
                 price: "10",
                 period: "mo",
-                subtext: "Then $10/month. Cancel anytime.",
-                features: ["Everything in Free", "Unlimited trades & accounts", "Premium share cards", "Priority support"],
+                subtext: "Billed monthly. Cancel anytime.",
+                features: ["Everything in Free", "Replay backtesting", "Discipline checklist & streaks", "Session breakdown & appearance studio"],
                 featured: false,
               },
               {
@@ -513,7 +513,7 @@ function Landing() {
                 title: "Pro Yearly",
                 price: "90",
                 period: "yr",
-                subtext: "Equivalent to $7.50/month, billed annually after trial.",
+                subtext: "Equivalent to $7.50/month, billed once a year.",
                 features: ["Everything in Pro Monthly", "Early access to new features", "Save $30 vs monthly"],
                 featured: true,
               },
@@ -540,14 +540,14 @@ function Landing() {
                     ))}
                   </ul>
                   <button onClick={() => startTrial(plan.id)} disabled={isLoading} className={cn("lp-btn lp-btn-block", plan.featured && "lp-btn-solid")}>
-                    {isLoading ? "Opening checkout…" : "Start 7-Day Free Trial"}
+                    {isLoading ? "Opening checkout…" : "Get Pro"}
                   </button>
                 </div>
               );
             })}
           </div>
           <p className="lp-faint mt-6 inline-flex items-center justify-center gap-2 text-xs">
-            <VerifiedSeal size={14} className="text-[#f4f4f1]" /> Pro: no charge until day 7 · 30-day money-back guarantee · Secure checkout by Paddle
+            <VerifiedSeal size={14} className="text-[#f4f4f1]" /> 30-day money-back guarantee · Secure checkout by Paddle
           </p>
         </div>
       </section>
@@ -610,7 +610,7 @@ function Landing() {
           <h2 className="lp-h2 lp-bright" style={{ marginTop: 0 }}>
             Your next 100 trades <span className="lp-serif">deserve better.</span>
           </h2>
-          <p className="lp-lead lp-dim">Log them properly and let the data tell you what to keep. Start free in under a minute, with no card. Go Pro whenever you want more.</p>
+          <p className="lp-lead lp-dim">Log them properly and let the data tell you what to keep. Start free in under a minute, with no card, and get 7 days of full Pro.</p>
           <div className="lp-cta-row">
             <button onClick={goStart} className="lp-btn lp-btn-solid">
               Start free <ArrowRight className="h-4 w-4" />

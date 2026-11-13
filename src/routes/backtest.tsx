@@ -38,6 +38,7 @@ import { TOOL_HOTKEY, TOOL_META } from "@/lib/backtest/drawings";
 import { scriptNeeds, type IndConfig } from "@/lib/backtest/indicators";
 import { nsGet, nsSet, syncedSet } from "@/lib/storage";
 import { cn } from "@/lib/utils";
+import { ProGate } from "@/components/ProGate";
 
 export const Route = createFileRoute("/backtest")({
   head: () => ({
@@ -46,8 +47,20 @@ export const Route = createFileRoute("/backtest")({
       { name: "description", content: "Replay historical markets candle by candle and practise your strategy." },
     ],
   }),
-  component: BacktestPage,
+  component: BacktestGated,
 });
+
+function BacktestGated() {
+  return (
+    <ProGate
+      title="Replay backtesting"
+      blurb="Practise on real historical markets, candle by candle. Included in Pro and in your 7-day trial."
+      points={["Replay futures, forex, stocks and crypto", "Prop-firm rules and drawdown tracking", "Saved sessions that follow your account"]}
+    >
+      <BacktestPage />
+    </ProGate>
+  );
+}
 
 type Source = "market" | "csv";
 const RANGES = [

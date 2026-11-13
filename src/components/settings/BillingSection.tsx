@@ -130,7 +130,7 @@ export function BillingSection() {
       ? "Trial ends & first charge"
       : "Next billing date";
   const canStartCheckout = !sub.hasAccess && !sub.isLifetime;
-  const checkoutLabel = sub.hasUsedTrial ? "Start Pro Monthly" : "Start 7-Day Free Trial";
+  const checkoutLabel = "Upgrade to Pro";
 
   return (
     <section className="rounded-2xl border border-border/60 bg-card/60 p-6 shadow-[0_0_0_1px_rgba(255,255,255,0.02)] backdrop-blur">

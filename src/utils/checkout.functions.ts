@@ -85,7 +85,8 @@ export const preparePaddleCheckout = createServerFn({ method: "POST" })
       profile?.subscription_tier === "lifetime_pro" ||
       Boolean(proUntil && Number.isFinite(proUntil) && proUntil > Date.now());
     const alreadyActive = Boolean(hasManualAccess || (subscription && hasActiveAccess(subscription)));
-    const hasUsedTrial = Boolean(profile?.has_used_trial);
+    // Every account gets a card-less 7-day welcome trial at sign-up, so paid plans never start with a second trial.
+    const hasUsedTrial = true;
 
     if (alreadyActive) {
       return {
@@ -98,16 +99,24 @@ export const preparePaddleCheckout = createServerFn({ method: "POST" })
       };
     }
 
-    // Free trial is one-time only. Returning users are forced onto paid monthly Pro.
-    const billingCycle = hasUsedTrial ? "monthly" : data.cycle;
-    const basePriceKey = billingCycle === "yearly" ? "pro_yearly" : "pro_monthly";
-    const priceKey = hasUsedTrial ? `${basePriceKey}_no_trial` : basePriceKey;
-    const paddlePriceId = await resolveInternalPriceId(data.environment, priceKey);
+    // Billing starts immediately (the free week already happened, without a card).
+    // Yearly uses the `pro_yearly_no_trial` price; if that price does not exist in Paddle yet, fall back to monthly.
+    let billingCycle: CheckoutCycle = data.cycle;
+    let priceKey = `${billingCycle === "yearly" ? "pro_yearly" : "pro_monthly"}_no_trial`;
+    let paddlePriceId: string;
+    try {
+      paddlePriceId = await resolveInternalPriceId(data.environment, priceKey);
+    } catch (e) {
+      if (billingCycle !== "yearly") throw e;
+      billingCycle = "monthly";
+      priceKey = "pro_monthly_no_trial";
+      paddlePriceId = await resolveInternalPriceId(data.environment, priceKey);
+    }
 
     return {
       alreadyActive: false as const,
       hasUsedTrial,
-      startsWithTrial: !hasUsedTrial,
+      startsWithTrial: false,
       billingCycle,
       priceKey,
       paddlePriceId,

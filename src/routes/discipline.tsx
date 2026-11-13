@@ -1,3 +1,4 @@
+import { ProGate } from "@/components/ProGate";
 import { loadAccounts } from "@/lib/accounts";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
@@ -54,8 +55,20 @@ export const Route = createFileRoute("/discipline")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  component: DisciplinePage,
+  component: DisciplineGated,
 });
+
+function DisciplineGated() {
+  return (
+    <ProGate
+      title="Discipline checklist"
+      blurb="Turn your trading rules into a checklist, review every trade against it and grow a clean-execution streak."
+      points={["Your rules as a to-do list", "Post-trade review and rule breakdown", "Discipline streaks"]}
+    >
+      <DisciplinePage />
+    </ProGate>
+  );
+}
 
 function DisciplinePage() {
   const [trades, setTrades] = useState<Trade[]>([]);

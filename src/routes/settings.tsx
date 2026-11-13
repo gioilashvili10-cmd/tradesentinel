@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { BillingSection } from "@/components/settings/BillingSection";
 import { AppearanceSection } from "@/components/settings/AppearanceSection";
+import { ProGate } from "@/components/ProGate";
 import { DesktopAppCard } from "@/components/settings/DesktopAppCard";
 
 export const Route = createFileRoute("/settings")({
@@ -326,7 +327,9 @@ function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="appearance" className="mt-0">
-          <AppearanceSection />
+          <ProGate title="Appearance studio" blurb="Colours, backgrounds, fonts, card styles and saved looks. Included in Pro and in your 7-day trial.">
+            <AppearanceSection />
+          </ProGate>
         </TabsContent>
 
         <TabsContent value="billing" className="mt-0">

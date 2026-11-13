@@ -253,12 +253,10 @@ function CheckoutPage() {
             <span className="text-[14px] text-muted-foreground">/ {per}</span>
             {billingCycle === "yearly" && <span className="ml-2 rounded-full border border-primary/30 px-2 py-0.5 text-[10.5px] font-medium uppercase tracking-[0.14em] text-primary">Save 25%</span>}
           </div>
-          {/* only trial-eligible users can pick yearly (the server keeps returning users on monthly); a full page load keeps Paddle's frame clean */}
-          {startsWithTrial && (
-            <a href={`/checkout/${otherCycle}`} className="mt-2 inline-block text-[12.5px] text-muted-foreground underline decoration-white/20 underline-offset-4 transition-colors hover:text-white">
-              {otherCycle === "yearly" ? "Switch to yearly · $90 / year" : "Switch to monthly · $10 / month"}
-            </a>
-          )}
+          {/* a full page load keeps Paddle's frame clean */}
+          <a href={`/checkout/${otherCycle}`} className="mt-2 inline-block text-[12.5px] text-muted-foreground underline decoration-white/20 underline-offset-4 transition-colors hover:text-white">
+            {otherCycle === "yearly" ? "Switch to yearly · $90 / year" : "Switch to monthly · $10 / month"}
+          </a>
 
           <ol className="mt-9 space-y-0">
             {steps.map((st, i) => (
@@ -360,7 +358,7 @@ function CheckoutPage() {
             <VerifiedSeal size={15} className="text-primary" />
             {startsWithTrial
               ? "You won't be charged today. Cancel any time before day 7."
-              : "Your trial was already used, so this starts paid Pro immediately."}
+              : "Billed today. Cancel any time in Settings, 30-day money-back guarantee."}
           </p>
 
           {/* trust */}

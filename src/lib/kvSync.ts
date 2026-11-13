@@ -23,6 +23,7 @@ const NS_EXACT = new Set([
   "trading-journal-backtests-v1",
   "ts-news-prefs-v1",
   "ts-discipline-settings-v1",
+  "ts-trial-choice-v1",
   "trading-journal-breath-count-v1",
   "trading-journal-rules-streak-v1",
 ]);

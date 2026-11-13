@@ -34,9 +34,10 @@ function RefundsPage() {
 
       <h2 className="text-xl font-semibold text-foreground">7-day free trial</h2>
       <p>
-        New Pro subscriptions include a <strong>7-day free trial</strong>. A payment method is
-        required to start the trial, but you are not charged during it, and you can cancel at any time before it ends from your account settings. No
-        refund is needed because no payment has been taken during the trial period.
+        Every new account includes <strong>7 days of full Pro access</strong> with no payment method
+        required, and nothing is ever charged during it. When it ends you can stay on the free plan or
+        subscribe to Pro. A Pro subscription is billed from the day you choose it, and you can cancel at
+        any time from your account settings.
       </p>
 
       <h2 className="text-xl font-semibold text-foreground">30-day money-back guarantee</h2>

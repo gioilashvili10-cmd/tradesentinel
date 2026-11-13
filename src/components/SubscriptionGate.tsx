@@ -14,6 +14,8 @@ import { getPaddleEnvironment } from "@/lib/paddle";
 import { PricingModal } from "@/components/PricingModal";
 import { RenewalBanner } from "@/components/RenewalBanner";
 import { toast } from "sonner";
+import { nsGet, nsSet } from "@/lib/storage";
+import { X } from "lucide-react";
 
 /**
  * Global subscription lifecycle UI:
@@ -42,6 +44,22 @@ export function SubscriptionGate() {
   // when the user asks for it (Upgrade button) or hits a free-plan limit.
   void isCheckoutFlow;
   const forcedPaywall = false;
+
+  // End of the card-less welcome trial: ask once whether to continue with Pro or stay on the free plan.
+  const [choiceSeen, setChoiceSeen] = useState(true);
+  const [bannerOff, setBannerOff] = useState(false);
+  useEffect(() => {
+    if (sub.loading || !sub.welcomeTrialEnded) return;
+    let seen = true;
+    try { seen = nsGet("ts-trial-choice-v1") === "1"; } catch { /* private mode: show once per visit */ seen = false; }
+    setChoiceSeen(seen);
+  }, [sub.loading, sub.welcomeTrialEnded]);
+  const showChoice = !sub.loading && sub.welcomeTrialEnded && !choiceSeen && !isCheckoutFlow && !pricingOpen;
+  const closeChoice = (goPro: boolean) => {
+    try { nsSet("ts-trial-choice-v1", "1"); } catch { /* ignore */ }
+    setChoiceSeen(true);
+    if (goPro) setPricingOpen(true);
+  };
 
   // Access confirmed (e.g. right after a successful checkout) — drop any
   // manually opened pricing dialog so nothing lingers over the dashboard.
@@ -80,6 +98,37 @@ export function SubscriptionGate() {
   return (
     <>
       {!forcedPaywall && <RenewalBanner onRenew={() => setPricingOpen(true)} />}
+
+      {sub.isWelcomeTrial && !bannerOff && !isCheckoutFlow && (sub.welcomeDaysLeft ?? 7) <= 3 && (
+        <div className="relative flex flex-wrap items-center gap-3 border-b border-primary/25 bg-primary/[0.06] px-4 py-2.5 text-xs backdrop-blur-md sm:text-sm">
+          <Sparkles className="h-4 w-4 shrink-0 text-primary" />
+          <span className="min-w-0 flex-1">
+            Your free Pro trial ends in {sub.welcomeDaysLeft} day{sub.welcomeDaysLeft === 1 ? "" : "s"}. No card was needed, and nothing is charged.
+          </span>
+          <button onClick={() => setPricingOpen(true)} className="inline-flex items-center rounded-md bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground hover:bg-primary">
+            See plans
+          </button>
+          <button onClick={() => setBannerOff(true)} aria-label="Dismiss" className="text-muted-foreground hover:text-foreground">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      <Dialog open={showChoice} onOpenChange={(o) => { if (!o) closeChoice(false); }}>
+        <DialogContent className="max-w-[440px] rounded-[28px] border border-white/[0.08] bg-[#0a0a0c] p-8 text-center shadow-[0_50px_140px_-40px_rgba(0,0,0,0.98)] sm:p-10">
+          <div className="text-[10.5px] font-medium uppercase tracking-[0.3em] text-white/60">Trade Sentinel Pro</div>
+          <DialogTitle className="mt-3 text-[1.6rem] font-semibold leading-tight tracking-[-0.02em]">Your 7-day Pro trial has ended</DialogTitle>
+          <DialogDescription className="mx-auto mt-3 max-w-[330px] text-[13px] leading-relaxed text-white/55">
+            Keep Pro for backtesting, the discipline checklist, session breakdown and the appearance studio, or stay on the free plan. Your journal and all your data stay either way.
+          </DialogDescription>
+          <Button onClick={() => closeChoice(true)} className="mt-8 h-12 w-full rounded-full bg-white text-[14px] font-semibold text-black hover:bg-white/90">
+            Continue with Pro
+          </Button>
+          <button type="button" onClick={() => closeChoice(false)} className="mt-3 h-11 w-full rounded-full border border-white/10 text-[13.5px] text-white/75 transition-colors hover:bg-white/[0.05] hover:text-white">
+            Stay on Free
+          </button>
+        </DialogContent>
+      </Dialog>
 
       {/* Forced paywall: blocks entire app for non-admin free/expired users */}
       <PricingModal
