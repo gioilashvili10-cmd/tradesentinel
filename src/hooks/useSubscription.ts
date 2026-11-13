@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { getPaddleEnvironment } from "@/lib/paddle";
+import { WELCOME_TRIAL_DAYS, welcomeTrialEndMs } from "@/lib/welcome-trial";
 
 function addDays(iso: string | null | undefined, days: number) {
   if (!iso) return null;
@@ -18,10 +19,7 @@ function addBillingCycle(iso: string | null | undefined, priceId: string | null 
   return date.toISOString();
 }
 
-/** Every account gets this many days of full Pro at sign-up, no card needed. */
-export const WELCOME_TRIAL_DAYS = 7;
-/** Accounts that existed before the card-less trial launched get their 7 days from this moment. */
-const WELCOME_FROM = Date.parse("2026-11-13T00:00:00Z");
+export { WELCOME_TRIAL_DAYS };
 
 export type SubscriptionState = {
   tier: "free" | "pro" | "lifetime_pro";
@@ -254,8 +252,7 @@ export function useSubscription(): SubscriptionState {
 
   // Card-less welcome trial: derived from the account's creation date, so it works on every device with nothing to store.
   const { createdAt, hadSub, ...base } = state;
-  const startMs = createdAt ? Math.max(new Date(createdAt).getTime(), WELCOME_FROM) : NaN;
-  const endMs = Number.isFinite(startMs) ? startMs + WELCOME_TRIAL_DAYS * 86_400_000 : null;
+  const endMs = welcomeTrialEndMs(createdAt);
   const eligible = !base.loading && !base.isPro && !base.isAdmin && !base.isLifetime && !hadSub && endMs !== null;
   const isWelcomeTrial = Boolean(eligible && endMs! > Date.now());
   const welcomeTrialEnded = Boolean(eligible && endMs! <= Date.now());

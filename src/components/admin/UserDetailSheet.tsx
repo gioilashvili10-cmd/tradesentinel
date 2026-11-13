@@ -1,3 +1,4 @@
+import { welcomeTrialEndMs } from "@/lib/welcome-trial";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -77,6 +78,10 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
   const hasTempPro = tier === "pro" && proUntil && new Date(proUntil).getTime() > Date.now();
   const isAdmin = d?.roles.includes("admin");
   const isPaid = isLifetime || !!activeSub || Boolean(hasTempPro);
+  // card-less 7-day welcome trial (same rule as the app)
+  const wEnd = d && !isPaid && !isAdmin && d.subscriptions.length === 0 && !proUntil ? welcomeTrialEndMs(d.createdAt) : null;
+  const trialActive = wEnd !== null && wEnd > Date.now();
+  const trialEnded = wEnd !== null && wEnd <= Date.now();
 
   const grantMut = useMutation({
     mutationFn: async () => grantFn({ data: { email: d!.email, duration: grantDuration } }),
@@ -250,6 +255,10 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                       <Badge className="border-primary/40 bg-primary/15 text-primary shadow-[0_0_12px_rgba(var(--theme-ui-rgb),calc(.35*var(--glow)))]">
                         <Sparkles className="mr-1 h-3 w-3" /> Pro
                       </Badge>
+                    ) : trialActive ? (
+                      <Badge className="border-emerald-400/40 bg-emerald-400/15 text-emerald-300">
+                        <Sparkles className="mr-1 h-3 w-3" /> Free trial
+                      </Badge>
                     ) : (
                       <Badge variant="outline" className="border-border/60 text-muted-foreground">
                         Free
@@ -302,7 +311,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                 >
                   <div className="flex items-center justify-between">
                     <div className="text-sm font-semibold uppercase tracking-wider">
-                      {isLifetime ? "Lifetime Pro" : hasTempPro ? "Pro (granted)" : activeSub ? "Pro (paid)" : "Free plan"}
+                      {isLifetime ? "Lifetime Pro" : hasTempPro ? "Pro (granted)" : activeSub ? "Pro (paid)" : trialActive ? "Free trial (no card)" : trialEnded ? "Free plan (trial ended)" : "Free plan"}
                     </div>
                     {isLifetime ? (
                       <Crown className="h-5 w-5 text-amber-400" />
@@ -310,6 +319,15 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                       <Sparkles className="h-5 w-5 text-primary" />
                     ) : null}
                   </div>
+                  {wEnd !== null && (
+                    <div className="mt-3 rounded-md border border-emerald-400/30 bg-emerald-400/5 p-2 text-xs">
+                      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{trialActive ? "Trial ends" : "Trial ended"}</div>
+                      <div className="text-emerald-300">
+                        {fmt(new Date(wEnd).toISOString())}
+                        {trialActive && ` · ${Math.max(1, Math.ceil((wEnd - Date.now()) / 86_400_000))} day(s) left`}
+                      </div>
+                    </div>
+                  )}
                   {hasTempPro && (
                     <div className="mt-3 rounded-md border border-primary/30 bg-primary/5 p-2 text-xs">
                       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Access expires</div>

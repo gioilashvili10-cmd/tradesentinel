@@ -1,3 +1,4 @@
+import { welcomeTrialEndMs } from "@/lib/welcome-trial";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -107,6 +108,16 @@ export const adminListUsers = createServerFn({ method: "GET" })
           hasGrantedPro,
           proAccessUntil: proUntil,
           hasUsedTrial: Boolean(p?.has_used_trial),
+          ...(() => {
+            // card-less 7-day welcome trial (same rule as the app): accounts that never paid, were never granted Pro and are not admins
+            const isAdminUser = (rolesByUser.get(u.id) ?? []).includes("admin");
+            const eligible = !isPaid && !isLifetime && !isAdminUser && !s && !proUntil;
+            const end = eligible ? welcomeTrialEndMs(u.created_at) : null;
+            return {
+              welcomeTrialEnd: end !== null ? new Date(end).toISOString() : null,
+              welcomeState: end === null ? null : end > Date.now() ? ("active" as const) : ("ended" as const),
+            };
+          })(),
           subStatus: s?.status ?? null,
           subCancelAtPeriodEnd: s?.cancel_at_period_end ?? null,
           subCurrentPeriodEnd: s?.next_billed_at ?? s?.current_period_end ?? null,

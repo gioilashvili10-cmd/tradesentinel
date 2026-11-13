@@ -113,7 +113,7 @@ function Chip({ label, value, tone }: { label: string; value: number; tone?: str
   );
 }
 
-type PlanFilter = "all" | "free" | "pro" | "lifetime" | "granted";
+type PlanFilter = "all" | "free" | "trial" | "trialended" | "pro" | "lifetime" | "granted";
 type StatusFilter = "all" | "verified" | "unverified" | "suspended" | "admin" | "cancelling" | "pastdue" | "dormant";
 type SortKey = "joined-desc" | "joined-asc" | "seen-desc" | "seen-asc" | "name";
 
@@ -163,6 +163,9 @@ function AdminPage() {
     const joined = (u: (typeof users)[number], ms: number) => now - new Date(u.createdAt).getTime() < ms;
     const lifetime = users.filter((u) => u.isLifetime).length;
     const paid = users.filter((u) => u.isPaid && !u.isLifetime).length;
+    const trial = users.filter((u) => u.welcomeState === "active").length;
+    const trialEnded = users.filter((u) => u.welcomeState === "ended").length;
+    const trialEndingSoon = users.filter((u) => u.welcomeState === "active" && u.welcomeTrialEnd && new Date(u.welcomeTrialEnd).getTime() - now < 2 * DAY).length;
     const providers = new Map<string, number>();
     for (const u of users) providers.set(u.provider, (providers.get(u.provider) ?? 0) + 1);
     const days = Array.from({ length: 30 }, (_, i) => {
@@ -182,8 +185,13 @@ function AdminPage() {
       new30: users.filter((u) => joined(u, 30 * DAY)).length,
       lifetime,
       paid,
-      free: users.length - lifetime - paid,
+      trial,
+      trialEnded,
+      trialEndingSoon,
+      free: users.length - lifetime - paid - trial,
       conv: users.length ? ((lifetime + paid) / users.length) * 100 : 0,
+      // of everyone whose free week is over (or who paid), how many chose Pro
+      trialConv: trialEnded + paid + lifetime > 0 ? ((paid + lifetime) / (trialEnded + paid + lifetime)) * 100 : 0,
       suspended: users.filter((u) => u.isBanned).length,
       unverified: users.filter((u) => !u.emailConfirmed).length,
       cancelling: users.filter((u) => u.isPaid && u.subCancelAtPeriodEnd).length,
@@ -200,7 +208,9 @@ function AdminPage() {
     const now = Date.now();
     const list = users.filter((u) => {
       if (q && !(u.email.toLowerCase().includes(q) || (u.fullName ?? "").toLowerCase().includes(q) || (u.username ?? "").toLowerCase().includes(q) || u.id.startsWith(q))) return false;
-      if (plan === "free" && u.isPaid) return false;
+      if (plan === "free" && (u.isPaid || u.welcomeState === "active")) return false;
+      if (plan === "trial" && u.welcomeState !== "active") return false;
+      if (plan === "trialended" && u.welcomeState !== "ended") return false;
       if (plan === "pro" && !(u.isPaid && !u.isLifetime)) return false;
       if (plan === "lifetime" && !u.isLifetime) return false;
       if (plan === "granted" && !u.hasGrantedPro) return false;
@@ -291,12 +301,13 @@ function AdminPage() {
   function exportCsv() {
     const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const rows = [
-      ["email", "name", "username", "plan", "status", "provider", "joined", "last_sign_in", "role"],
+      ["email", "name", "username", "plan", "trial_ends", "status", "provider", "joined", "last_sign_in", "role"],
       ...filtered.map((u) => [
         u.email,
         u.fullName ?? "",
         u.username ?? "",
-        u.isLifetime ? "lifetime" : u.isPaid ? "pro" : "free",
+        u.isLifetime ? "lifetime" : u.isPaid ? "pro" : u.welcomeState === "active" ? "trial" : u.welcomeState === "ended" ? "free (trial ended)" : "free",
+        u.welcomeTrialEnd ?? "",
         u.isBanned ? "suspended" : u.emailConfirmed ? "verified" : "unverified",
         u.provider,
         u.createdAt,
@@ -351,14 +362,15 @@ function AdminPage() {
 
       <ManageUserAccess />
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-8">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5 lg:grid-cols-9">
         <Kpi icon={Users} label="Users" value={m.total} sub={`${m.verified} verified`} />
         <Kpi icon={Activity} label="Active 24h" value={m.dau} sub={m.total ? `${((m.dau / m.total) * 100).toFixed(0)}% of users` : undefined} />
         <Kpi icon={Activity} label="Active 7d" value={m.wau} sub={m.total ? `${((m.wau / m.total) * 100).toFixed(0)}%` : undefined} />
         <Kpi icon={Activity} label="Active 30d" value={m.mau} sub={m.total ? `${((m.mau / m.total) * 100).toFixed(0)}%` : undefined} />
         <Kpi icon={CalendarPlus} label="New 7d" value={m.new7} />
         <Kpi icon={CalendarPlus} label="New 30d" value={m.new30} />
-        <Kpi icon={Sparkles} label="Paid" value={m.paid} sub={`${m.conv.toFixed(1)}% conversion`} />
+        <Kpi icon={Sparkles} label="On trial" value={m.trial} sub={m.trialEndingSoon ? `${m.trialEndingSoon} ending in 48h` : "free 7-day Pro"} />
+        <Kpi icon={Sparkles} label="Paid" value={m.paid} sub={`${m.conv.toFixed(1)}% of all users`} />
         <Kpi icon={Crown} label="Lifetime" value={m.lifetime} tone="text-amber-400" />
       </div>
 
@@ -383,10 +395,11 @@ function AdminPage() {
           <div>
             <div className="mb-1.5 flex justify-between text-xs">
               <span className="font-semibold">Plans</span>
-              <span className="text-muted-foreground">{m.free} free · {m.paid} pro · {m.lifetime} lifetime</span>
+              <span className="text-muted-foreground">{m.free} free · {m.trial} trial · {m.paid} pro · {m.lifetime} lifetime</span>
             </div>
             <div className="flex h-2.5 overflow-hidden rounded-full bg-muted">
               <div className="bg-muted-foreground/40" style={{ width: `${(m.free / planTotal) * 100}%` }} />
+              <div className="bg-emerald-400/70" style={{ width: `${(m.trial / planTotal) * 100}%` }} />
               <div className="bg-primary" style={{ width: `${(m.paid / planTotal) * 100}%` }} />
               <div className="bg-amber-400" style={{ width: `${(m.lifetime / planTotal) * 100}%` }} />
             </div>
@@ -405,7 +418,9 @@ function AdminPage() {
             <Chip label="Cancelling" value={m.cancelling} tone="text-amber-400" />
             <Chip label="Past due" value={m.pastDue} tone="text-red-400" />
             <Chip label="Dormant 30d+" value={m.dormant} />
-            <Chip label="Used trial" value={m.trialUsed} />
+            <Chip label="Trial ended" value={m.trialEnded} />
+            <Chip label="Trial → Pro" value={Number(m.trialConv.toFixed(0))} tone="text-emerald-400" />
+            <Chip label="Card trial used" value={m.trialUsed} />
           </div>
         </Card>
       </div>
@@ -426,6 +441,8 @@ function AdminPage() {
             <SelectContent>
               <SelectItem value="all">All plans</SelectItem>
               <SelectItem value="free">Free</SelectItem>
+              <SelectItem value="trial">On free trial</SelectItem>
+              <SelectItem value="trialended">Trial ended</SelectItem>
               <SelectItem value="pro">Pro (paid)</SelectItem>
               <SelectItem value="lifetime">Lifetime</SelectItem>
               <SelectItem value="granted">Granted access</SelectItem>
@@ -518,8 +535,16 @@ function AdminPage() {
                             <Sparkles className="mr-1 h-2.5 w-2.5" />
                             {u.hasGrantedPro ? "Granted" : u.subStatus === "trialing" ? "Trial" : "Pro"}
                           </Badge>
+                        ) : u.welcomeState === "active" ? (
+                          <>
+                            <Badge className="border-emerald-400/40 bg-emerald-400/15 px-1.5 py-0 text-[10px] text-emerald-300"><Sparkles className="mr-1 h-2.5 w-2.5" />Trial</Badge>
+                            <div className="mt-0.5 text-[9px] text-muted-foreground">ends {fmtDate(u.welcomeTrialEnd)}</div>
+                          </>
                         ) : (
-                          <Badge variant="outline" className="border-border/60 px-1.5 py-0 text-[10px] text-muted-foreground">Free</Badge>
+                          <>
+                            <Badge variant="outline" className="border-border/60 px-1.5 py-0 text-[10px] text-muted-foreground">Free</Badge>
+                            {u.welcomeState === "ended" && <div className="mt-0.5 text-[9px] text-muted-foreground">trial ended {fmtDate(u.welcomeTrialEnd)}</div>}
+                          </>
                         )}
                         {u.isPaid && u.subCancelAtPeriodEnd && <div className="mt-0.5 text-[9px] text-amber-400">cancels {fmtDate(u.subCurrentPeriodEnd)}</div>}
                         {u.subStatus === "past_due" && <div className="mt-0.5 text-[9px] text-red-400">past due</div>}
