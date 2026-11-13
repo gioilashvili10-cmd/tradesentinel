@@ -39,6 +39,7 @@ function planLabel(priceId?: string | null) {
 function statusMeta(sub: ReturnType<typeof useSubscription>) {
   if (sub.isLifetime)
     return { label: "Lifetime", tone: "emerald" as const, icon: Crown };
+  if (sub.isWelcomeTrial) return { label: `Free trial · ${sub.welcomeDaysLeft ?? 0} day${sub.welcomeDaysLeft === 1 ? "" : "s"} left`, tone: "emerald" as const, icon: Sparkles };
   if (sub.isTrialing) return { label: "Trialing", tone: "emerald" as const, icon: Sparkles };
   if (sub.isPastDue) return { label: "Past Due", tone: "amber" as const, icon: AlertTriangle };
   if (sub.isExpired) return { label: "Expired", tone: "red" as const, icon: AlertTriangle };
@@ -120,17 +121,19 @@ export function BillingSection() {
   const displayPlan =
     sub.isLifetime
       ? "Pro — Lifetime"
-      : plan || (sub.isPro ? "Pro" : "Free");
+      : plan || (sub.isPro || sub.isWelcomeTrial ? "Pro" : "Free");
   const meta = statusMeta(sub);
   const Icon = meta.icon;
 
-  const nextLabel = sub.cancelAtPeriodEnd
+  const nextLabel = sub.isWelcomeTrial
+    ? "Free trial ends"
+    : sub.cancelAtPeriodEnd
     ? "Access ends"
     : sub.isTrialing
       ? "Trial ends & first charge"
       : "Next billing date";
   const canStartCheckout = !sub.hasAccess && !sub.isLifetime;
-  const checkoutLabel = "Upgrade to Pro";
+  const checkoutLabel = sub.isWelcomeTrial ? "Continue with Pro" : sub.welcomeTrialEnded ? "Continue with Pro" : "Upgrade to Pro";
 
   return (
     <section className="rounded-2xl border border-border/60 bg-card/60 p-6 shadow-[0_0_0_1px_rgba(255,255,255,0.02)] backdrop-blur">
@@ -172,7 +175,7 @@ export function BillingSection() {
                 <div className="mt-1 flex items-center gap-1.5 sm:justify-end">
                   <Calendar className="h-4 w-4 text-primary" />
                   <span className="metric-num text-base font-bold text-foreground">
-                    {formatDate(sub.currentPeriodEnd)}
+                    {formatDate(sub.isWelcomeTrial ? sub.welcomeTrialEnd : sub.currentPeriodEnd)}
                   </span>
                 </div>
                 {sub.daysRemaining != null && sub.isPro && (
@@ -183,6 +186,25 @@ export function BillingSection() {
               </div>
             )}
           </div>
+
+          {sub.isWelcomeTrial && (
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-primary/20 bg-primary/[0.06] p-3 text-xs text-foreground/90">
+              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <span>
+                You're on your free 7-day Pro trial. No card is on file and nothing will be charged.
+                After <strong>{formatDate(sub.welcomeTrialEnd)}</strong> you can continue with Pro or stay on the free plan. Your journal stays either way.
+              </span>
+            </div>
+          )}
+
+          {sub.welcomeTrialEnded && (
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs text-muted-foreground">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <span>
+                Your free trial ended. You're on the free plan. Backtesting, the discipline page, session breakdown and the appearance studio need Pro.
+              </span>
+            </div>
+          )}
 
           {sub.isTrialing && (
             <div className="mt-4 flex items-start gap-2 rounded-xl border border-primary/20 bg-primary/[0.06] p-3 text-xs text-foreground/90">

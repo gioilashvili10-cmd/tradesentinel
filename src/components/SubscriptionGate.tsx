@@ -52,8 +52,22 @@ export function SubscriptionGate() {
     let seen = true;
     try { seen = nsGet("ts-trial-choice-v1") === "1"; } catch { /* private mode: show once per visit */ seen = false; }
     setChoiceSeen(seen);
-  }, [sub.loading, sub.welcomeTrialEnded]);
+  }, [sub.loading, sub.welcomeTrialEnded, sub.welcomeTrialEnd]);
+
+  // First visit during the card-less trial: tell the person it started (once per account).
+  const [welcomeSeen, setWelcomeSeen] = useState(true);
+  useEffect(() => {
+    if (sub.loading || !sub.isWelcomeTrial) return;
+    let seen = true;
+    try { seen = nsGet("ts-welcome-trial-seen-v1") === "1"; } catch { seen = false; }
+    setWelcomeSeen(seen);
+  }, [sub.loading, sub.isWelcomeTrial, sub.welcomeTrialEnd]);
+  const closeWelcome = () => {
+    try { nsSet("ts-welcome-trial-seen-v1", "1"); } catch { /* ignore */ }
+    setWelcomeSeen(true);
+  };
   const showChoice = !sub.loading && sub.welcomeTrialEnded && !choiceSeen && !isCheckoutFlow && !pricingOpen;
+  const showWelcome = !sub.loading && sub.isWelcomeTrial && !welcomeSeen && !isCheckoutFlow && !pricingOpen;
   const closeChoice = (goPro: boolean) => {
     try { nsSet("ts-trial-choice-v1", "1"); } catch { /* ignore */ }
     setChoiceSeen(true);
@@ -112,6 +126,24 @@ export function SubscriptionGate() {
           </button>
         </div>
       )}
+
+      <Dialog open={showWelcome} onOpenChange={(o) => { if (!o) closeWelcome(); }}>
+        <DialogContent className="max-w-[440px] rounded-[28px] border border-white/[0.08] bg-[#0a0a0c] p-8 text-center shadow-[0_50px_140px_-40px_rgba(0,0,0,0.98)] sm:p-10">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-white/[0.04]">
+            <Sparkles className="h-5 w-5 text-white/85" />
+          </div>
+          <div className="mt-5 text-[10.5px] font-medium uppercase tracking-[0.3em] text-white/60">Welcome to Trade Sentinel</div>
+          <DialogTitle className="mt-3 text-[1.6rem] font-semibold leading-tight tracking-[-0.02em]">Your 7-day Pro trial has started</DialogTitle>
+          <DialogDescription className="mx-auto mt-3 max-w-[340px] text-[13px] leading-relaxed text-white/55">
+            No card needed and nothing is charged. Until{" "}
+            <span className="text-white/85">{sub.welcomeTrialEnd ? new Date(sub.welcomeTrialEnd).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "day 7"}</span>{" "}
+            everything is unlocked: replay backtesting, the discipline checklist, session breakdown and the appearance studio. After that you choose: continue with Pro or stay free. Your journal stays either way.
+          </DialogDescription>
+          <Button onClick={closeWelcome} className="mt-8 h-12 w-full rounded-full bg-white text-[14px] font-semibold text-black hover:bg-white/90">
+            Start exploring
+          </Button>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={showChoice} onOpenChange={(o) => { if (!o) closeChoice(false); }}>
         <DialogContent className="max-w-[440px] rounded-[28px] border border-white/[0.08] bg-[#0a0a0c] p-8 text-center shadow-[0_50px_140px_-40px_rgba(0,0,0,0.98)] sm:p-10">

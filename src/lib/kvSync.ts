@@ -24,6 +24,7 @@ const NS_EXACT = new Set([
   "ts-news-prefs-v1",
   "ts-discipline-settings-v1",
   "ts-trial-choice-v1",
+  "ts-welcome-trial-seen-v1",
   "trading-journal-tilt-until",
   "trading-journal-breath-count-v1",
   "trading-journal-rules-streak-v1",

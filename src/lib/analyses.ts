@@ -427,7 +427,8 @@ export async function pullAnalysesFromCloud(): Promise<void> {
     } else if (new Date(c.updatedAt) < new Date(l.updatedAt)) toPush.push(l);
   }
   // Known to have been in the cloud and now missing = deleted on another device: remove it here instead of re-uploading it.
-  const known = new Set(readList(KNOWN));
+  // (An empty cloud list proves nothing: it could be a blocked or failed read, so then nothing is ever removed.)
+  const known = new Set(cloudIds.size > 0 ? readList(KNOWN) : []);
   for (const l of Object.values(store)) {
     if (cloudIds.has(l.id)) continue;
     if (known.has(l.id)) delete store[l.id];
@@ -441,7 +442,7 @@ export async function pullAnalysesFromCloud(): Promise<void> {
     if (pushed) cloudIds.add(a.id);
     ok = pushed && ok;
   }
-  writeList(KNOWN, [...cloudIds]);
+  if (cloudIds.size > 0) writeList(KNOWN, [...cloudIds]);
   if (ok) setCloudStatus("synced");
 }
 

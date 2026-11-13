@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 import { useSubscription } from "@/hooks/useSubscription";
-import { PricingModal } from "@/components/PricingModal";
+import { triggerRenewFlow } from "@/components/SubscriptionGate";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -71,11 +71,10 @@ interface Props {
 export function UserMenu({ session }: Props) {
   const navigate = useNavigate();
   const { isAdmin } = useIsAdmin();
-  const { isPro, tier } = useSubscription();
+  const { isPro, tier, isWelcomeTrial, welcomeDaysLeft } = useSubscription();
   const [displayUrl, setDisplayUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
-  const [pricingOpen, setPricingOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -287,12 +286,12 @@ export function UserMenu({ session }: Props) {
                   tier === "lifetime_pro" ? "Lifetime Pro — enjoy!" : "You're on Pro.",
                 );
               } else {
-                setPricingOpen(true);
+                triggerRenewFlow();
               }
             }}
           >
             {isPro ? <Crown className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
-            <span>{isPro ? "Manage Pro" : "Upgrade to Pro"}</span>
+            <span>{isPro ? "Manage Pro" : isWelcomeTrial ? `Pro trial · ${welcomeDaysLeft ?? 0}d left` : "Upgrade to Pro"}</span>
           </DropdownMenuItem>
           {isAdmin && (
             <DropdownMenuItem
@@ -337,7 +336,6 @@ export function UserMenu({ session }: Props) {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <PricingModal open={pricingOpen} onOpenChange={setPricingOpen} />
     </>
   );
 }

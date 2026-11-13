@@ -292,6 +292,9 @@ export async function pullDisciplineFromCloud(): Promise<void> {
       .order("created_at", { ascending: false }),
   ]);
 
+  // An edit was made while this read was in flight: the fetched copy is already stale, so skip this pull entirely.
+  if (pendingSync > 0) return;
+
   if (rulesRes.error) {
     console.error("Failed to load discipline rules", rulesRes.error);
   } else {

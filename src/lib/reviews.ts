@@ -240,7 +240,7 @@ export async function pullReviewsFromCloud(): Promise<void> {
   }
   // Known to have been in the cloud and now missing = deleted on another device: drop it here instead of re-uploading it.
   let known: Set<string>;
-  try { known = new Set(JSON.parse(nsGet(KNOWN) || "[]") as string[]); } catch { known = new Set(); }
+  try { known = new Set(cloud.size > 0 ? (JSON.parse(nsGet(KNOWN) || "[]") as string[]) : []); } catch { known = new Set(); }
   for (const [id, l] of Object.entries(store)) {
     if (cloud.has(id)) continue;
     if (known.has(id)) delete store[id];
@@ -254,6 +254,6 @@ export async function pullReviewsFromCloud(): Promise<void> {
     if (pushed) confirmed.add(reviewId(r.type, r.start));
     ok = pushed && ok;
   }
-  nsSet(KNOWN, JSON.stringify([...confirmed]));
+  if (confirmed.size > 0) nsSet(KNOWN, JSON.stringify([...confirmed]));
   if (ok) setStatus("synced");
 }
