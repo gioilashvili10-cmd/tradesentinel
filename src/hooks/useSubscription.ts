@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { getPaddleEnvironment } from "@/lib/paddle";
+import { getSession } from "@/lib/auth";
 import { WELCOME_TRIAL_DAYS, welcomeTrialEndMs } from "@/lib/welcome-trial";
 
 function addDays(iso: string | null | undefined, days: number) {
@@ -57,6 +58,8 @@ type Base = Omit<SubscriptionState, "refresh" | "hasProFeatures" | "isWelcomeTri
   /** profiles.created_at, and whether the account ever had a paid subscription. */
   createdAt: string | null;
   hadSub: boolean;
+  /** Whose plan this is: a cached state is only ever reused for the same account. */
+  uid: string | null;
 };
 
 /** Last known state, so a page that mounts a new hook instance does not flash a loading screen over a Pro feature. */
@@ -64,7 +67,8 @@ let lastBase: Base | null = null;
 
 export function useSubscription(): SubscriptionState {
   const [tick, setTick] = useState(0);
-  const [state, setStateRaw] = useState<Base>(lastBase ?? {
+  const [state, setStateRaw] = useState<Base>(lastBase && lastBase.uid && lastBase.uid === (getSession()?.userId ?? null) ? lastBase : {
+    uid: null,
     createdAt: null,
     hadSub: false,
     tier: "free",
@@ -93,6 +97,7 @@ export function useSubscription(): SubscriptionState {
         lastBase = null;
         if (!cancelled)
           setStateRaw({
+            uid: null,
             createdAt: null,
             hadSub: false,
             tier: "free",
@@ -143,6 +148,7 @@ export function useSubscription(): SubscriptionState {
           : null;
         if (!cancelled)
           setState({
+            uid: user.id,
             createdAt,
             hadSub: true,
             tier,
@@ -177,7 +183,7 @@ export function useSubscription(): SubscriptionState {
         .maybeSingle();
 
       // A failed read (offline, expired token) must never turn a paying user or an admin into a free one: keep the last known state.
-      if ((profileErr || subErr || adminErr) && lastBase?.createdAt) {
+      if ((profileErr || subErr || adminErr) && lastBase?.createdAt && lastBase.uid === user.id) {
         if (!cancelled) setStateRaw(lastBase);
         return;
       }
@@ -209,6 +215,7 @@ export function useSubscription(): SubscriptionState {
 
       if (!cancelled) {
         setState({
+          uid: user.id,
           createdAt,
           hadSub: wasSubscriber,
           tier: effectiveTier,
@@ -259,7 +266,7 @@ export function useSubscription(): SubscriptionState {
   }, [tick]);
 
   // Card-less welcome trial: derived from the account's creation date, so it works on every device with nothing to store.
-  const { createdAt, hadSub, ...base } = state;
+  const { createdAt, hadSub, uid: _uid, ...base } = state;
   const endMs = welcomeTrialEndMs(createdAt);
   const eligible = !base.loading && !base.isPro && !base.isAdmin && !base.isLifetime && !hadSub && endMs !== null;
   const isWelcomeTrial = Boolean(eligible && endMs! > Date.now());

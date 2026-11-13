@@ -15,6 +15,8 @@ import { PricingModal } from "@/components/PricingModal";
 import { RenewalBanner } from "@/components/RenewalBanner";
 import { toast } from "sonner";
 import { nsGet, nsSet } from "@/lib/storage";
+import { kvPulledFor } from "@/lib/kvSync";
+import { getSession } from "@/lib/auth";
 import { X } from "lucide-react";
 
 /**
@@ -45,23 +47,38 @@ export function SubscriptionGate() {
   const forcedPaywall = false;
 
   // End of the card-less welcome trial: ask once whether to continue with Pro or stay on the free plan.
+  // Wait until this account's synced settings have arrived, so a dialog already dismissed on another device never flashes here.
+  const uid = getSession()?.userId ?? null;
+  const [kvReady, setKvReady] = useState(false);
+  useEffect(() => {
+    setKvReady(false);
+    if (!uid) return;
+    let n = 0;
+    const tick = () => {
+      if (kvPulledFor() === uid || ++n > 32) { setKvReady(true); clearInterval(id); }
+    };
+    const id = setInterval(tick, 250);
+    tick();
+    return () => clearInterval(id);
+  }, [uid]);
+
   const [choiceSeen, setChoiceSeen] = useState(true);
   const [bannerOff, setBannerOff] = useState(false);
   useEffect(() => {
-    if (sub.loading || !sub.welcomeTrialEnded) return;
+    if (!kvReady || sub.loading || !sub.welcomeTrialEnded) return;
     let seen = true;
     try { seen = nsGet("ts-trial-choice-v1") === "1"; } catch { /* private mode: show once per visit */ seen = false; }
     setChoiceSeen(seen);
-  }, [sub.loading, sub.welcomeTrialEnded, sub.welcomeTrialEnd]);
+  }, [kvReady, sub.loading, sub.welcomeTrialEnded, sub.welcomeTrialEnd]);
 
   // First visit during the card-less trial: tell the person it started (once per account).
   const [welcomeSeen, setWelcomeSeen] = useState(true);
   useEffect(() => {
-    if (sub.loading || !sub.isWelcomeTrial) return;
+    if (!kvReady || sub.loading || !sub.isWelcomeTrial) return;
     let seen = true;
     try { seen = nsGet("ts-welcome-trial-seen-v1") === "1"; } catch { seen = false; }
     setWelcomeSeen(seen);
-  }, [sub.loading, sub.isWelcomeTrial, sub.welcomeTrialEnd]);
+  }, [kvReady, sub.loading, sub.isWelcomeTrial, sub.welcomeTrialEnd]);
   const closeWelcome = () => {
     try { nsSet("ts-welcome-trial-seen-v1", "1"); } catch { /* ignore */ }
     setWelcomeSeen(true);
