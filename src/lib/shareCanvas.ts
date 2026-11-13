@@ -120,7 +120,7 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 
 /** Draw one frame at animation progress p (0..1). The ctx is already scaled by S. */
 export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: number) {
-  const { W, H, S, options, ratio } = spec;
+  const { W, H, S, options } = spec;
   const th = THEMES[options.theme] ?? THEMES.midnight;
   const accent = spec.positive ? th.pos : th.neg;
   const chartA = phase(p, 0, 0.35);
