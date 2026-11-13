@@ -1,4 +1,3 @@
-import { captureSeries } from "@/lib/priceCapture";
 import { syncedSet } from "@/lib/storage";
 import { PartialsFixBanner } from "@/components/journal/PartialsFixBanner";
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
@@ -293,8 +292,6 @@ function LogTradePage() {
 
     const next = [...created, ...allTrades];
     saveTrades(next);
-    // keep the market bars around each new trade so the share card's price line works later
-    created.forEach((t) => void captureSeries(t));
     setAllTrades(next);
     setTrades(loadTrades(true));
     setAddOpen(false);

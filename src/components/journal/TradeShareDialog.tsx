@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { toast } from "sonner";
-import { loadTrades, saveTrades, type Trade } from "@/lib/trades";
+import type { Trade } from "@/lib/trades";
 import {
   DEFAULT_SHARE_OPTIONS,
   RATIOS,
@@ -14,31 +14,9 @@ import {
   type ShareTheme,
   type TradeShareOptions,
 } from "./ShareableTradeCard";
-import { Copy, Download, ImagePlus, Loader2, Music, RotateCcw, Share2, Upload, Video, Volume2, X } from "lucide-react";
-import { useServerFn } from "@tanstack/react-start";
+import { Copy, Download, ImagePlus, Loader2, Music, RotateCcw, Share2, Video, Volume2, X } from "lucide-react";
 import { extractLayout, renderFrame, type RenderSpec } from "@/lib/shareCanvas";
 import { fmtMoney } from "@/lib/format";
-import { fetchMarketBars } from "@/lib/market.functions";
-import { readChartScreenshot } from "@/lib/chartRead.functions";
-import { buildFromShot, loadShot, looksLikePrice, mergeTileMarkers, zoomTiles } from "@/lib/screenshotSeries";
-import {
-  alignSeries,
-  buildChart,
-  clearSeries,
-  execPoints,
-  execSummary,
-  loadExecs,
-  loadSeries,
-  parseBarsCsv,
-  pointValue,
-  runningPnl,
-  saveExecs,
-  type Exec,
-  saveSeries,
-  tradeTimesMs,
-  yahooSymbol,
-  type SeriesRecord,
-} from "@/lib/priceSeries";
 import { getSession } from "@/lib/auth";
 
 interface Props {
@@ -48,7 +26,6 @@ interface Props {
 }
 
 const ANIM_BASE_MS = 2600;
-const ANIM_CHART_MS = 5200;
 const RATIO_LIST: ShareRatio[] = ["4:5", "1:1", "9:16", "16:9"];
 const THEME_LIST: Array<{ id: ShareTheme; label: string; swatch: string }> = [
   { id: "midnight", label: "Midnight", swatch: "#5ce39a" },
@@ -64,29 +41,8 @@ const PREVIEW_BOUNDS: Record<ShareRatio, { w: number; h: number }> = {
   "16:9": { w: 720, h: 440 },
 };
 
-/** First/last fill (or the trade's own entry/exit) as times + prices. */
-function computeSpan(trade: Trade, execs: Exec[]) {
-  const pts = execPoints(trade, execs);
-  if (pts.length > 2) {
-    const first = pts[0];
-    const last = pts[pts.length - 1];
-    return { entry: first.t, exit: last.t, ep: first.p, xp: last.p };
-  }
-  const tm = tradeTimesMs(trade);
-  if (!tm || !trade.entryPrice || !trade.exitPrice) return null;
-  return { entry: tm.entry, exit: tm.exit, ep: trade.entryPrice, xp: trade.exitPrice };
-}
-
 export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
-  // Entry/exit details typed into this dialog are saved to the trade and applied immediately.
-  const [patch, setPatch] = useState<Partial<Trade>>({});
-  const patchFor = useRef<string | undefined>(undefined);
-  if (patchFor.current !== tradeIn?.id) {
-    patchFor.current = tradeIn?.id;
-    if (Object.keys(patch).length) setPatch({});
-  }
-  const trade = useMemo(() => (tradeIn ? ({ ...tradeIn, ...patch } as Trade) : null), [tradeIn, patch]);
-  const [quick, setQuick] = useState({ ep: "", et: "", xp: "", xt: "" });
+  const trade = tradeIn;
 
   const [options, setOptions] = useState<TradeShareOptions>(DEFAULT_SHARE_OPTIONS);
   const [busy, setBusy] = useState(false);
@@ -96,19 +52,6 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
   const rafRef = useRef<number | null>(null);
   const animMsRef = useRef(ANIM_BASE_MS);
 
-  // ── real price action ──
-  const fetchBars = useServerFn(fetchMarketBars);
-  const readShot = useServerFn(readChartScreenshot);
-  const triedShot = useRef(new Set<string>());
-  const [series, setSeries] = useState<SeriesRecord | null>(null);
-  const [seriesBusy, setSeriesBusy] = useState(false);
-  const [seriesMsg, setSeriesMsg] = useState<string | null>(null);
-  const [useAnyway, setUseAnyway] = useState(false);
-  const csvRef = useRef<HTMLInputElement>(null);
-  // ── multiple executions (partial fills / scale-in-out) ──
-  const [execs, setExecs] = useState<Exec[]>([]);
-  const execsReady = useRef(false);
-  const spanRef = useRef<{ entry: number; exit: number; ep: number; xp: number } | null>(null);
   // ── custom backdrop (photo / video) ──
   const [bgImage, setBgImage] = useState<string | undefined>();
   const [bgVideoUrl, setBgVideoUrl] = useState<string | undefined>();
@@ -166,225 +109,10 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
     return Math.min(bounds.w / CW, bounds.h / CH);
   }, [CW, CH, options.ratio]);
 
-  // Load saved price data for this trade; otherwise try the online source once.
-  const tradeId = trade?.id;
-  useEffect(() => {
-    if (!open || !trade) return;
-    let alive = true;
-    setSeries(null);
-    setSeriesMsg(null);
-    setUseAnyway(false);
-    void (async () => {
-      const ex = await loadExecs(trade.id);
-      if (!alive) return;
-      setExecs(ex);
-      execsReady.current = true;
-      spanRef.current = computeSpan(trade, ex);
-      const saved = await loadSeries(trade.id);
-      if (!alive) return;
-      const badShot = saved?.source === "screenshot" && !looksLikePrice(saved.bars);
-      if (saved?.source === "screenshot" && !badShot) {
-        setSeries(saved);
-        setUseAnyway(true);
-        return;
-      }
-      // the chart screenshot is the preferred source: it shows exactly what the trader saw (tried once per trade per visit)
-      if ((trade.chartImages?.[0] || trade.chartImage) && !triedShot.current.has(trade.id)) {
-        triedShot.current.add(trade.id);
-        if (await fromScreenshot(true, () => alive)) return;
-        if (!alive) return;
-      }
-      if (saved && !badShot) {
-        setSeries(saved);
-        return;
-      }
-      await fetchOnline(true, () => alive);
-    })();
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, tradeId]);
-
-  // persist the fills (debounced)
-  useEffect(() => {
-    if (!execsReady.current || !tradeId) return;
-    const h = window.setTimeout(() => void saveExecs(tradeId, execs), 500);
-    return () => window.clearTimeout(h);
-  }, [execs, tradeId]);
-  useEffect(() => {
-    if (!open) execsReady.current = false;
-  }, [open]);
-
-  const execPts = useMemo(() => (trade ? execPoints(trade, execs) : []), [trade, execs]);
-  const multi = execPts.length > 2 || (execPts.length === 2 && series?.source === "screenshot");
-  const span = useMemo(() => (trade ? computeSpan(trade, execs) : null), [trade, execs]);
-  spanRef.current = span;
-  const times = span ? { entry: span.entry, exit: span.exit } : null;
-  const ep = span?.ep;
-  const xp = span?.xp;
-  const pv = useMemo(() => (trade && multi ? pointValue(trade, execPts) : undefined), [trade, multi, execPts]);
-  const align = useMemo(() => {
-    if (!series || !times || !ep || !xp) return null;
-    return alignSeries(series.bars, series.interval, times, ep, xp);
-  }, [series, times, ep, xp]);
-  const matches = !!align && align.covered && align.entryOk && align.exitOk;
-  const chart = useMemo(() => {
-    if (!series || !times || !ep || !xp || !align || !align.covered) return null;
-    if (!matches && !useAnyway) return null;
-    return buildChart(
-      series.bars,
-      series.interval,
-      times,
-      ep,
-      xp,
-      align.offsetMs,
-      multi ? execPts.map((e) => ({ ...e, t: e.t })) : undefined,
-      pv,
-    );
-  }, [series, times?.entry, times?.exit, ep, xp, align, matches, useAnyway, multi, execPts, pv]);
-  // Entry/exit just became known (typed in here) → fetch the price line right away.
-  const hasSpan = !!span;
-  useEffect(() => {
-    if (open && hasSpan && !series) void fetchOnline(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasSpan]);
-  // Fills usually reach beyond the original window — refresh online data when multi mode switches on.
-  useEffect(() => {
-    if (open && multi && (!series || series.source === "online") && !(align && align.covered && matches)) void fetchOnline(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [multi]);
-  const hasChart = !!chart && options.showPriceLine;
-  animMsRef.current = hasChart ? ANIM_CHART_MS : ANIM_BASE_MS;
-  // Price data arrives after the dialog opens — replay so the line is seen drawing itself.
-  useEffect(() => {
-    if (hasChart && open) play();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasChart]);
   useEffect(() => () => previewAudioRef.current?.pause(), []);
   useEffect(() => {
     if (!open) previewAudioRef.current?.pause();
   }, [open]);
-
-  /** Draws the price action from the trade's own chart screenshot (candles traced from the picture, fills read by AI). */
-  async function fromScreenshot(silent: boolean, alive: () => boolean = () => true): Promise<boolean> {
-    if (!trade) return false;
-    const src = trade.chartImages?.[0] || trade.chartImage;
-    if (!src) {
-      if (!silent) setSeriesMsg("This trade has no chart screenshot. Add one in the journal first.");
-      return false;
-    }
-    setSeriesBusy(true);
-    if (!silent) setSeriesMsg(null);
-    try {
-      const shot = await loadShot(src);
-      const r = await readShot({ data: { image: shot.b64, mime: "image/jpeg", width: shot.width, height: shot.height } });
-      if (!alive()) return false;
-      if (!r.ok) {
-        if (!silent || r.error === "no_key")
-          setSeriesMsg(r.error === "no_key" ? "Screenshot reading is not available on the server yet." : "Couldn't read the screenshot. Try again.");
-        return false;
-      }
-      let read = r.read;
-      if (read.executions.length < 2) {
-        // markers are small: look again at enlarged pieces of the chart
-        const tiles = zoomTiles(shot);
-        const reads = await Promise.all(
-          tiles.map((t) => readShot({ data: { image: t.b64, mime: "image/jpeg", width: t.w, height: t.h, task: "markers" } }).then((x) => (x.ok ? x.read : null)).catch(() => null)),
-        );
-        if (!alive()) return false;
-        const found = mergeTileMarkers(tiles, reads);
-        if (found.length >= 2) read = { ...read, executions: found };
-      }
-      const out = buildFromShot(trade, shot, read);
-      if ("error" in out) {
-        if (!silent) setSeriesMsg(out.error);
-        return false;
-      }
-      const rec: SeriesRecord = { bars: out.bars, source: "screenshot", interval: out.interval, savedAt: Date.now() };
-      await saveSeries(trade.id, rec);
-      await saveExecs(trade.id, out.execs);
-      const upd: Partial<Trade> = {};
-      if (!trade.entryPrice) upd.entryPrice = out.entryPrice;
-      if (!trade.exitPrice) upd.exitPrice = out.exitPrice;
-      if (!trade.entryTime) upd.entryTime = out.entryTime;
-      if (!trade.exitTime) upd.exitTime = out.exitTime;
-      if (Object.keys(upd).length) {
-        saveTrades(loadTrades().map((x) => (x.id === trade.id ? { ...x, ...upd } : x)));
-        setPatch((p) => ({ ...p, ...upd }));
-      }
-      spanRef.current = computeSpan({ ...trade, ...upd } as Trade, out.execs);
-      setExecs(out.execs);
-      setSeries(rec);
-      setUseAnyway(true);
-      return true;
-    } catch (e) {
-      if (!silent && alive()) setSeriesMsg((e as Error).message || "Couldn't read the screenshot.");
-      return false;
-    } finally {
-      if (alive()) setSeriesBusy(false);
-    }
-  }
-
-  async function fetchOnline(silent: boolean, alive: () => boolean = () => true) {
-    if (!trade) return;
-    const sym = yahooSymbol(trade.ticker);
-    const sp = spanRef.current;
-    const tm = sp ? { entry: sp.entry, exit: sp.exit } : null;
-    if (!tm || !sp || !sp.ep || !sp.xp) {
-      if (!silent) setSeriesMsg("This trade needs entry/exit price and time to draw the price line.");
-      return;
-    }
-    if (!sym) {
-      if (!silent) setSeriesMsg(`No online source for “${trade.ticker}”. Import a CSV from your chart instead.`);
-      return;
-    }
-    setSeriesBusy(true);
-    if (!silent) setSeriesMsg(null);
-    try {
-      const r = await fetchBars({ data: { symbol: sym, fromMs: tm.entry - 3 * 3_600_000, toMs: tm.exit + 2 * 3_600_000 } });
-      if (!alive()) return;
-      if (!r.ok) {
-        if (!silent)
-          setSeriesMsg(
-            r.error === "too_old"
-              ? "Online data only covers the last ~2 months. Import a CSV from your chart for older trades."
-              : "Couldn't load online data. Import a CSV from your chart instead.",
-          );
-        else if (r.error === "too_old") setSeriesMsg("Older than the online data window — import a CSV to add the price line.");
-        return;
-      }
-      const rec: SeriesRecord = { bars: r.bars, source: "online", interval: r.interval, savedAt: Date.now() };
-      const al = alignSeries(rec.bars, rec.interval, tm, sp.ep, sp.xp);
-      if (!(al.covered && al.entryOk && al.exitOk)) {
-        setSeriesMsg("Online prices don't match your fills (different contract or feed). Import a CSV from your own chart for an exact line.");
-        return;
-      }
-      await saveSeries(trade.id, rec);
-      if (alive()) setSeries(rec);
-    } catch {
-      if (!silent && alive()) setSeriesMsg("Couldn't load online data. Import a CSV from your chart instead.");
-    } finally {
-      if (alive()) setSeriesBusy(false);
-    }
-  }
-
-  async function importCsv(file: File) {
-    if (!trade) return;
-    setSeriesBusy(true);
-    setSeriesMsg(null);
-    try {
-      const { bars, interval } = parseBarsCsv(await file.text());
-      const rec: SeriesRecord = { bars, source: "csv", interval, savedAt: Date.now() };
-      await saveSeries(trade.id, rec);
-      setSeries(rec);
-      setUseAnyway(false);
-    } catch (e) {
-      setSeriesMsg((e as Error).message || "Couldn't read that file.");
-    } finally {
-      setSeriesBusy(false);
-    }
-  }
 
   function pickBackground(file: File) {
     if (bgVideoUrl) URL.revokeObjectURL(bgVideoUrl);
@@ -448,10 +176,9 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
   const displayName = username.toUpperCase();
 
   const t = trade as Trade & { size?: number | string; contracts?: number };
-  const sum = multi ? execSummary(execPts, trade.direction === "Long") : null;
-  const entryPrice = sum?.avgEntry ?? t.entryPrice ?? chart?.entry.p;
-  const exitPrice = sum?.avgExit ?? t.exitPrice ?? chart?.exit.p;
-  const size = sum?.contracts ?? t.quantity ?? t.size ?? t.contracts;
+  const entryPrice = t.entryPrice;
+  const exitPrice = t.exitPrice;
+  const size = t.quantity ?? t.size ?? t.contracts;
 
   const settle = () => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
@@ -592,22 +319,14 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
         long: trade.direction === "Long",
         returned: trade.returned,
         rowCount: items.filter((i) => i.g.startsWith("row-")).length,
-        pnlText: (ph, run) => {
-          const v = run ?? trade.returned * ph;
+        pnlText: (ph) => {
+          const v = trade.returned * ph;
           if (options.hideAmount) {
             const pc = risk ? (v / risk) * 100 : 0;
             return `${pc > 0 ? "+" : ""}${pc.toFixed(1)}%`;
           }
           return fmtMoney(v);
         },
-        runAt: chart?.execs
-          ? (f) => {
-              const t0 = chart.pts[0].t;
-              const t1 = chart.pts[chart.pts.length - 1].t;
-              return runningPnl(chart, t0 + f * (t1 - t0));
-            }
-          : undefined,
-        chart,
         bg,
       };
       renderFrame(ctx, spec, 0);
@@ -781,7 +500,6 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
                     handle={handle}
                     options={options}
                     progress={progress}
-                    chart={chart}
                     bgImage={bgImage}
                     bgVideoUrl={bgVideoUrl}
                     bgFrame={bgFrame}
@@ -833,199 +551,6 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
                     {th.label}
                   </button>
                 ))}
-              </div>
-            </div>
-
-            <div className="glass-card rounded-2xl p-4">
-              <ToggleRow
-                label="Multiple executions"
-                hint="Scale in / out — every fill on one animated card"
-                checked={execs.length > 0}
-                onChange={(on) => {
-                  if (!on) return setExecs([]);
-                  const long = trade.direction === "Long";
-                  const q = Number(trade.quantity ?? 1) || 1;
-                  const mk = (side: "B" | "S", price?: number, time?: string): Exec => ({
-                    id: crypto.randomUUID(),
-                    side,
-                    price: price ?? 0,
-                    time: time ?? "",
-                    qty: q,
-                  });
-                  setExecs([
-                    mk(long ? "B" : "S", trade.entryPrice, trade.entryTime),
-                    mk(long ? "S" : "B", trade.exitPrice, trade.exitTime),
-                  ]);
-                }}
-              />
-              {execs.length > 0 && (
-                <div className="mt-3 space-y-2">
-                  {execs.map((e, i) => (
-                    <div key={e.id} className="grid grid-cols-[34px_1fr_1fr_54px_26px] items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setExecs((l) => l.map((x, j) => (j === i ? { ...x, side: x.side === "B" ? "S" : "B" } : x)))}
-                        className={`h-8 rounded-md text-xs font-extrabold ${e.side === "B" ? "bg-emerald-500/20 text-emerald-400" : "bg-red-500/20 text-red-400"}`}
-                        title="Buy / Sell"
-                      >
-                        {e.side}
-                      </button>
-                      <input
-                        type="time"
-                        value={e.time}
-                        onChange={(ev) => setExecs((l) => l.map((x, j) => (j === i ? { ...x, time: ev.target.value } : x)))}
-                        className="h-8 min-w-0 rounded-md border border-white/10 bg-black/30 px-1.5 text-xs"
-                      />
-                      <input
-                        type="number"
-                        step="any"
-                        placeholder="Price"
-                        value={e.price || ""}
-                        onChange={(ev) => setExecs((l) => l.map((x, j) => (j === i ? { ...x, price: parseFloat(ev.target.value) || 0 } : x)))}
-                        className="h-8 min-w-0 rounded-md border border-white/10 bg-black/30 px-1.5 text-xs"
-                      />
-                      <input
-                        type="number"
-                        step="any"
-                        placeholder="Qty"
-                        value={e.qty || ""}
-                        onChange={(ev) => setExecs((l) => l.map((x, j) => (j === i ? { ...x, qty: parseFloat(ev.target.value) || 0 } : x)))}
-                        className="h-8 min-w-0 rounded-md border border-white/10 bg-black/30 px-1.5 text-xs"
-                      />
-                      <button
-                        type="button"
-                        aria-label="Remove fill"
-                        onClick={() => setExecs((l) => l.filter((_, j) => j !== i))}
-                        className="flex h-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ))}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="w-full border-border/60"
-                    onClick={() => {
-                      const last = execs[execs.length - 1];
-                      setExecs((l) => [...l, { id: crypto.randomUUID(), side: last?.side === "B" ? "S" : "B", price: 0, time: last?.time ?? "", qty: last?.qty ?? 1 }]);
-                    }}
-                  >
-                    + Add fill
-                  </Button>
-                  <p className="text-[11px] leading-relaxed text-muted-foreground">
-                    {execPts.length < 3
-                      ? "Add at least 3 fills (time, price, size) to show them all on the chart."
-                      : (() => {
-                          const sm = execSummary(execPts, trade.direction === "Long");
-                          return `${execPts.length} fills · avg entry ${sm.avgEntry?.toFixed(2)} · avg exit ${sm.avgExit?.toFixed(2)} · ${sm.contracts} contracts${sm.flat ? "" : " · ⚠ buys and sells don't net to flat"}. The P&L counter follows the open + closed result.`;
-                        })()}
-                  </p>
-                </div>
-              )}
-            </div>
-
-            <div className="glass-card rounded-2xl p-4">
-              <div className="mb-3 flex items-center justify-between">
-                <div className="text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
-                  Price action
-                </div>
-                {series && (
-                  <button
-                    onClick={async () => {
-                      await clearSeries(trade.id);
-                      setSeries(null);
-                      setSeriesMsg(null);
-                    }}
-                    className="text-[11px] text-muted-foreground hover:text-foreground"
-                  >
-                    Remove
-                  </button>
-                )}
-              </div>
-              <ToggleRow
-                label="Real price line"
-                hint="Animated line with exact entry & exit markers"
-                checked={options.showPriceLine}
-                onChange={(v) => set("showPriceLine", v)}
-              />
-              <div className="mt-3 rounded-lg border border-white/5 bg-black/30 px-3 py-2.5 text-[12px] leading-relaxed">
-                {seriesBusy ? (
-                  <span className="flex items-center gap-2 text-muted-foreground">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading price data…
-                  </span>
-                ) : series && align ? (
-                  <div className="space-y-1">
-                    <div className="text-foreground/90">
-                      {series.bars.length.toLocaleString()} bars · {Math.round(series.interval / 60000)}m ·{" "}
-                      {series.source === "csv" ? "your CSV" : "online"}
-                    </div>
-                    {!align.covered ? (
-                      <div className="text-amber-400">These bars don't cover the trade's time. Import a file that includes it.</div>
-                    ) : matches ? (
-                      <div className="text-emerald-400">
-                        ✓ Entry {ep?.toLocaleString()} and exit {xp?.toLocaleString()} found in the data
-                        {align.offsetMs ? ` (clock shifted ${align.offsetMs > 0 ? "+" : ""}${align.offsetMs / 3_600_000}h)` : ""}
-                      </div>
-                    ) : (
-                      <div className="text-amber-400">
-                        {align.entryOk ? "" : "Entry price isn't inside the bars at that time. "}
-                        {align.exitOk ? "" : "Exit price isn't inside the bars at that time. "}
-                        {useAnyway ? (
-                          "Drawing anyway — markers sit at your exact prices."
-                        ) : (
-                          <>
-                            Check the times/contract.{" "}
-                            <button className="underline" onClick={() => setUseAnyway(true)}>Use anyway</button>
-                          </>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                ) : !span ? (
-                  <div className="space-y-2">
-                    <div className="text-muted-foreground">
-                      Market data is fetched automatically — but this trade has no entry/exit price and time saved, so I don't know which candles to
-                      load. Enter them once:
-                    </div>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      <input type="number" step="any" placeholder="Entry price" value={quick.ep} onChange={(e) => setQuick((q) => ({ ...q, ep: e.target.value }))} className="h-8 min-w-0 rounded-md border border-white/10 bg-black/30 px-2 text-xs" />
-                      <input type="time" value={quick.et} onChange={(e) => setQuick((q) => ({ ...q, et: e.target.value }))} className="h-8 min-w-0 rounded-md border border-white/10 bg-black/30 px-2 text-xs" />
-                      <input type="number" step="any" placeholder="Exit price" value={quick.xp} onChange={(e) => setQuick((q) => ({ ...q, xp: e.target.value }))} className="h-8 min-w-0 rounded-md border border-white/10 bg-black/30 px-2 text-xs" />
-                      <input type="time" value={quick.xt} onChange={(e) => setQuick((q) => ({ ...q, xt: e.target.value }))} className="h-8 min-w-0 rounded-md border border-white/10 bg-black/30 px-2 text-xs" />
-                    </div>
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="auth-cta w-full"
-                      disabled={!(parseFloat(quick.ep) > 0 && parseFloat(quick.xp) > 0 && quick.et && quick.xt)}
-                      onClick={() => {
-                        const upd = {
-                          entryPrice: parseFloat(quick.ep),
-                          exitPrice: parseFloat(quick.xp),
-                          entryTime: quick.et,
-                          exitTime: quick.xt,
-                        };
-                        saveTrades(loadTrades().map((x) => (x.id === trade.id ? { ...x, ...upd } : x)));
-                        setPatch((p) => ({ ...p, ...upd }));
-                        setSeriesMsg(null);
-                      }}
-                    >
-                      Save to trade &amp; load price data
-                    </Button>
-                  </div>
-                ) : (
-                  <span className="text-muted-foreground">
-                    No price data yet. Press the button below to draw it from your chart screenshot.
-                  </span>
-                )}
-                {seriesMsg && <div className="mt-1 text-amber-400">{seriesMsg}</div>}
-              </div>
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <Button type="button" size="sm" disabled={seriesBusy} onClick={() => void fromScreenshot(false)} className="col-span-2 gap-1.5">
-                  {seriesBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5" />} Draw from chart screenshot
-                </Button>
               </div>
             </div>
 
