@@ -6,6 +6,7 @@ import { MetricCard, MetricCell, MetricGroup } from "@/components/journal/Metric
 import { WinRateCard } from "@/components/journal/WinRateCard";
 import { StatTile } from "@/components/journal/StatTile";
 import { useDisplayPrefs } from "@/lib/display-prefs";
+import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { TradesTable } from "@/components/journal/TradesTable";
 import { PerformanceScore } from "@/components/journal/PerformanceScore";
 import { EquityCharts } from "@/components/journal/EquityCharts";
@@ -49,6 +50,7 @@ function Index() {
   const [allTrades, setAllTrades] = useState<Trade[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const limits = usePlanLimits();
   const [logOpen, setLogOpen] = useState(false);
   const [recapOpen, setRecapOpen] = useState(false);
 
@@ -129,6 +131,7 @@ function Index() {
             <div className="relative shrink-0">
               <Button
                 onClick={() => {
+                  if (!limits.canAddTrades(1)) return;
                   setShowCoach(false);
                   setAddOpen(true);
                 }}
@@ -357,6 +360,7 @@ function Index() {
           </DialogHeader>
           <AddTradeForm
             onAdd={(t) => {
+              if (!limits.canAddTrades(1)) { setAddOpen(false); return; }
               const next = [t, ...allTrades];
               saveTrades(next);
               setAllTrades(next);
@@ -365,6 +369,7 @@ function Index() {
             }}
             onAddMulti={(many) => {
               if (!many.length) return;
+              if (!limits.canAddTrades(many.length)) { setAddOpen(false); return; }
               const next = [...many, ...allTrades];
               saveTrades(next);
               setAllTrades(next);

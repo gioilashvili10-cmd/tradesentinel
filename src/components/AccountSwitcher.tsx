@@ -43,8 +43,10 @@ import {
 import { loadTrades } from "@/lib/trades";
 import { Banknote, ChevronDown, Globe, Lock, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { usePlanLimits } from "@/hooks/usePlanLimits";
 
 export function AccountSwitcher() {
+  const limits = usePlanLimits();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -234,7 +236,7 @@ export function AccountSwitcher() {
             );
           })}
           <DropdownMenuSeparator className="bg-border/40" />
-          <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setOpen(true); }} className="cursor-pointer focus:bg-primary/5">
+          <DropdownMenuItem onSelect={(e) => { e.preventDefault(); if (limits.canAddAccount()) setOpen(true); }} className="cursor-pointer focus:bg-primary/5">
             <div className="flex w-full items-center gap-2">
               <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/15 text-primary">
                 <Plus className="h-4 w-4" />

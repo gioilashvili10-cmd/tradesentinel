@@ -38,7 +38,10 @@ export function SubscriptionGate() {
     pathname.startsWith("/auth") ||
     pathname.startsWith("/reset-password");
 
-  const forcedPaywall = !sub.loading && !sub.hasAccess && !isCheckoutFlow;
+  // No card wall: every account opens straight into the app on the free plan. The pricing dialog only opens
+  // when the user asks for it (Upgrade button) or hits a free-plan limit.
+  void isCheckoutFlow;
+  const forcedPaywall = false;
 
   // Access confirmed (e.g. right after a successful checkout) — drop any
   // manually opened pricing dialog so nothing lingers over the dashboard.

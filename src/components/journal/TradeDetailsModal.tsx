@@ -7,6 +7,7 @@ import { loadAccounts } from "@/lib/accounts";
 import { fmtMoney } from "@/lib/format";
 import { shareTradeToDiscord } from "@/lib/share-trade";
 import { TradeShareDialog } from "./TradeShareDialog";
+import { usePlanLimits } from "@/hooks/usePlanLimits";
 import {
   ArrowLeft,
   BarChart3,
@@ -96,6 +97,7 @@ function combineDateAndTime(iso?: string, time?: string) {
 
 export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
   const [shareOpen, setShareOpen] = useState(false);
+  const limits = usePlanLimits();
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const accountName = useMemo(() => {
     if (!trade?.accountId) return null;
@@ -183,7 +185,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
             <div className="flex items-center justify-end gap-1.5 sm:gap-2">
               <Button
                 size="sm"
-                onClick={() => setShareOpen(true)}
+                onClick={() => { if (limits.canShare()) setShareOpen(true); }}
                 className="h-9 gap-1.5 rounded-full border border-primary/40 bg-primary/15 px-4 text-primary shadow-[0_0_22px_-8px_rgba(var(--theme-ui-rgb),calc(0.6*var(--glow)))] hover:bg-primary/25 hover:text-primary"
               >
                 <Share2 className="h-4 w-4" />
@@ -192,7 +194,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => void shareTradeToDiscord(t)}
+                onClick={() => { if (limits.canShare()) void shareTradeToDiscord(t); }}
                 className="h-9 rounded-full border-foreground/10 bg-foreground/[0.04] px-4"
               >
                 <Download className="h-4 w-4" />

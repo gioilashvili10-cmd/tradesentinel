@@ -2440,8 +2440,9 @@ html .lp .lp-bignum { color: transparent !important; }
 .lp-avatar { width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center; border: 1px solid var(--lp-line-2); font-size: 10px; font-weight: 600; background: rgba(255, 255, 255, 0.05); }
 
 /* pricing */
-.lp-plans { margin: 64px auto 0; max-width: 860px; display: grid; gap: 16px; grid-template-columns: 1fr; }
+.lp-plans { margin: 64px auto 0; max-width: 1080px; display: grid; gap: 16px; grid-template-columns: 1fr; }
 @media (min-width: 720px) { .lp-plans { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1000px) { .lp-plans { grid-template-columns: repeat(3, 1fr); } }
 .lp-trust { margin: 56px auto 0; max-width: 980px; display: grid; gap: 1px; grid-template-columns: 1fr; background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 20px; overflow: hidden; }
 @media (min-width: 720px) { .lp-trust { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 1000px) { .lp-trust { grid-template-columns: repeat(4, 1fr); } }

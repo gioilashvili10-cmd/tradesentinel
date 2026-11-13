@@ -12,7 +12,7 @@ import { SmokeBackground } from "@/components/landing/SmokeBackground";
 const FAQ: { q: string; a: string }[] = [
             {
               q: "How much does Trade Sentinel cost?",
-              a: "Trade Sentinel Pro is a monthly ($10/month) or yearly ($90/year) subscription. New accounts start with a 7-day free trial; a payment method is required to start it, and you are not charged until the trial ends. Cancel any time before then and you pay nothing. The final price, including any taxes for your region, is shown in the checkout before you confirm.",
+              a: "Trade Sentinel is free to start: you get the journal (30 trades, 1 account) and replay backtesting with no card. Pro is a monthly ($10/month) or yearly ($90/year) subscription with unlimited trades and accounts and premium share cards. Pro starts with a 7-day free trial; a payment method is required to start it, and you are not charged until the trial ends. Cancel any time before then and you pay nothing. The final price, including any taxes for your region, is shown in the checkout before you confirm.",
             },
             {
               q: "Which markets and instruments does it support?",
@@ -274,7 +274,7 @@ function Landing() {
 
   const goStart = () => {
     const session = getSession();
-    if (session) smoothTo("pricing");
+    if (session) navigate({ to: "/dashboard" });
     else navigate({ to: "/auth" });
   };
 
@@ -316,12 +316,12 @@ function Landing() {
           </h1>
           <div className="lp-cta-row lp-rise" style={{ "--d": "250ms" } as CSSProperties}>
             <button onClick={goStart} className="lp-btn lp-btn-solid">
-              Start 7-day free trial <ArrowRight className="h-4 w-4" />
+              Start free <ArrowRight className="h-4 w-4" />
             </button>
             <button onClick={() => smoothTo("features")} className="lp-btn">See it work</button>
           </div>
           <p className="lp-mono lp-faint lp-hero-note lp-rise" style={{ "--d": "450ms" } as CSSProperties}>
-            7-day free trial · Pro from $7.50/mo billed yearly
+            Free journal &amp; backtesting · no card needed · Pro from $7.50/mo billed yearly
           </p>
         </div>
         <div className="lp-scroll lp-faint lp-mono" aria-hidden>
@@ -473,10 +473,31 @@ function Landing() {
             <h2 className="lp-h2 lp-bright">
               Cheaper than <span className="lp-serif">one bad trade.</span>
             </h2>
-            <p className="lp-lead lp-dim">7 days free. Nothing is charged today. Cancel with one click before day 7 and you pay nothing.</p>
+            <p className="lp-lead lp-dim">Start free, no card. Upgrade to Pro when you want more. Pro includes a 7-day free trial, and you can cancel with one click before day 7 to pay nothing.</p>
           </div>
 
           <div className="lp-plans">
+            <div data-reveal className="lp-card lp-plan">
+              <div className="flex items-center justify-between">
+                <span className="lp-mono lp-dim">Free</span>
+              </div>
+              <div className="mt-6 flex items-end gap-2">
+                <span className="lp-price lp-bright lp-num">$0</span>
+                <span className="lp-faint pb-2 text-sm">/forever</span>
+              </div>
+              <p className="lp-faint mt-2 text-xs">No card needed. Yours to keep.</p>
+              <ul className="mb-8 mt-7 flex-1 list-none p-0">
+                {["Trading journal (30 trades, 1 account)", "Replay backtesting, free", "Analytics, calendar & discipline tools", "Cloud sync across devices"].map((f) => (
+                  <li key={f} className="lp-feat lp-dim">
+                    <Check className="mt-0.5 h-4 w-4 flex-none" />
+                    <span>{f}</span>
+                  </li>
+                ))}
+              </ul>
+              <button onClick={goStart} className="lp-btn lp-btn-block">
+                {signedIn ? "Open app" : "Start free"}
+              </button>
+            </div>
             {[
               {
                 id: "pro_monthly" as const,
@@ -484,7 +505,7 @@ function Landing() {
                 price: "10",
                 period: "mo",
                 subtext: "Then $10/month. Cancel anytime.",
-                features: ["Unlimited Trade Logs", "Advanced AI Analytics", "Risk Desk Calculator", "Custom Tagging"],
+                features: ["Everything in Free", "Unlimited trades & accounts", "Premium share cards", "Priority support"],
                 featured: false,
               },
               {
@@ -493,13 +514,13 @@ function Landing() {
                 price: "90",
                 period: "yr",
                 subtext: "Equivalent to $7.50/month, billed annually after trial.",
-                features: ["Everything in Pro Monthly", "Priority Cloud Sync", "Early access to beta features", "Save $30 vs monthly"],
+                features: ["Everything in Pro Monthly", "Early access to new features", "Save $30 vs monthly"],
                 featured: true,
               },
             ].map((plan, idx) => {
               const isLoading = checkoutLoading && pendingPlan === plan.id;
               return (
-                <div key={plan.id} data-reveal style={{ transitionDelay: `${idx * 120}ms` }} className={cn("lp-card lp-plan", plan.featured && "is-featured")}>
+                <div key={plan.id} data-reveal style={{ transitionDelay: `${(idx + 1) * 120}ms` }} className={cn("lp-card lp-plan", plan.featured && "is-featured")}>
                   <div className="flex items-center justify-between">
                     <span className="lp-mono lp-dim">{plan.title}</span>
                     {plan.featured && <span className="lp-badge lp-mono lp-bright">Most popular · Save 25%</span>}
@@ -526,7 +547,7 @@ function Landing() {
             })}
           </div>
           <p className="lp-faint mt-6 inline-flex items-center justify-center gap-2 text-xs">
-            <VerifiedSeal size={14} className="text-[#f4f4f1]" /> No charge until day 7 · 30-day money-back guarantee · Secure checkout by Paddle
+            <VerifiedSeal size={14} className="text-[#f4f4f1]" /> Pro: no charge until day 7 · 30-day money-back guarantee · Secure checkout by Paddle
           </p>
         </div>
       </section>
@@ -589,10 +610,10 @@ function Landing() {
           <h2 className="lp-h2 lp-bright" style={{ marginTop: 0 }}>
             Your next 100 trades <span className="lp-serif">deserve better.</span>
           </h2>
-          <p className="lp-lead lp-dim">Log them properly and let the data tell you what to keep. Start your 7-day free trial in under a minute. A payment method is needed to start it and nothing is charged until day 7.</p>
+          <p className="lp-lead lp-dim">Log them properly and let the data tell you what to keep. Start free in under a minute, with no card. Go Pro whenever you want more.</p>
           <div className="lp-cta-row">
             <button onClick={goStart} className="lp-btn lp-btn-solid">
-              Start free trial <ArrowRight className="h-4 w-4" />
+              Start free <ArrowRight className="h-4 w-4" />
             </button>
             <button onClick={() => smoothTo("pricing")} className="lp-btn">Compare plans</button>
           </div>

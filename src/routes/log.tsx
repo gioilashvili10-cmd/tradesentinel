@@ -46,8 +46,7 @@ import {
   X,
 
 } from "lucide-react";
-import { useSubscription } from "@/hooks/useSubscription";
-import { triggerRenewFlow } from "@/components/SubscriptionGate";
+import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { toast } from "sonner";
 import { PostTradeChecklist } from "@/components/discipline/PostTradeChecklist";
 import { deleteReviewForTrade, loadReviews, onDisciplineChange } from "@/lib/discipline";
@@ -93,14 +92,13 @@ function LogTradePage() {
   const isMobile = useIsMobile();
 
   const redirectTimer = useRef<number | null>(null);
-  const sub = useSubscription();
+  const limits = usePlanLimits();
+  // the keyboard handler lives in a mount-only effect: keep the latest check in a ref
+  const canAddRef = useRef(limits.canAddTrades);
+  canAddRef.current = limits.canAddTrades;
 
   const handleAddClick = () => {
-    if (!sub.loading && !sub.isPro) {
-      toast.info("Renew your Pro subscription to log new trades. Your data is safe.");
-      triggerRenewFlow();
-      return;
-    }
+    if (!limits.canAddTrades(1)) return;
     setPrefill(undefined);
     setAddOpen(true);
   };
@@ -109,9 +107,11 @@ function LogTradePage() {
     if (search.prefill) {
       try {
         const parsed = JSON.parse(decodeURIComponent(search.prefill)) as Partial<Trade>;
-        setPrefill(parsed);
-        setAddOpen(true);
         navigate({ to: "/log", search: {} });
+        if (canAddRef.current(1)) {
+          setPrefill(parsed);
+          setAddOpen(true);
+        }
       } catch { /* ignore */ }
     }
   }, [search.prefill, navigate]);
@@ -137,7 +137,7 @@ function LogTradePage() {
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "n" || e.key === "N") {
         e.preventDefault();
-        setAddOpen(true);
+        if (canAddRef.current(1)) setAddOpen(true);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -281,6 +281,7 @@ function LogTradePage() {
 
   function handleCreated(created: Trade[]) {
     if (!created.length) return;
+    if (!limits.canAddTrades(created.length)) { setAddOpen(false); return; }
     // If the trade belongs to another account (copy-trading), switch scope so
     // the user actually sees what they just logged. The virtual "Overall
     // Performance" scope already includes every account, so never leave it.
