@@ -113,9 +113,9 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
       {(() => {
         const rows = p.inds.filter((i) => i.on);
         if (!rows.length || !bars) return null;
-        const mut = lightBg ? "rgba(20,20,24,.55)" : "rgba(255,255,255,.55)";
+        const mut = lightBg ? "#1c1c22" : "#f1f1f3";
         const set = (id: string, patch: Partial<IndConfig>) => p.onInds?.(p.inds.map((x) => (x.id === id ? { ...x, ...patch } : x)));
-        const ib: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 22, height: 22, borderRadius: 6, border: 0, background: "transparent", color: "inherit", cursor: "pointer", padding: 0 };
+        const ib: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 22, height: 22, borderRadius: 6, border: 0, background: lightBg ? "rgba(20,20,24,.08)" : "rgba(255,255,255,.12)", color: "inherit", cursor: "pointer", padding: 0 };
         return (
           <div onPointerDown={(e) => e.stopPropagation()} style={{ position: "absolute", left: 10, top: 34, zIndex: 3, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 1, color: headColor, fontSize: 12.5, maxWidth: "calc(100% - 100px)" }}>
             {legendOpen && rows.map((c) => (
