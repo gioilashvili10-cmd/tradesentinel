@@ -1,0 +1,511 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toPng } from "html-to-image";
+import { Copy, Download, ImagePlus, Loader2, RotateCcw, Share2, X } from "lucide-react";
+import { toast } from "sonner";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { Slider } from "@/components/ui/slider";
+import { LogoMark } from "@/components/LogoMark";
+import { countsInRR, type Trade } from "@/lib/trades";
+import { getSession } from "@/lib/auth";
+import { getActiveAccountId, isAllAccounts, loadAccounts } from "@/lib/accounts";
+
+/* A month of trading as a share card: your own photo behind a frosted P&L calendar. Everything is drawn from the same trades as the calendar page. */
+
+const CW = 1200; // card width in px (rendered at 2x → 2400 px wide PNG)
+const DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+const OPT_KEY = "ts-cal-share-opts-v1";
+const BG_KEY = "ts-cal-share-bg-v1";
+
+interface Opts {
+  /** 0–100: how dark the photo is. */
+  dim: number;
+  /** 0–100: how solid the day tiles are. */
+  glass: number;
+  unit: "usd" | "r";
+  week: boolean;
+  handle: boolean;
+  account: boolean;
+  stats: boolean;
+}
+const DEFAULTS: Opts = { dim: 52, glass: 45, unit: "usd", week: true, handle: true, account: true, stats: true };
+
+function loadOpts(): Opts {
+  try {
+    const p = JSON.parse(localStorage.getItem(OPT_KEY) || "null") as Partial<Opts> | null;
+    return { ...DEFAULTS, ...(p ?? {}) };
+  } catch {
+    return DEFAULTS;
+  }
+}
+
+const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+
+function buildWeeks(cursor: Date) {
+  const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
+  const last = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0);
+  const start = new Date(first);
+  start.setDate(first.getDate() - ((first.getDay() + 6) % 7));
+  const weeks: { date: Date; inMonth: boolean }[][] = [];
+  for (let w = 0; w < 6; w++) {
+    const week: { date: Date; inMonth: boolean }[] = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(start);
+      d.setDate(start.getDate() + w * 7 + i);
+      week.push({ date: d, inMonth: d.getMonth() === cursor.getMonth() });
+    }
+    if (week[0].date > last) break;
+    weeks.push(week);
+  }
+  return weeks;
+}
+
+function usd(n: number, compact = false) {
+  const sign = n > 0 ? "+" : n < 0 ? "-" : "";
+  const a = Math.abs(n);
+  if (compact) {
+    if (a >= 10000) return `${sign}$${(a / 1000).toFixed(0)}k`;
+    if (a >= 1000) return `${sign}$${(a / 1000).toFixed(1)}k`;
+    return `${sign}$${Math.round(a)}`;
+  }
+  return `${sign}$${a.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+}
+function rr(n: number) {
+  const sign = n > 0 ? "+" : n < 0 ? "-" : "";
+  return `${sign}${Math.abs(n).toFixed(Math.abs(n) >= 10 ? 1 : 2)}R`;
+}
+
+/** Downscale a photo to a light JPEG so it stays fast to render and small enough to remember on this device. */
+async function fileToJpeg(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = () => rej(new Error("bad image"));
+      i.src = url;
+    });
+    const k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.naturalWidth * k));
+    c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.82);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+interface DayInfo { pnl: number; r: number; count: number; wins: number }
+
+export function CalendarShareDialog({
+  open,
+  onClose,
+  cursor,
+  monthTrades,
+}: {
+  open: boolean;
+  onClose: () => void;
+  cursor: Date;
+  monthTrades: Trade[];
+}) {
+  const [opts, setOpts] = useState<Opts>(() => (typeof window === "undefined" ? DEFAULTS : loadOpts()));
+  const [bg, setBg] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    try { return localStorage.getItem(BG_KEY); } catch { return null; }
+  });
+  const [busy, setBusy] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0.5);
+  const [cardH, setCardH] = useState(720);
+
+  const set = useCallback(<K extends keyof Opts>(k: K, v: Opts[K]) => setOpts((o) => ({ ...o, [k]: v })), []);
+  useEffect(() => {
+    try { localStorage.setItem(OPT_KEY, JSON.stringify(opts)); } catch { /* private mode */ }
+  }, [opts]);
+
+  // The dialog body mounts a moment after `open` flips, so wait for it, then keep the preview fitted:
+  // scale = box width / card width, and the (scaled) preview box is exactly as tall as the card (it grows with the weeks).
+  useEffect(() => {
+    if (!open) return;
+    let raf = 0;
+    let tries = 0;
+    let ro: ResizeObserver | null = null;
+    const attach = () => {
+      const box = boxRef.current;
+      const card = cardRef.current;
+      if (!box || !card) {
+        if (++tries < 60) raf = requestAnimationFrame(attach);
+        return;
+      }
+      const fit = () => {
+        setScale(Math.min(1, Math.max(0.2, (box.clientWidth - 2) / CW)));
+        setCardH(card.offsetHeight);
+      };
+      fit();
+      ro = new ResizeObserver(fit);
+      ro.observe(box);
+      ro.observe(card);
+    };
+    attach();
+    return () => { cancelAnimationFrame(raf); ro?.disconnect(); };
+  }, [open]);
+
+  const sess = getSession();
+  const handle = (sess?.fullName || "trader").toLowerCase().replace(/[^a-z0-9_]+/g, "") || "trader";
+  const accountLabel = useMemo(() => {
+    if (!open) return "";
+    try {
+      const id = getActiveAccountId();
+      if (isAllAccounts(id)) return "ALL ACCOUNTS";
+      const a = loadAccounts().find((x) => x.id === id);
+      return a ? a.name.toUpperCase() : "";
+    } catch {
+      return "";
+    }
+  }, [open]);
+
+  const byDay = useMemo(() => {
+    const m = new Map<string, DayInfo>();
+    for (const t of monthTrades) {
+      const k = dayKey(new Date(t.datetime));
+      const v = m.get(k) ?? { pnl: 0, r: 0, count: 0, wins: 0 };
+      v.pnl += t.returned;
+      if (t.risked > 0 && countsInRR(t.status)) v.r += t.returned / t.risked;
+      v.count += 1;
+      if (t.returned > 0) v.wins += 1;
+      m.set(k, v);
+    }
+    return m;
+  }, [monthTrades]);
+
+  const weeks = useMemo(() => buildWeeks(cursor), [cursor]);
+  const cols = useMemo(() => (monthTrades.some((t) => { const g = new Date(t.datetime).getDay(); return g === 0 || g === 6; }) ? 7 : 5), [monthTrades]);
+
+  const val = (v: { pnl: number; r: number }, compact = true) => (opts.unit === "usd" ? usd(v.pnl, compact) : rr(v.r));
+  const sign = (v: { pnl: number; r: number }) => { const x = opts.unit === "usd" ? v.pnl : v.r; return x > 0.005 ? 1 : x < -0.005 ? -1 : 0; };
+
+  const total = useMemo(() => {
+    let pnl = 0, r = 0, green = 0, red = 0, wins = 0, n = 0;
+    byDay.forEach((v) => { pnl += v.pnl; r += v.r; n += v.count; wins += v.wins; if (v.pnl > 0.005) green++; else if (v.pnl < -0.005) red++; });
+    return { pnl, r, green, red, wins, n, days: byDay.size, dayWr: green + red ? Math.round((green / (green + red)) * 100) : null };
+  }, [byDay]);
+
+  const month = cursor.toLocaleString("en-US", { month: "long" });
+  const year = cursor.getFullYear();
+  const totalSign = sign(total);
+
+  const POS = "var(--theme-metric-rgb, 120, 200, 150)";
+  const NEG = "var(--theme-neg-rgb, 230, 120, 110)";
+  const tone = (s: number) => (s > 0 ? `rgb(${POS})` : s < 0 ? `rgb(${NEG})` : "rgba(255,255,255,0.7)");
+  const cellA = 0.1 + (opts.glass / 100) * 0.5; // tile opacity
+
+  async function pickPhoto(f: File) {
+    try {
+      const jpeg = await fileToJpeg(f);
+      setBg(jpeg);
+      try { localStorage.setItem(BG_KEY, jpeg); } catch { toast.message("Photo is used now, but couldn't be remembered on this device."); }
+    } catch {
+      toast.error("Couldn't read that image");
+    }
+  }
+  function clearPhoto() {
+    setBg(null);
+    try { localStorage.removeItem(BG_KEY); } catch { /* ignore */ }
+  }
+
+  const capture = async () => {
+    const node = cardRef.current;
+    if (!node) return null;
+    // let fonts + the photo finish decoding so the first export is never blank
+    try { await document.fonts?.ready; } catch { /* ignore */ }
+    await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+    return toPng(node, { pixelRatio: 2, cacheBust: true, backgroundColor: "#07090a", width: CW, height: node.offsetHeight, style: { transform: "none", margin: "0" } });
+  };
+  const file = `pnl-calendar-${year}-${String(cursor.getMonth() + 1).padStart(2, "0")}.png`;
+  const download = (url: string) => {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = file;
+    a.click();
+  };
+  const run = async (mode: "copy" | "save") => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const url = await capture();
+      if (!url) throw new Error("no image");
+      if (mode === "save") {
+        download(url);
+        toast.success("Downloaded calendar card");
+        return;
+      }
+      try {
+        const blob = await (await fetch(url)).blob();
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+        toast.success("Copied to clipboard!", { description: "Paste it into Discord, X, or anywhere." });
+      } catch {
+        download(url);
+        toast.success("Downloaded calendar card");
+      }
+    } catch (e) {
+      console.error(e);
+      toast.error("Couldn't generate the image");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const hasWeekCol = opts.week;
+  const gridCols = `repeat(${cols}, 1fr)${hasWeekCol ? " 150px" : ""}`;
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[95vh] w-[96vw] max-w-6xl overflow-y-auto border-border/60 bg-background p-0">
+        <DialogHeader className="border-b border-white/5 px-6 py-4">
+          <DialogTitle className="flex items-center gap-2 text-base font-semibold">
+            <Share2 className="h-4 w-4 text-primary" /> Share P&amp;L Calendar
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="grid items-start gap-4 p-4 lg:grid-cols-[1fr_320px]">
+          <div className="glass-card min-w-0 rounded-2xl p-3">
+            <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">Preview</div>
+            <div ref={boxRef} className="w-full">
+              <div style={{ width: CW * scale, height: cardH * scale, overflow: "hidden", borderRadius: 14 }}>
+                <div style={{ width: CW, transform: `scale(${scale})`, transformOrigin: "top left" }}>
+                  <div
+                    ref={cardRef}
+                    style={{
+                      position: "relative",
+                      width: CW,
+                      overflow: "hidden",
+                      borderRadius: 40,
+                      background: "#07090a",
+                      color: "#fff",
+                      fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+                      padding: "60px 60px 44px",
+                      boxSizing: "border-box",
+                    }}
+                  >
+                    {/* backdrop */}
+                    {bg ? (
+                      <img src={bg} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+                    ) : (
+                      <div
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          background:
+                            "radial-gradient(900px 520px at 85% -10%, rgba(var(--theme-ui-rgb, 120,200,150),0.22), transparent 60%), radial-gradient(700px 500px at 0% 110%, rgba(var(--theme-ui-rgb, 120,200,150),0.12), transparent 60%), linear-gradient(180deg,#0b0e10,#06080a)",
+                        }}
+                      />
+                    )}
+                    <div style={{ position: "absolute", inset: 0, background: `linear-gradient(180deg, rgba(4,6,8,${0.25 + opts.dim / 160}) 0%, rgba(4,6,8,${0.45 + opts.dim / 200}) 100%)` }} />
+
+                    <div style={{ position: "relative" }}>
+                      {/* header */}
+                      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 24 }}>
+                        <div>
+                          <div style={{ fontSize: 62, lineHeight: 1.02, fontWeight: 700, letterSpacing: "-0.03em" }}>
+                            {month} <span style={{ fontWeight: 300, opacity: 0.62 }}>{year}</span>
+                          </div>
+                          {opts.stats && (
+                            <div style={{ marginTop: 16, display: "flex", gap: 22, fontSize: 18, color: "rgba(255,255,255,0.7)", letterSpacing: "0.02em" }}>
+                              <span><b style={{ color: "#fff" }}>{total.days}</b> trading {total.days === 1 ? "day" : "days"}</span>
+                              <span><b style={{ color: `rgb(${POS})` }}>{total.green}</b> green</span>
+                              <span><b style={{ color: `rgb(${NEG})` }}>{total.red}</b> red</span>
+                              {total.dayWr !== null && <span><b style={{ color: "#fff" }}>{total.dayWr}%</b> day win rate</span>}
+                            </div>
+                          )}
+                        </div>
+                        <div style={{ textAlign: "right" }}>
+                          <div style={{ fontSize: 15, letterSpacing: "0.28em", color: "rgba(255,255,255,0.55)" }}>NET {opts.unit === "usd" ? "P&L" : "R"}</div>
+                          <div style={{ marginTop: 6, fontSize: 70, lineHeight: 1, fontWeight: 700, letterSpacing: "-0.035em", color: tone(totalSign), textShadow: "0 6px 40px rgba(0,0,0,0.5)" }}>
+                            {opts.unit === "usd" ? usd(total.pnl) : rr(total.r)}
+                          </div>
+                          {(opts.handle || (opts.account && accountLabel)) && (
+                            <div style={{ marginTop: 16, display: "flex", justifyContent: "flex-end", gap: 10 }}>
+                              {opts.handle && <Chip>@{handle}</Chip>}
+                              {opts.account && accountLabel && <Chip dot>{accountLabel}</Chip>}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* grid */}
+                      <div style={{ marginTop: 40, display: "grid", gridTemplateColumns: gridCols, columnGap: 12, rowGap: 12 }}>
+                        {DAYS.slice(0, cols).map((d) => (
+                          <div key={d} style={{ fontSize: 14, letterSpacing: "0.26em", color: "rgba(255,255,255,0.5)", paddingLeft: 6 }}>{d}</div>
+                        ))}
+                        {hasWeekCol && <div style={{ fontSize: 14, letterSpacing: "0.26em", color: "rgba(255,255,255,0.5)", textAlign: "right", paddingRight: 6 }}>WEEK</div>}
+
+                        {weeks.map((week, wi) => {
+                          const cells = week.slice(0, cols);
+                          const wk = week.reduce((a, c) => { const v = byDay.get(dayKey(c.date)); return v ? { pnl: a.pnl + v.pnl, r: a.r + v.r, n: a.n + 1 } : a; }, { pnl: 0, r: 0, n: 0 });
+                          return (
+                            <div key={wi} style={{ display: "contents" }}>
+                              {cells.map((c) => {
+                                const v = c.inMonth ? byDay.get(dayKey(c.date)) : undefined;
+                                const s = v ? sign(v) : 0;
+                                const c2 = v ? tone(s) : "";
+                                return (
+                                  <div
+                                    key={c.date.toISOString()}
+                                    style={{
+                                      height: 112,
+                                      boxSizing: "border-box",
+                                      borderRadius: 20,
+                                      padding: "12px 14px",
+                                      border: v && s !== 0 ? `1px solid color-mix(in srgb, ${c2} 55%, transparent)` : "1px solid rgba(255,255,255,0.09)",
+                                      background:
+                                        v && s !== 0
+                                          ? `linear-gradient(180deg, color-mix(in srgb, ${c2} 22%, rgba(8,10,12,${cellA + 0.12})), rgba(8,10,12,${cellA + 0.1}))`
+                                          : `rgba(8,10,12,${c.inMonth ? cellA : cellA * 0.45})`,
+                                      opacity: c.inMonth ? 1 : 0.45,
+                                      display: "flex",
+                                      flexDirection: "column",
+                                      justifyContent: "space-between",
+                                    }}
+                                  >
+                                    <div style={{ fontSize: 16, color: "rgba(255,255,255,0.62)", fontWeight: 500 }}>{c.date.getDate()}</div>
+                                    {v && (
+                                      <div>
+                                        <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: "-0.03em", color: c2, lineHeight: 1 }}>{val(v)}</div>
+                                        <div style={{ marginTop: 6, fontSize: 13, color: "rgba(255,255,255,0.55)" }}>
+                                          {v.count} trade{v.count === 1 ? "" : "s"} · {Math.round((v.wins / v.count) * 100)}%
+                                        </div>
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                              {hasWeekCol && (
+                                <div style={{ height: 112, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "flex-end", paddingRight: 6 }}>
+                                  {wk.n > 0 ? (
+                                    <>
+                                      <div style={{ fontSize: 13, color: "rgba(255,255,255,0.5)", letterSpacing: "0.04em" }}>{wk.n} traded</div>
+                                      <div style={{ marginTop: 4, fontSize: 26, fontWeight: 700, letterSpacing: "-0.02em", color: tone(sign(wk)) }}>{val(wk)}</div>
+                                    </>
+                                  ) : (
+                                    <div style={{ fontSize: 20, color: "rgba(255,255,255,0.22)" }}>—</div>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* footer */}
+                      <div style={{ marginTop: 32, display: "flex", alignItems: "center", justifyContent: "space-between", color: "rgba(255,255,255,0.7)" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 17, fontWeight: 600, letterSpacing: "0.02em" }}>
+                          <LogoMark size={24} style={{ color: "#fff" }} /> Trade Sentinel
+                        </div>
+                        <div style={{ fontSize: 14, letterSpacing: "0.28em", color: "rgba(255,255,255,0.45)" }}>
+                          TRADESENTINEL.CO
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* controls */}
+          <div className="space-y-4">
+            <div className="glass-card rounded-2xl p-4">
+              <div className="mb-3 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">Background</div>
+              <div className="flex items-center gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()} className="flex-1 gap-1.5 border-border/60">
+                  <ImagePlus className="h-3.5 w-3.5" /> {bg ? "Change photo" : "Upload photo"}
+                </Button>
+                {bg && (
+                  <Button type="button" variant="ghost" size="sm" onClick={clearPhoto} aria-label="Remove photo">
+                    <X className="h-4 w-4" />
+                  </Button>
+                )}
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void pickPhoto(f);
+                    e.target.value = "";
+                  }}
+                />
+              </div>
+              <div className="mt-4 space-y-3">
+                <Labeled label="Photo darkness" value={opts.dim}>
+                  <Slider value={[opts.dim]} min={0} max={100} step={1} onValueChange={(v) => set("dim", v[0])} />
+                </Labeled>
+                <Labeled label="Tile frost" value={opts.glass}>
+                  <Slider value={[opts.glass]} min={0} max={100} step={1} onValueChange={(v) => set("glass", v[0])} />
+                </Labeled>
+              </div>
+            </div>
+
+            <div className="glass-card rounded-2xl p-4">
+              <div className="mb-3 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">Show</div>
+              <div className="mb-3 inline-flex w-full rounded-full border border-border/60 bg-background/60 p-1">
+                {([["usd", "$ Dollars"], ["r", "R multiples"]] as const).map(([k, l]) => (
+                  <button key={k} type="button" onClick={() => set("unit", k)} className={`flex-1 rounded-full px-3 py-1.5 text-xs font-medium transition ${opts.unit === k ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}>
+                    {l}
+                  </button>
+                ))}
+              </div>
+              <p className="mb-3 text-[11px] text-muted-foreground">R multiples share your results without revealing account size.</p>
+              <Row label="Weekly totals" checked={opts.week} onChange={(v) => set("week", v)} />
+              <Row label="Month stats" checked={opts.stats} onChange={(v) => set("stats", v)} />
+              <Row label={`@${handle}`} checked={opts.handle} onChange={(v) => set("handle", v)} />
+              <Row label={accountLabel ? `Account · ${accountLabel}` : "Account name"} checked={opts.account} onChange={(v) => set("account", v)} />
+              <Button type="button" variant="ghost" size="sm" className="mt-2 gap-1.5 text-muted-foreground" onClick={() => setOpts(DEFAULTS)}>
+                <RotateCcw className="h-3.5 w-3.5" /> Reset
+              </Button>
+            </div>
+
+            <div className="grid gap-2">
+              <Button onClick={() => void run("copy")} disabled={busy} className="auth-cta w-full justify-center gap-2">
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Copy className="h-4 w-4" />} Copy image
+              </Button>
+              <Button onClick={() => void run("save")} disabled={busy} variant="outline" className="w-full justify-center gap-2 border-border/60">
+                <Download className="h-4 w-4" /> Download PNG
+              </Button>
+            </div>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function Chip({ children, dot }: { children: React.ReactNode; dot?: boolean }) {
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "9px 16px", borderRadius: 999, background: "rgba(8,10,12,0.55)", border: "1px solid rgba(255,255,255,0.16)", fontSize: 15, letterSpacing: "0.06em", color: "rgba(255,255,255,0.88)" }}>
+      {dot && <i style={{ width: 7, height: 7, borderRadius: 99, background: "rgb(var(--theme-ui-rgb, 120,200,150))" }} />}
+      {children}
+    </span>
+  );
+}
+function Labeled({ label, value, children }: { label: string; value: number; children: React.ReactNode }) {
+  return (
+    <div>
+      <div className="mb-2 flex items-center justify-between text-[11px] text-muted-foreground"><span>{label}</span><span className="tabular-nums">{value}</span></div>
+      {children}
+    </div>
+  );
+}
+function Row({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div className="flex items-center justify-between gap-3 py-1.5">
+      <span className="truncate text-sm">{label}</span>
+      <Switch checked={checked} onCheckedChange={onChange} aria-label={label} />
+    </div>
+  );
+}

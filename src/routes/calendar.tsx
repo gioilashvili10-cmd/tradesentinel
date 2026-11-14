@@ -14,7 +14,9 @@ import {
   Tag as TagIcon,
   FileText,
   Filter,
+  Share2,
 } from "lucide-react";
+import { CalendarShareDialog } from "@/components/calendar/CalendarShareDialog";
 import { computeMetrics, countsInRR, loadTrades, type Trade } from "@/lib/trades";
 
 export const Route = createFileRoute("/calendar")({
@@ -37,6 +39,7 @@ function CalendarPage() {
   });
   const [openDay, setOpenDay] = useState<Date | null>(null);
   const [openWeek, setOpenWeek] = useState<number | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
 
   useEffect(() => {
     const load = () => setTrades(loadTrades(true));
@@ -128,6 +131,9 @@ function CalendarPage() {
             className="cj-today cj-mono"
           >
             Today
+          </button>
+          <button type="button" onClick={() => setShareOpen(true)} className="cj-today cj-mono" aria-label="Share this month as an image" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <Share2 className="h-3.5 w-3.5" /> Share
           </button>
         </div>
       </div>
@@ -249,6 +255,8 @@ function CalendarPage() {
         groupByDay
         onClose={() => setOpenWeek(null)}
       />
+
+      <CalendarShareDialog open={shareOpen} onClose={() => setShareOpen(false)} cursor={cursor} monthTrades={monthTrades} />
     </div>
   );
 }
