@@ -563,7 +563,7 @@ export function CalendarShareDialog({
                       {/* footer */}
                       <div style={{ marginTop: 32, display: "flex", alignItems: "center", justifyContent: "space-between", color: "rgba(255,255,255,0.7)" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 17, fontWeight: 600, letterSpacing: "0.02em" }}>
-                          <LogoMark size={24} style={{ color: "#fff" }} /> Trade Sentinel
+                          <LogoMark size={24} style={{ color: "#fff" }} /> Velocity
                         </div>
                         <div style={{ fontSize: 14, letterSpacing: "0.28em", color: "rgba(255,255,255,0.45)" }}>
                           TRADESENTINEL.CO

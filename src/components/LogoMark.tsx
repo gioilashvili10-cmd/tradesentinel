@@ -1,6 +1,6 @@
 import { LOGO_PATH } from "@/lib/logo-path";
 
-/** Trade Sentinel brand mark (single colour, inherits `currentColor`). */
+/** Velocity brand mark (single colour, inherits `currentColor`). */
 export function LogoMark({ className, size, style }: { className?: string; size?: number; style?: React.CSSProperties }) {
   return (
     <svg

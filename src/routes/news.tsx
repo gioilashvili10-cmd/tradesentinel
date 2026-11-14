@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/news")({
   head: () => ({
     meta: [
-      { title: "News — Trade Sentinel" },
+      { title: "News — Velocity" },
       { name: "description", content: "USD economic events with impact levels and instant alerts." },
     ],
   }),
@@ -293,7 +293,7 @@ function NewsPage() {
                 {prefs.notify ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4 opacity-60" />}
                 <div>
                   <b>Alerts</b>
-                  <span>{perm === "denied" ? "Blocked in browser settings" : inApp ? "Desktop notifications" : "While Trade Sentinel is open"}</span>
+                  <span>{perm === "denied" ? "Blocked in browser settings" : inApp ? "Desktop notifications" : "While Velocity is open"}</span>
                 </div>
                 <Switch checked={prefs.notify} onCheckedChange={(v) => void toggleNotify(v)} aria-label="Alerts" />
               </div>

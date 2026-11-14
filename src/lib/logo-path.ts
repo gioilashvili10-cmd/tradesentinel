@@ -1,5 +1,5 @@
 /**
- * Trade Sentinel mark — 100×100 viewBox, fill-rule evenodd.
+ * Velocity mark — 100×100 viewBox, fill-rule evenodd.
  * Perfectly round outline (radius 50) and a perfectly round centre hole; edges are densely sampled so they stay smooth at any size.
  */
 export const LOGO_PATH =

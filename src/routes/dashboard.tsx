@@ -37,7 +37,7 @@ import {
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
     meta: [
-      { title: "Dashboard — Trade Sentinel" },
+      { title: "Dashboard — Velocity" },
       { name: "description", content: "Institutional trading analytics dashboard." },
     ],
   }),

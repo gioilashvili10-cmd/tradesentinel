@@ -84,7 +84,7 @@ export function ThemeMockPreview({ prefs }: { prefs: ThemePrefs }) {
             >
               TS
             </span>
-            <span className="text-[10px] font-bold tracking-tight">Sentinel</span>
+            <span className="text-[10px] font-bold tracking-tight">Velocity</span>
           </div>
           {["Dashboard", "Log Trade", "Calendar", "Insights"].map((item, i) => (
             <div

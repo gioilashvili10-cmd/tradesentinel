@@ -13,8 +13,8 @@ import { prefersReducedMotion, useScrollReveal } from "@/components/landing/hook
 
 const FAQ: { q: string; a: string }[] = [
             {
-              q: "How much does Trade Sentinel cost?",
-              a: "Trade Sentinel is free to start. The journal (unlimited trades and accounts), analytics, calendar, reviews and share cards need no card, and every new account gets 7 days of full Pro with no card. After that you can stay on the free plan or continue with Pro, which unlocks replay backtesting, the discipline checklist, the session breakdown and the appearance studio. Pro is $10/month or $90/year, billed from the day you choose it, and you can cancel any time. The final price, including any taxes for your region, is shown in the checkout before you confirm.",
+              q: "How much does Velocity cost?",
+              a: "Velocity is free to start. The journal (unlimited trades and accounts), analytics, calendar, reviews and share cards need no card, and every new account gets 7 days of full Pro with no card. After that you can stay on the free plan or continue with Pro, which unlocks replay backtesting, the discipline checklist, the session breakdown and the appearance studio. Pro is $10/month or $90/year, billed from the day you choose it, and you can cancel any time. The final price, including any taxes for your region, is shown in the checkout before you confirm.",
             },
             {
               q: "Which markets and instruments does it support?",
@@ -41,8 +41,8 @@ const FAQ: { q: string; a: string }[] = [
               a: "Yes — see our Refund Policy linked in the footer. If something goes wrong or the product isn't the right fit, contact support and we'll make it right.",
             },
             {
-              q: "Is Trade Sentinel financial advice?",
-              a: "No. Trade Sentinel is an analytical journaling and educational tool. We don't provide financial advice, investment advice, trading signals, or broker services. All trading decisions are yours.",
+              q: "Is Velocity financial advice?",
+              a: "No. Velocity is an analytical journaling and educational tool. We don't provide financial advice, investment advice, trading signals, or broker services. All trading decisions are yours.",
             },
 ];
 
@@ -56,9 +56,9 @@ export const Route = createFileRoute("/")({
       { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image", content: "https://tradesentinel.co/og-image.png" },
-      { title: "Trade Sentinel — Trade Smarter, Trade Disciplined" },
-      { name: "description", content: "Trade Sentinel is the all-in-one trading journal that tracks your psychology, reveals your edge, and helps you review your trades and spot patterns in your own results." },
-      { property: "og:title", content: "Trade Sentinel — Trade Smarter, Trade Disciplined" },
+      { title: "Velocity — Trade Smarter, Trade Disciplined" },
+      { name: "description", content: "Velocity is the all-in-one trading journal that tracks your psychology, reveals your edge, and helps you review your trades and spot patterns in your own results." },
+      { property: "og:title", content: "Velocity — Trade Smarter, Trade Disciplined" },
       { property: "og:description", content: "Premium trading journal & analytics for disciplined traders." },
     ],
     links: [{ rel: "canonical", href: "https://tradesentinel.co" }, { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" }],
@@ -82,7 +82,7 @@ const NAV: { label: string; id: string }[] = [
 
 /* ---------- Manifesto: words light up as you scroll ---------- */
 const MANIFESTO: { w: string; i?: boolean }[] = (
-  "Most journals *store* your trades. Trade Sentinel *reads* them back to you — which setups pay, which sessions bleed, and which emotion costs you the most."
+  "Most journals *store* your trades. Velocity *reads* them back to you — which setups pay, which sessions bleed, and which emotion costs you the most."
 )
   .split(" ")
   .map((w) => (w.startsWith("*") ? { w: w.replace(/\*/g, ""), i: true } : { w }));
@@ -269,9 +269,9 @@ function Landing() {
 
       {/* Nav */}
       <header className={cn("lp-nav", scrolled && "is-scrolled")}>
-        <button className="lp-brand" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Trade Sentinel">
+        <button className="lp-brand" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Velocity">
           <span className="lp-brand-mark"><LogoMark className="h-[22px] w-[22px]" /></span>
-          Trade Sentinel
+          Velocity
         </button>
         <nav className="lp-links lp-mono">
           {NAV.map((l) => (
@@ -305,7 +305,7 @@ function Landing() {
             <Lines delay={250}>{["Stop guessing.", <em key="b">Start measuring.</em>]}</Lines>
           </h1>
           <p className="lp-sub lp-dim lp-fade" style={{ ["--d" as string]: "900ms" } as CSSProperties}>
-            Trade Sentinel reads your trades back to you — which setups pay, which sessions bleed, and which emotion costs you the most.
+            Velocity reads your trades back to you — which setups pay, which sessions bleed, and which emotion costs you the most.
           </p>
           <div className="lp-cta-row lp-fade" style={{ ["--d" as string]: "1100ms" } as CSSProperties}>
             <button onClick={goStart} className="lp-btn lp-btn-solid">
@@ -470,13 +470,13 @@ function Landing() {
           <Link to="/refunds" className="lp-dim">Refund Policy</Link>
         </div>
         <p className="lp-disclaimer lp-faint">
-          <strong className="lp-dim">Disclaimer:</strong> Trade Sentinel is an analytical trading journal and educational software tool. We do not provide
+          <strong className="lp-dim">Disclaimer:</strong> Velocity is an analytical trading journal and educational software tool. We do not provide
           financial advice, investment advice, trading signals, or broker services. Trading financial markets involves high risk, and users are solely
           responsible for their trading decisions. Past performance does not guarantee future results. Backtests and replays use historical data
           and simulated execution, which have inherent limitations and do not reflect real market conditions such as slippage, liquidity or fees.
           Figures shown on this page are sample data for illustration, not real results.
         </p>
-        <p className="lp-faint mt-6">© {new Date().getFullYear()} Sentinel Ltd. Trade Sentinel — trade with discipline.</p>
+        <p className="lp-faint mt-6">© {new Date().getFullYear()} Sentinel Ltd. Velocity — trade with discipline.</p>
         <p className="lp-faint mx-auto mt-2 max-w-2xl text-[10.5px] leading-relaxed">
           Sentinel Ltd., Aghmasheneblis 44, Kobuleti, Georgia. Our order process is conducted by our online reseller
           Paddle.com, the Merchant of Record for all our orders.

@@ -13,10 +13,10 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/checkout/$cycle")({
   head: () => ({
     meta: [
-      { title: "Secure Checkout — Trade Sentinel Pro" },
-      { name: "description", content: "Complete your Trade Sentinel Pro subscription securely with supported payment methods." },
-      { property: "og:title", content: "Secure Checkout — Trade Sentinel Pro" },
-      { property: "og:description", content: "Complete your Trade Sentinel Pro subscription securely with supported payment methods." },
+      { title: "Secure Checkout — Velocity Pro" },
+      { name: "description", content: "Complete your Velocity Pro subscription securely with supported payment methods." },
+      { property: "og:title", content: "Secure Checkout — Velocity Pro" },
+      { property: "og:description", content: "Complete your Velocity Pro subscription securely with supported payment methods." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -242,7 +242,7 @@ function CheckoutPage() {
         {/* Plan summary */}
         <section className="lg:sticky lg:top-10 lg:self-start">
           <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.24em] text-primary">
-            Trade Sentinel Pro <VerifiedSeal size={16} className="text-primary" />
+            Velocity Pro <VerifiedSeal size={16} className="text-primary" />
           </div>
           <h1 className="mt-4 text-[2rem] font-semibold leading-[1.1] tracking-tight sm:text-[2.6rem]">
             {startsWithTrial ? <>Start your 7-day <span className="text-primary">free trial</span></> : <>Activate <span className="text-primary">Pro</span></>}

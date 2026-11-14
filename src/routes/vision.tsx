@@ -11,7 +11,7 @@ import { Telescope, Sparkles, Plus, Trash2, CheckCircle2, Circle, Target, Quote,
 export const Route = createFileRoute("/vision")({
   head: () => ({
     meta: [
-      { title: "Vision Board — Trade Sentinel" },
+      { title: "Vision Board — Velocity" },
       { name: "description", content: "Long-term trading milestones, affirmations and visualization goals." },
     ],
   }),

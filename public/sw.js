@@ -1,4 +1,4 @@
-// Minimal service worker for Trade Sentinel.
+// Minimal service worker for Velocity.
 // It makes the site installable as an app. It deliberately does NOT cache pages
 // or API calls: the app is server-rendered with login and live data, so stale
 // cached copies could show the wrong account or outdated numbers.
@@ -7,7 +7,7 @@
 const OFFLINE_HTML = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Trade Sentinel — Offline</title>
+<title>Velocity — Offline</title>
 <style>
   html,body{height:100%;margin:0;background:#000;color:#e8fff1;font-family:system-ui,sans-serif}
   body{display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
@@ -17,7 +17,7 @@ const OFFLINE_HTML = `<!doctype html>
 </style></head>
 <body><div>
   <h1>You're offline</h1>
-  <p>Trade Sentinel needs an internet connection. Check it and try again.</p>
+  <p>Velocity needs an internet connection. Check it and try again.</p>
   <button onclick="location.reload()">Try again</button>
 </div></body></html>`;
 

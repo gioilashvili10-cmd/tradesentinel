@@ -9,10 +9,10 @@ export const Route = createFileRoute("/terms")({
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://tradesentinel.co/terms" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "Terms of Service — Trade Sentinel" },
-      { name: "description", content: "Terms of Service for Trade Sentinel by Sentinel Ltd." },
-      { property: "og:title", content: "Terms of Service — Trade Sentinel" },
-      { property: "og:description", content: "Terms of Service for Trade Sentinel by Sentinel Ltd." },
+      { title: "Terms of Service — Velocity" },
+      { name: "description", content: "Terms of Service for Velocity by Sentinel Ltd." },
+      { property: "og:title", content: "Terms of Service — Velocity" },
+      { property: "og:description", content: "Terms of Service for Velocity by Sentinel Ltd." },
       { name: "robots", content: "index,follow" },
     ],
   }),
@@ -23,20 +23,20 @@ function TermsPage() {
   return (
     <LegalPageLayout
       title="Terms of Service"
-      subtitle="The rules and responsibilities that govern your use of Trade Sentinel."
+      subtitle="The rules and responsibilities that govern your use of Velocity."
       icon="terms"
       lastUpdated={LEGAL_UPDATED}
     >
       <p>
         This page is maintained by <strong>Sentinel Ltd.</strong> to describe the terms that govern
-        your use of the Trade Sentinel service ("Service"). By creating an account or continuing to
+        your use of the Velocity service ("Service"). By creating an account or continuing to
         use the Service you agree to these Terms. If you do not agree, do not use the Service.
       </p>
 
       <h2 className="text-xl font-semibold text-foreground">1. Who we are</h2>
       <p>
         The Service is provided by <strong>Sentinel Ltd.</strong> ("Sentinel Ltd.", "we", "us"). When
-        you use Trade Sentinel you are contracting with Sentinel Ltd.
+        you use Velocity you are contracting with Sentinel Ltd.
       </p>
       <address className="not-italic text-sm text-muted-foreground">
         <strong className="text-foreground/75">Sentinel Ltd.</strong>
@@ -48,7 +48,7 @@ function TermsPage() {
 
       <h2 className="text-xl font-semibold text-foreground">2. The Service</h2>
       <p>
-        Trade Sentinel is a trading journal and analytics tool that lets individual traders log
+        Velocity is a trading journal and analytics tool that lets individual traders log
         trades, review performance, and visualize their results. The Service is provided for personal
         analysis and educational purposes only.
       </p>
@@ -68,7 +68,7 @@ function TermsPage() {
         style={{ boxShadow: "0 0 25px rgba(var(--theme-ui-rgb),calc(0.15*var(--glow)))" }}
       >
         <p className="font-bold text-primary">
-          Trading Risk Disclaimer: Trade Sentinel is an analytical tool and software service. We do not
+          Trading Risk Disclaimer: Velocity is an analytical tool and software service. We do not
           provide financial advice, investment advice, trading signals, or brokerage services. Trading
           financial markets involves substantial risk, and users are solely responsible for their own
           trading decisions and outcomes.

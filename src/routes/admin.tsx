@@ -56,7 +56,7 @@ import { ManageUserAccess } from "@/components/admin/ManageUserAccess";
 export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
-      { title: "Admin · Trade Sentinel" },
+      { title: "Admin · Velocity" },
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),
@@ -319,7 +319,7 @@ function AdminPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `trade-sentinel-users-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `velocity-users-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }

@@ -24,16 +24,16 @@ export const Route = createFileRoute("/settings")({
 
   head: () => ({
     meta: [
-      { title: "Settings — Trade Sentinel" },
+      { title: "Settings — Velocity" },
       {
         name: "description",
         content:
-          "Manage your Trade Sentinel profile, appearance theme, and billing plan from one place.",
+          "Manage your Velocity profile, appearance theme, and billing plan from one place.",
       },
-      { property: "og:title", content: "Settings — Trade Sentinel" },
+      { property: "og:title", content: "Settings — Velocity" },
       {
         property: "og:description",
-        content: "Manage your profile, theme, and subscription in Trade Sentinel.",
+        content: "Manage your profile, theme, and subscription in Velocity.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

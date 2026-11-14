@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Trade Sentinel",
-  "short_name": "Trade Sentinel",
+  "name": "Velocity",
+  "short_name": "Velocity",
   "description": "Premium trading journal for disciplined traders.",
   "start_url": "/",
   "scope": "/",

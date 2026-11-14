@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 /**
- * "Ridge field" — the Trade Sentinel hero backdrop.
+ * "Ridge field" — the Velocity hero backdrop.
  * A stack of fine price-contours rolling toward the viewer, each one occluding the one behind it, with a slow
  * champagne "scan" travelling across them (the sentinel watching the market). The cursor lifts the terrain.
  *

@@ -1,7 +1,7 @@
 import type { ReactNode, SVGProps } from "react";
 
 /**
- * Trade Sentinel's own icon set — one consistent line style (1.6 stroke, round joins) with a
+ * Velocity's own icon set — one consistent line style (1.6 stroke, round joins) with a
  * soft inner fill for depth. Replaces emoji everywhere an account or goal picks an "icon".
  * Stored values are the ids below; old emoji values are still understood and mapped.
  */

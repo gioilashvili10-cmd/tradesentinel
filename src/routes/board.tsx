@@ -4,7 +4,7 @@ import { DrawBoard } from "@/components/board/DrawBoard";
 export const Route = createFileRoute("/board")({
   head: () => ({
     meta: [
-      { title: "Whiteboard — Trade Sentinel" },
+      { title: "Whiteboard — Velocity" },
       {
         name: "description",
         content: "An infinite whiteboard for sketching trade ideas, levels and chart screenshots.",

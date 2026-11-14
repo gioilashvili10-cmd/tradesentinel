@@ -96,7 +96,7 @@ export function GroupPnLCard() {
         // Fallback: download
         const a = document.createElement("a");
         a.href = dataUrl;
-        a.download = `trade-sentinel-pnl-${Date.now()}.png`;
+        a.download = `velocity-pnl-${Date.now()}.png`;
         a.click();
         toast.success("Downloaded share card");
       }
@@ -279,7 +279,7 @@ export function GroupPnLCard() {
       {/* Footer */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/5 px-4 py-2 text-[10px] text-muted-foreground sm:px-5">
         <span className="truncate">
-          Powered by <span className="font-semibold text-foreground">Trade Sentinel</span>
+          Powered by <span className="font-semibold text-foreground">Velocity</span>
         </span>
         <span className="font-mono">{new Date().toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>
       </div>

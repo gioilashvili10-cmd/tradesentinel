@@ -13,7 +13,7 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Reset Password — Trade Sentinel" },
+      { title: "Reset Password — Velocity" },
       { name: "description", content: "Set a new password for your account." },
     ],
   }),

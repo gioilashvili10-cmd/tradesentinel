@@ -48,11 +48,11 @@ export function LegalPageLayout({ title, subtitle, icon, lastUpdated = "July 19,
             className="group flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
             <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
-            Back to Trade Sentinel
+            Back to Velocity
           </Link>
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-primary" />
-            <span className="text-sm font-semibold tracking-tight">Trade Sentinel</span>
+            <span className="text-sm font-semibold tracking-tight">Velocity</span>
           </div>
         </div>
       </header>
@@ -115,7 +115,7 @@ export function LegalPageLayout({ title, subtitle, icon, lastUpdated = "July 19,
               className="inline-flex items-center justify-center rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90"
               style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))" }}
             >
-              Back to Trade Sentinel
+              Back to Velocity
             </Link>
           )}
         </div>

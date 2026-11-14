@@ -22,7 +22,7 @@ import { computeMetrics, countsInRR, loadTrades, type Trade } from "@/lib/trades
 export const Route = createFileRoute("/calendar")({
   head: () => ({
     meta: [
-      { title: "Calendar — Trade Sentinel" },
+      { title: "Calendar — Velocity" },
       { name: "description", content: "Monthly PnL calendar of your trading activity." },
     ],
   }),

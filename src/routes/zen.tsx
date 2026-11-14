@@ -7,7 +7,7 @@ import { Leaf, Sparkles } from "lucide-react";
 export const Route = createFileRoute("/zen")({
   head: () => ({
     meta: [
-      { title: "Zen Zone — Trade Sentinel" },
+      { title: "Zen Zone — Velocity" },
       {
         name: "description",
         content:

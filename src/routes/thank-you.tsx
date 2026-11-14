@@ -5,10 +5,10 @@ import { ArrowRight, Check } from "lucide-react";
 export const Route = createFileRoute("/thank-you")({
   head: () => ({
     meta: [
-      { title: "Welcome to Trade Sentinel" },
-      { name: "description", content: "Your Trade Sentinel account is ready. Start tracking your trades with institutional-grade analytics." },
-      { property: "og:title", content: "Welcome to Trade Sentinel" },
-      { property: "og:description", content: "Your Trade Sentinel account is ready. Start tracking your trades with institutional-grade analytics." },
+      { title: "Welcome to Velocity" },
+      { name: "description", content: "Your Velocity account is ready. Start tracking your trades with institutional-grade analytics." },
+      { property: "og:title", content: "Welcome to Velocity" },
+      { property: "og:description", content: "Your Velocity account is ready. Start tracking your trades with institutional-grade analytics." },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://tradesentinel.co/thank-you" },
       { name: "twitter:card", content: "summary" },
