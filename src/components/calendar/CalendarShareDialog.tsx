@@ -32,6 +32,8 @@ interface Opts {
   solid: string;
   /** How solid the day tiles are: 0 = completely transparent (the background shows straight through). */
   tile: number;
+  /** Photo only: how much the photo is blurred *behind* the tiles (frosted glass), 0–100. */
+  frost: number;
   outline: boolean;
   /** Tint winning / losing days green / red. */
   tint: boolean;
@@ -41,7 +43,7 @@ interface Opts {
   account: boolean;
   stats: boolean;
 }
-const DEFAULTS: Opts = { bg: "theme", dim: 52, zoom: 100, posX: 50, posY: 50, blur: 0, solid: "#0b0e10", tile: 40, outline: true, tint: true, unit: "usd", week: true, handle: true, account: true, stats: true };
+const DEFAULTS: Opts = { bg: "theme", dim: 52, zoom: 100, posX: 50, posY: 50, blur: 0, solid: "#0b0e10", tile: 30, frost: 40, outline: true, tint: false, unit: "usd", week: true, handle: true, account: true, stats: true };
 
 const PRESETS: { id: Exclude<BgKind, "photo" | "solid" | "clear">; label: string; css: string }[] = [
   { id: "theme", label: "Theme", css: "radial-gradient(900px 520px at 85% -10%, rgba(var(--theme-ui-rgb, 120,200,150),0.22), transparent 60%), radial-gradient(700px 500px at 0% 110%, rgba(var(--theme-ui-rgb, 120,200,150),0.12), transparent 60%), linear-gradient(180deg,#0b0e10,#06080a)" },
@@ -176,6 +178,72 @@ export function CalendarShareDialog({
     return () => { cancelAnimationFrame(raf); ro?.disconnect(); };
   }, [open]);
 
+  /* Frosted glass. The PNG renderer can't do backdrop-filter, so the blurred picture is baked once as an image of the whole card
+     and each tile shows its own slice of it (same position as on the card). */
+  const imgRef = useRef<{ src: string; el: HTMLImageElement } | null>(null);
+  const [frostUrl, setFrostUrl] = useState<string | null>(null);
+  const [tilePos, setTilePos] = useState<Record<string, { x: number; y: number }>>({});
+
+  useEffect(() => {
+    if (!open || opts.bg !== "photo" || !bg || opts.frost <= 0) {
+      setFrostUrl(null);
+      return;
+    }
+    let dead = false;
+    const id = window.setTimeout(async () => {
+      try {
+        if (!imgRef.current || imgRef.current.src !== bg) {
+          const el = await new Promise<HTMLImageElement>((res, rej) => {
+            const i = new Image();
+            i.onload = () => res(i);
+            i.onerror = () => rej(new Error("img"));
+            i.src = bg;
+          });
+          imgRef.current = { src: bg, el };
+        }
+        const img = imgRef.current.el;
+        const H = Math.max(200, cardH);
+        const f = 0.5; // half resolution is plenty for a blurred layer
+        const W2 = Math.round(CW * f), H2 = Math.round(H * f);
+        const c = document.createElement("canvas");
+        c.width = W2; c.height = H2;
+        const g = c.getContext("2d");
+        if (!g) return;
+        // same geometry as the visible photo: object-fit: cover + object-position, then zoom about the focus point
+        const px = opts.posX / 100, py = opts.posY / 100;
+        const k0 = Math.max(W2 / img.naturalWidth, H2 / img.naturalHeight);
+        const dw = img.naturalWidth * k0, dh = img.naturalHeight * k0;
+        const dx = (W2 - dw) * px, dy = (H2 - dh) * py;
+        const z = Math.max(opts.zoom, 100) / 100 + opts.blur * 0.012;
+        const ox = px * W2, oy = py * H2;
+        g.save();
+        g.translate(ox, oy); g.scale(z, z); g.translate(-ox, -oy);
+        g.drawImage(img, dx, dy, dw, dh);
+        g.restore();
+        const gr = g.createLinearGradient(0, 0, 0, H2);
+        gr.addColorStop(0, `rgba(4,6,8,${opts.dim / 140})`);
+        gr.addColorStop(1, `rgba(4,6,8,${0.12 + opts.dim / 125})`);
+        g.fillStyle = gr;
+        g.fillRect(0, 0, W2, H2);
+        // blur by shrinking and stretching back (works in every browser, unlike canvas filters)
+        const k = 1 + opts.frost / 5;
+        const sm = document.createElement("canvas");
+        sm.width = Math.max(4, Math.round(W2 / k)); sm.height = Math.max(4, Math.round(H2 / k));
+        const sg = sm.getContext("2d");
+        if (!sg) return;
+        sg.imageSmoothingQuality = "high";
+        sg.drawImage(c, 0, 0, sm.width, sm.height);
+        g.imageSmoothingQuality = "high";
+        g.clearRect(0, 0, W2, H2);
+        g.drawImage(sm, 0, 0, W2, H2);
+        if (!dead) setFrostUrl(c.toDataURL("image/jpeg", 0.8));
+      } catch {
+        if (!dead) setFrostUrl(null);
+      }
+    }, 140);
+    return () => { dead = true; window.clearTimeout(id); };
+  }, [open, bg, opts.bg, opts.frost, opts.zoom, opts.posX, opts.posY, opts.dim, opts.blur, cardH]);
+
   const sess = getSession();
   const handle = (sess?.fullName || "trader").toLowerCase().replace(/[^a-z0-9_]+/g, "") || "trader";
   const accountLabel = useMemo(() => {
@@ -207,6 +275,25 @@ export function CalendarShareDialog({
   const weeks = useMemo(() => buildWeeks(cursor), [cursor]);
   const cols = useMemo(() => (monthTrades.some((t) => { const g = new Date(t.datetime).getDay(); return g === 0 || g === 6; }) ? 7 : 5), [monthTrades]);
 
+  // where every tile sits on the card (so it can show the matching slice of the frosted picture)
+  useEffect(() => {
+    if (!open || !frostUrl) return;
+    const id = requestAnimationFrame(() => {
+      const root = cardRef.current;
+      if (!root) return;
+      const next: Record<string, { x: number; y: number }> = {};
+      root.querySelectorAll<HTMLElement>("[data-tile]").forEach((el) => {
+        let x = 0, y = 0;
+        let n: HTMLElement | null = el;
+        while (n && n !== root) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent as HTMLElement | null; }
+        next[el.dataset.tile!] = { x, y };
+      });
+      setTilePos(next);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [open, frostUrl, cardH, cols, weeks.length, opts.week, opts.stats, opts.handle, opts.account]);
+
+
   const val = (v: { pnl: number; r: number }, compact = true) => (opts.unit === "usd" ? usd(v.pnl, compact) : rr(v.r));
   const sign = (v: { pnl: number; r: number }) => { const x = opts.unit === "usd" ? v.pnl : v.r; return x > 0.005 ? 1 : x < -0.005 ? -1 : 0; };
 
@@ -228,6 +315,26 @@ export function CalendarShareDialog({
   const clearBg = opts.bg === "clear";
   const preset = PRESETS.find((p) => p.id === opts.bg) ?? PRESETS[0];
   const shadow = "0 2px 16px rgba(0,0,0,0.55)";
+  // numbers: neutral white by default, soft red for losses; the colourful look is the "Tint" option
+  const numTone = (sg: number) => (opts.tint ? tone(sg) : sg < 0 ? `rgb(${NEG})` : "rgba(255,255,255,0.96)");
+  const tileBg = (inMonth: boolean, sg: number, traded: boolean, c2: string, pos?: { x: number; y: number }): React.CSSProperties => {
+    if (!inMonth) return { background: "transparent" };
+    const a = Math.min(0.85, cellA + (traded ? 0.1 : 0));
+    const base = `rgba(10,13,17,${a})`;
+    const top = traded && sg !== 0 && opts.tint ? `color-mix(in srgb, ${c2} 24%, ${base})` : base;
+    const bottom = traded && sg !== 0 && opts.tint ? `color-mix(in srgb, ${c2} 8%, ${base})` : base;
+    const layers = [`linear-gradient(180deg, ${top}, ${bottom})`];
+    if (frostUrl && pos) {
+      // the blurred picture, shifted so this tile shows exactly the part of the card it covers
+      return {
+        backgroundImage: `${layers[0]}, url(${frostUrl})`,
+        backgroundSize: `auto, ${CW}px ${cardH}px`,
+        backgroundPosition: `0 0, ${-pos.x - 1}px ${-pos.y - 1}px`,
+        backgroundRepeat: "no-repeat",
+      };
+    }
+    return { background: layers[0] };
+  };
 
   async function pickPhoto(f: File) {
     try {
@@ -371,7 +478,7 @@ export function CalendarShareDialog({
                         </div>
                         <div style={{ textAlign: "right" }}>
                           <div style={{ fontSize: 15, letterSpacing: "0.28em", color: "rgba(255,255,255,0.55)" }}>NET {opts.unit === "usd" ? "P&L" : "R"}</div>
-                          <div style={{ marginTop: 6, fontSize: 70, lineHeight: 1, fontWeight: 700, letterSpacing: "-0.035em", color: tone(totalSign), textShadow: "0 6px 40px rgba(0,0,0,0.5)" }}>
+                          <div style={{ marginTop: 6, fontSize: 70, lineHeight: 1, fontWeight: 700, letterSpacing: "-0.035em", color: numTone(totalSign), textShadow: "0 6px 40px rgba(0,0,0,0.5)" }}>
                             {opts.unit === "usd" ? usd(total.pnl) : rr(total.r)}
                           </div>
                           {(opts.handle || (opts.account && accountLabel)) && (
@@ -402,21 +509,23 @@ export function CalendarShareDialog({
                                 return (
                                   <div
                                     key={c.date.toISOString()}
+                                    data-tile={c.date.toISOString()}
                                     style={{
                                       height: 112,
                                       boxSizing: "border-box",
                                       borderRadius: 20,
                                       padding: "12px 14px",
-                                      border: opts.outline
-                                        ? v && s !== 0 && opts.tint
-                                          ? `1px solid color-mix(in srgb, ${c2} 55%, transparent)`
-                                          : "1px solid rgba(255,255,255,0.14)"
-                                        : "1px solid transparent",
-                                      background:
-                                        v && s !== 0 && opts.tint
-                                          ? `linear-gradient(180deg, color-mix(in srgb, ${c2} 24%, rgba(8,10,12,${cellA})), color-mix(in srgb, ${c2} 8%, rgba(8,10,12,${cellA})))`
-                                          : `rgba(8,10,12,${c.inMonth ? cellA : cellA * 0.45})`,
-                                      opacity: c.inMonth ? 1 : 0.5,
+                                      overflow: "hidden",
+                                      // days of the neighbouring months only keep their number, like a quiet placeholder
+                                      border: !c.inMonth
+                                        ? "1px solid transparent"
+                                        : opts.outline
+                                          ? v && s !== 0 && opts.tint
+                                            ? `1px solid color-mix(in srgb, ${c2} 55%, transparent)`
+                                            : "1px solid rgba(255,255,255,0.11)"
+                                          : "1px solid transparent",
+                                      ...tileBg(c.inMonth, v ? s : 0, !!v, c2, tilePos[c.date.toISOString()]),
+                                      opacity: c.inMonth ? 1 : 0.4,
                                       display: "flex",
                                       flexDirection: "column",
                                       justifyContent: "space-between",
@@ -425,7 +534,7 @@ export function CalendarShareDialog({
                                     <div style={{ fontSize: 16, color: "rgba(255,255,255,0.78)", fontWeight: 500, textShadow: shadow }}>{c.date.getDate()}</div>
                                     {v && (
                                       <div>
-                                        <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: "-0.03em", color: c2, lineHeight: 1, textShadow: shadow }}>{val(v)}</div>
+                                        <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: "-0.03em", color: numTone(s), lineHeight: 1, textShadow: shadow }}>{val(v)}</div>
                                         <div style={{ marginTop: 6, fontSize: 13, color: "rgba(255,255,255,0.7)", textShadow: shadow }}>
                                           {v.count} trade{v.count === 1 ? "" : "s"} · {Math.round((v.wins / v.count) * 100)}%
                                         </div>
@@ -439,7 +548,7 @@ export function CalendarShareDialog({
                                   {wk.n > 0 ? (
                                     <>
                                       <div style={{ fontSize: 13, color: "rgba(255,255,255,0.5)", letterSpacing: "0.04em" }}>{wk.n} traded</div>
-                                      <div style={{ marginTop: 4, fontSize: 26, fontWeight: 700, letterSpacing: "-0.02em", color: tone(sign(wk)) }}>{val(wk)}</div>
+                                      <div style={{ marginTop: 4, fontSize: 26, fontWeight: 700, letterSpacing: "-0.02em", color: numTone(sign(wk)) }}>{val(wk)}</div>
                                     </>
                                   ) : (
                                     <div style={{ fontSize: 20, color: "rgba(255,255,255,0.22)" }}>—</div>
@@ -523,7 +632,10 @@ export function CalendarShareDialog({
                   <Labeled label="Move up ↕ down" value={opts.posY}>
                     <Slider value={[opts.posY]} min={0} max={100} step={1} onValueChange={(v) => set("posY", v[0])} />
                   </Labeled>
-                  <Labeled label="Blur" value={opts.blur}>
+                  <Labeled label="Frost behind tiles" value={opts.frost}>
+                    <Slider value={[opts.frost]} min={0} max={100} step={1} onValueChange={(v) => set("frost", v[0])} />
+                  </Labeled>
+                  <Labeled label="Blur whole photo" value={opts.blur}>
                     <Slider value={[opts.blur]} min={0} max={24} step={1} onValueChange={(v) => set("blur", v[0])} />
                   </Labeled>
                 </div>
@@ -537,7 +649,7 @@ export function CalendarShareDialog({
               </Labeled>
               <div className="mt-2">
                 <Row label="Outline" checked={opts.outline} onChange={(v) => set("outline", v)} />
-                <Row label="Tint green / red days" checked={opts.tint} onChange={(v) => set("tint", v)} />
+                <Row label="Colour wins / losses" checked={opts.tint} onChange={(v) => set("tint", v)} />
               </div>
             </div>
 
