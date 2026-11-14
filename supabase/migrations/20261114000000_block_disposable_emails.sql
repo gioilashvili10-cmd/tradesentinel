@@ -26,7 +26,6 @@ insert into public.blocked_email_domains (domain) values
   ('20minutemail.com'),
   ('20minutemail.it'),
   ('30minutemail.com'),
-  ('33mail.com'),
   ('60minutemail.com'),
   ('abyssmail.com'),
   ('anonbox.net'),
@@ -95,7 +94,6 @@ insert into public.blocked_email_domains (domain) values
   ('guerrillamailblock.com'),
   ('gustr.com'),
   ('haltospam.com'),
-  ('hidemail.de'),
   ('hulapla.de'),
   ('icznn.com'),
   ('ieatspam.eu'),
@@ -115,7 +113,6 @@ insert into public.blocked_email_domains (domain) values
   ('jetable.org'),
   ('jourrapide.com'),
   ('jsrsolutions.com'),
-  ('kasmail.com'),
   ('klassmaster.com'),
   ('koszmail.pl'),
   ('kurzepost.de'),
@@ -132,7 +129,6 @@ insert into public.blocked_email_domains (domain) values
   ('m4ilweb.info'),
   ('mail-fake.com'),
   ('mail-temp.com'),
-  ('mail1a.de'),
   ('mailbox92.biz'),
   ('mailcatch.com'),
   ('maildrop.cc'),
@@ -146,7 +142,6 @@ insert into public.blocked_email_domains (domain) values
   ('mailinator.org'),
   ('mailinator.us'),
   ('mailinator2.com'),
-  ('mailme.lv'),
   ('mailmetrash.com'),
   ('mailmoat.com'),
   ('mailnator.com'),
@@ -156,7 +151,6 @@ insert into public.blocked_email_domains (domain) values
   ('mailsac.com'),
   ('mailscrap.com'),
   ('mailseal.de'),
-  ('mailshell.com'),
   ('mailshiv.com'),
   ('mailsiphon.com'),
   ('mailslapping.com'),
@@ -202,7 +196,6 @@ insert into public.blocked_email_domains (domain) values
   ('obobbo.com'),
   ('oneoffemail.com'),
   ('onewaymail.com'),
-  ('online.ms'),
   ('ordinaryamerican.net'),
   ('owlymail.com'),
   ('pjjkp.com'),
@@ -210,7 +203,6 @@ insert into public.blocked_email_domains (domain) values
   ('pokemail.net'),
   ('politikerclub.de'),
   ('poofy.org'),
-  ('proxymail.eu'),
   ('prtnx.com'),
   ('punkass.com'),
   ('putthisinyourspamdatabase.com'),
@@ -235,13 +227,10 @@ insert into public.blocked_email_domains (domain) values
   ('sendspamhere.com'),
   ('sharklasers.com'),
   ('shiftmail.com'),
-  ('shortmail.net'),
   ('skeefmail.com'),
   ('slopsbox.com'),
   ('smellfear.com'),
   ('snakemail.com'),
-  ('sneakemail.com'),
-  ('sofort-mail.de'),
   ('sogetthis.com'),
   ('spam.la'),
   ('spam4.me'),
@@ -270,7 +259,6 @@ insert into public.blocked_email_domains (domain) values
   ('spamfree24.info'),
   ('spamfree24.net'),
   ('spamfree24.org'),
-  ('spamgourmet.com'),
   ('spamherelots.com'),
   ('spamhereplease.com'),
   ('spamhole.com'),
@@ -366,7 +354,6 @@ insert into public.blocked_email_domains (domain) values
   ('xagloo.com'),
   ('xemaps.com'),
   ('xents.com'),
-  ('xmaily.com'),
   ('xoxy.net'),
   ('yapped.net'),
   ('yogamaven.com'),
@@ -396,6 +383,8 @@ declare
   dom text := lower(split_part(coalesce(_email, ''), '@', 2));
 begin
   if dom = '' or position('.' in dom) = 0 then return false; end if;
+  -- mainstream mailboxes are never blocked, whatever the table holds
+  if dom in ('gmail.com','googlemail.com','outlook.com','hotmail.com','live.com','msn.com','yahoo.com','ymail.com','icloud.com','me.com','mac.com','proton.me','protonmail.com','pm.me','aol.com','mail.ru','yandex.ru','yandex.com','gmx.com','gmx.de','web.de','mail.com','zoho.com','fastmail.com','hey.com','tutanota.com','qq.com','163.com','naver.com','mail.ge') then return false; end if;
   -- the address's own domain and every parent domain (x.y.mailinator.com -> y.mailinator.com -> mailinator.com)
   while position('.' in dom) > 0 loop
     if exists (select 1 from public.blocked_email_domains b where b.domain = dom) then return true; end if;

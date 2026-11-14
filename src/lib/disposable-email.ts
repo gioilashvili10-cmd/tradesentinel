@@ -18,7 +18,6 @@ const DOMAINS = new Set<string>([
   "20minutemail.com",
   "20minutemail.it",
   "30minutemail.com",
-  "33mail.com",
   "60minutemail.com",
   "abyssmail.com",
   "anonbox.net",
@@ -87,7 +86,6 @@ const DOMAINS = new Set<string>([
   "guerrillamailblock.com",
   "gustr.com",
   "haltospam.com",
-  "hidemail.de",
   "hulapla.de",
   "icznn.com",
   "ieatspam.eu",
@@ -107,7 +105,6 @@ const DOMAINS = new Set<string>([
   "jetable.org",
   "jourrapide.com",
   "jsrsolutions.com",
-  "kasmail.com",
   "klassmaster.com",
   "koszmail.pl",
   "kurzepost.de",
@@ -124,7 +121,6 @@ const DOMAINS = new Set<string>([
   "m4ilweb.info",
   "mail-fake.com",
   "mail-temp.com",
-  "mail1a.de",
   "mailbox92.biz",
   "mailcatch.com",
   "maildrop.cc",
@@ -138,7 +134,6 @@ const DOMAINS = new Set<string>([
   "mailinator.org",
   "mailinator.us",
   "mailinator2.com",
-  "mailme.lv",
   "mailmetrash.com",
   "mailmoat.com",
   "mailnator.com",
@@ -148,7 +143,6 @@ const DOMAINS = new Set<string>([
   "mailsac.com",
   "mailscrap.com",
   "mailseal.de",
-  "mailshell.com",
   "mailshiv.com",
   "mailsiphon.com",
   "mailslapping.com",
@@ -194,7 +188,6 @@ const DOMAINS = new Set<string>([
   "obobbo.com",
   "oneoffemail.com",
   "onewaymail.com",
-  "online.ms",
   "ordinaryamerican.net",
   "owlymail.com",
   "pjjkp.com",
@@ -202,7 +195,6 @@ const DOMAINS = new Set<string>([
   "pokemail.net",
   "politikerclub.de",
   "poofy.org",
-  "proxymail.eu",
   "prtnx.com",
   "punkass.com",
   "putthisinyourspamdatabase.com",
@@ -227,13 +219,10 @@ const DOMAINS = new Set<string>([
   "sendspamhere.com",
   "sharklasers.com",
   "shiftmail.com",
-  "shortmail.net",
   "skeefmail.com",
   "slopsbox.com",
   "smellfear.com",
   "snakemail.com",
-  "sneakemail.com",
-  "sofort-mail.de",
   "sogetthis.com",
   "spam.la",
   "spam4.me",
@@ -262,7 +251,6 @@ const DOMAINS = new Set<string>([
   "spamfree24.info",
   "spamfree24.net",
   "spamfree24.org",
-  "spamgourmet.com",
   "spamherelots.com",
   "spamhereplease.com",
   "spamhole.com",
@@ -358,7 +346,6 @@ const DOMAINS = new Set<string>([
   "xagloo.com",
   "xemaps.com",
   "xents.com",
-  "xmaily.com",
   "xoxy.net",
   "yapped.net",
   "yogamaven.com",
@@ -377,11 +364,16 @@ const DOMAINS = new Set<string>([
   "zzrgg.com",
 ]);
 
+// Mainstream mailboxes are never blocked, whatever the list says.
+const NEVER = new Set<string>(["gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "msn.com", "yahoo.com", "ymail.com", "icloud.com", "me.com", "mac.com", "proton.me", "protonmail.com", "pm.me", "aol.com", "mail.ru", "yandex.ru", "yandex.com", "gmx.com", "gmx.de", "web.de", "mail.com", "zoho.com", "fastmail.com", "hey.com", "tutanota.com", "qq.com", "163.com", "naver.com", "mail.ge"]);
+
 /** True when the address belongs to a disposable-mail provider (also matches sub-domains of one). */
 export function isDisposableEmail(email: string): boolean {
   const at = email.trim().toLowerCase().lastIndexOf("@");
   if (at < 0) return false;
-  const parts = email.trim().toLowerCase().slice(at + 1).split(".");
+  const host = email.trim().toLowerCase().slice(at + 1);
+  if (NEVER.has(host)) return false;
+  const parts = host.split(".");
   for (let i = 0; i < parts.length - 1; i++) {
     if (DOMAINS.has(parts.slice(i).join("."))) return true;
   }
@@ -390,3 +382,5 @@ export function isDisposableEmail(email: string): boolean {
 
 export const DISPOSABLE_EMAIL_MESSAGE =
   "Temporary email addresses can't be used. Please sign up with your real email (Gmail, Outlook, iCloud, …) or continue with Google.";
+export const SIGNUP_REFUSED_MESSAGE =
+  "We couldn't create this account. If you used a temporary email address, please use your real one — or continue with Google.";

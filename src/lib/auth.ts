@@ -3,7 +3,7 @@
 // the `ts-session-v1` localStorage key whose `userId` keys all per-user data.
 
 import { supabase } from "@/integrations/supabase/client";
-import { isDisposableEmail, DISPOSABLE_EMAIL_MESSAGE } from "@/lib/disposable-email";
+import { isDisposableEmail, DISPOSABLE_EMAIL_MESSAGE, SIGNUP_REFUSED_MESSAGE } from "@/lib/disposable-email";
 
 export interface Session {
   userId: string;
@@ -88,9 +88,8 @@ export async function register(fullName: string, email: string, password: string
       throw new Error("Please enter a valid email address.");
     }
     // the database trigger refuses throw-away mail providers (the form already catches the common ones)
-    if (msg.includes("disposable") || msg.includes("database error saving new user")) {
-      throw new Error(DISPOSABLE_EMAIL_MESSAGE);
-    }
+    if (msg.includes("disposable")) throw new Error(DISPOSABLE_EMAIL_MESSAGE);
+    if (msg.includes("database error saving new user")) throw new Error(SIGNUP_REFUSED_MESSAGE);
     throw new Error(error.message || "Sign-up failed. Please try again.");
   }
 
