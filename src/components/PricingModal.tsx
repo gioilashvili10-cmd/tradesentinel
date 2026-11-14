@@ -32,8 +32,9 @@ type Cycle = "monthly" | "yearly";
 const PM_CSS = `
 .pm-card[data-state=open]{animation:pm-card .42s cubic-bezier(.2,.7,.2,1) both!important}
 .pm-card[data-state=closed]{animation:pm-card-out .18s ease-in both!important}
-@keyframes pm-card{from{opacity:0;transform:translate(-50%,calc(-50% + 14px))}to{opacity:1;transform:translate(-50%,-50%)}}
-@keyframes pm-card-out{to{opacity:0;transform:translate(-50%,calc(-50% + 6px))}}
+/* centering comes from the `translate` property (Tailwind v4): animate only `transform` as an offset, never re-apply -50% (that threw the card to the top-left) */
+@keyframes pm-card{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pm-card-out{to{opacity:0;transform:translateY(6px)}}
 .pm-in{opacity:0;animation:pm-rise .5s cubic-bezier(.2,.7,.2,1) var(--d,0ms) forwards}
 @keyframes pm-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .pm-swap{animation:pm-swap .28s ease-out both}
