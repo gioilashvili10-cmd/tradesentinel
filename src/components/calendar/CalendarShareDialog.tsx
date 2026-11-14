@@ -18,23 +18,45 @@ const DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
 const OPT_KEY = "ts-cal-share-opts-v1";
 const BG_KEY = "ts-cal-share-bg-v1";
 
+type BgKind = "photo" | "theme" | "midnight" | "aurora" | "ember" | "graphite" | "solid" | "clear";
 interface Opts {
-  /** 0–100: how dark the photo is. */
+  bg: BgKind;
+  /** Photo only: how dark it is (0–100). */
   dim: number;
-  /** 0–100: how solid the day tiles are. */
-  glass: number;
+  /** Photo only: zoom (100–300 %), focus point (0–100 %) and blur (px). */
+  zoom: number;
+  posX: number;
+  posY: number;
+  blur: number;
+  /** Plain-colour background. */
+  solid: string;
+  /** How solid the day tiles are: 0 = completely transparent (the background shows straight through). */
+  tile: number;
+  outline: boolean;
+  /** Tint winning / losing days green / red. */
+  tint: boolean;
   unit: "usd" | "r";
   week: boolean;
   handle: boolean;
   account: boolean;
   stats: boolean;
 }
-const DEFAULTS: Opts = { dim: 52, glass: 45, unit: "usd", week: true, handle: true, account: true, stats: true };
+const DEFAULTS: Opts = { bg: "theme", dim: 52, zoom: 100, posX: 50, posY: 50, blur: 0, solid: "#0b0e10", tile: 40, outline: true, tint: true, unit: "usd", week: true, handle: true, account: true, stats: true };
+
+const PRESETS: { id: Exclude<BgKind, "photo" | "solid" | "clear">; label: string; css: string }[] = [
+  { id: "theme", label: "Theme", css: "radial-gradient(900px 520px at 85% -10%, rgba(var(--theme-ui-rgb, 120,200,150),0.22), transparent 60%), radial-gradient(700px 500px at 0% 110%, rgba(var(--theme-ui-rgb, 120,200,150),0.12), transparent 60%), linear-gradient(180deg,#0b0e10,#06080a)" },
+  { id: "midnight", label: "Midnight", css: "radial-gradient(800px 520px at 80% 0%, rgba(70,110,255,0.32), transparent 62%), radial-gradient(700px 500px at 0% 100%, rgba(120,70,255,0.2), transparent 60%), linear-gradient(180deg,#0a0f1f,#04060d)" },
+  { id: "aurora", label: "Aurora", css: "radial-gradient(900px 560px at 15% 0%, rgba(40,220,170,0.3), transparent 60%), radial-gradient(800px 560px at 100% 100%, rgba(150,80,255,0.3), transparent 60%), linear-gradient(180deg,#07130f,#06070d)" },
+  { id: "ember", label: "Ember", css: "radial-gradient(900px 560px at 90% 0%, rgba(255,120,60,0.3), transparent 60%), radial-gradient(700px 500px at 0% 100%, rgba(255,60,90,0.18), transparent 60%), linear-gradient(180deg,#140b09,#080506)" },
+  { id: "graphite", label: "Graphite", css: "linear-gradient(135deg,#2a2d31 0%,#15171a 55%,#0c0d0f 100%)" },
+];
 
 function loadOpts(): Opts {
   try {
     const p = JSON.parse(localStorage.getItem(OPT_KEY) || "null") as Partial<Opts> | null;
-    return { ...DEFAULTS, ...(p ?? {}) };
+    const o = { ...DEFAULTS, ...(p ?? {}) };
+    if (!p?.bg && localStorage.getItem(BG_KEY)) o.bg = "photo"; // a photo kept from earlier: use it
+    return o;
   } catch {
     return DEFAULTS;
   }
@@ -201,12 +223,17 @@ export function CalendarShareDialog({
   const POS = "var(--theme-metric-rgb, 120, 200, 150)";
   const NEG = "var(--theme-neg-rgb, 230, 120, 110)";
   const tone = (s: number) => (s > 0 ? `rgb(${POS})` : s < 0 ? `rgb(${NEG})` : "rgba(255,255,255,0.7)");
-  const cellA = 0.1 + (opts.glass / 100) * 0.5; // tile opacity
+  const cellA = (opts.tile / 100) * 0.72; // tile opacity (0 = see-through)
+  const usePhoto = opts.bg === "photo" && !!bg;
+  const clearBg = opts.bg === "clear";
+  const preset = PRESETS.find((p) => p.id === opts.bg) ?? PRESETS[0];
+  const shadow = "0 2px 16px rgba(0,0,0,0.55)";
 
   async function pickPhoto(f: File) {
     try {
       const jpeg = await fileToJpeg(f);
       setBg(jpeg);
+      setOpts((o) => ({ ...o, bg: "photo", zoom: 100, posX: 50, posY: 50, blur: 0 }));
       try { localStorage.setItem(BG_KEY, jpeg); } catch { toast.message("Photo is used now, but couldn't be remembered on this device."); }
     } catch {
       toast.error("Couldn't read that image");
@@ -214,6 +241,7 @@ export function CalendarShareDialog({
   }
   function clearPhoto() {
     setBg(null);
+    setOpts((o) => (o.bg === "photo" ? { ...o, bg: "theme" } : o));
     try { localStorage.removeItem(BG_KEY); } catch { /* ignore */ }
   }
 
@@ -223,7 +251,7 @@ export function CalendarShareDialog({
     // let fonts + the photo finish decoding so the first export is never blank
     try { await document.fonts?.ready; } catch { /* ignore */ }
     await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-    return toPng(node, { pixelRatio: 2, cacheBust: true, backgroundColor: "#07090a", width: CW, height: node.offsetHeight, style: { transform: "none", margin: "0" } });
+    return toPng(node, { pixelRatio: 2, cacheBust: true, backgroundColor: clearBg ? undefined : "#07090a", width: CW, height: node.offsetHeight, style: { transform: "none", margin: "0" } });
   };
   const file = `pnl-calendar-${year}-${String(cursor.getMonth() + 1).padStart(2, "0")}.png`;
   const download = (url: string) => {
@@ -275,7 +303,15 @@ export function CalendarShareDialog({
           <div className="glass-card min-w-0 rounded-2xl p-3">
             <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">Preview</div>
             <div ref={boxRef} className="w-full">
-              <div style={{ width: CW * scale, height: cardH * scale, overflow: "hidden", borderRadius: 14 }}>
+              <div
+                style={{
+                  width: CW * scale,
+                  height: cardH * scale,
+                  overflow: "hidden",
+                  borderRadius: 14,
+                  ...(clearBg ? { backgroundColor: "#2a2d31", backgroundImage: "conic-gradient(#3a3e44 25%, transparent 0 50%, #3a3e44 0 75%, transparent 0)", backgroundSize: "24px 24px" } : {}),
+                }}
+              >
                 <div style={{ width: CW, transform: `scale(${scale})`, transformOrigin: "top left" }}>
                   <div
                     ref={cardRef}
@@ -284,7 +320,7 @@ export function CalendarShareDialog({
                       width: CW,
                       overflow: "hidden",
                       borderRadius: 40,
-                      background: "#07090a",
+                      background: clearBg ? "transparent" : "#07090a",
                       color: "#fff",
                       fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
                       padding: "60px 60px 44px",
@@ -292,19 +328,30 @@ export function CalendarShareDialog({
                     }}
                   >
                     {/* backdrop */}
-                    {bg ? (
-                      <img src={bg} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
-                    ) : (
-                      <div
-                        style={{
-                          position: "absolute",
-                          inset: 0,
-                          background:
-                            "radial-gradient(900px 520px at 85% -10%, rgba(var(--theme-ui-rgb, 120,200,150),0.22), transparent 60%), radial-gradient(700px 500px at 0% 110%, rgba(var(--theme-ui-rgb, 120,200,150),0.12), transparent 60%), linear-gradient(180deg,#0b0e10,#06080a)",
-                        }}
-                      />
+                    {usePhoto ? (
+                      <>
+                        <img
+                          src={bg!}
+                          alt=""
+                          style={{
+                            position: "absolute",
+                            inset: 0,
+                            width: "100%",
+                            height: "100%",
+                            objectFit: "cover",
+                            objectPosition: `${opts.posX}% ${opts.posY}%`,
+                            transformOrigin: `${opts.posX}% ${opts.posY}%`,
+                            transform: `scale(${Math.max(opts.zoom, 100) / 100 + opts.blur * 0.012})`,
+                            filter: opts.blur ? `blur(${opts.blur}px)` : undefined,
+                          }}
+                        />
+                        <div style={{ position: "absolute", inset: 0, background: `linear-gradient(180deg, rgba(4,6,8,${opts.dim / 140}) 0%, rgba(4,6,8,${0.12 + opts.dim / 125}) 100%)` }} />
+                      </>
+                    ) : opts.bg === "solid" ? (
+                      <div style={{ position: "absolute", inset: 0, background: opts.solid }} />
+                    ) : clearBg ? null : (
+                      <div style={{ position: "absolute", inset: 0, background: preset.css }} />
                     )}
-                    <div style={{ position: "absolute", inset: 0, background: `linear-gradient(180deg, rgba(4,6,8,${0.25 + opts.dim / 160}) 0%, rgba(4,6,8,${0.45 + opts.dim / 200}) 100%)` }} />
 
                     <div style={{ position: "relative" }}>
                       {/* header */}
@@ -360,22 +407,26 @@ export function CalendarShareDialog({
                                       boxSizing: "border-box",
                                       borderRadius: 20,
                                       padding: "12px 14px",
-                                      border: v && s !== 0 ? `1px solid color-mix(in srgb, ${c2} 55%, transparent)` : "1px solid rgba(255,255,255,0.09)",
+                                      border: opts.outline
+                                        ? v && s !== 0 && opts.tint
+                                          ? `1px solid color-mix(in srgb, ${c2} 55%, transparent)`
+                                          : "1px solid rgba(255,255,255,0.14)"
+                                        : "1px solid transparent",
                                       background:
-                                        v && s !== 0
-                                          ? `linear-gradient(180deg, color-mix(in srgb, ${c2} 22%, rgba(8,10,12,${cellA + 0.12})), rgba(8,10,12,${cellA + 0.1}))`
+                                        v && s !== 0 && opts.tint
+                                          ? `linear-gradient(180deg, color-mix(in srgb, ${c2} 24%, rgba(8,10,12,${cellA})), color-mix(in srgb, ${c2} 8%, rgba(8,10,12,${cellA})))`
                                           : `rgba(8,10,12,${c.inMonth ? cellA : cellA * 0.45})`,
-                                      opacity: c.inMonth ? 1 : 0.45,
+                                      opacity: c.inMonth ? 1 : 0.5,
                                       display: "flex",
                                       flexDirection: "column",
                                       justifyContent: "space-between",
                                     }}
                                   >
-                                    <div style={{ fontSize: 16, color: "rgba(255,255,255,0.62)", fontWeight: 500 }}>{c.date.getDate()}</div>
+                                    <div style={{ fontSize: 16, color: "rgba(255,255,255,0.78)", fontWeight: 500, textShadow: shadow }}>{c.date.getDate()}</div>
                                     {v && (
                                       <div>
-                                        <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: "-0.03em", color: c2, lineHeight: 1 }}>{val(v)}</div>
-                                        <div style={{ marginTop: 6, fontSize: 13, color: "rgba(255,255,255,0.55)" }}>
+                                        <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: "-0.03em", color: c2, lineHeight: 1, textShadow: shadow }}>{val(v)}</div>
+                                        <div style={{ marginTop: 6, fontSize: 13, color: "rgba(255,255,255,0.7)", textShadow: shadow }}>
                                           {v.count} trade{v.count === 1 ? "" : "s"} · {Math.round((v.wins / v.count) * 100)}%
                                         </div>
                                       </div>
@@ -420,7 +471,24 @@ export function CalendarShareDialog({
           <div className="space-y-4">
             <div className="glass-card rounded-2xl p-4">
               <div className="mb-3 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">Background</div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap gap-2">
+                <Swatch label="Photo" active={opts.bg === "photo" && !!bg} onClick={() => (bg ? set("bg", "photo") : fileRef.current?.click())}
+                  style={bg ? { backgroundImage: `url(${bg})`, backgroundSize: "cover", backgroundPosition: "center" } : { background: "rgba(255,255,255,0.06)" }}>
+                  {!bg && <ImagePlus className="h-4 w-4" />}
+                </Swatch>
+                {PRESETS.map((p) => (
+                  <Swatch key={p.id} label={p.label} active={opts.bg === p.id} onClick={() => set("bg", p.id)} style={{ background: p.css, backgroundSize: "cover" }} />
+                ))}
+                <label title="Solid colour" className={`relative h-9 w-9 cursor-pointer overflow-hidden rounded-lg border transition ${opts.bg === "solid" ? "border-primary ring-2 ring-primary/40" : "border-white/15 hover:border-white/40"}`} style={{ background: opts.solid }}>
+                  <input type="color" value={opts.solid} aria-label="Solid colour" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" onChange={(e) => setOpts((o) => ({ ...o, solid: e.target.value, bg: "solid" }))} />
+                </label>
+                <Swatch label="Transparent" active={clearBg} onClick={() => set("bg", "clear")}
+                  style={{ backgroundColor: "#2a2d31", backgroundImage: "conic-gradient(#4a4f57 25%, transparent 0 50%, #4a4f57 0 75%, transparent 0)", backgroundSize: "10px 10px" }} />
+              </div>
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                {clearBg ? "The PNG has a see-through background — drop it onto your own design." : opts.bg === "photo" ? "Your photo behind the calendar." : "Pick a look, or upload your own photo."}
+              </p>
+              <div className="mt-3 flex items-center gap-2">
                 <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()} className="flex-1 gap-1.5 border-border/60">
                   <ImagePlus className="h-3.5 w-3.5" /> {bg ? "Change photo" : "Upload photo"}
                 </Button>
@@ -441,13 +509,35 @@ export function CalendarShareDialog({
                   }}
                 />
               </div>
-              <div className="mt-4 space-y-3">
-                <Labeled label="Photo darkness" value={opts.dim}>
-                  <Slider value={[opts.dim]} min={0} max={100} step={1} onValueChange={(v) => set("dim", v[0])} />
-                </Labeled>
-                <Labeled label="Tile frost" value={opts.glass}>
-                  <Slider value={[opts.glass]} min={0} max={100} step={1} onValueChange={(v) => set("glass", v[0])} />
-                </Labeled>
+              {usePhoto && (
+                <div className="mt-4 space-y-3">
+                  <Labeled label="Darkness" value={opts.dim}>
+                    <Slider value={[opts.dim]} min={0} max={100} step={1} onValueChange={(v) => set("dim", v[0])} />
+                  </Labeled>
+                  <Labeled label="Zoom" value={opts.zoom}>
+                    <Slider value={[opts.zoom]} min={100} max={300} step={1} onValueChange={(v) => set("zoom", v[0])} />
+                  </Labeled>
+                  <Labeled label="Move left ↔ right" value={opts.posX}>
+                    <Slider value={[opts.posX]} min={0} max={100} step={1} onValueChange={(v) => set("posX", v[0])} />
+                  </Labeled>
+                  <Labeled label="Move up ↕ down" value={opts.posY}>
+                    <Slider value={[opts.posY]} min={0} max={100} step={1} onValueChange={(v) => set("posY", v[0])} />
+                  </Labeled>
+                  <Labeled label="Blur" value={opts.blur}>
+                    <Slider value={[opts.blur]} min={0} max={24} step={1} onValueChange={(v) => set("blur", v[0])} />
+                  </Labeled>
+                </div>
+              )}
+            </div>
+
+            <div className="glass-card rounded-2xl p-4">
+              <div className="mb-3 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">Day tiles</div>
+              <Labeled label="Opacity (0 = fully transparent)" value={opts.tile}>
+                <Slider value={[opts.tile]} min={0} max={100} step={1} onValueChange={(v) => set("tile", v[0])} />
+              </Labeled>
+              <div className="mt-2">
+                <Row label="Outline" checked={opts.outline} onChange={(v) => set("outline", v)} />
+                <Row label="Tint green / red days" checked={opts.tint} onChange={(v) => set("tint", v)} />
               </div>
             </div>
 
@@ -485,6 +575,21 @@ export function CalendarShareDialog({
   );
 }
 
+function Swatch({ label, active, onClick, style, children }: { label: string; active: boolean; onClick: () => void; style: React.CSSProperties; children?: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      aria-pressed={active}
+      onClick={onClick}
+      className={`grid h-9 w-9 place-items-center overflow-hidden rounded-lg border text-muted-foreground transition ${active ? "border-primary ring-2 ring-primary/40" : "border-white/15 hover:border-white/40"}`}
+      style={style}
+    >
+      {children}
+    </button>
+  );
+}
 function Chip({ children, dot }: { children: React.ReactNode; dot?: boolean }) {
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "9px 16px", borderRadius: 999, background: "rgba(8,10,12,0.55)", border: "1px solid rgba(255,255,255,0.16)", fontSize: 15, letterSpacing: "0.06em", color: "rgba(255,255,255,0.88)" }}>
