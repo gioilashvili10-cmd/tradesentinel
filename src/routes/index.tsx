@@ -271,7 +271,7 @@ function Landing() {
       <header className={cn("lp-nav", scrolled && "is-scrolled")}>
         <button className="lp-brand" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Velocity">
           <span className="lp-brand-mark"><LogoMark className="h-[22px] w-[22px]" /></span>
-          Velocity
+          <span className="lp-wordmark lp-disp">Velocity</span>
         </button>
         <nav className="lp-links lp-mono">
           {NAV.map((l) => (
@@ -464,6 +464,7 @@ function Landing() {
       </section>
 
       <footer className="lp-footer">
+        <div className="lp-giant lp-disp" aria-hidden>Velocity</div>
         <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 lp-mono">
           <Link to="/terms" className="lp-dim">Terms of Service</Link>
           <Link to="/privacy" className="lp-dim">Privacy Notice</Link>

@@ -2316,6 +2316,7 @@ html .lp .lp-neg { color: #b98585 !important; }
 }
 .lp-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--lp-gold)); transform: scaleX(0); transform-origin: left; opacity: 0.8; }
 .lp-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; letter-spacing: -0.01em; justify-self: start; background: none; border: 0; cursor: pointer; padding: 0; }
+.lp-wordmark { font-size: 25px; line-height: 1; letter-spacing: -0.01em; padding-bottom: 2px; }
 .lp-brand-mark { display: grid; place-items: center; width: 26px; height: 26px; }
 .lp-links { display: none; gap: 30px; }
 @media (min-width: 960px) { .lp-links { display: flex; } }
@@ -2596,6 +2597,8 @@ html .lp .lp-closing-h em { color: var(--lp-gold) !important; }
 .lp-footer { border-top: 1px solid var(--lp-line); padding: 40px 24px 52px; text-align: center; font-size: 12px; position: relative; }
 .lp-footer a { opacity: 0.6; transition: opacity 200ms; text-decoration: none; }
 .lp-footer a:hover { opacity: 1; }
+.lp-giant { font-size: clamp(5rem, 24vw, 22rem); line-height: 0.8; letter-spacing: -0.045em; text-align: center; margin: 0 0 clamp(36px, 5vw, 64px); white-space: nowrap; background: linear-gradient(180deg, rgba(241, 239, 233, 0.92) 0%, rgba(217, 191, 138, 0.38) 60%, rgba(217, 191, 138, 0.04) 100%); -webkit-background-clip: text; background-clip: text; color: transparent !important; -webkit-text-fill-color: transparent; user-select: none; overflow: hidden; padding-bottom: 0.08em; }
+html .lp .lp-giant { color: transparent !important; }
 .lp-disclaimer { max-width: 680px; margin: 24px auto 0; line-height: 1.7; }
 
 @media (max-width: 700px) {
