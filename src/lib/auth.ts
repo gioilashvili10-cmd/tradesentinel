@@ -139,7 +139,7 @@ export async function login(email: string, password: string): Promise<Session> {
 /** Confirms the sign-up with the 6-digit code from the email and signs the person in. */
 export async function verifyEmailCode(email: string, code: string): Promise<Session> {
   const token = code.replace(/\D/g, "");
-  if (token.length < 6) throw new Error("Enter the 6-digit code from the email.");
+  if (token.length < 6) throw new Error("Enter the verification code from the email.");
   const { data, error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token, type: "signup" });
   if (error) {
     const msg = error.message.toLowerCase();

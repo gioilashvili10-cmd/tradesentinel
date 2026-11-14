@@ -210,7 +210,7 @@ function AuthPage() {
               <Mail className="h-6 w-6" strokeWidth={1.5} />
             </div>
             <h1 className="au-title">Enter your code.</h1>
-            <p className="au-sub">We sent a 6-digit verification code to</p>
+            <p className="au-sub">We sent a verification code to</p>
             <div className="au-chip au-mono">{sentTo}</div>
             <form onSubmit={submitCode} className="au-form" style={{ marginTop: 22 }}>
               <label className="au-field">
