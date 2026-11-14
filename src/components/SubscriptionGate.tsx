@@ -7,12 +7,12 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import { useSubscription } from "@/hooks/useSubscription";
 import { openBillingPortal } from "@/lib/billing-portal.functions";
 import { getPaddleEnvironment } from "@/lib/paddle";
 import { PricingModal } from "@/components/PricingModal";
 import { RenewalBanner } from "@/components/RenewalBanner";
+import { WelcomeTrialDialog, TrialEndedDialog } from "@/components/TrialDialogs";
 import { toast } from "sonner";
 import { nsGet, nsSet } from "@/lib/storage";
 import { kvPulledFor } from "@/lib/kvSync";
@@ -50,17 +50,20 @@ export function SubscriptionGate() {
   // Wait until this account's synced settings have arrived, so a dialog already dismissed on another device never flashes here.
   const uid = getSession()?.userId ?? null;
   const [kvReady, setKvReady] = useState(false);
+  const trialEndMs = sub.welcomeTrialEnd ? new Date(sub.welcomeTrialEnd as string | number | Date).getTime() : null;
   useEffect(() => {
     setKvReady(false);
     if (!uid) return;
+    // a trial that began minutes ago cannot have been dismissed on another device: no need to wait for the sync
+    const fresh = trialEndMs !== null && trialEndMs - Date.now() > 7 * 86_400_000 - 15 * 60_000;
     let n = 0;
     const tick = () => {
-      if (kvPulledFor() === uid || ++n > 32) { setKvReady(true); clearInterval(id); }
+      if (fresh || kvPulledFor() === uid || ++n > 10) { setKvReady(true); clearInterval(id); }
     };
     const id = setInterval(tick, 250);
     tick();
     return () => clearInterval(id);
-  }, [uid]);
+  }, [uid, trialEndMs]);
 
   const [choiceSeen, setChoiceSeen] = useState(true);
   const [bannerOff, setBannerOff] = useState(false);
@@ -144,39 +147,8 @@ export function SubscriptionGate() {
         </div>
       )}
 
-      <Dialog open={showWelcome} onOpenChange={(o) => { if (!o) closeWelcome(); }}>
-        <DialogContent className="max-w-[440px] rounded-[28px] border border-white/[0.08] bg-[#0a0a0c] p-8 text-center shadow-[0_50px_140px_-40px_rgba(0,0,0,0.98)] sm:p-10">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-white/[0.04]">
-            <Sparkles className="h-5 w-5 text-white/85" />
-          </div>
-          <div className="mt-5 text-[10.5px] font-medium uppercase tracking-[0.3em] text-white/60">Welcome to Trade Sentinel</div>
-          <DialogTitle className="mt-3 text-[1.6rem] font-semibold leading-tight tracking-[-0.02em]">Your 7-day Pro trial has started</DialogTitle>
-          <DialogDescription className="mx-auto mt-3 max-w-[340px] text-[13px] leading-relaxed text-white/55">
-            No card needed and nothing is charged. Until{" "}
-            <span className="text-white/85">{sub.welcomeTrialEnd ? new Date(sub.welcomeTrialEnd).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "day 7"}</span>{" "}
-            everything is unlocked: replay backtesting, the discipline checklist, session breakdown and the appearance studio. After that you choose: continue with Pro or stay free. Your journal stays either way.
-          </DialogDescription>
-          <Button onClick={closeWelcome} className="mt-8 h-12 w-full rounded-full bg-white text-[14px] font-semibold text-black hover:bg-white/90">
-            Start exploring
-          </Button>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={showChoice} onOpenChange={(o) => { if (!o) closeChoice(false); }}>
-        <DialogContent className="max-w-[440px] rounded-[28px] border border-white/[0.08] bg-[#0a0a0c] p-8 text-center shadow-[0_50px_140px_-40px_rgba(0,0,0,0.98)] sm:p-10">
-          <div className="text-[10.5px] font-medium uppercase tracking-[0.3em] text-white/60">Trade Sentinel Pro</div>
-          <DialogTitle className="mt-3 text-[1.6rem] font-semibold leading-tight tracking-[-0.02em]">Your 7-day Pro trial has ended</DialogTitle>
-          <DialogDescription className="mx-auto mt-3 max-w-[330px] text-[13px] leading-relaxed text-white/55">
-            Keep Pro for backtesting, the discipline checklist, session breakdown and the appearance studio, or stay on the free plan. Your journal and all your data stay either way.
-          </DialogDescription>
-          <Button onClick={() => closeChoice(true)} className="mt-8 h-12 w-full rounded-full bg-white text-[14px] font-semibold text-black hover:bg-white/90">
-            Continue with Pro
-          </Button>
-          <button type="button" onClick={() => closeChoice(false)} className="mt-3 h-11 w-full rounded-full border border-white/10 text-[13.5px] text-white/75 transition-colors hover:bg-white/[0.05] hover:text-white">
-            Stay on Free
-          </button>
-        </DialogContent>
-      </Dialog>
+      <WelcomeTrialDialog open={showWelcome} onClose={closeWelcome} endDate={sub.welcomeTrialEnd ? String(sub.welcomeTrialEnd) : null} onPlans={() => { closeWelcome(); setPricingOpen(true); }} />
+      <TrialEndedDialog open={showChoice} onContinue={() => closeChoice(true)} onStayFree={() => closeChoice(false)} />
 
       {/* Forced paywall: blocks entire app for non-admin free/expired users */}
       <PricingModal
