@@ -29,10 +29,11 @@ const FEATURES = [
 type Cycle = "monthly" | "yearly";
 
 // Calm, premium motion: one soft rise-and-fade for the card, the content follows in a quiet stagger, the plan switch glides.
+// NOTE: the dialog is centred by the CSS `translate` property (Tailwind v4). These keyframes must only animate an offset via `transform`;
+// re-applying -50% here stacks on top of it and throws the card to the top-left.
 const PM_CSS = `
 .pm-card[data-state=open]{animation:pm-card .42s cubic-bezier(.2,.7,.2,1) both!important}
 .pm-card[data-state=closed]{animation:pm-card-out .18s ease-in both!important}
-/* centering comes from the `translate` property (Tailwind v4): animate only `transform` as an offset, never re-apply -50% (that threw the card to the top-left) */
 @keyframes pm-card{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes pm-card-out{to{opacity:0;transform:translateY(6px)}}
 .pm-in{opacity:0;animation:pm-rise .5s cubic-bezier(.2,.7,.2,1) var(--d,0ms) forwards}
