@@ -1,13 +1,15 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { LogoMark } from "@/components/LogoMark";
-import { ArrowRight, Check, TrendingUp, Shield, BarChart3, PencilLine, LineChart, Brain } from "lucide-react";
+import { ArrowRight, Check, Plus } from "lucide-react";
 import { VerifiedSeal } from "@/components/VerifiedSeal";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { getSession } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import { SmokeBackground } from "@/components/landing/SmokeBackground";
+import { RidgeField } from "@/components/landing/RidgeField";
+import { EquityInstrument } from "@/components/landing/EquityInstrument";
+import { Chapters } from "@/components/landing/Chapters";
+import { prefersReducedMotion, useScrollReveal } from "@/components/landing/hooks";
 
 const FAQ: { q: string; a: string }[] = [
             {
@@ -64,128 +66,111 @@ export const Route = createFileRoute("/")({
   component: Landing,
 });
 
-/* ---------- Count-up hook that starts when in view ---------- */
-function useCountUpInView(target: number, duration = 1500, decimals = 0) {
-  const [value, setValue] = useState(0);
-  const [started, setStarted] = useState(false);
-  const ref = useRef<HTMLSpanElement>(null);
-
-  useEffect(() => {
-    if (!ref.current || started) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) if (e.isIntersecting) { setStarted(true); io.disconnect(); break; }
-      },
-      { threshold: 0.35 },
-    );
-    io.observe(ref.current);
-    return () => io.disconnect();
-  }, [started]);
-
-  useEffect(() => {
-    if (!started) return;
-    let raf = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const p = Math.min(1, (now - start) / duration);
-      setValue(target * (1 - Math.pow(1 - p, 3)));
-      if (p < 1) raf = requestAnimationFrame(tick);
-      else setValue(target);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [started, target, duration]);
-
-  return { ref, value: decimals === 0 ? Math.round(value) : Number(value.toFixed(decimals)) };
-}
-
-/* ---------- Scroll reveal observer ---------- */
-function useScrollReveal() {
-  useEffect(() => {
-    const els = document.querySelectorAll<HTMLElement>("[data-reveal]");
-    if (!els.length) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) {
-            e.target.classList.add("is-visible");
-            io.unobserve(e.target);
-          }
-        }
-      },
-      { threshold: 0.12, rootMargin: "0px 0px -50px 0px" },
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, []);
-}
-
-/* ---------- Hero headline that swaps between short lines ---------- */
-const HEADLINES: { a: string; b: string }[] = [
-  { a: "Stop", b: "guessing." },
-  { a: "Find your", b: "leaks." },
-  { a: "Trade with", b: "evidence." },
-];
-function useHeadline(interval = 4600) {
-  const [i, setI] = useState(0);
-  const [out, setOut] = useState(false);
-  useEffect(() => {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => {
-      setOut(true);
-      setTimeout(() => {
-        setI((n) => (n + 1) % HEADLINES.length);
-        setOut(false);
-      }, 460);
-    }, interval);
-    return () => clearInterval(t);
-  }, [interval]);
-  return { h: HEADLINES[i], i, out };
-}
-
-function fmt(n: number, decimals = 0) {
-  return n.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-}
-
 function smoothTo(id: string) {
   const el = document.getElementById(id);
   if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 const NAV: { label: string; id: string }[] = [
-  { label: "Intro", id: "intro" },
-  { label: "Features", id: "features" },
-  { label: "Process", id: "how-it-works" },
+  { label: "Index", id: "intro" },
+  { label: "Instrument", id: "instrument" },
+  { label: "Capabilities", id: "features" },
   { label: "Pricing", id: "pricing" },
   { label: "Trust", id: "trust" },
   { label: "FAQ", id: "faq" },
 ];
 
-const TICKER: [string, string, string][] = [
-  ["NQ", "+$482", "Order Block"],
-  ["ES", "+$1,240", "FVG Retest"],
-  ["MNQ", "+$96", "Liquidity Sweep"],
-  ["EURUSD", "+$317", "BOS + Tape"],
-  ["BTC", "+$2,105", "H4 Trend Continuation"],
-  ["GC", "-$180", "Stop Respected"],
-  ["MES", "+$62", "London Session"],
-  ["NQ", "+$820", "CHoCH Reversal"],
-];
+/* ---------- Manifesto: words light up as you scroll ---------- */
+const MANIFESTO: { w: string; i?: boolean }[] = (
+  "Most journals *store* your trades. Trade Sentinel *reads* them back to you — which setups pay, which sessions bleed, and which emotion costs you the most."
+)
+  .split(" ")
+  .map((w) => (w.startsWith("*") ? { w: w.replace(/\*/g, ""), i: true } : { w }));
+
+function Manifesto() {
+  const wrap = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const words = Array.from(el.querySelectorAll<HTMLElement>("[data-w]"));
+    if (prefersReducedMotion()) { words.forEach((w) => (w.style.opacity = "1")); return; }
+    let raf = 0;
+    const update = () => {
+      const r = el.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const p = Math.max(0, Math.min(1, (vh * 0.82 - r.top) / (vh * 0.34 + r.height)));
+      const pos = p * (words.length + 2);
+      for (let i = 0; i < words.length; i++) {
+        const lit = Math.max(0, Math.min(1, pos - i));
+        words[i].style.opacity = (0.14 + 0.86 * lit).toFixed(3);
+      }
+    };
+    const on = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(update); };
+    update();
+    window.addEventListener("scroll", on, { passive: true });
+    window.addEventListener("resize", on);
+    return () => { window.removeEventListener("scroll", on); window.removeEventListener("resize", on); cancelAnimationFrame(raf); };
+  }, []);
+  return (
+    <p ref={wrap} className="lp-manifesto lp-disp lp-bright">
+      {MANIFESTO.map((t, i) => (
+        <span key={i} data-w className={t.i ? "lp-ital lp-gold" : undefined} style={{ opacity: 0.14 }}>{t.w}{" "}</span>
+      ))}
+    </p>
+  );
+}
+
+/* ---------- FAQ: hairline accordion ---------- */
+function FaqList() {
+  const [open, setOpen] = useState<number | null>(0);
+  return (
+    <div className="lp-faq" data-reveal>
+      {FAQ.map((item, i) => {
+        const on = open === i;
+        return (
+          <div key={i} className={cn("lp-faq-item", on && "is-open")}>
+            <button className="lp-faq-q lp-bright" aria-expanded={on} onClick={() => setOpen(on ? null : i)}>
+              <span className="lp-mono lp-faint lp-faq-n">{String(i + 1).padStart(2, "0")}</span>
+              <span className="lp-faq-t">{item.q}</span>
+              <Plus className="lp-faq-ic" />
+            </button>
+            <div className="lp-faq-a" aria-hidden={!on}>
+              <div><p className="lp-dim">{item.a}</p></div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Lines({ children, delay = 0 }: { children: React.ReactNode[]; delay?: number }) {
+  return (
+    <>
+      {children.map((c, i) => (
+        <span key={i} className="lp-line">
+          <span className="lp-line-in" style={{ ["--d" as string]: `${delay + i * 130}ms` } as CSSProperties}>{c}</span>
+        </span>
+      ))}
+    </>
+  );
+}
 
 function Landing() {
-  const balance = useCountUpInView(247890, 1600);
-  const winRate = useCountUpInView(78.3, 1600, 1);
-  const rr = useCountUpInView(2.87, 1600, 2);
-  const headline = useHeadline();
   useScrollReveal();
 
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState("intro");
+  const bar = useRef<HTMLElement>(null);
   useEffect(() => {
     let raf = 0;
     const onScroll = () => {
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => setScrolled(window.scrollY > 24));
+      raf = requestAnimationFrame(() => {
+        setScrolled(window.scrollY > 24);
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        if (bar.current) bar.current.style.transform = `scaleX(${max > 0 ? Math.min(1, window.scrollY / max) : 0})`;
+      });
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -280,6 +265,8 @@ function Landing() {
 
   return (
     <div className="lp">
+      <div className="lp-grain" aria-hidden />
+
       {/* Nav */}
       <header className={cn("lp-nav", scrolled && "is-scrolled")}>
         <button className="lp-brand" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Trade Sentinel">
@@ -295,248 +282,117 @@ function Landing() {
         </nav>
         <div className="lp-nav-right">
           {signedIn ? (
-            <button onClick={() => navigate({ to: "/dashboard" })} className="lp-pill">Open app</button>
+            <button onClick={() => navigate({ to: "/dashboard" })} className="lp-pill">Open app <ArrowRight className="h-3.5 w-3.5" /></button>
           ) : (
             <>
               <button onClick={() => navigate({ to: "/auth" })} className="lp-login">Log in</button>
-              <button onClick={goStart} className="lp-pill">Sign up</button>
+              <button onClick={goStart} className="lp-pill">Sign up <ArrowRight className="h-3.5 w-3.5" /></button>
             </>
           )}
         </div>
+        <i ref={bar} className="lp-progress" aria-hidden />
       </header>
 
       {/* Hero */}
       <section id="intro" className="lp-hero">
-        <SmokeBackground seed={0} calm={1} />
+        <div className="lp-hero-bg"><RidgeField /></div>
+        <div className="lp-hero-shade" aria-hidden />
         <div className="lp-hero-inner">
-          <h1 className="lp-h1 lp-bright">
-            <span key={headline.i} className={cn("lp-swap", headline.out && "is-out")}>
-              {headline.h.a} <span className="lp-serif">{headline.h.b}</span>
-            </span>
-          </h1>
-          <div className="lp-cta-row lp-rise" style={{ "--d": "250ms" } as CSSProperties}>
-            <button onClick={goStart} className="lp-btn lp-btn-solid">
-              Start free <ArrowRight className="h-4 w-4" />
-            </button>
-            <button onClick={() => smoothTo("features")} className="lp-btn">See it work</button>
-          </div>
-          <p className="lp-mono lp-faint lp-hero-note lp-rise" style={{ "--d": "450ms" } as CSSProperties}>
-            7 days of full Pro, no card needed · Pro from $7.50/mo billed yearly
+          <p className="lp-eyebrow lp-mono lp-dim lp-fade" style={{ ["--d" as string]: "100ms" } as CSSProperties}>
+            <i /> The trading journal &amp; replay lab
           </p>
+          <h1 className="lp-h1 lp-disp lp-bright">
+            <Lines delay={250}>{["Stop guessing.", <em key="b">Start measuring.</em>]}</Lines>
+          </h1>
+          <p className="lp-sub lp-dim lp-fade" style={{ ["--d" as string]: "900ms" } as CSSProperties}>
+            Trade Sentinel reads your trades back to you — which setups pay, which sessions bleed, and which emotion costs you the most.
+          </p>
+          <div className="lp-cta-row lp-fade" style={{ ["--d" as string]: "1100ms" } as CSSProperties}>
+            <button onClick={goStart} className="lp-btn lp-btn-solid">
+              {signedIn ? "Open app" : "Start free"} <ArrowRight className="h-4 w-4" />
+            </button>
+            <button onClick={() => smoothTo("instrument")} className="lp-textlink">See it work <i /></button>
+          </div>
         </div>
-        <div className="lp-scroll lp-faint lp-mono" aria-hidden>
-          Scroll
-          <i />
+        <div className="lp-hero-foot lp-fade" style={{ ["--d" as string]: "1400ms" } as CSSProperties}>
+          <div><span className="lp-mono lp-gold">01</span><p className="lp-dim">Journal — unlimited trades &amp; accounts</p></div>
+          <div><span className="lp-mono lp-gold">02</span><p className="lp-dim">Replay — backtest on historical candles</p></div>
+          <div><span className="lp-mono lp-gold">03</span><p className="lp-dim">Discipline — rules that hold under pressure</p></div>
+          <div className="lp-hero-note"><span className="lp-mono lp-faint">7 days of full Pro · no card</span></div>
         </div>
       </section>
 
-      {/* The point + product preview */}
-      <section className="lp-section">
-        <div className="lp-wrap lp-center">
-          <div data-reveal>
-            <p className="lp-mono lp-faint">The edge engine</p>
-            <h2 className="lp-h2 lp-bright">
-              Your journal should <span className="lp-serif">sharpen your edge.</span>
-            </h2>
-            <p className="lp-lead lp-dim">
-              Trade Sentinel turns your raw trade history into a brutally honest edge report — which setups pay, which sessions bleed you,
-              and which emotion costs you the most money.
-            </p>
-          </div>
-
-          <div className="lp-card lp-preview" data-reveal>
-            <div className="lp-preview-top">
-              <div>
-                <div className="lp-mono lp-faint">Portfolio value</div>
-                <div className="lp-bigfig lp-bright lp-num">
-                  $<span ref={balance.ref}>{fmt(balance.value)}</span>
-                </div>
-              </div>
-              <span className="lp-mono lp-dim lp-live"><i /> Live</span>
-            </div>
-            <div className="lp-chart">
-              <svg viewBox="0 0 400 100" className="h-full w-full" preserveAspectRatio="none" aria-hidden>
-                <defs>
-                  <linearGradient id="lpf" x1="0" x2="0" y1="0" y2="1">
-                    <stop offset="0%" stopColor="#fff" stopOpacity="0.2" />
-                    <stop offset="100%" stopColor="#fff" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-                <path className="ts-area-in" d="M0,70 C40,60 70,80 110,55 C150,30 180,60 220,40 C260,20 300,45 340,25 C370,12 390,20 400,15 L400,100 L0,100 Z" fill="url(#lpf)" />
-                <path className="ts-draw" d="M0,70 C40,60 70,80 110,55 C150,30 180,60 220,40 C260,20 300,45 340,25 C370,12 390,20 400,15" fill="none" stroke="#f4f4f1" strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-              </svg>
-            </div>
-            <div className="lp-stats3">
-              <div>
-                <div className="lp-mono lp-faint">Win rate</div>
-                <div className="lp-stat-v lp-bright lp-num"><span ref={winRate.ref}>{winRate.value.toFixed(1)}</span>%</div>
-              </div>
-              <div>
-                <div className="lp-mono lp-faint">Avg R:R</div>
-                <div className="lp-stat-v lp-bright lp-num"><span ref={rr.ref}>{rr.value.toFixed(2)}</span></div>
-              </div>
-              <div>
-                <div className="lp-mono lp-faint">Risk</div>
-                <div className="lp-stat-v lp-bright lp-num">1.2%</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="lp-ticker" data-reveal>
-          <div className="ts-marquee">
-            <div className="ts-marquee-track">
-              {[...TICKER, ...TICKER].map(([sym, pnl, tag], idx) => (
-                <div key={idx} className="lp-ticker-item">
-                  <span className="lp-mono lp-bright">{sym}</span>
-                  <span className={cn("lp-num", pnl.startsWith("-") ? "lp-down" : "lp-up")}>{pnl}</span>
-                  <span className="lp-faint">{tag}</span>
-                  <span className="lp-faint">·</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Features */}
-      <section id="features" className="lp-section scroll-mt-16">
+      {/* Manifesto */}
+      <section className="lp-sec lp-sec-manifesto">
         <div className="lp-wrap">
-          <div className="lp-center" data-reveal>
-            <p className="lp-mono lp-faint">Features</p>
-            <h2 className="lp-h2 lp-bright">
-              Most journals just store trades. <span className="lp-serif">This one interrogates them.</span>
-            </h2>
-            <p className="lp-lead lp-dim">It tells you exactly what to stop doing.</p>
-          </div>
-          <div className="lp-cols" data-reveal>
-            {[
-              { i: TrendingUp, t: "Edge Analytics", d: "See the exact setups, sessions and instruments that print — and the ones quietly draining your account." },
-              { i: Shield, t: "Risk Discipline", d: "Tilt lock, hard R:R limits and rule checks that stop revenge trades before they cost you a week." },
-              { i: BarChart3, t: "Deep Insights", d: "Equity curves, psychology tags and a P&L calendar that turns 60 trades into one clear verdict." },
-            ].map((f) => (
-              <div key={f.t} className="lp-col">
-                <span className="lp-ico"><f.i className="h-[18px] w-[18px]" /></span>
-                <h3 className="lp-bright">{f.t}</h3>
-                <p className="lp-dim">{f.d}</p>
-              </div>
-            ))}
-          </div>
+          <Manifesto />
         </div>
       </section>
 
-      {/* Process */}
-      <section id="how-it-works" className="lp-section scroll-mt-16">
+      {/* Instrument */}
+      <section id="instrument" className="lp-sec scroll-mt-16">
         <div className="lp-wrap">
-          <div className="lp-center" data-reveal>
-            <p className="lp-mono lp-faint">Process</p>
-            <h2 className="lp-h2 lp-bright">
-              From messy notes to a <span className="lp-serif">repeatable edge.</span>
-            </h2>
-            <p className="lp-lead lp-dim">Three steps. Ten minutes a week. Compounding forever.</p>
+          <div className="lp-sechead" data-reveal>
+            <span className="lp-mono lp-gold">( 01 )</span>
+            <h2 className="lp-h2 lp-disp lp-bright">The shape of <em>discipline.</em></h2>
+            <p className="lp-dim">Same trader, same market. The curve bends the day the rules are written down — and you can see exactly where.</p>
           </div>
-          <div className="lp-cols" data-reveal>
-            {[
-              { i: PencilLine, n: "01", t: "Log it honestly", d: "Entry, exit, screenshot, R:R and how you felt — logged in under 20 seconds, on desktop or phone." },
-              { i: LineChart, n: "02", t: "Find the leak", d: "Analytics rank every setup, session and emotion by real dollars, so your edge stops being a hunch." },
-              { i: Brain, n: "03", t: "Hold the line", d: "Goals, streaks and tilt lock keep you executing the plan on the days your discipline usually breaks." },
-            ].map((s) => (
-              <div key={s.t} className="lp-col">
-                <span className="lp-mono lp-faint">{s.n}</span>
-                <h3 className="lp-bright">{s.t}</h3>
-                <p className="lp-dim">{s.d}</p>
-              </div>
-            ))}
-          </div>
+          <EquityInstrument />
+        </div>
+      </section>
 
-          <div className="lp-numbers lp-center" data-reveal>
-            {[
-              ["1.4M+", "Trades analysed"],
-              ["+38%", "Avg. R:R improvement"],
-              ["11 min", "Weekly review time"],
-              ["4.9/5", "Trader rating"],
-            ].map(([v, l]) => (
-              <div key={l}>
-                <span className="lp-bignum lp-num">{v}</span>
-                <span className="lp-mono lp-faint mt-3 block">{l}</span>
-              </div>
-            ))}
+      {/* Capabilities */}
+      <section id="features" className="lp-sec scroll-mt-16">
+        <div className="lp-wrap">
+          <div className="lp-sechead" data-reveal>
+            <span className="lp-mono lp-gold">( 02 )</span>
+            <h2 className="lp-h2 lp-disp lp-bright">Everything a serious trader <em>keeps score of.</em></h2>
           </div>
+          <Chapters />
         </div>
       </section>
 
       {/* Pricing */}
-      <section id="pricing" className="lp-section scroll-mt-16">
-        <div className="lp-wrap lp-center">
-          <div data-reveal>
-            <p className="lp-mono lp-faint">Pricing</p>
-            <h2 className="lp-h2 lp-bright">
-              Cheaper than <span className="lp-serif">one bad trade.</span>
-            </h2>
-            <p className="lp-lead lp-dim">Every account starts with 7 days of full Pro, with no card. After that, stay on the free plan or continue with Pro.</p>
+      <section id="pricing" className="lp-sec scroll-mt-16">
+        <div className="lp-wrap">
+          <div className="lp-sechead" data-reveal>
+            <span className="lp-mono lp-gold">( 03 )</span>
+            <h2 className="lp-h2 lp-disp lp-bright">Cheaper than <em>one bad trade.</em></h2>
+            <p className="lp-dim">Every account starts with 7 days of full Pro, with no card. After that, stay on the free plan or continue with Pro.</p>
           </div>
 
-          <div className="lp-plans">
-            <div data-reveal className="lp-card lp-plan">
-              <div className="flex items-center justify-between">
-                <span className="lp-mono lp-dim">Free</span>
-              </div>
-              <div className="mt-6 flex items-end gap-2">
-                <span className="lp-price lp-bright lp-num">$0</span>
-                <span className="lp-faint pb-2 text-sm">/forever</span>
-              </div>
-              <p className="lp-faint mt-2 text-xs">No card needed. Yours to keep.</p>
-              <ul className="mb-8 mt-7 flex-1 list-none p-0">
+          <div className="lp-plans" data-reveal>
+            <div className="lp-plan">
+              <div className="lp-plan-top"><span className="lp-mono lp-dim">Free</span></div>
+              <div className="lp-price-row"><span className="lp-price lp-disp lp-bright lp-num">$0</span><span className="lp-faint">/ forever</span></div>
+              <p className="lp-faint lp-plan-sub">No card needed. Yours to keep.</p>
+              <ul>
                 {["Trading journal, unlimited trades & accounts", "Analytics, calendar & trade reviews", "Share cards & cloud sync", "7 days of full Pro first, no card"].map((f) => (
-                  <li key={f} className="lp-feat lp-dim">
-                    <Check className="mt-0.5 h-4 w-4 flex-none" />
-                    <span>{f}</span>
-                  </li>
+                  <li key={f} className="lp-dim"><Check className="h-4 w-4" /><span>{f}</span></li>
                 ))}
               </ul>
-              <button onClick={goStart} className="lp-btn lp-btn-block">
-                {signedIn ? "Open app" : "Start free"}
-              </button>
+              <button onClick={goStart} className="lp-btn lp-btn-block">{signedIn ? "Open app" : "Start free"}</button>
             </div>
             {[
-              {
-                id: "pro_monthly" as const,
-                title: "Pro Monthly",
-                price: "10",
-                period: "mo",
-                subtext: "Billed monthly. Cancel anytime.",
-                features: ["Everything in Free", "Replay backtesting", "Discipline checklist & streaks", "Session breakdown & appearance studio"],
-                featured: false,
-              },
-              {
-                id: "pro_yearly" as const,
-                title: "Pro Yearly",
-                price: "90",
-                period: "yr",
-                subtext: "Equivalent to $7.50/month, billed once a year.",
-                features: ["Everything in Pro Monthly", "Early access to new features", "Save $30 vs monthly"],
-                featured: true,
-              },
-            ].map((plan, idx) => {
+              { id: "pro_monthly" as const, title: "Pro Monthly", price: "10", period: "mo", sub: "Billed monthly. Cancel anytime.", features: ["Everything in Free", "Replay backtesting", "Discipline checklist & streaks", "Session breakdown & appearance studio"], featured: false },
+              { id: "pro_yearly" as const, title: "Pro Yearly", price: "90", period: "yr", sub: "Equivalent to $7.50/month, billed once a year.", features: ["Everything in Pro Monthly", "Early access to new features", "Save $30 vs monthly"], featured: true },
+            ].map((plan) => {
               const isLoading = checkoutLoading && pendingPlan === plan.id;
               return (
-                <div key={plan.id} data-reveal style={{ transitionDelay: `${(idx + 1) * 120}ms` }} className={cn("lp-card lp-plan", plan.featured && "is-featured")}>
-                  <div className="flex items-center justify-between">
+                <div key={plan.id} className={cn("lp-plan", plan.featured && "is-featured")}>
+                  <div className="lp-plan-top">
                     <span className="lp-mono lp-dim">{plan.title}</span>
-                    {plan.featured && <span className="lp-badge lp-mono lp-bright">Most popular · Save 25%</span>}
+                    {plan.featured && <span className="lp-badge lp-mono lp-gold">Best value · Save 25%</span>}
                   </div>
-                  <div className="mt-6 flex items-end gap-2">
-                    {plan.featured && <span className="lp-faint pb-2 text-base line-through lp-num">$120</span>}
-                    <span className="lp-price lp-bright lp-num">${plan.price}</span>
-                    <span className="lp-faint pb-2 text-sm">/{plan.period}</span>
+                  <div className="lp-price-row">
+                    {plan.featured && <span className="lp-faint lp-strike lp-num">$120</span>}
+                    <span className="lp-price lp-disp lp-bright lp-num">${plan.price}</span>
+                    <span className="lp-faint">/ {plan.period}</span>
                   </div>
-                  <p className="lp-faint mt-2 text-xs">{plan.subtext}</p>
-                  <ul className="mb-8 mt-7 flex-1 list-none p-0">
+                  <p className="lp-faint lp-plan-sub">{plan.sub}</p>
+                  <ul>
                     {plan.features.map((f) => (
-                      <li key={f} className="lp-feat lp-dim">
-                        <Check className="mt-0.5 h-4 w-4 flex-none" />
-                        <span>{f}</span>
-                      </li>
+                      <li key={f} className="lp-dim"><Check className="h-4 w-4" /><span>{f}</span></li>
                     ))}
                   </ul>
                   <button onClick={() => startTrial(plan.id)} disabled={isLoading} className={cn("lp-btn lp-btn-block", plan.featured && "lp-btn-solid")}>
@@ -546,21 +402,19 @@ function Landing() {
               );
             })}
           </div>
-          <p className="lp-faint mt-6 inline-flex items-center justify-center gap-2 text-xs">
-            <VerifiedSeal size={14} className="text-[#f4f4f1]" /> 30-day money-back guarantee · Secure checkout by Paddle
+          <p className="lp-faint lp-guarantee">
+            <VerifiedSeal size={14} className="text-[#d9bf8a]" /> 30-day money-back guarantee · Secure checkout by Paddle
           </p>
         </div>
       </section>
 
       {/* Trust */}
-      <section id="trust" className="lp-section scroll-mt-16">
-        <div className="lp-wrap lp-center">
-          <div data-reveal>
-            <p className="lp-mono lp-faint">Trust</p>
-            <h2 className="lp-h2 lp-bright">
-              Paying a new tool should feel <span className="lp-serif">safe.</span>
-            </h2>
-            <p className="lp-lead lp-dim">Here is exactly how your money and your data are handled.</p>
+      <section id="trust" className="lp-sec scroll-mt-16">
+        <div className="lp-wrap">
+          <div className="lp-sechead" data-reveal>
+            <span className="lp-mono lp-gold">( 04 )</span>
+            <h2 className="lp-h2 lp-disp lp-bright">Paying a new tool should feel <em>safe.</em></h2>
+            <p className="lp-dim">Here is exactly how your money and your data are handled.</p>
           </div>
           <div className="lp-trust" data-reveal>
             {[
@@ -568,54 +422,43 @@ function Landing() {
               { t: "Your card never touches us", d: "Card details go straight into Paddle's encrypted checkout. We never see or store them." },
               { t: "30-day money-back guarantee", d: "Not for you? Request a full refund within 30 days of purchase. No questions about trading results." },
               { t: "Your journal stays private", d: "Encrypted in transit, isolated per account with row-level access control. We do not sell personal data." },
-            ].map((x) => (
-              <div key={x.t} className="lp-trust-item">
-                <VerifiedSeal size={26} className="text-[#f4f4f1]" />
-                <h3 className="lp-bright">{x.t}</h3>
+            ].map((x, i) => (
+              <div key={x.t} className="lp-trust-row">
+                <span className="lp-mono lp-faint">{String(i + 1).padStart(2, "0")}</span>
+                <h3 className="lp-disp lp-bright">{x.t}</h3>
                 <p className="lp-dim">{x.d}</p>
               </div>
             ))}
           </div>
-          <p className="lp-faint mt-8 text-xs">
+          <p className="lp-faint lp-legal">
             Run by Sentinel Ltd. · <Link to="/terms" className="lp-dim underline underline-offset-4">Terms</Link> · <Link to="/privacy" className="lp-dim underline underline-offset-4">Privacy</Link> · <Link to="/refunds" className="lp-dim underline underline-offset-4">Refund policy</Link>
           </p>
         </div>
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="lp-section scroll-mt-16">
-        <div className="lp-wrap-sm">
-          <div className="lp-center" data-reveal>
-            <p className="lp-mono lp-faint">FAQ</p>
-            <h2 className="lp-h2 lp-bright">
-              Everything you need <span className="lp-serif">to know.</span>
-            </h2>
-            <p className="lp-lead lp-dim">Straight answers. No hype, no fine print.</p>
+      <section id="faq" className="lp-sec scroll-mt-16">
+        <div className="lp-wrap lp-faq-wrap">
+          <div className="lp-sechead" data-reveal>
+            <span className="lp-mono lp-gold">( 05 )</span>
+            <h2 className="lp-h2 lp-disp lp-bright">Straight <em>answers.</em></h2>
+            <p className="lp-dim">No hype, no fine print.</p>
           </div>
-          <Accordion type="single" collapsible className="lp-faq" data-reveal>
-            {FAQ.map((item, i) => (
-              <AccordionItem key={i} value={`item-${i}`} className="lp-faq-item">
-                <AccordionTrigger className="lp-acc-trigger lp-bright">{item.q}</AccordionTrigger>
-                <AccordionContent className="lp-acc-content lp-dim">{item.a}</AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
+          <FaqList />
         </div>
       </section>
 
       {/* Closing */}
       <section className="lp-closing">
-        <SmokeBackground seed={9} calm={0.9} />
+        <div className="lp-closing-bg"><RidgeField seed={4} amp={0.7} horizon={0.64} glow={0.85} /></div>
         <div className="lp-closing-inner" data-reveal>
-          <h2 className="lp-h2 lp-bright" style={{ marginTop: 0 }}>
-            Your next 100 trades <span className="lp-serif">deserve better.</span>
-          </h2>
-          <p className="lp-lead lp-dim">Log them properly and let the data tell you what to keep. Start free in under a minute, with no card, and get 7 days of full Pro.</p>
+          <h2 className="lp-disp lp-bright lp-closing-h">Your next 100 trades <em>deserve better.</em></h2>
+          <p className="lp-dim">Log them properly and let the data tell you what to keep. Start free in under a minute — no card, 7 days of full Pro.</p>
           <div className="lp-cta-row">
             <button onClick={goStart} className="lp-btn lp-btn-solid">
-              Start free <ArrowRight className="h-4 w-4" />
+              {signedIn ? "Open app" : "Start free"} <ArrowRight className="h-4 w-4" />
             </button>
-            <button onClick={() => smoothTo("pricing")} className="lp-btn">Compare plans</button>
+            <button onClick={() => smoothTo("pricing")} className="lp-textlink">Compare plans <i /></button>
           </div>
         </div>
       </section>
