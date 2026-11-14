@@ -364,15 +364,172 @@ const DOMAINS = new Set<string>([
   "zzrgg.com",
 ]);
 
-// Mainstream mailboxes are never blocked, whatever the list says.
-const NEVER = new Set<string>(["gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "msn.com", "yahoo.com", "ymail.com", "icloud.com", "me.com", "mac.com", "proton.me", "protonmail.com", "pm.me", "aol.com", "mail.ru", "yandex.ru", "yandex.com", "gmx.com", "gmx.de", "web.de", "mail.com", "zoho.com", "fastmail.com", "hey.com", "tutanota.com", "qq.com", "163.com", "naver.com", "mail.ge"]);
+// Mainstream mailboxes people really use. Sign-up with e-mail + password is limited to these (plus school/government domains):
+// throw-away services rotate fresh domains daily, so only an allow-list can keep them out. Google sign-in works with any address.
+const ALLOWED = new Set<string>([
+  "126.com",
+  "163.com",
+  "abv.bg",
+  "alice.it",
+  "aol.co.uk",
+  "aol.com",
+  "att.net",
+  "bell.net",
+  "bellsouth.net",
+  "bigmir.net",
+  "bk.ru",
+  "bluewin.ch",
+  "bol.com.br",
+  "btinternet.com",
+  "centrum.cz",
+  "charter.net",
+  "comcast.net",
+  "cox.net",
+  "daum.net",
+  "earthlink.net",
+  "email.com",
+  "email.ua",
+  "fastmail.com",
+  "fastmail.fm",
+  "free.fr",
+  "freenet.de",
+  "globo.com",
+  "gmail.com",
+  "gmx.at",
+  "gmx.ch",
+  "gmx.com",
+  "gmx.de",
+  "gmx.net",
+  "googlemail.com",
+  "hanmail.net",
+  "hey.com",
+  "hotmail.co.uk",
+  "hotmail.com",
+  "hotmail.com.br",
+  "hotmail.com.tr",
+  "hotmail.de",
+  "hotmail.es",
+  "hotmail.fr",
+  "hotmail.it",
+  "i.ua",
+  "icloud.com",
+  "ig.com.br",
+  "inbox.lv",
+  "inbox.ru",
+  "interia.pl",
+  "internet.ru",
+  "kakao.com",
+  "laposte.net",
+  "libero.it",
+  "list.ru",
+  "live.ca",
+  "live.co.uk",
+  "live.com",
+  "live.com.au",
+  "live.de",
+  "live.fr",
+  "live.it",
+  "live.nl",
+  "mac.com",
+  "mail.bg",
+  "mail.com",
+  "mail.ge",
+  "mail.kz",
+  "mail.ru",
+  "me.com",
+  "meta.ua",
+  "msn.com",
+  "mynet.com",
+  "naver.com",
+  "ntlworld.com",
+  "o2.pl",
+  "onet.pl",
+  "optonline.net",
+  "orange.fr",
+  "outlook.com",
+  "outlook.com.br",
+  "outlook.de",
+  "outlook.es",
+  "outlook.fr",
+  "outlook.it",
+  "outlook.jp",
+  "outlook.sa",
+  "passport.com",
+  "pm.me",
+  "proton.me",
+  "protonmail.ch",
+  "protonmail.com",
+  "qq.com",
+  "rambler.ru",
+  "rediffmail.com",
+  "rocketmail.com",
+  "rogers.com",
+  "sapo.pt",
+  "sbcglobal.net",
+  "seznam.cz",
+  "sfr.fr",
+  "shaw.ca",
+  "sina.com",
+  "sky.com",
+  "sympatico.ca",
+  "t-online.de",
+  "talktalk.net",
+  "telus.net",
+  "terra.com.br",
+  "tiscali.it",
+  "tut.by",
+  "tuta.io",
+  "tutamail.com",
+  "tutanota.com",
+  "ukr.net",
+  "uol.com.br",
+  "usa.com",
+  "verizon.net",
+  "virgilio.it",
+  "virginmedia.com",
+  "wanadoo.fr",
+  "web.de",
+  "windowslive.com",
+  "wp.pl",
+  "ya.ru",
+  "yahoo.ca",
+  "yahoo.co.jp",
+  "yahoo.co.uk",
+  "yahoo.com",
+  "yahoo.com.au",
+  "yahoo.com.br",
+  "yahoo.com.mx",
+  "yahoo.com.tr",
+  "yahoo.de",
+  "yahoo.es",
+  "yahoo.fr",
+  "yahoo.in",
+  "yahoo.it",
+  "yandex.by",
+  "yandex.com",
+  "yandex.kz",
+  "yandex.ru",
+  "yandex.ua",
+  "ymail.com",
+  "zoho.com",
+  "zohomail.com",
+]);
+
+/** True when an e-mail + password sign-up with this address is open (mainstream provider or school/government domain). */
+export function isAllowedSignupEmail(email: string): boolean {
+  const at = email.trim().toLowerCase().lastIndexOf("@");
+  if (at < 0) return false;
+  const host = email.trim().toLowerCase().slice(at + 1);
+  if (isDisposableEmail(email)) return false;
+  if (ALLOWED.has(host)) return true;
+  return /\.(edu|gov|mil)$/.test(host) || /\.(edu|ac|gov)\.[a-z]{2}$/.test(host);
+}
 
 /** True when the address belongs to a disposable-mail provider (also matches sub-domains of one). */
 export function isDisposableEmail(email: string): boolean {
   const at = email.trim().toLowerCase().lastIndexOf("@");
   if (at < 0) return false;
   const host = email.trim().toLowerCase().slice(at + 1);
-  if (NEVER.has(host)) return false;
   const parts = host.split(".");
   for (let i = 0; i < parts.length - 1; i++) {
     if (DOMAINS.has(parts.slice(i).join("."))) return true;
@@ -381,6 +538,6 @@ export function isDisposableEmail(email: string): boolean {
 }
 
 export const DISPOSABLE_EMAIL_MESSAGE =
-  "Temporary email addresses can't be used. Please sign up with your real email (Gmail, Outlook, iCloud, …) or continue with Google.";
+  "Temporary email addresses can't be used. Please sign up with a mainstream email (Gmail, Outlook, iCloud, Yahoo, Proton, …) or continue with Google.";
 export const SIGNUP_REFUSED_MESSAGE =
-  "We couldn't create this account. If you used a temporary email address, please use your real one — or continue with Google.";
+  "This email can't be used to sign up. Please use a mainstream address (Gmail, Outlook, iCloud, Yahoo, Proton, …) or continue with Google.";

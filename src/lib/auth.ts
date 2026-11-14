@@ -3,7 +3,7 @@
 // the `ts-session-v1` localStorage key whose `userId` keys all per-user data.
 
 import { supabase } from "@/integrations/supabase/client";
-import { isDisposableEmail, DISPOSABLE_EMAIL_MESSAGE, SIGNUP_REFUSED_MESSAGE } from "@/lib/disposable-email";
+import { isAllowedSignupEmail, isDisposableEmail, DISPOSABLE_EMAIL_MESSAGE, SIGNUP_REFUSED_MESSAGE } from "@/lib/disposable-email";
 
 export interface Session {
   userId: string;
@@ -64,6 +64,7 @@ export async function register(fullName: string, email: string, password: string
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) throw new Error("Please enter a valid email address.");
   if (password.length < 6) throw new Error("Password must be at least 6 characters.");
   if (isDisposableEmail(cleanEmail)) throw new Error(DISPOSABLE_EMAIL_MESSAGE);
+  if (!isAllowedSignupEmail(cleanEmail)) throw new Error(SIGNUP_REFUSED_MESSAGE);
 
   const { data, error } = await supabase.auth.signUp({
     email: cleanEmail,

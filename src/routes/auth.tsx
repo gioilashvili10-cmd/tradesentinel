@@ -342,7 +342,8 @@ function AuthPage() {
               )}
               <label className="au-field">
                 <span className="au-label au-mono">Email</span>
-                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@trader.com" autoComplete="email" className="au-input" required />
+                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@gmail.com" autoComplete="email" className="au-input" required />
+                {isSignup && <span style={{ fontSize: 11.5, lineHeight: 1.5, opacity: 0.55 }}>Gmail, Outlook, iCloud, Yahoo, Proton or a school address. Another domain? Use “Continue with Google”.</span>}
               </label>
               <div className="au-field">
                 <div className="au-label-row">
