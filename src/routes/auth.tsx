@@ -5,7 +5,7 @@ import { Eye, EyeOff, ArrowLeft, Mail, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { SmokeBackground } from "@/components/landing/SmokeBackground";
-import { login, register, resendConfirmation, sendPasswordReset } from "@/lib/auth";
+import { login, register, resendConfirmation, sendPasswordReset, verifyEmailCode } from "@/lib/auth";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/auth")({
@@ -38,6 +38,8 @@ function AuthPage() {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
   const [resendMsg, setResendMsg] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [codeBusy, setCodeBusy] = useState(false);
   useEffect(() => {
     if (cooldown <= 0) return;
     const id = window.setTimeout(() => setCooldown((c) => c - 1), 1000);
@@ -101,6 +103,38 @@ function AuthPage() {
     setBusy(false);
   }
 
+  function goAfterAuth(pendingCheckout: string | null, isNew: boolean) {
+    if (pendingCheckout === "pro_monthly" || pendingCheckout === "pro_yearly") {
+      navigate({
+        to: "/checkout/$cycle",
+        params: { cycle: pendingCheckout === "pro_yearly" ? "yearly" : "monthly" },
+      });
+      window.setTimeout(() => {
+        try { sessionStorage.removeItem("ts:postAuthCheckout"); } catch {}
+      }, 1000);
+    } else {
+      navigate({ to: isNew ? "/thank-you" : "/dashboard" });
+    }
+  }
+
+  async function submitCode(e: React.FormEvent) {
+    e.preventDefault();
+    if (!sentTo || codeBusy) return;
+    setResendMsg(null);
+    setCodeBusy(true);
+    try {
+      await verifyEmailCode(sentTo, code);
+      toast.success("Email verified. Welcome.");
+      let pending: string | null = null;
+      try { pending = sessionStorage.getItem("ts:postAuthCheckout"); } catch {}
+      goAfterAuth(pending, true);
+    } catch (err) {
+      setResendMsg((err as Error).message);
+    } finally {
+      setCodeBusy(false);
+    }
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg(null);
@@ -122,6 +156,7 @@ function AuthPage() {
         const created = await register(fullName, email, password);
         if (!created) {
           setSentTo(email.trim().toLowerCase());
+          setCode("");
           setResendMsg(null);
           setCooldown(30);
           setPassword("");
@@ -132,19 +167,20 @@ function AuthPage() {
         await login(email, password);
         toast.success("Welcome back.");
       }
-      if (pendingCheckout === "pro_monthly" || pendingCheckout === "pro_yearly") {
-        navigate({
-          to: "/checkout/$cycle",
-          params: { cycle: pendingCheckout === "pro_yearly" ? "yearly" : "monthly" },
-        });
-        window.setTimeout(() => {
-          try { sessionStorage.removeItem("ts:postAuthCheckout"); } catch {}
-        }, 1000);
-      } else {
-        navigate({ to: mode === "signup" ? "/thank-you" : "/dashboard" });
-      }
+      goAfterAuth(pendingCheckout, mode === "signup");
     } catch (err) {
-      setErrorMsg((err as Error).message);
+      const m = (err as Error).message;
+      // Signed up earlier but never entered the code: send a fresh one and open the code screen.
+      if (mode === "login" && m.toLowerCase().includes("confirm your email first")) {
+        try { await resendConfirmation(email); } catch { /* cooldown: the previous code is still valid */ }
+        setSentTo(email.trim().toLowerCase());
+        setCode("");
+        setResendMsg(null);
+        setCooldown(30);
+        setPassword("");
+        return;
+      }
+      setErrorMsg(m);
     } finally {
       setBusy(false);
     }
@@ -173,14 +209,31 @@ function AuthPage() {
               <span className="au-sent-ring" />
               <Mail className="h-6 w-6" strokeWidth={1.5} />
             </div>
-            <h1 className="au-title">Check your inbox.</h1>
-            <p className="au-sub">We sent a confirmation link to</p>
+            <h1 className="au-title">Enter your code.</h1>
+            <p className="au-sub">We sent a 6-digit verification code to</p>
             <div className="au-chip au-mono">{sentTo}</div>
-            <ol className="au-steps">
-              <li><span className="au-mono">01</span>Open the email from Trade Sentinel</li>
-              <li><span className="au-mono">02</span>Tap the confirmation link</li>
-              <li><span className="au-mono">03</span>You're in — start journaling</li>
-            </ol>
+            <form onSubmit={submitCode} className="au-form" style={{ marginTop: 22 }}>
+              <label className="au-field">
+                <span className="au-label au-mono">Verification code</span>
+                <input
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  autoFocus
+                  placeholder="······"
+                  aria-label="Verification code"
+                  className="au-input au-code"
+                />
+              </label>
+              <button type="submit" disabled={codeBusy || code.length < 6} className="au-cta">
+                {codeBusy && <span className="au-spin" />}
+                {codeBusy ? "Verifying…" : "Verify & continue"}
+              </button>
+            </form>
+            <p className="au-switch" style={{ marginTop: 14, fontSize: 12, opacity: 0.7 }}>
+              The email also contains a confirmation link — either one works. Check spam too.
+            </p>
             {/@(gmail|googlemail)\.com$/.test(sentTo) && (
               <a href="https://mail.google.com" target="_blank" rel="noopener noreferrer" className="au-cta au-cta-a">
                 Open Gmail <ExternalLink className="h-3.5 w-3.5" />
@@ -194,14 +247,14 @@ function AuthPage() {
                 setResendMsg(null);
                 try {
                   await resendConfirmation(sentTo);
-                  setResendMsg("✓ Sent again. Check spam too.");
+                  setResendMsg("✓ New code sent. Check spam too.");
                   setCooldown(30);
                 } catch (err) {
                   setResendMsg((err as Error).message);
                 }
               }}
             >
-              {cooldown > 0 ? `Resend email in ${cooldown}s` : "Resend email"}
+              {cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}
             </button>
             {resendMsg && <div role="status" className={`au-note ${resendMsg.startsWith("✓") ? "is-ok" : "is-err"}`}>{resendMsg}</div>}
             <p className="au-switch">
@@ -211,7 +264,7 @@ function AuthPage() {
               </button>
             </p>
             <p className="au-switch" style={{ marginTop: 10 }}>
-              Already confirmed?{" "}
+              Already verified?{" "}
               <button type="button" className="au-link" onClick={() => { setSentTo(null); setMode("login"); }}>
                 Sign in
               </button>

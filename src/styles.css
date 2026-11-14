@@ -2763,6 +2763,8 @@ html .au .au-chip { color: #fff !important; }
 .au-steps li span { font-size: 10.5px; letter-spacing: 0.12em; }
 html .au .au-steps li { color: rgba(255, 255, 255, 0.78) !important; }
 html .au .au-steps li span { color: rgba(255, 255, 255, 0.4) !important; }
+.au .au-input.au-code { text-align: center; font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 26px; font-weight: 600; letter-spacing: 0.42em; padding: 14px 12px 14px calc(12px + 0.42em); }
+.au .au-input.au-code::placeholder { letter-spacing: 0.3em; }
 .au .au-cta-a { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; margin-bottom: 10px; }
 .au-sent .au-google { margin-top: 0; }
 @media (prefers-reduced-motion: reduce) { .au-sent-ring { animation: none; } }

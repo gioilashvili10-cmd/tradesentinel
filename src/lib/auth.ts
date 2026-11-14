@@ -95,7 +95,14 @@ export async function register(fullName: string, email: string, password: string
 
   if (!data.user) throw new Error("Sign-up failed. Try again.");
 
-  // With email confirmation ON there is no session until the link in the inbox is opened.
+  // With email confirmation ON, Supabase answers an already-registered address with a fake user (no identities) and no session:
+  // treat it like "already registered" instead of showing a code screen for a mail that was never sent.
+  if (!data.session && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    try { return await login(cleanEmail, password); }
+    catch { throw new Error("This email is already in use. Please log in instead."); }
+  }
+
+  // With email confirmation ON there is no session until the code (or link) from the inbox is used.
   if (!data.session) return null;
 
   const s = sessionFromSupabaseUser(data.user);
@@ -129,7 +136,25 @@ export async function login(email: string, password: string): Promise<Session> {
   return s;
 }
 
-/** Re-sends the signup confirmation link. */
+/** Confirms the sign-up with the 6-digit code from the email and signs the person in. */
+export async function verifyEmailCode(email: string, code: string): Promise<Session> {
+  const token = code.replace(/\D/g, "");
+  if (token.length < 6) throw new Error("Enter the 6-digit code from the email.");
+  const { data, error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token, type: "signup" });
+  if (error) {
+    const msg = error.message.toLowerCase();
+    if (msg.includes("rate") || msg.includes("limit") || msg.includes("seconds")) {
+      throw new Error("Too many attempts. Please wait a minute and try again.");
+    }
+    throw new Error("That code is wrong or has expired. Check the email, or request a new code.");
+  }
+  if (!data.user || !data.session) throw new Error("Verification failed. Please try again.");
+  const s = sessionFromSupabaseUser(data.user);
+  writeCachedSession(s);
+  return s;
+}
+
+/** Re-sends the signup confirmation email (code + link). */
 export async function resendConfirmation(email: string): Promise<void> {
   const { error } = await supabase.auth.resend({
     type: "signup",
