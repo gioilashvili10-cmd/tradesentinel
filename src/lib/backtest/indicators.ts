@@ -2,6 +2,7 @@ import type { Bar } from "./core";
 import { sessionDay, type Anchor } from "./session";
 import { SCRIPTS, isScriptKind, type ScriptKind } from "./scripts";
 import { defaultsOf, emptyFigures, type Figures, type Opts } from "./scripts/types";
+import { effectiveIndDefaults } from "./indDefaults";
 
 export type IndKind = "ema" | "sma" | "vwap" | "bb" | "rsi" | "vol" | ScriptKind;
 export interface IndConfig {
@@ -158,7 +159,7 @@ export function newIndicator(kind: IndKind, existing: IndConfig[]): IndConfig {
     period: cat.period,
     on: true,
     color: PALETTE[existing.length % PALETTE.length],
-    ...(isScriptKind(kind) ? { opts: defaultsOf(SCRIPTS[kind].schema) } : {}),
+    ...(isScriptKind(kind) ? { opts: effectiveIndDefaults(kind, SCRIPTS[kind].schema) } : {}),
   };
 }
 export function indicatorName(c: IndConfig): string {

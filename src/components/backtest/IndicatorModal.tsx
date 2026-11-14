@@ -4,6 +4,7 @@ import { INSTRUMENTS } from "@/lib/backtest/core";
 import { SCRIPTS, isScriptKind } from "@/lib/backtest/scripts";
 import { defaultsOf, type Field } from "@/lib/backtest/scripts/types";
 import { INDICATOR_CATALOG, indicatorName, newIndicator, type IndConfig } from "@/lib/backtest/indicators";
+import { cleanOpts, clearIndDefault, effectiveIndDefaults, sameOpts, saveIndDefault, savedIndDefault } from "@/lib/backtest/indDefaults";
 
 /** Period box that can be cleared and retyped (a clamped controlled input turned "14" into "2" at the first keystroke). */
 function PeriodInput({ value, label, onCommit }: { value: number; label: string; onCommit: (n: number) => void }) {
@@ -46,6 +47,8 @@ function NumField({ value, min, max, int, label, onCommit }: { value: number; mi
 export function IndicatorModal({ inds, onChange, onClose, initialEdit = null, multi = false, all = false, onAll }: { inds: IndConfig[]; onChange: (v: IndConfig[]) => void; onClose: () => void; initialEdit?: string | null; multi?: boolean; all?: boolean; onAll?: (v: boolean) => void }) {
   const [q, setQ] = useState("");
   const [editId, setEditId] = useState<string | null>(initialEdit);
+  const [note, setNote] = useState<string | null>(null);
+  const flash = (t: string) => { setNote(t); window.setTimeout(() => setNote((n) => (n === t ? null : n)), 2600); };
   const editing = inds.find((x) => x.id === editId && isScriptKind(x.kind));
   if (editing && isScriptKind(editing.kind)) {
     const def = SCRIPTS[editing.kind];
@@ -85,9 +88,45 @@ export function IndicatorModal({ inds, onChange, onClose, initialEdit = null, mu
                 ))}
               </div>
             ))}
-            <div style={{ padding: "14px 0" }}>
-              <button type="button" className="btn-ghost" onClick={() => onChange(inds.map((x) => (x.id === editing.id ? { ...x, opts: defaultsOf(def.schema) } : x)))}>Reset to defaults</button>
-            </div>
+            {(() => {
+              // "My default": saved once, every new copy of this indicator starts with it, on every device
+              const saved = savedIndDefault(editing.kind, def.schema);
+              const target = effectiveIndDefaults(editing.kind, def.schema);
+              const cur = { ...defaultsOf(def.schema), ...cleanOpts(def.schema, vals) };
+              const atDefault = sameOpts(cur, target);
+              const isSaved = saved !== null && sameOpts(cur, { ...defaultsOf(def.schema), ...saved });
+              return (
+                <div style={{ padding: "14px 0", display: "grid", gap: 10 }}>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                    <button
+                      type="button" className="btn-ghost" disabled={isSaved}
+                      title="New copies of this indicator will start with these settings"
+                      onClick={() => { saveIndDefault(editing.kind, def.schema, vals); flash("Saved. New indicators start with these settings."); }}
+                    >
+                      {isSaved ? "Saved as default" : "Save as default"}
+                    </button>
+                    <button
+                      type="button" className="btn-ghost" disabled={atDefault}
+                      onClick={() => { onChange(inds.map((x) => (x.id === editing.id ? { ...x, opts: { ...target } } : x))); flash(saved ? "Back to your saved default." : "Back to the default settings."); }}
+                    >
+                      {saved ? "Reset to my default" : "Reset to default"}
+                    </button>
+                  </div>
+                  {saved && (
+                    <div style={{ display: "flex", gap: 12, flexWrap: "wrap", fontSize: 12, opacity: 0.75 }}>
+                      <span>New indicators start with your saved default.</span>
+                      <button
+                        type="button" style={{ background: "none", border: 0, padding: 0, color: "inherit", textDecoration: "underline", cursor: "pointer", font: "inherit" }}
+                        onClick={() => { clearIndDefault(editing.kind); onChange(inds.map((x) => (x.id === editing.id ? { ...x, opts: defaultsOf(def.schema) } : x))); flash("Factory settings restored."); }}
+                      >
+                        Restore factory settings
+                      </button>
+                    </div>
+                  )}
+                  <div role="status" aria-live="polite" style={{ minHeight: 18, fontSize: 12.5, color: "#4ade80" }}>{note}</div>
+                </div>
+              );
+            })()}
           </div>
         </div>
       </div>

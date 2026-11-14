@@ -19,6 +19,7 @@ const NS_EXACT = new Set([
   "ts-backtest-inds-v3",
   "ts-backtest-layout-v1",
   "ts-backtest-drawdef-v1",
+  "ts-backtest-inddef-v1",
   "ts-backtest-chart-tpl-v1",
   "trading-journal-backtests-v1",
   "ts-news-prefs-v1",
@@ -53,6 +54,7 @@ const DEVICE_COPY = new Set([
   "ts-backtest-inds-v3",
   "ts-backtest-layout-v1",
   "ts-backtest-drawdef-v1",
+  "ts-backtest-inddef-v1",
   "ts-backtest-chart-tpl-v1",
 ]);
 /** Lists of records with an id: if two devices both have some, keep the union instead of dropping one side. */
