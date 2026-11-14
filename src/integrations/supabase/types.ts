@@ -621,6 +621,27 @@ export type Database = {
         }
         Relationships: []
       }
+      user_kv: {
+        Row: {
+          key: string
+          updated_at: string
+          user_id: string
+          value: string
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          user_id: string
+          value: string
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          user_id?: string
+          value?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
