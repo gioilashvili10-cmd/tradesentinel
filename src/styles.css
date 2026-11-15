@@ -2010,7 +2010,7 @@ html [class*="backdrop-blur-none"] {
   line-height: 1rem;
   color: var(--muted-foreground);
 }
-:where(.dashboard-metric) { min-height: 148px; }
+:where(.dashboard-metric) { min-height: 104px; }
 
 /* ---- Depth: soft, layered floating shadow on every glass widget ----------- */
 .app-shell .premium-card,
@@ -2041,8 +2041,11 @@ html [class*="backdrop-blur-none"] {
 /* ---- Dashboard anchor tiles: taller, with colored light under the glass ----
    The coloured backgrounds below belong to the default Glass style only; every other Card style paints its own. */
 .dashboard-shell .dashboard-metric-featured,
-.dashboard-shell .dashboard-metric-hero { min-height: 200px; }
-.dashboard-shell .dashboard-metric-hero .metric-label { font-size: 0.8125rem; }
+.dashboard-shell .dashboard-metric-hero { min-height: 124px; }
+.dashboard-shell .dashboard-metric-hero .metric-label { font-size: 0.75rem; }
+.dashboard-metric .icon-halo { width: 28px; height: 28px; }
+.dashboard-metric .icon-halo svg { width: 14px; height: 14px; }
+.dashboard-metric .metric-label { font-size: 0.6875rem; letter-spacing: 0.02em; }
 html:not([data-cards]) .dashboard-shell .dashboard-metric-hero[data-tone="positive"],
 html:not([data-cards]) .dashboard-shell .dashboard-metric-hero[data-tone="accent"] {
   background:
@@ -3124,10 +3127,10 @@ html .metric-num.gp-flat { color: var(--theme-text-accent) !important; text-shad
 .gp-glow { position: absolute; right: -120px; top: -180px; width: 560px; height: 560px; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--gp-rgb), calc(0.14 * var(--glow))), transparent 72%); pointer-events: none; }
 .gp-card > *:not(.gp-glow) { position: relative; }
 .gp-card > div[aria-hidden][style] { position: fixed; }
-.gp-main { display: flex; flex-direction: column; gap: 14px; padding: 30px 28px 26px; }
+.gp-main { display: flex; flex-direction: column; gap: 6px; padding: 18px 28px 16px; }
 @media (max-width: 560px) { .gp-main { padding: 24px 20px 20px; } .gp-head { padding: 14px 20px; } }
 .gp-figure-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
-.gp-hero-num { display: flex; align-items: baseline; font-size: clamp(48px, 8vw, 104px); font-weight: 800; letter-spacing: -0.055em; line-height: 0.96; white-space: nowrap; }
+.gp-hero-num { display: flex; align-items: baseline; font-size: clamp(40px, 5vw, 64px); font-weight: 800; letter-spacing: -0.055em; line-height: 0.96; white-space: nowrap; }
 .gp-sign { margin-right: 0.04em; }
 .gp-cur { font-size: 0.46em; margin-right: 0.07em; opacity: 0.5; align-self: flex-start; margin-top: 0.1em; letter-spacing: 0; }
 .gp-dec { font-size: 0.46em; opacity: 0.45; letter-spacing: -0.02em; margin-left: 0.04em; }
@@ -3144,7 +3147,7 @@ html .metric-num.gp-flat { color: var(--theme-text-accent) !important; text-shad
 .gp-line { fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; animation: gp-draw 1.1s cubic-bezier(.2,.8,.2,1) both; }
 .gp-line-pos { stroke: rgb(var(--theme-metric-rgb)); filter: drop-shadow(0 0 6px rgba(var(--theme-metric-rgb), calc(0.55 * var(--glow)))); }
 .gp-line-neg { stroke: rgb(var(--theme-neg-rgb)); filter: drop-shadow(0 0 6px rgba(var(--theme-neg-rgb), calc(0.55 * var(--glow)))); }
-.gp-line-idle { fill: none; stroke: rgba(var(--tint-rgb), 0.22); stroke-width: 1.5; stroke-dasharray: 2 7; stroke-linecap: round; }
+.gp-line-idle { fill: none; stroke-width: 1.6; stroke-dasharray: 2 7; stroke-linecap: round; }
 .gp-node { stroke-width: 1.4; transition: r 160ms ease; }
 .gp-node-pos { fill: rgb(var(--bg-rgb)); stroke: rgb(var(--theme-metric-rgb)); }
 .gp-node-neg { fill: rgb(var(--bg-rgb)); stroke: rgb(var(--theme-neg-rgb)); }
@@ -3154,7 +3157,7 @@ html .metric-num.gp-flat { color: var(--theme-text-accent) !important; text-shad
 .gp-ping-pos { fill: rgba(var(--theme-metric-rgb), 0.55); }
 .gp-ping-neg { fill: rgba(var(--theme-neg-rgb), 0.55); }
 .gp-cross { stroke: rgba(var(--tint-rgb), 0.28); stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; }
-.gp-idle-note { position: absolute; left: 0; right: 0; top: 50%; margin-top: 14px; text-align: center; font-size: 11px; font-weight: 500; letter-spacing: 0.02em; opacity: 0.42; pointer-events: none; }
+.gp-idle-note { position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; font-size: 11px; font-weight: 500; letter-spacing: 0.02em; opacity: 0.42; pointer-events: none; }
 @keyframes gp-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes gp-ping { 0% { transform: scale(0.8); opacity: 0.9; } 100% { transform: scale(3.2); opacity: 0; } }
 

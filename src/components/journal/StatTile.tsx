@@ -32,7 +32,7 @@ function Shell({ label, children, className, compact, tone }: { label: string; c
       style={{ ["--st-acc" as string]: tone === "negative" ? "var(--theme-neg-accent, #ff453a)" : "var(--theme-metric-accent)" } as CSSProperties}
       className={cn(
         "premium-card dashboard-metric flex h-full min-w-0 flex-col justify-between",
-        compact ? "gap-3 p-4" : "dashboard-metric-featured p-5 sm:p-6",
+        compact ? "gap-3 p-4" : "dashboard-metric-featured p-4 sm:p-[18px]",
         className,
       )}
     >
@@ -53,8 +53,8 @@ function Ring({ progress, valueText, ringText, sub, compact, icon }: VisProps) {
   const R = 46;
   const C = 2 * Math.PI * R;
   return (
-    <div className="mt-2 flex min-w-0 items-center gap-5">
-      <div className={cn("relative shrink-0", compact ? "h-[84px] w-[84px]" : "h-[112px] w-[112px]")}>
+    <div className="mt-1 flex min-w-0 items-center gap-4">
+      <div className={cn("relative shrink-0", compact ? "h-[84px] w-[84px]" : "h-[76px] w-[76px]")}>
         <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden>
           <circle cx="60" cy="60" r={R} fill="none" stroke={TRACK} strokeWidth="9" />
           <circle
@@ -64,11 +64,11 @@ function Ring({ progress, valueText, ringText, sub, compact, icon }: VisProps) {
           />
         </svg>
         <div className="absolute inset-0 grid place-items-center">
-          <span className={cn("metric-num leading-none", compact ? "text-[1.35rem]" : "text-[1.9rem]")}>{ringText ?? <span className="opacity-90 [&>svg]:h-6 [&>svg]:w-6" style={{ color: ACC }}>{icon}</span>}</span>
+          <span className={cn("metric-num leading-none", compact ? "text-[1.35rem]" : "text-[1.15rem]")}>{ringText ?? <span className="opacity-90 [&>svg]:h-6 [&>svg]:w-6" style={{ color: ACC }}>{icon}</span>}</span>
         </div>
       </div>
       <div className="min-w-0 space-y-1">
-        <div className={cn("metric-num leading-none", ringText ? "text-[1.15rem]" : compact ? "text-[1.5rem]" : "text-[1.9rem]")}>{valueText}</div>
+        <div className={cn("metric-num leading-none", ringText ? "text-[1.15rem]" : compact ? "text-[1.5rem]" : "text-[1.5rem]")}>{valueText}</div>
         <Counts sub={sub} />
       </div>
     </div>
@@ -83,7 +83,7 @@ function Badge({ progress, valueText, ringText, sub, compact, icon }: VisProps) 
   const ARC = C * (300 / 360);
   return (
     <div className="mt-2 flex min-w-0 items-center gap-4">
-      <div className={cn("relative shrink-0", compact ? "h-[64px] w-[64px]" : "h-[84px] w-[84px]")}>
+      <div className={cn("relative shrink-0", compact ? "h-[64px] w-[64px]" : "h-[62px] w-[62px]")}>
         <svg viewBox="0 0 100 100" className="h-full w-full" style={{ transform: "rotate(120deg)" }} aria-hidden>
           <circle cx="50" cy="50" r={R} fill="none" stroke={TRACK} strokeWidth="8" strokeLinecap="round" strokeDasharray={`${ARC} ${C}`} />
           <circle
@@ -93,11 +93,11 @@ function Badge({ progress, valueText, ringText, sub, compact, icon }: VisProps) 
           />
         </svg>
         <div className="absolute inset-0 grid place-items-center" style={{ color: ACC }}>
-          <span className={compact ? "[&>svg]:h-5 [&>svg]:w-5" : "[&>svg]:h-7 [&>svg]:w-7"}>{icon}</span>
+          <span className={compact ? "[&>svg]:h-5 [&>svg]:w-5" : "[&>svg]:h-5 [&>svg]:w-5"}>{icon}</span>
         </div>
       </div>
       <div className="min-w-0">
-        <div className={cn("metric-num leading-none", compact ? "text-[1.7rem]" : "text-[2.25rem]")}>{valueText}</div>
+        <div className={cn("metric-num leading-none", compact ? "text-[1.7rem]" : "text-[1.6rem]")}>{valueText}</div>
         <div className="mt-2"><Counts sub={sub} /></div>
       </div>
     </div>
@@ -115,7 +115,7 @@ function Gauge({ progress, valueText, ringText, sub, compact, icon }: VisProps) 
   });
   return (
     <div className="mt-1 min-w-0">
-      <div className={cn("relative mx-auto w-full", compact ? "max-w-[170px]" : "max-w-[230px]")}>
+      <div className={cn("relative mx-auto w-full", compact ? "max-w-[170px]" : "max-w-[150px]")}>
         <svg viewBox="0 0 200 108" className="w-full" aria-hidden>
           {ticks.map((t) => (
             <line
@@ -126,7 +126,7 @@ function Gauge({ progress, valueText, ringText, sub, compact, icon }: VisProps) 
           ))}
         </svg>
         <div className="absolute inset-x-0 bottom-0 text-center">
-          <div className={cn("metric-num leading-none", compact ? "text-[1.6rem]" : "text-[2.2rem]")}>{valueText}</div>
+          <div className={cn("metric-num leading-none", compact ? "text-[1.6rem]" : "text-[1.5rem]")}>{valueText}</div>
         </div>
       </div>
       <div className="mt-3 text-center"><Counts sub={sub} /></div>
@@ -138,24 +138,38 @@ function Segments({ progress, valueText, ringText, sub, compact, icon }: VisProp
   const p = useGrow(Math.max(0, Math.min(100, progress)));
   const N = 20;
   const on = Math.round((p / 100) * N);
-  return (
-    <div className="mt-2 min-w-0">
-      <div className={cn("metric-num leading-none", compact ? "text-[1.7rem]" : "text-[2.25rem]")}>{valueText}</div>
-      <div className={cn("mt-4 flex items-end gap-[3px]", compact ? "h-6" : "h-9")} aria-hidden>
-        {Array.from({ length: N }, (_, i) => (
-          <span
-            key={i}
-            className="flex-1 rounded-full"
-            style={{
-              height: `${46 + ((i * 37) % 54)}%`,
-              background: i < on ? ACC : TRACK,
-              opacity: i < on ? 0.55 + (i / N) * 0.45 : 1,
-              transition: `background 260ms ease ${i * 28}ms, opacity 260ms ease ${i * 28}ms`,
-            }}
-          />
-        ))}
+  const bars = (
+    <div className={cn("flex items-end gap-[3px]", compact ? "mt-4 h-6" : "h-8 w-[46%] shrink-0")} aria-hidden>
+      {Array.from({ length: N }, (_, i) => (
+        <span
+          key={i}
+          className="flex-1 rounded-full"
+          style={{
+            height: `${46 + ((i * 37) % 54)}%`,
+            background: i < on ? ACC : TRACK,
+            opacity: i < on ? 0.55 + (i / N) * 0.45 : 1,
+            transition: `background 260ms ease ${i * 28}ms, opacity 260ms ease ${i * 28}ms`,
+          }}
+        />
+      ))}
+    </div>
+  );
+  if (compact) {
+    return (
+      <div className="mt-2 min-w-0">
+        <div className="metric-num text-[1.7rem] leading-none">{valueText}</div>
+        {bars}
+        <div className="mt-3"><Counts sub={sub} /></div>
       </div>
-      <div className="mt-3"><Counts sub={sub} /></div>
+    );
+  }
+  return (
+    <div className="mt-1 flex min-w-0 items-end justify-between gap-4">
+      <div className="min-w-0">
+        <div className="metric-num text-[1.6rem] leading-none">{valueText}</div>
+        <div className="mt-2"><Counts sub={sub} /></div>
+      </div>
+      {bars}
     </div>
   );
 }
@@ -164,7 +178,7 @@ function Minimal({ progress, valueText, ringText, sub, compact, icon }: VisProps
   const p = useGrow(Math.max(0, Math.min(100, progress)));
   return (
     <div className="mt-2 min-w-0">
-      <div className={cn("metric-num leading-none", compact ? "text-[2.2rem]" : "text-[3.2rem]")}>
+      <div className={cn("metric-num leading-none", compact ? "text-[2.2rem]" : "text-[2.2rem]")}>
         {valueText}
       </div>
       <div className="relative mt-5 h-[2px] w-full rounded-full" style={{ background: TRACK }} aria-hidden>

@@ -90,6 +90,12 @@ function Index() {
     [trades],
   );
 
+  const netSpark = useMemo(() => {
+    const asc = [...sorted].reverse();
+    let run = 0;
+    return asc.length > 1 ? [0, ...asc.map((t) => (run += t.returned))] : undefined;
+  }, [sorted]);
+
   return (
     <div className="dashboard-shell relative w-full overflow-x-hidden">
 
@@ -101,18 +107,18 @@ function Index() {
         </section>
 
         <section aria-label="Analytics" className="rise-in" style={{ animationDelay: "120ms" }}>
-          <h2 className="dashboard-section-title mb-4">
+          <h2 className="dashboard-section-title mb-3">
             Performance Overview
           </h2>
-          <div className="space-y-4">
+          <div className="space-y-3">
             {/* Anchor row: Net P/L is structurally dominant (6 of 12 columns). */}
-            <div className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-12">
-              <MetricCard className="sm:col-span-2 lg:col-span-6" hero label="Net P/L" value={fmtMoney(m.netPnL)} sub="All-time performance" tone={m.netPnL >= 0 ? "positive" : "negative"} icon={<Wallet className="h-[18px] w-[18px]" />} />
+            <div className="stagger grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+              <MetricCard className="sm:col-span-2 lg:col-span-6" hero spark={netSpark} label="Net P/L" value={fmtMoney(m.netPnL)} sub="All-time performance" tone={m.netPnL >= 0 ? "positive" : "negative"} icon={<Wallet className="h-[18px] w-[18px]" />} />
               <WinRateCard className="lg:col-span-3" rate={m.winRate} wins={m.wins} losses={m.losses} />
               <MetricCard className="lg:col-span-3" featured label="Expectancy" value={`${m.avgRR >= 0 ? "+" : ""}${m.avgRR.toFixed(2)}R`} sub="Average R per reviewed trade" icon={<Scale className="h-[18px] w-[18px]" />} />
             </div>
             {/* Supporting row: four equal tiles that line up with the 3-column rhythm above. */}
-            <div className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="stagger grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <StatTile
                 style={displayPrefs.statStyle}
                 label="Narrative Success"

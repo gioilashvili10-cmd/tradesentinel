@@ -83,7 +83,8 @@ function SessionCurve({ trades }: { trades: Trade[] }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(640);
   const [hover, setHover] = useState<number | null>(null);
-  const H = 168, PT = 18, PB = 18, PX = 2;
+  const PT = 16, PB = 16, PX = 2;
+  const H = trades.length > 0 ? 112 : 64;
 
   useEffect(() => {
     const el = wrap.current;
@@ -161,7 +162,7 @@ function SessionCurve({ trades }: { trades: Trade[] }) {
           </defs>
 
           {/* faint horizontal rails */}
-          {[0.25, 0.5, 0.75].map((k) => (
+          {has && [0.25, 0.5, 0.75].map((k) => (
             <line key={k} x1="0" x2={w} y1={PT + k * (H - PT - PB)} y2={PT + k * (H - PT - PB)} className="gp-rail" />
           ))}
           <line x1="0" x2={w} y1={y0} y2={y0} className="gp-zero" />
@@ -185,7 +186,20 @@ function SessionCurve({ trades }: { trades: Trade[] }) {
               </g>
             </>
           ) : (
-            <path d={line} className="gp-line-idle" />
+            <>
+              <defs>
+                <linearGradient id="gp-ghost" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" style={{ stopColor: "rgba(var(--tint-rgb),0)" }} />
+                  <stop offset="45%" style={{ stopColor: "rgba(var(--tint-rgb),0.22)" }} />
+                  <stop offset="100%" style={{ stopColor: "rgba(var(--tint-rgb),0)" }} />
+                </linearGradient>
+              </defs>
+              <path
+                d={monotonePath([0, 0.18, 0.1, 0.42, 0.34, 0.72, 0.6, 1].map((k, i, a) => ({ x: PX + (i / (a.length - 1)) * (w - PX * 2), y: H - PB - k * (H - PT - PB) * 0.7 })))}
+                className="gp-line-idle"
+                style={{ stroke: "url(#gp-ghost)" }}
+              />
+            </>
           )}
 
           {hp && (
