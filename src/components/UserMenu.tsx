@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Camera,
-  ChevronDown,
   Crown,
   Loader2,
   LogOut,
@@ -161,17 +160,15 @@ export function UserMenu({ session }: Props) {
 
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            aria-label="Open account menu"
-            className={cn(
-              "group flex items-center gap-2 rounded-full border border-transparent bg-transparent px-1.5 py-1 text-left transition-all",
-              "hover:border-primary/30 hover:bg-primary/[0.04] hover:shadow-[0_0_14px_rgba(var(--theme-ui-rgb),calc(0.14*var(--glow)))]",
-              "data-[state=open]:border-primary/40 data-[state=open]:bg-primary/[0.06]",
-            )}
-          >
+          <button type="button" aria-label="Open account menu" className="isl-user group">
+            <div className="isl-reveal hidden sm:flex">
+              <div className="flex min-w-0 flex-col items-end leading-tight">
+                <span className="isl-name max-w-[140px] truncate">{session.fullName}</span>
+                <span className="isl-sub max-w-[160px] truncate">{session.email}</span>
+              </div>
+            </div>
             <div className="relative">
-              <Avatar className="h-8 w-8 ring-1 ring-border/60 transition-all group-hover:ring-primary/50">
+              <Avatar className="h-7 w-7 ring-1 ring-border/60 transition-all group-hover:ring-primary/50">
                 {displayUrl && <AvatarImage src={displayUrl} alt={session.fullName} />}
                 <AvatarFallback className="bg-primary/10 text-[10px] font-semibold tracking-wide text-primary">
                   {initials(session.fullName, session.email)}
@@ -183,15 +180,6 @@ export function UserMenu({ session }: Props) {
                 </span>
               )}
             </div>
-            <div className="hidden min-w-0 flex-col items-start leading-tight sm:flex">
-              <span className="max-w-[140px] truncate text-xs font-semibold text-foreground">
-                {session.fullName}
-              </span>
-              <span className="max-w-[140px] truncate text-[10px] text-muted-foreground">
-                {session.email}
-              </span>
-            </div>
-            <ChevronDown className="hidden h-3.5 w-3.5 text-muted-foreground transition-transform group-data-[state=open]:rotate-180 sm:block" />
           </button>
         </DropdownMenuTrigger>
 

@@ -366,15 +366,15 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
         <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-x-hidden">
           <PaymentTestModeBanner />
           <SubscriptionGate />
-          <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border/60 bg-background/60 px-3 backdrop-blur-md">
-            <div className="flex items-center gap-2.5">
-              <span className="grid h-6 w-6 place-items-center">
-                <LogoMark className="h-6 w-6 text-foreground" />
-              </span>
-              <span className="text-[15px] font-semibold tracking-tight text-foreground">Velocity</span>
-            </div>
-            <div className="ml-auto flex items-center gap-2">
+          <header className="pointer-events-none sticky top-0 z-30 flex h-14 items-start justify-center px-3 pt-2">
+            <div className="isl pointer-events-auto">
+              <div className="isl-brand">
+                <LogoMark className="h-5 w-5 text-foreground" />
+                <span className="isl-word">Velocity</span>
+              </div>
+              <span className="isl-sep" aria-hidden />
               <AccountSwitcher />
+              <span className="isl-sep" aria-hidden />
               <UserMenu session={session} />
             </div>
           </header>

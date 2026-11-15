@@ -105,16 +105,14 @@ export function AccountSwitcher() {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="group flex max-w-[52vw] items-center gap-2 rounded-md border border-border/60 bg-background/60 px-2.5 py-1.5 text-left transition-all hover:border-primary/40 hover:shadow-[0_0_16px_rgba(var(--theme-ui-rgb),calc(0.15*var(--glow)))] sm:max-w-none sm:px-3">
-            <Glyph value={active.icon} className="h-[18px] w-[18px] shrink-0" />
-            <div className="flex min-w-0 flex-col leading-tight">
-              <span className="truncate text-[11px] font-semibold text-foreground">{active.name}</span>
-              <span className="hidden font-mono text-[10px] text-muted-foreground sm:inline">${accountEquity(active, activePnL).toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
+          <button className="isl-chip group">
+            <Glyph value={active.icon} className="h-4 w-4 shrink-0" />
+            <div className="flex min-w-0 flex-col leading-none">
+              <span className="isl-name truncate">{active.name}</span>
+              <span className="isl-sub hidden sm:inline">${accountEquity(active, activePnL).toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
             </div>
-            <span className={`hidden rounded-full border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider md:inline ${ACCOUNT_TYPE_STYLES[active.type]}`}>
-              {active.type}
-            </span>
-            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+            <span className={`isl-type ${ACCOUNT_TYPE_STYLES[active.type]}`}>{active.type}</span>
+            <ChevronDown className="h-3 w-3 shrink-0 opacity-50 transition-transform group-data-[state=open]:rotate-180" />
           </button>
         </DropdownMenuTrigger>
 
