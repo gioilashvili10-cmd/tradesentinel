@@ -128,16 +128,16 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
                 )}
               </div>
 
-              <div className="mt-4 grid grid-cols-2 items-start gap-3">
+              <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
                 <div className="min-w-0">
                   <div className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">net p/l</div>
-                  <div className={`metric-num mt-1 truncate text-xl font-extrabold leading-none tracking-tight tabular-nums ${s.count === 0 ? "text-muted-foreground" : s.netPnL >= 0 ? "text-primary" : "text-destructive"}`}>
+                  <div className={`metric-num mt-1 whitespace-nowrap text-[1.1rem] font-extrabold leading-none tracking-tight tabular-nums ${s.count === 0 ? "text-muted-foreground" : s.netPnL >= 0 ? "text-primary" : "text-destructive"}`}>
                     {s.count ? fmtMoney(s.netPnL) : "—"}
                   </div>
                 </div>
-                <div className="min-w-0 text-right">
+                <div className="text-right">
                   <div className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">win rate</div>
-                  <div className={`metric-num mt-1 text-xl font-extrabold leading-none tracking-tight tabular-nums ${s.count === 0 ? "text-muted-foreground" : "text-foreground"}`}>
+                  <div className={`metric-num mt-1 text-[1.1rem] font-extrabold leading-none tracking-tight tabular-nums ${s.count === 0 ? "text-muted-foreground" : "text-foreground"}`}>
                     {s.count ? `${wr.toFixed(0)}%` : "—"}
                   </div>
                 </div>
