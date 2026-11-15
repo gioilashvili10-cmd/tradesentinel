@@ -293,10 +293,13 @@ function Landing() {
           <h1 className="lp-h1 lp-disp lp-bright">Speed is nothing without <em>direction.</em></h1>
           <p className="lp-sub lp-dim">The trading journal &amp; replay lab that shows whether you are actually improving.</p>
           <div className="lp-cta-row">
-            <button onClick={goStart} className="lp-btn lp-btn-solid">
-              {signedIn ? "Open app" : "Sign up"} <ArrowRight className="h-4 w-4" />
+            <button onClick={goStart} className="lp-btn lp-btn-solid lp-btn-big">
+              <span>{signedIn ? "Open app" : "Sign up"}</span><span className="lp-btn-orb"><ArrowRight className="h-4 w-4" /></span>
             </button>
-            <button onClick={() => smoothTo("product")} className="lp-btn">See it inside</button>
+            <button onClick={() => smoothTo("product")} className="lp-btn lp-btn-glass lp-btn-big">
+              <span>See it inside</span>
+              <svg className="lp-btn-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 9l6 6 6-6" /></svg>
+            </button>
           </div>
         </div>
         <button className="lp-scroll lp-mono lp-faint" onClick={() => smoothTo("product")} aria-label="Scroll"><span>Scroll</span><i /></button>
@@ -514,10 +517,10 @@ function Landing() {
           <h2 className="lp-disp lp-bright lp-closing-h">Your next 100 trades <em>deserve a direction.</em></h2>
           <p className="lp-dim">Log them properly and let the data tell you what to keep. Start free in under a minute — no card, 7 days of full Pro.</p>
           <div className="lp-cta-row">
-            <button onClick={goStart} className="lp-btn lp-btn-solid">
-              {signedIn ? "Open app" : "Start free"} <ArrowRight className="h-4 w-4" />
+            <button onClick={goStart} className="lp-btn lp-btn-solid lp-btn-big">
+              <span>{signedIn ? "Open app" : "Start free"}</span><span className="lp-btn-orb"><ArrowRight className="h-4 w-4" /></span>
             </button>
-            <button onClick={() => smoothTo("pricing")} className="lp-textlink">Compare plans <i /></button>
+            <button onClick={() => smoothTo("pricing")} className="lp-btn lp-btn-glass lp-btn-big"><span>Compare plans</span></button>
           </div>
         </div>
       </section>
