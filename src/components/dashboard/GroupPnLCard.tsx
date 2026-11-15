@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, Eye, EyeOff, Share2, User } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Share2 } from "lucide-react";
 import { toPng } from "html-to-image";
 import { toast } from "sonner";
 
@@ -216,8 +216,8 @@ export function GroupPnLCard() {
   const [todayPnl, setTodayPnl] = useState(0);
   const [todayTrades, setTodayTrades] = useState<Trade[]>([]);
   const [totalBalance, setTotalBalance] = useState(0);
-  const [showBalance, setShowBalance] = useState(true);
-  const [showUsername, setShowUsername] = useState(true);
+  const showBalance = true;
+  const showUsername = true;
   const [variant] = useState<ShareVariant>(() => {
     try {
       const v = localStorage.getItem("ts-sharecard-variant");
@@ -332,18 +332,6 @@ export function GroupPnLCard() {
             onClick={handleShare}
             highlight
           />
-          <PillButton
-            label={showBalance ? "Hide balance" : "Show balance"}
-            icon={showBalance ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-            onClick={() => setShowBalance((v) => !v)}
-            collapse
-          />
-          <PillButton
-            label={showUsername ? "Hide username" : "Show username"}
-            icon={<User className="h-3.5 w-3.5" />}
-            onClick={() => setShowUsername((v) => !v)}
-            collapse
-          />
         </div>
       </div>
 
@@ -368,11 +356,11 @@ export function GroupPnLCard() {
   );
 }
 
-function PillButton({ label, icon, onClick, highlight, collapse }: { label: string; icon?: React.ReactNode; onClick?: () => void; highlight?: boolean; collapse?: boolean }) {
+function PillButton({ label, icon, onClick, highlight }: { label: string; icon?: React.ReactNode; onClick?: () => void; highlight?: boolean }) {
   return (
     <button type="button" onClick={onClick} aria-label={label} title={label} className={`gp-btn${highlight ? " gp-btn-hi" : ""}`}>
       {icon}
-      <span className={collapse ? "hidden md:inline" : undefined}>{label}</span>
+      <span>{label}</span>
     </button>
   );
 }
