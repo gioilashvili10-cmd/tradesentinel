@@ -2254,6 +2254,11 @@ html:not(.no-glow) [class*="pointer-events-none"][style*="conic-gradient"] {
   opacity: var(--glow);
 }
 
+/* App density — on desktop the signed-in app renders at ~78% of the default rem scale (equivalent to browser zoom 78%). */
+@media (min-width: 1024px) and (hover: hover) {
+  html[data-app] { font-size: 78%; }
+}
+
 /* ==========================================================================
    LANDING (lp-*) — monochrome editorial. Pure black, warm-white type, hairlines instead of boxes, no ambient motion.
    Scoped to .lp. The global "text color authority" forces colours with !important, so every colour here is !important
