@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { mulberry32 } from "./equity-data";
 
 /* ----------------------------- visuals (all sample data) ----------------------------- */
@@ -11,7 +11,7 @@ const JOURNAL = [
   ["14:20", "GC", "Short", "Trend pullback", "+3.1R", "calm", true],
 ] as const;
 
-function VisJournal() {
+export function VisJournal() {
   return (
     <div className="lp-v lp-v-journal">
       <div className="lp-v-cap lp-mono lp-faint"><span>Today</span><span>5 trades · +4.3R</span></div>
@@ -32,7 +32,7 @@ function VisJournal() {
 const BARS: [string, number][] = [
   ["London open", 0.62], ["FVG retest", 0.41], ["NY lunch", -0.18], ["Fridays after 2pm", -0.33], ["Revenge entries", -0.74],
 ];
-function VisAnalytics() {
+export function VisAnalytics() {
   return (
     <div className="lp-v lp-v-an">
       <div className="lp-v-cap lp-mono lp-faint"><span>Expectancy by setup</span><span>R per trade</span></div>
@@ -48,7 +48,8 @@ function VisAnalytics() {
   );
 }
 
-function VisReplay() {
+export function VisReplay() {
+  const [p, setP] = useState(0.62);
   const c = useMemo(() => {
     const r = mulberry32(11);
     const out: { o: number; h: number; l: number; c: number }[] = [];
@@ -85,7 +86,7 @@ function VisReplay() {
       <div className="lp-v-cap lp-mono lp-faint"><span>Replay · MNQ · 1m</span><span>Speed 4×</span></div>
       <svg viewBox={`0 0 ${W} ${H}`} className="lp-rp-svg" aria-hidden>
         <defs>
-          <clipPath id="lpRpClip"><rect x="0" y="0" width={W} height={H} className="lp-rp-clip" /></clipPath>
+          <clipPath id="lpRpClip"><rect x="0" y="0" width={W * p} height={H} /></clipPath>
         </defs>
         <g className="lp-rp-ghost">{candles}</g>
         <g clipPath="url(#lpRpClip)" className="lp-rp-live">
@@ -96,15 +97,18 @@ function VisReplay() {
           <text x={entryI * cw + 6} y={Y(entry + 34) + 14} className="lp-rp-lbl">Target</text>
           <text x={entryI * cw + 6} y={Y(entry - 16) - 6} className="lp-rp-lbl">Stop</text>
         </g>
-        <line x1="0" x2="0" y1="8" y2={H - 40} className="lp-rp-head" />
+        <line x1={W * p} x2={W * p} y1="8" y2={H - 40} className="lp-rp-head" />
       </svg>
-      <div className="lp-rp-bar"><i className="lp-rp-prog" /></div>
+      <label className="lp-rp-scrub">
+        <span className="lp-mono lp-faint">Drag to replay</span>
+        <input type="range" min={6} max={100} value={Math.round(p * 100)} onChange={(e) => setP(Number(e.target.value) / 100)} aria-label="Replay position" />
+      </label>
     </div>
   );
 }
 
 const RULES = ["Max two losses a day", "Risk no more than 1% a trade", "No entries in the first five minutes", "Screenshot every setup", "Review before the next session"];
-function VisDiscipline() {
+export function VisDiscipline() {
   return (
     <div className="lp-v lp-v-dc">
       <div className="lp-v-cap lp-mono lp-faint"><span>Pre-session checklist</span><span>5 / 5</span></div>
@@ -126,7 +130,7 @@ function VisDiscipline() {
   );
 }
 
-function VisShare() {
+export function VisShare() {
   const cells = useMemo(() => {
     const r = mulberry32(5);
     return Array.from({ length: 35 }, (_, i) => {
@@ -158,54 +162,3 @@ function VisShare() {
   );
 }
 
-/* ----------------------------- the sticky "chapters" section ----------------------------- */
-
-type Chapter = { n: string; title: ReactNode; body: string; tag?: string; vis: ReactNode };
-
-const CHAPTERS: Chapter[] = [
-  { n: "01", title: <>Log it like a <em>professional.</em></>, body: "Entry, exit, R:R, screenshots, session and the feeling behind every trade — across futures, forex, stocks, options and crypto. Unlimited trades, unlimited accounts.", vis: <VisJournal /> },
-  { n: "02", title: <>Find the <em>leak.</em></>, body: "Every setup, session and mood ranked in real R and real dollars, so what pays and what bleeds stops being a feeling.", vis: <VisAnalytics /> },
-  { n: "03", title: <>Rehearse the <em>edge.</em></>, body: "Replay historical markets candle by candle, place trades with a real stop and target, and test an idea before it costs you a cent.", tag: "Pro", vis: <VisReplay /> },
-  { n: "04", title: <>Hold the <em>line.</em></>, body: "Write your rules once. The checklist and the streak keep you honest on the days your discipline usually breaks.", tag: "Pro", vis: <VisDiscipline /> },
-  { n: "05", title: <>Show the <em>proof.</em></>, body: "Share-ready calendar and trade cards — your month, your numbers, on a background you choose.", vis: <VisShare /> },
-];
-
-export function Chapters() {
-  const [active, setActive] = useState(0);
-  const refs = useRef<(HTMLDivElement | null)[]>([]);
-
-  useEffect(() => {
-    const io = new IntersectionObserver(
-      (es) => {
-        for (const e of es) if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.i));
-      },
-      { rootMargin: "-42% 0px -42% 0px" },
-    );
-    refs.current.forEach((el) => el && io.observe(el));
-    return () => io.disconnect();
-  }, []);
-
-  return (
-    <div className="lp-chapters">
-      <div className="lp-chap-list">
-        {CHAPTERS.map((c, i) => (
-          <div key={c.n} data-i={i} ref={(el) => { refs.current[i] = el; }} className={`lp-chap ${active === i ? "is-active" : ""}`}>
-            <div className="lp-chap-n lp-mono lp-gold">{c.n}{c.tag && <span className="lp-chap-tag">{c.tag}</span>}</div>
-            <h3 className="lp-disp lp-bright">{c.title}</h3>
-            <p className="lp-dim">{c.body}</p>
-            <div className={`lp-stage lp-stage-m ${active === i ? "is-on" : ""}`}><div className="lp-stage-in">{c.vis}</div></div>
-          </div>
-        ))}
-      </div>
-      <div className="lp-stage-sticky" aria-hidden>
-        <div className="lp-stage">
-          <i className="lp-corner tl" /><i className="lp-corner tr" /><i className="lp-corner bl" /><i className="lp-corner br" />
-          {CHAPTERS.map((c, i) => (
-            <div key={c.n} className={`lp-stage-in ${active === i ? "is-on" : ""}`}>{c.vis}</div>
-          ))}
-          <div className="lp-stage-idx lp-mono lp-faint">{CHAPTERS[active].n} / 05</div>
-        </div>
-      </div>
-    </div>
-  );
-}

@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { buildEquity, RULE_AT, RISK_USD } from "./equity-data";
-import { useCountUp, useInView } from "./hooks";
 
 const W = 1200, H = 480, PT = 100, PB = 44;
 
@@ -18,7 +17,6 @@ const usd = (n: number) => `${n < 0 ? "−" : ""}$${Math.abs(Math.round(n)).toLo
 /** The hero "instrument": an unframed equity curve that draws itself, with hover read-out and three story markers. SAMPLE data. */
 export function EquityInstrument() {
   const E = useMemo(() => buildEquity(), []);
-  const { ref, seen } = useInView<HTMLDivElement>(0.3);
   const [hover, setHover] = useState<number | null>(null);
 
   const n = E.eq.length;
@@ -44,10 +42,6 @@ export function EquityInstrument() {
     { i: E.high, k: "high", t: "Edge confirmed", s: `${usd(E.eq[E.high])} · trade ${E.high}`, up: true, top: false },
   ];
 
-  const win = useCountUp(E.stats.win, seen, 1700, 1);
-  const avg = useCountUp(E.stats.avgR, seen, 1700, 2);
-  const pf = useCountUp(E.stats.pf, seen, 1700, 2);
-  const ex = useCountUp(E.stats.exp, seen, 1700, 0);
 
   const onMove = (ev: React.PointerEvent<HTMLDivElement>) => {
     const r = ev.currentTarget.getBoundingClientRect();
@@ -57,7 +51,7 @@ export function EquityInstrument() {
   const hv = hover ?? n - 1;
 
   return (
-    <div ref={ref} className={seen ? "lp-eq is-in" : "lp-eq"}>
+    <div className="lp-eq is-in">
       <div className="lp-eq-head">
         <div>
           <div className="lp-mono lp-faint">Equity · sample account</div>
@@ -73,15 +67,15 @@ export function EquityInstrument() {
         <svg viewBox={`0 0 ${W} ${H}`} className="lp-eq-svg" role="img" aria-label="Sample equity curve rising after the trader writes down rules">
           <defs>
             <linearGradient id="lpEqA" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="#d9bf8a" stopOpacity="0.20" />
-              <stop offset="0.7" stopColor="#d9bf8a" stopOpacity="0.02" />
-              <stop offset="1" stopColor="#d9bf8a" stopOpacity="0" />
+              <stop offset="0" stopColor="#ffffff" stopOpacity="0.20" />
+              <stop offset="0.7" stopColor="#ffffff" stopOpacity="0.02" />
+              <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
             </linearGradient>
             <linearGradient id="lpEqL" x1="0" x2="1" y1="0" y2="0">
-              <stop offset="0" stopColor="#8d8a82" />
-              <stop offset={RULE_AT / (n - 1)} stopColor="#cfcac0" />
-              <stop offset={Math.min(1, RULE_AT / (n - 1) + 0.12)} stopColor="#f3dfae" />
-              <stop offset="1" stopColor="#fff4d8" />
+              <stop offset="0" stopColor="#6f6f6f" />
+              <stop offset={RULE_AT / (n - 1)} stopColor="#bdbdbd" />
+              <stop offset={Math.min(1, RULE_AT / (n - 1) + 0.12)} stopColor="#f2f2f2" />
+              <stop offset="1" stopColor="#ffffff" />
             </linearGradient>
           </defs>
           {ticks.map((v) => (
@@ -120,10 +114,10 @@ export function EquityInstrument() {
 
       <div className="lp-eq-stats">
         {[
-          ["Win rate", `${win.toFixed(1)}%`],
-          ["Average R", `${avg.toFixed(2)}R`],
-          ["Profit factor", pf.toFixed(2)],
-          ["Expectancy", `${usd(ex)} / trade`],
+          ["Win rate", `${E.stats.win.toFixed(1)}%`],
+          ["Average R", `${E.stats.avgR.toFixed(2)}R`],
+          ["Profit factor", E.stats.pf.toFixed(2)],
+          ["Expectancy", `${usd(E.stats.exp)} / trade`],
         ].map(([k, v]) => (
           <div key={k}>
             <div className="lp-mono lp-faint">{k}</div>

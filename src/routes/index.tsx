@@ -2,14 +2,14 @@ import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { LogoMark } from "@/components/LogoMark";
 import { ArrowRight, Check, Plus } from "lucide-react";
 import { VerifiedSeal } from "@/components/VerifiedSeal";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getSession } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import { RidgeField } from "@/components/landing/RidgeField";
+import { TangentField } from "@/components/landing/TangentField";
 import { EquityInstrument } from "@/components/landing/EquityInstrument";
-import { Chapters } from "@/components/landing/Chapters";
-import { prefersReducedMotion, useScrollReveal } from "@/components/landing/hooks";
+import { Tour } from "@/components/landing/Tour";
+import { useScrollReveal } from "@/components/landing/hooks";
 
 const FAQ: { q: string; a: string }[] = [
             {
@@ -73,52 +73,46 @@ function smoothTo(id: string) {
 
 const NAV: { label: string; id: string }[] = [
   { label: "Index", id: "intro" },
-  { label: "Instrument", id: "instrument" },
-  { label: "Capabilities", id: "features" },
+  { label: "Product", id: "product" },
+  { label: "Features", id: "features" },
   { label: "Pricing", id: "pricing" },
   { label: "Trust", id: "trust" },
   { label: "FAQ", id: "faq" },
 ];
 
-/* ---------- Manifesto: words light up as you scroll ---------- */
-const MANIFESTO: { w: string; i?: boolean }[] = (
-  "Most journals *store* your trades. Velocity *reads* them back to you — which setups pay, which sessions bleed, and which emotion costs you the most."
-)
-  .split(" ")
-  .map((w) => (w.startsWith("*") ? { w: w.replace(/\*/g, ""), i: true } : { w }));
+const INDEX: { n: string; t: string; d: string; pro?: boolean }[] = [
+  { n: "01", t: "Dashboard", d: "Equity curve, win rate, profit factor and average R at a glance." },
+  { n: "02", t: "Trade log", d: "A fast entry form with screenshots, tags, emotions and notes." },
+  { n: "03", t: "Calendar", d: "Daily P&L, weekly totals and a month card you can share." },
+  { n: "04", t: "Analytics", d: "Breakdowns by setup, weekday and tag, ranked in real R." },
+  { n: "05", t: "Replay backtester", d: "Practise on historical candles with a real stop and target.", pro: true },
+  { n: "06", t: "Discipline", d: "Your pre-session checklist and a streak you do not want to break.", pro: true },
+  { n: "07", t: "Reviews", d: "Weekly and monthly write-ups that turn results into decisions." },
+  { n: "08", t: "News", d: "The market news you care about, next to the journal you keep." },
+  { n: "09", t: "Whiteboard", d: "Sketch setups and plans without leaving the app." },
+  { n: "10", t: "Vision board", d: "The goals you are trading for, where you will see them daily." },
+  { n: "11", t: "Zen zone", d: "A reset space for the minutes between trades." },
+  { n: "12", t: "Share cards", d: "Designed trade, P&L and calendar cards, on your own background." },
+  { n: "13", t: "Appearance studio", d: "Your colours, your dashboard.", pro: true },
+  { n: "14", t: "Multiple accounts", d: "Live, demo and prop accounts tracked separately." },
+  { n: "15", t: "Desktop app", d: "Windows and Mac, in its own window." },
+  { n: "16", t: "Cloud sync", d: "Everything follows your account to any device." },
+];
 
-function Manifesto() {
-  const wrap = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    const el = wrap.current;
-    if (!el) return;
-    const words = Array.from(el.querySelectorAll<HTMLElement>("[data-w]"));
-    if (prefersReducedMotion()) { words.forEach((w) => (w.style.opacity = "1")); return; }
-    let raf = 0;
-    const update = () => {
-      const r = el.getBoundingClientRect();
-      const vh = window.innerHeight;
-      const p = Math.max(0, Math.min(1, (vh * 0.82 - r.top) / (vh * 0.34 + r.height)));
-      const pos = p * (words.length + 2);
-      for (let i = 0; i < words.length; i++) {
-        const lit = Math.max(0, Math.min(1, pos - i));
-        words[i].style.opacity = (0.14 + 0.86 * lit).toFixed(3);
-      }
-    };
-    const on = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(update); };
-    update();
-    window.addEventListener("scroll", on, { passive: true });
-    window.addEventListener("resize", on);
-    return () => { window.removeEventListener("scroll", on); window.removeEventListener("resize", on); cancelAnimationFrame(raf); };
-  }, []);
-  return (
-    <p ref={wrap} className="lp-manifesto lp-disp lp-bright">
-      {MANIFESTO.map((t, i) => (
-        <span key={i} data-w className={t.i ? "lp-ital lp-gold" : undefined} style={{ opacity: 0.14 }}>{t.w}{" "}</span>
-      ))}
-    </p>
-  );
-}
+const COMPARE: [string, string, string][] = [
+  ["Logging a trade", "Typing into cells", "One form: screenshots, tags, emotion"],
+  ["Seeing what works", "Build your own formulas and charts", "Setup, session and tag breakdowns, automatic"],
+  ["Practising a setup", "Not possible", "Replay on historical candles (Pro)"],
+  ["Staying disciplined", "Willpower", "Checklist and streaks (Pro)"],
+  ["Sharing your results", "Screenshot a sheet", "Designed share cards"],
+  ["Cost", "Free", "Free · Pro $10/mo"],
+];
+
+const DAY: { k: string; t: string; items: string[] }[] = [
+  { k: "Before", t: "Set the rules", items: ["Run the pre-session checklist", "Skim the news tab", "Look at your vision board"] },
+  { k: "During", t: "Log without friction", items: ["Add the trade in seconds", "Attach the screenshot", "Tag the setup and how you feel"] },
+  { k: "After", t: "Close the loop", items: ["Read the day on the calendar", "Review the leaks in analytics", "Write the weekly review"] },
+];
 
 /* ---------- FAQ: hairline accordion ---------- */
 function FaqList() {
@@ -141,18 +135,6 @@ function FaqList() {
         );
       })}
     </div>
-  );
-}
-
-function Lines({ children, delay = 0 }: { children: React.ReactNode[]; delay?: number }) {
-  return (
-    <>
-      {children.map((c, i) => (
-        <span key={i} className="lp-line">
-          <span className="lp-line-in" style={{ ["--d" as string]: `${delay + i * 130}ms` } as CSSProperties}>{c}</span>
-        </span>
-      ))}
-    </>
   );
 }
 
@@ -265,12 +247,10 @@ function Landing() {
 
   return (
     <div className="lp">
-      <div className="lp-grain" aria-hidden />
-
       {/* Nav */}
       <header className={cn("lp-nav", scrolled && "is-scrolled")}>
         <button className="lp-brand" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Velocity">
-          <span className="lp-brand-mark"><LogoMark className="h-[22px] w-[22px]" /></span>
+          <span className="lp-brand-mark"><LogoMark className="h-[24px] w-[24px]" /></span>
           <span className="lp-wordmark lp-disp">Velocity</span>
         </button>
         <nav className="lp-links lp-mono">
@@ -295,37 +275,68 @@ function Landing() {
 
       {/* Hero */}
       <section id="intro" className="lp-hero">
-        <div className="lp-hero-bg"><RidgeField /></div>
-        <div className="lp-hero-shade" aria-hidden />
+        <TangentField className="lp-hero-art" />
         <div className="lp-hero-inner">
-          <p className="lp-eyebrow lp-mono lp-dim lp-fade" style={{ ["--d" as string]: "100ms" } as CSSProperties}>
-            <i /> The trading journal &amp; replay lab
+          <p className="lp-eyebrow lp-mono lp-dim"><i /> Trading journal &amp; replay lab</p>
+          <h1 className="lp-h1 lp-disp lp-bright">Speed is nothing without <em>direction.</em></h1>
+          <p className="lp-sub lp-dim">
+            Velocity shows whether your trading is actually improving — setup by setup, session by session — and gives you a place to practise until it does.
           </p>
-          <h1 className="lp-h1 lp-disp lp-bright">
-            <Lines delay={250}>{["Stop guessing.", <em key="b">Start measuring.</em>]}</Lines>
-          </h1>
-          <p className="lp-sub lp-dim lp-fade" style={{ ["--d" as string]: "900ms" } as CSSProperties}>
-            Velocity reads your trades back to you — which setups pay, which sessions bleed, and which emotion costs you the most.
-          </p>
-          <div className="lp-cta-row lp-fade" style={{ ["--d" as string]: "1100ms" } as CSSProperties}>
+          <div className="lp-cta-row">
             <button onClick={goStart} className="lp-btn lp-btn-solid">
               {signedIn ? "Open app" : "Start free"} <ArrowRight className="h-4 w-4" />
             </button>
-            <button onClick={() => smoothTo("instrument")} className="lp-textlink">See it work <i /></button>
+            <button onClick={() => smoothTo("product")} className="lp-textlink">See inside <i /></button>
           </div>
+          <p className="lp-mono lp-faint lp-hero-note">7 days of full Pro · no card · free plan forever</p>
         </div>
-        <div className="lp-hero-foot lp-fade" style={{ ["--d" as string]: "1400ms" } as CSSProperties}>
-          <div><span className="lp-mono lp-gold">01</span><p className="lp-dim">Journal — unlimited trades &amp; accounts</p></div>
-          <div><span className="lp-mono lp-gold">02</span><p className="lp-dim">Replay — backtest on historical candles</p></div>
-          <div><span className="lp-mono lp-gold">03</span><p className="lp-dim">Discipline — rules that hold under pressure</p></div>
-          <div className="lp-hero-note"><span className="lp-mono lp-faint">7 days of full Pro · no card</span></div>
+        <div className="lp-hero-foot">
+          {[
+            ["5", "asset classes: futures, forex, stocks, options, crypto"],
+            ["∞", "trades and accounts on the free plan"],
+            ["1m", "to log a trade, tag it and attach the chart"],
+            ["Replay", "historical candles, bar by bar (Pro)"],
+          ].map(([k, v]) => (
+            <div key={k}><span className="lp-disp lp-bright">{k}</span><p className="lp-dim">{v}</p></div>
+          ))}
         </div>
       </section>
 
-      {/* Manifesto */}
-      <section className="lp-sec lp-sec-manifesto">
+      {/* Definition */}
+      <section className="lp-sec lp-sec-def">
+        <div className="lp-wrap lp-def">
+          <div data-reveal>
+            <div className="lp-mono lp-faint">noun</div>
+            <h2 className="lp-disp lp-bright lp-def-word">ve·loc·i·ty</h2>
+            <p className="lp-def-pron lp-mono lp-faint">/ vəˈlɒsɪti /</p>
+            <p className="lp-def-line lp-disp lp-bright">1. The speed of something <em>in a given direction.</em></p>
+            <p className="lp-def-line lp-disp lp-dim">2. In trading: how fast — and which way — your edge is moving.</p>
+          </div>
+          <div className="lp-def-list" data-reveal>
+            {[
+              ["Speed", "How much you earn per unit of risk. Average R, expectancy and profit factor — per setup, per session, per day."],
+              ["Direction", "Whether you are improving. The equity curve, drawdown and the calendar show the trend, not the noise."],
+              ["Control", "Whether you followed your own rules. Checklist, streaks, and tags for emotion and mistakes."],
+            ].map(([t, d], i) => (
+              <div key={t} className="lp-def-row">
+                <span className="lp-mono lp-faint">0{i + 1}</span>
+                <h3 className="lp-disp lp-bright">{t}</h3>
+                <p className="lp-dim">{d}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Product tour */}
+      <section id="product" className="lp-sec scroll-mt-16">
         <div className="lp-wrap">
-          <Manifesto />
+          <div className="lp-sechead" data-reveal>
+            <span className="lp-mono lp-faint">( 01 )</span>
+            <h2 className="lp-h2 lp-disp lp-bright">Inside the <em>product.</em></h2>
+            <p className="lp-dim">Pick a tool. Everything below is the real shape of the app — the numbers are sample data.</p>
+          </div>
+          <Tour />
         </div>
       </section>
 
@@ -333,22 +344,70 @@ function Landing() {
       <section id="instrument" className="lp-sec scroll-mt-16">
         <div className="lp-wrap">
           <div className="lp-sechead" data-reveal>
-            <span className="lp-mono lp-gold">( 01 )</span>
+            <span className="lp-mono lp-faint">( 02 )</span>
             <h2 className="lp-h2 lp-disp lp-bright">The shape of <em>discipline.</em></h2>
-            <p className="lp-dim">Same trader, same market. The curve bends the day the rules are written down — and you can see exactly where.</p>
+            <p className="lp-dim">Same trader, same market. The curve bends the day the rules are written down — and you can see exactly where. Move across it.</p>
           </div>
           <EquityInstrument />
         </div>
       </section>
 
-      {/* Capabilities */}
+      {/* Feature index */}
       <section id="features" className="lp-sec scroll-mt-16">
         <div className="lp-wrap">
           <div className="lp-sechead" data-reveal>
-            <span className="lp-mono lp-gold">( 02 )</span>
+            <span className="lp-mono lp-faint">( 03 )</span>
             <h2 className="lp-h2 lp-disp lp-bright">Everything a serious trader <em>keeps score of.</em></h2>
           </div>
-          <Chapters />
+          <div className="lp-index" data-reveal>
+            {INDEX.map((f) => (
+              <div key={f.n} className="lp-index-cell">
+                <div className="lp-index-top"><span className="lp-mono lp-faint">{f.n}</span>{f.pro && <span className="lp-mono lp-tag">Pro</span>}</div>
+                <h3 className="lp-disp lp-bright">{f.t}</h3>
+                <p className="lp-dim">{f.d}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* A day */}
+      <section className="lp-sec">
+        <div className="lp-wrap">
+          <div className="lp-sechead" data-reveal>
+            <span className="lp-mono lp-faint">( 04 )</span>
+            <h2 className="lp-h2 lp-disp lp-bright">A trading day, in <em>three beats.</em></h2>
+          </div>
+          <div className="lp-day" data-reveal>
+            {DAY.map((d, i) => (
+              <div key={d.k} className="lp-day-col">
+                <div className="lp-mono lp-faint">{String(i + 1).padStart(2, "0")} · {d.k}</div>
+                <h3 className="lp-disp lp-bright">{d.t}</h3>
+                <ul>{d.items.map((x) => <li key={x} className="lp-dim">{x}</li>)}</ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Compare */}
+      <section className="lp-sec">
+        <div className="lp-wrap">
+          <div className="lp-sechead" data-reveal>
+            <span className="lp-mono lp-faint">( 05 )</span>
+            <h2 className="lp-h2 lp-disp lp-bright">Beyond the <em>spreadsheet.</em></h2>
+            <p className="lp-dim">A spreadsheet can store your trades. It cannot tell you what to do about them.</p>
+          </div>
+          <div className="lp-cmp" data-reveal>
+            <div className="lp-cmp-row lp-cmp-head lp-mono lp-faint"><span /><span>Spreadsheet</span><span className="lp-bright">Velocity</span></div>
+            {COMPARE.map(([k, a, b]) => (
+              <div key={k} className="lp-cmp-row">
+                <span className="lp-mono lp-faint">{k}</span>
+                <span className="lp-dim">{a}</span>
+                <span className="lp-bright">{b}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -356,7 +415,7 @@ function Landing() {
       <section id="pricing" className="lp-sec scroll-mt-16">
         <div className="lp-wrap">
           <div className="lp-sechead" data-reveal>
-            <span className="lp-mono lp-gold">( 03 )</span>
+            <span className="lp-mono lp-faint">( 06 )</span>
             <h2 className="lp-h2 lp-disp lp-bright">Cheaper than <em>one bad trade.</em></h2>
             <p className="lp-dim">Every account starts with 7 days of full Pro, with no card. After that, stay on the free plan or continue with Pro.</p>
           </div>
@@ -382,7 +441,7 @@ function Landing() {
                 <div key={plan.id} className={cn("lp-plan", plan.featured && "is-featured")}>
                   <div className="lp-plan-top">
                     <span className="lp-mono lp-dim">{plan.title}</span>
-                    {plan.featured && <span className="lp-badge lp-mono lp-gold">Best value · Save 25%</span>}
+                    {plan.featured && <span className="lp-badge lp-mono lp-bright">Best value · Save 25%</span>}
                   </div>
                   <div className="lp-price-row">
                     {plan.featured && <span className="lp-faint lp-strike lp-num">$120</span>}
@@ -403,7 +462,7 @@ function Landing() {
             })}
           </div>
           <p className="lp-faint lp-guarantee">
-            <VerifiedSeal size={14} className="text-[#d9bf8a]" /> 30-day money-back guarantee · Secure checkout by Paddle
+            <VerifiedSeal size={14} className="text-white" /> 30-day money-back guarantee · Secure checkout by Paddle
           </p>
         </div>
       </section>
@@ -412,7 +471,7 @@ function Landing() {
       <section id="trust" className="lp-sec scroll-mt-16">
         <div className="lp-wrap">
           <div className="lp-sechead" data-reveal>
-            <span className="lp-mono lp-gold">( 04 )</span>
+            <span className="lp-mono lp-faint">( 07 )</span>
             <h2 className="lp-h2 lp-disp lp-bright">Paying a new tool should feel <em>safe.</em></h2>
             <p className="lp-dim">Here is exactly how your money and your data are handled.</p>
           </div>
@@ -440,7 +499,7 @@ function Landing() {
       <section id="faq" className="lp-sec scroll-mt-16">
         <div className="lp-wrap lp-faq-wrap">
           <div className="lp-sechead" data-reveal>
-            <span className="lp-mono lp-gold">( 05 )</span>
+            <span className="lp-mono lp-faint">( 08 )</span>
             <h2 className="lp-h2 lp-disp lp-bright">Straight <em>answers.</em></h2>
             <p className="lp-dim">No hype, no fine print.</p>
           </div>
@@ -450,9 +509,9 @@ function Landing() {
 
       {/* Closing */}
       <section className="lp-closing">
-        <div className="lp-closing-bg"><RidgeField seed={4} amp={0.7} horizon={0.64} glow={0.85} /></div>
+        <TangentField className="lp-closing-art" count={180} />
         <div className="lp-closing-inner" data-reveal>
-          <h2 className="lp-disp lp-bright lp-closing-h">Your next 100 trades <em>deserve better.</em></h2>
+          <h2 className="lp-disp lp-bright lp-closing-h">Your next 100 trades <em>deserve a direction.</em></h2>
           <p className="lp-dim">Log them properly and let the data tell you what to keep. Start free in under a minute — no card, 7 days of full Pro.</p>
           <div className="lp-cta-row">
             <button onClick={goStart} className="lp-btn lp-btn-solid">
