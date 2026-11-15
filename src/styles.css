@@ -2254,9 +2254,9 @@ html:not(.no-glow) [class*="pointer-events-none"][style*="conic-gradient"] {
   opacity: var(--glow);
 }
 
-/* App density — on desktop the signed-in app renders at ~78% of the default rem scale (equivalent to browser zoom 78%). */
+/* Dashboard density: on desktop only the dashboard content (cards) renders at ~78% — like browser zoom 78% — sidebar and other pages stay at 100%. */
 @media (min-width: 1024px) and (hover: hover) {
-  html[data-app] { font-size: 78%; }
+  .dash-zoom { zoom: 0.78; }
 }
 
 /* ==========================================================================

@@ -291,12 +291,6 @@ function AuthLoadingScreen() {
 }
 
 const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: Session; pathname: string }) {
-  // Desktop app density: rem-based sizes are scaled down (see `html[data-app]` in styles.css) so cards and text sit at the
-  // size the product was designed for. Cleared again when the signed-in shell unmounts (landing / auth stay full size).
-  useEffect(() => {
-    document.documentElement.setAttribute("data-app", "1");
-    return () => document.documentElement.removeAttribute("data-app");
-  }, []);
   const ban = useIsBanned();
   const isRouting = useRouterState({
     select: (s) => s.isLoading || s.status === "pending",
