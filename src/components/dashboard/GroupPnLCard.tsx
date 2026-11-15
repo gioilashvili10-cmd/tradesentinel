@@ -6,8 +6,7 @@ import { toast } from "sonner";
 import { accountEquity, loadAccounts } from "@/lib/accounts";
 import { loadTrades, type Trade } from "@/lib/trades";
 import { getSession } from "@/lib/auth";
-import { ShareablePnLCard, SHARE_VARIANTS, type ShareVariant } from "./ShareablePnLCard";
-import { syncedSet } from "@/lib/storage";
+import { ShareablePnLCard, type ShareVariant } from "./ShareablePnLCard";
 
 
 function isToday(iso: string) {
@@ -205,13 +204,12 @@ export function GroupPnLCard() {
   const [totalBalance, setTotalBalance] = useState(0);
   const [showBalance, setShowBalance] = useState(true);
   const [showUsername, setShowUsername] = useState(true);
-  const [variant, setVariant] = useState<ShareVariant>(() => {
+  const [variant] = useState<ShareVariant>(() => {
     try {
       const v = localStorage.getItem("ts-sharecard-variant");
       return v === "chill" || v === "paper" || v === "neon" ? v : "chill";
     } catch { return "chill"; }
   });
-  const pickVariant = (v: ShareVariant) => { setVariant(v); syncedSet("ts-sharecard-variant", v); };
 
   useEffect(() => {
     const sync = () => {
@@ -314,14 +312,6 @@ export function GroupPnLCard() {
         </div>
 
         <div className="gp-controls">
-          <div role="group" aria-label="Share card style" className="gp-seg" style={{ ["--i" as string]: Math.max(0, SHARE_VARIANTS.findIndex((o) => o.id === variant)) }}>
-            <span className="gp-seg-thumb" aria-hidden />
-            {SHARE_VARIANTS.map((o) => (
-              <button key={o.id} type="button" aria-pressed={variant === o.id} onClick={() => pickVariant(o.id)} className="gp-seg-btn">
-                {o.label}
-              </button>
-            ))}
-          </div>
           <PillButton
             label={sharing ? "Generating…" : "Share card"}
             icon={<Share2 className="h-3.5 w-3.5" />}

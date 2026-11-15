@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MetricCard } from "@/components/journal/MetricCard";
 import { WinRateCard } from "@/components/journal/WinRateCard";
@@ -10,7 +9,6 @@ import { TradesTable } from "@/components/journal/TradesTable";
 import { PerformanceScore } from "@/components/journal/PerformanceScore";
 import { EquityCharts } from "@/components/journal/EquityCharts";
 import { GroupPnLCard } from "@/components/dashboard/GroupPnLCard";
-import { RecapShareDialog } from "@/components/dashboard/RecapShareDialog";
 import { TradingGoalsCard } from "@/components/dashboard/TradingGoalsCard";
 import { WeekdayBreakdown } from "@/components/dashboard/WeekdayBreakdown";
 import { SessionBreakdown } from "@/components/dashboard/SessionBreakdown";
@@ -26,7 +24,7 @@ import {
 import { fmtMoney } from "@/lib/format";
 import { getActiveAccountId, isAllAccounts, onAccountsChange } from "@/lib/accounts";
 import {
-  ArrowDownRight, ArrowUpRight, Compass, Scale, Share2, Wallet,
+  ArrowDownRight, ArrowUpRight, Compass, Scale, Wallet,
 } from "lucide-react";
 
 
@@ -45,7 +43,6 @@ function Index() {
   const [allTrades, setAllTrades] = useState<Trade[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
-  const [recapOpen, setRecapOpen] = useState(false);
 
 
   useEffect(() => {
@@ -101,24 +98,6 @@ function Index() {
 
         <section className="mb-8 rise-in" style={{ animationDelay: "60ms" }}>
           <GroupPnLCard />
-          <div className="mt-4 flex justify-end">
-            <Button
-              variant="outline"
-              type="button"
-              onClick={() => setRecapOpen(true)}
-              className="dashboard-action group relative h-10 overflow-hidden rounded-full border-primary/25 bg-primary/[0.06] px-5 text-xs font-semibold text-primary hover:border-primary/45 hover:bg-primary/[0.1] hover:text-primary"
-            >
-              <span
-                aria-hidden
-                className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/10 to-transparent transition-transform duration-700 group-hover:translate-x-full"
-              />
-              <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-primary/15 ring-1 ring-primary/25 transition-transform duration-300 group-hover:scale-110 group-hover:ring-primary/50">
-                <Share2 className="h-3 w-3" />
-              </span>
-              <span className="relative">Weekly / monthly recap card</span>
-            </Button>
-          </div>
-
         </section>
 
         <section aria-label="Analytics" className="rise-in" style={{ animationDelay: "120ms" }}>
@@ -258,7 +237,6 @@ function Index() {
       </Dialog>
 
 
-      <RecapShareDialog trades={trades} open={recapOpen} onClose={() => setRecapOpen(false)} />
     </div>
   );
 
