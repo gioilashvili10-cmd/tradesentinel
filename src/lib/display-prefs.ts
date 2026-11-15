@@ -279,6 +279,17 @@ export function useDisplayPrefs() {
   return { prefs, update, setPageFont, reset };
 }
 
+/** The look right now (fonts, card / stat / score styles, motion) — used to snapshot it into a saved theme. */
+export function getDisplayPrefs(): DisplayPrefs {
+  return read();
+}
+
+/** Apply a whole saved look at once (validated) and queue it for the account. */
+export function applyDisplayPrefs(next: unknown) {
+  write(sanitize(next));
+  scheduleAutoSave(300);
+}
+
 export function pageKeyForPath(pathname: string): PageKey | null {
   const hit = PAGES.find((p) => pathname === p.path || pathname.startsWith(p.path + "/"));
   return hit?.key ?? null;

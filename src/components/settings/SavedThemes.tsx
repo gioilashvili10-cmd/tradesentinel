@@ -2,10 +2,13 @@ import { useCallback, useEffect, useState } from "react";
 import { BookmarkPlus, Check, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useThemePreferences, type ThemePrefs } from "@/lib/theme-preferences";
+import { applyDisplayPrefs, getDisplayPrefs, type DisplayPrefs } from "@/lib/display-prefs";
 import { nsGet, nsSet } from "@/lib/storage";
 import { supabase } from "@/integrations/supabase/client";
 
-type Preset = { id: string; name: string; prefs: ThemePrefs };
+/** A saved theme = the colours/glow plus (newer saves) the whole display look: fonts, card styles, motion, tile styles. */
+type PresetPrefs = ThemePrefs & { display?: DisplayPrefs };
+type Preset = { id: string; name: string; prefs: PresetPrefs };
 const KEY = "ts:theme-presets:v1";
 
 function loadLocal(): Preset[] {
@@ -66,7 +69,7 @@ export function SavedThemes() {
       return;
     }
     const dead = tombs();
-    const cloud = (data ?? []).filter((r) => !dead.has(r.id)).map((r) => ({ id: r.id, name: r.name, prefs: r.prefs as ThemePrefs }));
+    const cloud = (data ?? []).filter((r) => !dead.has(r.id)).map((r) => ({ id: r.id, name: r.name, prefs: r.prefs as PresetPrefs }));
     const cloudIds = new Set(cloud.map((c) => c.id));
     const missingInCloud = local.filter((l) => !cloudIds.has(l.id) && !dead.has(l.id));
     const merged = [...cloud, ...missingInCloud].slice(0, 20);
@@ -109,8 +112,9 @@ export function SavedThemes() {
     if (!n) return toast.error("Give your theme a name.");
     setBusy(true);
     try {
-      const { perfMode: _p, ...rest } = prefs;
-      const preset: Preset = { id: newId(), name: n.slice(0, 30), prefs: rest as ThemePrefs };
+      const { perfMode: _p, ...colors } = prefs;
+      const rest: PresetPrefs = { ...colors, display: getDisplayPrefs() };
+      const preset: Preset = { id: newId(), name: n.slice(0, 30), prefs: rest };
       // Local first: the theme is safe on this device no matter what the network does.
       const next = [preset, ...loadLocal()].slice(0, 20);
       persistLocal(next);
@@ -156,14 +160,20 @@ export function SavedThemes() {
   };
 
   const applyPreset = (p: Preset) => {
-    const { perfMode: _p, ...rest } = p.prefs;
+    const { perfMode: _p, display, ...rest } = p.prefs as PresetPrefs & { perfMode?: boolean };
     setPrefs(rest);
-    toast.success(`"${p.name}" applied and saved to your account.`);
+    if (display) applyDisplayPrefs(display); // older themes only held colours — leave the display look alone for those
+    toast.success(`"${p.name}" applied and saved to your account.`, {
+      description: display ? "Colours, fonts, card styles and animation." : "Colours only (saved before fonts & styles were included).",
+    });
   };
 
   return (
     <div className="space-y-3 border-t border-border/60 pt-5">
-      <div className="text-sm font-semibold text-foreground">My Themes</div>
+      <div>
+        <div className="text-sm font-semibold text-foreground">My Themes</div>
+        <p className="mt-0.5 text-xs text-muted-foreground">Saves your whole look: colours, glow, number fonts, card styles, tile styles and animation.</p>
+      </div>
       <div className="flex gap-2">
         <input
           value={name}
