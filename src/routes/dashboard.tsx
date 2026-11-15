@@ -1,5 +1,5 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MetricCard, MetricCell, MetricGroup } from "@/components/journal/MetricCard";
@@ -9,7 +9,6 @@ import { useDisplayPrefs } from "@/lib/display-prefs";
 import { TradesTable } from "@/components/journal/TradesTable";
 import { PerformanceScore } from "@/components/journal/PerformanceScore";
 import { EquityCharts } from "@/components/journal/EquityCharts";
-import { AddTradeForm } from "@/components/journal/AddTradeForm";
 import { GroupPnLCard } from "@/components/dashboard/GroupPnLCard";
 import { RecapShareDialog } from "@/components/dashboard/RecapShareDialog";
 import { TradingGoalsCard } from "@/components/dashboard/TradingGoalsCard";
@@ -18,7 +17,6 @@ import { SessionBreakdown } from "@/components/dashboard/SessionBreakdown";
 import { ProGate } from "@/components/ProGate";
 import { DisciplineStreakCard } from "@/components/discipline/DisciplineStreakCard";
 import { RuleBreakdown } from "@/components/discipline/RuleBreakdown";
-import { PostTradeChecklist } from "@/components/discipline/PostTradeChecklist";
 import {
   computeMetrics,
   loadTrades,
@@ -27,10 +25,9 @@ import {
 } from "@/lib/trades";
 import { fmtMoney } from "@/lib/format";
 import { avgHoldMinutes, formatHoldMinutes, rrRealizationScore } from "@/lib/performance";
-import { consumeLogTradeCoach } from "@/lib/onboarding";
 import { getActiveAccountId, isAllAccounts, onAccountsChange } from "@/lib/accounts";
 import {
-  ArrowDownRight, ArrowUpRight, Clock, Compass, Plus, Scale, Share2, Target, Timer, Wallet,
+  ArrowDownRight, ArrowUpRight, Clock, Compass, Scale, Share2, Target, Timer, Wallet,
 } from "lucide-react";
 
 
@@ -45,24 +42,11 @@ export const Route = createFileRoute("/dashboard")({
 });
 
 function Index() {
-  const navigate = useNavigate();
   const [trades, setTrades] = useState<Trade[]>([]);
   const [allTrades, setAllTrades] = useState<Trade[]>([]);
   const [hydrated, setHydrated] = useState(false);
-  const [addOpen, setAddOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const [recapOpen, setRecapOpen] = useState(false);
-
-  const [reviewTrade, setReviewTrade] = useState<Trade | null>(null);
-  const redirectTimer = useRef<number | null>(null);
-  const [showCoach, setShowCoach] = useState(false);
-
-  useEffect(() => {
-    if (!consumeLogTradeCoach()) return;
-    setShowCoach(true);
-    const t = window.setTimeout(() => setShowCoach(false), 14000);
-    return () => window.clearTimeout(t);
-  }, []);
 
 
   useEffect(() => {
@@ -77,7 +61,6 @@ function Index() {
     return () => {
       window.removeEventListener("ts-trades-change", sync);
       offAcc();
-      if (redirectTimer.current) window.clearTimeout(redirectTimer.current);
     };
   }, []);
 
@@ -119,44 +102,6 @@ function Index() {
 
 
       <div className="relative mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        <div className="mb-8 flex justify-end rise-in">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="relative shrink-0">
-              <Button
-                onClick={() => {
-                  setShowCoach(false);
-                  setAddOpen(true);
-                }}
-                className={`shrink-0 bg-primary text-primary-foreground shadow-[0_8px_24px_-10px_rgba(var(--theme-ui-rgb),calc(0.55*var(--glow)))] hover:bg-primary/90 ${showCoach ? "animate-pulse ring-2 ring-primary/70 ring-offset-2 ring-offset-background" : ""}`}
-              >
-                <Plus className="h-4 w-4" /> Add Trade
-              </Button>
-              {showCoach && (
-                <div
-                  role="status"
-                  className="rise-in absolute right-0 top-full z-30 mt-3 w-64 rounded-xl border border-primary/50 bg-card/95 p-3 text-left shadow-[0_0_44px_-14px_rgba(var(--theme-ui-rgb),calc(0.75*var(--glow)))] backdrop-blur"
-                >
-                  <div
-                    className="absolute -top-1.5 right-6 h-3 w-3 rotate-45 border-l border-t border-primary/50 bg-card/95"
-                    aria-hidden
-                  />
-                  <div className="text-[10px] font-bold uppercase tracking-widest text-primary">Start here</div>
-                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                    Log your first trade here — add entry/exit prices, charts and your psychology notes.
-                  </p>
-                  <button
-                    onClick={() => setShowCoach(false)}
-                    className="mt-2 text-[11px] font-semibold text-foreground/70 hover:text-foreground"
-                  >
-                    Got it
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-
 
         <section className="mb-8 rise-in" style={{ animationDelay: "60ms" }}>
           <GroupPnLCard />
@@ -347,46 +292,7 @@ function Index() {
       </Dialog>
 
 
-      <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent className="max-h-[92vh] w-[min(96vw,760px)] max-w-none overflow-y-auto border-border/60 bg-card/95 p-6 backdrop-blur-xl sm:rounded-2xl">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-bold tracking-tight">Log Trade</DialogTitle>
-          </DialogHeader>
-          <AddTradeForm
-            onAdd={(t) => {
-              const next = [t, ...allTrades];
-              saveTrades(next);
-              setAllTrades(next);
-              setAddOpen(false);
-              setReviewTrade(t);
-            }}
-            onAddMulti={(many) => {
-              if (!many.length) return;
-              const next = [...many, ...allTrades];
-              saveTrades(next);
-              setAllTrades(next);
-              setAddOpen(false);
-              setReviewTrade(many[0]);
-            }}
-          />
-        </DialogContent>
-      </Dialog>
-
       <RecapShareDialog trades={trades} open={recapOpen} onClose={() => setRecapOpen(false)} />
-
-      <PostTradeChecklist
-        trade={reviewTrade}
-        onClose={() => {
-          const id = reviewTrade?.id;
-          setReviewTrade(null);
-          if (!id) return;
-          if (redirectTimer.current) window.clearTimeout(redirectTimer.current);
-          redirectTimer.current = window.setTimeout(
-            () => navigate({ to: "/trade/$id", params: { id }, replace: true }),
-            140,
-          );
-        }}
-      />
     </div>
   );
 
