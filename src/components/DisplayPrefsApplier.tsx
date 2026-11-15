@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { startLiquidLens } from "@/lib/liquidLens";
@@ -127,7 +127,8 @@ export function DisplayPrefsApplier() {
   const lens = prefs.cardStyle === "liquid" || pathname.startsWith("/settings");
   useEffect(() => (lens ? startLiquidLens() : undefined), [lens]);
 
-  useEffect(() => {
+  // Layout effect: the look is on <html> before the browser paints, so nothing flashes in the default style first.
+  useLayoutEffect(() => {
     const root = document.documentElement;
     if (prefs.cardStyle !== "glass") root.setAttribute("data-cards", prefs.cardStyle);
     else root.removeAttribute("data-cards");

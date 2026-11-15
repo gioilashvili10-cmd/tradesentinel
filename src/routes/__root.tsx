@@ -20,7 +20,7 @@ import { TiltLockOverlay } from "@/components/TiltLockOverlay";
 import { Toaster } from "@/components/ui/sonner";
 import { AccountSwitcher } from "@/components/AccountSwitcher";
 import { UserMenu } from "@/components/UserMenu";
-import { ThemePreferencesProvider } from "@/lib/theme-preferences";
+import { ThemePreferencesProvider, useThemePreferences } from "@/lib/theme-preferences";
 import { DisplayPrefsApplier } from "@/components/DisplayPrefsApplier";
 import { NewsNotifier } from "@/components/NewsNotifier";
 import { useAmbientPerf } from "@/hooks/use-ambient-perf";
@@ -92,6 +92,13 @@ function getPendingCheckoutCycle(): "monthly" | "yearly" | null {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
+    // Runs before the first paint: the page already has this device's background colour while the app is still loading.
+    scripts: [
+      {
+        children:
+          '(function(){try{var p=JSON.parse(localStorage.getItem("ts:theme-prefs:v9")||"null");if(p&&/^#[0-9a-f]{6}$/i.test(p.bgColor)){var r=document.documentElement;r.style.setProperty("--background",p.bgColor);r.style.backgroundColor=p.bgColor}}catch(e){}})();',
+      },
+    ],
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -264,6 +271,20 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <ThemePreferencesProvider userId={sessionUserId}>
         <ScrollToTop />
+        {/* Mounted at the root (not inside the signed-in shell) so fonts and card styles are in place before the first screen. */}
+        <DisplayPrefsApplier />
+        <RootBody baseLoader={showLoader} bare={bare} session={session} pathname={pathname} kvVer={kvVer} />
+      </ThemePreferencesProvider>
+    </QueryClientProvider>
+  );
+}
+
+/** Keeps the loading screen up until this account's colours, fonts and card styles are applied, so the app never recolours itself after it appears. */
+function RootBody({ baseLoader, bare, session, pathname, kvVer }: { baseLoader: boolean; bare: boolean; session: Session | null; pathname: string; kvVer: number }) {
+  const { cloudReady } = useThemePreferences();
+  const showLoader = baseLoader || !cloudReady;
+  return (
+    <>
         <Fragment key={kvVer}>
         {showLoader ? (
           <AuthLoadingScreen />
@@ -276,8 +297,7 @@ function RootComponent() {
           <AuthedShell session={session} pathname={pathname} />
         )}
         </Fragment>
-      </ThemePreferencesProvider>
-    </QueryClientProvider>
+    </>
   );
 }
 
@@ -372,7 +392,6 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
         </div>
       </div>
       <AppDock />
-      <DisplayPrefsApplier />
       <NewsNotifier />
       <TiltLockOverlay />
       <Toaster />

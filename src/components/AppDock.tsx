@@ -40,7 +40,6 @@ function AppDockComponent() {
             <span className="dk-tile">
               <item.icon className="dk-icon" strokeWidth={1.6} />
             </span>
-            <span className="dk-tip dk-mono">{item.title}</span>
             {active && <i className="dk-dot" />}
           </Link>
         );

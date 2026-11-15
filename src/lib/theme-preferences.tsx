@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { loadCloudDisplayPrefs } from "@/lib/display-prefs";
 
 export type ThemePrefs = {
   uiAccent: string; // hex
@@ -35,6 +36,23 @@ const DEFAULTS: ThemePrefs = {
   perfMode: false,
 };
 const STORAGE_KEY = "ts:theme-prefs:v9";
+/** Whose cloud look this device last confirmed. Same account + a stored look = show the app at once; otherwise wait for the cloud. */
+const OWNER_KEY = "ts:theme-owner";
+
+function lookTrusted(userId: string): boolean {
+  try {
+    return !!window.localStorage.getItem(STORAGE_KEY) && window.localStorage.getItem(OWNER_KEY) === userId;
+  } catch {
+    return false;
+  }
+}
+function markLookOwner(userId: string) {
+  try {
+    window.localStorage.setItem(OWNER_KEY, userId);
+  } catch {
+    /* storage unavailable */
+  }
+}
 /** "1" while local appearance edits have not reached the cloud yet (never let a cloud read overwrite them). */
 const UNSYNCED_KEY = "ts:theme-prefs:unsynced";
 
@@ -233,6 +251,15 @@ function apply(prefs: ThemePrefs) {
   root.style.setProperty("--sidebar-accent-foreground", prefs.textColor);
 }
 
+/* Paint this device's saved look before React renders anything, so the very first frame already wears it. */
+if (typeof window !== "undefined") {
+  try {
+    apply(read());
+  } catch {
+    /* never block start-up on a styling problem */
+  }
+}
+
 function prefsFromRow(row: {
   ui_accent: string;
   metric_accent: string;
@@ -314,6 +341,8 @@ type Ctx = {
   isSaving: boolean;
   saveState: SaveState;
   saveError: string | null;
+  /** False while this account's look is still being fetched (the loading screen stays up until then). */
+  cloudReady: boolean;
 };
 const ThemeCtx = createContext<Ctx | null>(null);
 
@@ -324,6 +353,16 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
   const prefsRef = useRef(prefs);
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const displayLoadedFor = useRef<string | null>(null);
+  // Derived (not an effect), so there is no frame between "signed in" and "look not ready yet".
+  const cloudReady = !userId || loadedFor === userId || (typeof window !== "undefined" && lookTrusted(userId));
+  // Never keep someone waiting on a slow network: after a moment, show the app with what this device has.
+  useEffect(() => {
+    if (!userId || cloudReady) return;
+    const t = window.setTimeout(() => setLoadedFor(userId), 3500);
+    return () => window.clearTimeout(t);
+  }, [userId, cloudReady]);
   // True from the moment the user edits a color until that edit has been saved.
   // While true, a cloud refresh (tab focus, minimize/restore) must NOT overwrite the edit.
   const userEditedRef = useRef(false);
@@ -340,7 +379,8 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
     prefsRef.current = prefs;
   }, [prefs]);
 
-  useEffect(() => {
+  // Layout effect: new colours are on the page before the browser paints them.
+  useLayoutEffect(() => {
     apply(prefs);
   }, [prefs]);
 
@@ -351,7 +391,12 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
     }
 
     const seqAtStart = seqRef.current;
-    const { data, error } = await selectRow(userId);
+    const firstLoad = displayLoadedFor.current !== userId;
+    displayLoadedFor.current = userId;
+    // Fonts / card styles live in a second store — fetch them together so the first screen has everything.
+    const [{ data, error }] = await Promise.all([selectRow(userId), firstLoad ? loadCloudDisplayPrefs().catch(() => undefined) : Promise.resolve()]);
+    setLoadedFor(userId);
+    if (!error) markLookOwner(userId);
 
     if (error) {
       console.error("theme preferences load failed", error);
@@ -561,7 +606,7 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
   }, []);
 
   return (
-    <ThemeCtx.Provider value={{ prefs, setPrefs, savePrefs, resetToDefaults, hasPendingChanges, isSaving, saveState, saveError }}>
+    <ThemeCtx.Provider value={{ prefs, setPrefs, savePrefs, resetToDefaults, hasPendingChanges, isSaving, saveState, saveError, cloudReady }}>
       {children}
     </ThemeCtx.Provider>
   );
