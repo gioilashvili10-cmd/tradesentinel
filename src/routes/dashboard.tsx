@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { MetricCard, MetricCell, MetricGroup } from "@/components/journal/MetricCard";
+import { MetricCard } from "@/components/journal/MetricCard";
 import { WinRateCard } from "@/components/journal/WinRateCard";
 import { StatTile } from "@/components/journal/StatTile";
 import { useDisplayPrefs } from "@/lib/display-prefs";
@@ -24,10 +24,9 @@ import {
   type Trade,
 } from "@/lib/trades";
 import { fmtMoney } from "@/lib/format";
-import { avgHoldMinutes, formatHoldMinutes, rrRealizationScore } from "@/lib/performance";
 import { getActiveAccountId, isAllAccounts, onAccountsChange } from "@/lib/accounts";
 import {
-  ArrowDownRight, ArrowUpRight, Clock, Compass, Scale, Share2, Target, Timer, Wallet,
+  ArrowDownRight, ArrowUpRight, Compass, Scale, Share2, Wallet,
 } from "lucide-react";
 
 
@@ -87,9 +86,6 @@ function Index() {
 
   const { prefs: displayPrefs } = useDisplayPrefs();
   const m = useMemo(() => computeMetrics(trades), [trades]);
-  const avgWinHold = useMemo(() => avgHoldMinutes(trades, "Win"), [trades]);
-  const avgLossHold = useMemo(() => avgHoldMinutes(trades, "Loss"), [trades]);
-  const rrScore = useMemo(() => rrRealizationScore(trades), [trades]);
   const narrativeTagged = trades.filter((t) => typeof t.narrativeCorrect === "boolean").length;
 
   const sorted = useMemo(
@@ -154,36 +150,6 @@ function Index() {
             </div>
           </div>
         </section>
-
-        <section className="mt-8 rise-in" style={{ animationDelay: "180ms" }}>
-          <h2 className="dashboard-section-title mb-4">
-            Institutional Analytics
-          </h2>
-          <MetricGroup>
-            <MetricCell
-              label="Avg Win Hold Time"
-              value={formatHoldMinutes(avgWinHold)}
-              sub="Across winning trades"
-              tone="positive"
-              icon={<Clock className="h-4 w-4" />}
-            />
-            <MetricCell
-              label="Avg Loss Hold Time"
-              value={formatHoldMinutes(avgLossHold)}
-              sub="Across losing trades"
-              tone="negative"
-              icon={<Timer className="h-4 w-4" />}
-            />
-            <MetricCell
-              label="RR Realization Score"
-              value={`${rrScore.toFixed(0)}%`}
-              sub={rrScore >= 100 ? "Letting winners run" : "Cutting too early"}
-              tone={rrScore >= 100 ? "positive" : "accent"}
-              icon={<Target className="h-4 w-4" />}
-            />
-          </MetricGroup>
-        </section>
-
 
         <section className="mt-8">
           <WeekdayBreakdown trades={trades} />

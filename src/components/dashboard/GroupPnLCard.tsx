@@ -1,13 +1,11 @@
-import { useEffect, useRef, useState } from "react";
-import { Glyph } from "@/components/Glyph";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, Eye, EyeOff, Share2, User } from "lucide-react";
 import { toPng } from "html-to-image";
 import { toast } from "sonner";
 
-import { accountEquity, loadAccounts, type Account } from "@/lib/accounts";
-import { loadTrades } from "@/lib/trades";
+import { accountEquity, loadAccounts } from "@/lib/accounts";
+import { loadTrades, type Trade } from "@/lib/trades";
 import { getSession } from "@/lib/auth";
-import { fmtMoney } from "@/lib/format";
 import { ShareablePnLCard, SHARE_VARIANTS, type ShareVariant } from "./ShareablePnLCard";
 import { syncedSet } from "@/lib/storage";
 
@@ -18,13 +16,193 @@ function isToday(iso: string) {
   return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
 }
 
+
+const reducedMotion = () => {
+  try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; }
+};
+
+/** Eased count-up so the hero figure glides to its new value. */
+function useTween(target: number, ms = 800) {
+  const [v, setV] = useState(target);
+  const from = useRef(target);
+  useEffect(() => {
+    if (reducedMotion()) { from.current = target; setV(target); return; }
+    const a = from.current;
+    const t0 = performance.now();
+    let raf = 0;
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - t0) / ms);
+      const cur = a + (target - a) * (1 - Math.pow(1 - k, 3));
+      from.current = cur;
+      setV(cur);
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return v;
+}
+
+type Pt = { x: number; y: number };
+
+/** Monotone cubic (Fritsch–Carlson): smooth, but never overshoots a real value. */
+function monotonePath(pts: Pt[]): string {
+  const n = pts.length;
+  if (n === 0) return "";
+  if (n === 1) return `M${pts[0].x},${pts[0].y}`;
+  if (n === 2) return `M${pts[0].x},${pts[0].y}L${pts[1].x},${pts[1].y}`;
+  const dx: number[] = [], m: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    dx[i] = pts[i + 1].x - pts[i].x || 1e-6;
+    m[i] = (pts[i + 1].y - pts[i].y) / dx[i];
+  }
+  const t: number[] = [m[0]];
+  for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+  t[n - 1] = m[n - 2];
+  for (let i = 0; i < n - 1; i++) {
+    if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; }
+    const a = t[i] / m[i], b = t[i + 1] / m[i], q = a * a + b * b;
+    if (q > 9) { const k = 3 / Math.sqrt(q); t[i] = k * a * m[i]; t[i + 1] = k * b * m[i]; }
+  }
+  let d = `M${pts[0].x},${pts[0].y}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i] / 3;
+    d += `C${pts[i].x + h},${pts[i].y + t[i] * h},${pts[i + 1].x - h},${pts[i + 1].y - t[i + 1] * h},${pts[i + 1].x},${pts[i + 1].y}`;
+  }
+  return d;
+}
+
+const usd = (n: number, signed = false) => {
+  const sign = n > 0 && signed ? "+" : n < 0 ? "−" : "";
+  return `${sign}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
+
+const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
+
+/** Intraday equity curve: cumulative P&L trade by trade, green above the zero line, red below. */
+function SessionCurve({ trades }: { trades: Trade[] }) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(640);
+  const [hover, setHover] = useState<number | null>(null);
+  const H = 168, PT = 18, PB = 18, PX = 2;
+
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setW(Math.max(200, Math.round(el.clientWidth))));
+    ro.observe(el);
+    setW(Math.max(200, Math.round(el.clientWidth)));
+    return () => ro.disconnect();
+  }, []);
+
+  const model = useMemo(() => {
+    const sorted = [...trades].sort((a, b) => +new Date(a.datetime) - +new Date(b.datetime));
+    let run = 0;
+    const cum = [0, ...sorted.map((t) => (run += t.returned))];
+    let lo = Math.min(0, ...cum), hi = Math.max(0, ...cum);
+    if (hi === lo) { hi = 1; lo = -1; }
+    const span = hi - lo;
+    const pad = span * 0.14;
+    const padT = hi === 0 ? 0 : pad;
+    const padB = lo === 0 ? 0 : pad;
+    const y = (v: number) => PT + ((hi + padT - v) / (span + padT + padB)) * (H - PT - PB);
+    const x = (i: number) => (cum.length === 1 ? PX : PX + (i / (cum.length - 1)) * (w - PX * 2));
+    const pts = cum.map((v, i) => ({ x: x(i), y: y(v) }));
+    return { sorted, cum, pts, y0: y(0), hi, lo };
+  }, [trades, w]);
+
+  const { sorted, cum, pts, y0 } = model;
+  const has = sorted.length > 0;
+  const line = has ? monotonePath(pts) : `M${PX},${y0}L${w - PX},${y0}`;
+  const area = has ? `${line}L${pts[pts.length - 1].x},${y0}L${pts[0].x},${y0}Z` : "";
+  const last = pts[pts.length - 1];
+  const hp = hover != null ? pts[hover] : null;
+
+  const onMove = (e: React.PointerEvent) => {
+    if (!has || !wrap.current) return;
+    const r = wrap.current.getBoundingClientRect();
+    const px = e.clientX - r.left;
+    let best = 0, bd = Infinity;
+    pts.forEach((p, i) => { const d = Math.abs(p.x - px); if (d < bd) { bd = d; best = i; } });
+    setHover(best);
+  };
+
+  return (
+    <div className="gp-curve">
+      <div className="gp-curve-head">
+        <span className="gp-curve-read" aria-live="polite">
+          {hover != null && hover > 0 && (
+            <>
+              <span className="gp-dim">#{hover} · {hhmm(sorted[hover - 1].datetime)} · {sorted[hover - 1].ticker}</span>
+              <span className={`metric-num ${cum[hover] >= 0 ? "neon-pos" : "neon-neg"}`}>{usd(cum[hover], true)}</span>
+            </>
+          )}
+        </span>
+      </div>
+
+      <div
+        ref={wrap}
+        className="gp-curve-plot"
+        style={{ height: H }}
+        onPointerMove={onMove}
+        onPointerLeave={() => setHover(null)}
+      >
+        <svg width={w} height={H} viewBox={`0 0 ${w} ${H}`} className="gp-svg" role="img" aria-label="Today's cumulative profit and loss by trade">
+          <defs>
+            <linearGradient id="gp-fill-pos" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" style={{ stopColor: "rgba(var(--theme-metric-rgb),0.34)" }} />
+              <stop offset="100%" style={{ stopColor: "rgba(var(--theme-metric-rgb),0)" }} />
+            </linearGradient>
+            <linearGradient id="gp-fill-neg" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" style={{ stopColor: "rgba(var(--theme-neg-rgb),0.34)" }} />
+              <stop offset="100%" style={{ stopColor: "rgba(var(--theme-neg-rgb),0)" }} />
+            </linearGradient>
+            <clipPath id="gp-clip-pos"><rect x="0" y="0" width={w} height={Math.max(0, y0)} /></clipPath>
+            <clipPath id="gp-clip-neg"><rect x="0" y={y0} width={w} height={Math.max(0, H - y0)} /></clipPath>
+          </defs>
+
+          {/* faint horizontal rails */}
+          {[0.25, 0.5, 0.75].map((k) => (
+            <line key={k} x1="0" x2={w} y1={PT + k * (H - PT - PB)} y2={PT + k * (H - PT - PB)} className="gp-rail" />
+          ))}
+          <line x1="0" x2={w} y1={y0} y2={y0} className="gp-zero" />
+
+          {has ? (
+            <>
+              <g clipPath="url(#gp-clip-pos)">
+                <path d={area} fill="url(#gp-fill-pos)" />
+                <path d={line} className="gp-line gp-line-pos" pathLength={1} />
+              </g>
+              <g clipPath="url(#gp-clip-neg)">
+                <path d={area} fill="url(#gp-fill-neg)" />
+                <path d={line} className="gp-line gp-line-neg" pathLength={1} />
+              </g>
+              {pts.slice(1).map((p, i) => (
+                <circle key={i} cx={p.x} cy={p.y} r={hover === i + 1 ? 4 : 2.2} className={sorted[i].returned >= 0 ? "gp-node gp-node-pos" : "gp-node gp-node-neg"} />
+              ))}
+              <g transform={`translate(${last.x} ${last.y})`}>
+                <circle r="5" className={cum[cum.length - 1] >= 0 ? "gp-ping gp-ping-pos" : "gp-ping gp-ping-neg"} />
+                <circle r="3.6" className={cum[cum.length - 1] >= 0 ? "gp-head-dot gp-head-pos" : "gp-head-dot gp-head-neg"} />
+              </g>
+            </>
+          ) : (
+            <path d={line} className="gp-line-idle" />
+          )}
+
+          {hp && (
+            <line x1={hp.x} x2={hp.x} y1={PT - 6} y2={H - PB + 6} className="gp-cross" />
+          )}
+        </svg>
+        {!has && <div className="gp-idle-note">Your curve draws itself as you trade.</div>}
+      </div>
+    </div>
+  );
+}
+
 export function GroupPnLCard() {
-  const [accounts, setAccounts] = useState<Account[]>([]);
   const [todayPnl, setTodayPnl] = useState(0);
+  const [todayTrades, setTodayTrades] = useState<Trade[]>([]);
   const [totalBalance, setTotalBalance] = useState(0);
-  const [perAccount, setPerAccount] = useState<
-    { id: string; pnl: number; equity: number }[]
-  >([]);
   const [showBalance, setShowBalance] = useState(true);
   const [showUsername, setShowUsername] = useState(true);
   const [variant, setVariant] = useState<ShareVariant>(() => {
@@ -38,25 +216,19 @@ export function GroupPnLCard() {
   useEffect(() => {
     const sync = () => {
       const accs = loadAccounts();
-      setAccounts(accs);
       const validIds = new Set(accs.map((a) => a.id));
-      const all = loadTrades();
       // Only trades belonging to existing accounts count toward balances;
       // trades from deleted accounts must not inflate totals.
-      const trades = all.filter((t) => !!t.accountId && validIds.has(t.accountId));
+      const trades = loadTrades().filter((t) => !!t.accountId && validIds.has(t.accountId));
       const todays = trades.filter((t) => isToday(t.datetime));
       setTodayPnl(todays.reduce((s, t) => s + t.returned, 0));
-      const per = accs.map((a) => {
-        const accTrades = trades.filter((t) => t.accountId === a.id);
-        const netPnl = accTrades.reduce((s, t) => s + t.returned, 0);
-        const todayForAcc = todays
-          .filter((t) => t.accountId === a.id)
-          .reduce((s, t) => s + t.returned, 0);
-        return { id: a.id, pnl: todayForAcc, equity: accountEquity(a, netPnl) };
-      });
-      setPerAccount(per);
-      setTotalBalance(per.reduce((s, p) => s + p.equity, 0));
-
+      setTodayTrades(todays);
+      setTotalBalance(
+        accs.reduce((sum, a) => {
+          const net = trades.filter((t) => t.accountId === a.id).reduce((s, t) => s + t.returned, 0);
+          return sum + accountEquity(a, net);
+        }, 0),
+      );
     };
     sync();
     const evt = () => sync();
@@ -70,12 +242,18 @@ export function GroupPnLCard() {
     };
   }, []);
 
-
   const sess = getSession();
   const username = sess?.fullName || "Username";
   const handle = username.toLowerCase().replace(/\s+/g, "");
   const displayName = username.toUpperCase();
-  const positive = todayPnl >= 0;
+  const shown = useTween(todayPnl);
+  const tone = todayPnl > 0 ? "pos" : todayPnl < 0 ? "neg" : "flat";
+  const startBal = totalBalance - todayPnl;
+  const pct = startBal > 0 ? (todayPnl / startBal) * 100 : 0;
+  const [heroInt, heroDec] = Math.abs(shown).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).split(".");
+  const heroSign = shown > 0.004 ? "+" : shown < -0.004 ? "−" : "";
+  const dateLabel = new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+
   const shareRef = useRef<HTMLDivElement>(null);
   const [sharing, setSharing] = useState(false);
 
@@ -93,7 +271,6 @@ export function GroupPnLCard() {
         await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
         toast.success("Copied to clipboard!", { description: "Paste it anywhere to share." });
       } catch {
-        // Fallback: download
         const a = document.createElement("a");
         a.href = dataUrl;
         a.download = `velocity-pnl-${Date.now()}.png`;
@@ -109,12 +286,9 @@ export function GroupPnLCard() {
   };
 
   return (
-    <div className="premium-card dashboard-widget overflow-hidden p-0">
+    <div className="premium-card dashboard-widget gp-card overflow-hidden p-0" data-tone={tone}>
       {/* Off-screen shareable card */}
-      <div
-        aria-hidden
-        style={{ position: "fixed", left: -99999, top: 0, pointerEvents: "none", opacity: 0 }}
-      >
+      <div aria-hidden style={{ position: "fixed", left: -99999, top: 0, pointerEvents: "none", opacity: 0 }}>
         <ShareablePnLCard
           ref={shareRef}
           displayName={displayName}
@@ -127,181 +301,74 @@ export function GroupPnLCard() {
         />
       </div>
 
-      {/* Header */}
-      <div className="flex flex-col gap-2 border-b border-white/5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground sm:text-xs">
+      <div className="gp-glow" aria-hidden />
+
+      <div className="gp-head">
+        <div className="gp-title">
           <span className="signal-dot h-3 w-3 shrink-0">
             <span className="signal-core h-1.5 w-1.5" />
           </span>
-          <span className="truncate">Group P&amp;L Card</span>
+          <span className="gp-eyebrow">Today</span>
+          <span className="gp-sep" aria-hidden />
+          <span className="gp-date">{dateLabel}</span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <div role="group" aria-label="Share card style" className="inline-flex rounded-md border border-white/10 bg-white/[0.03] p-0.5">
+        <div className="gp-controls">
+          <div role="group" aria-label="Share card style" className="gp-seg" style={{ ["--i" as string]: Math.max(0, SHARE_VARIANTS.findIndex((o) => o.id === variant)) }}>
+            <span className="gp-seg-thumb" aria-hidden />
             {SHARE_VARIANTS.map((o) => (
-              <button
-                key={o.id}
-                type="button"
-                aria-pressed={variant === o.id}
-                onClick={() => pickVariant(o.id)}
-                className={`rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider transition-colors ${
-                  variant === o.id ? "bg-primary/20 text-primary" : "text-foreground/60 hover:text-foreground"
-                }`}
-              >
+              <button key={o.id} type="button" aria-pressed={variant === o.id} onClick={() => pickVariant(o.id)} className="gp-seg-btn">
                 {o.label}
               </button>
             ))}
           </div>
           <PillButton
-            label={sharing ? "Generating…" : "Share Card"}
-            icon={<Share2 className="h-3 w-3" />}
+            label={sharing ? "Generating…" : "Share card"}
+            icon={<Share2 className="h-3.5 w-3.5" />}
             onClick={handleShare}
             highlight
           />
           <PillButton
-            label={showBalance ? "Hide Balance" : "Show Balance"}
-            icon={showBalance ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+            label={showBalance ? "Hide balance" : "Show balance"}
+            icon={showBalance ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
             onClick={() => setShowBalance((v) => !v)}
+            collapse
           />
           <PillButton
-            label={showUsername ? "Hide Username" : "Show Username"}
-            icon={<User className="h-3 w-3" />}
+            label={showUsername ? "Hide username" : "Show username"}
+            icon={<User className="h-3.5 w-3.5" />}
             onClick={() => setShowUsername((v) => !v)}
+            collapse
           />
         </div>
       </div>
 
-
-
-      {/* Body */}
-      <div className="grid items-stretch gap-4 p-4 sm:gap-6 sm:p-6 lg:grid-cols-5 lg:p-8">
-        {/* Left */}
-        <div className="relative flex h-full min-h-[280px] flex-col overflow-hidden rounded-xl border border-white/5 bg-black/40 p-4 sm:p-6 lg:col-span-3">
-          <div
-            className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full opacity-60"
-            style={{ background: "radial-gradient(closest-side, rgba(var(--theme-ui-rgb),0.18), transparent 70%)" }}
-          />
-          <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="icon-halo h-11 w-11 shrink-0">
-                <User className="h-5 w-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-base font-bold tracking-tight text-foreground sm:text-xl">
-                  {showUsername ? displayName : "•••••••"}
-                </div>
-                <div className="text-[11px] font-medium text-primary">Synced Portfolio</div>
-                <div className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground">
-                  @{showUsername ? handle : "•••••••"}
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2 sm:block sm:border-0 sm:bg-transparent sm:p-0 sm:text-right">
-              <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Total Balance</div>
-              <div className="metric-num font-mono text-base font-extrabold neon-pos sm:mt-1">
-                {showBalance ? `$${totalBalance.toLocaleString()}` : "$" + "•".repeat(6)}
-              </div>
-            </div>
+      <section className="gp-main" aria-label="Today's profit and loss">
+        <div className="gp-figure-row">
+          <div className={`metric-num gp-hero-num ${todayPnl > 0 ? "neon-pos" : todayPnl < 0 ? "neon-neg" : "gp-flat"}`} aria-label={usd(todayPnl, true)}>
+            <span className="gp-sign">{heroSign}</span>
+            <span className="gp-cur">$</span>
+            {heroInt}
+            <span className="gp-dec">.{heroDec}</span>
           </div>
-
-          <div className="relative mt-6 flex flex-1 flex-col items-center justify-center pt-2 text-center sm:mt-auto sm:pt-6">
-            <div className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
-              Today's Group P&amp;L
-            </div>
-            <div
-              className={`metric-num mt-2 flex items-center justify-center gap-2 font-mono text-[28px] font-extrabold tabular-nums sm:text-[42px] ${
-                positive ? "neon-pos" : "neon-neg"
-              }`}
-            >
-              {fmtMoney(todayPnl)}
-              {positive ? (
-                <ArrowUpRight className="h-5 w-5 shrink-0 animate-pulse sm:h-6 sm:w-6" />
-              ) : (
-                <ArrowDownRight className="h-5 w-5 shrink-0 animate-pulse sm:h-6 sm:w-6" />
-              )}
-            </div>
-          </div>
-        </div>
-
-
-        {/* Right */}
-        <div className="flex h-full min-h-[240px] flex-col rounded-xl border border-white/5 bg-black/40 p-4 sm:min-h-[320px] sm:p-5 lg:col-span-2">
-          <div className="flex items-center justify-between">
-            <div className="text-sm font-semibold text-foreground">Accounts</div>
-            <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
-              {accounts.length} total
+          {showBalance && (
+            <span className={`gp-chip gp-chip-${tone}`}>
+              {todayPnl < 0 ? <ArrowDownRight className="h-3.5 w-3.5" /> : <ArrowUpRight className="h-3.5 w-3.5" />}
+              {`${pct > 0 ? "+" : pct < 0 ? "−" : ""}${Math.abs(pct).toFixed(2)}%`}
             </span>
-          </div>
-          <div className="mt-3 flex-1 space-y-1.5 overflow-y-auto pr-1">
-            {accounts.map((a) => {
-              const entry = perAccount.find((p) => p.id === a.id);
-              const pnl = entry?.pnl ?? 0;
-              const equity = entry?.equity ?? accountEquity(a, 0);
-              const pos = pnl >= 0;
-              return (
-                <div
-                  key={a.id}
-                  className="group flex items-center justify-between rounded-md border border-white/5 bg-white/[0.02] px-3 py-2 transition-colors hover:border-primary/30 hover:bg-primary/[0.04]"
-                >
-                  <div className="flex min-w-0 items-center gap-2">
-                    <Glyph value={a.icon} className="h-[17px] w-[17px] shrink-0" />
-                    <div className="min-w-0">
-                      <div className="truncate text-xs font-semibold uppercase tracking-wider text-foreground">{a.name}</div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-mono text-[10px] text-muted-foreground">
-                          {showBalance ? `$${equity.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : "•••••"}
-                        </span>
-                        {!!a.payouts && a.payouts > 0 && (
-                          <span className="rounded-full border border-primary/25 bg-primary/10 px-1.5 py-[1px] font-mono text-[9px] font-semibold text-primary">
-                            {showBalance ? `−$${a.payouts.toLocaleString(undefined, { maximumFractionDigits: 2 })} paid out` : "payout"}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div className={`metric-num font-mono text-xs font-extrabold tabular-nums ${pos ? "neon-pos" : "neon-neg"}`}>
-                      {fmtMoney(pnl)}
-                    </div>
-                    <div className="text-[9px] uppercase tracking-wider text-muted-foreground">Today P&L</div>
-                  </div>
-                </div>
-              );
-            })}
-            {accounts.length === 0 && (
-              <div className="flex h-full items-center justify-center py-6 text-center text-xs text-muted-foreground">No accounts yet.</div>
-            )}
-          </div>
+          )}
         </div>
-      </div>
-
-
-      {/* Footer */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/5 px-4 py-2 text-[10px] text-muted-foreground sm:px-5">
-        <span className="truncate">
-          Powered by <span className="font-semibold text-foreground">Velocity</span>
-        </span>
-        <span className="font-mono">{new Date().toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>
-      </div>
-
+        <SessionCurve trades={todayTrades} />
+      </section>
     </div>
   );
 }
 
-function PillButton({ label, icon, onClick, highlight }: { label: string; icon?: React.ReactNode; onClick?: () => void; highlight?: boolean }) {
+function PillButton({ label, icon, onClick, highlight, collapse }: { label: string; icon?: React.ReactNode; onClick?: () => void; highlight?: boolean; collapse?: boolean }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={
-        highlight
-          ? "inline-flex items-center gap-1 rounded-md border border-primary/40 bg-primary/15 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-primary transition-all hover:border-primary hover:bg-primary/25 hover:shadow-[0_0_20px_-2px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]"
-          : "inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-foreground/80 transition-all hover:border-primary/50 hover:bg-primary/10 hover:text-primary hover:shadow-[0_0_16px_-4px_rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))]"
-      }
-    >
+    <button type="button" onClick={onClick} aria-label={label} title={label} className={`gp-btn${highlight ? " gp-btn-hi" : ""}`}>
       {icon}
-      {label}
+      <span className={collapse ? "hidden md:inline" : undefined}>{label}</span>
     </button>
   );
-
 }
