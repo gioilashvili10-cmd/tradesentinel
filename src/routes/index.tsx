@@ -144,6 +144,19 @@ function Landing() {
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState("intro");
   const bar = useRef<HTMLElement>(null);
+  const heroRef = useRef<HTMLElement>(null);
+  // very gentle pointer parallax on the hero artwork
+  useEffect(() => {
+    const el = heroRef.current;
+    if (!el || window.matchMedia?.("(hover: none)").matches || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const move = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      el.style.setProperty("--px", `${(((e.clientX - r.left) / r.width) - 0.5) * -26}px`);
+      el.style.setProperty("--py", `${(((e.clientY - r.top) / r.height) - 0.5) * -26}px`);
+    };
+    el.addEventListener("pointermove", move);
+    return () => el.removeEventListener("pointermove", move);
+  }, []);
   useEffect(() => {
     let raf = 0;
     const onScroll = () => {
@@ -274,32 +287,19 @@ function Landing() {
       </header>
 
       {/* Hero */}
-      <section id="intro" className="lp-hero">
-        <TangentField className="lp-hero-art" />
+      <section id="intro" className="lp-hero" ref={heroRef}>
+        <div className="lp-hero-art-wrap"><TangentField className="lp-hero-art" /></div>
         <div className="lp-hero-inner">
-          <p className="lp-eyebrow lp-mono lp-dim"><i /> Trading journal &amp; replay lab</p>
           <h1 className="lp-h1 lp-disp lp-bright">Speed is nothing without <em>direction.</em></h1>
-          <p className="lp-sub lp-dim">
-            Velocity shows whether your trading is actually improving — setup by setup, session by session — and gives you a place to practise until it does.
-          </p>
+          <p className="lp-sub lp-dim">The trading journal &amp; replay lab that shows whether you are actually improving.</p>
           <div className="lp-cta-row">
             <button onClick={goStart} className="lp-btn lp-btn-solid">
-              {signedIn ? "Open app" : "Start free"} <ArrowRight className="h-4 w-4" />
+              {signedIn ? "Open app" : "Sign up"} <ArrowRight className="h-4 w-4" />
             </button>
-            <button onClick={() => smoothTo("product")} className="lp-textlink">See inside <i /></button>
+            <button onClick={() => smoothTo("product")} className="lp-btn">See it inside</button>
           </div>
-          <p className="lp-mono lp-faint lp-hero-note">7 days of full Pro · no card · free plan forever</p>
         </div>
-        <div className="lp-hero-foot">
-          {[
-            ["5", "asset classes: futures, forex, stocks, options, crypto"],
-            ["∞", "trades and accounts on the free plan"],
-            ["1m", "to log a trade, tag it and attach the chart"],
-            ["Replay", "historical candles, bar by bar (Pro)"],
-          ].map(([k, v]) => (
-            <div key={k}><span className="lp-disp lp-bright">{k}</span><p className="lp-dim">{v}</p></div>
-          ))}
-        </div>
+        <button className="lp-scroll lp-mono lp-faint" onClick={() => smoothTo("product")} aria-label="Scroll"><span>Scroll</span><i /></button>
       </section>
 
       {/* Definition */}
@@ -509,7 +509,7 @@ function Landing() {
 
       {/* Closing */}
       <section className="lp-closing">
-        <TangentField className="lp-closing-art" count={180} />
+        <div className="lp-closing-art-wrap"><TangentField className="lp-closing-art" count={180} /></div>
         <div className="lp-closing-inner" data-reveal>
           <h2 className="lp-disp lp-bright lp-closing-h">Your next 100 trades <em>deserve a direction.</em></h2>
           <p className="lp-dim">Log them properly and let the data tell you what to keep. Start free in under a minute — no card, 7 days of full Pro.</p>
