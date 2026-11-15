@@ -2254,11 +2254,6 @@ html:not(.no-glow) [class*="pointer-events-none"][style*="conic-gradient"] {
   opacity: var(--glow);
 }
 
-/* Dashboard density: on desktop only the dashboard content (cards) renders at ~78% — like browser zoom 78% — sidebar and other pages stay at 100%. */
-@media (min-width: 1024px) and (hover: hover) {
-  .dash-zoom { zoom: 0.78; }
-}
-
 /* ==========================================================================
    LANDING (lp-*) — monochrome editorial. Pure black, warm-white type, hairlines instead of boxes, no ambient motion.
    Scoped to .lp. The global "text color authority" forces colours with !important, so every colour here is !important

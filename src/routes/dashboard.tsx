@@ -118,7 +118,7 @@ function Index() {
     <div className="dashboard-shell relative w-full overflow-x-hidden">
 
 
-      <div className="dash-zoom relative mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:max-w-[1850px] lg:px-8">
+      <div className="relative mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         <div className="mb-8 grid grid-cols-1 gap-4 rise-in sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
           <div className="min-w-0">
             <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
