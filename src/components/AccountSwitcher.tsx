@@ -41,7 +41,7 @@ import {
   updateAccount,
 } from "@/lib/accounts";
 import { loadTrades } from "@/lib/trades";
-import { Banknote, ChevronDown, Globe, Lock, Pencil, Plus, Trash2 } from "lucide-react";
+import { Banknote, Globe, Lock, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 export function AccountSwitcher() {
@@ -105,14 +105,15 @@ export function AccountSwitcher() {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="isl-chip group">
-            <Glyph value={active.icon} className="h-4 w-4 shrink-0" />
-            <div className="flex min-w-0 flex-col leading-none">
-              <span className="isl-name truncate">{active.name}</span>
-              <span className="isl-sub hidden sm:inline">${accountEquity(active, activePnL).toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
-            </div>
-            <span className={`isl-type ${ACCOUNT_TYPE_STYLES[active.type]}`}>{active.type}</span>
-            <ChevronDown className="h-3 w-3 shrink-0 opacity-50 transition-transform group-data-[state=open]:rotate-180" />
+          <button className="isl-chip">
+            <Glyph value={active.icon} className="h-[15px] w-[15px] shrink-0" />
+            <span className="isl-name truncate">{active.name}</span>
+            <span className="isl-x">
+              <span className="isl-x-in flex items-center gap-2">
+                <span className="isl-sub !mt-0">${accountEquity(active, activePnL).toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
+                <span className={`isl-type ${ACCOUNT_TYPE_STYLES[active.type]}`}>{active.type}</span>
+              </span>
+            </span>
           </button>
         </DropdownMenuTrigger>
 

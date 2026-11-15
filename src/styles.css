@@ -3167,30 +3167,36 @@ html .metric-num.gp-flat { color: var(--theme-text-accent) !important; text-shad
 }
 
 /* ==========================================================================
-   ISLAND (isl-*) — the top bar: one floating pill. Quiet by default; the account + name slide open on hover.
+   ISLAND (isl-*) — the top bar: one small floating pill. At rest only the mark, the account and your avatar;
+   on hover (or while a menu is open) it breathes open, symmetrically, to show the rest.
    ========================================================================== */
 .isl {
-  display: flex; align-items: center; gap: 4px; height: 40px; max-width: calc(100vw - 24px); padding: 4px 4px 4px 14px; border-radius: 999px;
-  background: linear-gradient(180deg, rgba(var(--tint-rgb), 0.07), rgba(var(--tint-rgb), 0.025)), rgba(var(--bg-rgb), 0.74);
-  border: 1px solid rgba(var(--tint-rgb), 0.11);
-  -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
-  box-shadow: inset 0 1px 0 rgba(var(--tint-rgb), 0.08), 0 16px 36px -18px rgba(0, 0, 0, 0.9);
-  transition: border-color 260ms ease, box-shadow 320ms ease;
+  --isl-ease: cubic-bezier(.32, .72, 0, 1);
+  display: flex; align-items: center; gap: 14px; height: 42px; max-width: calc(100vw - 24px); padding: 5px 5px 5px 16px; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(var(--tint-rgb), 0.07), rgba(var(--tint-rgb), 0.02)), rgba(var(--bg-rgb), 0.78);
+  border: 1px solid rgba(var(--tint-rgb), 0.1);
+  -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(var(--tint-rgb), 0.08), 0 14px 34px -16px rgba(0, 0, 0, 0.9);
+  transition: border-color 400ms var(--isl-ease), box-shadow 500ms var(--isl-ease);
+  animation: isl-in 700ms var(--isl-ease) both;
 }
-.isl:hover, .isl:has([data-state="open"]) { border-color: rgba(var(--tint-rgb), 0.2); box-shadow: inset 0 1px 0 rgba(var(--tint-rgb), 0.1), 0 18px 40px -16px rgba(0, 0, 0, 0.95), 0 0 24px -10px rgba(var(--theme-ui-rgb), calc(0.5 * var(--glow))); }
-.isl-brand { display: flex; align-items: center; gap: 8px; padding-right: 2px; }
-.isl-word { font-size: 13px; font-weight: 700; letter-spacing: -0.01em; }
-.isl-sep { flex: none; width: 1px; height: 16px; margin: 0 2px; background: rgba(var(--tint-rgb), 0.13); }
-.isl-chip, .isl-user { display: flex; align-items: center; gap: 8px; height: 32px; border-radius: 999px; text-align: left; transition: background 200ms ease; }
-.isl-chip { padding: 0 10px; max-width: 46vw; }
-.isl-user { padding: 0 2px 0 8px; }
-.isl-chip:hover, .isl-chip[data-state="open"], .isl-user:hover, .isl-user[data-state="open"] { background: rgba(var(--tint-rgb), 0.07); }
-.isl-name { font-size: 11.5px; font-weight: 600; line-height: 1.1; }
-.isl-sub { margin-top: 3px; font-size: 10px; font-weight: 500; line-height: 1; opacity: 0.55; font-variant-numeric: tabular-nums; }
-.isl-type { display: none; padding: 2px 7px; border-radius: 999px; border: 1px solid; font-size: 8.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
-@media (min-width: 900px) { .isl-type { display: inline-block; } }
-/* the name + email slide out of the avatar on hover, like an island expanding */
-.isl-reveal { max-width: 0; opacity: 0; overflow: hidden; transition: max-width 480ms cubic-bezier(.2, .8, .2, 1), opacity 300ms ease; }
-.isl:hover .isl-reveal, .isl:has([data-state="open"]) .isl-reveal, .isl-user:focus-visible .isl-reveal { max-width: 190px; opacity: 1; margin-right: 4px; }
-@media (max-width: 520px) { .isl-word { display: none; } .isl { padding-left: 10px; } }
-@media (prefers-reduced-motion: reduce) { .isl, .isl-reveal, .isl-chip, .isl-user { transition: none; } }
+.isl:hover, .isl:has([data-state="open"]) { border-color: rgba(var(--tint-rgb), 0.18); box-shadow: inset 0 1px 0 rgba(var(--tint-rgb), 0.1), 0 18px 44px -16px rgba(0, 0, 0, 0.95), 0 0 30px -12px rgba(var(--theme-ui-rgb), calc(0.45 * var(--glow))); }
+@keyframes isl-in { from { opacity: 0; transform: translateY(-10px) scale(0.96); } to { opacity: 1; transform: none; } }
+.isl-brand { display: flex; align-items: center; }
+.isl-word { font-size: 13px; font-weight: 700; letter-spacing: -0.01em; padding-left: 9px; }
+.isl-chip, .isl-user { display: flex; align-items: center; height: 32px; border-radius: 999px; text-align: left; transition: background 300ms var(--isl-ease); }
+.isl-chip { gap: 8px; padding: 0 12px; max-width: 46vw; }
+.isl-user { padding: 0; }
+.isl-chip:hover, .isl-chip[data-state="open"], .isl-user:hover, .isl-user[data-state="open"] { background: rgba(var(--tint-rgb), 0.06); }
+.isl-name { font-size: 12px; font-weight: 600; line-height: 1.1; white-space: nowrap; }
+.isl-sub { margin-top: 3px; font-size: 10.5px; font-weight: 500; line-height: 1; opacity: 0.55; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.isl-type { display: inline-block; padding: 2px 7px; border-radius: 999px; border: 1px solid; font-size: 8.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+/* collapsible parts: width animates 0 → natural via a 0fr → 1fr grid track, so the pill grows from its centre without a jump */
+.isl-x { display: grid; grid-template-columns: 0fr; transition: grid-template-columns 560ms var(--isl-ease); transition-delay: 0ms; }
+.isl-x-in { min-width: 0; overflow: hidden; white-space: nowrap; opacity: 0; filter: blur(5px); transform: translateX(-4px); transition: opacity 260ms ease, filter 360ms ease, transform 560ms var(--isl-ease); }
+.isl-x-user .isl-x-in { transform: translateX(4px); }
+.isl:hover .isl-x, .isl:has([data-state="open"]) .isl-x, .isl:has(:focus-visible) .isl-x { grid-template-columns: 1fr; transition-delay: 60ms; }
+.isl:hover .isl-x-in, .isl:has([data-state="open"]) .isl-x-in, .isl:has(:focus-visible) .isl-x-in { opacity: 1; filter: blur(0); transform: none; transition-delay: 140ms; }
+.isl-x-user .isl-x-in { display: flex; }
+@media (max-width: 640px) { .isl { gap: 10px; padding-left: 13px; } .isl-x-word, .isl-x-user { display: none; } }
+@media (prefers-reduced-motion: reduce) { .isl, .isl-x, .isl-x-in, .isl-chip, .isl-user { transition: none; animation: none; } }

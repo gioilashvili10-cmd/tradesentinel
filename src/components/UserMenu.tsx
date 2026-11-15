@@ -161,14 +161,14 @@ export function UserMenu({ session }: Props) {
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger asChild>
           <button type="button" aria-label="Open account menu" className="isl-user group">
-            <div className="isl-reveal hidden sm:flex">
-              <div className="flex min-w-0 flex-col items-end leading-tight">
-                <span className="isl-name max-w-[140px] truncate">{session.fullName}</span>
-                <span className="isl-sub max-w-[160px] truncate">{session.email}</span>
-              </div>
-            </div>
+            <span className="isl-x isl-x-user">
+              <span className="isl-x-in flex flex-col items-end gap-[3px] pr-1.5">
+                <span className="isl-name max-w-[150px] truncate">{session.fullName}</span>
+                <span className="isl-sub !mt-0 max-w-[170px] truncate">{session.email}</span>
+              </span>
+            </span>
             <div className="relative">
-              <Avatar className="h-7 w-7 ring-1 ring-border/60 transition-all group-hover:ring-primary/50">
+              <Avatar className="h-8 w-8 ring-1 ring-border/60 transition-all group-hover:ring-primary/50">
                 {displayUrl && <AvatarImage src={displayUrl} alt={session.fullName} />}
                 <AvatarFallback className="bg-primary/10 text-[10px] font-semibold tracking-wide text-primary">
                   {initials(session.fullName, session.email)}
