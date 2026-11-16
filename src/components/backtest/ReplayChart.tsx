@@ -94,6 +94,8 @@ interface Props {
   onDrawings?: (next: Drawing[]) => void;
   onToolDone?: () => void;
   onSelect?: (id: string | null) => void;
+  /** The view reached the oldest candle that is loaded (more history may be fetched). */
+  onReachStart?: () => void;
   overlays?: Overlay[];
   panes?: Pane[];
   chartStyle?: ChartStyle;
@@ -176,7 +178,7 @@ function niceStep(range: number, target: number) {
 /** Drawings are anchored to the MIDDLE of a candle (open + half the timeframe), so switching timeframes keeps them on the same spot. */
 const halfTf = (tfMin: number | undefined) => (tfMin && tfMin > 0 ? tfMin * 30_000 : 0);
 
-export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, className, tool = null, drawings = [], onDrawings, onToolDone, onSelect, overlays = [], panes = [], chartStyle = DEFAULT_CHART_STYLE, watermarkText = "", tfMin = 0, marks = [], figures, onContext, onHoverBar, syncCross = false, fill = false, magnet = false, locked = false, hidden = false }, ref) {
+export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, className, tool = null, drawings = [], onDrawings, onToolDone, onSelect, onReachStart, overlays = [], panes = [], chartStyle = DEFAULT_CHART_STYLE, watermarkText = "", tfMin = 0, marks = [], figures, onContext, onHoverBar, syncCross = false, fill = false, magnet = false, locked = false, hidden = false }, ref) {
   const wrap = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const view = useRef<{ visible: number; offset: number; tz?: number }>({ visible: 90, offset: 0 });
@@ -192,8 +194,8 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
   const hoverBar = useRef<number | null>(null);
   const hoverRef = useRef<{ id: string; mode: "move" | Handle } | null>(null);
   const dDrag = useRef<{ id: string; mode: "move" | Handle; from: DPoint; orig: Drawing } | null>(null);
-  const props = useRef({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, watermarkText, tfMin, marks, figures, onContext, onHoverBar, syncCross, magnet, locked, hidden });
-  props.current = { candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, overlays, panes, chartStyle, watermarkText, tfMin, marks, figures, onContext, onHoverBar, syncCross, magnet, locked, hidden };
+  const props = useRef({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, onReachStart, overlays, panes, chartStyle, watermarkText, tfMin, marks, figures, onContext, onHoverBar, syncCross, magnet, locked, hidden });
+  props.current = { candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, onReachStart, overlays, panes, chartStyle, watermarkText, tfMin, marks, figures, onContext, onHoverBar, syncCross, magnet, locked, hidden };
   const raf = useRef(0);
   const token = useRef({}).current;
 
@@ -272,6 +274,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     const last = n - 1 - v.offset;
     const first = last - v.visible + 1;
     const i0 = Math.max(0, Math.floor(first)), i1 = Math.min(Math.ceil(last), n - 1);
+    if (first < Math.max(3, v.visible * 0.25)) props.current.onReachStart?.();
 
     let min = Infinity, max = -Infinity;
     for (let i = i0; i <= i1; i++) {

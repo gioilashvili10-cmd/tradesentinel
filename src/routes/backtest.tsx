@@ -268,7 +268,8 @@ function BacktestPage() {
    * The long history behind the replay candles (hourly since 2010, daily since 2000) never depends on the chosen start date:
    * it is loaded once per instrument, in the background, and every replay window only cuts what lies before it.
    */
-  const tierCache = useRef<Record<string, { hour: Bar[]; day: Bar[]; done: Promise<string[]> }>>({});
+  type TierEntry = { jobs: DeepJob[]; res: (Bar[] | null)[]; hour: Bar[]; day: Bar[]; lost: string[]; settled: boolean; done: Promise<string[]> };
+  const tierCache = useRef<Record<string, TierEntry>>({});
   const loadGen = useRef(0);
   const cutTiers = (e: { hour: Bar[]; day: Bar[] }, firstFine: number, agg: number): Tier[] => {
     const tiers: Tier[] = [];
@@ -324,20 +325,27 @@ function BacktestPage() {
     if (o?.fineOnly) return { ok: true, bars: fine, hist: [] };
 
     let entry = tierCache.current[sy];
-    if (!entry) {
-      const e = { hour: [] as Bar[], day: [] as Bar[], done: Promise.resolve([] as string[]) };
+    if (!entry || (entry.settled && entry.lost.length)) {
+      // first load, or something was missing last time: only the missing pieces are fetched again
+      const prev = tierCache.current[sy];
+      const jobs: DeepJob[] = prev?.jobs ?? [...jobsFor(tMin, dayNum(deepTo), "hour", 400), { kind: "day", sym: twin ?? sy, from: DATABENTO_MIN_DATE, days: 0 }];
+      const res: (Bar[] | null)[] = prev?.res ?? jobs.map(() => null);
+      const e: TierEntry = { jobs, res, hour: [], day: [], lost: [], settled: false, done: Promise.resolve([] as string[]) };
       tierCache.current[sy] = entry = e;
-      const jobs: DeepJob[] = [...jobsFor(tMin, dayNum(deepTo), "hour", 1600), { kind: "day", sym: twin ?? sy, from: DATABENTO_MIN_DATE, days: 0 }];
       e.done = (async () => {
-        const res: (Bar[] | null)[] = jobs.map(() => null);
+        // a piece that fails is tried again a little later (up to 3 rounds); only the missing pieces are requested
+        for (let round = 0; round < 3; round++) {
+          const todo = jobs.map((_, k) => k).filter((k) => !res[k]);
+          if (!todo.length) break;
+          if (round) await new Promise((r) => setTimeout(r, 2500 * round));
+          await runDeepPool(todo.map((k) => jobs[k]), 4, 1, (i, r) => { if (r.bars) res[todo[i]] = r.bars; });
+        }
         const lost: string[] = [];
-        await runDeepPool(jobs, 3, 1, (k, r) => {
-          if (r.bars) res[k] = r.bars;
-          else lost.push(jobs[k].kind === "day" ? "daily 2000–2010" : `hourly ${jobs[k].from.slice(0, 4)}`);
-        });
+        jobs.forEach((j, k) => { if (!res[k]) lost.push(j.kind === "day" ? "daily 2000–2010" : `hourly ${j.from.slice(0, 7)}`); });
         e.hour = tidyBars(jobs.flatMap((j, k) => (j.kind === "hour" && res[k] ? res[k]! : [])));
         e.day = tidyBars(jobs.flatMap((j, k) => (j.kind === "day" && res[k] ? res[k]! : [])));
-        if (lost.length) delete tierCache.current[sy]; // something is missing: the next load tries again
+        e.lost = lost;
+        e.settled = true;
         return lost;
       })();
     }
@@ -1048,6 +1056,67 @@ function BacktestPage() {
     if (all[all.length - 1].t >= latestEndRef.current - 86_400_000) return;
     void extendData();
   }, [cur, bars, phase, extendable, extendData]);
+
+  /**
+   * Earlier 1-minute candles, fetched on demand when a chart of a size the hourly/daily history can't build (1m, 5m, 15m…) is
+   * scrolled back past the first loaded candle. They never touch the replay (it only moves forward); per symbol, valid for
+   * the loaded period only (`t0` = first replay candle it belongs to).
+   */
+  const [back, setBack] = useState<Record<string, { t0: number; bars: Bar[]; done: boolean }>>({});
+  const backRef = useRef(back);
+  backRef.current = back;
+  const [backBusy, setBackBusy] = useState<string | null>(null);
+  const backing = useRef(false);
+  const backFails = useRef<Record<string, { n: number; until: number }>>({});
+  const loadBack = useCallback(async (sym: string) => {
+    if (backing.current || !extendableRef.current || !hasDeepHistory(sym)) return;
+    const own = sym === symsRef.current[0] ? barsRef.current : storeRef.current[sym];
+    if (!own?.length) return;
+    const t0 = own[0].t;
+    let cur = backRef.current[sym];
+    if (cur && cur.t0 !== t0) cur = undefined;
+    if (cur?.done) return;
+    const fl = backFails.current[sym];
+    if (fl && Date.now() < fl.until) return;
+    const oldest = cur?.bars[0]?.t ?? t0;
+    const minMs = dayNum(DATABENTO_MIN_DATE);
+    const toMs = dayNum(isoDay(oldest));
+    if (toMs - minMs < 3 * dayMs) { setBack((m) => ({ ...m, [sym]: { t0, bars: cur?.bars ?? [], done: true } })); return; }
+    const have = (cur?.bars.length ?? 0) + barsRef.current.length;
+    if (have > MAX_TOTAL_BARS) {
+      setBack((m) => ({ ...m, [sym]: { t0, bars: cur?.bars ?? [], done: true } }));
+      toast("That's as far back as 1-minute candles go in one session. Use 1h or bigger candles to see older years.");
+      return;
+    }
+    backing.current = true;
+    setBackBusy(sym);
+    try {
+      const fromMs = Math.max(minMs, toMs - 60 * dayMs);
+      const r = await loadRef.current(sym, { fromDay: isoDay(fromMs), toDay: isoDay(toMs), fineOnly: true });
+      let add: Bar[] = [];
+      let finished = false;
+      if (r.ok) {
+        add = r.bars.filter((b) => b.t < oldest);
+        if (!add.length) finished = true; // nothing earlier came back: stop asking
+      } else if (r.error === "no_data" || r.error === "bad_range") {
+        finished = true; // before the contract existed, or the provider has nothing there: that's the end of the history
+      } else {
+        const n = (backFails.current[sym]?.n ?? 0) + 1;
+        backFails.current[sym] = { n, until: Date.now() + (n >= 3 ? 60_000 : 3000 * n) };
+        if (n === 3) toast.error("Couldn't load earlier candles. Check your connection; scroll again in a moment.");
+        return;
+      }
+      backFails.current[sym] = { n: 0, until: 0 };
+      // another period was loaded while this one was fetched: these candles belong to the old one
+      const now0 = (sym === symsRef.current[0] ? barsRef.current : storeRef.current[sym])?.[0]?.t;
+      if (now0 !== t0) return;
+      const prevBars = cur?.bars ?? [];
+      setBack((m) => ({ ...m, [sym]: { t0, bars: add.concat(prevBars), done: finished } }));
+    } finally {
+      backing.current = false;
+      setBackBusy(null);
+    }
+  }, []);
 
   // playback clock
   useEffect(() => {
@@ -1953,6 +2022,9 @@ function BacktestPage() {
                   decimals={pi.decimals}
                   bars={barsOf(pn.symbol)}
                   hist={hist[pn.symbol]}
+                  back={(() => { const bk = back[pn.symbol]; const bb = barsOf(pn.symbol); return bk && bb?.length && bk.t0 === bb[0].t ? bk.bars : undefined; })()}
+                  loadingBack={backBusy === pn.symbol}
+                  onNeedBack={extendable ? loadBack : undefined}
                   nowT={now}
                   tfMin={pn.tfMin}
                   inds={indsAll[k] ?? indsAll[0] ?? []}
