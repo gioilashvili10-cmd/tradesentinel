@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
-import { useGlowK } from "@/lib/theme-preferences";
 import {
   Area,
   AreaChart,
@@ -16,7 +15,6 @@ import {
   YAxis,
 } from "recharts";
 import { countsInRR, type Trade } from "@/lib/trades";
-import { TrendingUp } from "lucide-react";
 
 type Tab = "equity" | "winrate" | "daily";
 type Range = "7D" | "30D" | "90D" | "1Y";
@@ -31,7 +29,6 @@ const TEXT = "var(--theme-text-accent)";
 const MUTED_TEXT = "rgba(var(--theme-text-rgb), 0.65)";
 
 export function EquityCharts({ trades }: { trades: Trade[] }) {
-  const glowK = useGlowK();
   const [tab, setTab] = useState<Tab>("equity");
   const [range, setRange] = useState<Range>("30D");
 
@@ -100,128 +97,147 @@ export function EquityCharts({ trades }: { trades: Trade[] }) {
       .map(([date, pnl]) => ({ date: date.slice(5), pnl: +pnl.toFixed(2) }));
   }, [sorted]);
 
+  const stats = useMemo(() => {
+    const closed = sorted.filter((t) => countsInRR(t.status));
+    const wins = closed.filter((t) => t.status === "Win").length;
+    const grossW = sorted.reduce((a, t) => a + (t.returned > 0 ? t.returned : 0), 0);
+    const grossL = sorted.reduce((a, t) => a + (t.returned < 0 ? -t.returned : 0), 0);
+    let peak = 0, dd = 0;
+    for (const d of equityData) { peak = Math.max(peak, d.equity); dd = Math.min(dd, d.equity - peak); }
+    const days = dailyData.map((d) => d.pnl);
+    const net = equityData.length ? equityData[equityData.length - 1].equity : 0;
+    return {
+      net, trades: sorted.length, wins, losses: closed.length - wins,
+      wr: closed.length ? (wins / closed.length) * 100 : 0,
+      pf: grossL > 0 ? grossW / grossL : grossW > 0 ? Infinity : 0,
+      dd,
+      best: days.length ? Math.max(...days) : 0,
+      worst: days.length ? Math.min(...days) : 0,
+      avgDay: days.length ? days.reduce((x, y) => x + y, 0) / days.length : 0,
+      green: days.filter((x) => x > 0).length,
+      red: days.filter((x) => x < 0).length,
+    };
+  }, [sorted, equityData, dailyData]);
+
   const tabs: { key: Tab; label: string }[] = [
-    { key: "equity", label: "Equity Curve" },
-    { key: "winrate", label: "Win Rate" },
-    { key: "daily", label: "Daily P&L" },
+    { key: "equity", label: "Equity" },
+    { key: "winrate", label: "Win rate" },
+    { key: "daily", label: "Daily" },
   ];
   const ranges: Range[] = ["7D", "30D", "90D", "1Y"];
 
+  const heroVal = tab === "equity" ? stats.net : tab === "daily" ? stats.avgDay : stats.wr;
+  const heroPct = tab === "winrate";
+  const heroTone = heroPct ? "gp-flat" : heroVal > 0 ? "neon-pos" : heroVal < 0 ? "neon-neg" : "gp-flat";
+  const heroLabel = tab === "equity" ? "Net P/L" : tab === "daily" ? "Average per day" : "Win rate";
+  const heroChip = tab === "equity" ? `${stats.trades} ${stats.trades === 1 ? "trade" : "trades"}` : tab === "daily" ? `${stats.green} green · ${stats.red} red` : `${stats.wins}W · ${stats.losses}L`;
+  const hv = Math.abs(heroVal);
+  const heroInt = Math.floor(heroPct ? hv : hv).toLocaleString("en-US");
+  const heroDec = (heroPct ? hv : hv).toFixed(heroPct ? 1 : 2).split(".")[1];
+  const sgn = (n: number) => (n > 0 ? "+" : n < 0 ? "−" : "");
+  const usd0 = (n: number) => `${sgn(n)}$${Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+  const idx = Math.max(0, tabs.findIndex((t) => t.key === tab));
+  const ridx = Math.max(0, ranges.indexOf(range));
+
   return (
-    <Card className="dashboard-widget p-5 sm:p-6">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md border border-primary/40 bg-primary/10 text-primary">
-            <TrendingUp className="h-4 w-4" />
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold tracking-tight text-foreground">Performance Analytics</h3>
-            <p className="text-[11px] text-muted-foreground">Live, scoped to {range}</p>
-          </div>
+    <Card className="dashboard-widget an-card">
+      <div className="an-head">
+        <div className="an-title">
+          <span className="an-eyebrow">Performance</span>
+          <span className="an-sep" />
+          <span className="an-sub">Last {range === "1Y" ? "year" : range.replace("D", " days")}</span>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-md border border-border/60 bg-background/60 p-1">
+        <div className="an-controls">
+          <div className="an-seg" style={{ ["--n" as string]: tabs.length, ["--i" as string]: idx }} role="tablist" aria-label="Chart">
+            <span className="an-seg-thumb" />
             {tabs.map((t) => (
-              <button
-                key={t.key}
-                onClick={() => setTab(t.key)}
-                className={`rounded px-3 py-1 text-xs font-medium transition-colors ${
-                  tab === t.key ? "bg-primary/15 text-primary" : "text-foreground/70 hover:text-foreground"
-                }`}
-              >
-                {t.label}
-              </button>
+              <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className="an-seg-btn" onClick={() => setTab(t.key)}>{t.label}</button>
             ))}
           </div>
-          <div className="flex rounded-md border border-border/60 bg-background/60 p-1">
+          <div className="an-seg an-seg-mono" style={{ ["--n" as string]: ranges.length, ["--i" as string]: ridx }} role="tablist" aria-label="Range">
+            <span className="an-seg-thumb" />
             {ranges.map((r) => (
-              <button
-                key={r}
-                onClick={() => setRange(r)}
-                className={`rounded px-2.5 py-1 font-mono text-[11px] font-semibold transition-colors ${
-                  range === r ? "bg-primary/15 text-primary" : "text-foreground/70 hover:text-foreground"
-                }`}
-              >
-                {r}
-              </button>
+              <button key={r} type="button" role="tab" aria-selected={range === r} className="an-seg-btn" onClick={() => setRange(r)}>{r}</button>
             ))}
           </div>
         </div>
       </div>
 
-      <div className="h-[300px] w-full rounded-lg border border-border/60 bg-background/40 p-2">
-        {sorted.length === 0 ? (
-          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-            No trades in this range.
+      <div className="an-body">
+        <div className="an-hero">
+          <span className="an-eyebrow an-eyebrow-lg">{heroLabel}</span>
+          <div className="an-hero-row">
+            <div className={`metric-num gp-hero-num an-hero-num ${heroTone}`}>
+              {!heroPct && <span className="gp-sign">{sgn(heroVal)}</span>}
+              {!heroPct && <span className="gp-cur">$</span>}
+              {heroInt}
+              <span className="gp-dec">.{heroDec}{heroPct ? "%" : ""}</span>
+            </div>
+            <span className="gp-chip gp-chip-flat">{heroChip}</span>
           </div>
+        </div>
+        <dl className="an-stats">
+          <div><dt>Profit factor</dt><dd>{stats.pf === Infinity ? "∞" : stats.pf ? stats.pf.toFixed(2) : "—"}</dd></div>
+          <div><dt>Max drawdown</dt><dd>{stats.dd < 0 ? usd0(stats.dd) : "—"}</dd></div>
+          <div><dt>Best day</dt><dd className={stats.best > 0 ? "an-pos" : ""}>{stats.best > 0 ? usd0(stats.best) : "—"}</dd></div>
+          <div><dt>Worst day</dt><dd className={stats.worst < 0 ? "an-neg" : ""}>{stats.worst < 0 ? usd0(stats.worst) : "—"}</dd></div>
+        </dl>
+      </div>
+
+      <div className="an-plot">
+        {sorted.length === 0 ? (
+          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">No trades in this range.</div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             {tab === "equity" ? (
-              <AreaChart data={equityData} margin={{ top: 10, right: 14, left: 0, bottom: 0 }}>
+              <AreaChart data={equityData} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
                 <defs>
-                  {/* line: green above the zero line, red below it, switching exactly at zero */}
                   <linearGradient id="eqStroke" x1="0" y1="0" x2="0" y2="1">
                     <stop offset={eqAxis.zero} stopColor={POS} />
                     <stop offset={eqAxis.zero} stopColor={DESTRUCTIVE} />
                   </linearGradient>
-                  {/* fill: strongest next to the line's far end, fading to nothing at the zero line */}
                   <linearGradient id="eqGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={POS} stopOpacity={eqAxis.zero > 0 ? 0.42 : 0} />
-                    <stop offset={eqAxis.zero} stopColor={POS} stopOpacity={0.02} />
-                    <stop offset={eqAxis.zero} stopColor={DESTRUCTIVE} stopOpacity={0.02} />
-                    <stop offset="100%" stopColor={DESTRUCTIVE} stopOpacity={eqAxis.zero < 1 ? 0.42 : 0} />
+                    <stop offset="0%" stopColor={POS} stopOpacity={eqAxis.zero > 0 ? 0.26 : 0} />
+                    <stop offset={eqAxis.zero} stopColor={POS} stopOpacity={0} />
+                    <stop offset={eqAxis.zero} stopColor={DESTRUCTIVE} stopOpacity={0} />
+                    <stop offset="100%" stopColor={DESTRUCTIVE} stopOpacity={eqAxis.zero < 1 ? 0.26 : 0} />
                   </linearGradient>
-                  <filter id="eqGlow" x="-20%" y="-20%" width="140%" height="140%">
-                    <feGaussianBlur stdDeviation="3" result="blur" />
-                    <feComponentTransfer in="blur" result="blurS"><feFuncA type="linear" slope={glowK} /></feComponentTransfer>
-                    <feMerge>
-                      <feMergeNode in="blurS" />
-                      <feMergeNode in="SourceGraphic" />
-                    </feMerge>
-                  </filter>
                 </defs>
-                <CartesianGrid stroke="rgba(var(--theme-ui-rgb),0.16)" strokeDasharray="3 3" vertical={false} />
+                <CartesianGrid stroke="rgba(var(--tint-rgb),0.055)" vertical={false} />
                 <XAxis
                   dataKey="i" type="number" domain={[0, Math.max(1, equityData.length - 1)]} ticks={eqAxis.xticks}
                   tickFormatter={(v: number) => equityData[v]?.date ?? ""}
                   tick={{ fill: MUTED_TEXT, fontSize: 11 }} axisLine={false} tickLine={false} padding={{ left: 6, right: 6 }}
                 />
                 <YAxis
-                  domain={[eqAxis.min, eqAxis.max]} ticks={eqAxis.ticks} width={48}
-                  tickFormatter={(v: number) => (v === 0 ? "0" : `${v < 0 ? "-" : ""}$${Math.abs(v).toLocaleString()}`)}
+                  domain={[eqAxis.min, eqAxis.max]} ticks={eqAxis.ticks} width={52} orientation="right"
+                  tickFormatter={(v: number) => (v === 0 ? "0" : `${v < 0 ? "−" : ""}$${Math.abs(v).toLocaleString()}`)}
                   tick={{ fill: MUTED_TEXT, fontSize: 11 }} axisLine={false} tickLine={false}
                 />
-                <ReferenceLine y={0} stroke="rgba(var(--theme-text-rgb),0.28)" />
-                <Tooltip content={<DarkTooltip suffix="$" />} cursor={{ stroke: "rgba(var(--theme-ui-rgb),0.25)", strokeWidth: 1 }} />
-                <Area
-                  type="monotone"
-                  dataKey="equity"
-                  baseValue={0}
-                  stroke="url(#eqStroke)"
-                  strokeWidth={2.5}
-                  fill="url(#eqGrad)"
-                  filter="url(#eqGlow)"
-                  dot={equityData.length <= 40 ? { r: 3, fill: "var(--bg-elev, #111)", stroke: "url(#eqStroke)", strokeWidth: 1.5 } : false}
-                  activeDot={{ r: 5, fill: TEXT, stroke: "rgba(var(--theme-text-rgb),0.5)", strokeWidth: 1.5 }}
-                />
+                <ReferenceLine y={0} stroke="rgba(var(--tint-rgb),0.22)" strokeDasharray="2 6" />
+                <Tooltip content={<DarkTooltip suffix="$" />} cursor={{ stroke: "rgba(var(--tint-rgb),0.25)", strokeWidth: 1, strokeDasharray: "3 3" }} />
+                <Area type="monotone" dataKey="equity" baseValue={0} stroke="url(#eqStroke)" strokeWidth={2.2} fill="url(#eqGrad)" dot={false}
+                  activeDot={{ r: 4.5, fill: "rgb(var(--bg-rgb))", stroke: TEXT, strokeWidth: 2 }} animationDuration={900} />
               </AreaChart>
             ) : tab === "winrate" ? (
-              <LineChart data={winRateData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
-                <CartesianGrid stroke="rgba(var(--theme-ui-rgb),0.22)" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="date" tick={{ fill: MUTED_TEXT, fontSize: 11 }} axisLine={false} tickLine={false} />
-                <YAxis domain={[0, 100]} tick={{ fill: MUTED_TEXT, fontSize: 11 }} axisLine={false} tickLine={false} unit="%" />
-                <Tooltip content={<DarkTooltip suffix="%" />} cursor={{ stroke: "rgba(var(--theme-ui-rgb),0.25)", strokeWidth: 1 }} />
-                <Line type="monotone" dataKey="wr" stroke={PRIMARY} strokeWidth={2.5} dot={{ r: 2, fill: PRIMARY }} />
+              <LineChart data={winRateData} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
+                <CartesianGrid stroke="rgba(var(--tint-rgb),0.055)" vertical={false} />
+                <XAxis dataKey="date" tick={{ fill: MUTED_TEXT, fontSize: 11 }} axisLine={false} tickLine={false} minTickGap={28} />
+                <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} width={44} orientation="right" tickFormatter={(v: number) => `${v}%`} tick={{ fill: MUTED_TEXT, fontSize: 11 }} axisLine={false} tickLine={false} />
+                <ReferenceLine y={50} stroke="rgba(var(--tint-rgb),0.22)" strokeDasharray="2 6" />
+                <Tooltip content={<DarkTooltip suffix="%" />} cursor={{ stroke: "rgba(var(--tint-rgb),0.25)", strokeWidth: 1, strokeDasharray: "3 3" }} />
+                <Line type="monotone" dataKey="wr" stroke={PRIMARY} strokeWidth={2.2} dot={false} activeDot={{ r: 4.5, fill: "rgb(var(--bg-rgb))", stroke: TEXT, strokeWidth: 2 }} animationDuration={900} />
               </LineChart>
             ) : (
-              <BarChart data={dailyData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
-                <CartesianGrid stroke="rgba(var(--theme-ui-rgb),0.22)" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="date" tick={{ fill: MUTED_TEXT, fontSize: 11 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: MUTED_TEXT, fontSize: 11 }} axisLine={false} tickLine={false} />
-                <Tooltip content={<DarkTooltip suffix="$" />} cursor={{ fill: "rgba(var(--theme-ui-rgb),0.06)" }} />
-                <Bar dataKey="pnl" radius={[3, 3, 0, 0]}>
+              <BarChart data={dailyData} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap="22%">
+                <CartesianGrid stroke="rgba(var(--tint-rgb),0.055)" vertical={false} />
+                <XAxis dataKey="date" tick={{ fill: MUTED_TEXT, fontSize: 11 }} axisLine={false} tickLine={false} minTickGap={22} />
+                <YAxis width={52} orientation="right" tickFormatter={(v: number) => (v === 0 ? "0" : `${v < 0 ? "−" : ""}$${Math.abs(v).toLocaleString()}`)} tick={{ fill: MUTED_TEXT, fontSize: 11 }} axisLine={false} tickLine={false} />
+                <ReferenceLine y={0} stroke="rgba(var(--tint-rgb),0.22)" />
+                <Tooltip content={<DarkTooltip suffix="$" />} cursor={{ fill: "rgba(var(--tint-rgb),0.04)" }} />
+                <Bar dataKey="pnl" radius={[4, 4, 4, 4]} maxBarSize={26} animationDuration={800}>
                   {dailyData.map((d, i) => (
-                    <Cell key={i} fill={d.pnl >= 0 ? POS : DESTRUCTIVE} />
+                    <Cell key={i} fill={d.pnl >= 0 ? POS : DESTRUCTIVE} fillOpacity={0.9} />
                   ))}
                 </Bar>
               </BarChart>
@@ -246,20 +262,10 @@ function DarkTooltip({ active, payload, label, suffix }: any) {
   const v = payload[0].value;
   const pos = suffix === "$" ? v >= 0 : true;
   return (
-    <div
-      className="rounded-md border px-3 py-2 shadow-lg backdrop-blur-sm"
-      style={{
-        background: "rgba(var(--bg-rgb), 0.94)",
-        borderColor: pos ? "rgba(var(--theme-ui-rgb),0.35)" : "rgba(var(--theme-neg-rgb),0.35)",
-        boxShadow: pos ? "0 0 24px rgba(var(--theme-ui-rgb),calc(0.15*var(--glow)))" : "0 0 24px rgba(var(--theme-neg-rgb),calc(0.15*var(--glow)))",
-        animation: "page-fade-in 150ms ease-out both",
-      }}
-    >
-      <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{payload[0]?.payload?.date ?? label}</div>
-      <div
-        className={`metric-num mt-0.5 font-mono text-sm font-bold tabular-nums ${pos ? "neon-pos" : "neon-neg"}`}
-      >
-        {suffix === "$" ? `${v >= 0 ? "+" : ""}$${Number(v).toFixed(2)}` : `${v}%`}
+    <div className="an-tip">
+      <div className="an-tip-d">{payload[0]?.payload?.date ?? label}</div>
+      <div className={`metric-num an-tip-v ${suffix === "$" ? (pos ? "neon-pos" : "neon-neg") : "gp-flat"}`}>
+        {suffix === "$" ? `${v >= 0 ? "+" : "−"}$${Math.abs(Number(v)).toFixed(2)}` : `${v}%`}
       </div>
     </div>
   );
