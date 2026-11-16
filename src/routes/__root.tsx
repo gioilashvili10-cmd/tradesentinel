@@ -374,7 +374,9 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
         <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-x-clip">
           <PaymentTestModeBanner />
           <SubscriptionGate />
-          <header className="pointer-events-none sticky top-0 z-30 flex h-12 items-start justify-center px-3 pt-2">
+          {/* the island is fixed to the viewport (not sticky): menus lock the body's scroll, which would break sticky and throw the island to the top of the page */}
+          <div className="h-12 shrink-0" aria-hidden />
+          <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex h-12 items-start justify-center px-3 pt-2">
             <div className="isl pointer-events-auto">
               <div className="isl-brand">
                 <LogoMark className="h-4 w-4 text-foreground" />
