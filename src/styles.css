@@ -3202,3 +3202,10 @@ html .metric-num.gp-flat { color: var(--theme-text-accent) !important; text-shad
 .isl-x-user .isl-x-in { display: flex; }
 @media (max-width: 640px) { .isl { gap: 10px; padding-left: 13px; } .isl-x-word, .isl-x-user { display: none; } }
 @media (prefers-reduced-motion: reduce) { .isl, .isl-x, .isl-x-in, .isl-chip, .isl-user { transition: none; animation: none; } }
+
+/* ==================== SCROLL PERFORMANCE ====================
+   Backdrop blur on every card forced the GPU to re-blur whatever moved behind each one while scrolling (dozens of
+   layers on the dashboard). The cards are almost opaque, so the blur was barely visible: drop it on the repeated
+   surfaces and keep it only where it is a single small element (the island, menus). */
+.premium-card, .glass-card, .dashboard-widget, .dashboard-action, .td-group { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.isl { -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); }

@@ -12,7 +12,7 @@ import {
   Scripts,
   useNavigate,
 } from "@tanstack/react-router";
-import { Fragment, lazy, memo, useCallback, useEffect, useState } from "react";
+import { Fragment, lazy, memo, useCallback, useEffect, useRef, useState } from "react";
 
 import appCss from "../styles.css?url";
 import { AppDock } from "@/components/AppDock";
@@ -312,6 +312,8 @@ function AuthLoadingScreen() {
 
 const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: Session; pathname: string }) {
   const ban = useIsBanned();
+  const atmoRef = useRef<HTMLDivElement>(null);
+  const mouseRaf = useRef(0);
   const isRouting = useRouterState({
     select: (s) => s.isLoading || s.status === "pending",
   });
@@ -332,14 +334,20 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
       <div
         className="app-shell relative flex min-h-screen w-full overflow-x-clip bg-background text-foreground"
         onMouseMove={(e) => {
-          const t = e.currentTarget as HTMLDivElement;
-          const r = t.getBoundingClientRect();
-          t.style.setProperty("--mouse-x", `${((e.clientX - r.left) / r.width) * 100}%`);
-          t.style.setProperty("--mouse-y", `${((e.clientY - r.top) / r.height) * 100}%`);
+          // the glow follows the pointer on its own small layer only (setting it on the shell restyled the whole page on every move → laggy scrolling)
+          const x = e.clientX, y = e.clientY;
+          if (mouseRaf.current) return;
+          mouseRaf.current = requestAnimationFrame(() => {
+            mouseRaf.current = 0;
+            const t = atmoRef.current;
+            if (!t) return;
+            t.style.setProperty("--mouse-x", `${(x / window.innerWidth) * 100}%`);
+            t.style.setProperty("--mouse-y", `${(y / window.innerHeight) * 100}%`);
+          });
         }}
       >
         {/* Global ambient atmosphere: grid + moving accent aura, behind everything */}
-        <div className="app-atmosphere" aria-hidden>
+        <div className="app-atmosphere" aria-hidden ref={atmoRef}>
           <div
             className="app-atmosphere-blob"
             style={{
