@@ -168,7 +168,7 @@ export function UserMenu({ session }: Props) {
               </span>
             </span>
             <div className="relative">
-              <Avatar className="h-8 w-8 ring-1 ring-border/60 transition-all group-hover:ring-primary/50">
+              <Avatar className="h-7 w-7 ring-1 ring-border/60 transition-all group-hover:ring-primary/50">
                 {displayUrl && <AvatarImage src={displayUrl} alt={session.fullName} />}
                 <AvatarFallback className="bg-primary/10 text-[10px] font-semibold tracking-wide text-primary">
                   {initials(session.fullName, session.email)}

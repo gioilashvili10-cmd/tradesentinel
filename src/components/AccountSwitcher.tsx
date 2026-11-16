@@ -106,7 +106,7 @@ export function AccountSwitcher() {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button className="isl-chip">
-            <Glyph value={active.icon} className="h-[15px] w-[15px] shrink-0" />
+            <Glyph value={active.icon} className="h-[13px] w-[13px] shrink-0" />
             <span className="isl-name truncate">{active.name}</span>
             <span className="isl-x">
               <span className="isl-x-in flex items-center gap-2">

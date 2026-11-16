@@ -330,7 +330,7 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
   return (
     <>
       <div
-        className="app-shell relative flex min-h-screen w-full overflow-x-hidden bg-background text-foreground"
+        className="app-shell relative flex min-h-screen w-full overflow-x-clip bg-background text-foreground"
         onMouseMove={(e) => {
           const t = e.currentTarget as HTMLDivElement;
           const r = t.getBoundingClientRect();
@@ -363,13 +363,13 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
           />
         </div>
 
-        <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-x-hidden">
+        <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-x-clip">
           <PaymentTestModeBanner />
           <SubscriptionGate />
-          <header className="pointer-events-none sticky top-0 z-30 flex h-14 items-start justify-center px-3 pt-2">
+          <header className="pointer-events-none sticky top-0 z-30 flex h-12 items-start justify-center px-3 pt-2">
             <div className="isl pointer-events-auto">
               <div className="isl-brand">
-                <LogoMark className="h-[18px] w-[18px] text-foreground" />
+                <LogoMark className="h-4 w-4 text-foreground" />
                 <span className="isl-x isl-x-word"><span className="isl-x-in isl-word">Velocity</span></span>
               </div>
               <AccountSwitcher />
@@ -378,7 +378,7 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
           </header>
           <main className={`min-w-0 flex-1 ${pathname.startsWith("/board") ? "" : "pb-6 [@media(hover:none)]:pb-28"}`} data-route-scroll-container>
             {isRouting ? (
-              <BlurBackdrop className="relative min-h-[calc(100vh-3.5rem)]">
+              <BlurBackdrop className="relative min-h-[calc(100vh-3rem)]">
                 <BrandLoader />
               </BlurBackdrop>
             ) : (
