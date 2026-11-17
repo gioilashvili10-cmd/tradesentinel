@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { monotonePath } from "@/lib/chart-path";
 import { useMarkets } from "@/lib/news-store";
 import type { NewsEvent, Quote } from "@/lib/news.functions";
@@ -136,6 +136,68 @@ export function WeekLoad({ events, now }: { events: NewsEvent[]; now: number }) 
   );
 }
 
+/* ------------------------------------------------------------------ trading sessions */
+const SESSIONS = [
+  { id: "tokyo", name: "Tokyo", tz: "Asia/Tokyo", open: 9 * 60, close: 15 * 60 },
+  { id: "london", name: "London", tz: "Europe/London", open: 8 * 60, close: 16 * 60 + 30 },
+  { id: "ny", name: "New York", tz: "America/New_York", open: 9 * 60 + 30, close: 16 * 60 },
+] as const;
+const WD: Record<string, number> = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 0 };
+
+/** Local weekday + minutes since midnight in a time zone (DST-correct, no tables). */
+function zoned(tz: string, at: number) {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(at);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return { wd: WD[get("weekday")] ?? 1, mins: (Number(get("hour")) % 24) * 60 + Number(get("minute")) };
+}
+const span = (m: number) => {
+  const h = Math.floor(m / 60), mm = m % 60;
+  if (h >= 48) return `${Math.floor(h / 24)}d ${h % 24}h`;
+  return h > 0 ? `${h}h ${String(mm).padStart(2, "0")}m` : `${mm}m`;
+};
+function sessionState(s: (typeof SESSIONS)[number], at: number) {
+  const z = zoned(s.tz, at);
+  const weekday = z.wd >= 1 && z.wd <= 5;
+  if (weekday && z.mins >= s.open && z.mins < s.close) return { open: true as const, left: s.close - z.mins, done: (z.mins - s.open) / (s.close - s.open) };
+  for (let d = 0; d < 8; d++) {
+    const wd = (z.wd + d) % 7;
+    if (wd < 1 || wd > 5) continue;
+    if (d === 0 && z.mins >= s.open) continue;
+    return { open: false as const, left: d * 1440 + s.open - z.mins, done: 0 };
+  }
+  return { open: false as const, left: 0, done: 0 };
+}
+
+/** Tokyo / London / New York at a glance: open or closed, and how long until it flips. */
+export function SessionsRail() {
+  const [at, setAt] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setAt(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return (
+    <section className="mk-sec">
+      <header className="mk-h"><span>Sessions</span></header>
+      <ul className="mk-list">
+        {SESSIONS.map((s) => {
+          const st = sessionState(s, at);
+          return (
+            <li key={s.id} className={`mk-ses ${st.open ? "is-open" : ""}`}>
+              <div className="mk-ses-top">
+                <i aria-hidden />
+                <b>{s.name}</b>
+                <span>{st.open ? `closes in ${span(st.left)}` : `opens in ${span(st.left)}`}</span>
+              </div>
+              <div className="mk-ses-bar" aria-hidden><span style={{ width: `${Math.round(st.done * 100)}%` }} /></div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mk-foot">Cash-market hours, your clock</p>
+    </section>
+  );
+}
+
 export function MarketStyles() {
   return (
     <style>{`
@@ -162,6 +224,15 @@ export function MarketStyles() {
       .mk-range{position:absolute;left:0;right:0;bottom:7px;height:1px;background:linear-gradient(90deg,transparent,rgba(var(--tint-rgb),.1) 12%,rgba(var(--tint-rgb),.1) 88%,transparent);opacity:0;transition:opacity .2s}
       .mk-range i{position:absolute;top:-2px;width:5px;height:5px;margin-left:-2px;border-radius:99px;background:rgb(var(--theme-ui-rgb))}
       .mk-row:hover .mk-range{opacity:1}
+      .mk-ses{padding:14px 0 15px;border-top:1px solid var(--line)}
+      .mk-ses-top{display:flex;align-items:center;gap:9px}
+      .mk-ses-top i{width:5px;height:5px;border-radius:99px;background:rgba(var(--tint-rgb),.22)}
+      .mk-ses.is-open .mk-ses-top i{background:rgb(var(--theme-metric-rgb));box-shadow:0 0 8px rgba(var(--theme-metric-rgb),calc(.7*var(--glow)))}
+      .mk-ses-top b{font-size:13px;font-weight:600;letter-spacing:.01em}
+      .mk-ses:not(.is-open) .mk-ses-top b{color:var(--mute)}
+      .mk-ses-top span{margin-left:auto;font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+      .mk-ses-bar{height:2px;margin-top:11px;border-radius:99px;background:var(--line);overflow:hidden}
+      .mk-ses-bar span{display:block;height:100%;border-radius:99px;background:rgba(var(--theme-metric-rgb),.8)}
       .mk-foot{margin:2px 0 0;font-size:10.5px;color:var(--dim);letter-spacing:.02em}
       .mk-empty{margin:0;padding:14px 0;font-size:12px;color:var(--dim)}
       .mk-big{display:flex;align-items:baseline;gap:10px;padding:2px 0 16px}

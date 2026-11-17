@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
-import { Bell, BellOff, Newspaper, RefreshCw } from "lucide-react";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { Bell, BellOff, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
-import { FuturesRail, MacroRail, MarketStrip, MarketStyles, WeekLoad } from "@/components/news/MarketRails";
+import { FuturesRail, MacroRail, MarketStrip, MarketStyles, SessionsRail, WeekLoad } from "@/components/news/MarketRails";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { LEAD_OPTIONS, NOTIFY_ICON, refreshBreaking, refreshMarkets, refreshNews, useBreaking, useNewsFeed, useNewsPrefs } from "@/lib/news-store";
@@ -72,21 +72,24 @@ function Bars({ level }: { level: 1 | 2 | 3 }) {
 /** Ticks every second on its own so the rest of the page does not re-render each time. */
 function Countdown({ to }: { to: number }) {
   const now = useNow(1000);
-  const s = Math.max(0, Math.floor((to - now) / 1000));
-  const d = Math.floor(s / 86400);
+  const sec = Math.max(0, Math.floor((to - now) / 1000));
+  const d = Math.floor(sec / 86400);
   const parts: [string, string][] = [
     ...(d > 0 ? ([[String(d), "days"]] as [string, string][]) : []),
-    [pad(Math.floor((s % 86400) / 3600)), "hrs"],
-    [pad(Math.floor((s % 3600) / 60)), "min"],
-    [pad(s % 60), "sec"],
+    [pad(Math.floor((sec % 86400) / 3600)), "hrs"],
+    [pad(Math.floor((sec % 3600) / 60)), "min"],
+    [pad(sec % 60), "sec"],
   ];
   return (
     <div className="nws-cd" role="timer" aria-label="Time until the next release">
-      {parts.map(([v, l]) => (
-        <div key={l} className="nws-cd-cell">
-          <b className="metric-num">{v}</b>
-          <span>{l}</span>
-        </div>
+      {parts.map(([v, l], i) => (
+        <Fragment key={l}>
+          {i > 0 && <i className="nws-cd-sep" aria-hidden>:</i>}
+          <div className="nws-cd-cell">
+            <b className="metric-num">{v}</b>
+            <span>{l}</span>
+          </div>
+        </Fragment>
       ))}
     </div>
   );
@@ -99,6 +102,7 @@ function NewsPage() {
   const bk = useBreaking();
   const [tab, setTab] = useState<"calendar" | "breaking">("calendar");
   const [showPast, setShowPast] = useState(false);
+  const [sel, setSel] = useState<string | null>(null);
   const [perm, setPerm] = useState<NotificationPermission | "unsupported">("default");
   const inApp = typeof window !== "undefined" && !!(window as unknown as { tsDesktop?: { isDesktop?: boolean } }).tsDesktop?.isDesktop;
 
@@ -142,13 +146,11 @@ function NewsPage() {
   // every trading day from today to Friday (or to the last day that has releases) gets a slot, so quiet days read as quiet instead of missing
   const days = useMemo(() => {
     const by = new Map(groups.map((g) => [dayKey(g.ts), g]));
-    const total = new Map<string, number>();
-    for (const e of events) total.set(dayKey(e.ts), (total.get(dayKey(e.ts)) ?? 0) + 1);
     const base = new Date(dayStart);
     const toFri = base.getDay() === 6 ? 6 : base.getDay() === 0 ? 5 : 5 - base.getDay();
     const lastEvent = groups.reduce((m, g) => Math.max(m, g.ts), 0);
     const end = Math.max(lastEvent, new Date(base.getFullYear(), base.getMonth(), base.getDate() + toFri).getTime());
-    const out: { ts: number; items: NewsEvent[]; hidden: number }[] = [];
+    const out: { ts: number; items: NewsEvent[] }[] = [];
     for (let i = 0; i < 14; i++) {
       const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
       if (d.getTime() > end) break;
@@ -156,11 +158,13 @@ function NewsPage() {
       const g = by.get(k);
       if (!g && (d.getDay() === 0 || d.getDay() === 6)) continue;
       const items = g?.items ?? [];
-      out.push({ ts: g?.ts ?? d.getTime(), items, hidden: Math.max(0, (total.get(k) ?? 0) - items.length) });
+      out.push({ ts: g?.ts ?? d.getTime(), items });
     }
     return out;
-  }, [groups, events, dayStart]);
-  const shown = showPast ? [...groups.filter((g) => g.ts < dayStart).map((g) => ({ ...g, hidden: 0 })), ...days] : days;
+  }, [groups, dayStart]);
+  const shown = showPast ? [...groups.filter((g) => g.ts < dayStart), ...days] : days;
+  const selKey = sel && shown.some((g) => dayKey(g.ts) === sel) ? sel : shown.some((g) => dayKey(g.ts) === dayKey(now)) ? dayKey(now) : shown[0] ? dayKey(shown[0].ts) : "";
+  const curDay = shown.find((g) => dayKey(g.ts) === selKey) ?? null;
   const tick = (ts: number) => (dayKey(ts) === dayKey(now) ? "" : dayKey(ts) === dayKey(now + 86400000) ? "Tmrw " : `${new Date(ts).toLocaleDateString(undefined, { weekday: "short" })} `);
 
   const toggleNotify = async (on: boolean) => {
@@ -201,32 +205,31 @@ function NewsPage() {
       <div className="nws-shell">
       <aside className="nws-rail nws-rail-l" aria-label="Index futures">
         <FuturesRail />
+        <SessionsRail />
       </aside>
 
       <div className="nws-main">
       <header className="nws-head">
         <div className="nws-head-l">
-          <span className="nws-mark"><Newspaper className="h-5 w-5" /></span>
-          <div>
-            <h1>Economic News</h1>
-            <p>USD events · times in {tz.replace("_", " ")}</p>
-          </div>
+          <h1>Economic News</h1>
+          <p><span className="nws-tz">USD</span> · times in {tz.replace("_", " ")}</p>
         </div>
-        <button type="button" className="nws-pill" onClick={() => void refreshNews().then(() => toast.success("Updated"))}>
-          <RefreshCw className={cn("h-3.5 w-3.5", status === "loading" && "animate-spin")} /> Refresh
-        </button>
+        <div className="nws-head-r">
+          <div className="nws-seg" role="tablist" aria-label="News view">
+            {([["calendar", "Calendar"], ["breaking", "Breaking"]] as const).map(([k, l]) => (
+              <button key={k} type="button" role="tab" aria-selected={tab === k} aria-pressed={tab === k} onClick={() => setTab(k)}>
+                {k === "breaking" && <span className="nws-live" aria-hidden />}
+                {l}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="nws-icon" aria-label="Refresh" title="Refresh" onClick={() => void refreshNews().then(() => toast.success("Updated"))}>
+            <RefreshCw className={cn("h-3.5 w-3.5", status === "loading" && "animate-spin")} />
+          </button>
+        </div>
       </header>
 
       <div className="nws-strip"><MarketStrip /></div>
-
-      <div className="nws-seg" role="tablist" aria-label="News view">
-        {([["calendar", "Calendar"], ["breaking", "Breaking"]] as const).map(([k, l]) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} aria-pressed={tab === k} onClick={() => setTab(k)}>
-            {k === "breaking" && <span className="nws-live" aria-hidden />}
-            {l}
-          </button>
-        ))}
-      </div>
 
       {tab === "breaking" && (
         <BreakingPanel
@@ -246,7 +249,7 @@ function NewsPage() {
 
       {tab === "calendar" && (
         <>
-          {/* Next release */}
+          {/* Next release: the one thing that matters right now */}
           <Card className={cn("dashboard-widget nws-hero", next && IMPACT[next.impact].cls)}>
             {next ? (
               <>
@@ -258,9 +261,13 @@ function NewsPage() {
                     <div className="nws-hero-title">{next.title}</div>
                     <div className="nws-hero-meta">
                       {dayLabel(next.ts)} · <span className="metric-num">{timeStr(next.ts)}</span>
-                      {next.forecast && <> · Forecast <b className="metric-num">{next.forecast}</b></>}
-                      {next.previous && <> · Previous <b className="metric-num">{next.previous}</b></>}
                     </div>
+                    {(next.forecast || next.previous) && (
+                      <dl className="nws-hero-fig">
+                        {next.forecast && <div><dt>Forecast</dt><dd className="metric-num">{next.forecast}</dd></div>}
+                        {next.previous && <div><dt>Previous</dt><dd className="metric-num">{next.previous}</dd></div>}
+                      </dl>
+                    )}
                   </div>
                   <Countdown to={next.ts} />
                 </div>
@@ -284,135 +291,129 @@ function NewsPage() {
             )}
           </Card>
 
-          {/* Week at a glance: one tick per release, coloured by impact; tap a day to jump to it */}
-          {shown.length > 1 && (events.length > 0 || status === "ready") && (
-            <nav className="nws-week" aria-label="Week at a glance">
-              {shown.map((g) => {
-                const today = dayKey(g.ts) === dayKey(now);
-                const hi = g.items.filter((e) => e.impact === "High").length;
-                const none = g.items.length === 0;
-                return (
-                  <button
-                    key={g.ts}
-                    type="button"
-                    className={cn("nws-wd", today && "is-today", none && "is-none")}
-                    title={none ? "No events" : `${hi} high-impact · ${g.items.length} total`}
-                    onClick={() => document.getElementById(`nws-d-${g.ts}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                  >
-                    <span className="nws-wd-n">{new Date(g.ts).toLocaleDateString(undefined, { weekday: "short" })}</span>
-                    <b className="metric-num">{new Date(g.ts).getDate()}</b>
-                    {none ? (
-                      <span className="nws-wd-0">{g.hidden > 0 ? "Filtered" : "No events"}</span>
-                    ) : (
-                      <span className="nws-wd-t" aria-hidden>
-                        {g.items.slice(0, 8).map((e) => <i key={e.id} className={IMPACT[e.impact].cls} />)}
-                      </span>
-                    )}
+          {/* One quiet control row: days on the left, what to show + alerts on the right */}
+          <div className="nws-bar">
+            {(events.length > 0 || status === "ready") && shown.length > 0 && (
+              <nav
+                className="nws-days-nav"
+                aria-label="Day"
+                onKeyDown={(e) => {
+                  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+                  const i = shown.findIndex((g) => dayKey(g.ts) === selKey);
+                  const n = shown[Math.max(0, Math.min(shown.length - 1, i + (e.key === "ArrowRight" ? 1 : -1)))];
+                  if (n) { setSel(dayKey(n.ts)); e.preventDefault(); }
+                }}
+              >
+                {pastDays > 0 && (
+                  <button type="button" className="nws-earlier" onClick={() => setShowPast((v) => !v)} aria-label={showPast ? "Hide earlier days" : "Show earlier days"}>
+                    {showPast ? "Hide" : "Earlier"}
                   </button>
-                );
-              })}
-            </nav>
-          )}
-
-          {/* Filters + alerts */}
-          <Card className="dashboard-widget nws-card nws-filters">
-            <div className="nws-filters-row">
-              <div>
-                <div className="nws-lab">Show</div>
-                <div className="nws-chips">
-                  {(["High", "Medium", "Low"] as NewsImpact[]).map((k) => {
-                    const on = prefs.impacts[k];
-                    return (
-                      <button key={k} type="button" aria-pressed={on} onClick={() => update({ impacts: { ...prefs.impacts, [k]: !on } })} className={cn("nws-chip", IMPACT[k].cls)}>
-                        <Bars level={IMPACT[k].level} />
-                        {IMPACT[k].label}
-                      </button>
-                    );
-                  })}
-                </div>
+                )}
+                {shown.map((g) => {
+                  const k = dayKey(g.ts);
+                  const on = k === selKey;
+                  const today = k === dayKey(now);
+                  const none = g.items.length === 0;
+                  return (
+                    <button
+                      key={g.ts}
+                      type="button"
+                      role="tab"
+                      aria-selected={on}
+                      className={cn("nws-d", on && "is-on", today && "is-today", none && "is-none", g.ts < dayStart && "is-past")}
+                      onClick={() => setSel(k)}
+                    >
+                      <span className="nws-d-n">{new Date(g.ts).toLocaleDateString(undefined, { weekday: "short" })}</span>
+                      <b className="metric-num">{new Date(g.ts).getDate()}</b>
+                      <span className="nws-d-t" aria-hidden>
+                        {none ? <u /> : g.items.slice(0, 6).map((e) => <i key={e.id} className={IMPACT[e.impact].cls} />)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </nav>
+            )}
+            <div className="nws-tools">
+              <div className="nws-chips" aria-label="Impact">
+                {(["High", "Medium", "Low"] as NewsImpact[]).map((k) => {
+                  const on = prefs.impacts[k];
+                  return (
+                    <button key={k} type="button" aria-pressed={on} title={`${IMPACT[k].label} impact`} onClick={() => update({ impacts: { ...prefs.impacts, [k]: !on } })} className={cn("nws-chip", IMPACT[k].cls)}>
+                      <Bars level={IMPACT[k].level} />
+                      {IMPACT[k].label}
+                    </button>
+                  );
+                })}
               </div>
-              <div className="nws-alerts">
-                {prefs.notify ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4 opacity-60" />}
-                <div>
-                  <b>Alerts</b>
-                  <span>{perm === "denied" ? "Blocked in browser settings" : inApp ? "Desktop notifications" : "While Velocity is open"}</span>
-                </div>
+              <div className="nws-alerts" title={perm === "denied" ? "Blocked in browser settings" : inApp ? "Desktop notifications" : "While Velocity is open"}>
+                {prefs.notify ? <Bell className="h-3.5 w-3.5" /> : <BellOff className="h-3.5 w-3.5 opacity-60" />}
+                <span>Alerts</span>
                 <Switch checked={prefs.notify} onCheckedChange={(v) => void toggleNotify(v)} aria-label="Alerts" />
               </div>
             </div>
-            {prefs.notify && (
-              <div className="nws-leads">
-                <span>Notify me</span>
-                {LEAD_OPTIONS.map((l) => (
-                  <button key={l} type="button" aria-pressed={prefs.leads.includes(l)} onClick={() => toggleLead(l)} className="nws-chip nws-chip-sm">
-                    {l === 0 ? "At release" : `${l} min before`}
-                  </button>
-                ))}
-              </div>
-            )}
-          </Card>
+          </div>
+          {prefs.notify && (
+            <div className="nws-leads">
+              <span>Notify me</span>
+              {LEAD_OPTIONS.map((l) => (
+                <button key={l} type="button" aria-pressed={prefs.leads.includes(l)} onClick={() => toggleLead(l)} className="nws-chip nws-chip-sm">
+                  {l === 0 ? "At release" : `${l} min before`}
+                </button>
+              ))}
+            </div>
+          )}
 
-          {/* Timeline */}
+          {/* The selected day */}
           {groups.length === 0 && status !== "ready" ? (
             <Card className="dashboard-widget nws-card nws-empty">
               {status === "error" ? "Couldn't load the calendar." : "Loading…"}
             </Card>
-          ) : (
-            <div className="nws-days">
-              {pastDays > 0 && (
-                <button type="button" className="nws-earlier" onClick={() => setShowPast((v) => !v)}>
-                  {showPast ? "Hide earlier days" : `Show earlier (${pastDays} ${pastDays === 1 ? "day" : "days"})`}
-                </button>
-              )}
-              {shown.map((g) => (
-                <section key={g.ts} id={`nws-d-${g.ts}`} className="nws-sec">
-                  <h2 className="nws-day"><span>{dayLabel(g.ts)}</span><i /></h2>
-                  {g.items.length === 0 ? (
-                    <div className="nws-none">
-                      <span className="nws-none-dot" aria-hidden />
-                      <b>No events</b>
-                      <em>{g.hidden > 0 ? `${g.hidden} hidden by your impact filter` : "A clear tape — nothing scheduled"}</em>
-                    </div>
-                  ) : (
-                  <Card className="dashboard-widget nws-card nws-list">
-                    {g.items.map((e, idx) => {
-                      const past = e.ts <= now;
-                      const isNext = next?.id === e.id;
-                      const a = figure(e.actual), f = figure(e.forecast);
-                      const dir = a != null && f != null ? (a > f ? "up" : a < f ? "down" : "flat") : null;
-                      const marker = idx > 0 && !past && g.items[idx - 1].ts <= now;
-                      return (
-                        <div key={e.id}>
-                          {marker && <div className="nws-now" aria-label="Now"><span>Now</span></div>}
-                          <div className={cn("nws-row", IMPACT[e.impact].cls, past && "is-past", isNext && "is-next")}>
-                            <span className="nws-edge" />
-                            <div className="nws-time metric-num">{timeStr(e.ts)}</div>
-                            <div className="nws-what">
-                              <Bars level={IMPACT[e.impact].level} />
-                              <span className="nws-name" title={e.title}>{e.title}</span>
-                              {isNext && <em className="nws-tag">Next</em>}
-                            </div>
-                            <div className="nws-figs">
-                              <Fig label="Actual" v={e.actual} strong dir={dir} />
-                              <Fig label="Forecast" v={e.forecast} />
-                              <Fig label="Previous" v={e.previous} />
-                            </div>
+          ) : curDay ? (
+            <section key={selKey} className="nws-sec nws-fade">
+              <h2 className="nws-day"><span>{dayLabel(curDay.ts)}</span><em>{curDay.items.length ? `${curDay.items.length} ${curDay.items.length === 1 ? "release" : "releases"}` : ""}</em><i /></h2>
+              {curDay.items.length === 0 ? (
+                <div className="nws-quiet">
+                  <span className="nws-quiet-ring" aria-hidden />
+                  <b>No events</b>
+                  <em>A clear tape on {new Date(curDay.ts).toLocaleDateString(undefined, { weekday: "long" })}</em>
+                </div>
+              ) : (
+                <Card className="dashboard-widget nws-card nws-list">
+                  {curDay.items.map((e, idx) => {
+                    const past = e.ts <= now;
+                    const isNext = next?.id === e.id;
+                    const a = figure(e.actual), f = figure(e.forecast);
+                    const dir = a != null && f != null ? (a > f ? "up" : a < f ? "down" : "flat") : null;
+                    const marker = idx > 0 && !past && curDay.items[idx - 1].ts <= now;
+                    return (
+                      <div key={e.id}>
+                        {marker && <div className="nws-now" aria-label="Now"><span>Now</span></div>}
+                        <div className={cn("nws-row", IMPACT[e.impact].cls, past && "is-past", isNext && "is-next")}>
+                          <span className="nws-edge" />
+                          <div className="nws-time metric-num">{timeStr(e.ts)}</div>
+                          <div className="nws-what">
+                            <Bars level={IMPACT[e.impact].level} />
+                            <span className="nws-name" title={e.title}>{e.title}</span>
+                            {isNext && <em className="nws-tag">Next</em>}
+                          </div>
+                          <div className="nws-figs">
+                            <Fig label="Actual" v={e.actual} strong dir={dir} />
+                            <Fig label="Forecast" v={e.forecast} />
+                            <Fig label="Previous" v={e.previous} />
                           </div>
                         </div>
-                      );
-                    })}
-                  </Card>
-                  )}
-                </section>
-              ))}
-            </div>
-          )}
+                      </div>
+                    );
+                  })}
+                </Card>
+              )}
+            </section>
+          ) : null}
         </>
       )}
 
       {tab === "calendar" && <p className="nws-foot">
-        Calendar data comes from a free public feed{fetchedAt ? ` (updated ${timeStr(fetchedAt)})` : ""}. Release times and forecasts are reliable; the released figure may not appear here,
-        so keep your broker or news squawk open for the exact number.
+        Free public feed{fetchedAt ? `, updated ${timeStr(fetchedAt)}` : ""}. Times and forecasts are reliable; the released figure may lag, so keep your broker or squawk open for the exact number.
       </p>}
       </div>
 
@@ -540,14 +541,60 @@ function NewsStyles() {
         .nws-rail-r{justify-self:start}
         .nws-strip{display:none}
       }
-      .nws-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
-      .nws-head-l{display:flex;align-items:center;gap:14px}
-      .nws-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(var(--tint-rgb),.09),rgba(var(--tint-rgb),.02));box-shadow:0 10px 30px -14px rgba(var(--theme-ui-rgb),calc(.45*var(--glow)))}
-      .nws-head h1{font-size:19px;font-weight:600;letter-spacing:-.02em;line-height:1.15}
-      .nws-head p{margin-top:2px;font-size:12.5px;color:var(--mute)}
-      .nws-pill{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--soft);font-size:12.5px;font-weight:500;transition:background .15s,border-color .15s}
-      .nws-pill:hover{background:rgba(var(--tint-rgb),.09);border-color:rgba(var(--tint-rgb),.2)}
-      .nws-seg{display:inline-flex;gap:2px;padding:3px;margin-bottom:16px;border-radius:999px;border:1px solid var(--line);background:var(--soft)}
+      .nws-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:26px}
+      .nws-head h1{font-size:27px;font-weight:600;letter-spacing:-.04em;line-height:1.05}
+      .nws-head p{margin-top:8px;font-size:12px;letter-spacing:.02em;color:var(--dim)}
+      .nws-tz{margin-right:3px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);font-size:9.5px;font-weight:600;letter-spacing:.14em;color:var(--mute)}
+      .nws-head-r{display:flex;align-items:center;gap:10px}
+      .nws-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:99px;border:1px solid var(--line);background:var(--soft);color:var(--mute);transition:background .15s,border-color .15s,color .15s}
+      .nws-icon:hover{background:rgba(var(--tint-rgb),.09);border-color:rgba(var(--tint-rgb),.22);color:var(--foreground)}
+      .nws-seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;border:1px solid var(--line);background:var(--soft)}
+
+      .nws-hero{position:relative;margin-bottom:0;padding:32px 34px 24px;overflow:hidden}
+      .nws-hero-title{margin-top:14px;font-size:clamp(1.55rem,3.1vw,2.2rem);font-weight:600;letter-spacing:-.04em;line-height:1.08}
+      .nws-hero-meta{margin-top:12px;font-size:12.5px;color:var(--mute)}
+      .nws-hero-fig{display:flex;gap:38px;margin-top:26px}
+      .nws-hero-fig dt{font-size:9.5px;letter-spacing:.17em;text-transform:uppercase;color:var(--dim)}
+      .nws-hero-fig dd{margin-top:6px;font-size:21px;font-weight:600;letter-spacing:-.03em;line-height:1}
+      .nws-cd{display:flex;align-items:flex-start;gap:2px}
+      .nws-cd-cell{min-width:0;padding:0 3px;text-align:center}
+      .nws-cd-cell b{display:block;font-size:clamp(2.5rem,5.4vw,3.7rem);font-weight:300;line-height:1;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+      .nws-cd-cell span{display:block;margin-top:9px;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+      .nws-cd-sep{font-style:normal;padding:0 1px;font-size:clamp(1.8rem,4vw,2.7rem);font-weight:300;line-height:1.1;color:rgba(var(--tint-rgb),.25)}
+
+      .nws-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 22px;margin:30px 0 16px;padding-bottom:0;border-bottom:1px solid var(--line)}
+      .nws-days-nav{display:flex;align-items:stretch;gap:2px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+      .nws-days-nav::-webkit-scrollbar{display:none}
+      .nws-d{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:54px;padding:9px 11px 14px;border-radius:12px;color:var(--dim);transition:color .15s,background .15s,opacity .15s}
+      .nws-d:hover{color:var(--foreground);background:var(--soft)}
+      .nws-d-n{font-size:9.5px;letter-spacing:.17em;text-transform:uppercase}
+      .nws-d b{font-size:21px;font-weight:500;line-height:1;color:inherit}
+      .nws-d.is-on{color:var(--foreground)}
+      .nws-d.is-on::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:2px;border-radius:2px;background:rgb(var(--theme-ui-rgb));box-shadow:0 0 12px rgba(var(--theme-ui-rgb),calc(.7*var(--glow)))}
+      .nws-d.is-today .nws-d-n{color:rgb(var(--theme-ui-rgb))}
+      .nws-d.is-none:not(.is-on),.nws-d.is-past:not(.is-on){opacity:.5}
+      .nws-d-t{display:flex;align-items:center;justify-content:center;gap:2px;height:6px}
+      .nws-d-t i{display:block;width:4px;height:6px;border-radius:2px;background:rgba(var(--c,var(--tint-rgb)),var(--ca,1))}
+      .nws-d-t u{display:block;width:10px;height:1px;background:rgba(var(--tint-rgb),.22)}
+      .nws-earlier{align-self:center;margin-right:6px;padding:0 6px;font-size:11px;letter-spacing:.06em;color:var(--dim);transition:color .15s}
+      .nws-earlier:hover{color:var(--foreground)}
+      .nws-tools{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding-bottom:12px}
+      .nws-chips{display:flex;gap:6px}
+      .nws-chip{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 12px;border-radius:999px;border:1px solid var(--line);font-size:12px;font-weight:500;color:var(--dim);transition:background .15s,border-color .15s,color .15s}
+      .nws-alerts{display:flex;align-items:center;gap:9px;padding-left:18px;border-left:1px solid var(--line);font-size:12px;color:var(--mute)}
+      .nws-leads{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-2px 0 16px}
+      .nws-leads>span{margin-right:4px;font-size:11.5px;color:var(--dim)}
+
+      .nws-days{display:grid;gap:22px}
+      .nws-day{display:flex;align-items:baseline;gap:12px;margin:2px 0 12px;padding:0 2px;font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+      .nws-day em{font-style:normal;font-size:10.5px;font-weight:500;letter-spacing:.08em;color:var(--dim)}
+      .nws-quiet{display:flex;flex-direction:column;align-items:center;gap:6px;padding:58px 20px;border-radius:22px;border:1px dashed var(--line);text-align:center}
+      .nws-quiet-ring{width:36px;height:36px;border-radius:99px;border:1px solid rgba(var(--tint-rgb),.18);box-shadow:inset 0 0 0 8px rgba(var(--tint-rgb),.04)}
+      .nws-quiet b{margin-top:10px;font-size:14px;font-weight:600;color:var(--mute)}
+      .nws-quiet em{font-style:normal;font-size:12px;color:var(--dim)}
+      .nws-fade{animation:nws-in .3s ease both}
+      @keyframes nws-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+      @media (max-width:640px){.nws-bar{margin-top:22px}.nws-alerts{padding-left:0;border-left:0}.nws-hero{padding:24px 20px 18px}.nws-hero-fig{gap:26px}}
       .nws-seg button{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 18px;border-radius:999px;font-size:12.5px;font-weight:500;color:var(--mute);transition:background .15s,color .15s}
       .nws-seg button:hover{color:var(--foreground)}
       .nws-seg button[aria-selected=true]{background:rgba(var(--tint-rgb),.13);color:var(--foreground)}
@@ -555,17 +602,9 @@ function NewsStyles() {
 
       .nws-card{margin-bottom:14px;padding:0;overflow:hidden}
       .nws-empty{padding:30px 20px;text-align:center;font-size:13px;color:var(--mute)}
-      .nws-hero{position:relative;margin-bottom:14px;padding:22px 24px 18px;overflow:hidden}
       .nws-hero::before{content:"";position:absolute;right:-90px;top:-110px;width:320px;height:320px;border-radius:99px;pointer-events:none;background:radial-gradient(closest-side,rgba(var(--c,var(--theme-ui-rgb)),calc(.2*var(--glow))),transparent);filter:blur(8px)}
       .nws-hero-top{position:relative;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px}
       .nws-kicker{display:flex;align-items:center;gap:9px;font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--mute)}
-      .nws-hero-title{margin-top:10px;font-size:clamp(1.25rem,2.4vw,1.6rem);font-weight:600;letter-spacing:-.02em;line-height:1.2}
-      .nws-hero-meta{margin-top:8px;font-size:12.5px;color:var(--mute)}
-      .nws-hero-meta b{font-weight:600;color:var(--foreground)}
-      .nws-cd{display:flex;gap:8px}
-      .nws-cd-cell{min-width:62px;padding:10px 8px 8px;text-align:center;border-radius:14px;border:1px solid var(--line);background:rgba(var(--bg-rgb),.4)}
-      .nws-cd-cell b{display:block;font-size:clamp(1.5rem,3.4vw,2rem);font-weight:600;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-      .nws-cd-cell span{display:block;margin-top:6px;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
       .nws-track{position:relative;height:2px;margin-top:18px;border-radius:99px;background:var(--line);overflow:hidden}
       .nws-track span{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:rgb(var(--c,var(--theme-ui-rgb)));box-shadow:0 0 10px rgba(var(--c,var(--theme-ui-rgb)),calc(.7*var(--glow)));transition:width 1s linear}
       .nws-later{position:relative;display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:14px;font-size:12px;color:var(--mute)}
@@ -578,42 +617,12 @@ function NewsStyles() {
       .nws-bars i[data-on]{background:rgba(var(--c,var(--tint-rgb)),var(--ca,1))}
       .nws-hi .nws-bars i[data-on]{box-shadow:0 0 6px rgba(var(--c),calc(.55*var(--glow)))}
 
-      .nws-filters{padding:16px 18px}
-      .nws-filters-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 24px}
-      .nws-lab{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--mute)}
-      .nws-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
-      .nws-chip{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:999px;border:1px solid var(--line);font-size:12.5px;font-weight:500;color:var(--dim);transition:background .15s,border-color .15s,color .15s}
       .nws-chip:hover{border-color:rgba(var(--tint-rgb),.24);color:var(--foreground)}
       .nws-chip[aria-pressed=true]{color:var(--foreground);background:rgba(var(--c,var(--tint-rgb)),calc(var(--ca,1)*.12));border-color:rgba(var(--c,var(--tint-rgb)),calc(var(--ca,1)*.45))}
       .nws-chip-sm{height:28px;padding:0 12px;font-size:12px}
       .nws-chip-sm[aria-pressed=true]{background:rgba(var(--tint-rgb),.1);border-color:rgba(var(--tint-rgb),.32)}
-      .nws-alerts{display:flex;align-items:center;gap:12px}
-      .nws-alerts b{display:block;font-size:13px;font-weight:600}
-      .nws-alerts span{display:block;font-size:11.5px;color:var(--mute)}
-      .nws-leads{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
-      .nws-leads>span{margin-right:4px;font-size:12px;color:var(--mute)}
 
-      .nws-week{display:flex;gap:8px;margin:0 0 14px;padding:1px;overflow-x:auto;scrollbar-width:none}
-      .nws-week::-webkit-scrollbar{display:none}
-      .nws-wd{flex:1 0 64px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px 9px;border-radius:14px;border:1px solid var(--line);background:var(--soft);transition:border-color .15s,background .15s}
-      .nws-wd:hover{border-color:rgba(var(--tint-rgb),.24);background:rgba(var(--tint-rgb),.07)}
-      .nws-wd.is-today{border-color:rgba(var(--theme-ui-rgb),.5);background:rgba(var(--theme-ui-rgb),.08)}
-      .nws-wd-n{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
-      .nws-wd b{font-size:19px;font-weight:600;line-height:1}
-      .nws-wd.is-none{background:transparent}
-      .nws-wd.is-none .nws-wd-n,.nws-wd.is-none b{opacity:.5}
-      .nws-wd-0{margin-top:2px;font-size:9px;letter-spacing:.04em;color:var(--dim);white-space:nowrap}
-      .nws-none{display:flex;align-items:center;gap:10px;padding:16px 18px;border-radius:18px;border:1px dashed var(--line);color:var(--dim);font-size:12.5px}
-      .nws-none b{font-weight:600;color:var(--mute)}
-      .nws-none em{font-style:normal;margin-left:auto;font-size:11.5px;text-align:right}
-      .nws-none-dot{width:5px;height:5px;border-radius:99px;background:rgba(var(--tint-rgb),.25)}
-      .nws-wd-t{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;max-width:46px;margin-top:2px;min-height:6px}
-      .nws-wd-t i{display:block;width:5px;height:6px;border-radius:2px;background:rgba(var(--c,var(--tint-rgb)),var(--ca,1))}
       .nws-sec{scroll-margin-top:16px}
-      .nws-earlier{justify-self:start;padding:0 4px;font-size:12px;color:var(--mute);text-decoration:underline;text-underline-offset:3px;transition:color .15s}
-      .nws-earlier:hover{color:var(--foreground)}
-      .nws-days{display:grid;gap:22px;margin-top:6px}
-      .nws-day{display:flex;align-items:center;gap:14px;margin:0 0 10px;padding:0 4px;font-size:11px;font-weight:600;letter-spacing:.15em;text-transform:uppercase;color:var(--mute)}
       .nws-day i{flex:1;height:1px;background:linear-gradient(90deg,rgba(var(--tint-rgb),.16),transparent)}
       .nws-list{margin-bottom:0}
       .nws-row{position:relative;display:grid;grid-template-columns:54px minmax(0,1fr);align-items:center;gap:6px 14px;padding:12px 16px 12px 20px;border-top:1px solid var(--line);transition:background .15s}
@@ -666,12 +675,10 @@ function NewsStyles() {
       .nws-hl-m .is-fresh{color:var(--foreground)}
       .nws-foot{margin-top:24px;padding:0 4px;font-size:11.5px;line-height:1.6;color:var(--mute)}
       @media (max-width:520px){
-        .nws-hero{padding:18px 16px 14px}
-        .nws-cd{width:100%}.nws-cd-cell{flex:1;min-width:0}
         .nws-row{padding-left:16px}
         .nws-figs{gap:16px}
       }
-      @media (prefers-reduced-motion:reduce){.nws-ping i:first-child{animation:none}.nws-track span{transition:none}}
+      @media (prefers-reduced-motion:reduce){.nws-ping i:first-child{animation:none}.nws-track span{transition:none}.nws-fade{animation:none}}
     `}</style>
   );
 }
