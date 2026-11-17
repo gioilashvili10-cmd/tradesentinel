@@ -480,7 +480,7 @@ export function CalendarShareDialog({
                             {month} <span style={{ fontWeight: Math.max(300, TW - 300), opacity: 0.5 }}>{year}</span>
                           </div>
                           <div style={{ marginTop: 14, display: "flex", alignItems: "baseline", gap: 22 }}>
-                            <div style={{ fontSize: 72, lineHeight: 1, fontWeight: NW, letterSpacing: "-0.04em", color: numTone(totalSign), textShadow: "0 8px 44px rgba(0,0,0,0.55)" }}>
+                            <div style={{ fontSize: 72, lineHeight: 1, fontWeight: Math.min(NW, 600), letterSpacing: "-0.04em", color: numTone(totalSign), textShadow: "0 8px 44px rgba(0,0,0,0.55)" }}>
                               {opts.unit === "usd" ? usd(total.pnl) : rr(total.r)}
                             </div>
                             {opts.stats && (
@@ -503,7 +503,7 @@ export function CalendarShareDialog({
                         {DAYS.slice(0, cols).map((d) => (
                           <div key={d} style={{ fontSize: 13, letterSpacing: "0.22em", color: "rgba(255,255,255,0.5)", paddingLeft: 6, fontWeight: 600, textShadow: shadow }}>{d}</div>
                         ))}
-                        {hasWeekCol && <div style={{ fontSize: 13, letterSpacing: "0.22em", color: "rgba(255,255,255,0.5)", textAlign: "right", paddingRight: 6, fontWeight: 600, textShadow: shadow }}>WEEK</div>}
+                        {hasWeekCol && <div style={{ fontSize: 13, letterSpacing: "0.22em", color: "rgba(255,255,255,0.5)", paddingLeft: 6, fontWeight: 600, textShadow: shadow }}>WEEK</div>}
 
                         {weeks.filter((w) => w.slice(0, cols).some((c) => c.inMonth)).map((week, wi) => {
                           const cells = week.slice(0, cols);
@@ -535,8 +535,8 @@ export function CalendarShareDialog({
                                     <div style={{ fontSize: 16, color: "rgba(255,255,255,0.7)", fontWeight: Math.min(NW, 600), textShadow: shadow }}>{c.date.getDate()}</div>
                                     {v && (
                                       <div>
-                                        <div style={{ fontSize: 28, fontWeight: NW, letterSpacing: "-0.03em", color: numTone(s), lineHeight: 1, textShadow: shadow }}>{val(v)}</div>
-                                        <div style={{ marginTop: 6, fontSize: 12.5, color: "rgba(255,255,255,0.62)", letterSpacing: "0.02em", textShadow: shadow }}>
+                                        <div style={{ fontSize: 22, fontWeight: Math.min(NW, 500), letterSpacing: "-0.01em", color: numTone(s), lineHeight: 1, whiteSpace: "nowrap", textShadow: shadow }}>{val(v)}</div>
+                                        <div style={{ marginTop: 7, fontSize: 12, color: "rgba(255,255,255,0.58)", letterSpacing: "0.02em", textShadow: shadow }}>
                                           {v.count} trade{v.count === 1 ? "" : "s"} · {Math.round((v.wins / v.count) * 100)}%
                                         </div>
                                       </div>
@@ -545,13 +545,28 @@ export function CalendarShareDialog({
                                 );
                               })}
                               {hasWeekCol && (
-                                <div style={{ height: 108, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "flex-end", paddingRight: 6 }}>
-                                  {wk.n > 0 ? (
-                                    <>
-                                      <div style={{ fontSize: 12.5, color: "rgba(255,255,255,0.55)", letterSpacing: "0.04em", textShadow: shadow }}>{wk.g}/{wk.n} green</div>
-                                      <div style={{ marginTop: 5, fontSize: 24, fontWeight: NW, letterSpacing: "-0.025em", color: numTone(sign(wk)), textShadow: shadow }}>{val(wk)}</div>
-                                    </>
-                                  ) : null}
+                                <div
+                                  data-tile={`wk-${wi}`}
+                                  style={{
+                                    height: 108,
+                                    boxSizing: "border-box",
+                                    borderRadius: 20,
+                                    padding: "13px 15px 12px",
+                                    overflow: "hidden",
+                                    border: opts.outline ? `1px solid rgba(255,255,255,${wk.n ? 0.16 : 0.09})` : "1px solid transparent",
+                                    ...tileBg(true, wk.n ? sign(wk) : 0, wk.n > 0, wk.n ? tone(sign(wk)) : "", tilePos[`wk-${wi}`]),
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    justifyContent: "space-between",
+                                  }}
+                                >
+                                  <div style={{ fontSize: 12, letterSpacing: "0.14em", color: "rgba(255,255,255,0.62)", fontWeight: Math.min(NW, 600), textShadow: shadow }}>W{wi + 1}</div>
+                                  {wk.n > 0 && (
+                                    <div>
+                                      <div style={{ fontSize: 22, fontWeight: Math.min(NW, 500), letterSpacing: "-0.01em", color: numTone(sign(wk)), lineHeight: 1, whiteSpace: "nowrap", textShadow: shadow }}>{val(wk)}</div>
+                                      <div style={{ marginTop: 7, fontSize: 12, color: "rgba(255,255,255,0.58)", letterSpacing: "0.02em", textShadow: shadow }}>{wk.g}/{wk.n} green</div>
+                                    </div>
+                                  )}
                                 </div>
                               )}
                             </div>
