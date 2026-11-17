@@ -72,47 +72,22 @@ function smoothTo(id: string) {
 }
 
 const NAV: { label: string; id: string }[] = [
-  { label: "Index", id: "intro" },
   { label: "Product", id: "product" },
-  { label: "Features", id: "features" },
   { label: "Pricing", id: "pricing" },
-  { label: "Trust", id: "trust" },
   { label: "FAQ", id: "faq" },
 ];
 
 const INDEX: { n: string; t: string; d: string; pro?: boolean }[] = [
-  { n: "01", t: "Dashboard", d: "Equity curve, win rate, profit factor and average R at a glance." },
-  { n: "02", t: "Trade log", d: "A fast entry form with screenshots, tags, emotions and notes." },
+  { n: "01", t: "Dashboard", d: "Equity, win rate, profit factor and average R at a glance." },
+  { n: "02", t: "Trade log", d: "A fast form with screenshots, tags, emotions and notes." },
   { n: "03", t: "Calendar", d: "Daily P&L, weekly totals and a month card you can share." },
   { n: "04", t: "Analytics", d: "Breakdowns by setup, weekday and tag, ranked in real R." },
   { n: "05", t: "Replay backtester", d: "Practise on historical candles with a real stop and target.", pro: true },
-  { n: "06", t: "Discipline", d: "Your pre-session checklist and a streak you do not want to break.", pro: true },
+  { n: "06", t: "Discipline", d: "A pre-session checklist and a streak you do not want to break.", pro: true },
   { n: "07", t: "Reviews", d: "Weekly and monthly write-ups that turn results into decisions." },
-  { n: "08", t: "News", d: "The market news you care about, next to the journal you keep." },
-  { n: "09", t: "Whiteboard", d: "Sketch setups and plans without leaving the app." },
-  { n: "10", t: "Vision board", d: "The goals you are trading for, where you will see them daily." },
-  { n: "11", t: "Zen zone", d: "A reset space for the minutes between trades." },
-  { n: "12", t: "Share cards", d: "Designed trade, P&L and calendar cards, on your own background." },
-  { n: "13", t: "Appearance studio", d: "Your colours, your dashboard.", pro: true },
-  { n: "14", t: "Multiple accounts", d: "Live, demo and prop accounts tracked separately." },
-  { n: "15", t: "Desktop app", d: "Windows and Mac, in its own window." },
-  { n: "16", t: "Cloud sync", d: "Everything follows your account to any device." },
+  { n: "08", t: "Appearance studio", d: "Your colours, fonts and card styles. Your dashboard.", pro: true },
 ];
-
-const COMPARE: [string, string, string][] = [
-  ["Logging a trade", "Typing into cells", "One form: screenshots, tags, emotion"],
-  ["Seeing what works", "Build your own formulas and charts", "Setup, session and tag breakdowns, automatic"],
-  ["Practising a setup", "Not possible", "Replay on historical candles (Pro)"],
-  ["Staying disciplined", "Willpower", "Checklist and streaks (Pro)"],
-  ["Sharing your results", "Screenshot a sheet", "Designed share cards"],
-  ["Cost", "Free", "Free · Pro $10/mo"],
-];
-
-const DAY: { k: string; t: string; items: string[] }[] = [
-  { k: "Before", t: "Set the rules", items: ["Run the pre-session checklist", "Skim the news tab", "Look at your vision board"] },
-  { k: "During", t: "Log without friction", items: ["Add the trade in seconds", "Attach the screenshot", "Tag the setup and how you feel"] },
-  { k: "After", t: "Close the loop", items: ["Read the day on the calendar", "Review the leaks in analytics", "Write the weekly review"] },
-];
+const ALSO = "Multiple accounts · Share cards · News · Whiteboard · Vision board · Zen zone · Desktop app · Cloud sync";
 
 /* ---------- FAQ: hairline accordion ---------- */
 function FaqList() {
@@ -142,7 +117,7 @@ function Landing() {
   useScrollReveal();
 
   const [scrolled, setScrolled] = useState(false);
-  const [active, setActive] = useState("intro");
+  const [active, setActive] = useState("");
   const bar = useRef<HTMLElement>(null);
   const heroRef = useRef<HTMLElement>(null);
   // very gentle pointer parallax on the hero artwork
@@ -296,13 +271,8 @@ function Landing() {
             <button onClick={goStart} className="lp-btn lp-btn-solid lp-btn-big">
               <span>{signedIn ? "Open app" : "Sign up"}</span><span className="lp-btn-orb"><ArrowRight className="h-4 w-4" /></span>
             </button>
-            <button onClick={() => smoothTo("product")} className="lp-btn lp-btn-glass lp-btn-big">
-              <span>See it inside</span>
-              <svg className="lp-btn-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 9l6 6 6-6" /></svg>
-            </button>
           </div>
         </div>
-        <button className="lp-scroll lp-mono lp-faint" onClick={() => smoothTo("product")} aria-label="Scroll"><span>Scroll</span><i /></button>
       </section>
 
       {/* Definition */}
@@ -335,7 +305,6 @@ function Landing() {
       <section id="product" className="lp-sec scroll-mt-16">
         <div className="lp-wrap">
           <div className="lp-sechead" data-reveal>
-            <span className="lp-mono lp-faint">( 01 )</span>
             <h2 className="lp-h2 lp-disp lp-bright">Inside the <em>product.</em></h2>
             <p className="lp-dim">Pick a tool. Everything below is the real shape of the app — the numbers are sample data.</p>
           </div>
@@ -347,7 +316,6 @@ function Landing() {
       <section id="instrument" className="lp-sec scroll-mt-16">
         <div className="lp-wrap">
           <div className="lp-sechead" data-reveal>
-            <span className="lp-mono lp-faint">( 02 )</span>
             <h2 className="lp-h2 lp-disp lp-bright">The shape of <em>discipline.</em></h2>
             <p className="lp-dim">Same trader, same market. The curve bends the day the rules are written down — and you can see exactly where. Move across it.</p>
           </div>
@@ -359,8 +327,7 @@ function Landing() {
       <section id="features" className="lp-sec scroll-mt-16">
         <div className="lp-wrap">
           <div className="lp-sechead" data-reveal>
-            <span className="lp-mono lp-faint">( 03 )</span>
-            <h2 className="lp-h2 lp-disp lp-bright">Everything a serious trader <em>keeps score of.</em></h2>
+            <h2 className="lp-h2 lp-disp lp-bright">What a serious trader <em>keeps score of.</em></h2>
           </div>
           <div className="lp-index" data-reveal>
             {INDEX.map((f) => (
@@ -371,46 +338,7 @@ function Landing() {
               </div>
             ))}
           </div>
-        </div>
-      </section>
-
-      {/* A day */}
-      <section className="lp-sec">
-        <div className="lp-wrap">
-          <div className="lp-sechead" data-reveal>
-            <span className="lp-mono lp-faint">( 04 )</span>
-            <h2 className="lp-h2 lp-disp lp-bright">A trading day, in <em>three beats.</em></h2>
-          </div>
-          <div className="lp-day" data-reveal>
-            {DAY.map((d, i) => (
-              <div key={d.k} className="lp-day-col">
-                <div className="lp-mono lp-faint">{String(i + 1).padStart(2, "0")} · {d.k}</div>
-                <h3 className="lp-disp lp-bright">{d.t}</h3>
-                <ul>{d.items.map((x) => <li key={x} className="lp-dim">{x}</li>)}</ul>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Compare */}
-      <section className="lp-sec">
-        <div className="lp-wrap">
-          <div className="lp-sechead" data-reveal>
-            <span className="lp-mono lp-faint">( 05 )</span>
-            <h2 className="lp-h2 lp-disp lp-bright">Beyond the <em>spreadsheet.</em></h2>
-            <p className="lp-dim">A spreadsheet can store your trades. It cannot tell you what to do about them.</p>
-          </div>
-          <div className="lp-cmp" data-reveal>
-            <div className="lp-cmp-row lp-cmp-head lp-mono lp-faint"><span /><span>Spreadsheet</span><span className="lp-bright">Velocity</span></div>
-            {COMPARE.map(([k, a, b]) => (
-              <div key={k} className="lp-cmp-row">
-                <span className="lp-mono lp-faint">{k}</span>
-                <span className="lp-dim">{a}</span>
-                <span className="lp-bright">{b}</span>
-              </div>
-            ))}
-          </div>
+          <p className="lp-also lp-mono lp-faint" data-reveal>Also: {ALSO}</p>
         </div>
       </section>
 
@@ -418,7 +346,6 @@ function Landing() {
       <section id="pricing" className="lp-sec scroll-mt-16">
         <div className="lp-wrap">
           <div className="lp-sechead" data-reveal>
-            <span className="lp-mono lp-faint">( 06 )</span>
             <h2 className="lp-h2 lp-disp lp-bright">Cheaper than <em>one bad trade.</em></h2>
             <p className="lp-dim">Every account starts with 7 days of full Pro, with no card. After that, stay on the free plan or continue with Pro.</p>
           </div>
@@ -474,7 +401,6 @@ function Landing() {
       <section id="trust" className="lp-sec scroll-mt-16">
         <div className="lp-wrap">
           <div className="lp-sechead" data-reveal>
-            <span className="lp-mono lp-faint">( 07 )</span>
             <h2 className="lp-h2 lp-disp lp-bright">Paying a new tool should feel <em>safe.</em></h2>
             <p className="lp-dim">Here is exactly how your money and your data are handled.</p>
           </div>
@@ -502,7 +428,6 @@ function Landing() {
       <section id="faq" className="lp-sec scroll-mt-16">
         <div className="lp-wrap lp-faq-wrap">
           <div className="lp-sechead" data-reveal>
-            <span className="lp-mono lp-faint">( 08 )</span>
             <h2 className="lp-h2 lp-disp lp-bright">Straight <em>answers.</em></h2>
             <p className="lp-dim">No hype, no fine print.</p>
           </div>
