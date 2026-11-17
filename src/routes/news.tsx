@@ -139,7 +139,28 @@ function NewsPage() {
   // days before today are tucked away; the week strip + list start at today
   const dayStart = useMemo(() => new Date(new Date(now).setHours(0, 0, 0, 0)).getTime(), [now]);
   const pastDays = groups.filter((g) => g.ts < dayStart).length;
-  const shown = showPast ? groups : groups.filter((g) => g.ts >= dayStart);
+  // every trading day from today to Friday (or to the last day that has releases) gets a slot, so quiet days read as quiet instead of missing
+  const days = useMemo(() => {
+    const by = new Map(groups.map((g) => [dayKey(g.ts), g]));
+    const total = new Map<string, number>();
+    for (const e of events) total.set(dayKey(e.ts), (total.get(dayKey(e.ts)) ?? 0) + 1);
+    const base = new Date(dayStart);
+    const toFri = base.getDay() === 6 ? 6 : base.getDay() === 0 ? 5 : 5 - base.getDay();
+    const lastEvent = groups.reduce((m, g) => Math.max(m, g.ts), 0);
+    const end = Math.max(lastEvent, new Date(base.getFullYear(), base.getMonth(), base.getDate() + toFri).getTime());
+    const out: { ts: number; items: NewsEvent[]; hidden: number }[] = [];
+    for (let i = 0; i < 14; i++) {
+      const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
+      if (d.getTime() > end) break;
+      const k = dayKey(d.getTime());
+      const g = by.get(k);
+      if (!g && (d.getDay() === 0 || d.getDay() === 6)) continue;
+      const items = g?.items ?? [];
+      out.push({ ts: g?.ts ?? d.getTime(), items, hidden: Math.max(0, (total.get(k) ?? 0) - items.length) });
+    }
+    return out;
+  }, [groups, events, dayStart]);
+  const shown = showPast ? [...groups.filter((g) => g.ts < dayStart).map((g) => ({ ...g, hidden: 0 })), ...days] : days;
   const tick = (ts: number) => (dayKey(ts) === dayKey(now) ? "" : dayKey(ts) === dayKey(now + 86400000) ? "Tmrw " : `${new Date(ts).toLocaleDateString(undefined, { weekday: "short" })} `);
 
   const toggleNotify = async (on: boolean) => {
@@ -269,19 +290,24 @@ function NewsPage() {
               {shown.map((g) => {
                 const today = dayKey(g.ts) === dayKey(now);
                 const hi = g.items.filter((e) => e.impact === "High").length;
+                const none = g.items.length === 0;
                 return (
                   <button
                     key={g.ts}
                     type="button"
-                    className={cn("nws-wd", today && "is-today")}
-                    title={`${hi} high-impact · ${g.items.length} total`}
+                    className={cn("nws-wd", today && "is-today", none && "is-none")}
+                    title={none ? "No events" : `${hi} high-impact · ${g.items.length} total`}
                     onClick={() => document.getElementById(`nws-d-${g.ts}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
                   >
                     <span className="nws-wd-n">{new Date(g.ts).toLocaleDateString(undefined, { weekday: "short" })}</span>
                     <b className="metric-num">{new Date(g.ts).getDate()}</b>
-                    <span className="nws-wd-t" aria-hidden>
-                      {g.items.slice(0, 8).map((e) => <i key={e.id} className={IMPACT[e.impact].cls} />)}
-                    </span>
+                    {none ? (
+                      <span className="nws-wd-0">{g.hidden > 0 ? "Filtered" : "No events"}</span>
+                    ) : (
+                      <span className="nws-wd-t" aria-hidden>
+                        {g.items.slice(0, 8).map((e) => <i key={e.id} className={IMPACT[e.impact].cls} />)}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -327,9 +353,9 @@ function NewsPage() {
           </Card>
 
           {/* Timeline */}
-          {groups.length === 0 ? (
+          {groups.length === 0 && status !== "ready" ? (
             <Card className="dashboard-widget nws-card nws-empty">
-              {status === "error" ? "Couldn't load the calendar." : status === "ready" ? "No events for the selected impact levels this week." : "Loading…"}
+              {status === "error" ? "Couldn't load the calendar." : "Loading…"}
             </Card>
           ) : (
             <div className="nws-days">
@@ -341,6 +367,13 @@ function NewsPage() {
               {shown.map((g) => (
                 <section key={g.ts} id={`nws-d-${g.ts}`} className="nws-sec">
                   <h2 className="nws-day"><span>{dayLabel(g.ts)}</span><i /></h2>
+                  {g.items.length === 0 ? (
+                    <div className="nws-none">
+                      <span className="nws-none-dot" aria-hidden />
+                      <b>No events</b>
+                      <em>{g.hidden > 0 ? `${g.hidden} hidden by your impact filter` : "A clear tape — nothing scheduled"}</em>
+                    </div>
+                  ) : (
                   <Card className="dashboard-widget nws-card nws-list">
                     {g.items.map((e, idx) => {
                       const past = e.ts <= now;
@@ -369,6 +402,7 @@ function NewsPage() {
                       );
                     })}
                   </Card>
+                  )}
                 </section>
               ))}
             </div>
@@ -566,6 +600,13 @@ function NewsStyles() {
       .nws-wd.is-today{border-color:rgba(var(--theme-ui-rgb),.5);background:rgba(var(--theme-ui-rgb),.08)}
       .nws-wd-n{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
       .nws-wd b{font-size:19px;font-weight:600;line-height:1}
+      .nws-wd.is-none{background:transparent}
+      .nws-wd.is-none .nws-wd-n,.nws-wd.is-none b{opacity:.5}
+      .nws-wd-0{margin-top:2px;font-size:9px;letter-spacing:.04em;color:var(--dim);white-space:nowrap}
+      .nws-none{display:flex;align-items:center;gap:10px;padding:16px 18px;border-radius:18px;border:1px dashed var(--line);color:var(--dim);font-size:12.5px}
+      .nws-none b{font-weight:600;color:var(--mute)}
+      .nws-none em{font-style:normal;margin-left:auto;font-size:11.5px;text-align:right}
+      .nws-none-dot{width:5px;height:5px;border-radius:99px;background:rgba(var(--tint-rgb),.25)}
       .nws-wd-t{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;max-width:46px;margin-top:2px;min-height:6px}
       .nws-wd-t i{display:block;width:5px;height:6px;border-radius:2px;background:rgba(var(--c,var(--tint-rgb)),var(--ca,1))}
       .nws-sec{scroll-margin-top:16px}
