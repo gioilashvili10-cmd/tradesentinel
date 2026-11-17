@@ -17,9 +17,10 @@ export interface NewsEvent {
   actual: string;
 }
 
+// the same two files on the primary host and on its CDN host: when one is rate-limited the other usually still answers
 const FEEDS = [
-  "https://nfs.faireconomy.media/ff_calendar_thisweek.json",
-  "https://nfs.faireconomy.media/ff_calendar_nextweek.json",
+  ["https://nfs.faireconomy.media/ff_calendar_thisweek.json", "https://cdn-nfs.faireconomy.media/ff_calendar_thisweek.json"],
+  ["https://nfs.faireconomy.media/ff_calendar_nextweek.json", "https://cdn-nfs.faireconomy.media/ff_calendar_nextweek.json"],
 ];
 
 type Cache = { at: number; events: NewsEvent[] };
@@ -52,19 +53,27 @@ function norm(raw: unknown): NewsEvent[] {
   return out;
 }
 
+async function fetchFeed(urls: string[]): Promise<NewsEvent[] | null> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" }, signal: AbortSignal.timeout(10_000) });
+        if (!res.ok) continue;
+        return norm(await res.json());
+      } catch {
+        /* next host */
+      }
+    }
+    if (attempt === 0) await new Promise((r) => setTimeout(r, 1200)); // rate limits usually clear within a second or two
+  }
+  return null;
+}
+
 async function load(): Promise<NewsEvent[]> {
   const all: NewsEvent[] = [];
   let ok = 0;
-  for (const url of FEEDS) {
-    try {
-      const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" } });
-      if (!res.ok) continue;
-      all.push(...norm(await res.json()));
-      ok += 1;
-    } catch {
-      /* try the next feed */
-    }
-  }
+  const parts = await Promise.all(FEEDS.map((u) => fetchFeed(u)));
+  for (const p of parts) if (p) { all.push(...p); ok += 1; }
   if (!ok) throw new Error("feed_unavailable");
   const seen = new Set<string>();
   return all.filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true))).sort((a, b) => a.ts - b.ts);

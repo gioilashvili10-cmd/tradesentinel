@@ -72,16 +72,34 @@ const setFeed = (next: FeedState) => {
 };
 let inflight: Promise<void> | null = null;
 
+/** The last good calendar is kept on this device: when the free feed is rate-limited the page still shows it (with its age). */
+const EV_KEY = "ts-news-events-v1";
+function readCachedEvents(): { events: NewsEvent[]; at: number } | null {
+  try {
+    const c = JSON.parse(nsGet(EV_KEY) || "null") as { events?: NewsEvent[]; at?: number } | null;
+    if (c && Array.isArray(c.events) && c.events.length && typeof c.at === "number" && Date.now() - c.at < 10 * 86_400_000) return { events: c.events, at: c.at };
+  } catch { /* ignore */ }
+  return null;
+}
+const failed = () => {
+  if (feed.events.length) return setFeed({ ...feed, status: "ready" });
+  const c = readCachedEvents();
+  setFeed(c ? { events: c.events, status: "ready", fetchedAt: c.at } : { ...feed, status: "error" });
+};
+
 export function refreshNews(): Promise<void> {
   if (inflight) return inflight;
   if (feed.status !== "ready") setFeed({ ...feed, status: "loading" });
   inflight = (async () => {
     try {
       const r = await getNewsEvents();
-      if (r.ok) setFeed({ events: r.events, status: "ready", fetchedAt: Date.now() });
-      else setFeed({ ...feed, status: feed.events.length ? "ready" : "error" });
+      if (r.ok) {
+        const at = "stale" in r && r.stale ? r.fetchedAt : Date.now();
+        setFeed({ events: r.events, status: "ready", fetchedAt: at });
+        if (!("stale" in r && r.stale)) { try { nsSet(EV_KEY, JSON.stringify({ events: r.events, at })); } catch { /* quota: fine */ } }
+      } else failed();
     } catch {
-      setFeed({ ...feed, status: feed.events.length ? "ready" : "error" });
+      failed();
     } finally {
       inflight = null;
     }

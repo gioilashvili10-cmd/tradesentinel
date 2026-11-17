@@ -26,7 +26,7 @@ import {
 } from "@/lib/backtest/engine";
 import { DEFAULT_RULES, PRESETS, applyPreset, dayKeyOf, type PropRules } from "@/lib/backtest/prop";
 import { setChartTz, tzLabel, wallDate } from "@/lib/backtest/axis";
-import { deleteSession, deleteSessionRec, loadSessionRecs, loadSessions, saveSessionRec, type SavedSession, type SessionRec } from "@/lib/backtest/sessions";
+import { deleteSession, deleteSessionRec, loadSessionRecs, loadSessions, restoreSessionRecs, saveSessionRec, type SavedSession, type SessionRec } from "@/lib/backtest/sessions";
 import { deleteSessionBars, getSessionBars, getSessionBarsLoose, putSessionBars } from "@/lib/backtest/barsCache";
 import { SessionsHub } from "@/components/backtest/SessionsHub";
 import { DrawStyleBar, DrawToolbar } from "@/components/backtest/DrawToolbar";
@@ -168,6 +168,14 @@ function BacktestPage() {
     const r = loadSessionRecs();
     setRecs(r);
     if (r.length) setView("hub");
+    // sessions the browser's small localStorage could not hold come back from the roomy IndexedDB copy
+    let alive = true;
+    void restoreSessionRecs().then((all) => {
+      if (!alive || all.length === r.length) return;
+      setRecs(all);
+      setView((v) => (v === "new" && !sessionId.current ? "hub" : v));
+    });
+    return () => { alive = false; };
   }, []);
 
   const baseMin = useMemo(() => baseIntervalMin(bars), [bars]);

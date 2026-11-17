@@ -285,7 +285,7 @@ function NewsPage() {
           </Card>
 
           {/* Week at a glance: one tick per release, coloured by impact; tap a day to jump to it */}
-          {shown.length > 1 && (
+          {shown.length > 1 && (events.length > 0 || status === "ready") && (
             <nav className="nws-week" aria-label="Week at a glance">
               {shown.map((g) => {
                 const today = dayKey(g.ts) === dayKey(now);
