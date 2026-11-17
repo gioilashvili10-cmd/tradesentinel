@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { et } from "@/lib/news-brief";
 import { monotonePath } from "@/lib/chart-path";
 import { useMarkets } from "@/lib/news-store";
 import type { NewsEvent, Quote } from "@/lib/news.functions";
@@ -137,38 +138,36 @@ export function WeekLoad({ events, now }: { events: NewsEvent[]; now: number }) 
 }
 
 /* ------------------------------------------------------------------ trading sessions */
-const SESSIONS = [
-  { id: "tokyo", name: "Tokyo", tz: "Asia/Tokyo", open: 9 * 60, close: 15 * 60 },
-  { id: "london", name: "London", tz: "Europe/London", open: 8 * 60, close: 16 * 60 + 30 },
-  { id: "ny", name: "New York", tz: "America/New_York", open: 9 * 60 + 30, close: 16 * 60 },
+/** The windows traded, in New York time (so daylight saving moves them for you): Asia is the evening before the NY date. */
+const WINDOWS = [
+  { id: "asia", name: "Asia", from: 20 * 60, to: 24 * 60, days: [0, 1, 2, 3, 4] },
+  { id: "london", name: "London", from: 2 * 60, to: 5 * 60, days: [1, 2, 3, 4, 5] },
+  { id: "nyam", name: "NY AM", from: 8 * 60 + 30, to: 11 * 60, days: [1, 2, 3, 4, 5] },
+  { id: "nypm", name: "NY PM", from: 13 * 60 + 30, to: 16 * 60, days: [1, 2, 3, 4, 5] },
 ] as const;
-const WD: Record<string, number> = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 0 };
-
-/** Local weekday + minutes since midnight in a time zone (DST-correct, no tables). */
-function zoned(tz: string, at: number) {
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(at);
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-  return { wd: WD[get("weekday")] ?? 1, mins: (Number(get("hour")) % 24) * 60 + Number(get("minute")) };
-}
 const span = (m: number) => {
   const h = Math.floor(m / 60), mm = m % 60;
   if (h >= 48) return `${Math.floor(h / 24)}d ${h % 24}h`;
   return h > 0 ? `${h}h ${String(mm).padStart(2, "0")}m` : `${mm}m`;
 };
-function sessionState(s: (typeof SESSIONS)[number], at: number) {
-  const z = zoned(s.tz, at);
-  const weekday = z.wd >= 1 && z.wd <= 5;
-  if (weekday && z.mins >= s.open && z.mins < s.close) return { open: true as const, left: s.close - z.mins, done: (z.mins - s.open) / (s.close - s.open) };
+const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+function windowState(w: (typeof WINDOWS)[number], at: number) {
+  const z = et(at);
+  if ((w.days as readonly number[]).includes(z.wd) && z.mins >= w.from && z.mins < w.to) return { open: true as const, left: w.to - z.mins, done: (z.mins - w.from) / (w.to - w.from) };
   for (let d = 0; d < 8; d++) {
-    const wd = (z.wd + d) % 7;
-    if (wd < 1 || wd > 5) continue;
-    if (d === 0 && z.mins >= s.open) continue;
-    return { open: false as const, left: d * 1440 + s.open - z.mins, done: 0 };
+    if (!(w.days as readonly number[]).includes((z.wd + d) % 7)) continue;
+    if (d === 0 && z.mins >= w.from) continue;
+    return { open: false as const, left: d * 1440 + w.from - z.mins, done: 0 };
   }
   return { open: false as const, left: 0, done: 0 };
 }
+/** The same clock time in the viewer's own zone (New York minutes → local "HH:MM"). */
+function localAt(etMins: number, at: number) {
+  const ts = at + (etMins - et(at).mins) * 60_000;
+  return new Date(ts).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
+}
 
-/** Tokyo / London / New York at a glance: open or closed, and how long until it flips. */
+/** Asia / London / NY AM / NY PM at a glance: open or closed, and how long until it flips. */
 export function SessionsRail() {
   const [at, setAt] = useState(() => Date.now());
   useEffect(() => {
@@ -179,21 +178,22 @@ export function SessionsRail() {
     <section className="mk-sec">
       <header className="mk-h"><span>Sessions</span></header>
       <ul className="mk-list">
-        {SESSIONS.map((s) => {
-          const st = sessionState(s, at);
+        {WINDOWS.map((w) => {
+          const st = windowState(w, at);
           return (
-            <li key={s.id} className={`mk-ses ${st.open ? "is-open" : ""}`}>
+            <li key={w.id} className={`mk-ses ${st.open ? "is-open" : ""}`}>
               <div className="mk-ses-top">
                 <i aria-hidden />
-                <b>{s.name}</b>
+                <b>{w.name}</b>
                 <span>{st.open ? `closes in ${span(st.left)}` : `opens in ${span(st.left)}`}</span>
               </div>
+              <div className="mk-ses-sub">{hhmm(w.from)}–{hhmm(w.to)} NY · {localAt(w.from, at)}–{localAt(w.to, at)} here</div>
               <div className="mk-ses-bar" aria-hidden><span style={{ width: `${Math.round(st.done * 100)}%` }} /></div>
             </li>
           );
         })}
       </ul>
-      <p className="mk-foot">Cash-market hours, your clock</p>
+      <p className="mk-foot">New York time; Asia runs the evening before</p>
     </section>
   );
 }
@@ -231,7 +231,8 @@ export function MarketStyles() {
       .mk-ses-top b{font-size:13px;font-weight:600;letter-spacing:.01em}
       .mk-ses:not(.is-open) .mk-ses-top b{color:var(--mute)}
       .mk-ses-top span{margin-left:auto;font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums}
-      .mk-ses-bar{height:2px;margin-top:11px;border-radius:99px;background:var(--line);overflow:hidden}
+      .mk-ses-sub{margin:7px 0 0 14px;font-size:10.5px;letter-spacing:.01em;color:var(--dim);font-variant-numeric:tabular-nums}
+      .mk-ses-bar{height:2px;margin-top:10px;border-radius:99px;background:var(--line);overflow:hidden}
       .mk-ses-bar span{display:block;height:100%;border-radius:99px;background:rgba(var(--theme-metric-rgb),.8)}
       .mk-foot{margin:2px 0 0;font-size:10.5px;color:var(--dim);letter-spacing:.02em}
       .mk-empty{margin:0;padding:14px 0;font-size:12px;color:var(--dim)}
