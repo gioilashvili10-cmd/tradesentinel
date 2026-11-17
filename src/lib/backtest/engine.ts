@@ -15,6 +15,9 @@ export interface Position {
   /** SL the trade started with — R multiples are measured against it. */
   initialSl: number | null;
   openedAt: number;
+  /** Instrument when it is not the session's main one (undefined = main), and its value per 1.0 move. */
+  sym?: string;
+  pv?: number;
 }
 
 export interface PendingOrder {
@@ -25,6 +28,9 @@ export interface PendingOrder {
   size: number;
   sl: number | null;
   tp: number | null;
+  /** Instrument when it is not the session's main one (undefined = main), and its value per 1.0 move. */
+  sym?: string;
+  pv?: number;
 }
 
 export type ExitReason = "sl" | "tp" | "manual" | "order" | "end" | "rule";
@@ -48,6 +54,8 @@ export interface ClosedTrade {
   risk?: number;
   /** True when part of the position stayed open. */
   partial?: boolean;
+  /** Instrument when it is not the session's main one. */
+  sym?: string;
 }
 
 export interface Settings {
@@ -64,6 +72,8 @@ export interface Fill {
   price: number;
   side: "buy" | "sell";
   size: number;
+  /** Instrument when it is not the session's main one. */
+  sym?: string;
 }
 
 export interface State {
@@ -103,12 +113,14 @@ export function propBlock(st: State, addSize = 0, side?: Side): string | null {
 }
 
 const dir = (s: Side) => (s === "long" ? 1 : -1);
-const withFill = (st: State, side: Side, size: number, price: number, t: number): State => ({ ...st, fills: [...(st.fills ?? []), { t, price, side: side === "long" ? "buy" : "sell", size }] });
+const withFill = (st: State, side: Side, size: number, price: number, t: number, sym?: string): State => ({ ...st, fills: [...(st.fills ?? []), { t, price, side: side === "long" ? "buy" : "sell", size, ...(sym ? { sym } : {}) }] });
+/** Value per 1.0 move of the instrument a position / order is in. */
+const pvOf = (st: State, x?: { pv?: number } | null) => x?.pv ?? st.settings.pointValue;
 
 export function unrealized(st: State, price: number): number {
   const p = st.position;
   if (!p) return 0;
-  return (price - p.entry) * dir(p.side) * p.size * st.settings.pointValue;
+  return (price - p.entry) * dir(p.side) * p.size * pvOf(st, p);
 }
 
 /** Close `qty` of the open position at `price`. qty >= size closes it all. */
@@ -117,10 +129,10 @@ function reduceAt(st: State, qty: number, price: number, time: number, reason: E
   if (!p || !(qty > 0)) return st;
   const q = Math.min(qty, p.size);
   const full = q >= p.size - 1e-9;
-  const pnl = (price - p.entry) * dir(p.side) * q * st.settings.pointValue;
+  const pnl = (price - p.entry) * dir(p.side) * q * pvOf(st, p);
   const fees = st.settings.commission * q * 2;
   const net = pnl - fees;
-  const risk = p.initialSl != null ? Math.abs(p.entry - p.initialSl) * q * st.settings.pointValue : 0;
+  const risk = p.initialSl != null ? Math.abs(p.entry - p.initialSl) * q * pvOf(st, p) : 0;
   const t: ClosedTrade = {
     id: `t${st.seq + 1}`,
     side: p.side,
@@ -136,6 +148,7 @@ function reduceAt(st: State, qty: number, price: number, time: number, reason: E
     posId: p.id,
     risk,
     partial: !full,
+    ...(p.sym ? { sym: p.sym } : {}),
   };
   return withFill({
     ...st,
@@ -143,13 +156,13 @@ function reduceAt(st: State, qty: number, price: number, time: number, reason: E
     closed: [...st.closed, t],
     balance: st.balance + net,
     seq: st.seq + 1,
-  }, p.side === "long" ? "short" : "long", q, price, time);
+  }, p.side === "long" ? "short" : "long", q, price, time, p.sym);
 }
 const round8 = (n: number) => Math.round(n * 1e8) / 1e8;
 const closeAt = (st: State, price: number, time: number, reason: ExitReason) => (st.position ? reduceAt(st, st.position.size, price, time, reason) : st);
 
-function openNew(st: State, side: Side, size: number, price: number, time: number, sl: number | null, tp: number | null): State {
-  return withFill({ ...st, seq: st.seq + 1, position: { id: `p${st.seq + 1}`, side, entry: price, size, sl, tp, initialSl: sl, openedAt: time } }, side, size, price, time);
+function openNew(st: State, side: Side, size: number, price: number, time: number, sl: number | null, tp: number | null, sym?: string, pv?: number): State {
+  return withFill({ ...st, seq: st.seq + 1, position: { id: `p${st.seq + 1}`, side, entry: price, size, sl, tp, initialSl: sl, openedAt: time, ...(sym ? { sym, pv } : {}) } }, side, size, price, time, sym);
 }
 
 /** Validate SL/TP are on the correct side of `ref`. Returns an error string or null. */
@@ -165,22 +178,24 @@ export function checkLevels(side: Side, ref: number, sl: number | null, tp: numb
  * `sl`/`tp` apply when a new position is opened (including the remainder of a reversal) and,
  * when adding, only if given.
  */
-export function marketOrder(st: State, side: Side, size: number, price: number, time: number, sl: number | null, tp: number | null, reason: ExitReason = "manual"): State {
+export function marketOrder(st: State, side: Side, size: number, price: number, time: number, sl: number | null, tp: number | null, reason: ExitReason = "manual", sym?: string, pv?: number): State {
   if (!(size > 0)) return st;
   if (reason !== "rule" && propBlock(st, size, side)) return st;
   const p = st.position;
-  if (!p) return openNew(st, side, size, price, time, sl, tp);
+  // one open position at a time: an order in another instrument cannot net against it
+  if (p && (p.sym ?? "") !== (sym ?? "")) return st;
+  if (!p) return openNew(st, side, size, price, time, sl, tp, sym, pv);
   if (p.side === side) {
     const total = p.size + size;
     const entry = (p.entry * p.size + price * size) / total;
     const next: Position = { ...p, entry, size: round8(total), sl: sl ?? p.sl, tp: tp ?? p.tp };
     if (next.initialSl == null && sl != null) next.initialSl = sl;
-    return withFill({ ...st, position: next }, side, size, price, time);
+    return withFill({ ...st, position: next }, side, size, price, time, p.sym);
   }
   if (size < p.size - 1e-9) return reduceAt(st, size, price, time, reason);
   const rest = round8(size - p.size);
   const closed = reduceAt(st, p.size, price, time, reason);
-  return rest > 1e-9 ? openNew(closed, side, rest, price, time, sl, tp) : closed;
+  return rest > 1e-9 ? openNew(closed, side, rest, price, time, sl, tp, sym, pv) : closed;
 }
 
 /** Close part of the open position (or all of it). */
@@ -190,7 +205,7 @@ export const closePartial = (st: State, qty: number, price: number, time: number
 export function reversePosition(st: State, price: number, time: number): State {
   const p = st.position;
   if (!p) return st;
-  return marketOrder(st, p.side === "long" ? "short" : "long", p.size * 2, price, time, null, null);
+  return marketOrder(st, p.side === "long" ? "short" : "long", p.size * 2, price, time, null, null, "manual", p.sym, p.pv);
 }
 
 export const moveOrder = (st: State, id: string, price: number): State => ({ ...st, orders: st.orders.map((o) => (o.id === id ? { ...o, price } : o)) });
@@ -218,53 +233,61 @@ export function setLevels(st: State, sl: number | null | undefined, tp: number |
  * If a candle touches both stop and target we assume the stop was hit first (the conservative choice).
  * An order that fills on this candle is only managed from the NEXT candle.
  */
-export function onBar(st: State, bar: Bar): State {
-  return propCheck(onBarCore(st, bar), bar);
+export function onBar(st: State, bar: Bar, extra?: Record<string, Bar>): State {
+  return propCheck(onBarCore(st, bar, extra), bar, extra);
 }
 
-function onBarCore(st: State, bar: Bar): State {
+/** The candle that belongs to an instrument at this step: the main one, or the same minute of another. */
+const barOf = (sym: string | undefined, bar: Bar, extra?: Record<string, Bar>): Bar | null => (sym ? extra?.[sym] ?? null : bar);
+
+function onBarCore(st: State, bar: Bar, extra?: Record<string, Bar>): State {
   let s = st;
   if (s.position) {
     const p = s.position;
+    const pb = barOf(p.sym, bar, extra);
     const long = p.side === "long";
-    if (p.sl != null) {
-      const hit = long ? bar.l <= p.sl : bar.h >= p.sl;
+    if (pb && p.sl != null) {
+      const hit = long ? pb.l <= p.sl : pb.h >= p.sl;
       if (hit) {
-        const gap = long ? bar.o < p.sl : bar.o > p.sl; // gapped through the stop → worse fill at the open
-        return closeAt(s, gap ? bar.o : p.sl, bar.t, "sl");
+        const gap = long ? pb.o < p.sl : pb.o > p.sl; // gapped through the stop → worse fill at the open
+        return closeAt(s, gap ? pb.o : p.sl, bar.t, "sl");
       }
     }
-    if (p.tp != null) {
-      const hit = long ? bar.h >= p.tp : bar.l <= p.tp;
+    if (pb && p.tp != null) {
+      const hit = long ? pb.h >= p.tp : pb.l <= p.tp;
       if (hit) {
-        const gap = long ? bar.o > p.tp : bar.o < p.tp;
-        return closeAt(s, gap ? bar.o : p.tp, bar.t, "tp");
+        const gap = long ? pb.o > p.tp : pb.o < p.tp;
+        return closeAt(s, gap ? pb.o : p.tp, bar.t, "tp");
       }
     }
   }
   // Pending orders work with or without an open position (they net against it). Orders fill in the order they
   // were placed; one that fills here is not touched by the exit checks until the next candle.
   for (const o of st.orders) {
+    // an order in another instrument waits while a position is open (it cannot net against it)
+    if (s.position && (s.position.sym ?? "") !== (o.sym ?? "")) continue;
+    const ob = barOf(o.sym, bar, extra);
+    if (!ob) continue;
     const buy = o.side === "long";
     // buy limit / sell stop fill when price trades down to the level; sell limit / buy stop when it trades up
     const needsDrop = (buy && o.kind === "limit") || (!buy && o.kind === "stop");
-    const hit = needsDrop ? bar.l <= o.price : bar.h >= o.price;
+    const hit = needsDrop ? ob.l <= o.price : ob.h >= o.price;
     if (!hit) continue;
-    const gapped = needsDrop ? bar.o < o.price : bar.o > o.price;
+    const gapped = needsDrop ? ob.o < o.price : ob.o > o.price;
     // limit orders never fill worse than their price; stop orders can slip through gaps
-    const fill = gapped ? bar.o : o.price;
+    const fill = gapped ? ob.o : o.price;
     s = { ...s, orders: s.orders.filter((x) => x.id !== o.id) };
-    s = marketOrder(s, o.side, o.size, fill, bar.t, o.sl, o.tp, "order");
+    s = marketOrder(s, o.side, o.size, fill, bar.t, o.sl, o.tp, "order", o.sym, o.pv);
   }
   return s;
 }
 
 /* ---------------------------------------------------------- prop rules */
 /** Equity extremes of this candle for the open position (best / worst case). */
-function extremes(st: State, bar: Bar): { best: number; worst: number } {
+function extremes(st: State, bar: Bar | null): { best: number; worst: number } {
   const p = st.position;
-  if (!p) return { best: st.balance, worst: st.balance };
-  const k = dir(p.side) * p.size * st.settings.pointValue;
+  if (!p || !bar) return { best: st.balance, worst: st.balance };
+  const k = dir(p.side) * p.size * pvOf(st, p);
   const hi = (bar.h - p.entry) * k, lo = (bar.l - p.entry) * k;
   return { best: st.balance + Math.max(hi, lo), worst: st.balance + Math.min(hi, lo) };
 }
@@ -272,7 +295,7 @@ function extremes(st: State, bar: Bar): { best: number; worst: number } {
 /** Price at which the open position's equity equals `level` (clamped to the candle). */
 function priceAtEquity(st: State, level: number, bar: Bar): number {
   const p = st.position!;
-  const px = p.entry + (level - st.balance) / (dir(p.side) * p.size * st.settings.pointValue);
+  const px = p.entry + (level - st.balance) / (dir(p.side) * p.size * pvOf(st, p));
   return Math.max(bar.l, Math.min(bar.h, px));
 }
 
@@ -292,7 +315,7 @@ export function restartAttempt(st: State, t: number): State {
 }
 
 /** Evaluate the prop-firm rules after a candle: trailing floor, daily loss limit, profit target. */
-function propCheck(st: State, bar: Bar): State {
+function propCheck(st: State, bar: Bar, extra?: Record<string, Bar>): State {
   const r = st.settings.rules;
   if (!r?.enabled || !st.prop) return st;
   let ps = st.prop;
@@ -304,24 +327,25 @@ function propCheck(st: State, bar: Bar): State {
     // new trading day: reset the daily counters, trailing-EOD floor catches up with the closing balance
     ps = { ...ps, since: ps.since ?? bar.t, dayKey: dk, dayStart: s.balance, peak: Math.max(ps.peak, s.balance), status: ps.status === "locked" ? "active" : ps.status };
   }
-  const { best, worst } = extremes(s, bar);
+  const pbar = barOf(s.position?.sym, bar, extra); // the open position may be in another instrument than the clock
+  const { best, worst } = extremes(s, pbar);
   if (r.trail === "intraday") ps = { ...ps, peak: Math.max(ps.peak, best) };
   const fail = (reason: string, price: number): State => {
     const f = flatten(s, price, bar.t);
     return { ...f, prop: { ...ps, status: "failed", reason, at: bar.t } };
   };
   const floor = floorOf(r, start, ps.peak);
-  if (worst <= floor) return fail(`Max loss limit hit (${floor.toFixed(2)})`, s.position ? priceAtEquity(s, floor, bar) : bar.c);
+  if (worst <= floor) return fail(`Max loss limit hit (${floor.toFixed(2)})`, s.position && pbar ? priceAtEquity(s, floor, pbar) : pbar?.c ?? bar.c);
   if (r.dll > 0 && ps.status === "active") {
     const lim = ps.dayStart - r.dll;
     if (worst <= lim) {
-      if (r.dllAction === "fail") return fail(`Daily loss limit hit (${r.dll})`, s.position ? priceAtEquity(s, lim, bar) : bar.c);
-      const f = flatten(s, s.position ? priceAtEquity(s, lim, bar) : bar.c, bar.t);
+      if (r.dllAction === "fail") return fail(`Daily loss limit hit (${r.dll})`, s.position && pbar ? priceAtEquity(s, lim, pbar) : pbar?.c ?? bar.c);
+      const f = flatten(s, s.position && pbar ? priceAtEquity(s, lim, pbar) : pbar?.c ?? bar.c, bar.t);
       return { ...f, prop: { ...ps, status: "locked", reason: `Daily loss limit hit (${r.dll})`, at: bar.t } };
     }
   }
   if (r.target > 0 && s.balance - start >= r.target) {
-    const f = flatten(s, bar.c, bar.t);
+    const f = flatten(s, pbar?.c ?? bar.c, bar.t);
     return { ...f, prop: { ...ps, status: "passed", reason: `Profit target reached (+${r.target})`, at: bar.t } };
   }
   return { ...s, prop: ps };

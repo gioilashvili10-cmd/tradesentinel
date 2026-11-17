@@ -101,6 +101,23 @@ let LIVE: Live | null = null;
 let LOADING = false;
 let ON_READY: ((id: string) => void) | null = null;
 
+/** The same-minute candles of the other instruments a position / pending order is in (the main one needs none). */
+const NO_LINES: ChartLine[] = [];
+function extraBars(s: State, t: number, store: Record<string, Bar[]>): Record<string, Bar> | undefined {
+  let out: Record<string, Bar> | undefined;
+  const add = (sy?: string) => {
+    if (!sy || (out && sy in out)) return;
+    const b = store[sy];
+    if (!b?.length) return;
+    let lo = 0, hi = b.length - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (b[m].t < t) lo = m + 1; else hi = m; }
+    if (b[lo].t === t) (out ??= {})[sy] = b[lo];
+  };
+  add(s.position?.sym);
+  for (const o of s.orders) add(o.sym);
+  return out;
+}
+
 function BacktestPage() {
   const fetchBars = useServerFn(fetchBacktestBars);
   const fetchDeepRaw = useServerFn(fetchFuturesBars);
@@ -964,7 +981,7 @@ function BacktestPage() {
     const end = all.length - 1;
     for (let n = 0; n < k && i < end; n++) {
       i += 1;
-      s = onBar(s, all[i]);
+      s = onBar(s, all[i], extraBars(s, all[i].t, storeRef.current));
       const rl = s.settings.rules;
       if (rl?.enabled && rl.autoRestart && s.prop && (s.prop.status === "failed" || s.prop.status === "passed")) {
         // the attempt is over: record it, open a fresh account and (optionally) jump to a later date
@@ -1221,17 +1238,39 @@ function BacktestPage() {
   const price = bars[cur]?.c ?? 0;
   const now = bars[cur]?.t ?? 0;
   const pos = st?.position ?? null;
-  const live = st ? unrealized(st, price) : 0;
+  const instOf = (sym: string): Instrument => (sym === symbol ? inst : INSTRUMENTS.find((i) => i.symbol === sym) ?? customs[sym] ?? { symbol: sym, name: sym, pointValue: 1, decimals: 2 });
+  const barsOf = (sym: string): Bar[] | null => (sym === symbol ? bars : store[sym] ?? null);
+  /** Last close of an instrument at the replay time (the main one is simply the current candle). */
+  const priceOf = (sym: string): number => {
+    if (sym === symbol) return price;
+    const b = store[sym];
+    if (!b?.length) return 0;
+    let lo = 0, hi = b.length - 1;
+    if (b[0].t > now) return b[0].c;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (b[m].t <= now) lo = m; else hi = m - 1; }
+    return b[lo].c;
+  };
+  // trades open on the instrument of the pane you clicked last; a position stays in the instrument it was opened in
+  const tradeSym = panes[active]?.symbol ?? symbol;
+  const tradeInst = instOf(tradeSym);
+  const tradePrice = priceOf(tradeSym);
+  const tagOf = (sy: string) => (sy === symbol ? undefined : sy);
+  const posSym = pos?.sym ?? symbol;
+  const posInst = instOf(posSym);
+  const posPrice = priceOf(posSym) || pos?.entry || 0;
+  const live = st ? unrealized(st, posPrice) : 0;
   const stats = useMemo(() => (st ? computeStats(st.closed, st.settings.startBalance) : null), [st]);
 
-  const lines: ChartLine[] = useMemo(() => {
-    if (!st) return [];
-    const out: ChartLine[] = [];
+  const linesBySym: Record<string, ChartLine[]> = useMemo(() => {
+    const res: Record<string, ChartLine[]> = {};
+    if (!st) return res;
+    const put = (sy: string, l: ChartLine) => { (res[sy] ??= []).push(l); };
     if (st.position) {
       const p = st.position;
+      const psy = p.sym ?? symbol;
       const sl = dragLv?.id === "sl" ? dragLv.price : p.sl;
       const tp = dragLv?.id === "tp" ? dragLv.price : p.tp;
-      const pv = st.settings.pointValue, dr = p.side === "long" ? 1 : -1;
+      const pv = p.pv ?? st.settings.pointValue, dr = p.side === "long" ? 1 : -1;
       const at = (px: number) => (px - p.entry) * dr * p.size * pv;
       const fmt2 = (n: number) => Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       const unit = cstyle.pnlUnit;
@@ -1241,61 +1280,74 @@ function BacktestPage() {
         if (unit === "percent") return `${sg}${fmt2(st.balance ? (n / st.balance) * 100 : 0)}%`;
         return `${sg}$${fmt2(n)}`;
       };
-      out.push({ id: "entry", price: p.entry, tone: "plain", label: `${p.side === "long" ? "LONG" : "SHORT"} ${p.size}`, box: { text: `~ ${sgn(live)}`, size: p.size, fill: live >= 0 ? "up" : "down", grip: true, dragSide: p.side, reverse: cstyle.reverseBtn } });
-      if (sl != null) out.push({ id: "sl", price: sl, tone: "down", label: "SL", draggable: true, box: { text: sgn(at(sl)), size: p.size, fill: "down", grip: true } });
-      if (tp != null) out.push({ id: "tp", price: tp, tone: "up", label: "TP", draggable: true, box: { text: sgn(at(tp)), size: p.size, fill: "up", grip: true } });
+      put(psy, { id: "entry", price: p.entry, tone: "plain", label: `${p.side === "long" ? "LONG" : "SHORT"} ${p.size}`, box: { text: `~ ${sgn(live)}`, size: p.size, fill: live >= 0 ? "up" : "down", grip: true, dragSide: p.side, reverse: cstyle.reverseBtn } });
+      if (sl != null) put(psy, { id: "sl", price: sl, tone: "down", label: "SL", draggable: true, box: { text: sgn(at(sl)), size: p.size, fill: "down", grip: true } });
+      if (tp != null) put(psy, { id: "tp", price: tp, tone: "up", label: "TP", draggable: true, box: { text: sgn(at(tp)), size: p.size, fill: "up", grip: true } });
     }
     for (const o of st.orders) {
       const px = dragLv?.id === o.id ? dragLv.price : o.price;
-      out.push({ id: o.id, price: px, tone: o.side === "long" ? "up" : "down", label: `${o.side === "long" ? "BUY" : "SELL"} ${o.kind.toUpperCase()}`, dashed: true, draggable: true, box: { text: `${o.side === "long" ? "BUY" : "SELL"} ${o.kind.toUpperCase()}`, size: o.size, fill: o.side === "long" ? "up" : "down", grip: true } });
+      put(o.sym ?? symbol, { id: o.id, price: px, tone: o.side === "long" ? "up" : "down", label: `${o.side === "long" ? "BUY" : "SELL"} ${o.kind.toUpperCase()}`, dashed: true, draggable: true, box: { text: `${o.side === "long" ? "BUY" : "SELL"} ${o.kind.toUpperCase()}`, size: o.size, fill: o.side === "long" ? "up" : "down", grip: true } });
     }
-    return out;
-  }, [st, dragLv, live, cstyle.pnlUnit, cstyle.reverseBtn]);
+    return res;
+  }, [st, dragLv, live, symbol, cstyle.pnlUnit, cstyle.reverseBtn]);
 
-  const marks: ExecMark[] = useMemo(() => {
-    if (!st || !cstyle.execMarks) return [];
-    const out: ExecMark[] = [];
+  const marksBySym: Record<string, ExecMark[]> = useMemo(() => {
+    const res: Record<string, ExecMark[]> = {};
+    if (!st || !cstyle.execMarks) return res;
+    const put = (sy: string | undefined, m: ExecMark) => { (res[sy ?? symbol] ??= []).push(m); };
     if (st.fills) {
       // every execution on its own: a scale-in is a new mark at ITS price, the earlier one stays where it was
       const merged: typeof st.fills = [];
       for (const f of st.fills) {
         const l = merged[merged.length - 1];
         // a reversal is one order that closes and opens at the same price: show it as one mark
-        if (l && l.t === f.t && l.price === f.price && l.side === f.side) merged[merged.length - 1] = { ...l, size: l.size + f.size };
+        if (l && l.t === f.t && l.price === f.price && l.side === f.side && l.sym === f.sym) merged[merged.length - 1] = { ...l, size: l.size + f.size };
         else merged.push(f);
       }
-      for (const f of merged) out.push({ t: f.t, price: f.price, side: f.side, label: `${f.side === "buy" ? "Buy" : "Sell"} ${f.size} @ ${f.price}`, size: f.size });
-      return out;
+      for (const f of merged) put(f.sym, { t: f.t, price: f.price, side: f.side, label: `${f.side === "buy" ? "Buy" : "Sell"} ${f.size} @ ${f.price}`, size: f.size });
+      return res;
     }
     for (const t of st.closed) {
       const long = t.side === "long";
-      out.push({ t: t.openedAt, price: t.entry, side: long ? "buy" : "sell", label: `${long ? "Buy" : "Sell"} ${t.size} @ ${t.entry}`, size: t.size });
-      out.push({ t: t.closedAt, price: t.exit, side: long ? "sell" : "buy", label: `${long ? "Sell" : "Buy"} ${t.size} @ ${t.exit}`, size: t.size });
+      put(t.sym, { t: t.openedAt, price: t.entry, side: long ? "buy" : "sell", label: `${long ? "Buy" : "Sell"} ${t.size} @ ${t.entry}`, size: t.size });
+      put(t.sym, { t: t.closedAt, price: t.exit, side: long ? "sell" : "buy", label: `${long ? "Sell" : "Buy"} ${t.size} @ ${t.exit}`, size: t.size });
     }
     if (st.position) {
       const p = st.position, long = p.side === "long";
-      out.push({ t: p.openedAt, price: p.entry, side: long ? "buy" : "sell", label: `${long ? "Buy" : "Sell"} ${p.size} @ ${p.entry}`, size: p.size });
+      put(p.sym, { t: p.openedAt, price: p.entry, side: long ? "buy" : "sell", label: `${long ? "Buy" : "Sell"} ${p.size} @ ${p.entry}`, size: p.size });
     }
-    return out;
-  }, [st, cstyle.execMarks]);
+    return res;
+  }, [st, symbol, cstyle.execMarks]);
 
   const apply = (next: State) => {
     stRef.current = next;
     setSt(next);
   };
 
+  /** One open position at a time: while one is open in another instrument, new orders are refused with a hint. */
+  const otherOpen = (s: State): boolean => {
+    if (s.position && (s.position.sym ?? "") !== (tagOf(tradeSym) ?? "")) {
+      toast.error(`A ${lookup(s.position.sym ?? symbol).name} position is open. Close it first: one open position at a time.`);
+      return true;
+    }
+    return false;
+  };
+  const tagOrder = (): { sym?: string; pv?: number } => (tagOf(tradeSym) ? { sym: tradeSym, pv: tradeInst.pointValue } : {});
+
   const submit = (side: Side) => {
     if (!st) return;
     const p0 = st.position;
     // SL/TP points only apply to a NEW position (flat, or the remainder of a reversal) — never silently overwrite the levels you've set on the chart.
+    if (otherOpen(st)) return;
+    if (!(tradePrice > 0)) return toast.error("No price for this instrument at this moment.");
     const opens = !p0 || (p0.side !== side && size > p0.size);
-    const sl = opens && slPts.trim() ? round(side === "long" ? price - Number(slPts) : price + Number(slPts), inst.decimals) : null;
-    const tp = opens && tpPts.trim() ? round(side === "long" ? price + Number(tpPts) : price - Number(tpPts), inst.decimals) : null;
+    const sl = opens && slPts.trim() ? round(side === "long" ? tradePrice - Number(slPts) : tradePrice + Number(slPts), tradeInst.decimals) : null;
+    const tp = opens && tpPts.trim() ? round(side === "long" ? tradePrice + Number(tpPts) : tradePrice - Number(tpPts), tradeInst.decimals) : null;
     if ((slPts.trim() && !(Number(slPts) > 0)) || (tpPts.trim() && !(Number(tpPts) > 0))) return toast.error("SL / TP distances must be positive numbers.");
     if (!(size > 0)) return toast.error("Enter a size above 0.");
     const blk = propBlock(st, size, side);
     if (blk) return toast.error(blk);
-    apply(marketOrder(st, side, size, price, now, sl, tp));
+    apply(marketOrder(st, side, size, tradePrice, now, sl, tp, "manual", tagOf(tradeSym), tradeInst.pointValue));
   };
 
   /** Place a limit/stop order at an explicit price (chart menu). */
@@ -1305,14 +1357,15 @@ function BacktestPage() {
     if (!(size > 0)) return toast.error("Enter a size above 0.");
     const blk = propBlock(s, size, side);
     if (blk) return toast.error(blk);
-    const px = round(at, inst.decimals);
+    if (otherOpen(s)) return;
+    const px = round(at, tradeInst.decimals);
     const buy = side === "long";
-    const ok = kind === "limit" ? (buy ? px < price : px > price) : buy ? px > price : px < price;
+    const ok = kind === "limit" ? (buy ? px < tradePrice : px > tradePrice) : buy ? px > tradePrice : px < tradePrice;
     if (!ok) return toast.error(`A ${buy ? "buy" : "sell"} ${kind} must be ${(kind === "limit") === buy ? "below" : "above"} the current price.`);
     const flat = !s.position || s.position.side !== side;
-    const sl = flat && slPts.trim() && Number(slPts) > 0 ? round(buy ? px - Number(slPts) : px + Number(slPts), inst.decimals) : null;
-    const tp = flat && tpPts.trim() && Number(tpPts) > 0 ? round(buy ? px + Number(tpPts) : px - Number(tpPts), inst.decimals) : null;
-    apply(placeOrder(s, { side, kind, price: px, size, sl, tp }));
+    const sl = flat && slPts.trim() && Number(slPts) > 0 ? round(buy ? px - Number(slPts) : px + Number(slPts), tradeInst.decimals) : null;
+    const tp = flat && tpPts.trim() && Number(tpPts) > 0 ? round(buy ? px + Number(tpPts) : px - Number(tpPts), tradeInst.decimals) : null;
+    apply(placeOrder(s, { side, kind, price: px, size, sl, tp, ...tagOrder() }));
   };
 
   const closeFraction = (f: number) => {
@@ -1322,7 +1375,7 @@ function BacktestPage() {
     let q = Math.round(held * f * 100) / 100;
     if (held - q < 0.005) q = held; // never leave a crumb of a position behind
     if (!(q > 0)) return toast.error("That's less than the smallest size.");
-    apply(closePartial(s, q, price, now));
+    apply(closePartial(s, q, posPrice, now));
   };
 
   const submitPending = (side: Side) => {
@@ -1331,8 +1384,9 @@ function BacktestPage() {
     if (!(p > 0)) return toast.error("Enter the order price.");
     const blk = propBlock(st, size, side);
     if (blk) return toast.error(blk);
+    if (otherOpen(st)) return;
     const buy = side === "long";
-    const valid = pendKind === "limit" ? (buy ? p < price : p > price) : buy ? p > price : p < price;
+    const valid = pendKind === "limit" ? (buy ? p < tradePrice : p > tradePrice) : buy ? p > tradePrice : p < tradePrice;
     if (!valid) {
       return toast.error(
         pendKind === "limit" ? (buy ? "A buy limit must be below the current price." : "A sell limit must be above the current price.") : buy ? "A buy stop must be above the current price." : "A sell stop must be below the current price.",
@@ -1340,9 +1394,9 @@ function BacktestPage() {
     }
     // like the chart menu: an order that only adds to the open position must not overwrite the levels already on it
     const newPos = !st.position || st.position.side !== side;
-    const sl = newPos && slPts.trim() && Number(slPts) > 0 ? round(buy ? p - Number(slPts) : p + Number(slPts), inst.decimals) : null;
-    const tp = newPos && tpPts.trim() && Number(tpPts) > 0 ? round(buy ? p + Number(tpPts) : p - Number(tpPts), inst.decimals) : null;
-    apply(placeOrder(st, { side, kind: pendKind, price: round(p, inst.decimals), size, sl, tp }));
+    const sl = newPos && slPts.trim() && Number(slPts) > 0 ? round(buy ? p - Number(slPts) : p + Number(slPts), tradeInst.decimals) : null;
+    const tp = newPos && tpPts.trim() && Number(tpPts) > 0 ? round(buy ? p + Number(tpPts) : p - Number(tpPts), tradeInst.decimals) : null;
+    apply(placeOrder(st, { side, kind: pendKind, price: round(p, tradeInst.decimals), size, sl, tp, ...tagOrder() }));
     setPendPrice("");
   };
 
@@ -1350,10 +1404,10 @@ function BacktestPage() {
     const s = stRef.current;
     if (!s) return;
     setDragLv(null);
-    if (id === "reverse") return s.position ? apply(reversePosition(s, price, now)) : undefined;
+    if (id === "reverse") return s.position ? apply(reversePosition(s, posPrice, now)) : undefined;
     if (s.orders.some((o) => o.id === id)) return apply(cancelOrder(s, id));
     if (!s.position) return;
-    if (id === "entry") apply(closePartial(s, s.position.size, price, now));
+    if (id === "entry") apply(closePartial(s, s.position.size, posPrice, now));
     else if (id === "sl") apply(setLevels(s, null, undefined));
     else if (id === "tp") apply(setLevels(s, undefined, null));
   };
@@ -1362,17 +1416,19 @@ function BacktestPage() {
     setDragLv(null);
     const s = stRef.current;
     if (!s) return;
-    const v = round(p, inst.decimals);
     const ord = s.orders.find((o) => o.id === id);
+    const lsym = ord ? ord.sym ?? symbol : s.position?.sym ?? symbol;
+    const v = round(p, instOf(lsym).decimals);
+    const lpx = priceOf(lsym);
     if (ord) {
       const buy = ord.side === "long";
-      const ok = ord.kind === "limit" ? (buy ? v < price : v > price) : buy ? v > price : v < price;
+      const ok = ord.kind === "limit" ? (buy ? v < lpx : v > lpx) : buy ? v > lpx : v < lpx;
       if (!ok) return toast.error(`A ${buy ? "buy" : "sell"} ${ord.kind} must be ${(ord.kind === "limit") === buy ? "below" : "above"} the current price.`);
       return apply(moveOrder(s, id, v));
     }
     if (!s.position) return;
     // levels must sit on the right side of the CURRENT price (a stop above entry that locks in profit is fine)
-    const err = checkLevels(s.position.side, price, id === "sl" ? v : null, id === "tp" ? v : null);
+    const err = checkLevels(s.position.side, lpx, id === "sl" ? v : null, id === "tp" ? v : null);
     if (err) return toast.error(err);
     apply(setLevels(s, id === "sl" ? v : undefined, id === "tp" ? v : undefined));
   };
@@ -1405,8 +1461,6 @@ function BacktestPage() {
     setRecs(loadSessionRecs());
   };
 
-  const instOf = (sym: string): Instrument => (sym === symbol ? inst : INSTRUMENTS.find((i) => i.symbol === sym) ?? customs[sym] ?? { symbol: sym, name: sym, pointValue: 1, decimals: 2 });
-  const barsOf = (sym: string): Bar[] | null => (sym === symbol ? bars : store[sym] ?? null);
   // script indicators that compare markets (SMT) need the other instruments' candles for the same period
   const needsList = useMemo(() => [...new Set(indsAll.flatMap((l) => scriptNeeds(l)))], [indsAll]);
   const triedExtra = useRef<Set<string>>(new Set());
@@ -1774,7 +1828,7 @@ function BacktestPage() {
   const ticket = (
     <>
       {(() => {
-        const pv = st ? propView(st, price) : null;
+        const pv = st ? propView(st, posPrice) : null;
         if (!pv || !st) return null;
         const col = pv.status === "failed" ? "#ff6b6b" : pv.status === "passed" ? "#51e08a" : pv.status === "locked" ? "#ffb04d" : null;
         const r = st.settings.rules!;
@@ -1818,7 +1872,7 @@ function BacktestPage() {
         );
       })()}
       <div className="bt-sec">
-        <div className="bt-sec-h"><span>Order</span><span className="metric-num">{price.toFixed(inst.decimals)}</span></div>
+        <div className="bt-sec-h"><span>Order{panes.length > 1 || tradeSym !== symbol ? <span style={{ opacity: 0.6, fontWeight: 500 }}> · {tradeInst.name}</span> : null}</span><span className="metric-num">{tradePrice.toFixed(tradeInst.decimals)}</span></div>
         <div className="bt-grid3">
           <Field label="Size"><input type="number" min={0} step="any" value={size} onChange={(e) => setSize(Number(e.target.value))} className="ctl" /></Field>
           <Field label="SL (pts)"><input type="number" min={0} step="any" value={slPts} onChange={(e) => setSlPts(e.target.value)} placeholder="—" className="ctl" /></Field>
@@ -1856,14 +1910,14 @@ function BacktestPage() {
             <span className={cn("metric-num", live >= 0 ? "text-primary" : "text-destructive")} style={{ fontSize: 20, fontWeight: 700 }}>{money(live, { signed: true })}</span>
           </div>
           <div style={{ fontSize: 12, opacity: 0.7, marginTop: 4 }}>
-            Entry <span className="metric-num">{pos.entry.toFixed(inst.decimals)}</span>
-            {pos.sl != null && <> · SL <span className="metric-num">{pos.sl.toFixed(inst.decimals)}</span></>}
-            {pos.tp != null && <> · TP <span className="metric-num">{pos.tp.toFixed(inst.decimals)}</span></>}
+            Entry <span className="metric-num">{pos.entry.toFixed(posInst.decimals)}</span>
+            {pos.sl != null && <> · SL <span className="metric-num">{pos.sl.toFixed(posInst.decimals)}</span></>}
+            {pos.tp != null && <> · TP <span className="metric-num">{pos.tp.toFixed(posInst.decimals)}</span></>}
           </div>
           <div className="bt-grid2" style={{ marginTop: 12 }}>
-            <button type="button" className="btn-ghost" onClick={() => apply(closePartial(st, pos.size, price, now))}>Close all</button>
+            <button type="button" className="btn-ghost" onClick={() => apply(closePartial(st, pos.size, posPrice, now))}>Close all</button>
             <button type="button" className="btn-ghost" onClick={() => {
-              const err = checkLevels(pos.side, price, pos.entry, null);
+              const err = checkLevels(pos.side, posPrice, pos.entry, null);
               if (err) return toast.error("Price hasn't moved far enough to lock break-even.");
               apply(setLevels(st, pos.entry, undefined));
             }}>SL to break-even</button>
@@ -1873,7 +1927,7 @@ function BacktestPage() {
             {[0.25, 0.5, 0.75].map((f) => (
               <button key={f} type="button" className="btn-ghost" aria-label={`Close ${f * 100}%`} onClick={() => closeFraction(f)}>{f * 100}%</button>
             ))}
-            <button type="button" className="btn-ghost" aria-label="Reverse position" onClick={() => apply(reversePosition(st, price, now))}>Flip</button>
+            <button type="button" className="btn-ghost" aria-label="Reverse position" onClick={() => apply(reversePosition(st, posPrice, now))}>Flip</button>
           </div>
           <div style={{ fontSize: 11.5, opacity: 0.6, marginTop: 8 }}>Buy/Sell with the Size box also scales in or out (opposite side reduces, more than you hold reverses).</div>
         </div>
@@ -1909,7 +1963,7 @@ function BacktestPage() {
         {st && [...st.closed].reverse().map((t, i) => (
           <div key={t.id} className="bt-trade">
             <span style={{ opacity: 0.55, width: 22 }}>{st.closed.length - i}</span>
-            <span style={{ flex: 1 }}>{t.side === "long" ? "Long" : "Short"} {t.size}{t.partial ? " (partial)" : ""} · <span className="metric-num">{t.entry.toFixed(inst.decimals)} → {t.exit.toFixed(inst.decimals)}</span></span>
+            <span style={{ flex: 1 }}>{t.side === "long" ? "Long" : "Short"} {t.size}{t.partial ? " (partial)" : ""} · <span className="metric-num">{t.entry.toFixed(instOf(t.sym ?? symbol).decimals)} → {t.exit.toFixed(instOf(t.sym ?? symbol).decimals)}</span></span>
             <span className={cn("metric-num", t.net >= 0 ? "text-primary" : "text-destructive")} style={{ fontWeight: 600 }}>{money(t.net, { signed: true })}</span>
             <span style={{ opacity: 0.55, width: 30, textAlign: "right", fontSize: 10.5, textTransform: "uppercase" }}>{t.reason}</span>
           </div>
@@ -2076,15 +2130,15 @@ function BacktestPage() {
                   locked={locked}
                   hidden={hideDraw}
                   drawings={drawMap[pn.symbol] ?? []}
-                  lines={pn.symbol === symbol ? lines : []}
-                  marks={pn.symbol === symbol ? marks : undefined}
+                  lines={linesBySym[pn.symbol] ?? NO_LINES}
+                  marks={marksBySym[pn.symbol]}
                   onActivate={() => { if (k !== active) { setActive(k); setHasSel(false); setSelId(null); } }}
                   onDrawings={(next) => changeDrawings(pn.symbol, next)}
                   onToolDone={() => { setTool(null); setHasSel(!!refs.current[pn.id]?.hasSelection()); }}
                   onSelect={(id) => { setHasSel(!!id); setSelId(id); }}
-                  onLineDrag={pn.symbol === symbol ? (id, p) => setDragLv({ id, price: p }) : undefined}
-                  onLineDrop={pn.symbol === symbol ? onLineDrop : undefined}
-                  onLineClose={pn.symbol === symbol ? onLineClose : undefined}
+                  onLineDrag={(id, p) => setDragLv({ id, price: p })}
+                  onLineDrop={onLineDrop}
+                  onLineClose={onLineClose}
                   onContext={(x, y, pr, did) => { setActive(k); if (did) { setCtxMenu(null); setDctx({ x, y, id: did }); } else { setDctx(null); setCtxMenu({ x, y, price: pr }); } }}
                 />
               </div>
@@ -2181,11 +2235,11 @@ function BacktestPage() {
         );
       })()}
       {ctxMenu && (() => {
-        const px = round(ctxMenu.price, inst.decimals);
-        const below = px < price;
+        const px = round(ctxMenu.price, tradeInst.decimals);
+        const below = px < tradePrice;
         const orderItems: [string, () => void][] = below
-          ? [[`Buy limit @ ${px.toFixed(inst.decimals)}`, () => placeAt("long", "limit", px)], [`Sell stop @ ${px.toFixed(inst.decimals)}`, () => placeAt("short", "stop", px)]]
-          : [[`Sell limit @ ${px.toFixed(inst.decimals)}`, () => placeAt("short", "limit", px)], [`Buy stop @ ${px.toFixed(inst.decimals)}`, () => placeAt("long", "stop", px)]];
+          ? [[`Buy limit @ ${px.toFixed(tradeInst.decimals)}`, () => placeAt("long", "limit", px)], [`Sell stop @ ${px.toFixed(tradeInst.decimals)}`, () => placeAt("short", "stop", px)]]
+          : [[`Sell limit @ ${px.toFixed(tradeInst.decimals)}`, () => placeAt("short", "limit", px)], [`Buy stop @ ${px.toFixed(tradeInst.decimals)}`, () => placeAt("long", "stop", px)]];
         const general: [string, () => void][] = [
           ["Edit chart…", () => setEditChart(true)],
           ["Reset view", () => refs.current[cur0?.id]?.resetView()],
