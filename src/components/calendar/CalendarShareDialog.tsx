@@ -10,6 +10,7 @@ import { LogoMark } from "@/components/LogoMark";
 import { countsInRR, type Trade } from "@/lib/trades";
 import { getSession } from "@/lib/auth";
 import { getActiveAccountId, isAllAccounts, loadAccounts } from "@/lib/accounts";
+import { NUM_FONTS, fontForPage, getDisplayPrefs } from "@/lib/display-prefs";
 
 /* A month of trading as a share card: your own photo behind a frosted P&L calendar. Everything is drawn from the same trades as the calendar page. */
 
@@ -303,6 +304,11 @@ export function CalendarShareDialog({
     return { pnl, r, green, red, wins, n, days: byDay.size, dayWr: green + red ? Math.round((green / (green + red)) * 100) : null };
   }, [byDay]);
 
+  // The typeface chosen in Settings → Appearance for the Calendar page carries over to the whole card.
+  const font = useMemo(() => NUM_FONTS.find((f) => f.id === fontForPage(getDisplayPrefs(), "calendar")) ?? NUM_FONTS[0], [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const FAM = font.stack ?? 'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
+  const NW = font.stack ? font.weight : 700; // weight for figures
+  const TW = font.stack ? Math.min(font.weight, 600) : 700; // weight for the month title
   const month = cursor.toLocaleString("en-US", { month: "long" });
   const year = cursor.getFullYear();
   const totalSign = sign(total);
@@ -429,7 +435,8 @@ export function CalendarShareDialog({
                       borderRadius: 40,
                       background: clearBg ? "transparent" : "#07090a",
                       color: "#fff",
-                      fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+                      fontFamily: FAM,
+                      boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.08)",
                       padding: "60px 60px 44px",
                       boxSizing: "border-box",
                     }}
@@ -462,27 +469,30 @@ export function CalendarShareDialog({
 
                     <div style={{ position: "relative" }}>
                       {/* header */}
-                      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 24 }}>
+                      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 24 }}>
                         <div>
-                          <div style={{ fontSize: 62, lineHeight: 1.02, fontWeight: 700, letterSpacing: "-0.03em" }}>
-                            {month} <span style={{ fontWeight: 300, opacity: 0.62 }}>{year}</span>
+                          <div style={{ fontSize: 15, letterSpacing: "0.34em", color: "rgba(255,255,255,0.5)", fontWeight: 600 }}>PROFIT &amp; LOSS</div>
+                          <div style={{ marginTop: 10, fontSize: 68, lineHeight: 1, fontWeight: TW, letterSpacing: "-0.035em", textShadow: shadow }}>
+                            {month} <span style={{ fontWeight: Math.max(300, TW - 300), opacity: 0.5 }}>{year}</span>
                           </div>
                           {opts.stats && (
-                            <div style={{ marginTop: 16, display: "flex", gap: 22, fontSize: 18, color: "rgba(255,255,255,0.7)", letterSpacing: "0.02em" }}>
-                              <span><b style={{ color: "#fff" }}>{total.days}</b> trading {total.days === 1 ? "day" : "days"}</span>
-                              <span><b style={{ color: `rgb(${POS})` }}>{total.green}</b> green</span>
-                              <span><b style={{ color: `rgb(${NEG})` }}>{total.red}</b> red</span>
-                              {total.dayWr !== null && <span><b style={{ color: "#fff" }}>{total.dayWr}%</b> day win rate</span>}
+                            <div style={{ marginTop: 20, display: "flex", alignItems: "center", gap: 14, fontSize: 17, color: "rgba(255,255,255,0.62)", letterSpacing: "0.02em", textShadow: shadow }}>
+                              <span><b data-n style={{ color: "#fff", fontWeight: NW }}>{total.days}</b> {total.days === 1 ? "day" : "days"}</span>
+                              <Sep />
+                              <span><b data-n style={{ color: `rgb(${POS})`, fontWeight: NW }}>{total.green}</b> green</span>
+                              <Sep />
+                              <span><b data-n style={{ color: `rgb(${NEG})`, fontWeight: NW }}>{total.red}</b> red</span>
+                              {total.dayWr !== null && (<><Sep /><span><b data-n style={{ color: "#fff", fontWeight: NW }}>{total.dayWr}%</b> win days</span></>)}
                             </div>
                           )}
                         </div>
                         <div style={{ textAlign: "right" }}>
-                          <div style={{ fontSize: 15, letterSpacing: "0.28em", color: "rgba(255,255,255,0.55)" }}>NET {opts.unit === "usd" ? "P&L" : "R"}</div>
-                          <div style={{ marginTop: 6, fontSize: 70, lineHeight: 1, fontWeight: 700, letterSpacing: "-0.035em", color: numTone(totalSign), textShadow: "0 6px 40px rgba(0,0,0,0.5)" }}>
+                          <div style={{ fontSize: 14, letterSpacing: "0.34em", color: "rgba(255,255,255,0.5)", fontWeight: 600 }}>NET {opts.unit === "usd" ? "P&L" : "R"}</div>
+                          <div data-n style={{ marginTop: 8, fontSize: 76, lineHeight: 1, fontWeight: NW, letterSpacing: "-0.04em", color: numTone(totalSign), textShadow: "0 8px 44px rgba(0,0,0,0.55)" }}>
                             {opts.unit === "usd" ? usd(total.pnl) : rr(total.r)}
                           </div>
                           {(opts.handle || (opts.account && accountLabel)) && (
-                            <div style={{ marginTop: 16, display: "flex", justifyContent: "flex-end", gap: 10 }}>
+                            <div style={{ marginTop: 18, display: "flex", justifyContent: "flex-end", gap: 10 }}>
                               {opts.handle && <Chip>@{handle}</Chip>}
                               {opts.account && accountLabel && <Chip dot>{accountLabel}</Chip>}
                             </div>
@@ -490,14 +500,16 @@ export function CalendarShareDialog({
                         </div>
                       </div>
 
-                      {/* grid */}
-                      <div style={{ marginTop: 40, display: "grid", gridTemplateColumns: gridCols, columnGap: 12, rowGap: 12 }}>
-                        {DAYS.slice(0, cols).map((d) => (
-                          <div key={d} style={{ fontSize: 14, letterSpacing: "0.26em", color: "rgba(255,255,255,0.5)", paddingLeft: 6 }}>{d}</div>
-                        ))}
-                        {hasWeekCol && <div style={{ fontSize: 14, letterSpacing: "0.26em", color: "rgba(255,255,255,0.5)", textAlign: "right", paddingRight: 6 }}>WEEK</div>}
+                      <div style={{ marginTop: 34, height: 1, background: "linear-gradient(90deg, rgba(255,255,255,0.0), rgba(255,255,255,0.22) 18%, rgba(255,255,255,0.22) 82%, rgba(255,255,255,0.0))" }} />
 
-                        {weeks.map((week, wi) => {
+                      {/* grid */}
+                      <div style={{ marginTop: 22, display: "grid", gridTemplateColumns: gridCols, columnGap: 10, rowGap: 10 }}>
+                        {DAYS.slice(0, cols).map((d) => (
+                          <div key={d} style={{ fontSize: 13, letterSpacing: "0.3em", color: "rgba(255,255,255,0.46)", paddingLeft: 4, fontWeight: 600, textShadow: shadow }}>{d}</div>
+                        ))}
+                        {hasWeekCol && <div style={{ fontSize: 13, letterSpacing: "0.3em", color: "rgba(255,255,255,0.46)", textAlign: "right", paddingRight: 4, fontWeight: 600, textShadow: shadow }}>WEEK</div>}
+
+                        {weeks.filter((w) => w.slice(0, cols).some((c) => c.inMonth)).map((week, wi) => {
                           const cells = week.slice(0, cols);
                           const wk = week.reduce((a, c) => { const v = byDay.get(dayKey(c.date)); return v ? { pnl: a.pnl + v.pnl, r: a.r + v.r, n: a.n + 1 } : a; }, { pnl: 0, r: 0, n: 0 });
                           return (
@@ -506,36 +518,34 @@ export function CalendarShareDialog({
                                 const v = c.inMonth ? byDay.get(dayKey(c.date)) : undefined;
                                 const s = v ? sign(v) : 0;
                                 const c2 = v ? tone(s) : "";
+                                const dot = s > 0 ? `rgb(${POS})` : s < 0 ? `rgb(${NEG})` : "rgba(255,255,255,0.5)";
                                 return (
                                   <div
                                     key={c.date.toISOString()}
                                     data-tile={c.date.toISOString()}
                                     style={{
-                                      height: 112,
+                                      position: "relative",
+                                      height: 108,
                                       boxSizing: "border-box",
-                                      borderRadius: 20,
-                                      padding: "12px 14px",
+                                      borderRadius: 22,
+                                      padding: "14px 16px 13px",
                                       overflow: "hidden",
-                                      // days of the neighbouring months only keep their number, like a quiet placeholder
-                                      border: !c.inMonth
-                                        ? "1px solid transparent"
-                                        : opts.outline
-                                          ? v && s !== 0 && opts.tint
-                                            ? `1px solid color-mix(in srgb, ${c2} 55%, transparent)`
-                                            : "1px solid rgba(255,255,255,0.11)"
-                                          : "1px solid transparent",
-                                      ...tileBg(c.inMonth, v ? s : 0, !!v, c2, tilePos[c.date.toISOString()]),
-                                      opacity: c.inMonth ? 1 : 0.4,
+                                      // a day without trades stays open (just its number); a traded day gets the frosted tile
+                                      border: !c.inMonth ? "1px solid transparent" : v && opts.outline ? "1px solid rgba(255,255,255,0.16)" : "1px solid transparent",
+                                      ...tileBg(c.inMonth && !!v, v ? s : 0, !!v, c2, tilePos[c.date.toISOString()]),
+                                      opacity: c.inMonth ? 1 : 0.3,
                                       display: "flex",
                                       flexDirection: "column",
                                       justifyContent: "space-between",
                                     }}
                                   >
-                                    <div style={{ fontSize: 16, color: "rgba(255,255,255,0.78)", fontWeight: 500, textShadow: shadow }}>{c.date.getDate()}</div>
+                                    {v && s !== 0 && <i style={{ position: "absolute", right: 14, top: 15, width: 8, height: 8, borderRadius: 99, background: dot, boxShadow: `0 0 12px ${dot}` }} />}
+                                    {v && s !== 0 && <i style={{ position: "absolute", left: 16, right: 16, bottom: 0, height: 2, borderRadius: 2, background: `linear-gradient(90deg, ${dot}, transparent)`, opacity: 0.85 }} />}
+                                    <div data-n style={{ fontSize: 15, color: v ? "rgba(255,255,255,0.82)" : "rgba(255,255,255,0.5)", fontWeight: Math.min(NW, 600), textShadow: shadow }}>{c.date.getDate()}</div>
                                     {v && (
                                       <div>
-                                        <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: "-0.03em", color: numTone(s), lineHeight: 1, textShadow: shadow }}>{val(v)}</div>
-                                        <div style={{ marginTop: 6, fontSize: 13, color: "rgba(255,255,255,0.7)", textShadow: shadow }}>
+                                        <div data-n style={{ fontSize: 29, fontWeight: NW, letterSpacing: "-0.03em", color: numTone(s), lineHeight: 1, textShadow: shadow }}>{val(v)}</div>
+                                        <div data-n style={{ marginTop: 7, fontSize: 12.5, color: "rgba(255,255,255,0.62)", letterSpacing: "0.02em", textShadow: shadow }}>
                                           {v.count} trade{v.count === 1 ? "" : "s"} · {Math.round((v.wins / v.count) * 100)}%
                                         </div>
                                       </div>
@@ -544,14 +554,14 @@ export function CalendarShareDialog({
                                 );
                               })}
                               {hasWeekCol && (
-                                <div style={{ height: 112, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "flex-end", paddingRight: 6 }}>
+                                <div style={{ height: 108, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "flex-end", paddingRight: 4, borderLeft: "1px solid rgba(255,255,255,0.1)" }}>
                                   {wk.n > 0 ? (
                                     <>
-                                      <div style={{ fontSize: 13, color: "rgba(255,255,255,0.5)", letterSpacing: "0.04em" }}>{wk.n} traded</div>
-                                      <div style={{ marginTop: 4, fontSize: 26, fontWeight: 700, letterSpacing: "-0.02em", color: numTone(sign(wk)) }}>{val(wk)}</div>
+                                      <div data-n style={{ fontSize: 12.5, color: "rgba(255,255,255,0.5)", letterSpacing: "0.04em", textShadow: shadow }}>{wk.n} traded</div>
+                                      <div data-n style={{ marginTop: 5, fontSize: 25, fontWeight: NW, letterSpacing: "-0.025em", color: numTone(sign(wk)), textShadow: shadow }}>{val(wk)}</div>
                                     </>
                                   ) : (
-                                    <div style={{ fontSize: 20, color: "rgba(255,255,255,0.22)" }}>—</div>
+                                    <div style={{ fontSize: 18, color: "rgba(255,255,255,0.2)" }}>—</div>
                                   )}
                                 </div>
                               )}
@@ -702,9 +712,12 @@ function Swatch({ label, active, onClick, style, children }: { label: string; ac
     </button>
   );
 }
+function Sep() {
+  return <i style={{ width: 3, height: 3, borderRadius: 99, background: "rgba(255,255,255,0.35)", display: "inline-block" }} />;
+}
 function Chip({ children, dot }: { children: React.ReactNode; dot?: boolean }) {
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "9px 16px", borderRadius: 999, background: "rgba(8,10,12,0.55)", border: "1px solid rgba(255,255,255,0.16)", fontSize: 15, letterSpacing: "0.06em", color: "rgba(255,255,255,0.88)" }}>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "9px 16px", borderRadius: 999, background: "rgba(8,10,12,0.55)", border: "1px solid rgba(255,255,255,0.16)", fontSize: 15, letterSpacing: "0.08em", fontWeight: 600, color: "rgba(255,255,255,0.88)" }}>
       {dot && <i style={{ width: 7, height: 7, borderRadius: 99, background: "rgb(var(--theme-ui-rgb, 120,200,150))" }} />}
       {children}
     </span>
