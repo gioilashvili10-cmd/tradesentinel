@@ -39,7 +39,10 @@ export function unpackBars(a: Float64Array): Bar[] {
 
 const key = (sessionId: string, symbol: string) => `${sessionId}::${symbol}`;
 
+let asked = false;
 export async function putSessionBars(sessionId: string, data: Record<string, Bar[]>): Promise<boolean> {
+  // ask the browser not to evict these candles when it is short of disk space (a no-op where unsupported)
+  if (!asked) { asked = true; try { void navigator.storage?.persist?.(); } catch { /* ignore */ } }
   const db = await open();
   if (!db) return false;
   return new Promise((resolve) => {

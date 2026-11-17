@@ -814,10 +814,29 @@ function BacktestPage() {
     try {
       const live = LIVE && LIVE.id === rec.id ? LIVE : null;
       LIVE = null;
-      const data = live ? { [rec.symbols[0]]: live.bars, ...live.store } : await getSessionBars(rec.id, rec.symbols);
+      let data: Record<string, Bar[]> | null = live ? { [rec.symbols[0]]: live.bars, ...live.store } : await getSessionBars(rec.id, rec.symbols);
+      const rebuilt: { sy: string; p: Promise<{ hist: Tier[] }> }[] = [];
       if (!data) {
-        toast.error("This session's candles aren't stored in this browser (cleared site data?). Start a new session with the same dates.");
-        return;
+        // the browser dropped (or never finished writing) this session's candles: fetch the same period again instead of giving up
+        const got: Record<string, Bar[]> = { ...(await getSessionBarsLoose(rec.id, rec.symbols)) };
+        const need = rec.symbols.filter((sy) => !got[sy]);
+        const tid = toast.loading("Restoring this session's candles…");
+        try {
+          for (const sy of need) {
+            if (!hasDeepHistory(sy)) throw new Error("unsupported");
+            const r = await loadDeepSymbol(sy, { fromDay: isoDay(rec.dataFrom), toDay: isoDay(Math.max(rec.dataTo, rec.cursorT) + dayMs) });
+            if (!r.ok) throw new Error(r.error);
+            got[sy] = r.bars;
+            const later = (r as { later?: Promise<{ hist: Tier[] }> }).later;
+            if (later) rebuilt.push({ sy, p: later });
+          }
+          void putSessionBars(rec.id, Object.fromEntries(need.map((sy) => [sy, got[sy]])));
+          data = got;
+          toast.success("Candles restored", { id: tid });
+        } catch {
+          toast.error("Couldn't restore this session's candles right now: the data source didn't answer. Your account and trades are safe, try opening it again in a moment.", { id: tid });
+          return;
+        }
       }
       const main = data[rec.symbols[0]];
       const cs = rec.customs ?? {};
@@ -850,6 +869,14 @@ function BacktestPage() {
       meta.current = { createdAt: rec.createdAt, strategy: rec.strategy, startT: rec.startT, dataFrom: rec.dataFrom, dataTo: rec.dataTo };
       setSessionName(rec.name);
       enterReplay(main, rec.symbols, rec.state, i);
+      // the longer history behind a restored session arrives in the background, and is kept for next time
+      for (const { sy, p } of rebuilt) {
+        void p.then(({ hist: th }) => {
+          if (sessionId.current !== rec.id || !th.length) return;
+          setHist((m) => ({ ...m, [sy]: th }));
+          void putSessionBars(rec.id, Object.fromEntries(th.map((t) => [`${sy}~r${t.res}`, t.bars])));
+        }).catch(() => {});
+      }
     } finally {
       setOpening(false);
     }
