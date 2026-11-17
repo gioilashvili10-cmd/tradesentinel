@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { et } from "@/lib/news-brief";
 import { monotonePath } from "@/lib/chart-path";
 import { useMarkets } from "@/lib/news-store";
 import type { NewsEvent, Quote } from "@/lib/news.functions";
@@ -138,6 +137,15 @@ export function WeekLoad({ events, now }: { events: NewsEvent[]; now: number }) 
 }
 
 /* ------------------------------------------------------------------ trading sessions */
+const ETF = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", weekday: "short", hourCycle: "h23" });
+const WDAY: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+/** Weekday and minutes-since-midnight in New York (daylight saving handled by Intl). */
+function et(ts: number) {
+  const p = ETF.formatToParts(ts);
+  const g = (t: string) => p.find((x) => x.type === t)?.value ?? "0";
+  return { wd: WDAY[g("weekday")] ?? 0, mins: (Number(g("hour")) % 24) * 60 + Number(g("minute")) };
+}
+
 /** The windows traded, in New York time (so daylight saving moves them for you): Asia is the evening before the NY date. */
 const WINDOWS = [
   { id: "asia", name: "Asia", from: 20 * 60, to: 24 * 60, days: [0, 1, 2, 3, 4] },

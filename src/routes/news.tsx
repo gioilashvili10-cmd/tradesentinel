@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Bell, BellOff, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
-import { DayBrief } from "@/components/news/DayBrief";
 import { FuturesRail, MacroRail, MarketStrip, MarketStyles, SessionsRail, WeekLoad } from "@/components/news/MarketRails";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -101,7 +100,7 @@ function NewsPage() {
   const { prefs, update } = useNewsPrefs();
   const now = useNow(5000);
   const bk = useBreaking();
-  const [tab, setTab] = useState<"calendar" | "brief" | "breaking">("calendar");
+  const [tab, setTab] = useState<"calendar" | "breaking">("calendar");
   const [showPast, setShowPast] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
   const [perm, setPerm] = useState<NotificationPermission | "unsupported">("default");
@@ -217,7 +216,7 @@ function NewsPage() {
         </div>
         <div className="nws-head-r">
           <div className="nws-seg" role="tablist" aria-label="News view">
-            {([["calendar", "Calendar"], ["brief", "Brief"], ["breaking", "Breaking"]] as const).map(([k, l]) => (
+            {([["calendar", "Calendar"], ["breaking", "Breaking"]] as const).map(([k, l]) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} aria-pressed={tab === k} onClick={() => setTab(k)}>
                 {k === "breaking" && <span className="nws-live" aria-hidden />}
                 {l}
@@ -247,8 +246,6 @@ function NewsPage() {
           now={now}
         />
       )}
-
-      {tab === "brief" && <DayBrief events={events} status={status} now={now} />}
 
       {tab === "calendar" && (
         <>
