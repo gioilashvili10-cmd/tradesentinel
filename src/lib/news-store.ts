@@ -1,5 +1,5 @@
 import { useCallback, useSyncExternalStore } from "react";
-import { getBreakingNews, getNewsEvents, type BreakingItem, type NewsEvent, type NewsImpact } from "@/lib/news.functions";
+import { getBreakingNews, getMarketPulse, getNewsEvents, type BreakingItem, type NewsEvent, type NewsImpact, type Quote } from "@/lib/news.functions";
 import { nsGet, nsSet } from "@/lib/storage";
 
 /* ------------------------------------------------------------------ prefs */
@@ -169,3 +169,45 @@ export function useBreaking(): BreakingState {
 
 /** Current brand mark for notifications (query string defeats icons the OS cached from older logos). */
 export const NOTIFY_ICON = "/icon-192.png?v=4";
+
+/* ------------------------------------------------------------- market pulse */
+interface MarketState {
+  quotes: Quote[];
+  status: "idle" | "loading" | "ready" | "error";
+  at: number;
+}
+let markets: MarketState = { quotes: [], status: "idle", at: 0 };
+const mSubs = new Set<() => void>();
+const setMarkets = (n: MarketState) => {
+  markets = n;
+  mSubs.forEach((f) => f());
+};
+let mInflight: Promise<void> | null = null;
+
+export function refreshMarkets(): Promise<void> {
+  if (mInflight) return mInflight;
+  if (markets.status !== "ready") setMarkets({ ...markets, status: "loading" });
+  mInflight = (async () => {
+    try {
+      const r = await getMarketPulse();
+      if (r.ok) setMarkets({ quotes: r.quotes, status: "ready", at: Date.now() });
+      else setMarkets({ ...markets, status: markets.quotes.length ? "ready" : "error" });
+    } catch {
+      setMarkets({ ...markets, status: markets.quotes.length ? "ready" : "error" });
+    } finally {
+      mInflight = null;
+    }
+  })();
+  return mInflight;
+}
+
+export function useMarkets(): MarketState {
+  return useSyncExternalStore(
+    (cb) => {
+      mSubs.add(cb);
+      return () => mSubs.delete(cb);
+    },
+    () => markets,
+    () => markets,
+  );
+}

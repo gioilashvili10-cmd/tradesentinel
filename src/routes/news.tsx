@@ -2,9 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Bell, BellOff, Newspaper, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { FuturesRail, MacroRail, MarketStrip, MarketStyles, WeekLoad } from "@/components/news/MarketRails";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { LEAD_OPTIONS, NOTIFY_ICON, refreshBreaking, refreshNews, useBreaking, useNewsFeed, useNewsPrefs } from "@/lib/news-store";
+import { LEAD_OPTIONS, NOTIFY_ICON, refreshBreaking, refreshMarkets, refreshNews, useBreaking, useNewsFeed, useNewsPrefs } from "@/lib/news-store";
 import type { BreakingItem, NewsEvent, NewsImpact } from "@/lib/news.functions";
 import { cn } from "@/lib/utils";
 
@@ -113,6 +114,13 @@ function NewsPage() {
     return () => window.clearInterval(id);
   }, []);
   useEffect(() => {
+    void refreshMarkets();
+    const id = window.setInterval(() => { if (!document.hidden) void refreshMarkets(); }, 30_000);
+    const vis = () => { if (!document.hidden) void refreshMarkets(); };
+    document.addEventListener("visibilitychange", vis);
+    return () => { window.clearInterval(id); document.removeEventListener("visibilitychange", vis); };
+  }, []);
+  useEffect(() => {
     setPerm(typeof Notification === "undefined" ? "unsupported" : Notification.permission);
   }, []);
 
@@ -166,9 +174,16 @@ function NewsPage() {
   const soon = next ? Math.min(1, Math.max(0, 1 - (next.ts - now) / (6 * 3600_000))) : 0;
 
   return (
-    <div className="nws relative mx-auto max-w-4xl px-4 py-5 sm:px-6 sm:py-7">
+    <div className="nws relative mx-auto max-w-[92rem] px-4 py-5 sm:px-6 sm:py-7">
       <NewsStyles />
+      <MarketStyles />
 
+      <div className="nws-shell">
+      <aside className="nws-rail nws-rail-l" aria-label="Index futures">
+        <FuturesRail />
+      </aside>
+
+      <div className="nws-main">
       <header className="nws-head">
         <div className="nws-head-l">
           <span className="nws-mark"><Newspaper className="h-5 w-5" /></span>
@@ -181,6 +196,8 @@ function NewsPage() {
           <RefreshCw className={cn("h-3.5 w-3.5", status === "loading" && "animate-spin")} /> Refresh
         </button>
       </header>
+
+      <div className="nws-strip"><MarketStrip /></div>
 
       <div className="nws-seg" role="tablist" aria-label="News view">
         {([["calendar", "Calendar"], ["breaking", "Breaking"]] as const).map(([k, l]) => (
@@ -364,6 +381,13 @@ function NewsPage() {
         Calendar data comes from a free public feed{fetchedAt ? ` (updated ${timeStr(fetchedAt)})` : ""}. Release times and forecasts are reliable; the released figure may not appear here,
         so keep your broker or news squawk open for the exact number.
       </p>}
+      </div>
+
+      <aside className="nws-rail nws-rail-r" aria-label="Macro gauges and release load">
+        <MacroRail />
+        <WeekLoad events={events} now={now} />
+      </aside>
+      </div>
     </div>
   );
 }
@@ -473,6 +497,16 @@ function NewsStyles() {
       .nws-hi{--c:var(--theme-neg-rgb)}
       .nws-med{--c:var(--theme-ui-rgb)}
       .nws-low{--c:var(--tint-rgb);--ca:.42}
+      .nws-main{max-width:56rem;margin:0 auto;min-width:0}
+      .nws-rail{display:none}
+      @media (min-width:1280px){
+        .nws-shell{display:grid;grid-template-columns:minmax(11rem,1fr) minmax(0,50rem) minmax(11rem,1fr);column-gap:28px;align-items:start}
+        .nws-main{max-width:none;width:100%;margin:0}
+        .nws-rail{display:block;position:sticky;top:84px;width:100%;max-width:15rem;padding-top:6px}
+        .nws-rail-l{justify-self:end}
+        .nws-rail-r{justify-self:start}
+        .nws-strip{display:none}
+      }
       .nws-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
       .nws-head-l{display:flex;align-items:center;gap:14px}
       .nws-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(var(--tint-rgb),.09),rgba(var(--tint-rgb),.02));box-shadow:0 10px 30px -14px rgba(var(--theme-ui-rgb),calc(.45*var(--glow)))}

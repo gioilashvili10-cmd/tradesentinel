@@ -200,3 +200,90 @@ export const getBreakingNews = createServerFn({ method: "GET" })
     bCache = { at: now, items: unique, sources };
     return { ok: true as const, items: unique, sources, keyed: !!key };
   });
+
+/* ====================================================================== Market pulse */
+export interface Quote {
+  id: string;
+  /** Short ticker shown in the UI. */
+  label: string;
+  name: string;
+  /** "yield" quotes are shown as a change in basis points, everything else as a percentage. */
+  kind: "index" | "yield";
+  price: number;
+  prev: number;
+  /** Change against the previous close: percent, or basis points for yields. */
+  chg: number;
+  hi: number;
+  lo: number;
+  /** Intraday closes, thinned to at most ~40 points. */
+  spark: number[];
+  /** Epoch ms of the last bar. */
+  ts: number;
+}
+
+const QUOTES: Array<{ id: string; sym: string; label: string; name: string; kind: Quote["kind"] }> = [
+  { id: "nq", sym: "NQ=F", label: "NQ", name: "Nasdaq 100", kind: "index" },
+  { id: "es", sym: "ES=F", label: "ES", name: "S&P 500", kind: "index" },
+  { id: "ym", sym: "YM=F", label: "YM", name: "Dow Jones", kind: "index" },
+  { id: "rty", sym: "RTY=F", label: "RTY", name: "Russell 2k", kind: "index" },
+  { id: "vix", sym: "^VIX", label: "VIX", name: "Volatility", kind: "index" },
+  { id: "dxy", sym: "DX-Y.NYB", label: "DXY", name: "US Dollar", kind: "index" },
+  { id: "tnx", sym: "^TNX", label: "10Y", name: "Yield", kind: "yield" },
+  { id: "gold", sym: "GC=F", label: "GOLD", name: "Gold", kind: "index" },
+];
+
+async function oneQuote(q: (typeof QUOTES)[number]): Promise<Quote | null> {
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(q.sym)}?range=1d&interval=5m&includePrePost=true`;
+  const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" }, signal: AbortSignal.timeout(12_000) });
+  if (!res.ok) return null;
+  const json = (await res.json()) as {
+    chart?: { result?: Array<{ meta?: Record<string, number | undefined>; timestamp?: number[]; indicators?: { quote?: Array<{ close?: (number | null)[] }> } }> };
+  };
+  const r = json.chart?.result?.[0];
+  if (!r?.meta) return null;
+  const ts = r.timestamp ?? [];
+  const closes = r.indicators?.quote?.[0]?.close ?? [];
+  const pts: Array<{ t: number; c: number }> = [];
+  closes.forEach((c, i) => {
+    if (c != null && Number.isFinite(c) && c > 0 && ts[i]) pts.push({ t: ts[i] * 1000, c });
+  });
+  const price = r.meta.regularMarketPrice ?? pts[pts.length - 1]?.c;
+  const prev = r.meta.chartPreviousClose ?? r.meta.previousClose;
+  if (!price || !prev || !(price > 0) || !(prev > 0)) return null;
+  const vals = pts.map((p) => p.c);
+  const step = Math.max(1, Math.ceil(vals.length / 40));
+  const spark = vals.filter((_, i) => i % step === 0 || i === vals.length - 1);
+  const hi = Math.max(r.meta.regularMarketDayHigh ?? 0, ...vals, price);
+  const lo = Math.min(r.meta.regularMarketDayLow ?? Infinity, ...vals, price);
+  return {
+    id: q.id,
+    label: q.label,
+    name: q.name,
+    kind: q.kind,
+    price,
+    prev,
+    chg: q.kind === "yield" ? (price - prev) * 100 : ((price - prev) / prev) * 100,
+    hi,
+    lo,
+    spark,
+    ts: pts[pts.length - 1]?.t ?? (r.meta.regularMarketTime ? r.meta.regularMarketTime * 1000 : Date.now()),
+  };
+}
+
+let qCache: { at: number; quotes: Quote[] } | null = null;
+const Q_TTL = 20_000;
+
+/** Daily move of the index futures and a few macro gauges. Short server cache; falls back to the last good copy. */
+export const getMarketPulse = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async () => {
+    const now = Date.now();
+    if (qCache && now - qCache.at < Q_TTL) return { ok: true as const, quotes: qCache.quotes, at: qCache.at };
+    const settled = await Promise.allSettled(QUOTES.map((q) => oneQuote(q)));
+    const fresh = settled.map((s) => (s.status === "fulfilled" ? s.value : null));
+    // keep the last good value for any symbol that failed this round, so one flaky request never blanks a row
+    const quotes = QUOTES.map((q, i) => fresh[i] ?? qCache?.quotes.find((x) => x.id === q.id) ?? null).filter((x): x is Quote => !!x);
+    if (!quotes.length) return { ok: false as const, error: "quotes_unavailable" as const };
+    qCache = { at: now, quotes };
+    return { ok: true as const, quotes, at: now };
+  });
