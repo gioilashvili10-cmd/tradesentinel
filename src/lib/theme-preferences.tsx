@@ -356,11 +356,13 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const displayLoadedFor = useRef<string | null>(null);
   // Derived (not an effect), so there is no frame between "signed in" and "look not ready yet".
-  const cloudReady = !userId || loadedFor === userId || (typeof window !== "undefined" && lookTrusted(userId));
+  // The app is only shown once the saved look (colours, fonts, card styles) has been read from the account — even when
+  // this device has a copy, because the account may hold a newer one and the swap after the first paint is what looked broken.
+  const cloudReady = !userId || loadedFor === userId;
   // Never keep someone waiting on a slow network: after a moment, show the app with what this device has.
   useEffect(() => {
     if (!userId || cloudReady) return;
-    const t = window.setTimeout(() => setLoadedFor(userId), 3500);
+    const t = window.setTimeout(() => setLoadedFor(userId), lookTrusted(userId) ? 2000 : 3500);
     return () => window.clearTimeout(t);
   }, [userId, cloudReady]);
   // True from the moment the user edits a color until that edit has been saved.
