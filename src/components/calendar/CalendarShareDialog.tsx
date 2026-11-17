@@ -362,7 +362,11 @@ export function CalendarShareDialog({
     const node = cardRef.current;
     if (!node) return null;
     // let fonts + the photo finish decoding so the first export is never blank
-    try { await document.fonts?.ready; } catch { /* ignore */ }
+    try {
+      // make sure the chosen typeface is actually loaded (in every weight the card uses) before it is drawn into the PNG
+      await Promise.all([NW, TW, 600, 400].map((w) => document.fonts?.load(`${w} 24px ${FAM}`, "0123456789$+−%JanuaryMon")));
+      await document.fonts?.ready;
+    } catch { /* ignore */ }
     await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
     return toPng(node, { pixelRatio: 2, cacheBust: true, backgroundColor: clearBg ? undefined : "#07090a", width: CW, height: node.offsetHeight, style: { transform: "none", margin: "0" } });
   };
@@ -428,6 +432,7 @@ export function CalendarShareDialog({
                 <div style={{ width: CW, transform: `scale(${scale})`, transformOrigin: "top left" }}>
                   <div
                     ref={cardRef}
+                    data-no-numfont
                     style={{
                       position: "relative",
                       width: CW,
@@ -475,11 +480,11 @@ export function CalendarShareDialog({
                             {month} <span style={{ fontWeight: Math.max(300, TW - 300), opacity: 0.5 }}>{year}</span>
                           </div>
                           <div style={{ marginTop: 14, display: "flex", alignItems: "baseline", gap: 22 }}>
-                            <div data-n style={{ fontSize: 72, lineHeight: 1, fontWeight: NW, letterSpacing: "-0.04em", color: numTone(totalSign), textShadow: "0 8px 44px rgba(0,0,0,0.55)" }}>
+                            <div style={{ fontSize: 72, lineHeight: 1, fontWeight: NW, letterSpacing: "-0.04em", color: numTone(totalSign), textShadow: "0 8px 44px rgba(0,0,0,0.55)" }}>
                               {opts.unit === "usd" ? usd(total.pnl) : rr(total.r)}
                             </div>
                             {opts.stats && (
-                              <div data-n style={{ fontSize: 15, letterSpacing: "0.12em", color: "rgba(255,255,255,0.6)", fontWeight: 600, textTransform: "uppercase", textShadow: shadow, whiteSpace: "nowrap" }}>
+                              <div style={{ fontSize: 15, letterSpacing: "0.12em", color: "rgba(255,255,255,0.6)", fontWeight: 600, textTransform: "uppercase", textShadow: shadow, whiteSpace: "nowrap" }}>
                                 {total.days} {total.days === 1 ? "day" : "days"} · {total.green} green{total.dayWr !== null ? ` · ${total.dayWr}%` : ""}
                               </div>
                             )}
@@ -527,11 +532,11 @@ export function CalendarShareDialog({
                                       justifyContent: "space-between",
                                     }}
                                   >
-                                    <div data-n style={{ fontSize: 16, color: "rgba(255,255,255,0.7)", fontWeight: Math.min(NW, 600), textShadow: shadow }}>{c.date.getDate()}</div>
+                                    <div style={{ fontSize: 16, color: "rgba(255,255,255,0.7)", fontWeight: Math.min(NW, 600), textShadow: shadow }}>{c.date.getDate()}</div>
                                     {v && (
                                       <div>
-                                        <div data-n style={{ fontSize: 28, fontWeight: NW, letterSpacing: "-0.03em", color: numTone(s), lineHeight: 1, textShadow: shadow }}>{val(v)}</div>
-                                        <div data-n style={{ marginTop: 6, fontSize: 12.5, color: "rgba(255,255,255,0.62)", letterSpacing: "0.02em", textShadow: shadow }}>
+                                        <div style={{ fontSize: 28, fontWeight: NW, letterSpacing: "-0.03em", color: numTone(s), lineHeight: 1, textShadow: shadow }}>{val(v)}</div>
+                                        <div style={{ marginTop: 6, fontSize: 12.5, color: "rgba(255,255,255,0.62)", letterSpacing: "0.02em", textShadow: shadow }}>
                                           {v.count} trade{v.count === 1 ? "" : "s"} · {Math.round((v.wins / v.count) * 100)}%
                                         </div>
                                       </div>
@@ -543,8 +548,8 @@ export function CalendarShareDialog({
                                 <div style={{ height: 108, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "flex-end", paddingRight: 6 }}>
                                   {wk.n > 0 ? (
                                     <>
-                                      <div data-n style={{ fontSize: 12.5, color: "rgba(255,255,255,0.55)", letterSpacing: "0.04em", textShadow: shadow }}>{wk.g}/{wk.n} green</div>
-                                      <div data-n style={{ marginTop: 5, fontSize: 24, fontWeight: NW, letterSpacing: "-0.025em", color: numTone(sign(wk)), textShadow: shadow }}>{val(wk)}</div>
+                                      <div style={{ fontSize: 12.5, color: "rgba(255,255,255,0.55)", letterSpacing: "0.04em", textShadow: shadow }}>{wk.g}/{wk.n} green</div>
+                                      <div style={{ marginTop: 5, fontSize: 24, fontWeight: NW, letterSpacing: "-0.025em", color: numTone(sign(wk)), textShadow: shadow }}>{val(wk)}</div>
                                     </>
                                   ) : null}
                                 </div>
