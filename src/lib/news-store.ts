@@ -10,11 +10,13 @@ export interface NewsPrefs {
   leads: number[];
   /** Alert on unscheduled headlines (Fed speakers, tariffs, breaking news). */
   breaking: boolean;
+  /** Breaking tab shows only market-moving headlines (default on). */
+  hotOnly: boolean;
 }
 export const LEAD_OPTIONS = [30, 15, 5, 1, 0] as const;
 const PREFS_KEY = "ts-news-prefs-v1";
 const PEVT = "ts-news-prefs-change";
-const DEFAULT_PREFS: NewsPrefs = { impacts: { High: true, Medium: false, Low: false }, notify: false, leads: [5, 0], breaking: true };
+const DEFAULT_PREFS: NewsPrefs = { impacts: { High: true, Medium: false, Low: false }, notify: false, leads: [5, 0], breaking: true, hotOnly: true };
 
 let prefsRaw: string | null = null;
 let prefsCache: NewsPrefs = DEFAULT_PREFS;
@@ -29,6 +31,7 @@ function readPrefs(): NewsPrefs {
       impacts: { High: p?.impacts?.High ?? true, Medium: p?.impacts?.Medium ?? false, Low: p?.impacts?.Low ?? false },
       notify: !!p?.notify,
       breaking: p?.breaking ?? true,
+      hotOnly: p?.hotOnly ?? true,
       leads: Array.isArray(p?.leads) ? p!.leads!.filter((n) => LEAD_OPTIONS.includes(n as 0)) : DEFAULT_PREFS.leads,
     };
   } catch {

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { headlineKey, isMarketMoving, isOfficialMoving } from "@/lib/news-filter";
 
 export type NewsImpact = "High" | "Medium" | "Low";
 export interface NewsEvent {
@@ -96,16 +97,7 @@ export interface BreakingItem {
   hot: boolean;
 }
 
-const HOT = [
-  "fed", "fomc", "powell", "rate cut", "rate hike", "interest rate", "inflation", "cpi", "pce", "ppi", "nonfarm", "payroll", "jobs report", "unemployment",
-  "gdp", "recession", "treasury", "yield", "tariff", "trump", "white house", "sanction", "china", "war", "missile", "attack", "ceasefire", "iran", "israel",
-  "russia", "ukraine", "opec", "oil", "default", "shutdown", "debt ceiling", "bank failure", "emergency", "halt", "downgrade", "bessent", "waller", "jefferson",
-  "strike", "strikes", "invasion", "nuclear", "troops", "drone", "gaza", "hamas", "hezbollah", "taiwan", "north korea", "hormuz", "explosion", "airstrike", "blockade", "coup", "assassination", "tariffs", "stocks", "wall street", "dow", "nasdaq", "s&p", "crash", "selloff", "plunge", "surge", "bitcoin", "williams", "bowman", "musalem", "hammack", "goolsbee", "kashkari", "logan",
-];
-const isHot = (t: string) => {
-  const s = t.toLowerCase();
-  return HOT.some((k) => (k.length <= 4 ? new RegExp(`\\b${k}\\b`).test(s) : s.includes(k)));
-};
+const isHot = isMarketMoving;
 
 /** `official` sources are always relevant; news outlets are filtered by market-moving keywords. */
 const RSS_SOURCES: Array<{ name: string; url: string; official?: boolean }> = [
@@ -145,7 +137,7 @@ async function fromRss(src: { name: string; url: string; official?: boolean }): 
     const link = tag(b, "link");
     const ts = Date.parse(tag(b, "pubDate") || tag(b, "dc:date"));
     if (!title || !Number.isFinite(ts)) continue;
-    out.push({ id: `${src.name}|${link || title}`, title, source: src.name, url: link, ts, hot: src.official ? true : isHot(title) });
+    out.push({ id: `${src.name}|${link || title}`, title, source: src.name, url: link, ts, hot: src.official ? isOfficialMoving(src.name, title) : isHot(title) });
   }
   return out;
 }
@@ -193,9 +185,16 @@ export const getBreakingNews = createServerFn({ method: "GET" })
       return { ok: false as const, error: "feed_unavailable" as const };
     }
     const seen = new Set<string>();
+    const seenText = new Set<string>();
     const unique = items
-      .filter((i) => (seen.has(i.id) ? false : (seen.add(i.id), true)))
       .sort((a, b) => b.ts - a.ts)
+      .filter((i) => {
+        const k = headlineKey(i.title);
+        if (seen.has(i.id) || (k && seenText.has(k))) return false;
+        seen.add(i.id);
+        if (k) seenText.add(k);
+        return true;
+      })
       .slice(0, 120);
     bCache = { at: now, items: unique, sources };
     return { ok: true as const, items: unique, sources, keyed: !!key };

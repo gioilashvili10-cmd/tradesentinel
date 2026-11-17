@@ -98,7 +98,6 @@ function NewsPage() {
   const now = useNow(5000);
   const bk = useBreaking();
   const [tab, setTab] = useState<"calendar" | "breaking">("calendar");
-  const [hotOnly, setHotOnly] = useState(false);
   const [showPast, setShowPast] = useState(false);
   const [perm, setPerm] = useState<NotificationPermission | "unsupported">("default");
   const inApp = typeof window !== "undefined" && !!(window as unknown as { tsDesktop?: { isDesktop?: boolean } }).tsDesktop?.isDesktop;
@@ -213,8 +212,8 @@ function NewsPage() {
           items={bk.items}
           status={bk.status}
           sources={bk.sources}
-          hotOnly={hotOnly}
-          setHotOnly={setHotOnly}
+          hotOnly={prefs.hotOnly}
+          setHotOnly={(v) => update({ hotOnly: v })}
           alertsOn={prefs.breaking && prefs.notify}
           setAlertsOn={(v) => {
             update({ breaking: v });
@@ -435,7 +434,7 @@ function BreakingPanel({
             <span>{sources.length ? sources.join(" · ") : "Fed · BLS"} · updates every few seconds</span>
           </div>
         </div>
-        <ToggleRow title="Market-moving only" desc="Hide routine items — keep Fed, rates, inflation, jobs, tariffs, geopolitics" checked={hotOnly} onChange={setHotOnly} />
+        <ToggleRow title="Market-moving only" desc="Just what can move futures: Fed, data, tariffs, oil, major geopolitics, mega-cap news" checked={hotOnly} onChange={setHotOnly} />
         <ToggleRow title="Alert me" desc="Notification the moment a market-moving headline appears" checked={alertsOn} onChange={setAlertsOn} last />
       </Card>
 
