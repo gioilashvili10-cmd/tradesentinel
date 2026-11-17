@@ -26,7 +26,6 @@ import { Route as ReviewsRouteImport } from './routes/reviews'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ThankYouRouteImport } from './routes/thank-you'
-import { Route as VisionRouteImport } from './routes/vision'
 import { Route as ZenRouteImport } from './routes/zen'
 import { Route as CheckoutCycleRouteImport } from './routes/checkout.$cycle'
 import { Route as TradeIdRouteImport } from './routes/trade.$id'
@@ -117,11 +116,6 @@ const ThankYouRoute = ThankYouRouteImport.update({
   path: '/thank-you',
   getParentRoute: () => rootRouteImport,
 } as any)
-const VisionRoute = VisionRouteImport.update({
-  id: '/vision',
-  path: '/vision',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ZenRoute = ZenRouteImport.update({
   id: '/zen',
   path: '/zen',
@@ -162,7 +156,6 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
-  '/vision': typeof VisionRoute
   '/zen': typeof ZenRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
@@ -186,7 +179,6 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
-  '/vision': typeof VisionRoute
   '/zen': typeof ZenRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
@@ -211,7 +203,6 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
-  '/vision': typeof VisionRoute
   '/zen': typeof ZenRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
@@ -237,7 +228,6 @@ export interface FileRouteTypes {
     | '/settings'
     | '/terms'
     | '/thank-you'
-    | '/vision'
     | '/zen'
     | '/checkout/$cycle'
     | '/trade/$id'
@@ -261,7 +251,6 @@ export interface FileRouteTypes {
     | '/settings'
     | '/terms'
     | '/thank-you'
-    | '/vision'
     | '/zen'
     | '/checkout/$cycle'
     | '/trade/$id'
@@ -285,7 +274,6 @@ export interface FileRouteTypes {
     | '/settings'
     | '/terms'
     | '/thank-you'
-    | '/vision'
     | '/zen'
     | '/checkout/$cycle'
     | '/trade/$id'
@@ -310,7 +298,6 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   TermsRoute: typeof TermsRoute
   ThankYouRoute: typeof ThankYouRoute
-  VisionRoute: typeof VisionRoute
   ZenRoute: typeof ZenRoute
   CheckoutCycleRoute: typeof CheckoutCycleRoute
   TradeIdRoute: typeof TradeIdRoute
@@ -438,13 +425,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ThankYouRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/vision': {
-      id: '/vision'
-      path: '/vision'
-      fullPath: '/vision'
-      preLoaderRoute: typeof VisionRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/zen': {
       id: '/zen'
       path: '/zen'
@@ -494,7 +474,6 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   TermsRoute: TermsRoute,
   ThankYouRoute: ThankYouRoute,
-  VisionRoute: VisionRoute,
   ZenRoute: ZenRoute,
   CheckoutCycleRoute: CheckoutCycleRoute,
   TradeIdRoute: TradeIdRoute,

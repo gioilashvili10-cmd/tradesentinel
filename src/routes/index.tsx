@@ -87,7 +87,7 @@ const INDEX: { n: string; t: string; d: string; pro?: boolean }[] = [
   { n: "07", t: "Reviews", d: "Weekly and monthly write-ups that turn results into decisions." },
   { n: "08", t: "Appearance studio", d: "Your colours, fonts and card styles. Your dashboard.", pro: true },
 ];
-const ALSO = "Multiple accounts · Share cards · News · Whiteboard · Vision board · Zen zone · Desktop app · Cloud sync";
+const ALSO = "Multiple accounts · Share cards · News · Whiteboard · Zen zone · Desktop app · Cloud sync";
 
 /* ---------- FAQ: hairline accordion ---------- */
 function FaqList() {
