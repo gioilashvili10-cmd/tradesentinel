@@ -5,7 +5,7 @@ import type { ClosedTrade, Side } from "@/lib/backtest/engine";
 import type { SessionRec } from "@/lib/backtest/sessions";
 
 /* ------------------------------------------------------------------ helpers */
-const POS = "rgb(var(--theme-metric-rgb))";
+const INK = (a: number) => `rgba(var(--tint-rgb), ${a})`;
 const NEG = "rgb(var(--theme-neg-rgb))";
 const money = (n: number, signed = false) =>
   `${n < 0 ? "-" : signed && n > 0 ? "+" : ""}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -131,133 +131,111 @@ function analyse(trs: Tr[], start: number) {
 }
 
 /* ------------------------------------------------------------------- pieces */
-function Label({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
-  return (
-    <div className="mb-3 flex items-center justify-between">
-      <div className="text-[10.5px] font-medium uppercase tracking-[0.16em] text-muted-foreground">{children}</div>
-      {right ? <div className="text-[11.5px] text-muted-foreground">{right}</div> : null}
-    </div>
-  );
-}
-const Panel = ({ children, className }: { children: React.ReactNode; className?: string }) => (
-  <div className={cn("rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4 sm:p-5", className)}>{children}</div>
+const Eyebrow = ({ children }: { children: React.ReactNode }) => (
+  <div className="text-[10.5px] font-medium uppercase tracking-[0.18em] text-muted-foreground">{children}</div>
 );
+const dayLabel = (t: number) => new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
-function EquityChart({ eq, dd, trs, start, maxDD }: { eq: number[]; dd: number[]; trs: Tr[]; start: number; maxDD: number }) {
+function EquityChart({ eq, dd, trs, start, maxDD, hov, setHov }: { eq: number[]; dd: number[]; trs: Tr[]; start: number; maxDD: number; hov: number | null; setHov: (i: number | null) => void }) {
   const uid = useId().replace(/:/g, "");
   const wrap = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(760);
-  const [hov, setHov] = useState<number | null>(null);
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const set = () => setW(Math.max(300, el.clientWidth));
+    const set = () => setW(Math.max(280, el.clientWidth));
     set();
     const ro = new ResizeObserver(set);
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const H = 214, GAP = 16, DDH = 56, PL = 6, PR = 56, PT = 12, PB = 8;
+  const H = 250, GAP = 22, DDH = 38, PL = 2, PR = 58, PT = 10, PB = 6, XL = 22;
   const n = eq.length;
   const lo0 = Math.min(...eq, start), hi0 = Math.max(...eq, start);
-  const pad = (hi0 - lo0 || Math.abs(start) * 0.01 || 1) * 0.12;
+  const pad = (hi0 - lo0 || Math.abs(start) * 0.01 || 1) * 0.14;
   const lo = lo0 - pad, hi = hi0 + pad;
   const x = (i: number) => PL + (n <= 1 ? 0 : (i / (n - 1)) * (w - PL - PR));
   const y = (v: number) => PT + (1 - (v - lo) / (hi - lo)) * (H - PT - PB);
   const dTop = H + GAP;
-  const dy = (v: number) => dTop + (maxDD < 0 ? (v / maxDD) * (DDH - 6) : 0);
+  const dy = (v: number) => dTop + (maxDD < 0 ? (v / maxDD) * (DDH - 4) : 0);
   const line = eq.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
-  const up = eq[n - 1] >= start;
-  const col = up ? POS : NEG;
   const ddLine = dd.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${dy(v).toFixed(1)}`).join(" ");
-  const ticks = [hi0, (hi0 + lo0) / 2, lo0];
+  // axis labels: top, bottom and the starting balance — dropping any that would sit on top of another
+  const ticks: number[] = [];
+  for (const v of [hi0, lo0, start]) if (ticks.every((t) => Math.abs(y(t) - y(v)) > 16)) ticks.push(v);
   const move = (e: React.PointerEvent) => {
     const r = e.currentTarget.getBoundingClientRect();
-    const px = e.clientX - r.left;
-    setHov(Math.max(0, Math.min(n - 1, Math.round(((px - PL) / (w - PL - PR)) * (n - 1)))));
+    setHov(Math.max(0, Math.min(n - 1, Math.round(((e.clientX - r.left - PL) / (w - PL - PR)) * (n - 1)))));
   };
-  const hv = hov != null ? hov : null;
-  const tr = hv != null && hv > 0 ? trs[hv - 1] : null;
-  const tipLeft = hv != null ? Math.max(8, Math.min(w - 196, x(hv) - 92)) : 0;
+  const total = H + GAP + DDH + XL;
   return (
-    <div ref={wrap} className="relative" onPointerMove={move} onPointerLeave={() => setHov(null)} style={{ height: H + GAP + DDH }}>
-      <svg width={w} height={H + GAP + DDH} role="img" aria-label="Equity curve and drawdown" style={{ display: "block", overflow: "visible" }}>
+    <div ref={wrap} onPointerMove={move} onPointerLeave={() => setHov(null)} style={{ height: total, touchAction: "pan-y" }}>
+      <svg width={w} height={total} role="img" aria-label="Equity curve and drawdown" style={{ display: "block", overflow: "visible" }}>
         <defs>
           <linearGradient id={`${uid}f`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={col} stopOpacity="0.26" />
-            <stop offset="100%" stopColor={col} stopOpacity="0" />
+            <stop offset="0%" stopColor={INK(0.16)} />
+            <stop offset="100%" stopColor={INK(0)} />
           </linearGradient>
           <linearGradient id={`${uid}d`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={NEG} stopOpacity="0" />
-            <stop offset="100%" stopColor={NEG} stopOpacity="0.34" />
+            <stop offset="100%" stopColor={NEG} stopOpacity="0.28" />
           </linearGradient>
         </defs>
         {ticks.map((v, i) => (
           <g key={i}>
-            <line x1={PL} x2={w - PR + 6} y1={y(v)} y2={y(v)} stroke="rgba(255,255,255,.06)" />
-            <text x={w - 2} y={y(v) + 3.5} textAnchor="end" fontSize="10.5" fill="rgba(255,255,255,.42)">{compact(v)}</text>
+            <line x1={PL} x2={w - PR + 10} y1={y(v)} y2={y(v)} stroke={INK(v === start ? 0.0 : 0.05)} />
+            <text x={w} y={y(v) + 3.5} textAnchor="end" fontSize="10.5" fill={INK(0.4)}>{compact(v)}</text>
           </g>
         ))}
-        <line x1={PL} x2={w - PR + 6} y1={y(start)} y2={y(start)} stroke="rgba(255,255,255,.28)" strokeDasharray="3 5" />
+        <line x1={PL} x2={w - PR + 10} y1={y(start)} y2={y(start)} stroke={INK(0.2)} strokeDasharray="2 6" />
         <path d={`${line} L${x(n - 1)},${H - PB} L${x(0)},${H - PB} Z`} fill={`url(#${uid}f)`} />
-        <path d={line} fill="none" stroke={col} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-        {n <= 60 && eq.map((v, i) => <circle key={i} cx={x(i)} cy={y(v)} r={i === n - 1 ? 3.6 : 2.2} fill={i === n - 1 ? col : "rgb(var(--bg-rgb))"} stroke={col} strokeWidth="1.4" />)}
+        <path d={line} fill="none" stroke={INK(0.92)} strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
+        <circle cx={x(n - 1)} cy={y(eq[n - 1])} r="7" fill={INK(0.12)} />
+        <circle cx={x(n - 1)} cy={y(eq[n - 1])} r="3" fill={INK(1)} />
 
-        <text x={PL} y={dTop - 4} fontSize="10" letterSpacing="0.14em" fill="rgba(255,255,255,.38)">DRAWDOWN</text>
-        <line x1={PL} x2={w - PR + 6} y1={dTop} y2={dTop} stroke="rgba(255,255,255,.1)" />
+        <line x1={PL} x2={w - PR + 10} y1={dTop} y2={dTop} stroke={INK(0.07)} />
         <path d={`${ddLine} L${x(n - 1)},${dTop} L${x(0)},${dTop} Z`} fill={`url(#${uid}d)`} />
-        <path d={ddLine} fill="none" stroke={NEG} strokeWidth="1.4" strokeLinejoin="round" opacity="0.9" />
-        <text x={w - 2} y={dTop + DDH - 2} textAnchor="end" fontSize="10.5" fill="rgba(255,255,255,.42)">{maxDD < 0 ? compact(maxDD) : "$0"}</text>
+        <path d={ddLine} fill="none" stroke={NEG} strokeWidth="1.2" strokeLinejoin="round" opacity="0.8" />
+        <text x={w} y={dTop + DDH - 4} textAnchor="end" fontSize="10.5" fill={INK(0.4)}>{maxDD < 0 ? compact(maxDD) : "$0"}</text>
+        <text x={PL} y={dTop - 7} fontSize="9.5" letterSpacing="0.16em" fill={INK(0.32)}>DRAWDOWN</text>
 
-        {hv != null && (
+        <text x={PL} y={total - 4} fontSize="10.5" fill={INK(0.4)}>{trs[0] ? dayLabel(trs[0].openedAt) : ""}</text>
+        <text x={w - PR + 10} y={total - 4} textAnchor="end" fontSize="10.5" fill={INK(0.4)}>{trs[n - 2] ? dayLabel(trs[n - 2].closedAt) : ""}</text>
+
+        {hov != null && (
           <g pointerEvents="none">
-            <line x1={x(hv)} x2={x(hv)} y1={PT} y2={H + GAP + DDH} stroke="rgba(255,255,255,.22)" />
-            <circle cx={x(hv)} cy={y(eq[hv])} r="5" fill="rgb(var(--bg-rgb))" stroke={col} strokeWidth="2" />
+            <line x1={x(hov)} x2={x(hov)} y1={PT} y2={dTop + DDH} stroke={INK(0.2)} />
+            <circle cx={x(hov)} cy={y(eq[hov])} r="4.5" fill="rgb(var(--bg-rgb))" stroke={INK(0.95)} strokeWidth="1.6" />
           </g>
         )}
       </svg>
-      {hv != null && (
-        <div className="pointer-events-none absolute z-10 rounded-xl border border-white/10 bg-[#0e0e11]/95 px-3 py-2 text-[12px] shadow-2xl backdrop-blur" style={{ left: tipLeft, top: 4, width: 184 }}>
-          <div className="text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">{hv === 0 ? "Start" : `Trade #${hv}`}</div>
-          <div className="mt-1 flex items-baseline justify-between"><span className="text-muted-foreground">Balance</span><span className="tabular-nums font-semibold">{money(eq[hv])}</span></div>
-          {tr && (
-            <>
-              <div className="flex items-baseline justify-between"><span className="text-muted-foreground">{tr.side === "long" ? "Long" : "Short"} · net</span><span className={cn("tabular-nums font-semibold", tr.net >= 0 ? "text-primary" : "text-destructive")}>{money(tr.net, true)}</span></div>
-              <div className="flex items-baseline justify-between"><span className="text-muted-foreground">Closed</span><span className="tabular-nums">{new Date(tr.closedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span></div>
-            </>
-          )}
-          <div className="flex items-baseline justify-between"><span className="text-muted-foreground">Drawdown</span><span className="tabular-nums">{dd[hv] < 0 ? money(dd[hv]) : "—"}</span></div>
-        </div>
-      )}
     </div>
   );
 }
 
-/** Bars around a centre line: green up for profit, red down for loss. */
-function NetBars({ items, h = 96, labelEvery = 1, fmtLabel }: { items: { k: string; v: number; n: number }[]; h?: number; labelEvery?: number; fmtLabel?: (k: string) => string }) {
+/** Slim bars around a centre line; light for profit, red for loss. */
+function NetBars({ items, h = 110, labelEvery = 1, fmtLabel, gap = 4 }: { items: { k: string; v: number; n: number }[]; h?: number; labelEvery?: number; fmtLabel?: (k: string) => string; gap?: number }) {
   const max = Math.max(1, ...items.map((i) => Math.abs(i.v)));
   return (
     <div>
-      <div className="relative flex gap-[3px]" style={{ height: h }}>
-        <div className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-white/[0.12]" />
+      <div className="relative flex" style={{ height: h, gap }}>
+        <div className="pointer-events-none absolute inset-x-0 top-1/2 h-px" style={{ background: INK(0.1) }} />
         {items.map((it) => {
           const pct = (Math.abs(it.v) / max) * 50;
+          const lab = fmtLabel ? fmtLabel(it.k) : it.k;
           return (
-            <div key={it.k} className="group relative flex-1" title={`${fmtLabel ? fmtLabel(it.k) : it.k}: ${it.n ? money(it.v, true) : "no trades"}${it.n ? ` · ${it.n} trade${it.n === 1 ? "" : "s"}` : ""}`}>
-              {it.n > 0 && (
-                <div
-                  className="absolute inset-x-0 rounded-[3px] transition-opacity group-hover:opacity-100"
-                  style={it.v >= 0
-                    ? { bottom: "50%", height: `${Math.max(pct, 2)}%`, background: `linear-gradient(0deg, color-mix(in srgb, ${POS} 25%, transparent), ${POS})`, opacity: 0.85 }
-                    : { top: "50%", height: `${Math.max(pct, 2)}%`, background: `linear-gradient(180deg, color-mix(in srgb, ${NEG} 25%, transparent), ${NEG})`, opacity: 0.85 }}
-                />
+            <div key={it.k} className="group relative flex-1" title={`${lab}: ${it.n ? `${money(it.v, true)} · ${it.n} trade${it.n === 1 ? "" : "s"}` : "no trades"}`}>
+              {it.n > 0 ? (
+                <div className="absolute inset-x-[12%] rounded-[2px] opacity-80 transition-opacity duration-150 group-hover:opacity-100"
+                  style={it.v >= 0 ? { bottom: "50%", height: `${Math.max(pct, 1.5)}%`, background: INK(0.9) } : { top: "50%", height: `${Math.max(pct, 1.5)}%`, background: NEG }} />
+              ) : (
+                <div className="absolute left-1/2 top-1/2 h-[2px] w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: INK(0.2) }} />
               )}
-              {it.n === 0 && <div className="absolute left-1/2 top-1/2 h-[3px] w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/[0.18]" />}
             </div>
           );
         })}
       </div>
-      <div className="mt-2 flex gap-[3px] text-[10.5px] text-muted-foreground">
+      <div className="mt-2.5 flex text-[10.5px] text-muted-foreground" style={{ gap }}>
         {items.map((it, i) => (
           <div key={it.k} className="flex-1 text-center">{i % labelEvery === 0 ? (fmtLabel ? fmtLabel(it.k) : it.k) : ""}</div>
         ))}
@@ -270,7 +248,7 @@ function Histogram({ values }: { values: number[] }) {
   const bins = useMemo(() => {
     if (!values.length) return [];
     const lo = Math.min(...values), hi = Math.max(...values);
-    const nb = Math.max(5, Math.min(14, Math.round(Math.sqrt(values.length) * 2)));
+    const nb = Math.max(6, Math.min(16, Math.round(Math.sqrt(values.length) * 2)));
     const step = (hi - lo) / nb || 1;
     const out = Array.from({ length: nb }, (_, i) => ({ a: lo + i * step, b: lo + (i + 1) * step, n: 0 }));
     for (const v of values) out[Math.min(nb - 1, Math.floor((v - lo) / step))].n++;
@@ -279,17 +257,13 @@ function Histogram({ values }: { values: number[] }) {
   const max = Math.max(1, ...bins.map((b) => b.n));
   return (
     <div>
-      <div className="flex items-end gap-[3px]" style={{ height: 96 }}>
-        {bins.map((b, i) => {
-          const mid = (b.a + b.b) / 2;
-          const c = mid >= 0 ? POS : NEG;
-          return (
-            <div key={i} className="flex-1 rounded-t-[3px]" title={`${money(b.a, true)} → ${money(b.b, true)}: ${b.n} trade${b.n === 1 ? "" : "s"}`}
-              style={{ height: b.n ? `${Math.max(6, (b.n / max) * 100)}%` : 2, background: b.n ? `linear-gradient(180deg, ${c}, color-mix(in srgb, ${c} 25%, transparent))` : "rgba(255,255,255,.1)", opacity: b.n ? 0.85 : 1 }} />
-          );
-        })}
+      <div className="flex items-end gap-[4px]" style={{ height: 110 }}>
+        {bins.map((b, i) => (
+          <div key={i} className="flex-1 rounded-t-[2px] opacity-80 transition-opacity duration-150 hover:opacity-100" title={`${money(b.a, true)} → ${money(b.b, true)}: ${b.n} trade${b.n === 1 ? "" : "s"}`}
+            style={{ height: b.n ? `${Math.max(5, (b.n / max) * 100)}%` : 2, background: b.n ? ((b.a + b.b) / 2 >= 0 ? INK(0.9) : NEG) : INK(0.1) }} />
+        ))}
       </div>
-      <div className="mt-2 flex justify-between text-[10.5px] tabular-nums text-muted-foreground">
+      <div className="mt-2.5 flex justify-between text-[10.5px] tabular-nums text-muted-foreground">
         <span>{bins.length ? compact(bins[0].a) : ""}</span>
         <span>{bins.length ? compact(bins[bins.length - 1].b) : ""}</span>
       </div>
@@ -297,158 +271,216 @@ function Histogram({ values }: { values: number[] }) {
   );
 }
 
-function Split({ rows }: { rows: { k: string; n: number; net: number; wr?: number }[] }) {
+function Rows({ rows }: { rows: { k: string; n: number; net: number; wr?: number }[] }) {
   const tot = Math.max(1, ...rows.map((r) => r.n));
   return (
-    <div className="space-y-3.5">
+    <div className="space-y-5">
       {rows.map((r) => (
         <div key={r.k}>
-          <div className="mb-1.5 flex items-baseline justify-between text-[12.5px]">
-            <span className="font-medium capitalize">{r.k}</span>
-            <span className="flex items-baseline gap-3">
-              <span className="text-muted-foreground">{r.n} trade{r.n === 1 ? "" : "s"}{r.wr != null ? ` · ${r.wr.toFixed(0)}% win` : ""}</span>
-              <span className={cn("tabular-nums font-semibold", r.net >= 0 ? "text-primary" : "text-destructive")}>{money(r.net, true)}</span>
-            </span>
+          <div className="flex items-baseline justify-between gap-3 text-[13px]">
+            <span className="capitalize">{r.k}</span>
+            <span className={cn("tabular-nums", r.net >= 0 ? "text-primary" : "text-destructive")}>{money(r.net, true)}</span>
           </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
-            <div className="h-full rounded-full" style={{ width: `${(r.n / tot) * 100}%`, background: r.net >= 0 ? POS : NEG, opacity: 0.8 }} />
+          <div className="mt-2 h-[2px] overflow-hidden rounded-full" style={{ background: INK(0.08) }}>
+            <div className="h-full rounded-full" style={{ width: `${(r.n / tot) * 100}%`, background: r.net >= 0 ? INK(0.75) : NEG }} />
           </div>
+          <div className="mt-1.5 text-[11.5px] text-muted-foreground">{r.n} trade{r.n === 1 ? "" : "s"}{r.wr != null ? ` · ${r.wr.toFixed(0)}% win rate` : ""}</div>
         </div>
       ))}
     </div>
   );
 }
 
-function Kpi({ label, value, sub }: { label: string; value: string; sub?: string }) {
+function Block({ title, note, children, className }: { title: string; note?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <div className="border-b border-r border-white/[0.06] px-4 py-4">
-      <div className="text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground">{label}</div>
-      <div className="mt-1.5 text-[20px] font-semibold leading-tight tabular-nums">{value}</div>
-      {sub ? <div className="mt-1 text-[11.5px] leading-snug text-muted-foreground">{sub}</div> : null}
+    <section className={className}>
+      <Eyebrow>{title}</Eyebrow>
+      <div className="mb-5 mt-1.5 min-h-[18px] text-[12.5px] text-muted-foreground">{note}</div>
+      {children}
+    </section>
+  );
+}
+
+function Stat({ label, value, sub, meter }: { label: string; value: string; sub?: string; meter?: number }) {
+  return (
+    <div>
+      <Eyebrow>{label}</Eyebrow>
+      <div className="mt-2.5 text-[28px] font-medium leading-none tracking-tight tabular-nums">{value}</div>
+      {meter != null && (
+        <div className="mt-3.5 h-[2px] overflow-hidden rounded-full" style={{ background: INK(0.08) }}>
+          <div className="h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, meter))}%`, background: INK(0.8) }} />
+        </div>
+      )}
+      {sub ? <div className="mt-3 text-[12px] leading-snug text-muted-foreground">{sub}</div> : null}
     </div>
   );
 }
+
+function Line({ k, v }: { k: string; v: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 py-3" style={{ borderBottom: `1px solid ${INK(0.06)}` }}>
+      <span className="text-[13px] text-muted-foreground">{k}</span>
+      <span className="text-[13.5px] tabular-nums">{v}</span>
+    </div>
+  );
+}
+
+const REASON: Record<string, string> = { sl: "Stop", tp: "Target", manual: "Manual", order: "Order", rule: "Prop rule", end: "Session end" };
+type Tab = "overview" | "patterns" | "trades";
 
 /* --------------------------------------------------------------------- main */
 export function SessionAnalytics({ rec, nameOf }: { rec: SessionRec; nameOf: (rec: SessionRec, symbol: string) => string }) {
   const trs = useMemo(() => fold(rec.state.closed), [rec.state.closed]);
   const a = useMemo(() => analyse(trs, rec.startBalance), [trs, rec.startBalance]);
+  const [tab, setTab] = useState<Tab>("overview");
+  const [hov, setHov] = useState<number | null>(null);
   const retPct = rec.startBalance ? (a.net / rec.startBalance) * 100 : 0;
   const multiSym = a.syms.length > 1;
   const symName = (k: string) => (k === "_main" ? nameOf(rec, rec.symbols[0]) : nameOf(rec, k));
   const fills = rec.state.closed.length;
 
+  // hero readout: the whole session at rest, the point under the pointer on hover
+  const hv = hov != null && hov < a.eq.length ? hov : null;
+  const hvTrade = hv != null && hv > 0 ? trs[hv - 1] : null;
+  const heroNet = hv != null ? a.eq[hv] - rec.startBalance : a.net;
+  const heroPct = rec.startBalance ? (heroNet / rec.startBalance) * 100 : 0;
+
+  // plain-language reads for the Patterns tab
+  const dayBest = [...a.wk.slice(0, 5)].filter((d) => d.n).sort((x, y) => y.v - x.v)[0];
+  const dayWorst = [...a.wk.slice(0, 5)].filter((d) => d.n).sort((x, y) => x.v - y.v)[0];
+  const hrTraded = a.hr.filter((h) => h.n);
+  const hrBest = [...hrTraded].sort((x, y) => y.v - x.v)[0];
+  const hrWorst = [...hrTraded].sort((x, y) => x.v - y.v)[0];
+  const hMin = hrTraded.length ? Math.min(...hrTraded.map((h) => Number(h.k))) : 8, hMax = hrTraded.length ? Math.max(...hrTraded.map((h) => Number(h.k))) : 16;
+  let h0 = Math.max(0, hMin - 1), h1 = Math.min(23, hMax + 1);
+  while (h1 - h0 < 7) { if (h0 > 0) h0--; if (h1 - h0 < 7 && h1 < 23) h1++; }
+  const hourItems = a.hr.slice(h0, h1 + 1);
+  const lastN = trs.slice(-40);
+  const firstNo = trs.length - lastN.length;
+  const hh = (k: string) => `${Number(k) % 12 || 12}${Number(k) < 12 ? "a" : "p"}`;
+
+  const tabs: [Tab, string][] = [["overview", "Overview"], ["patterns", "Patterns"], ["trades", `Trades · ${a.n}`]];
+
   return (
-    <Card className="dashboard-widget mt-4 p-5 sm:p-7">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <Card className="dashboard-widget mt-4 p-6 sm:p-10">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="text-[16px] font-semibold tracking-tight">Analytics</div>
-          <div className="mt-0.5 text-[12px] text-muted-foreground">{rec.name} · {a.n} trade{a.n === 1 ? "" : "s"}{fills !== a.n ? ` · ${fills} fills` : ""}{a.days ? ` · ${a.days} trading day${a.days === 1 ? "" : "s"}` : ""}</div>
+          <div className="text-[15px] font-medium tracking-tight">Analytics</div>
+          <div className="mt-1 text-[12px] text-muted-foreground">{rec.name}{a.n ? ` · ${a.n} trade${a.n === 1 ? "" : "s"}${fills !== a.n ? ` · ${fills} fills` : ""} · ${a.days} trading day${a.days === 1 ? "" : "s"}` : ""}</div>
         </div>
         {a.n > 0 && (
-          <div className="text-right">
-            <div className="text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">Return</div>
-            <div className="text-[22px] font-semibold leading-tight tabular-nums">{retPct >= 0 ? "+" : ""}{retPct.toFixed(2)}%</div>
+          <div role="tablist" aria-label="Analytics sections" className="flex gap-6">
+            {tabs.map(([k, label]) => (
+              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+                className={cn("relative pb-2 text-[13px] transition-colors", tab === k ? "text-foreground" : "text-muted-foreground hover:text-foreground")}>
+                {label}
+                <span className="absolute inset-x-0 bottom-0 h-px transition-opacity" style={{ background: INK(0.9), opacity: tab === k ? 1 : 0 }} />
+              </button>
+            ))}
           </div>
         )}
       </div>
 
       {a.n === 0 ? (
-        <p className="py-10 text-center text-[13px] text-muted-foreground">No closed trades yet. Open the chart and take a few.</p>
+        <p className="py-16 text-center text-[13px] text-muted-foreground">No closed trades yet. Open the chart and take a few.</p>
+      ) : tab === "overview" ? (
+        <div className="mt-10 sm:mt-12">
+          <Eyebrow>{hv == null ? "Net P&L" : hv === 0 ? "Start" : `Trade ${hv} · ${dayLabel(trs[hv - 1].closedAt)}`}</Eyebrow>
+          <div className="mt-3 flex flex-wrap items-baseline gap-x-5 gap-y-1">
+            <div className="text-[44px] font-medium leading-none tracking-tight tabular-nums sm:text-[54px]">{money(heroNet, true)}</div>
+            <div className="text-[14px] tabular-nums text-muted-foreground">{heroPct >= 0 ? "+" : ""}{heroPct.toFixed(2)}%</div>
+          </div>
+          <div className="mt-3 h-[18px] text-[12.5px] tabular-nums text-muted-foreground">
+            {hv == null ? `Balance ${money(a.eq[a.eq.length - 1])} · started at ${money(rec.startBalance)}` : `Balance ${money(a.eq[hv])}${hvTrade ? ` · this trade ${money(hvTrade.net, true)}` : ""}${a.dd[hv] < 0 ? ` · ${money(a.dd[hv])} from peak` : ""}`}
+          </div>
+
+          <div className="mt-8">
+            <EquityChart eq={a.eq} dd={a.dd} trs={trs} start={rec.startBalance} maxDD={a.maxDD} hov={hov} setHov={setHov} />
+          </div>
+
+          <div className="mt-12 grid grid-cols-2 gap-x-8 gap-y-10 pt-10 lg:grid-cols-4" style={{ borderTop: `1px solid ${INK(0.07)}` }}>
+            <Stat label="Win rate" value={`${a.winRate.toFixed(1)}%`} meter={a.winRate} sub={`${a.wins} won · ${a.losses} lost${a.be ? ` · ${a.be} even` : ""}`} />
+            <Stat label="Profit factor" value={a.pf == null ? "—" : a.pf === Infinity ? "∞" : a.pf.toFixed(2)} sub={`${money(a.gw)} won, ${money(a.gl)} lost`} />
+            <Stat label="Expectancy" value={money(a.expectancy, true)} sub={a.expR != null ? `${a.expR >= 0 ? "+" : ""}${a.expR.toFixed(2)}R per trade` : "per trade"} />
+            <Stat label="Max drawdown" value={a.maxDD < 0 ? money(a.maxDD) : "$0.00"} sub={`${(a.maxDDpct * 100).toFixed(2)}% from the peak`} />
+          </div>
+
+          <div className="mt-12 grid gap-x-14 sm:grid-cols-2">
+            <div>
+              <Line k="Average win" v={money(a.avgWin)} />
+              <Line k="Average loss" v={a.avgLoss ? money(-a.avgLoss) : "—"} />
+              <Line k="Payoff ratio" v={a.payoff != null ? a.payoff.toFixed(2) : "—"} />
+              <Line k="Recovery factor" v={a.recovery != null ? a.recovery.toFixed(2) : "—"} />
+              <Line k="Fees paid" v={money(a.fees)} />
+            </div>
+            <div>
+              <Line k="Best trade" v={money(a.best, true)} />
+              <Line k="Worst trade" v={money(a.worst, true)} />
+              <Line k="Longest streak" v={`${a.mw} wins · ${a.ml} losses`} />
+              <Line k="Average hold" v={`${dur(a.avgHold)} (longest ${dur(a.maxHold)})`} />
+              <Line k="Winning days" v={a.days ? `${a.greenDays} of ${a.days} · ${Math.round((a.greenDays / a.days) * 100)}%` : "—"} />
+            </div>
+          </div>
+        </div>
+      ) : tab === "patterns" ? (
+        <div className="mt-10 grid gap-x-16 gap-y-14 sm:mt-12 lg:grid-cols-2">
+          <Block title="By weekday" note={dayBest && dayWorst && dayBest.k !== dayWorst.k ? <>Strongest <span className="text-foreground">{dayBest.k}</span> {money(dayBest.v, true)} · weakest <span className="text-foreground">{dayWorst.k}</span> {money(dayWorst.v, true)}</> : "New York time"}>
+            <NetBars items={a.wk.slice(0, 5)} h={120} gap={14} />
+          </Block>
+          <Block title="By entry hour" note={hrBest && hrWorst && hrBest.k !== hrWorst.k ? <>Best <span className="text-foreground">{hh(hrBest.k)}</span> {money(hrBest.v, true)} · weakest <span className="text-foreground">{hh(hrWorst.k)}</span> {money(hrWorst.v, true)} · New York</> : "New York time"}>
+            <NetBars items={hourItems} h={120} labelEvery={hourItems.length > 12 ? 2 : 1} fmtLabel={hh} />
+          </Block>
+          <Block title="Trade by trade" note={`Last ${lastN.length} · net result of each`}>
+            <NetBars items={lastN.map((t, i) => ({ k: `#${firstNo + i + 1}`, v: t.net, n: 1 }))} h={120} gap={3} labelEvery={Math.max(1, Math.ceil(lastN.length / 8))} />
+          </Block>
+          <Block title="Result distribution" note={`${a.n} trade${a.n === 1 ? "" : "s"} grouped by net P&L`}>
+            <Histogram values={trs.map((t) => t.net)} />
+          </Block>
+          <Block title="Long vs short">
+            <Rows rows={[
+              { k: "long", n: a.long.n, net: a.long.net, wr: a.long.n ? (a.long.wins / a.long.n) * 100 : undefined },
+              { k: "short", n: a.short.n, net: a.short.net, wr: a.short.n ? (a.short.wins / a.short.n) * 100 : undefined },
+            ]} />
+          </Block>
+          <Block title="How trades ended">
+            <Rows rows={a.reasons.map(([k, v]) => ({ k: REASON[k]?.toLowerCase() ?? k, n: v.n, net: v.net }))} />
+          </Block>
+          {multiSym && (
+            <Block title="By instrument" className="lg:col-span-2">
+              <div className="grid gap-x-16 gap-y-6 sm:grid-cols-2">
+                <Rows rows={a.syms.map(([k, v]) => ({ k: symName(k), n: v.n, net: v.net, wr: (v.wins / v.n) * 100 }))} />
+              </div>
+            </Block>
+          )}
+        </div>
       ) : (
-        <div className="space-y-5">
-          <Panel>
-            <Label right={`Start ${money(rec.startBalance)}`}>Equity · by trade</Label>
-            <EquityChart eq={a.eq} dd={a.dd} trs={trs} start={rec.startBalance} maxDD={a.maxDD} />
-          </Panel>
-
-          <div className="overflow-hidden rounded-2xl border border-white/[0.07]">
-            <div className="-mb-px -mr-px grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
-              <Kpi label="Net P&L" value={money(a.net, true)} sub={`${retPct >= 0 ? "+" : ""}${retPct.toFixed(2)}% return · fees ${money(a.fees)}`} />
-              <Kpi label="Win rate" value={`${a.winRate.toFixed(1)}%`} sub={`${a.wins}W · ${a.losses}L${a.be ? ` · ${a.be} BE` : ""}`} />
-              <Kpi label="Profit factor" value={a.pf == null ? "—" : a.pf === Infinity ? "∞" : a.pf.toFixed(2)} sub={`${money(a.gw)} won / ${money(a.gl)} lost`} />
-              <Kpi label="Expectancy" value={money(a.expectancy, true)} sub={a.expR != null ? `${a.expR >= 0 ? "+" : ""}${a.expR.toFixed(2)}R average per trade` : "per trade (set a stop for R)"} />
-              <Kpi label="Average win" value={money(a.avgWin)} sub={`Best ${money(a.best, true)}`} />
-              <Kpi label="Average loss" value={a.avgLoss ? money(-a.avgLoss) : "—"} sub={`Worst ${money(a.worst, true)}`} />
-              <Kpi label="Payoff ratio" value={a.payoff != null ? a.payoff.toFixed(2) : "—"} sub="average win ÷ average loss" />
-              <Kpi label="Max drawdown" value={a.maxDD < 0 ? money(a.maxDD) : "$0.00"} sub={`${(a.maxDDpct * 100).toFixed(2)}% from peak`} />
-              <Kpi label="Recovery factor" value={a.recovery != null ? a.recovery.toFixed(2) : "—"} sub="net profit ÷ max drawdown" />
-              <Kpi label="Streaks" value={`${a.mw}W · ${a.ml}L`} sub={`longest run · now ${a.cur}`} />
-              <Kpi label="Avg hold time" value={dur(a.avgHold)} sub={`longest ${dur(a.maxHold)}`} />
-              <Kpi label="Winning days" value={a.days ? `${Math.round((a.greenDays / a.days) * 100)}%` : "—"} sub={`${a.greenDays} of ${a.days} trading day${a.days === 1 ? "" : "s"}`} />
-            </div>
-          </div>
-
-          <div className="grid gap-5 lg:grid-cols-2">
-            <Panel>
-              <Label right="New York time">By weekday</Label>
-              <NetBars items={a.wk.slice(0, 5)} h={104} />
-            </Panel>
-            <Panel>
-              <Label right="entry hour · New York time">By hour</Label>
-              <NetBars items={a.hr} h={104} labelEvery={3} fmtLabel={(k) => `${k}h`} />
-            </Panel>
-            <Panel>
-              <Label right="net per trade">Trade by trade</Label>
-              <NetBars items={trs.slice(-40).map((t, i) => ({ k: `#${trs.length - Math.min(40, trs.length) + i + 1}`, v: t.net, n: 1 }))} h={104} labelEvery={Math.max(1, Math.ceil(Math.min(40, trs.length) / 8))} />
-            </Panel>
-            <Panel>
-              <Label right={`${a.n} trade${a.n === 1 ? "" : "s"}`}>P&amp;L distribution</Label>
-              <Histogram values={trs.map((t) => t.net)} />
-            </Panel>
-            <Panel>
-              <Label>Long vs short</Label>
-              <Split rows={[
-                { k: "long", n: a.long.n, net: a.long.net, wr: a.long.n ? (a.long.wins / a.long.n) * 100 : undefined },
-                { k: "short", n: a.short.n, net: a.short.net, wr: a.short.n ? (a.short.wins / a.short.n) * 100 : undefined },
-              ]} />
-            </Panel>
-            <Panel>
-              <Label>How trades ended</Label>
-              <Split rows={a.reasons.map(([k, v]) => ({ k: k === "sl" ? "stop loss" : k === "tp" ? "take profit" : k === "order" ? "pending order" : k === "rule" ? "prop rule" : k === "end" ? "session end" : "closed manually", n: v.n, net: v.net }))} />
-            </Panel>
-            {multiSym && (
-              <Panel className="lg:col-span-2">
-                <Label>By instrument</Label>
-                <Split rows={a.syms.map(([k, v]) => ({ k: symName(k), n: v.n, net: v.net, wr: (v.wins / v.n) * 100 }))} />
-              </Panel>
-            )}
-          </div>
-
-          <Panel className="!p-0 overflow-hidden">
-            <div className="flex items-center justify-between px-4 pt-4 sm:px-5">
-              <div className="text-[10.5px] font-medium uppercase tracking-[0.16em] text-muted-foreground">All trades</div>
-              <div className="text-[11.5px] text-muted-foreground">newest first</div>
-            </div>
-            <div className="mt-3 max-h-[380px] overflow-auto">
-              <table className="w-full min-w-[640px] text-[12.5px]">
-                <thead className="sticky top-0 bg-[#0e0e11] text-left text-[10.5px] uppercase tracking-[0.12em] text-muted-foreground">
-                  <tr>
-                    <th className="px-4 py-2 font-medium">#</th><th className="px-3 py-2 font-medium">Closed</th><th className="px-3 py-2 font-medium">Side</th>
-                    {multiSym && <th className="px-3 py-2 font-medium">Symbol</th>}
-                    <th className="px-3 py-2 font-medium">Size</th><th className="px-3 py-2 font-medium">Entry → Exit</th><th className="px-3 py-2 font-medium">Held</th><th className="px-3 py-2 font-medium">Exit</th>
-                    <th className="px-3 py-2 text-right font-medium">R</th><th className="px-4 py-2 text-right font-medium">Net</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...trs].reverse().map((t, i) => (
-                    <tr key={t.id} className="border-t border-white/[0.05] transition-colors hover:bg-white/[0.03]">
-                      <td className="px-4 py-2 tabular-nums text-muted-foreground">{trs.length - i}</td>
-                      <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">{new Date(t.closedAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })}</td>
-                      <td className="px-3 py-2"><span className="text-[10.5px] font-semibold uppercase tracking-[0.1em]">{t.side === "long" ? "Long" : "Short"}</span></td>
-                      {multiSym && <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">{symName(t.sym ?? "_main")}</td>}
-                      <td className="px-3 py-2 tabular-nums">{Math.round(t.size * 100) / 100}</td>
-                      <td className="whitespace-nowrap px-3 py-2 tabular-nums">{t.entry.toFixed(rec.decimals)} → {t.exit.toFixed(rec.decimals)}</td>
-                      <td className="whitespace-nowrap px-3 py-2 tabular-nums text-muted-foreground">{dur(t.closedAt - t.openedAt)}</td>
-                      <td className="px-3 py-2 text-[11px] uppercase tracking-[0.08em] text-muted-foreground">{t.reason}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{t.r != null ? `${t.r >= 0 ? "+" : ""}${t.r.toFixed(2)}R` : "—"}</td>
-                      <td className={cn("px-4 py-2 text-right font-semibold tabular-nums", t.net >= 0 ? "text-primary" : "text-destructive")}>{money(t.net, true)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Panel>
+        <div className="mt-8 max-h-[640px] overflow-auto sm:mt-10">
+          <table className="w-full min-w-[620px] text-[13px]">
+            <thead className="sticky top-0 z-[1] text-left text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground" style={{ background: "rgba(var(--bg-rgb), 0.86)", backdropFilter: "blur(10px)" }}>
+              <tr style={{ borderBottom: `1px solid ${INK(0.08)}` }}>
+                <th className="py-3 pr-3 font-medium">#</th><th className="px-3 py-3 font-medium">Closed</th><th className="px-3 py-3 font-medium">Side</th>
+                {multiSym && <th className="px-3 py-3 font-medium">Symbol</th>}
+                <th className="px-3 py-3 font-medium">Size</th><th className="px-3 py-3 font-medium">Entry → Exit</th><th className="px-3 py-3 font-medium">Held</th><th className="whitespace-nowrap px-3 py-3 font-medium">Ended by</th>
+                <th className="px-3 py-3 text-right font-medium">R</th><th className="py-3 pl-3 text-right font-medium">Net</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...trs].reverse().map((t, i) => (
+                <tr key={t.id} className="transition-colors hover:bg-white/[0.025]" style={{ borderBottom: `1px solid ${INK(0.05)}` }}>
+                  <td className="py-3.5 pr-3 tabular-nums text-muted-foreground">{trs.length - i}</td>
+                  <td className="whitespace-nowrap px-3 py-3.5 text-muted-foreground">{new Date(t.closedAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })}</td>
+                  <td className="px-3 py-3.5">{t.side === "long" ? "Long" : "Short"}</td>
+                  {multiSym && <td className="whitespace-nowrap px-3 py-3.5 text-muted-foreground">{symName(t.sym ?? "_main")}</td>}
+                  <td className="px-3 py-3.5 tabular-nums">{Math.round(t.size * 100) / 100}</td>
+                  <td className="whitespace-nowrap px-3 py-3.5 tabular-nums">{t.entry.toFixed(rec.decimals)} → {t.exit.toFixed(rec.decimals)}</td>
+                  <td className="whitespace-nowrap px-3 py-3.5 tabular-nums text-muted-foreground">{dur(t.closedAt - t.openedAt)}</td>
+                  <td className="px-3 py-3.5 text-muted-foreground">{REASON[t.reason] ?? t.reason}</td>
+                  <td className="px-3 py-3.5 text-right tabular-nums">{t.r != null ? `${t.r >= 0 ? "+" : ""}${t.r.toFixed(2)}R` : "—"}</td>
+                  <td className={cn("py-3.5 pl-3 text-right tabular-nums", t.net >= 0 ? "text-primary" : "text-destructive")}>{money(t.net, true)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </Card>
