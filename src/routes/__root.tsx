@@ -294,7 +294,7 @@ function RootBody({ baseLoader, bare, session, pathname, kvVer }: { baseLoader: 
             <Toaster />
           </div>
         ) : (
-          <AuthedShell session={session} pathname={pathname} />
+          <AuthedShell session={session!} pathname={pathname} />
         )}
         </Fragment>
     </>

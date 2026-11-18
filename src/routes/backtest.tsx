@@ -1125,7 +1125,7 @@ function BacktestPage() {
     const own = sym === symsRef.current[0] ? barsRef.current : storeRef.current[sym];
     if (!own?.length) return;
     const t0 = own[0].t;
-    let cur = backRef.current[sym];
+    let cur: typeof backRef.current[string] | undefined = backRef.current[sym];
     if (cur && cur.t0 !== t0) cur = undefined;
     if (cur?.done) return;
     const fl = backFails.current[sym];

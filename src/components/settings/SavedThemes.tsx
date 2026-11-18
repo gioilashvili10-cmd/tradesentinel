@@ -69,7 +69,7 @@ export function SavedThemes() {
       return;
     }
     const dead = tombs();
-    const cloud = (data ?? []).filter((r) => !dead.has(r.id)).map((r) => ({ id: r.id, name: r.name, prefs: r.prefs as PresetPrefs }));
+    const cloud = (data ?? []).filter((r) => !dead.has(r.id)).map((r) => ({ id: r.id, name: r.name, prefs: r.prefs as unknown as PresetPrefs }));
     const cloudIds = new Set(cloud.map((c) => c.id));
     const missingInCloud = local.filter((l) => !cloudIds.has(l.id) && !dead.has(l.id));
     const merged = [...cloud, ...missingInCloud].slice(0, 20);
@@ -113,7 +113,7 @@ export function SavedThemes() {
     setBusy(true);
     try {
       const { perfMode: _p, ...colors } = prefs;
-      const rest: PresetPrefs = { ...colors, display: getDisplayPrefs() };
+      const rest = { ...colors, display: getDisplayPrefs() } as PresetPrefs;
       const preset: Preset = { id: newId(), name: n.slice(0, 30), prefs: rest };
       // Local first: the theme is safe on this device no matter what the network does.
       const next = [preset, ...loadLocal()].slice(0, 20);
