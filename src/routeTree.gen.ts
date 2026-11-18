@@ -27,6 +27,7 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ThankYouRouteImport } from './routes/thank-you'
 import { Route as ZenRouteImport } from './routes/zen'
+import { Route as GalaxyRouteImport } from './routes/galaxy'
 import { Route as CheckoutCycleRouteImport } from './routes/checkout.$cycle'
 import { Route as TradeIdRouteImport } from './routes/trade.$id'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
@@ -116,6 +117,11 @@ const ThankYouRoute = ThankYouRouteImport.update({
   path: '/thank-you',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GalaxyRoute = GalaxyRouteImport.update({
+  id: '/galaxy',
+  path: '/galaxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ZenRoute = ZenRouteImport.update({
   id: '/zen',
   path: '/zen',
@@ -157,6 +163,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
   '/zen': typeof ZenRoute
+  '/galaxy': typeof GalaxyRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -180,6 +187,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
   '/zen': typeof ZenRoute
+  '/galaxy': typeof GalaxyRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -204,6 +212,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
   '/zen': typeof ZenRoute
+  '/galaxy': typeof GalaxyRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -229,6 +238,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/thank-you'
     | '/zen'
+    | '/galaxy'
     | '/checkout/$cycle'
     | '/trade/$id'
     | '/api/public/payments/webhook'
@@ -252,6 +262,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/thank-you'
     | '/zen'
+    | '/galaxy'
     | '/checkout/$cycle'
     | '/trade/$id'
     | '/api/public/payments/webhook'
@@ -275,6 +286,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/thank-you'
     | '/zen'
+    | '/galaxy'
     | '/checkout/$cycle'
     | '/trade/$id'
     | '/api/public/payments/webhook'
@@ -299,6 +311,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   ThankYouRoute: typeof ThankYouRoute
   ZenRoute: typeof ZenRoute
+  GalaxyRoute: typeof GalaxyRoute
   CheckoutCycleRoute: typeof CheckoutCycleRoute
   TradeIdRoute: typeof TradeIdRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
@@ -425,6 +438,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ThankYouRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/galaxy': {
+      id: '/galaxy'
+      path: '/galaxy'
+      fullPath: '/galaxy'
+      preLoaderRoute: typeof GalaxyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/zen': {
       id: '/zen'
       path: '/zen'
@@ -475,6 +495,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   ThankYouRoute: ThankYouRoute,
   ZenRoute: ZenRoute,
+  GalaxyRoute: GalaxyRoute,
   CheckoutCycleRoute: CheckoutCycleRoute,
   TradeIdRoute: TradeIdRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,

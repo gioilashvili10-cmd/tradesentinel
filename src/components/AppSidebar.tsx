@@ -11,6 +11,7 @@ import {
   PenTool,
   NotebookPen,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 import {
@@ -35,6 +36,7 @@ const items = [
   { title: "Reviews", url: "/reviews", icon: NotebookPen },
 
   { title: "Whiteboard", url: "/board", icon: PenTool },
+  { title: "Galaxy", url: "/galaxy", icon: Sparkles },
   { title: "Zen Zone", url: "/zen", icon: Leaf },
 ] as const;
 
