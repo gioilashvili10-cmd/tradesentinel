@@ -91,38 +91,6 @@ export function DisplayPrefsApplier() {
     };
   }, []);
 
-  // Liquid / Aurora cards: the light highlight follows the pointer (written as --mx/--my on the card under it).
-  const lit = prefs.cardStyle === "liquid" || prefs.cardStyle === "aurora";
-  useEffect(() => {
-    if (!lit || typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let raf = 0;
-    let ev: PointerEvent | null = null;
-    const paint = () => {
-      raf = 0;
-      const e = ev;
-      ev = null;
-      const el = e && e.target instanceof Element ? e.target.closest<HTMLElement>(".premium-card,.dashboard-widget,.glass-card") : null;
-      if (!el || !e) return;
-      const r = el.getBoundingClientRect();
-      el.style.setProperty("--mx", `${Math.round(e.clientX - r.left)}px`);
-      el.style.setProperty("--my", `${Math.round(e.clientY - r.top)}px`);
-    };
-    const onMove = (e: PointerEvent) => {
-      if (e.pointerType === "touch") return;
-      ev = e;
-      if (!raf) raf = requestAnimationFrame(paint);
-    };
-    document.addEventListener("pointermove", onMove, { passive: true });
-    return () => {
-      document.removeEventListener("pointermove", onMove);
-      if (raf) cancelAnimationFrame(raf);
-      document.querySelectorAll<HTMLElement>(".premium-card,.dashboard-widget,.glass-card").forEach((el) => {
-        el.style.removeProperty("--mx");
-        el.style.removeProperty("--my");
-      });
-    };
-  }, [lit]);
-
   // Liquid glass: real edge refraction (Chromium browsers only; elsewhere it stays the plain frosted look).
   const lens = prefs.cardStyle === "liquid" || pathname.startsWith("/settings");
   useEffect(() => (lens ? startLiquidLens() : undefined), [lens]);
