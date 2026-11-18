@@ -62,7 +62,7 @@ export function SessionsHub({ recs, nameOf, onNew, onOpen, onDelete, onEdit, foc
   const symbolsLabel = cur.symbols.map((s) => nameOf(cur, s)).join(", ");
 
   return (
-    <div>
+    <div className="bt-hub">
       <div className="mb-3 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Select session</div>
       <div className="mb-5 flex flex-wrap items-start gap-3">
         <div ref={boxRef} className="relative min-w-[260px] max-w-[440px] flex-1">

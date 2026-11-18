@@ -3319,3 +3319,11 @@ html .metric-num.gp-flat { color: var(--theme-text-accent) !important; text-shad
 
 /* landing: the quiet "everything else" line under the feature grid */
 .lp-also { margin: 28px 0 0; font-size: 11.5px; letter-spacing: 0.06em; line-height: 1.8; max-width: 760px; }
+
+/* Backtest sessions hub: numbers are plain white / soft grey (no theme-accent green); losses keep the soft red */
+html .bt-hub :is(.metric-num, [data-metric], .font-mono, .tabular-nums, [class*="tabular-nums"], .an-pos) {
+  color: rgba(244, 244, 247, 0.94) !important;
+  text-shadow: none !important;
+}
+html .bt-hub :is(.text-primary, .an-pos) { color: rgba(206, 207, 214, 0.92) !important; }
+html .bt-hub .text-destructive { color: rgb(var(--theme-neg-rgb)) !important; }
