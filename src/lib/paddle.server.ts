@@ -28,7 +28,12 @@ export function getConnectionApiKey(env: PaddleEnv): string {
 
 export function getPaddleClient(env: PaddleEnv): Paddle {
   const connectionApiKey = getConnectionApiKey(env);
-  const lovableApiKey = getEnv("LOVABLE_API_KEY");
+  const lovableApiKey = process.env.LOVABLE_API_KEY;
+
+  // Outside Lovable (no gateway key): talk to Paddle directly with your own Paddle API key.
+  if (!lovableApiKey) {
+    return new Paddle(connectionApiKey, { environment: env === "sandbox" ? Environment.sandbox : Environment.production });
+  }
 
   return new Paddle(connectionApiKey, {
     environment: GATEWAY_BASE_URL as unknown as Environment,
@@ -41,7 +46,15 @@ export function getPaddleClient(env: PaddleEnv): Paddle {
 
 export async function gatewayFetch(env: PaddleEnv, path: string, init?: RequestInit): Promise<Response> {
   const connectionApiKey = getConnectionApiKey(env);
-  const lovableApiKey = getEnv("LOVABLE_API_KEY");
+  const lovableApiKey = process.env.LOVABLE_API_KEY;
+  // Outside Lovable: the same call straight to Paddle's API with your own key.
+  if (!lovableApiKey) {
+    const base = env === "sandbox" ? "https://sandbox-api.paddle.com" : "https://api.paddle.com";
+    return fetch(`${base}${path}`, {
+      ...init,
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${connectionApiKey}`, ...init?.headers },
+    });
+  }
   return fetch(`${GATEWAY_BASE_URL}${path}`, {
     ...init,
     headers: {
