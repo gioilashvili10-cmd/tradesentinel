@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { computeStats } from "@/lib/backtest/engine";
 import type { SessionRec } from "@/lib/backtest/sessions";
+import { SessionAnalytics } from "@/components/backtest/SessionAnalytics";
 
 const DAY = 86_400_000;
 const money = (n: number, signed = false) =>
@@ -150,7 +151,7 @@ export function SessionsHub({ recs, nameOf, onNew, onOpen, onDelete, onEdit, foc
         </div>
       </Card>
 
-      {analytics && <Analytics rec={cur} />}
+      {analytics && <SessionAnalytics rec={cur} nameOf={nameOf} />}
 
       {editing && <EditModal rec={cur} onClose={() => setEditing(false)} onSave={(p) => { onEdit(cur.id, p); setEditing(false); }} />}
     </div>
@@ -163,78 +164,6 @@ function Mini({ label, v }: { label: string; v: string }) {
       <span className="text-[10.5px] uppercase tracking-[0.12em]">{label}</span>
       <span className="mt-0.5 text-[15px] font-semibold tabular-nums text-foreground">{v}</span>
     </span>
-  );
-}
-
-function Analytics({ rec }: { rec: SessionRec }) {
-  const closed = rec.state.closed;
-  const stats = computeStats(closed, rec.startBalance);
-  const pts = useMemo(() => {
-    const out = [rec.startBalance];
-    for (const t of closed) out.push(out[out.length - 1] + t.net);
-    return out;
-  }, [closed, rec.startBalance]);
-  const W = 720, H = 200, P = 10;
-  const lo = Math.min(...pts), hi = Math.max(...pts);
-  const span = hi - lo || 1;
-  const x = (i: number) => P + (pts.length <= 1 ? 0 : (i / (pts.length - 1)) * (W - 2 * P));
-  const y = (v: number) => H - P - ((v - lo) / span) * (H - 2 * P);
-  const line = pts.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
-  const up = pts[pts.length - 1] >= rec.startBalance;
-  const col = up ? "var(--theme-metric-accent)" : "var(--theme-neg-accent)";
-  return (
-    <Card className="dashboard-widget mt-4 p-5 sm:p-6">
-      <div className="mb-4 flex items-center justify-between">
-        <div className="text-[14px] font-semibold">Analytics</div>
-        <div className="text-[12px] text-muted-foreground">{closed.length} fill{closed.length === 1 ? "" : "s"} · {stats.trades} trade{stats.trades === 1 ? "" : "s"}</div>
-      </div>
-      {closed.length === 0 ? (
-        <p className="py-8 text-center text-[13px] text-muted-foreground">No closed trades yet. Open the chart and take a few.</p>
-      ) : (
-        <>
-          <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Equity curve" preserveAspectRatio="none" style={{ height: 200 }}>
-            <defs>
-              <linearGradient id="eqfill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={col} stopOpacity="0.28" />
-                <stop offset="100%" stopColor={col} stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            <line x1={P} x2={W - P} y1={y(rec.startBalance)} y2={y(rec.startBalance)} stroke="rgba(255,255,255,.18)" strokeDasharray="4 5" />
-            <path d={`${line} L${x(pts.length - 1)},${H - P} L${x(0)},${H - P} Z`} fill="url(#eqfill)" />
-            <path d={line} fill="none" stroke={col} strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-          </svg>
-          <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-            <Mini label="Net P&L" v={money(stats.net, true)} />
-            <Mini label="Win rate" v={`${stats.winRate.toFixed(0)}%`} />
-            <Mini label="Profit factor" v={stats.profitFactor != null ? stats.profitFactor.toFixed(2) : "—"} />
-            <Mini label="Avg R" v={stats.avgR != null ? `${stats.avgR.toFixed(2)}R` : "—"} />
-            <Mini label="Max drawdown" v={money(stats.maxDrawdown)} />
-            <Mini label="Best trade" v={money(stats.best, true)} />
-            <Mini label="Worst trade" v={money(stats.worst, true)} />
-            <Mini label="Wins / losses" v={`${stats.wins} / ${stats.losses}`} />
-          </div>
-          <div className="mt-6 max-h-[320px] overflow-y-auto rounded-xl border border-white/[0.07]">
-            <table className="w-full text-[12.5px]">
-              <thead className="sticky top-0 bg-[#101012] text-left text-[10.5px] uppercase tracking-[0.12em] text-muted-foreground">
-                <tr><th className="px-3 py-2">#</th><th className="px-3 py-2">Side</th><th className="px-3 py-2">Size</th><th className="px-3 py-2">Entry → Exit</th><th className="px-3 py-2">Closed</th><th className="px-3 py-2 text-right">Net</th></tr>
-              </thead>
-              <tbody>
-                {[...closed].reverse().map((t, i) => (
-                  <tr key={t.id} className="border-t border-white/[0.05]">
-                    <td className="px-3 py-2 text-muted-foreground">{closed.length - i}</td>
-                    <td className="px-3 py-2">{t.side === "long" ? "Long" : "Short"}{t.partial ? " · partial" : ""}</td>
-                    <td className="px-3 py-2 metric-num">{t.size}</td>
-                    <td className="px-3 py-2 metric-num">{t.entry.toFixed(rec.decimals)} → {t.exit.toFixed(rec.decimals)}</td>
-                    <td className="px-3 py-2 text-muted-foreground">{new Date(t.closedAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })} · {t.reason}</td>
-                    <td className={cn("px-3 py-2 text-right metric-num font-semibold", t.net >= 0 ? "text-primary" : "text-destructive")}>{money(t.net, true)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
-    </Card>
   );
 }
 
