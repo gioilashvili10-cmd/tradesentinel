@@ -7,6 +7,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { nsGet, nsSet } from "./storage";
+import { readStoredImages, writeStoredImages } from "./image-store";
 import { cacheTrades, getTradeImages, hydrateTradeImages, readCachedTrades, setTradeImages } from "./trade-cache";
 import type { Account, AccountType } from "./accounts";
 
@@ -311,14 +312,18 @@ function newestFirst(ids: Set<string>, trades: Trade[]): string[] {
  * Ids of trades that have screenshots in the cloud. Cheap: only ids come back,
  * never the base64 payloads.
  */
+// id -> updated_at of trades that have screenshots (used as the cache stamp).
+let imageStamps = new Map<string, string>();
+
 async function fetchImageFlags(userId: string): Promise<Set<string>> {
   const { data, error } = await supabase
     .from("trades")
-    .select("id")
+    .select("id,updated_at")
     .eq("user_id", userId)
     .not("chart_image", "is", null);
   if (error) return new Set();
-  return new Set((data ?? []).map((r) => r.id as string));
+  imageStamps = new Map((data ?? []).map((r) => [r.id as string, String(r.updated_at)]));
+  return new Set(imageStamps.keys());
 }
 
 function markImageFlags(trades: Trade[], ids: Set<string>): Trade[] {
@@ -370,7 +375,24 @@ const IMAGE_CONCURRENCY = 4;
 async function hydrateImagesInBackground(ids: string[]) {
   if (typeof window === "undefined" || ids.length === 0) return;
   const token = ++hydrationToken;
-  const pending = ids.filter((id) => !getTradeImages(id));
+  let pending = ids.filter((id) => !getTradeImages(id));
+  // Serve unchanged screenshots from the device instead of the database.
+  const stored = await readStoredImages(pending);
+  if (token !== hydrationToken) return;
+  let restored = 0;
+  pending = pending.filter((id) => {
+    const e = stored.get(id);
+    if (!e || e.stamp !== imageStamps.get(id)) return true;
+    setTradeImages(id, e.imgs);
+    syncedImages.set(id, imgFp(e.imgs.chartImage, e.imgs.chartImages));
+    restored++;
+    return false;
+  });
+  if (restored > 0) {
+    const cached = readCachedTrades();
+    if (cached) cacheTrades(hydrateTradeImages(cached));
+    window.dispatchEvent(new Event("ts-trades-change"));
+  }
   const batches: string[][] = [];
   for (let i = 0; i < pending.length; i += IMAGE_BATCH) batches.push(pending.slice(i, i + IMAGE_BATCH));
 
@@ -397,6 +419,8 @@ async function hydrateImagesInBackground(ids: string[]) {
           chartImages: row.chart_images && row.chart_images.length > 0 ? row.chart_images : undefined,
         };
         setTradeImages(row.id, imgs);
+        const stamp = imageStamps.get(row.id);
+        if (stamp) void writeStoredImages([{ id: row.id, stamp, imgs }]);
         // Already in the cloud: a later save must not upload these again.
         syncedImages.set(row.id, imgFp(imgs.chartImage, imgs.chartImages));
       }
