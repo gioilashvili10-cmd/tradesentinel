@@ -81,7 +81,7 @@ export function DisplayPrefsApplier() {
     // A device that stays open still picks up changes made on another one.
     const poll = window.setInterval(() => {
       if (document.visibilityState === "visible") void loadCloudDisplayPrefs();
-    }, 30_000);
+    }, 180_000);
     return () => {
       sub.subscription.unsubscribe();
       document.removeEventListener("visibilitychange", onVisible);

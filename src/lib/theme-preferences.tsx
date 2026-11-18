@@ -467,7 +467,7 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
     }
     const poll = window.setInterval(() => {
       if (document.visibilityState === "visible") void loadCloudPrefs();
-    }, 30_000);
+    }, 180_000);
     return () => {
       window.clearInterval(poll);
       try {

@@ -43,8 +43,8 @@ export function useIsBanned() {
     function bind() {
       const s = getSession();
       if (!s?.userId) return;
-      // Poll every 20s as a safety net.
-      intervalId = setInterval(check, 20_000);
+      // Safety net only (live updates below do the real work): a slow check, and only while the tab is visible.
+      intervalId = setInterval(() => { if (document.visibilityState === "visible") void check(); }, 180_000);
       // Live updates when the row changes.
       channel = supabase
         .channel(`profile-ban-${s.userId}`)
