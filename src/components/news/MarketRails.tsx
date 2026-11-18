@@ -201,7 +201,6 @@ export function SessionsRail() {
           );
         })}
       </ul>
-      <p className="mk-foot">New York time; Asia runs the evening before</p>
     </section>
   );
 }

@@ -96,7 +96,7 @@ function Countdown({ to }: { to: number }) {
 }
 
 function NewsPage() {
-  const { events, status, fetchedAt } = useNewsFeed();
+  const { events, status } = useNewsFeed();
   const { prefs, update } = useNewsPrefs();
   const now = useNow(5000);
   const bk = useBreaking();
@@ -412,9 +412,6 @@ function NewsPage() {
         </>
       )}
 
-      {tab === "calendar" && <p className="nws-foot">
-        Free public feed{fetchedAt ? `, updated ${timeStr(fetchedAt)}` : ""}. Times and forecasts are reliable; the released figure may lag, so keep your broker or squawk open for the exact number.
-      </p>}
       </div>
 
       <aside className="nws-rail nws-rail-r" aria-label="Macro gauges and release load">
