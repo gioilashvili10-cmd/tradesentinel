@@ -101,7 +101,7 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
     pinch: 0, pointers: new Map<number, { x: number; y: number }>(),
     idle: 0, mx: -1, my: -1, inside: false,
     hoverId: null as string | null, labels: [] as { gi: number; x: number; y: number; w: number; h: number }[],
-    core: { x: 0, y: 0, r: 0 }, coreHot: false,
+    core: { x: 0, y: 0, r: 0 }, coreHot: false, ripple: -1e9,
     hide: { win: false, loss: false }, focus: null as number | null, sel: null as string | null, panel: false,
     net: 0, colors: { win: [120, 200, 150] as [number, number, number], loss: [232, 110, 110] as [number, number, number], ui: [160, 150, 255] as [number, number, number] },
     sprites: null as null | { win: HTMLCanvasElement; loss: HTMLCanvasElement; flat: HTMLCanvasElement },
@@ -234,11 +234,15 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
     const bhc = bh.getContext("2d")!;
     const bhImg = bhc.createImageData(BH_W, BH_H);
     const bhd = bhImg.data;
-    let bhFrame = 0, bhS = 0.1;
+    const mkSmall = (w: number, h: number) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+    const bl1 = mkSmall(96, 48), bl2 = mkSmall(24, 12);
+    const bl1c = bl1.getContext("2d")!, bl2c = bl2.getContext("2d")!;
+    let bhFrame = 0, bhS = 0.1, bhPhase = 0, bhProx = 0;
+    const born = performance.now();
     const ringDust = Array.from({ length: 600 }, () => {
       const rho = 1.9 + Math.pow(Math.random(), 1.35) * 7;
       const g = (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
-      return { rho, a: Math.random() * 6.2832, w: 0.5 * Math.pow(rho, -1.5) * (0.8 + Math.random() * 0.4), y: g * 0.4 * rho * 46, al: 0.2 + Math.random() * 0.55 };
+      return { rho, a: Math.random() * 6.2832, w: 0.8 + Math.random() * 0.4, y: g * 0.4 * rho * 46, al: 0.2 + Math.random() * 0.55 };
     });
     const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const renderBH = (tt: number, s: number, sgn: number) => {
@@ -271,7 +275,7 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
             const th = 0.014 + 0.006 * Math.min(rho, 6);
             const dv = Math.max(0, Math.abs(u) - 1) / 3.4;
             const taper = Math.exp(-dv * dv) * (1 - smooth(4.4, 6.2, Math.abs(u)));
-            I += kLine * 1.7 * Math.exp(-(v * v) / (2 * th * th)) * taper * D * D;
+            I += kLine * 1.7 * Math.exp(-(v * v) / (2 * th * th)) * taper * D * D * (0.82 + 0.18 * Math.sin(u * 4.5 - tt * 2.6));
           }
           // photon-ring annulus all the way round the shadow
           if (r > 0.985 && r < 1.7) {
@@ -330,6 +334,19 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
       ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
 
       ctx.globalCompositeOperation = "lighter";
+      const coreOk = proj(0, 0, 0);
+      const cX = P[0], cY = P[1], cK = P[2], cZ = P[3];
+      const R0 = 46 * cK;
+      e.core.x = cX; e.core.y = cY; e.core.r = R0 * 3.2;
+      // gravitational lensing: light from behind the hole is bent into an Einstein ring
+      const thE = R0 * 1.05;
+      const lens = () => {
+        if (!coreOk) return;
+        const dx = P[0] - cX, dy = P[1] - cY, d = Math.hypot(dx, dy);
+        if (d < 1e-3 || d > R0 * 10) return;
+        const k = (d + Math.sqrt(d * d + 4 * thE * thE)) / 2 / d;
+        P[0] = cX + dx * k; P[1] = cY + dy * k;
+      };
       // nebula clouds
       for (const c of e.clouds) {
         if (!proj(c.x, c.y, c.z)) continue;
@@ -342,6 +359,7 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
       // dust
       for (const d of e.dust) {
         if (!proj(d.x, d.y, d.z)) continue;
+        if (P[3] > cZ) lens();
         const a = d.a * (0.7 + 0.3 * Math.sin(tt * 0.8 + d.ph)) * Math.min(1, 1500 / P[3]);
         ctx.fillStyle = `rgba(225,228,240,${a})`;
         const s = Math.max(0.45, Math.min(1.7, d.s * P[2] * 1.4));
@@ -349,16 +367,13 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
       }
 
       // project stars
-      const coreOk = proj(0, 0, 0);
-      const cX = P[0], cY = P[1], cK = P[2], cZ = P[3];
-      const R0 = 46 * cK;
-      e.core.x = cX; e.core.y = cY; e.core.r = R0 * 3.2;
       const hideWin = e.hide.win, hideLoss = e.hide.loss, fcs = e.focus;
       let nearest: Star | null = null, nd = 1e9;
       for (const s of e.stars) {
         s.vis = false;
         if ((hideWin && s.pnl > 0) || (hideLoss && s.pnl < 0)) continue;
         if (!proj(s.x, s.y, s.z)) continue;
+        if (P[3] > cZ) lens();
         s.sx = P[0]; s.sy = P[1]; s.sk = P[2]; s.sz = P[3]; s.sr = Math.max(1.1, s.r * P[2]); s.vis = true;
         if (e.inside && !e.drag) {
           const d = Math.hypot(s.sx - e.mx, s.sy - e.my);
@@ -441,14 +456,28 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
         });
         ctx.setLineDash([]);
         // lensed accretion disc rendered per-pixel, slightly rolled
-        if ((bhFrame++ & 1) === 0) renderBH(tt, Math.max(Math.abs(sp), 0.04), e.pitch >= 0 ? 1 : -1);
+        // the hole reacts to the cursor (brighter, spins faster) and ignites on load
+        const proxT = e.inside ? 1 - smooth(R0 * 2.5, R0 * 8, Math.hypot(e.mx - cX, e.my - cY)) : 0;
+        bhProx += (proxT - bhProx) * kc;
+        bhPhase += dt * (1 + 2.6 * bhProx);
+        const ig = smooth(0, 2.4, (now - born) / 1000);
+        const breath = 0.88 + 0.12 * Math.sin(tt * 0.9);
+        if ((bhFrame++ & 1) === 0) {
+          renderBH(bhPhase, Math.max(Math.abs(sp), 0.04), e.pitch >= 0 ? 1 : -1);
+          bl1c.clearRect(0, 0, 96, 48); bl1c.drawImage(bh, 0, 0, 96, 48);
+          bl2c.clearRect(0, 0, 24, 12); bl2c.drawImage(bl1, 0, 0, 24, 12);
+        }
         const VH = 1.6 + 4.4 * bhS;
         ctx.save();
         ctx.translate(cX, cY); ctx.rotate(ROLL);
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "high";
+        ctx.globalAlpha = ig;
         ctx.drawImage(bh, -BH_U * R0, -VH * R0, BH_U * 2 * R0, VH * 2 * R0);
+        ctx.globalAlpha = ig * breath * (0.5 + 0.4 * bhProx);
+        ctx.drawImage(bl2, -BH_U * R0, -VH * R0, BH_U * 2 * R0, VH * 2 * R0);
         ctx.restore();
+        ctx.globalAlpha = 1;
         // hot-spot where the approaching side of the disc beams toward us
         const hx = cX - Math.cos(ROLL) * R0 * 1.15, hy = cY - Math.sin(ROLL) * R0 * 1.15;
         const hs = ctx.createRadialGradient(hx, hy, 0, hx, hy, R0 * 1.0);
@@ -463,19 +492,34 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
         const cr = Math.cos(ROLL), sr = Math.sin(ROLL);
         ctx.lineWidth = 1; ctx.lineCap = "round";
         for (const d of ringDust) {
-          const ang = d.a + tt * d.w, ang2 = ang - 0.035 / Math.sqrt(d.rho);
+          // dust spirals slowly inward and is reborn at the rim
+          d.a += dt * 0.55 * d.w * Math.pow(d.rho, -1.5) * (1 + 2.6 * bhProx);
+          d.rho -= dt * 0.06 * d.w;
+          if (d.rho < 1.4) { d.rho = 7 + Math.random() * 1.9; d.a = Math.random() * 6.2832; }
+          const ang = d.a, ang2 = ang - 0.035 / Math.sqrt(d.rho);
           if (!proj(Math.cos(ang) * d.rho * 46, d.y, Math.sin(ang) * d.rho * 46)) continue;
           const x1 = P[0] - cX, y1 = P[1] - cY, z1 = P[3];
           if (!proj(Math.cos(ang2) * d.rho * 46, d.y, Math.sin(ang2) * d.rho * 46)) continue;
           const x2 = P[0] - cX, y2 = P[1] - cY;
           if (z1 > cZ && x1 * x1 + y1 * y1 < R0 * R0) continue;
           const cs = Math.max(-1, Math.min(1, x1 / (R0 * d.rho)));
-          const al = Math.min(1, d.al * (0.45 + 0.8 * (0.5 - 0.5 * cs)) * Math.min(1, 1500 / z1));
+          const al = Math.min(1, d.al * (0.45 + 0.8 * (0.5 - 0.5 * cs)) * Math.min(1, 1500 / z1)) * ig * smooth(1.4, 2.2, d.rho) * (1 - smooth(8, 9.2, d.rho));
           ctx.strokeStyle = `rgba(255,${(214 + 36 * al) | 0},${(168 + 70 * al) | 0},${al})`;
           ctx.beginPath();
           ctx.moveTo(cX + x1 * cr - y1 * sr, cY + x1 * sr + y1 * cr);
           ctx.lineTo(cX + x2 * cr - y2 * sr, cY + x2 * sr + y2 * cr);
           ctx.stroke();
+        }
+        // click shockwave
+        const rk = (tt - e.ripple) / 2.2;
+        if (rk >= 0 && rk < 1) {
+          for (let q = 0; q < 2; q++) {
+            const k = rk - q * 0.14;
+            if (k <= 0) continue;
+            ctx.strokeStyle = `rgba(255,226,180,${0.5 * Math.pow(1 - k, 2)})`;
+            ctx.lineWidth = 1.6 * (1 - k) + 0.4;
+            ctx.beginPath(); ctx.arc(cX, cY, R0 * (1.1 + k * 6.5), 0, 6.2832); ctx.stroke();
+          }
         }
       }
       drawStars(true); // in front of the hole
@@ -566,7 +610,7 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
     if (e.hoverId) { setSel(e.hoverId); setPanel(false); return; }
     const lab = e.labels.find((l) => p.x >= l.x && p.x <= l.x + l.w && p.y >= l.y && p.y <= l.y + l.h);
     if (lab) { focusGroup(lab.gi); return; }
-    if (Math.hypot(p.x - e.core.x, p.y - e.core.y) < e.core.r) { setPanel((v) => !v); setSel(null); return; }
+    if (Math.hypot(p.x - e.core.x, p.y - e.core.y) < e.core.r) { e.ripple = performance.now() / 1000; setPanel((v) => !v); setSel(null); return; }
     setSel(null);
   };
   const onWheel = (ev: React.WheelEvent) => {
