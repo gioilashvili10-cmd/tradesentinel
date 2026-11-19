@@ -250,11 +250,10 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
       f.rho = 7 + Math.random() * 5; f.a = Math.random() * 6.2832; f.y = (Math.random() - 0.5) * 0.8 * f.rho * 46;
       f.vr = 1 + Math.random() * 0.8; f.hold = first ? Math.random() * 7 : 1 + Math.random() * 5; f.hist = [];
     };
-    const fallers: Faller[] = Array.from({ length: 14 }, () => { const f = { rho: 0, a: 0, y: 0, vr: 1, hold: 0, hist: [] as number[][] }; spawnF(f, true); return f; });
+    const fallers: Faller[] = Array.from({ length: 7 }, () => { const f = { rho: 0, a: 0, y: 0, vr: 1, hold: 0, hist: [] as number[][] }; spawnF(f, true); return f; });
     const meteors: { x: number; y: number; vx: number; vy: number; t: number }[] = [];
     let nextMeteor = 2, nextFlare = 6, flare = 0, lastRipple = -1e9;
-    const pulses: { t: number; s: number }[] = [];
-    const ringDust = Array.from({ length: 600 }, () => {
+    const ringDust = Array.from({ length: 380 }, () => {
       const rho = 1.9 + Math.pow(Math.random(), 1.35) * 7;
       const g = (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
       return { rho, a: Math.random() * 6.2832, w: 0.8 + Math.random() * 0.4, y: g * 0.4 * rho * 46, al: 0.2 + Math.random() * 0.55 };
@@ -298,7 +297,7 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
             const sinT = v / r, cosT = u / r;
             const th = Math.atan2(sinT, cosT);
             const wgt = smooth(0.985, 1.02, r) * (1 - smooth(1.2, 1.75, r));
-            const stri = 0.5 + 0.5 * Math.sin(r * 64 + 1.6 * Math.sin(2 * th + tt * 0.3));
+            const stri = 0.5;
             const bm = 0.5 + 0.5 * -cosT;
             const m = 0.7 + 0.3 * Math.abs(sinT) + 0.2 * s;
             I += wgt * (0.5 + 0.9 * Math.exp(-(r - 1) / 0.09)) * (0.86 + 0.2 * stri) * (0.5 + 0.9 * bm) * m;
@@ -310,7 +309,7 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
             const rl = 1.5 + (r - 1) * 2.4;
             const fl = Math.pow(1.5 / rl, 1.35) * smooth(1, 1.05, r) * (1 - smooth(1.7, 2.5, r));
             const nearHalf = sgn * v > 0;
-            const swl = 0.7 + 0.3 * Math.sin(2 * th - tt * 0.6 + rl * 6) * (0.6 + 0.4 * Math.sin(rl * 44));
+            const swl = 0.85;
             const Dl = 0.62 + 0.9 * (0.5 - 0.5 * cosT);
             I += 1.1 * fl * swl * Dl * Dl * (nearHalf ? 0.35 : 1) * (0.3 + 0.7 * Math.abs(sinT)) * smooth(0.05, 0.3, s);
           }
@@ -461,13 +460,14 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
         if (m.t > 0.9) { meteors.splice(i, 1); continue; }
         const al = Math.sin(Math.min(1, m.t / 0.9) * Math.PI) * 0.85;
         const L = 0.14;
-        const g = ctx.createLinearGradient(m.x, m.y, m.x - m.vx * L, m.y - m.vy * L);
-        g.addColorStop(0, `rgba(255,248,235,${al})`); g.addColorStop(1, "rgba(255,248,235,0)");
-        ctx.strokeStyle = g; ctx.lineWidth = 1.2; ctx.lineCap = "round";
-        ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x - m.vx * L, m.y - m.vy * L); ctx.stroke();
-        const mg = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, 6);
-        mg.addColorStop(0, `rgba(255,250,240,${al})`); mg.addColorStop(1, "rgba(255,240,220,0)");
-        ctx.fillStyle = mg; ctx.fillRect(m.x - 6, m.y - 6, 12, 12);
+        // a real shooting star: a tapered needle that is brightest at the front and melts into nothing
+        const tx = m.x - m.vx * L, ty = m.y - m.vy * L;
+        const len = Math.hypot(m.vx, m.vy) * L, ux = (m.x - tx) / (len || 1), uy = (m.y - ty) / (len || 1);
+        const w = 0.9, px = -uy * w, py = ux * w;
+        const g = ctx.createLinearGradient(m.x, m.y, tx, ty);
+        g.addColorStop(0, `rgba(255,250,240,${al})`); g.addColorStop(0.18, `rgba(255,232,200,${al * 0.55})`); g.addColorStop(1, "rgba(255,226,190,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(m.x + px, m.y + py); ctx.lineTo(m.x - px, m.y - py); ctx.lineTo(tx, ty); ctx.closePath(); ctx.fill();
       }
 
       // project stars
@@ -573,11 +573,11 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
         bhProx += (proxT - bhProx) * kc;
         bhPhase += dt * (1 + 2.6 * bhProx);
         const ig = smooth(0.5, 3.2, it);
-        if (!popped && it > 2.7) { popped = true; flare = 1.2; pulses.push({ t: tt, s: 1 }); }
+        if (!popped && it > 2.7) { popped = true; flare = 1.2; }
         const breath = 0.88 + 0.12 * Math.sin(tt * 0.9);
-        if (tt > nextFlare) { flare = Math.max(flare, 0.9); pulses.push({ t: tt, s: 0.65 }); nextFlare = tt + 8 + Math.random() * 7; }
+        if (tt > nextFlare) { flare = Math.max(flare, 0.9); nextFlare = tt + 8 + Math.random() * 7; }
         flare *= Math.exp(-dt * 1.0);
-        if (e.ripple !== lastRipple) { lastRipple = e.ripple; pulses.push({ t: e.ripple, s: 1 }); flare = Math.max(flare, 0.6); }
+        if (e.ripple !== lastRipple) { lastRipple = e.ripple; flare = Math.max(flare, 0.6); }
         if ((bhFrame++ % every) === 0) {
           renderBH(bhPhase, Math.max(Math.abs(sp), 0.04), e.pitch >= 0 ? 1 : -1);
           bl1c.clearRect(0, 0, 96, 48); bl1c.drawImage(bh, 0, 0, 96, 48);
@@ -613,19 +613,14 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
           d.a += dt * 0.55 * d.w * Math.pow(d.rho, -1.5) * (1 + 2.6 * bhProx);
           d.rho -= dt * 0.06 * d.w;
           if (d.rho < 1.4) { d.rho = 7 + Math.random() * 1.9; d.a = Math.random() * 6.2832; }
-          const ang = d.a, ang2 = ang - 0.02 / Math.sqrt(d.rho);
+          const ang = d.a;
           if (!proj(Math.cos(ang) * d.rho * 46, d.y, Math.sin(ang) * d.rho * 46)) continue;
           const x1 = P[0] - cX, y1 = P[1] - cY, z1 = P[3];
-          if (!proj(Math.cos(ang2) * d.rho * 46, d.y, Math.sin(ang2) * d.rho * 46)) continue;
-          const x2 = P[0] - cX, y2 = P[1] - cY;
           if (x1 * x1 + y1 * y1 < R0 * R0 * 1.12) continue;
           const cs = Math.max(-1, Math.min(1, x1 / (R0 * d.rho)));
           const al = Math.min(1, d.al * (0.45 + 0.8 * (0.5 - 0.5 * cs)) * Math.min(1, 1500 / z1)) * ig * smooth(1.4, 2.2, d.rho) * (1 - smooth(8, 9.2, d.rho));
-          ctx.strokeStyle = `rgba(255,${(214 + 36 * al) | 0},${(168 + 70 * al) | 0},${al})`;
-          ctx.beginPath();
-          ctx.moveTo(cX + x1 * cr - y1 * sr, cY + x1 * sr + y1 * cr);
-          ctx.lineTo(cX + x2 * cr - y2 * sr, cY + x2 * sr + y2 * cr);
-          ctx.stroke();
+          ctx.fillStyle = `rgba(255,${(214 + 36 * al) | 0},${(170 + 70 * al) | 0},${al * 0.8})`;
+          ctx.beginPath(); ctx.arc(cX + x1 * cr - y1 * sr, cY + x1 * sr + y1 * cr, 0.55 + 0.5 * al, 0, 6.2832); ctx.fill();
         }
         // infalling stars: comet trails that stretch and redden toward the horizon
         ctx.lineCap = "round";
@@ -638,7 +633,7 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
           f.y *= Math.exp(-dt * 0.32 * (1 + 3 / f.rho));
           f.hist.push([f.rho, f.a, f.y]);
           if (f.hist.length > 26) f.hist.shift();
-          if (f.rho < 1.1) { flare = Math.min(1.2, flare + 0.35); pulses.push({ t: tt, s: 0.35 }); spawnF(f, false); continue; }
+          if (f.rho < 1.1) { flare = Math.min(1.2, flare + 0.35); spawnF(f, false); continue; }
           const red = smooth(1.1, 2.6, f.rho), fadeIn = Math.min(1, f.hist.length / 8);
           let px = NaN, py = NaN;
           const n = f.hist.length;
@@ -649,34 +644,13 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
             const x = P[0], y = P[1];
             if (!Number.isNaN(px)) {
               const k = i / (n - 1);
-              const al = k * k * 0.85 * red * fadeIn * ig;
+              const al = k * k * k * 0.7 * red * fadeIn * ig;
               ctx.strokeStyle = `rgba(255,${(168 + 72 * red) | 0},${(120 + 100 * red) | 0},${al})`;
-              ctx.lineWidth = 0.35 + 1.0 * k;
+              ctx.lineWidth = 0.2 + 0.9 * k;
               ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
             }
             px = x; py = y;
-            if (i === n - 1 && red > 0.05) {
-              ctx.fillStyle = `rgba(255,${(200 + 40 * red) | 0},${(160 + 80 * red) | 0},${0.8 * red * fadeIn})`;
-              ctx.beginPath(); ctx.arc(x, y, 1 + 0.6 * red, 0, 6.2832); ctx.fill();
-            }
           }
-        }
-        // sparks racing around the photon ring
-        for (let i = 0; i < 3; i++) {
-          const ang = tt * (0.9 + i * 0.17) + i * 2.1;
-          const sx = cX + Math.cos(ang) * R0 * 1.04, sy = cY + Math.sin(ang) * R0 * 1.04;
-          const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, R0 * 0.2);
-          sg.addColorStop(0, `rgba(255,244,224,${0.55 * ig})`); sg.addColorStop(1, "rgba(255,220,170,0)");
-          ctx.fillStyle = sg; ctx.fillRect(sx - R0 * 0.2, sy - R0 * 0.2, R0 * 0.4, R0 * 0.4);
-        }
-        // gravitational-wave pulses
-        for (let i = pulses.length - 1; i >= 0; i--) {
-          const k = (tt - pulses[i].t) / 2.6;
-          if (k >= 1) { pulses.splice(i, 1); continue; }
-          if (k < 0) continue;
-          ctx.strokeStyle = `rgba(255,226,180,${0.42 * pulses[i].s * Math.pow(1 - k, 2)})`;
-          ctx.lineWidth = 0.5 + 1.4 * (1 - k);
-          ctx.beginPath(); ctx.arc(cX, cY, R0 * (1.1 + k * 7), 0, 6.2832); ctx.stroke();
         }
       }
       drawStars(true); // in front of the hole
