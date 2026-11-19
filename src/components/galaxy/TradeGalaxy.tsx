@@ -278,8 +278,8 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
               const sw = 0.55 + 0.27 * Math.sin(3 * a + rho * 8) + 0.18 * Math.sin(8 * a - rho * 15 + 1.3);
               const st = 0.45 + 0.55 * Math.sin(rho * 52 + 2.4 * Math.sin(2 * a + rho * 3));
               const D = 0.62 + 0.9 * (0.5 - 0.5 * cosp);
-              const knot = 1 + 1.3 * Math.pow(0.5 + 0.5 * Math.sin(2 * a + rho * 3.2 - 1), 10) + 0.7 * Math.pow(0.5 + 0.5 * Math.sin(3 * a - rho * 2.1 + 2), 14);
-              I += 1.35 * fall * sw * knot * (0.55 + 0.6 * st) * D * D * Math.sqrt(D);
+              const knot = 1 + 0.6 * Math.pow(0.5 + 0.5 * Math.sin(2 * a + rho * 3.2 - 1), 10) + 0.35 * Math.pow(0.5 + 0.5 * Math.sin(3 * a - rho * 2.1 + 2), 14);
+              I += 1.05 * fall * sw * knot * (0.7 + 0.35 * st) * D * D * Math.sqrt(D);
             }
           }
           // razor-thin bright streak when seen nearly edge-on
@@ -294,11 +294,11 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
           if (r > 0.985 && r < 1.7) {
             const sinT = v / r, cosT = u / r;
             const th = Math.atan2(sinT, cosT);
-            const wgt = smooth(0.985, 1.02, r) * (1 - smooth(1.38, 1.7, r));
+            const wgt = smooth(0.985, 1.02, r) * (1 - smooth(1.2, 1.75, r));
             const stri = 0.5 + 0.5 * Math.sin(r * 64 + 1.6 * Math.sin(2 * th + tt * 0.3));
             const bm = 0.5 + 0.5 * -cosT;
             const m = 0.7 + 0.3 * Math.abs(sinT) + 0.2 * s;
-            I += wgt * (0.75 + 1.0 * Math.exp(-(r - 1) / 0.1)) * (0.72 + 0.4 * stri) * (0.5 + 0.9 * bm) * m;
+            I += wgt * (0.5 + 0.9 * Math.exp(-(r - 1) / 0.09)) * (0.86 + 0.2 * stri) * (0.5 + 0.9 * bm) * m;
           }
           // lensed image of the far side of the disc, wrapped over the shadow
           if (r > 1 && r < 2.6) {
@@ -313,10 +313,10 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
           }
           const o = (j * BH_W + i) * 4;
           if (I < 0.002) { bhd[o + 3] = 0; continue; }
-          const x = 1 - Math.exp(-I * 0.95);
-          bhd[o] = 255 * Math.min(1, x * 1.45);
-          bhd[o + 1] = 255 * Math.min(1, x * x * 1.3 + x * 0.42);
-          bhd[o + 2] = 255 * Math.min(1, x * x * x * 1.25 + x * x * 0.16);
+          const x = 1 - Math.exp(-I * 0.85);
+          bhd[o] = 255 * Math.min(1, x * 1.4);
+          bhd[o + 1] = 255 * Math.min(1, x * x * 1.2 + x * 0.52);
+          bhd[o + 2] = 255 * Math.min(1, x * x * x * 1.3 + x * x * 0.26 + x * 0.05);
           bhd[o + 3] = 255 * Math.min(1, x * 1.6);
         }
       }
@@ -494,22 +494,10 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
         ctx.fillStyle = sh;
         ctx.beginPath(); ctx.arc(cX, cY, R0, 0, 6.2832); ctx.fill();
         ctx.globalCompositeOperation = "lighter";
-        // thin dashed orbits inside the shadow
-        ctx.lineWidth = 1;
-        ctx.setLineDash([3, 5]);
-        [0.86, 0.68].forEach((k, i) => {
-          ctx.lineDashOffset = tt * (i ? -6 : 8);
-          ctx.strokeStyle = `rgba(255,222,182,${i ? 0.2 : 0.32})`;
-          ctx.beginPath(); ctx.arc(cX, cY, R0 * k, 0, 6.2832); ctx.stroke();
-        });
-        ctx.setLineDash([]);
-        // slow counter-rotating arcs of light inside the shadow
-        [[0.93, 0.5, 1.5], [0.77, -0.7, 1.0], [0.55, 0.9, 0.8]].forEach(([k, w, len], i) => {
-          const a0 = tt * w + i * 2.1;
-          ctx.strokeStyle = `rgba(255,228,190,${0.12 + 0.05 * Math.sin(tt * 1.3 + i)})`;
-          ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.arc(cX, cY, R0 * k, a0, a0 + len); ctx.stroke();
-        });
+        // soft inner glow along the horizon (depth, no lines)
+        const ig0 = ctx.createRadialGradient(cX, cY, R0 * 0.7, cX, cY, R0);
+        ig0.addColorStop(0, "rgba(255,214,160,0)"); ig0.addColorStop(1, "rgba(255,214,160,0.10)");
+        ctx.fillStyle = ig0; ctx.beginPath(); ctx.arc(cX, cY, R0, 0, 6.2832); ctx.fill();
         // lensed accretion disc rendered per-pixel, slightly rolled
         // the hole reacts to the cursor (brighter, spins faster) and ignites on load
         const proxT = e.inside ? 1 - smooth(R0 * 2.5, R0 * 8, Math.hypot(e.mx - cX, e.my - cY)) : 0;
@@ -555,12 +543,12 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
           d.a += dt * 0.55 * d.w * Math.pow(d.rho, -1.5) * (1 + 2.6 * bhProx);
           d.rho -= dt * 0.06 * d.w;
           if (d.rho < 1.4) { d.rho = 7 + Math.random() * 1.9; d.a = Math.random() * 6.2832; }
-          const ang = d.a, ang2 = ang - 0.035 / Math.sqrt(d.rho);
+          const ang = d.a, ang2 = ang - 0.02 / Math.sqrt(d.rho);
           if (!proj(Math.cos(ang) * d.rho * 46, d.y, Math.sin(ang) * d.rho * 46)) continue;
           const x1 = P[0] - cX, y1 = P[1] - cY, z1 = P[3];
           if (!proj(Math.cos(ang2) * d.rho * 46, d.y, Math.sin(ang2) * d.rho * 46)) continue;
           const x2 = P[0] - cX, y2 = P[1] - cY;
-          if (z1 > cZ && x1 * x1 + y1 * y1 < R0 * R0) continue;
+          if (x1 * x1 + y1 * y1 < R0 * R0 * 1.12) continue;
           const cs = Math.max(-1, Math.min(1, x1 / (R0 * d.rho)));
           const al = Math.min(1, d.al * (0.45 + 0.8 * (0.5 - 0.5 * cs)) * Math.min(1, 1500 / z1)) * ig * smooth(1.4, 2.2, d.rho) * (1 - smooth(8, 9.2, d.rho));
           ctx.strokeStyle = `rgba(255,${(214 + 36 * al) | 0},${(168 + 70 * al) | 0},${al})`;
@@ -700,7 +688,7 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
       const dx = p.x - e.drag.x, dy = p.y - e.drag.y;
       e.drag.moved += Math.abs(dx) + Math.abs(dy);
       e.drag.x = p.x; e.drag.y = p.y;
-      e.yaw += dx * 0.0052;
+      e.yaw -= dx * 0.0052;
       e.pitch = Math.max(-1.35, Math.min(1.35, e.pitch + dy * 0.0042));
     }
   };
