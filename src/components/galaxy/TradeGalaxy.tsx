@@ -81,7 +81,7 @@ function sprite(rgb: [number, number, number]): HTMLCanvasElement {
 const STAR_WIN: [number, number, number] = [255, 226, 168];
 const STAR_LOSS: [number, number, number] = [150, 176, 222];
 
-export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTrade: (id: string) => void }) {
+export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; onOpenTrade: (id: string) => void; onExit?: () => void }) {
   const wrap = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const [mode, setMode] = useState<Mode>("session");
@@ -95,7 +95,7 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
 
   const E = useRef({
     stars: [] as Star[], groups: [] as Grp[], dust: [] as Dust[], clouds: [] as Cloud[],
-    yaw: 0.55, pitch: 0.07, dist: 1000, tdist: 1000,
+    yaw: 0.55, pitch: 0.07, dist: 760, tdist: 760,
     cx: 0, cy: 0, cz: 0, tx: 0, ty: 0, tz: 0,
     W: 0, H: 0, dpr: 1, f: 700,
     drag: null as null | { x: number; y: number; moved: number; t: number },
@@ -185,7 +185,7 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
     }
     setGroupsUi(groups.map((g) => ({ key: g.key, n: g.n, net: g.net, wins: g.wins })));
     setFocus(null); setSel(null);
-    e.tx = e.ty = e.tz = 0; e.tdist = 1000;
+    e.tx = e.ty = e.tz = 0; e.tdist = 760;
   }, [trades, mode]);
 
   /* ---------- render loop ---------- */
@@ -722,7 +722,7 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
   const focusGroup = (gi: number | null) => {
     const e = E.current;
     setFocus(gi);
-    if (gi == null) { e.tx = e.ty = e.tz = 0; e.tdist = 1000; return; }
+    if (gi == null) { e.tx = e.ty = e.tz = 0; e.tdist = 760; return; }
     const g = e.groups[gi];
     if (!g) return;
     e.tx = g.cx; e.ty = g.cy; e.tz = g.cz; e.tdist = 520;
@@ -733,7 +733,7 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
   useEffect(() => {
     const k = (ev: KeyboardEvent) => {
       if (ev.key !== "Escape") return;
-      if (sel) setSel(null); else if (panel) setPanel(false); else if (E.current.focus != null) focusGroup(null);
+      if (sel) setSel(null); else if (panel) setPanel(false); else if (E.current.focus != null) focusGroup(null); else onExit?.();
     };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
@@ -762,9 +762,16 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
 
       {/* header */}
       <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-3 p-4 sm:p-6">
-        <div>
+        <div className="pointer-events-auto flex items-start gap-3">
+          {onExit && (
+            <button type="button" onClick={onExit} aria-label="Back to dashboard" className={`${glass} mt-[-3px] flex h-8 w-8 items-center justify-center rounded-full text-white/70 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(246,226,184,.5)]`}>
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
+            </button>
+          )}
+          <div>
           <div className="text-[11px] font-medium uppercase tracking-[0.32em] text-white/75">Galaxy</div>
           <div className="mt-1.5 text-[11.5px] tracking-wide text-white/40">{empty ? "No trades yet" : `${trades.length} trade${trades.length === 1 ? "" : "s"} · by ${MODES.find((m) => m.id === mode)!.label.toLowerCase()}`}</div>
+          </div>
         </div>
         <div className={`pointer-events-auto flex max-w-full flex-wrap gap-0.5 rounded-full p-1 ${glass}`} role="tablist" aria-label="Group by">
           {MODES.map((m) => (

@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { TradeGalaxy } from "@/components/galaxy/TradeGalaxy";
 import { loadTrades, type Trade } from "@/lib/trades";
 import { onAccountsChange } from "@/lib/accounts";
@@ -24,11 +25,19 @@ function GalaxyPage() {
     const off = onAccountsChange(sync);
     return () => { window.removeEventListener("ts-trades-change", sync); off(); };
   }, []);
-  return (
-    <div className="mx-auto max-w-[1500px] px-3 py-4 sm:px-6 sm:py-6">
-      <div className="relative h-[calc(100dvh-7.5rem)] min-h-[520px] overflow-hidden rounded-3xl border border-white/[.07] bg-black">
-        <TradeGalaxy trades={trades} onOpenTrade={(id) => navigate({ to: "/trade/$id", params: { id } })} />
-      </div>
-    </div>
+  // Full-screen: rendered on <body> so the app chrome (sidebar, header, dock) is out of the way.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, []);
+  if (!mounted) return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[70] bg-black" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+      <TradeGalaxy trades={trades} onOpenTrade={(id) => navigate({ to: "/trade/$id", params: { id } })} onExit={() => navigate({ to: "/dashboard" })} />
+    </div>,
+    document.body,
   );
 }
