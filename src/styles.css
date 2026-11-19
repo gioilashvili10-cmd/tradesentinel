@@ -3335,3 +3335,23 @@ html .bt-hub :is(.metric-num, [data-metric], .font-mono, .tabular-nums, [class*=
 }
 html .bt-hub :is(.text-primary, .an-pos) { color: rgba(206, 207, 214, 0.92) !important; }
 html .bt-hub .text-destructive { color: rgb(var(--theme-neg-rgb)) !important; }
+
+
+/* Galaxy page: only the little island stays; everything else gets out of the way (see routes/galaxy.tsx). */
+html.galaxy-on main[data-route-scroll-container],
+html.galaxy-on .dk,
+html.galaxy-on .app-atmosphere { visibility: hidden !important; }
+html.galaxy-on .app-shell > div.relative.z-10 { pointer-events: none; }
+
+/* Animated name (Discord-style): a bright band sweeps left → right across the text. */
+.name-shimmer {
+  background: linear-gradient(100deg, rgba(var(--tint-rgb), 0.62) 0%, rgba(var(--tint-rgb), 0.62) 38%, rgb(var(--theme-ui-rgb)) 50%, rgba(var(--tint-rgb), 0.62) 62%, rgba(var(--tint-rgb), 0.62) 100%);
+  background-size: 260% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  animation: name-sweep 3.4s linear infinite;
+  filter: drop-shadow(0 0 5px rgba(var(--theme-ui-rgb), 0.28));
+}
+@keyframes name-sweep { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+@media (prefers-reduced-motion: reduce) { .name-shimmer { animation: none; background-position: 50% 0; } }
+html.perf-lite .name-shimmer { animation: none !important; background-position: 50% 0; filter: none; }

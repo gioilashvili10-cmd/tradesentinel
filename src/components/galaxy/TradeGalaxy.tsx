@@ -781,6 +781,7 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
 
   useEffect(() => {
     const k = (ev: KeyboardEvent) => {
+      if ((ev.key === "r" || ev.key === "R") && !ev.metaKey && !ev.ctrlKey && !ev.altKey && !(ev.target instanceof HTMLInputElement) && !(ev.target instanceof HTMLTextAreaElement)) { reset(); return; }
       if (ev.key !== "Escape") return;
       if (sel) setSel(null); else if (panel) setPanel(false); else if (E.current.focus != null) focusGroup(null); else onExit?.();
     };
@@ -818,7 +819,7 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
       )}
 
       {/* header */}
-      <div className="gx-fade pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-3 p-4 sm:p-6" style={{ animationDelay: "2.6s" }}>
+      <div className="gx-fade pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-3 px-4 pb-4 pt-14 sm:px-6 sm:pt-16" style={{ animationDelay: "2.6s" }}>
         <div className="pointer-events-auto flex items-start gap-3">
           {onExit && (
             <button type="button" onClick={onExit} aria-label="Back to dashboard" className={`${glass} mt-[-3px] flex h-8 w-8 items-center justify-center rounded-full text-white/70 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(246,226,184,.5)]`}>
@@ -833,7 +834,7 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
         <div className={`pointer-events-auto flex max-w-full flex-wrap gap-0.5 rounded-full p-1 ${glass}`} role="tablist" aria-label="Group by">
           {MODES.map((m) => (
             <button key={m.id} type="button" role="tab" aria-selected={mode === m.id} onClick={() => setMode(m.id)}
-              className={`rounded-full px-3.5 py-1.5 text-[11.5px] font-medium tracking-wide transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(246,226,184,.5)] ${mode === m.id ? "bg-gradient-to-b from-[#fbeccb] to-[#e6c88c] text-[#17120a] shadow-[0_4px_18px_-4px_rgba(246,226,184,.5)]" : "text-white/55 hover:text-white"}`}>{m.label}</button>
+              className={`rounded-full px-3.5 py-1.5 text-[11.5px] font-medium tracking-wide transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(246,226,184,.5)] ${mode === m.id ? "bg-gradient-to-b from-[#fbeccb] to-[#e6c88c] text-[#17120a] hover:text-[#17120a] shadow-[0_4px_18px_-4px_rgba(246,226,184,.5)]" : "text-white/55 hover:text-white"}`}>{m.label}</button>
           ))}
         </div>
       </div>
@@ -841,7 +842,7 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
       {/* focus chip */}
       {focus != null && E.current.groups[focus] && (
         <button type="button" onClick={() => focusGroup(null)}
-          className={`gx-in absolute left-1/2 top-[84px] -translate-x-1/2 sm:top-[72px] ${chip} text-white/85`}>
+          className={`gx-in absolute left-1/2 top-[124px] -translate-x-1/2 sm:top-[116px] ${chip} text-white/85`}>
           {E.current.groups[focus].key} · {E.current.groups[focus].n} trade{E.current.groups[focus].n === 1 ? "" : "s"} · <span className="tabular-nums" style={{ color: tone(E.current.groups[focus].net) }}>{money(E.current.groups[focus].net, true)}</span> <span className="ml-1 text-white/45">✕</span>
         </button>
       )}
@@ -858,22 +859,8 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
         </div>
       )}
 
-      {/* legend + hint */}
-      <div className="gx-fade absolute bottom-4 left-4 flex items-center gap-5 text-[11.5px] tracking-wide text-white/55 sm:bottom-6 sm:left-6" style={{ animationDelay: "3s" }}>
-        <button type="button" aria-pressed={!hide.win} onClick={() => setHide((h) => ({ ...h, win: !h.win }))} className={`flex items-center gap-2 transition-opacity hover:text-white ${hide.win ? "opacity-35" : ""}`}>
-          <span className="h-1.5 w-1.5 rounded-full" style={{ background: `rgb(${STAR_WIN})`, boxShadow: `0 0 10px 1px rgba(${STAR_WIN},.8)` }} />Wins
-        </button>
-        <button type="button" aria-pressed={!hide.loss} onClick={() => setHide((h) => ({ ...h, loss: !h.loss }))} className={`flex items-center gap-2 transition-opacity hover:text-white ${hide.loss ? "opacity-35" : ""}`}>
-          <span className="h-1.5 w-1.5 rounded-full" style={{ background: `rgb(${STAR_LOSS})`, boxShadow: `0 0 10px 1px rgba(${STAR_LOSS},.8)` }} />Losses
-        </button>
-        <span className="hidden text-white/30 sm:inline">Size = result</span>
-      </div>
-      <div className={`pointer-events-none absolute bottom-4 left-1/2 hidden -translate-x-1/2 text-[11px] tracking-[0.12em] text-white/32 transition-opacity duration-700 md:block md:bottom-6 ${touched ? "opacity-0" : "opacity-100"}`}>DRAG TO ORBIT · SCROLL TO ZOOM · CLICK THE BLACK HOLE</div>
-      <div className="gx-fade absolute bottom-4 right-4 flex gap-2 sm:bottom-6 sm:right-6" style={{ animationDelay: "3.2s" }}>
-        <button type="button" onClick={() => { setPanel((v) => !v); setSel(null); }} className={chip}>Overview</button>
-        <button type="button" onClick={reset} className={chip}>Reset</button>
-      </div>
-
+      {/* hint */}
+      <div className={`pointer-events-none absolute bottom-4 left-1/2 hidden -translate-x-1/2 text-[11px] tracking-[0.12em] text-white/32 transition-opacity duration-700 md:block md:bottom-6 ${touched ? "opacity-0" : "opacity-100"}`}>DRAG TO ORBIT · SCROLL TO ZOOM · CLICK THE BLACK HOLE · R TO RESET</div>
       {empty && (
         <div className="pointer-events-none absolute inset-x-0 top-[62%] text-center text-[12.5px] tracking-wide text-white/45">Log your first trade and it will appear here as a star.</div>
       )}

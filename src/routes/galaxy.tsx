@@ -25,17 +25,18 @@ function GalaxyPage() {
     const off = onAccountsChange(sync);
     return () => { window.removeEventListener("ts-trades-change", sync); off(); };
   }, []);
-  // Full-screen: rendered on <body> so the app chrome (sidebar, header, dock) is out of the way.
+  // Full-screen: rendered on <body>, just beneath the little island (z-10 shell); the rest of the chrome is hidden via html.galaxy-on.
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     setMounted(true);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = prev; };
+    document.documentElement.classList.add("galaxy-on");
+    return () => { document.body.style.overflow = prev; document.documentElement.classList.remove("galaxy-on"); };
   }, []);
   if (!mounted) return null;
   return createPortal(
-    <div className="fixed inset-0 z-[70] bg-black" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+    <div className="fixed inset-0 z-[9] bg-black" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
       <TradeGalaxy trades={trades} onOpenTrade={(id) => navigate({ to: "/trade/$id", params: { id } })} onExit={() => navigate({ to: "/dashboard" })} />
     </div>,
     document.body,
