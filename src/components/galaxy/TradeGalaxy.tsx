@@ -698,9 +698,17 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
     e.pointers.delete(ev.pointerId);
     e.pinch = 0;
     if (e.pointers.size === 0) e.drag = null;
-    if (!d || d.moved > 6 || performance.now() - d.t > 600) return;
+    if (!d || d.moved > (ev.pointerType === "touch" ? 12 : 6) || performance.now() - d.t > 2000) return;
     // a click
-    if (e.hoverId) { setSel(e.hoverId); setPanel(false); return; }
+    // hit-test at the release point (pressing clears the hover highlight, and touch screens have no hover)
+    let hit: Star | null = null, best = 1e9;
+    for (const st of e.stars) {
+      if (!st.vis || (e.focus != null && st.g !== e.focus)) continue;
+      const d = Math.hypot(st.sx - p.x, st.sy - p.y);
+      const lim = Math.max(e.pointers.size === 0 && ev.pointerType === "touch" ? 22 : 12, st.sr * 2.4);
+      if (d < lim && d < best) { best = d; hit = st; }
+    }
+    if (hit) { setSel(hit.id); setPanel(false); return; }
     const lab = e.labels.find((l) => p.x >= l.x && p.x <= l.x + l.w && p.y >= l.y && p.y <= l.y + l.h);
     if (lab) { focusGroup(lab.gi); return; }
     if (Math.hypot(p.x - e.core.x, p.y - e.core.y) < e.core.r) { e.ripple = performance.now() / 1000; setPanel((v) => !v); setSel(null); return; }
