@@ -834,7 +834,7 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
         <div className={`pointer-events-auto flex max-w-full flex-wrap gap-0.5 rounded-full p-1 ${glass}`} role="tablist" aria-label="Group by">
           {MODES.map((m) => (
             <button key={m.id} type="button" role="tab" aria-selected={mode === m.id} onClick={() => setMode(m.id)}
-              className={`rounded-full px-3.5 py-1.5 text-[11.5px] font-medium tracking-wide transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(246,226,184,.5)] ${mode === m.id ? "bg-gradient-to-b from-[#fbeccb] to-[#e6c88c] text-[#17120a] hover:text-[#17120a] shadow-[0_4px_18px_-4px_rgba(246,226,184,.5)]" : "text-white/55 hover:text-white"}`}>{m.label}</button>
+              className={`rounded-full px-3.5 py-1.5 text-[11.5px] font-medium tracking-wide transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(246,226,184,.5)] ${mode === m.id ? "bg-gradient-to-b from-[#fbeccb] to-[#e6c88c] text-[#17120a] hover:text-[#17120a] shadow-[0_4px_18px_-4px_rgba(246,226,184,.5)]" : "text-white/55 hover:text-white"}`}><span style={mode === m.id ? { color: "#17120a" } : undefined}>{m.label}</span></button>
           ))}
         </div>
       </div>
