@@ -22,6 +22,7 @@ import { AccountSwitcher } from "@/components/AccountSwitcher";
 import { UserMenu } from "@/components/UserMenu";
 import { ThemePreferencesProvider, useThemePreferences } from "@/lib/theme-preferences";
 import { DisplayPrefsApplier } from "@/components/DisplayPrefsApplier";
+import { AppBackdrop } from "@/components/AppBackdrop";
 import { NewsNotifier } from "@/components/NewsNotifier";
 import { useAmbientPerf } from "@/hooks/use-ambient-perf";
 import { ScrollToTop } from "@/components/ScrollToTop";
@@ -331,6 +332,7 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
 
   return (
     <>
+      <AppBackdrop />
       <div
         className="app-shell relative flex min-h-screen w-full overflow-x-clip bg-background text-foreground"
         onMouseMove={(e) => {

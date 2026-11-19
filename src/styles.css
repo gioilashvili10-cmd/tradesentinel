@@ -126,6 +126,14 @@
     background-color: color-mix(in srgb, var(--app-bg-descent, #000) 70%, transparent) !important;
     backdrop-filter: blur(10px);
   }
+  /* Custom background (photo / video, Settings → Appearance): let it show through the app shell. */
+  html.has-bgmedia { background-color: #000 !important; background-image: none !important; }
+  html.has-bgmedia body { background: transparent !important; background-image: none !important; }
+  html.has-bgmedia .app-shell,
+  html.has-bgmedia [data-sidebar="wrapper"],
+  html.has-bgmedia :where(.min-h-screen).bg-background { background-color: transparent !important; background-image: none !important; }
+  html.has-bgmedia [data-sidebar="sidebar"] { background-color: rgba(var(--bg-rgb), 0.55) !important; backdrop-filter: blur(14px); }
+  html.has-bgmedia .app-atmosphere { opacity: 0.55; }
   .font-mono { font-family: var(--font-sans); font-weight: 800; font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 0, "tnum" 1, "lnum" 1, "kern" 1; letter-spacing: -0.03em; }
   .font-terminal { font-family: var(--font-terminal); font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 1, "tnum" 1, "lnum" 1; }
   .tabular-nums, [class*="tabular-nums"] { font-family: var(--font-sans); font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 0, "tnum" 1, "lnum" 1, "kern" 1; font-variant-ligatures: none; letter-spacing: -0.02em; }
