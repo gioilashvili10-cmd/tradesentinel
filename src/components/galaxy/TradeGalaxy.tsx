@@ -90,6 +90,8 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
   const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null);
   const [panel, setPanel] = useState(false);
   const [touched, setTouched] = useState(false);
+  const [introOn, setIntroOn] = useState(true);
+  useEffect(() => { const t = setTimeout(() => setIntroOn(false), 3900); return () => clearTimeout(t); }, []);
   const [hide, setHide] = useState({ win: false, loss: false });
   const [groupsUi, setGroupsUi] = useState<{ key: string; n: number; net: number; wins: number }[]>([]);
 
@@ -98,6 +100,7 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
     yaw: 0.55, pitch: 0.07, dist: 760, tdist: 760,
     cx: 0, cy: 0, cz: 0, tx: 0, ty: 0, tz: 0,
     W: 0, H: 0, dpr: 1, f: 700,
+    vyaw: 0, vpitch: 0, lm: 0,
     drag: null as null | { x: number; y: number; moved: number; t: number },
     pinch: 0, pointers: new Map<number, { x: number; y: number }>(),
     idle: 0, mx: -1, my: -1, inside: false,
@@ -162,7 +165,7 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
         const prev = old.get(t.id);
         const tm = new Date(t.datetime).getTime();
         const s: Star = {
-          t, id: t.id, g: gi, x: prev ? prev.x : x * 0.35, y: prev ? prev.y : y * 0.35, z: prev ? prev.z : z * 0.35, gx: x, gy: y, gz: z,
+          t, id: t.id, g: gi, x: prev ? prev.x : x * (e.stars.length ? 0.35 : 0.02), y: prev ? prev.y : y * (e.stars.length ? 0.35 : 0.02), z: prev ? prev.z : z * (e.stars.length ? 0.35 : 0.02), gx: x, gy: y, gz: z,
           r: 1.5 + Math.sqrt(Math.abs(t.returned) / maxAbs) * 6.2, pnl: t.returned, ph: r() * 6.283, time: Number.isNaN(tm) ? 0 : tm,
           sx: 0, sy: 0, sk: 1, sz: 0, sr: 0, vis: false,
         };
@@ -323,6 +326,32 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
       bhc.putImageData(bhImg, 0, 0);
     };
 
+    // ---- deep sky: an endless starfield + milky-way band, so there is no visible "frame" ----
+    const sr = (() => { let t = 12345; return () => { t = (t * 16807) % 2147483647; return t / 2147483647; }; })();
+    const nrm = (a: number[]) => { const l = Math.hypot(a[0], a[1], a[2]); return [a[0] / l, a[1] / l, a[2] / l]; };
+    const bandN = nrm([0.34, 0.82, 0.46]);
+    const bandU = nrm([bandN[1] * 1 - bandN[2] * 0, -bandN[0], 0]);
+    const bandW = [bandN[1] * bandU[2] - bandN[2] * bandU[1], bandN[2] * bandU[0] - bandN[0] * bandU[2], bandN[0] * bandU[1] - bandN[1] * bandU[0]];
+    const sky = Array.from({ length: 3400 }, (_, i) => {
+      let x: number, y: number, z: number;
+      if (i % 100 < 52) { // milky-way band
+        const a = sr() * 6.2832, b = (sr() + sr() + sr() - 1.5) * 0.2, cb = Math.cos(b), sb = Math.sin(b);
+        x = cb * (Math.cos(a) * bandU[0] + Math.sin(a) * bandW[0]) + sb * bandN[0];
+        y = cb * (Math.cos(a) * bandU[1] + Math.sin(a) * bandW[1]) + sb * bandN[1];
+        z = cb * (Math.cos(a) * bandU[2] + Math.sin(a) * bandW[2]) + sb * bandN[2];
+      } else {
+        const u = sr() * 2 - 1, th = sr() * 6.2832, q = Math.sqrt(1 - u * u);
+        x = q * Math.cos(th); y = u; z = q * Math.sin(th);
+      }
+      const big = sr() < 0.035;
+      return { x, y, z, s: big ? 1.3 + sr() * 0.9 : 0.5 + sr() * 0.7, a: big ? 0.55 + sr() * 0.4 : 0.1 + sr() * 0.5, ph: sr() * 6.28, tn: sr() < 0.5 ? 0 : sr() < 0.6 ? 1 : 2 };
+    });
+    const TINTS = ["255,238,214", "206,220,255", "238,238,244"];
+    const haze = Array.from({ length: 30 }, (_, i) => { const a = (i / 30) * 6.2832, b = (sr() - 0.5) * 0.16; return { x: Math.cos(b) * (Math.cos(a) * bandU[0] + Math.sin(a) * bandW[0]) + Math.sin(b) * bandN[0], y: Math.cos(b) * (Math.cos(a) * bandU[1] + Math.sin(a) * bandW[1]) + Math.sin(b) * bandN[1], z: Math.cos(b) * (Math.cos(a) * bandU[2] + Math.sin(a) * bandW[2]) + Math.sin(b) * bandN[2], k: 0.6 + sr() * 0.8 }; });
+    const easeOut = (t: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3.2);
+    let popped = false;
+    if (!reduce) e.dist = 2900;
+
     let last = performance.now(), raf = 0;
     const draw = (now: number) => {
       raf = requestAnimationFrame(draw);
@@ -331,12 +360,20 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
       slowAvg += (dt - slowAvg) * 0.04;
       every = slowAvg > 0.026 ? 4 : slowAvg > 0.02 ? 3 : 2;
       const kc = 1 - Math.exp(-dt * 3.4);
+      const it = reduce ? 99 : (now - born) / 1000; // seconds since the page opened
+      const io = 1 - easeOut(it / 3.8);
       e.cx += (e.tx - e.cx) * kc; e.cy += (e.ty - e.cy) * kc; e.cz += (e.tz - e.cz) * kc;
-      e.dist += (e.tdist - e.dist) * kc;
+      e.dist += (e.tdist - e.dist) * (it < 3.8 ? 1 - Math.exp(-dt * 1.7) : kc);
+      if (!e.drag && (e.vyaw || e.vpitch)) {
+        e.yaw += e.vyaw * dt; e.pitch = Math.max(-1.35, Math.min(1.35, e.pitch + e.vpitch * dt));
+        const dk = Math.exp(-dt * 2.8); e.vyaw *= dk; e.vpitch *= dk;
+        if (Math.abs(e.vyaw) < 0.002 && Math.abs(e.vpitch) < 0.002) { e.vyaw = 0; e.vpitch = 0; }
+      }
       e.idle += dt;
       if (!reduce && !e.drag && e.idle > 2.2 && !e.panel) e.yaw += dt * 0.045;
-      cy_ = Math.cos(e.yaw); sy_ = Math.sin(e.yaw); cp = Math.cos(e.pitch); sp = Math.sin(e.pitch);
-      const km = 1 - Math.exp(-dt * 4.2);
+      const yE = e.yaw - 1.25 * io, pE = e.pitch + 0.5 * io;
+      cy_ = Math.cos(yE); sy_ = Math.sin(yE); cp = Math.cos(pE); sp = Math.sin(pE);
+      const km = 1 - Math.exp(-dt * (it < 4.2 ? 1.5 : 4.2));
       for (const s of e.stars) { s.x += (s.gx - s.x) * km; s.y += (s.gy - s.y) * km; s.z += (s.gz - s.z) * km; }
 
       const W = e.W, H = e.H;
@@ -362,6 +399,37 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
         const k = (d + Math.sqrt(d * d + 4 * thE * thE)) / 2 / d;
         P[0] = cX + dx * k; P[1] = cY + dy * k;
       };
+      // deep sky (rotation only: it wraps all the way round, so the screen is never empty)
+      {
+        const Fs = Math.max(W, H) * 0.64 * (0.72 + 0.28 * easeOut(it / 3.8));
+        const rot = (x: number, y: number, z: number): boolean => {
+          const x1 = x * cy_ + z * sy_, z1 = -x * sy_ + z * cy_;
+          const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+          if (z2 < 0.2) return false;
+          P[0] = W / 2 + (x1 / z2) * Fs; P[1] = H / 2 + (y2 / z2) * Fs; P[2] = z2;
+          return true;
+        };
+        const skyIn = smooth(0, 1.6, it);
+        for (const h of haze) {
+          if (!rot(h.x, h.y, h.z)) continue;
+          const rad = Fs * 0.3 * h.k;
+          const g = ctx.createRadialGradient(P[0], P[1], 0, P[0], P[1], rad);
+          g.addColorStop(0, `rgba(255,236,214,${0.045 * skyIn})`); g.addColorStop(0.5, `rgba(214,222,255,${0.012 * skyIn})`); g.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = g; ctx.fillRect(P[0] - rad, P[1] - rad, rad * 2, rad * 2);
+        }
+        for (let tn = 0; tn < 3; tn++) {
+          ctx.fillStyle = `rgb(${TINTS[tn]})`;
+          for (const d of sky) {
+            if (d.tn !== tn || !rot(d.x, d.y, d.z)) continue;
+            const sx = P[0], sy = P[1];
+            if (sx < -4 || sy < -4 || sx > W + 4 || sy > H + 4) continue;
+            ctx.globalAlpha = Math.min(1, d.a * (0.72 + 0.28 * Math.sin(tt * 1.1 + d.ph)) * skyIn);
+            if (d.s < 1.2) ctx.fillRect(sx - d.s / 2, sy - d.s / 2, d.s, d.s);
+            else { ctx.beginPath(); ctx.arc(sx, sy, d.s * 0.7, 0, 6.2832); ctx.fill(); }
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
       // nebula clouds
       for (const c of e.clouds) {
         if (!proj(c.x, c.y, c.z)) continue;
@@ -429,7 +497,8 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
       const alphaOf = (s: Star) => {
         let a = Math.min(1, 1700 / s.sz) * (0.86 + 0.14 * Math.sin(tt * 1.4 + s.ph));
         if (fcs != null && s.g !== fcs) a *= 0.16;
-        return a;
+        const dn = Math.hypot(s.gx, s.gy, s.gz) / 600;
+        return a * smooth(1.0 + dn * 1.1, 2.1 + dn * 1.1, it);
       };
       const drawStars = (front: boolean) => {
         for (const s of e.stars) {
@@ -503,7 +572,8 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
         const proxT = e.inside ? 1 - smooth(R0 * 2.5, R0 * 8, Math.hypot(e.mx - cX, e.my - cY)) : 0;
         bhProx += (proxT - bhProx) * kc;
         bhPhase += dt * (1 + 2.6 * bhProx);
-        const ig = smooth(0, 2.4, (now - born) / 1000);
+        const ig = smooth(0.5, 3.2, it);
+        if (!popped && it > 2.7) { popped = true; flare = 1.2; pulses.push({ t: tt, s: 1 }); }
         const breath = 0.88 + 0.12 * Math.sin(tt * 0.9);
         if (tt > nextFlare) { flare = Math.max(flare, 0.9); pulses.push({ t: tt, s: 0.65 }); nextFlare = tt + 8 + Math.random() * 7; }
         flare *= Math.exp(-dt * 1.0);
@@ -625,7 +695,7 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
           if (ex * ex + ey * ey < 1) P[1] = cY + (ey >= 0 ? 1 : -1) * R0 * 2.3 * Math.sqrt(Math.max(0.0, 1 - ex * ex)) + (ey >= 0 ? 6 : -34);
         }
         const dim = fcs != null && fcs !== gi;
-        const fade = Math.min(1, 1900 / P[3]) * (dim ? 0.3 : 1);
+        const fade = Math.min(1, 1900 / P[3]) * (dim ? 0.3 : 1) * smooth(2.5, 3.5, it);
         const name = g.key;
         ctx.font = `600 ${Math.max(10.5, Math.min(14, 12.5 * P[2] * 2.2))}px ${font}`;
         const w = ctx.measureText(name).width;
@@ -661,6 +731,7 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
   const onDown = (ev: React.PointerEvent) => {
     const e = E.current, p = rel(ev);
     setTouched(true);
+    E.current.vyaw = 0; E.current.vpitch = 0; E.current.lm = 0;
     (ev.currentTarget as HTMLElement).setPointerCapture?.(ev.pointerId);
     e.pointers.set(ev.pointerId, p);
     e.idle = 0;
@@ -690,6 +761,9 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
       e.drag.x = p.x; e.drag.y = p.y;
       e.yaw -= dx * 0.0052;
       e.pitch = Math.max(-1.35, Math.min(1.35, e.pitch + dy * 0.0042));
+      const nm = performance.now(), dtm = Math.max(8, nm - (e.lm || nm - 16)) / 1000; e.lm = nm;
+      const cl = (v: number) => Math.max(-3.2, Math.min(3.2, v));
+      e.vyaw = cl(e.vyaw * 0.55 + (-dx * 0.0052 / dtm) * 0.45); e.vpitch = cl(e.vpitch * 0.55 + (dy * 0.0042 / dtm) * 0.45);
     }
   };
   const onUp = (ev: React.PointerEvent) => {
@@ -697,6 +771,7 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
     const d = e.drag;
     e.pointers.delete(ev.pointerId);
     e.pinch = 0;
+    if (performance.now() - e.lm > 90) { e.vyaw = 0; e.vpitch = 0; }
     if (e.pointers.size === 0) e.drag = null;
     if (!d || d.moved > (ev.pointerType === "touch" ? 12 : 6) || performance.now() - d.t > 2000) return;
     // a click
@@ -753,15 +828,23 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
 
   return (
     <div ref={wrap} className="absolute inset-0 select-none overflow-hidden bg-black" style={{ touchAction: "none" }}>
-      <style>{`@keyframes gxIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}.gx-in{animation:gxIn .42s cubic-bezier(.2,.8,.2,1) both}@media (prefers-reduced-motion:reduce){.gx-in{animation:none}}`}</style>
+      <style>{`@keyframes gxFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}.gx-fade{animation:gxFade .9s cubic-bezier(.2,.8,.2,1) both}@keyframes gxTitle{0%{opacity:0;letter-spacing:.9em;filter:blur(10px);transform:translateY(6px)}22%{opacity:1;letter-spacing:.5em;filter:blur(0);transform:none}68%{opacity:1;letter-spacing:.46em}100%{opacity:0;letter-spacing:.42em;filter:blur(4px);transform:translateY(-10px)}}.gx-title{animation:gxTitle 3.7s cubic-bezier(.22,.8,.22,1) both}@keyframes gxLine{0%{transform:scaleX(0);opacity:0}30%{opacity:1}100%{transform:scaleX(1);opacity:0}}.gx-line{animation:gxLine 3.2s cubic-bezier(.22,.8,.22,1) both}@media (prefers-reduced-motion:reduce){.gx-fade,.gx-title,.gx-line{animation:none}}@keyframes gxIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}.gx-in{animation:gxIn .42s cubic-bezier(.2,.8,.2,1) both}@media (prefers-reduced-motion:reduce){.gx-in{animation:none}}`}</style>
       <canvas ref={cv} aria-label="Your trades as a galaxy" role="img"
         className="block h-full w-full cursor-grab active:cursor-grabbing"
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
         onPointerLeave={() => { E.current.inside = false; E.current.mx = -1; E.current.my = -1; }} onWheel={onWheel} />
       <div className="pointer-events-none absolute inset-0" style={{ boxShadow: "inset 0 0 160px 40px rgba(0,0,0,.65)" }} />
 
+      {introOn && !empty && (
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-start pt-[17vh]" aria-hidden>
+          <div className="gx-title text-center text-[13px] font-medium uppercase text-white/85 sm:text-[15px]" style={{ animationDelay: ".25s" }}>Your trading universe</div>
+          <div className="gx-line mt-5 h-px w-40 origin-center bg-gradient-to-r from-transparent via-[rgba(246,226,184,.7)] to-transparent" style={{ animationDelay: ".5s" }} />
+          <div className="gx-title mt-4 text-[10.5px] uppercase text-white/40" style={{ animationDelay: ".6s" }}>{trades.length} trade{trades.length === 1 ? "" : "s"} · {E.current.groups.length || ""} orbits</div>
+        </div>
+      )}
+
       {/* header */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-3 p-4 sm:p-6">
+      <div className="gx-fade pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-3 p-4 sm:p-6" style={{ animationDelay: "2.6s" }}>
         <div className="pointer-events-auto flex items-start gap-3">
           {onExit && (
             <button type="button" onClick={onExit} aria-label="Back to dashboard" className={`${glass} mt-[-3px] flex h-8 w-8 items-center justify-center rounded-full text-white/70 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(246,226,184,.5)]`}>
@@ -802,7 +885,7 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
       )}
 
       {/* legend + hint */}
-      <div className="absolute bottom-4 left-4 flex items-center gap-5 text-[11.5px] tracking-wide text-white/55 sm:bottom-6 sm:left-6">
+      <div className="gx-fade absolute bottom-4 left-4 flex items-center gap-5 text-[11.5px] tracking-wide text-white/55 sm:bottom-6 sm:left-6" style={{ animationDelay: "3s" }}>
         <button type="button" aria-pressed={!hide.win} onClick={() => setHide((h) => ({ ...h, win: !h.win }))} className={`flex items-center gap-2 transition-opacity hover:text-white ${hide.win ? "opacity-35" : ""}`}>
           <span className="h-1.5 w-1.5 rounded-full" style={{ background: `rgb(${STAR_WIN})`, boxShadow: `0 0 10px 1px rgba(${STAR_WIN},.8)` }} />Wins
         </button>
@@ -812,7 +895,7 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
         <span className="hidden text-white/30 sm:inline">Size = result</span>
       </div>
       <div className={`pointer-events-none absolute bottom-4 left-1/2 hidden -translate-x-1/2 text-[11px] tracking-[0.12em] text-white/32 transition-opacity duration-700 md:block md:bottom-6 ${touched ? "opacity-0" : "opacity-100"}`}>DRAG TO ORBIT · SCROLL TO ZOOM · CLICK THE BLACK HOLE</div>
-      <div className="absolute bottom-4 right-4 flex gap-2 sm:bottom-6 sm:right-6">
+      <div className="gx-fade absolute bottom-4 right-4 flex gap-2 sm:bottom-6 sm:right-6" style={{ animationDelay: "3.2s" }}>
         <button type="button" onClick={() => { setPanel((v) => !v); setSel(null); }} className={chip}>Overview</button>
         <button type="button" onClick={reset} className={chip}>Reset</button>
       </div>
