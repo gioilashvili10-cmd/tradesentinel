@@ -1,6 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
+import { GalaxyIcon } from "@/components/icons/GalaxyIcon";
 import { memo, useMemo } from "react";
-import { CalendarDays, Newspaper, FlaskConical, LayoutDashboard, Leaf, ListChecks, NotebookPen, PencilLine, PenTool, ShieldCheck, Sparkles } from "lucide-react";
+import { CalendarDays, Newspaper, FlaskConical, LayoutDashboard, Leaf, ListChecks, NotebookPen, PencilLine, PenTool, ShieldCheck } from "lucide-react";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 
 const items = [
@@ -12,7 +13,7 @@ const items = [
   { title: "Discipline", url: "/discipline", icon: ListChecks },
   { title: "Reviews", url: "/reviews", icon: NotebookPen },
   { title: "Whiteboard", url: "/board", icon: PenTool },
-  { title: "Galaxy", url: "/galaxy", icon: Sparkles },
+  { title: "Galaxy", url: "/galaxy", icon: GalaxyIcon },
   { title: "Zen Zone", url: "/zen", icon: Leaf },
 ] as const;
 
