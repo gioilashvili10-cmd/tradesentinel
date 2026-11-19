@@ -26,7 +26,7 @@ function GalaxyPage() {
   }, []);
   return (
     <div className="mx-auto max-w-[1500px] px-3 py-4 sm:px-6 sm:py-6">
-      <div className="relative h-[calc(100dvh-7.5rem)] min-h-[520px] overflow-hidden rounded-3xl border border-white/10 bg-black">
+      <div className="relative h-[calc(100dvh-7.5rem)] min-h-[520px] overflow-hidden rounded-3xl border border-white/[.07] bg-black">
         <TradeGalaxy trades={trades} onOpenTrade={(id) => navigate({ to: "/trade/$id", params: { id } })} />
       </div>
     </div>

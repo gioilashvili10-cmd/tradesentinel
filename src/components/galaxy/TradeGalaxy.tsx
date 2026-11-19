@@ -68,9 +68,9 @@ function sprite(rgb: [number, number, number]): HTMLCanvasElement {
   const [r, gg, b] = rgb;
   const grd = g.createRadialGradient(48, 48, 0, 48, 48, 48);
   grd.addColorStop(0, "rgba(255,255,255,1)");
-  grd.addColorStop(0.1, `rgba(${(r + 255 * 2) / 3 | 0},${(gg + 255 * 2) / 3 | 0},${(b + 255 * 2) / 3 | 0},0.95)`);
-  grd.addColorStop(0.28, `rgba(${r},${gg},${b},0.45)`);
-  grd.addColorStop(0.6, `rgba(${r},${gg},${b},0.09)`);
+  grd.addColorStop(0.07, `rgba(${(r + 255 * 3) / 4 | 0},${(gg + 255 * 3) / 4 | 0},${(b + 255 * 3) / 4 | 0},0.9)`);
+  grd.addColorStop(0.18, `rgba(${r},${gg},${b},0.38)`);
+  grd.addColorStop(0.42, `rgba(${r},${gg},${b},0.07)`);
   grd.addColorStop(1, `rgba(${r},${gg},${b},0)`);
   g.fillStyle = grd;
   g.fillRect(0, 0, 96, 96);
@@ -89,6 +89,7 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
   const [sel, setSel] = useState<string | null>(null);
   const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null);
   const [panel, setPanel] = useState(false);
+  const [touched, setTouched] = useState(false);
   const [hide, setHide] = useState({ win: false, loss: false });
   const [groupsUi, setGroupsUi] = useState<{ key: string; n: number; net: number; wins: number }[]>([]);
 
@@ -237,8 +238,19 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
     const mkSmall = (w: number, h: number) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
     const bl1 = mkSmall(96, 48), bl2 = mkSmall(24, 12);
     const bl1c = bl1.getContext("2d")!, bl2c = bl2.getContext("2d")!;
-    let bhFrame = 0, bhS = 0.1, bhPhase = 0, bhProx = 0;
+    let bhFrame = 0, bhS = 0.1, bhPhase = 0, bhProx = 0, slowAvg = 0.016, every = 2;
+    const reduce = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const born = performance.now();
+    // stars from the background that fall into the hole (redshifting as they go)
+    type Faller = { rho: number; a: number; y: number; vr: number; hold: number; hist: number[][] };
+    const spawnF = (f: Faller, first: boolean) => {
+      f.rho = 7 + Math.random() * 5; f.a = Math.random() * 6.2832; f.y = (Math.random() - 0.5) * 0.8 * f.rho * 46;
+      f.vr = 1 + Math.random() * 0.8; f.hold = first ? Math.random() * 7 : 1 + Math.random() * 5; f.hist = [];
+    };
+    const fallers: Faller[] = Array.from({ length: 14 }, () => { const f = { rho: 0, a: 0, y: 0, vr: 1, hold: 0, hist: [] as number[][] }; spawnF(f, true); return f; });
+    const meteors: { x: number; y: number; vx: number; vy: number; t: number }[] = [];
+    let nextMeteor = 2, nextFlare = 6, flare = 0, lastRipple = -1e9;
+    const pulses: { t: number; s: number }[] = [];
     const ringDust = Array.from({ length: 600 }, () => {
       const rho = 1.9 + Math.pow(Math.random(), 1.35) * 7;
       const g = (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
@@ -266,7 +278,8 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
               const sw = 0.55 + 0.27 * Math.sin(3 * a + rho * 8) + 0.18 * Math.sin(8 * a - rho * 15 + 1.3);
               const st = 0.45 + 0.55 * Math.sin(rho * 52 + 2.4 * Math.sin(2 * a + rho * 3));
               const D = 0.62 + 0.9 * (0.5 - 0.5 * cosp);
-              I += 1.35 * fall * sw * (0.55 + 0.6 * st) * D * D * Math.sqrt(D);
+              const knot = 1 + 1.3 * Math.pow(0.5 + 0.5 * Math.sin(2 * a + rho * 3.2 - 1), 10) + 0.7 * Math.pow(0.5 + 0.5 * Math.sin(3 * a - rho * 2.1 + 2), 14);
+              I += 1.35 * fall * sw * knot * (0.55 + 0.6 * st) * D * D * Math.sqrt(D);
             }
           }
           // razor-thin bright streak when seen nearly edge-on
@@ -315,11 +328,13 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
       raf = requestAnimationFrame(draw);
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       const tt = now / 1000;
+      slowAvg += (dt - slowAvg) * 0.04;
+      every = slowAvg > 0.026 ? 4 : slowAvg > 0.02 ? 3 : 2;
       const kc = 1 - Math.exp(-dt * 3.4);
       e.cx += (e.tx - e.cx) * kc; e.cy += (e.ty - e.cy) * kc; e.cz += (e.tz - e.cz) * kc;
       e.dist += (e.tdist - e.dist) * kc;
       e.idle += dt;
-      if (!e.drag && e.idle > 2.2 && !e.panel) e.yaw += dt * 0.045;
+      if (!reduce && !e.drag && e.idle > 2.2 && !e.panel) e.yaw += dt * 0.045;
       cy_ = Math.cos(e.yaw); sy_ = Math.sin(e.yaw); cp = Math.cos(e.pitch); sp = Math.sin(e.pitch);
       const km = 1 - Math.exp(-dt * 4.2);
       for (const s of e.stars) { s.x += (s.gx - s.x) * km; s.y += (s.gy - s.y) * km; s.z += (s.gz - s.z) * km; }
@@ -327,10 +342,10 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
       const W = e.W, H = e.H;
       ctx.setTransform(e.dpr, 0, 0, e.dpr, 0, 0);
       ctx.globalCompositeOperation = "source-over";
-      ctx.fillStyle = "#020205";
+      ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, W, H);
       const bg = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.7);
-      bg.addColorStop(0, rgba(e.colors.ui, 0.07)); bg.addColorStop(1, "rgba(0,0,0,0)");
+      bg.addColorStop(0, "rgba(255,238,210,0.022)"); bg.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
 
       ctx.globalCompositeOperation = "lighter";
@@ -351,9 +366,9 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
       for (const c of e.clouds) {
         if (!proj(c.x, c.y, c.z)) continue;
         const rad = c.r * P[2];
-        const col: [number, number, number] = c.hue > 0.5 ? e.colors.ui : [200, 190, 175];
+        const col: [number, number, number] = [214, 200, 182];
         const g = ctx.createRadialGradient(P[0], P[1], 0, P[0], P[1], rad);
-        g.addColorStop(0, rgba(col, c.a)); g.addColorStop(1, rgba(col, 0));
+        g.addColorStop(0, rgba(col, c.a * 0.22)); g.addColorStop(1, rgba(col, 0));
         ctx.fillStyle = g; ctx.fillRect(P[0] - rad, P[1] - rad, rad * 2, rad * 2);
       }
       // dust
@@ -361,9 +376,30 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
         if (!proj(d.x, d.y, d.z)) continue;
         if (P[3] > cZ) lens();
         const a = d.a * (0.7 + 0.3 * Math.sin(tt * 0.8 + d.ph)) * Math.min(1, 1500 / P[3]);
-        ctx.fillStyle = `rgba(225,228,240,${a})`;
+        const tn = d.ph < 2.1 ? "255,238,214" : d.ph < 4.2 ? "206,220,255" : "236,236,242";
+        ctx.fillStyle = `rgba(${tn},${a})`;
         const s = Math.max(0.45, Math.min(1.7, d.s * P[2] * 1.4));
         ctx.beginPath(); ctx.arc(P[0], P[1], s, 0, 6.2832); ctx.fill();
+      }
+
+      // shooting stars across the deep background
+      if (!reduce && tt > nextMeteor) {
+        const ang = 0.35 + Math.random() * 0.6, dir = Math.random() < 0.5 ? 1 : -1;
+        meteors.push({ x: Math.random() * W, y: Math.random() * H * 0.5, vx: Math.cos(ang) * dir * (650 + Math.random() * 450), vy: Math.sin(ang) * (650 + Math.random() * 450), t: 0 });
+        nextMeteor = tt + 1.4 + Math.random() * 3.6;
+      }
+      for (let i = meteors.length - 1; i >= 0; i--) {
+        const m = meteors[i]; m.t += dt; m.x += m.vx * dt; m.y += m.vy * dt;
+        if (m.t > 0.9) { meteors.splice(i, 1); continue; }
+        const al = Math.sin(Math.min(1, m.t / 0.9) * Math.PI) * 0.85;
+        const L = 0.14;
+        const g = ctx.createLinearGradient(m.x, m.y, m.x - m.vx * L, m.y - m.vy * L);
+        g.addColorStop(0, `rgba(255,248,235,${al})`); g.addColorStop(1, "rgba(255,248,235,0)");
+        ctx.strokeStyle = g; ctx.lineWidth = 1.2; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x - m.vx * L, m.y - m.vy * L); ctx.stroke();
+        const mg = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, 6);
+        mg.addColorStop(0, `rgba(255,250,240,${al})`); mg.addColorStop(1, "rgba(255,240,220,0)");
+        ctx.fillStyle = mg; ctx.fillRect(m.x - 6, m.y - 6, 12, 12);
       }
 
       // project stars
@@ -402,12 +438,24 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
           const sp = e.sprites!;
           const spr = s.pnl > 0 ? sp.win : s.pnl < 0 ? sp.loss : sp.flat;
           const sel = e.sel === s.id || e.hoverId === s.id;
-          const d = Math.max(7, s.sr * 7.5) * (sel ? 1.5 : 1);
-          ctx.globalAlpha = Math.min(1, a);
+          const d = Math.max(6, s.sr * 6) * (sel ? 1.6 : 1);
+          ctx.globalAlpha = Math.min(1, a * (sel ? 0.9 : 0.5));
           ctx.drawImage(spr, s.sx - d / 2, s.sy - d / 2, d, d);
-          ctx.globalAlpha = Math.min(1, a * 0.95);
+          ctx.globalAlpha = Math.min(1, a * (sel ? 0.95 : 0.62));
           ctx.fillStyle = "#fff";
-          ctx.beginPath(); ctx.arc(s.sx, s.sy, Math.max(0.7, s.sr * 0.42), 0, 6.283); ctx.fill();
+          ctx.beginPath(); ctx.arc(s.sx, s.sy, Math.max(0.6, s.sr * 0.34), 0, 6.283); ctx.fill();
+          if (s.sr > 2.1 || sel) {
+            // fine diffraction cross, only on the brighter stars
+            const L = d * (sel ? 1.3 : 1.05) * 0.5, k = Math.min(1, a) * (sel ? 0.55 : 0.34);
+            const col = s.pnl > 0 ? STAR_WIN : STAR_LOSS;
+            for (let q = 0; q < 2; q++) {
+              const dx = q ? 0 : L, dy = q ? L : 0;
+              const lg = ctx.createLinearGradient(s.sx - dx, s.sy - dy, s.sx + dx, s.sy + dy);
+              lg.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},0)`); lg.addColorStop(0.5, `rgba(255,255,255,${k})`); lg.addColorStop(1, `rgba(${col[0]},${col[1]},${col[2]},0)`);
+              ctx.strokeStyle = lg; ctx.lineWidth = 0.7;
+              ctx.beginPath(); ctx.moveTo(s.sx - dx, s.sy - dy); ctx.lineTo(s.sx + dx, s.sy + dy); ctx.stroke();
+            }
+          }
           if (sel) {
             ctx.globalAlpha = 0.9; ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1;
             ctx.beginPath(); ctx.arc(s.sx, s.sy, s.sr * 2.3 + 3, 0, 6.283); ctx.stroke();
@@ -420,7 +468,7 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
       for (const g of e.groups) {
         const hot = e.hoverId != null && e.stars.find((s) => s.id === e.hoverId)?.g === g.stars[0]?.g;
         const dim = fcs != null && g.stars[0] && g.stars[0].g !== fcs;
-        ctx.strokeStyle = `rgba(210,214,230,${dim ? 0.02 : hot ? 0.26 : 0.075})`;
+        ctx.strokeStyle = `rgba(210,214,230,${dim ? 0.015 : hot ? 0.24 : 0.05})`;
         ctx.beginPath();
         let pen = false;
         for (const s of g.stars) {
@@ -455,6 +503,13 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
           ctx.beginPath(); ctx.arc(cX, cY, R0 * k, 0, 6.2832); ctx.stroke();
         });
         ctx.setLineDash([]);
+        // slow counter-rotating arcs of light inside the shadow
+        [[0.93, 0.5, 1.5], [0.77, -0.7, 1.0], [0.55, 0.9, 0.8]].forEach(([k, w, len], i) => {
+          const a0 = tt * w + i * 2.1;
+          ctx.strokeStyle = `rgba(255,228,190,${0.12 + 0.05 * Math.sin(tt * 1.3 + i)})`;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.arc(cX, cY, R0 * k, a0, a0 + len); ctx.stroke();
+        });
         // lensed accretion disc rendered per-pixel, slightly rolled
         // the hole reacts to the cursor (brighter, spins faster) and ignites on load
         const proxT = e.inside ? 1 - smooth(R0 * 2.5, R0 * 8, Math.hypot(e.mx - cX, e.my - cY)) : 0;
@@ -462,7 +517,10 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
         bhPhase += dt * (1 + 2.6 * bhProx);
         const ig = smooth(0, 2.4, (now - born) / 1000);
         const breath = 0.88 + 0.12 * Math.sin(tt * 0.9);
-        if ((bhFrame++ & 1) === 0) {
+        if (tt > nextFlare) { flare = Math.max(flare, 0.9); pulses.push({ t: tt, s: 0.65 }); nextFlare = tt + 8 + Math.random() * 7; }
+        flare *= Math.exp(-dt * 1.0);
+        if (e.ripple !== lastRipple) { lastRipple = e.ripple; pulses.push({ t: e.ripple, s: 1 }); flare = Math.max(flare, 0.6); }
+        if ((bhFrame++ % every) === 0) {
           renderBH(bhPhase, Math.max(Math.abs(sp), 0.04), e.pitch >= 0 ? 1 : -1);
           bl1c.clearRect(0, 0, 96, 48); bl1c.drawImage(bh, 0, 0, 96, 48);
           bl2c.clearRect(0, 0, 24, 12); bl2c.drawImage(bl1, 0, 0, 24, 12);
@@ -474,14 +532,15 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
         ctx.imageSmoothingQuality = "high";
         ctx.globalAlpha = ig;
         ctx.drawImage(bh, -BH_U * R0, -VH * R0, BH_U * 2 * R0, VH * 2 * R0);
-        ctx.globalAlpha = ig * breath * (0.5 + 0.4 * bhProx);
+        if (flare > 0.03) { ctx.globalAlpha = Math.min(1, ig * flare * 0.55); ctx.drawImage(bh, -BH_U * R0, -VH * R0, BH_U * 2 * R0, VH * 2 * R0); }
+        ctx.globalAlpha = Math.min(1, ig * breath * (0.5 + 0.4 * bhProx + 0.8 * flare));
         ctx.drawImage(bl2, -BH_U * R0, -VH * R0, BH_U * 2 * R0, VH * 2 * R0);
         ctx.restore();
         ctx.globalAlpha = 1;
         // hot-spot where the approaching side of the disc beams toward us
         const hx = cX - Math.cos(ROLL) * R0 * 1.15, hy = cY - Math.sin(ROLL) * R0 * 1.15;
         const hs = ctx.createRadialGradient(hx, hy, 0, hx, hy, R0 * 1.0);
-        hs.addColorStop(0, "rgba(255,248,236,0.5)"); hs.addColorStop(0.35, "rgba(255,214,160,0.2)"); hs.addColorStop(1, "rgba(255,190,120,0)");
+        hs.addColorStop(0, `rgba(255,248,236,${Math.min(1, 0.5 + 0.4 * flare)})`); hs.addColorStop(0.35, `rgba(255,214,160,${0.2 + 0.2 * flare})`); hs.addColorStop(1, "rgba(255,190,120,0)");
         ctx.fillStyle = hs; ctx.fillRect(hx - R0, hy - R0, R0 * 2, R0 * 2);
         // crisp inner rim of the photon ring
         const rl = ctx.createLinearGradient(cX - R0, cY, cX + R0, cY);
@@ -510,16 +569,56 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
           ctx.lineTo(cX + x2 * cr - y2 * sr, cY + x2 * sr + y2 * cr);
           ctx.stroke();
         }
-        // click shockwave
-        const rk = (tt - e.ripple) / 2.2;
-        if (rk >= 0 && rk < 1) {
-          for (let q = 0; q < 2; q++) {
-            const k = rk - q * 0.14;
-            if (k <= 0) continue;
-            ctx.strokeStyle = `rgba(255,226,180,${0.5 * Math.pow(1 - k, 2)})`;
-            ctx.lineWidth = 1.6 * (1 - k) + 0.4;
-            ctx.beginPath(); ctx.arc(cX, cY, R0 * (1.1 + k * 6.5), 0, 6.2832); ctx.stroke();
+        // infalling stars: comet trails that stretch and redden toward the horizon
+        ctx.lineCap = "round";
+        for (const f of fallers) {
+          if (reduce) break;
+          if (f.hold > 0) { f.hold -= dt; continue; }
+          const rate = f.vr * (0.5 + 9 / (f.rho * f.rho));
+          f.rho -= dt * rate;
+          f.a += dt * 1.25 * Math.pow(f.rho, -1.5) * 1.6;
+          f.y *= Math.exp(-dt * 0.32 * (1 + 3 / f.rho));
+          f.hist.push([f.rho, f.a, f.y]);
+          if (f.hist.length > 26) f.hist.shift();
+          if (f.rho < 1.1) { flare = Math.min(1.2, flare + 0.35); pulses.push({ t: tt, s: 0.35 }); spawnF(f, false); continue; }
+          const red = smooth(1.1, 2.6, f.rho), fadeIn = Math.min(1, f.hist.length / 8);
+          let px = NaN, py = NaN;
+          const n = f.hist.length;
+          for (let i = 0; i < n; i++) {
+            const h = f.hist[i];
+            if (!proj(Math.cos(h[1]) * h[0] * 46, h[2], Math.sin(h[1]) * h[0] * 46)) { px = NaN; continue; }
+            if (P[3] > cZ) lens();
+            const x = P[0], y = P[1];
+            if (!Number.isNaN(px)) {
+              const k = i / (n - 1);
+              const al = k * k * 0.85 * red * fadeIn * ig;
+              ctx.strokeStyle = `rgba(255,${(168 + 72 * red) | 0},${(120 + 100 * red) | 0},${al})`;
+              ctx.lineWidth = 0.35 + 1.0 * k;
+              ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
+            }
+            px = x; py = y;
+            if (i === n - 1 && red > 0.05) {
+              ctx.fillStyle = `rgba(255,${(200 + 40 * red) | 0},${(160 + 80 * red) | 0},${0.8 * red * fadeIn})`;
+              ctx.beginPath(); ctx.arc(x, y, 1 + 0.6 * red, 0, 6.2832); ctx.fill();
+            }
           }
+        }
+        // sparks racing around the photon ring
+        for (let i = 0; i < 3; i++) {
+          const ang = tt * (0.9 + i * 0.17) + i * 2.1;
+          const sx = cX + Math.cos(ang) * R0 * 1.04, sy = cY + Math.sin(ang) * R0 * 1.04;
+          const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, R0 * 0.2);
+          sg.addColorStop(0, `rgba(255,244,224,${0.55 * ig})`); sg.addColorStop(1, "rgba(255,220,170,0)");
+          ctx.fillStyle = sg; ctx.fillRect(sx - R0 * 0.2, sy - R0 * 0.2, R0 * 0.4, R0 * 0.4);
+        }
+        // gravitational-wave pulses
+        for (let i = pulses.length - 1; i >= 0; i--) {
+          const k = (tt - pulses[i].t) / 2.6;
+          if (k >= 1) { pulses.splice(i, 1); continue; }
+          if (k < 0) continue;
+          ctx.strokeStyle = `rgba(255,226,180,${0.42 * pulses[i].s * Math.pow(1 - k, 2)})`;
+          ctx.lineWidth = 0.5 + 1.4 * (1 - k);
+          ctx.beginPath(); ctx.arc(cX, cY, R0 * (1.1 + k * 7), 0, 6.2832); ctx.stroke();
         }
       }
       drawStars(true); // in front of the hole
@@ -532,6 +631,11 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
       e.groups.forEach((g, gi) => {
         if (!proj(g.cx, g.cy - 40, g.cz)) { g.ok = false; return; }
         g.ok = true; g.sx = P[0]; g.sy = P[1]; g.sk = P[2];
+        if (coreOk) {
+          // keep captions clear of the black hole and its disc
+          const ex = (P[0] - cX) / (R0 * 5.2), ey = (P[1] - cY) / (R0 * 2.3);
+          if (ex * ex + ey * ey < 1) P[1] = cY + (ey >= 0 ? 1 : -1) * R0 * 2.3 * Math.sqrt(Math.max(0.0, 1 - ex * ex)) + (ey >= 0 ? 6 : -34);
+        }
         const dim = fcs != null && fcs !== gi;
         const fade = Math.min(1, 1900 / P[3]) * (dim ? 0.3 : 1);
         const name = g.key;
@@ -568,6 +672,7 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
   };
   const onDown = (ev: React.PointerEvent) => {
     const e = E.current, p = rel(ev);
+    setTouched(true);
     (ev.currentTarget as HTMLElement).setPointerCapture?.(ev.pointerId);
     e.pointers.set(ev.pointerId, p);
     e.idle = 0;
@@ -629,28 +734,46 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
   };
   const reset = () => { focusGroup(null); setSel(null); setPanel(false); const e = E.current; e.yaw = 0.55; e.pitch = 0.07; };
 
+  useEffect(() => {
+    const k = (ev: KeyboardEvent) => {
+      if (ev.key !== "Escape") return;
+      if (sel) setSel(null); else if (panel) setPanel(false); else if (E.current.focus != null) focusGroup(null);
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  });
+
   const selTrade = sel ? trades.find((t) => t.id === sel) ?? null : null;
   const hovTrade = hover ? trades.find((t) => t.id === hover.id) ?? null : null;
   const fmtDate = (s: string) => { const d = new Date(s); return Number.isNaN(d.getTime()) ? s : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); };
   const empty = trades.length === 0;
 
+  const GOLD = "246,226,184", STEEL = "169,191,230";
+  const tone = (v: number) => `rgb(${v >= 0 ? GOLD : STEEL})`;
+  const glass = "border border-white/[.09] bg-[rgba(9,9,13,.6)] backdrop-blur-2xl shadow-[0_24px_60px_-24px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.06)]";
+  const chip = `${glass} rounded-full px-4 py-1.5 text-[11.5px] font-medium tracking-wide text-white/70 transition-all duration-200 hover:border-white/20 hover:bg-white/[.07] hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(246,226,184,.5)]`;
+  const label = "text-[10px] font-medium uppercase tracking-[0.2em] text-white/38";
+  const hairline = <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[rgba(246,226,184,.55)] to-transparent" />;
+
   return (
     <div ref={wrap} className="absolute inset-0 select-none overflow-hidden bg-black" style={{ touchAction: "none" }}>
+      <style>{`@keyframes gxIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}.gx-in{animation:gxIn .42s cubic-bezier(.2,.8,.2,1) both}@media (prefers-reduced-motion:reduce){.gx-in{animation:none}}`}</style>
       <canvas ref={cv} aria-label="Your trades as a galaxy" role="img"
         className="block h-full w-full cursor-grab active:cursor-grabbing"
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
         onPointerLeave={() => { E.current.inside = false; E.current.mx = -1; E.current.my = -1; }} onWheel={onWheel} />
+      <div className="pointer-events-none absolute inset-0" style={{ boxShadow: "inset 0 0 160px 40px rgba(0,0,0,.65)" }} />
 
       {/* header */}
       <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-3 p-4 sm:p-6">
         <div>
-          <div className="text-[15px] font-medium tracking-tight text-white/90">Galaxy</div>
-          <div className="mt-0.5 text-[12px] text-white/45">{empty ? "No trades yet" : `${trades.length} trade${trades.length === 1 ? "" : "s"} · grouped by ${MODES.find((m) => m.id === mode)!.label.toLowerCase()}`}</div>
+          <div className="text-[11px] font-medium uppercase tracking-[0.32em] text-white/75">Galaxy</div>
+          <div className="mt-1.5 text-[11.5px] tracking-wide text-white/40">{empty ? "No trades yet" : `${trades.length} trade${trades.length === 1 ? "" : "s"} · by ${MODES.find((m) => m.id === mode)!.label.toLowerCase()}`}</div>
         </div>
-        <div className="pointer-events-auto flex max-w-full flex-wrap gap-1 rounded-full border border-white/10 bg-black/40 p-1 backdrop-blur-xl">
+        <div className={`pointer-events-auto flex max-w-full flex-wrap gap-0.5 rounded-full p-1 ${glass}`} role="tablist" aria-label="Group by">
           {MODES.map((m) => (
-            <button key={m.id} type="button" onClick={() => setMode(m.id)}
-              className={`rounded-full px-3 py-1 text-[12px] transition-colors ${mode === m.id ? "bg-white/90 text-black" : "text-white/60 hover:text-white"}`}>{m.label}</button>
+            <button key={m.id} type="button" role="tab" aria-selected={mode === m.id} onClick={() => setMode(m.id)}
+              className={`rounded-full px-3.5 py-1.5 text-[11.5px] font-medium tracking-wide transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(246,226,184,.5)] ${mode === m.id ? "bg-gradient-to-b from-[#fbeccb] to-[#e6c88c] text-[#17120a] shadow-[0_4px_18px_-4px_rgba(246,226,184,.5)]" : "text-white/55 hover:text-white"}`}>{m.label}</button>
           ))}
         </div>
       </div>
@@ -658,98 +781,106 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
       {/* focus chip */}
       {focus != null && E.current.groups[focus] && (
         <button type="button" onClick={() => focusGroup(null)}
-          className="absolute left-1/2 top-[76px] -translate-x-1/2 rounded-full border border-white/15 bg-black/50 px-3.5 py-1.5 text-[12px] text-white/85 backdrop-blur-xl transition-colors hover:bg-black/70 sm:top-[68px]">
-          {E.current.groups[focus].key} · {E.current.groups[focus].n} trade{E.current.groups[focus].n === 1 ? "" : "s"} · {money(E.current.groups[focus].net, true)} <span className="ml-1 text-white/50">✕</span>
+          className={`gx-in absolute left-1/2 top-[84px] -translate-x-1/2 sm:top-[72px] ${chip} text-white/85`}>
+          {E.current.groups[focus].key} · {E.current.groups[focus].n} trade{E.current.groups[focus].n === 1 ? "" : "s"} · <span className="tabular-nums" style={{ color: tone(E.current.groups[focus].net) }}>{money(E.current.groups[focus].net, true)}</span> <span className="ml-1 text-white/45">✕</span>
         </button>
       )}
 
       {/* hover tag */}
       {hovTrade && hover && !sel && (
-        <div className="pointer-events-none absolute z-10 rounded-xl border border-white/10 bg-black/70 px-3 py-2 text-[12px] backdrop-blur-xl"
-          style={{ left: Math.min(hover.x + 14, (wrap.current?.clientWidth ?? 600) - 190), top: Math.max(8, hover.y - 54) }}>
+        <div className={`pointer-events-none absolute z-10 rounded-xl px-3.5 py-2.5 text-[12px] ${glass}`}
+          style={{ left: Math.max(8, Math.min(hover.x + 14, (wrap.current?.clientWidth ?? 600) - 200)), top: Math.max(8, hover.y - 56) }}>
           <div className="flex items-baseline justify-between gap-6">
-            <span className="font-medium text-white/95">{hovTrade.ticker} · {hovTrade.direction}</span>
-            <span className="tabular-nums" style={{ color: hovTrade.returned >= 0 ? "rgb(var(--theme-metric-rgb))" : "rgb(var(--theme-neg-rgb))" }}>{money2(hovTrade.returned, true)}</span>
+            <span className="font-medium tracking-wide text-white/95">{hovTrade.ticker} · {hovTrade.direction}</span>
+            <span className="tabular-nums" style={{ color: tone(hovTrade.returned) }}>{money2(hovTrade.returned, true)}</span>
           </div>
-          <div className="mt-0.5 text-white/50">{fmtDate(hovTrade.datetime)}{hovTrade.session ? ` · ${hovTrade.session}` : ""}</div>
+          <div className="mt-0.5 text-white/45">{fmtDate(hovTrade.datetime)}{hovTrade.session ? ` · ${hovTrade.session}` : ""}</div>
         </div>
       )}
 
       {/* legend + hint */}
-      <div className="absolute bottom-4 left-4 flex items-center gap-4 text-[12px] text-white/55 sm:bottom-6 sm:left-6">
-        <button type="button" onClick={() => setHide((h) => ({ ...h, win: !h.win }))} className={`flex items-center gap-2 transition-opacity ${hide.win ? "opacity-35" : ""}`}>
-          <span className="h-2 w-2 rounded-full" style={{ background: `rgb(${STAR_WIN})`, boxShadow: `0 0 8px rgb(${STAR_WIN})` }} />Wins
+      <div className="absolute bottom-4 left-4 flex items-center gap-5 text-[11.5px] tracking-wide text-white/55 sm:bottom-6 sm:left-6">
+        <button type="button" aria-pressed={!hide.win} onClick={() => setHide((h) => ({ ...h, win: !h.win }))} className={`flex items-center gap-2 transition-opacity hover:text-white ${hide.win ? "opacity-35" : ""}`}>
+          <span className="h-1.5 w-1.5 rounded-full" style={{ background: `rgb(${STAR_WIN})`, boxShadow: `0 0 10px 1px rgba(${STAR_WIN},.8)` }} />Wins
         </button>
-        <button type="button" onClick={() => setHide((h) => ({ ...h, loss: !h.loss }))} className={`flex items-center gap-2 transition-opacity ${hide.loss ? "opacity-35" : ""}`}>
-          <span className="h-2 w-2 rounded-full" style={{ background: `rgb(${STAR_LOSS})`, boxShadow: `0 0 8px rgb(${STAR_LOSS})` }} />Losses
+        <button type="button" aria-pressed={!hide.loss} onClick={() => setHide((h) => ({ ...h, loss: !h.loss }))} className={`flex items-center gap-2 transition-opacity hover:text-white ${hide.loss ? "opacity-35" : ""}`}>
+          <span className="h-1.5 w-1.5 rounded-full" style={{ background: `rgb(${STAR_LOSS})`, boxShadow: `0 0 10px 1px rgba(${STAR_LOSS},.8)` }} />Losses
         </button>
-        <span className="hidden text-white/35 sm:inline">Size = result</span>
+        <span className="hidden text-white/30 sm:inline">Size = result</span>
       </div>
-      <div className="pointer-events-none absolute bottom-4 left-1/2 hidden -translate-x-1/2 text-[11.5px] text-white/35 md:block md:bottom-6">Drag to orbit · scroll to zoom · click a star, a cluster or the black hole</div>
+      <div className={`pointer-events-none absolute bottom-4 left-1/2 hidden -translate-x-1/2 text-[11px] tracking-[0.12em] text-white/32 transition-opacity duration-700 md:block md:bottom-6 ${touched ? "opacity-0" : "opacity-100"}`}>DRAG TO ORBIT · SCROLL TO ZOOM · CLICK THE BLACK HOLE</div>
       <div className="absolute bottom-4 right-4 flex gap-2 sm:bottom-6 sm:right-6">
-        <button type="button" onClick={() => { setPanel((v) => !v); setSel(null); }} className="rounded-full border border-white/12 bg-black/40 px-3.5 py-1.5 text-[12px] text-white/75 backdrop-blur-xl transition-colors hover:text-white">Overview</button>
-        <button type="button" onClick={reset} className="rounded-full border border-white/12 bg-black/40 px-3.5 py-1.5 text-[12px] text-white/75 backdrop-blur-xl transition-colors hover:text-white">Reset</button>
+        <button type="button" onClick={() => { setPanel((v) => !v); setSel(null); }} className={chip}>Overview</button>
+        <button type="button" onClick={reset} className={chip}>Reset</button>
       </div>
 
       {empty && (
-        <div className="pointer-events-none absolute inset-x-0 top-[58%] text-center text-[13px] text-white/50">Log your first trade and it will appear here as a star.</div>
+        <div className="pointer-events-none absolute inset-x-0 top-[62%] text-center text-[12.5px] tracking-wide text-white/45">Log your first trade and it will appear here as a star.</div>
       )}
 
       {/* trade card */}
       {selTrade && (
-        <div className="absolute bottom-16 left-4 right-4 z-20 rounded-2xl border border-white/12 bg-black/65 p-5 backdrop-blur-2xl sm:bottom-20 sm:left-6 sm:right-auto sm:w-[340px]">
-          <button type="button" onClick={() => setSel(null)} className="absolute right-4 top-3.5 text-[13px] text-white/40 hover:text-white/80" aria-label="Close">✕</button>
-          <div className="text-[11px] uppercase tracking-[0.16em] text-white/40">{fmtDate(selTrade.datetime)}{selTrade.session ? ` · ${selTrade.session}` : ""}</div>
-          <div className="mt-2 flex items-baseline gap-3">
-            <div className="text-[26px] font-medium leading-none tabular-nums text-white">{money2(selTrade.returned, true)}</div>
-            <div className="text-[13px] text-white/55">{selTrade.ticker} · {selTrade.direction}</div>
+        <div className={`gx-in absolute bottom-16 left-4 right-4 z-20 rounded-2xl p-5 sm:bottom-20 sm:left-6 sm:right-auto sm:w-[344px] ${glass}`}>
+          {hairline}
+          <button type="button" onClick={() => setSel(null)} className="absolute right-4 top-3.5 text-[12px] text-white/35 transition-colors hover:text-white/80" aria-label="Close">✕</button>
+          <div className={label}>{fmtDate(selTrade.datetime)}{selTrade.session ? ` · ${selTrade.session}` : ""}</div>
+          <div className="mt-3 flex items-baseline gap-3">
+            <div className="text-[28px] font-medium leading-none tabular-nums" style={{ color: tone(selTrade.returned) }}>{money2(selTrade.returned, true)}</div>
+            <div className="text-[12.5px] tracking-wide text-white/50">{selTrade.ticker} · {selTrade.direction}</div>
           </div>
-          <div className="mt-3 grid grid-cols-3 gap-3 text-[12px]">
-            <div><div className="text-white/40">Result</div><div className="mt-0.5 text-white/90">{selTrade.status}</div></div>
-            <div><div className="text-white/40">R</div><div className="mt-0.5 tabular-nums text-white/90">{selTrade.risked > 0 ? `${(selTrade.returned / selTrade.risked).toFixed(2)}R` : "—"}</div></div>
-            <div><div className="text-white/40">Mood</div><div className="mt-0.5 text-white/90">{selTrade.emotion ?? "—"}</div></div>
+          <div className="mt-4 grid grid-cols-3 gap-3 border-t border-white/[.07] pt-4 text-[12px]">
+            <div><div className={label}>Result</div><div className="mt-1.5 text-white/90">{selTrade.status}</div></div>
+            <div><div className={label}>R</div><div className="mt-1.5 tabular-nums text-white/90">{selTrade.risked > 0 ? `${(selTrade.returned / selTrade.risked).toFixed(2)}R` : "—"}</div></div>
+            <div><div className={label}>Mood</div><div className="mt-1.5 text-white/90">{selTrade.emotion ?? "—"}</div></div>
           </div>
           {!!selTrade.confluences?.length && (
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {selTrade.confluences.map((c) => <span key={c} className="rounded-full border border-white/12 px-2.5 py-0.5 text-[11px] text-white/65">{c}</span>)}
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              {selTrade.confluences.map((c) => <span key={c} className="rounded-full border border-white/10 bg-white/[.03] px-2.5 py-0.5 text-[11px] text-white/65">{c}</span>)}
             </div>
           )}
-          {selTrade.notes ? <p className="mt-3 line-clamp-3 text-[12px] leading-relaxed text-white/55">{selTrade.notes}</p> : null}
-          <button type="button" onClick={() => onOpenTrade(selTrade.id)} className="mt-4 w-full rounded-xl bg-white/90 py-2 text-[12.5px] font-medium text-black transition-colors hover:bg-white">Open trade</button>
+          {selTrade.notes ? <p className="mt-4 line-clamp-3 text-[12px] leading-relaxed text-white/50">{selTrade.notes}</p> : null}
+          <button type="button" onClick={() => onOpenTrade(selTrade.id)} className="mt-5 w-full rounded-xl bg-gradient-to-b from-[#fbeccb] to-[#e6c88c] py-2.5 text-[12px] font-semibold tracking-wide text-[#17120a] shadow-[0_8px_24px_-8px_rgba(246,226,184,.5)] transition-all duration-200 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(246,226,184,.6)]">Open trade</button>
         </div>
       )}
 
       {/* overview (the black hole) */}
       {panel && !empty && (
-        <div className="absolute inset-x-3 bottom-16 top-20 z-20 overflow-auto rounded-2xl border border-white/12 bg-black/65 p-5 backdrop-blur-2xl sm:inset-x-auto sm:bottom-20 sm:right-6 sm:top-20 sm:w-[360px]">
-          <button type="button" onClick={() => setPanel(false)} className="absolute right-4 top-3.5 text-[13px] text-white/40 hover:text-white/80" aria-label="Close">✕</button>
-          <div className="text-[11px] uppercase tracking-[0.16em] text-white/40">Net P&amp;L</div>
-          <div className="mt-2 text-[36px] font-medium leading-none tabular-nums text-white">{money2(stats.net, true)}</div>
-          <div className="mt-1.5 text-[12px] text-white/45">{stats.n} trades</div>
-          <svg viewBox="0 0 300 64" className="mt-4 h-16 w-full" preserveAspectRatio="none" aria-hidden>
+        <div className={`gx-in absolute inset-x-3 bottom-16 top-24 z-20 overflow-auto rounded-2xl p-6 sm:inset-x-auto sm:bottom-20 sm:right-6 sm:top-20 sm:w-[372px] ${glass}`}>
+          {hairline}
+          <button type="button" onClick={() => setPanel(false)} className="absolute right-4 top-3.5 text-[12px] text-white/35 transition-colors hover:text-white/80" aria-label="Close">✕</button>
+          <div className={label}>Net P&amp;L</div>
+          <div className="mt-3 text-[38px] font-medium leading-none tabular-nums tracking-tight" style={{ color: tone(stats.net) }}>{money2(stats.net, true)}</div>
+          <div className="mt-2 text-[11.5px] tracking-wide text-white/40">{stats.n} trades</div>
+          <svg viewBox="0 0 300 64" className="mt-5 h-16 w-full overflow-visible" preserveAspectRatio="none" aria-hidden>
+            <defs>
+              <linearGradient id="gxArea" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={`rgb(${GOLD})`} stopOpacity=".22" /><stop offset="1" stopColor={`rgb(${GOLD})`} stopOpacity="0" /></linearGradient>
+              <linearGradient id="gxLine" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stopColor={`rgb(${GOLD})`} stopOpacity=".35" /><stop offset="1" stopColor={`rgb(${GOLD})`} /></linearGradient>
+            </defs>
             {stats.curve.length > 1 && (() => {
               const lo = Math.min(0, ...stats.curve), hi = Math.max(0, ...stats.curve), span = hi - lo || 1;
-              const pts = stats.curve.map((v, i) => `${(i / (stats.curve.length - 1)) * 300},${58 - ((v - lo) / span) * 52}`).join(" ");
-              return (<><line x1="0" x2="300" y1={58 - ((0 - lo) / span) * 52} y2={58 - ((0 - lo) / span) * 52} stroke="rgba(255,255,255,.12)" strokeDasharray="2 4" /><polyline points={pts} fill="none" stroke="rgba(255,255,255,.9)" strokeWidth="1.4" vectorEffect="non-scaling-stroke" /></>);
+              const ys = (v: number) => 58 - ((v - lo) / span) * 52;
+              const pts = stats.curve.map((v, i) => `${(i / (stats.curve.length - 1)) * 300},${ys(v)}`).join(" ");
+              return (<><line x1="0" x2="300" y1={ys(0)} y2={ys(0)} stroke="rgba(255,255,255,.1)" strokeDasharray="2 5" vectorEffect="non-scaling-stroke" /><polygon points={`0,${ys(0)} ${pts} 300,${ys(0)}`} fill="url(#gxArea)" /><polyline points={pts} fill="none" stroke="url(#gxLine)" strokeWidth="1.4" strokeLinejoin="round" vectorEffect="non-scaling-stroke" /></>);
             })()}
           </svg>
-          <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4 text-[12px]">
+          <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5 border-t border-white/[.07] pt-5 text-[12px]">
             {[
               ["Win rate", `${stats.winRate.toFixed(1)}%`],
               ["Profit factor", stats.pf == null ? "—" : stats.pf === Infinity ? "∞" : stats.pf.toFixed(2)],
               ["Average R", stats.avgR == null ? "—" : `${stats.avgR >= 0 ? "+" : ""}${stats.avgR.toFixed(2)}R`],
               ["Best / worst", `${money(stats.best, true)} / ${money(stats.worst, true)}`],
-            ].map(([k, v]) => (<div key={k}><div className="text-white/40">{k}</div><div className="mt-0.5 text-[15px] tabular-nums text-white/90">{v}</div></div>))}
+            ].map(([k, v]) => (<div key={k}><div className={label}>{k}</div><div className="mt-1.5 text-[15px] tabular-nums text-white/90">{v}</div></div>))}
           </div>
-          <div className="mt-6 text-[11px] uppercase tracking-[0.16em] text-white/40">Clusters · {MODES.find((m) => m.id === mode)!.label}</div>
-          <div className="mt-3 space-y-3">
+          <div className={`mt-7 ${label}`}>Clusters · {MODES.find((m) => m.id === mode)!.label}</div>
+          <div className="mt-4 space-y-4">
             {groupsUi.map((g, i) => {
               const max = Math.max(1, ...groupsUi.map((x) => Math.abs(x.net)));
+              const c = g.net >= 0 ? GOLD : STEEL;
               return (
-                <button key={g.key} type="button" onClick={() => focusGroup(i)} className="block w-full text-left">
-                  <div className="flex items-baseline justify-between text-[12.5px]"><span className="text-white/85">{g.key}</span><span className="tabular-nums text-white/70">{money(g.net, true)}</span></div>
-                  <div className="mt-1.5 h-[2px] overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full" style={{ width: `${(Math.abs(g.net) / max) * 100}%`, background: g.net >= 0 ? "rgba(255,255,255,.8)" : "rgb(var(--theme-neg-rgb))" }} /></div>
-                  <div className="mt-1 text-[11px] text-white/35">{g.n} trade{g.n === 1 ? "" : "s"} · {Math.round((g.wins / g.n) * 100)}% win</div>
+                <button key={g.key} type="button" onClick={() => focusGroup(i)} className="group block w-full text-left">
+                  <div className="flex items-baseline justify-between text-[12.5px]"><span className="text-white/80 transition-colors group-hover:text-white">{g.key}</span><span className="tabular-nums" style={{ color: `rgb(${c})` }}>{money(g.net, true)}</span></div>
+                  <div className="mt-2 h-[2px] overflow-hidden rounded-full bg-white/[.07]"><div className="h-full rounded-full transition-all duration-500" style={{ width: `${(Math.abs(g.net) / max) * 100}%`, background: `linear-gradient(90deg, rgba(${c},.2), rgba(${c},.95))` }} /></div>
+                  <div className="mt-1.5 text-[11px] text-white/32">{g.n} trade{g.n === 1 ? "" : "s"} · {Math.round((g.wins / g.n) * 100)}% win</div>
                 </button>
               );
             })}
