@@ -90,7 +90,7 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
 
   const E = useRef({
     stars: [] as Star[], groups: [] as Grp[], dust: [] as Dust[], clouds: [] as Cloud[],
-    yaw: 0.55, pitch: -0.42, dist: 1000, tdist: 1000,
+    yaw: 0.55, pitch: 0.07, dist: 1000, tdist: 1000,
     cx: 0, cy: 0, cz: 0, tx: 0, ty: 0, tz: 0,
     W: 0, H: 0, dpr: 1, f: 700,
     drag: null as null | { x: number; y: number; moved: number; t: number },
@@ -224,6 +224,84 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
     };
     const rgba = (c: [number, number, number], a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
+    // ---- black hole: per-pixel lensed accretion disc (offscreen, upscaled) ----
+    const BH_W = 384, BH_H = 192, BH_U = 6.4, ROLL = 0.1;
+    const bh = document.createElement("canvas"); bh.width = BH_W; bh.height = BH_H;
+    const bhc = bh.getContext("2d")!;
+    const bhImg = bhc.createImageData(BH_W, BH_H);
+    const bhd = bhImg.data;
+    let bhFrame = 0, bhS = 0.1;
+    const ringDust = Array.from({ length: 600 }, () => {
+      const rho = 1.9 + Math.pow(Math.random(), 1.35) * 7;
+      const g = (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+      return { rho, a: Math.random() * 6.2832, w: 0.5 * Math.pow(rho, -1.5) * (0.8 + Math.random() * 0.4), y: g * 0.4 * rho * 46, al: 0.2 + Math.random() * 0.55 };
+    });
+    const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const renderBH = (tt: number, s: number, sgn: number) => {
+      bhS = s;
+      const VH = 1.6 + 4.4 * s;
+      const kLine = 1 - smooth(0.05, 0.22, s);
+      for (let j = 0; j < BH_H; j++) {
+        const v = ((j + 0.5) / BH_H * 2 - 1) * VH;
+        const vs = v / s;
+        for (let i = 0; i < BH_W; i++) {
+          const u = ((i + 0.5) / BH_W * 2 - 1) * BH_U;
+          const r = Math.sqrt(u * u + v * v);
+          const rho = Math.sqrt(u * u + vs * vs);
+          let I = 0;
+          // primary disc: fine tree-ring striations + swirling filaments
+          if (rho > 1.28 && rho < 6.3) {
+            const cosp = u / rho, sinp = -sgn * vs / rho;
+            if (sinp < 0 || r > 1) {
+              const a = Math.atan2(sinp, cosp) - tt * 0.7 * Math.pow(rho, -1.5);
+              const fall = Math.pow(1.5 / rho, 1.35) * smooth(1.28, 1.6, rho) * (1 - smooth(3.4, 6.2, rho));
+              const sw = 0.55 + 0.27 * Math.sin(3 * a + rho * 8) + 0.18 * Math.sin(8 * a - rho * 15 + 1.3);
+              const st = 0.45 + 0.55 * Math.sin(rho * 52 + 2.4 * Math.sin(2 * a + rho * 3));
+              const D = 0.62 + 0.9 * (0.5 - 0.5 * cosp);
+              I += 1.35 * fall * sw * (0.55 + 0.6 * st) * D * D * Math.sqrt(D);
+            }
+          }
+          // razor-thin bright streak when seen nearly edge-on
+          if (kLine > 0.01 && rho > 1.2) {
+            const D = 0.85 + 0.8 * (0.5 - 0.5 * (u / Math.max(rho, 1e-3)));
+            const th = 0.014 + 0.006 * Math.min(rho, 6);
+            const dv = Math.max(0, Math.abs(u) - 1) / 3.4;
+            const taper = Math.exp(-dv * dv) * (1 - smooth(4.4, 6.2, Math.abs(u)));
+            I += kLine * 1.7 * Math.exp(-(v * v) / (2 * th * th)) * taper * D * D;
+          }
+          // photon-ring annulus all the way round the shadow
+          if (r > 0.985 && r < 1.7) {
+            const sinT = v / r, cosT = u / r;
+            const th = Math.atan2(sinT, cosT);
+            const wgt = smooth(0.985, 1.02, r) * (1 - smooth(1.38, 1.7, r));
+            const stri = 0.5 + 0.5 * Math.sin(r * 64 + 1.6 * Math.sin(2 * th + tt * 0.3));
+            const bm = 0.5 + 0.5 * -cosT;
+            const m = 0.7 + 0.3 * Math.abs(sinT) + 0.2 * s;
+            I += wgt * (0.75 + 1.0 * Math.exp(-(r - 1) / 0.1)) * (0.72 + 0.4 * stri) * (0.5 + 0.9 * bm) * m;
+          }
+          // lensed image of the far side of the disc, wrapped over the shadow
+          if (r > 1 && r < 2.6) {
+            const sinT = v / r, cosT = u / r;
+            const th = Math.atan2(sinT, cosT);
+            const rl = 1.5 + (r - 1) * 2.4;
+            const fl = Math.pow(1.5 / rl, 1.35) * smooth(1, 1.05, r) * (1 - smooth(1.7, 2.5, r));
+            const nearHalf = sgn * v > 0;
+            const swl = 0.7 + 0.3 * Math.sin(2 * th - tt * 0.6 + rl * 6) * (0.6 + 0.4 * Math.sin(rl * 44));
+            const Dl = 0.62 + 0.9 * (0.5 - 0.5 * cosT);
+            I += 1.1 * fl * swl * Dl * Dl * (nearHalf ? 0.35 : 1) * (0.3 + 0.7 * Math.abs(sinT)) * smooth(0.05, 0.3, s);
+          }
+          const o = (j * BH_W + i) * 4;
+          if (I < 0.002) { bhd[o + 3] = 0; continue; }
+          const x = 1 - Math.exp(-I * 0.95);
+          bhd[o] = 255 * Math.min(1, x * 1.45);
+          bhd[o + 1] = 255 * Math.min(1, x * x * 1.3 + x * 0.42);
+          bhd[o + 2] = 255 * Math.min(1, x * x * x * 1.25 + x * x * 0.16);
+          bhd[o + 3] = 255 * Math.min(1, x * 1.6);
+        }
+      }
+      bhc.putImageData(bhImg, 0, 0);
+    };
+
     let last = performance.now(), raf = 0;
     const draw = (now: number) => {
       raf = requestAnimationFrame(draw);
@@ -338,49 +416,63 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
 
       if (coreOk) {
         const warm: [number, number, number] = [255, 226, 190];
-        const halo = ctx.createRadialGradient(cX, cY, R0 * 0.5, cX, cY, R0 * 7);
-        halo.addColorStop(0, rgba(warm, 0.22)); halo.addColorStop(0.35, rgba(e.colors.ui, 0.07)); halo.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = halo; ctx.fillRect(cX - R0 * 7, cY - R0 * 7, R0 * 14, R0 * 14);
-        const ringPts = (rad: number, behind: boolean, fn: (x: number, y: number, ang: number) => void) => {
-          const N = 90;
-          for (let i = 0; i <= N; i++) {
-            const a = (i / N) * 6.2832;
-            if (!proj(Math.cos(a) * rad, 0, Math.sin(a) * rad) || (P[3] > cZ) !== behind) { fn(NaN, NaN, a); continue; }
-            fn(P[0], P[1], a);
-          }
-        };
-        const disc = (behind: boolean) => {
-          for (let i = 0; i < 13; i++) {
-            const rad = (1.5 + i * 0.2) * 40;
-            ctx.lineWidth = Math.max(1, (2.4 + (12 - i) * 0.2) * cK * 2.6);
-            let prev: [number, number, number] | null = null;
-            ringPts(rad, behind, (x, y, a) => {
-              if (Number.isNaN(x)) { prev = null; return; }
-              const flick = 0.55 + 0.45 * Math.sin(a * 2 - tt * 1.7 + i);
-              const heat = 1 - i / 14;
-              if (prev) {
-                ctx.strokeStyle = `rgba(${255},${(200 + heat * 40) | 0},${(150 + heat * 80) | 0},${0.14 + 0.42 * heat * flick})`;
-                ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.lineTo(x, y); ctx.stroke();
-              }
-              prev = [x, y, a];
-            });
-          }
-        };
-        disc(true);
-        // lens flare streak
-        const fl = ctx.createLinearGradient(cX - R0 * 5, cY, cX + R0 * 5, cY);
-        fl.addColorStop(0, "rgba(255,230,200,0)"); fl.addColorStop(0.5, "rgba(255,236,214,0.35)"); fl.addColorStop(1, "rgba(255,230,200,0)");
-        ctx.fillStyle = fl; ctx.fillRect(cX - R0 * 5, cY - 0.8, R0 * 10, 1.6);
+        const halo = ctx.createRadialGradient(cX, cY, R0 * 0.6, cX, cY, R0 * 6.5);
+        halo.addColorStop(0, rgba(warm, 0.15)); halo.addColorStop(0.3, rgba([255, 190, 120], 0.05)); halo.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = halo; ctx.fillRect(cX - R0 * 6.5, cY - R0 * 6.5, R0 * 13, R0 * 13);
+        // the shadow: not pure black, a faint warm depth like in the reference
         ctx.globalCompositeOperation = "source-over";
         ctx.globalAlpha = 1;
-        ctx.fillStyle = "#000";
-        ctx.beginPath(); ctx.arc(cX, cY, R0 * 1.02, 0, 6.283); ctx.fill();
+        const sh = ctx.createRadialGradient(cX + R0 * 0.25, cY + R0 * 0.3, 0, cX, cY, R0);
+        sh.addColorStop(0, "#1b150f"); sh.addColorStop(0.7, "#100c08"); sh.addColorStop(1, "#050403");
+        ctx.fillStyle = sh;
+        ctx.beginPath(); ctx.arc(cX, cY, R0, 0, 6.2832); ctx.fill();
         ctx.globalCompositeOperation = "lighter";
-        const pr = ctx.createRadialGradient(cX, cY, R0 * 0.98, cX, cY, R0 * 1.45);
-        pr.addColorStop(0, "rgba(255,246,232,1)"); pr.addColorStop(0.14, "rgba(255,224,184,0.62)"); pr.addColorStop(0.5, "rgba(255,200,150,0.16)"); pr.addColorStop(1, "rgba(255,200,150,0)");
-        ctx.fillStyle = pr;
-        ctx.beginPath(); ctx.arc(cX, cY, R0 * 1.45, 0, 6.2832); ctx.arc(cX, cY, R0 * 0.98, 0, 6.2832, true); ctx.fill("evenodd");
-        disc(false);
+        // thin dashed orbits inside the shadow
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 5]);
+        [0.86, 0.68].forEach((k, i) => {
+          ctx.lineDashOffset = tt * (i ? -6 : 8);
+          ctx.strokeStyle = `rgba(255,222,182,${i ? 0.2 : 0.32})`;
+          ctx.beginPath(); ctx.arc(cX, cY, R0 * k, 0, 6.2832); ctx.stroke();
+        });
+        ctx.setLineDash([]);
+        // lensed accretion disc rendered per-pixel, slightly rolled
+        if ((bhFrame++ & 1) === 0) renderBH(tt, Math.max(Math.abs(sp), 0.04), e.pitch >= 0 ? 1 : -1);
+        const VH = 1.6 + 4.4 * bhS;
+        ctx.save();
+        ctx.translate(cX, cY); ctx.rotate(ROLL);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(bh, -BH_U * R0, -VH * R0, BH_U * 2 * R0, VH * 2 * R0);
+        ctx.restore();
+        // hot-spot where the approaching side of the disc beams toward us
+        const hx = cX - Math.cos(ROLL) * R0 * 1.15, hy = cY - Math.sin(ROLL) * R0 * 1.15;
+        const hs = ctx.createRadialGradient(hx, hy, 0, hx, hy, R0 * 1.0);
+        hs.addColorStop(0, "rgba(255,248,236,0.5)"); hs.addColorStop(0.35, "rgba(255,214,160,0.2)"); hs.addColorStop(1, "rgba(255,190,120,0)");
+        ctx.fillStyle = hs; ctx.fillRect(hx - R0, hy - R0, R0 * 2, R0 * 2);
+        // crisp inner rim of the photon ring
+        const rl = ctx.createLinearGradient(cX - R0, cY, cX + R0, cY);
+        rl.addColorStop(0, "rgba(255,250,240,0.9)"); rl.addColorStop(1, "rgba(255,226,186,0.45)");
+        ctx.strokeStyle = rl; ctx.lineWidth = Math.max(1, R0 * 0.02);
+        ctx.beginPath(); ctx.arc(cX, cY, R0 * 1.004, 0, 6.2832); ctx.stroke();
+        // orbiting specks: short tangential dashes, a swirl of dust around the hole
+        const cr = Math.cos(ROLL), sr = Math.sin(ROLL);
+        ctx.lineWidth = 1; ctx.lineCap = "round";
+        for (const d of ringDust) {
+          const ang = d.a + tt * d.w, ang2 = ang - 0.035 / Math.sqrt(d.rho);
+          if (!proj(Math.cos(ang) * d.rho * 46, d.y, Math.sin(ang) * d.rho * 46)) continue;
+          const x1 = P[0] - cX, y1 = P[1] - cY, z1 = P[3];
+          if (!proj(Math.cos(ang2) * d.rho * 46, d.y, Math.sin(ang2) * d.rho * 46)) continue;
+          const x2 = P[0] - cX, y2 = P[1] - cY;
+          if (z1 > cZ && x1 * x1 + y1 * y1 < R0 * R0) continue;
+          const cs = Math.max(-1, Math.min(1, x1 / (R0 * d.rho)));
+          const al = Math.min(1, d.al * (0.45 + 0.8 * (0.5 - 0.5 * cs)) * Math.min(1, 1500 / z1));
+          ctx.strokeStyle = `rgba(255,${(214 + 36 * al) | 0},${(168 + 70 * al) | 0},${al})`;
+          ctx.beginPath();
+          ctx.moveTo(cX + x1 * cr - y1 * sr, cY + x1 * sr + y1 * cr);
+          ctx.lineTo(cX + x2 * cr - y2 * sr, cY + x2 * sr + y2 * cr);
+          ctx.stroke();
+        }
       }
       drawStars(true); // in front of the hole
 
@@ -487,7 +579,7 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
     e.tx = g.cx; e.ty = g.cy; e.tz = g.cz; e.tdist = 520;
     setPanel(false);
   };
-  const reset = () => { focusGroup(null); setSel(null); setPanel(false); const e = E.current; e.yaw = 0.55; e.pitch = -0.42; };
+  const reset = () => { focusGroup(null); setSel(null); setPanel(false); const e = E.current; e.yaw = 0.55; e.pitch = 0.07; };
 
   const selTrade = sel ? trades.find((t) => t.id === sel) ?? null : null;
   const hovTrade = hover ? trades.find((t) => t.id === hover.id) ?? null : null;
