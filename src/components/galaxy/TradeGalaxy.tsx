@@ -77,6 +77,10 @@ function sprite(rgb: [number, number, number]): HTMLCanvasElement {
   return c;
 }
 
+// Interstellar palette: champagne-gold for wins, cool ice-steel for losses
+const STAR_WIN: [number, number, number] = [255, 226, 168];
+const STAR_LOSS: [number, number, number] = [150, 176, 222];
+
 export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTrade: (id: string) => void }) {
   const wrap = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
@@ -193,7 +197,7 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
       e.colors.win = parseRgb(cs.getPropertyValue("--theme-metric-rgb"), e.colors.win);
       e.colors.loss = parseRgb(cs.getPropertyValue("--theme-neg-rgb"), e.colors.loss);
       e.colors.ui = parseRgb(cs.getPropertyValue("--theme-ui-rgb"), e.colors.ui);
-      e.sprites = { win: sprite(e.colors.win), loss: sprite(e.colors.loss), flat: sprite([210, 214, 226]) };
+      e.sprites = { win: sprite(STAR_WIN), loss: sprite(STAR_LOSS), flat: sprite([226, 226, 232]) };
     };
     readTheme();
     const themeTimer = window.setInterval(readTheme, 4000);
@@ -630,10 +634,10 @@ export function TradeGalaxy({ trades, onOpenTrade }: { trades: Trade[]; onOpenTr
       {/* legend + hint */}
       <div className="absolute bottom-4 left-4 flex items-center gap-4 text-[12px] text-white/55 sm:bottom-6 sm:left-6">
         <button type="button" onClick={() => setHide((h) => ({ ...h, win: !h.win }))} className={`flex items-center gap-2 transition-opacity ${hide.win ? "opacity-35" : ""}`}>
-          <span className="h-2 w-2 rounded-full" style={{ background: "rgb(var(--theme-metric-rgb))", boxShadow: "0 0 8px rgb(var(--theme-metric-rgb))" }} />Wins
+          <span className="h-2 w-2 rounded-full" style={{ background: `rgb(${STAR_WIN})`, boxShadow: `0 0 8px rgb(${STAR_WIN})` }} />Wins
         </button>
         <button type="button" onClick={() => setHide((h) => ({ ...h, loss: !h.loss }))} className={`flex items-center gap-2 transition-opacity ${hide.loss ? "opacity-35" : ""}`}>
-          <span className="h-2 w-2 rounded-full" style={{ background: "rgb(var(--theme-neg-rgb))", boxShadow: "0 0 8px rgb(var(--theme-neg-rgb))" }} />Losses
+          <span className="h-2 w-2 rounded-full" style={{ background: `rgb(${STAR_LOSS})`, boxShadow: `0 0 8px rgb(${STAR_LOSS})` }} />Losses
         </button>
         <span className="hidden text-white/35 sm:inline">Size = result</span>
       </div>
