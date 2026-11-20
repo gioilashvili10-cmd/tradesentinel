@@ -14,12 +14,24 @@ export type BgSource = "file" | "url" | "template";
 
 /** Ready-made looping backgrounds shipped with the app (public/backgrounds). */
 export const BG_TEMPLATES = [
-  { id: "cosmic-void", name: "Cosmic Void", src: "/backgrounds/cosmic-void.mp4", poster: "/backgrounds/cosmic-void.webp" },
-  { id: "dot-matrix", name: "Dot Matrix", src: "/backgrounds/dot-matrix.mp4", poster: "/backgrounds/dot-matrix.webp" },
-  { id: "storm-front", name: "Storm Front", src: "/backgrounds/storm-front.mp4", poster: "/backgrounds/storm-front.webp" },
+  { id: "cosmic-void", name: "Cosmic Void", src: "/backgrounds/cosmic-void.mp4", hd: "/backgrounds/cosmic-void-1080.mp4", poster: "/backgrounds/cosmic-void.webp" },
+  { id: "dot-matrix", name: "Dot Matrix", src: "/backgrounds/dot-matrix.mp4", hd: "/backgrounds/dot-matrix-1080.mp4", poster: "/backgrounds/dot-matrix.webp" },
+  { id: "storm-front", name: "Storm Front", src: "/backgrounds/storm-front.mp4", hd: "/backgrounds/storm-front-1080.mp4", poster: "/backgrounds/storm-front.webp" },
 ] as const;
 export type BgTemplateId = (typeof BG_TEMPLATES)[number]["id"];
 const templateById = (id: string) => BG_TEMPLATES.find((t) => t.id === id);
+
+/** Resolution of the built-in videos. Per device (a phone shouldn't inherit a desktop's 4K): phones and tablets start on 1080p. */
+export type BgQuality = "4k" | "1080";
+const QKEY = "ts:app-bg-quality:v1";
+function readQuality(): BgQuality {
+  try {
+    const v = window.localStorage.getItem(QKEY);
+    if (v === "4k" || v === "1080") return v;
+  } catch { /* storage unavailable */ }
+  const small = typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse), (max-width: 900px)").matches;
+  return small ? "1080" : "4k";
+}
 
 export interface AppBgPrefs {
   kind: BgKind;
@@ -74,10 +86,11 @@ let fileError = "";
 let loaded = false;
 let syncState: BgSync = "idle";
 let syncNote = "";
-let snapshot = { prefs, fileUrl, fileError, syncState, syncNote };
+let quality: BgQuality = "4k";
+let snapshot = { prefs, fileUrl, fileError, syncState, syncNote, quality };
 
 function publish() {
-  snapshot = { prefs, fileUrl, fileError, syncState, syncNote };
+  snapshot = { prefs, fileUrl, fileError, syncState, syncNote, quality };
   window.dispatchEvent(new Event(EVT));
 }
 
@@ -238,6 +251,7 @@ async function reconcile() {
 export async function loadAppBg(): Promise<void> {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
+  quality = readQuality();
   window.addEventListener("ts-kv-updated", (e) => {
     const keys = (e as CustomEvent<{ keys?: string[] }>).detail?.keys ?? [];
     if (!keys.includes(KEY)) return;
@@ -312,6 +326,12 @@ export function setAppBgUrl(raw: string): string | null {
   return null;
 }
 
+export function setAppBgQuality(q: BgQuality) {
+  quality = q;
+  try { window.localStorage.setItem(QKEY, q); } catch { /* storage unavailable */ }
+  publish();
+}
+
 /** Use one of the built-in backgrounds. */
 export function setAppBgTemplate(id: string): string | null {
   if (!templateById(id)) return "That background isn’t available.";
@@ -356,8 +376,9 @@ export function useAppBg() {
   return {
     ...s.prefs,
     /** Address the browser should load, or "" when nothing is set. */
-    src: s.prefs.kind === "none" ? "" : s.prefs.source === "url" ? s.prefs.url : s.prefs.source === "template" ? templateById(s.prefs.template)?.src ?? "" : s.fileUrl,
+    src: s.prefs.kind === "none" ? "" : s.prefs.source === "url" ? s.prefs.url : s.prefs.source === "template" ? (s.quality === "1080" ? templateById(s.prefs.template)?.hd : templateById(s.prefs.template)?.src) ?? "" : s.fileUrl,
     error: s.fileError,
+    quality: s.quality,
     sync: s.syncState,
     syncNote: s.syncNote,
   };

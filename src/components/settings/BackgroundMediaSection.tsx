@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { ImagePlus, Link2, Trash2, Film, Image as ImageIcon, MonitorPlay, Loader2 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
-import { BG_LIMITS, BG_TEMPLATES, SYNC_MAX_MB, clearAppBg, setAppBgFile, setAppBgTemplate, setAppBgUrl, updateAppBg, useAppBg } from "@/lib/app-background";
+import { BG_LIMITS, BG_TEMPLATES, SYNC_MAX_MB, clearAppBg, setAppBgFile, setAppBgQuality, setAppBgTemplate, setAppBgUrl, updateAppBg, useAppBg } from "@/lib/app-background";
 import { cn } from "@/lib/utils";
 
 /** Settings → Appearance → Custom background: photo, animated image, or a muted looping video. */
@@ -42,7 +42,17 @@ export function BackgroundMediaSection() {
 
         {/* ready-made backgrounds */}
         <div>
-          <div className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Templates</div>
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Templates</span>
+            <div role="radiogroup" aria-label="Video quality" className="inline-flex rounded-full border border-border/60 p-0.5 text-[10.5px] font-medium">
+              {(["4k", "1080"] as const).map((q) => (
+                <button key={q} type="button" role="radio" aria-checked={bg.quality === q} onClick={() => setAppBgQuality(q)}
+                  className={cn("rounded-full px-3 py-1 tracking-wide transition-colors", bg.quality === q ? "bg-white/12 text-foreground" : "text-muted-foreground hover:text-foreground")}>
+                  {q === "4k" ? "4K" : "1080p"}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="grid grid-cols-3 gap-2.5">
             {BG_TEMPLATES.map((t) => {
               const on = bg.source === "template" && bg.template === t.id && bg.kind !== "none";
@@ -57,6 +67,7 @@ export function BackgroundMediaSection() {
               );
             })}
           </div>
+          <p className="mt-2 text-[11px] text-muted-foreground/80">4K looks sharpest on big screens. If it stutters or your device is slow, switch to 1080p. This is saved per device.</p>
         </div>
 
         {/* current / drop zone */}
