@@ -261,8 +261,9 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
     const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const renderBH = (tt: number, s: number, sgn: number) => {
       bhS = s;
-      const VH = 1.6 + 4.4 * s;
+      const VH = 3.1 + 2.9 * s;
       const kLine = 1 - smooth(0.05, 0.22, s);
+      const nearK = 0.3 + 0.5 * (1 - smooth(0.05, 0.6, s)); // the lifted image of the near side, under the shadow
       for (let j = 0; j < BH_H; j++) {
         const v = ((j + 0.5) / BH_H * 2 - 1) * VH;
         const vs = v / s;
@@ -271,17 +272,20 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
           const r = Math.sqrt(u * u + v * v);
           const rho = Math.sqrt(u * u + vs * vs);
           let I = 0;
-          // primary disc: fine tree-ring striations + swirling filaments
-          if (rho > 1.28 && rho < 6.3) {
+          // primary disc: smooth, hot at the inner edge, slow spiral turbulence, bright on the approaching side
+          if (rho > 1.25 && rho < 6.3) {
             const cosp = u / rho, sinp = -sgn * vs / rho;
-            if (sinp < 0 || r > 1) {
-              const a = Math.atan2(sinp, cosp) - tt * 0.7 * Math.pow(rho, -1.5);
-              const fall = Math.pow(1.5 / rho, 1.35) * smooth(1.28, 1.6, rho) * (1 - smooth(3.4, 6.2, rho));
-              const sw = 0.55 + 0.27 * Math.sin(3 * a + rho * 8) + 0.18 * Math.sin(8 * a - rho * 15 + 1.3);
-              const st = 0.45 + 0.55 * Math.sin(rho * 52 + 2.4 * Math.sin(2 * a + rho * 3));
+            const farHalf = sinp >= 0;
+            if (!farHalf || r > 1.02) {
+              const a = Math.atan2(sinp, cosp) - tt * 0.6 * Math.pow(rho, -1.5);
+              const fall = Math.pow(1.45 / rho, 1.5) * smooth(1.25, 1.6, rho) * (1 - smooth(3.4, 6.2, rho));
+              const sw = 0.82 + 0.12 * Math.sin(2 * a + rho * 3.1) + 0.07 * Math.sin(5 * a - rho * 7.5 + 1.3);
+              const fine = 0.97 + 0.03 * Math.sin(rho * 17 + 2 * Math.sin(2 * a));
+              const knot = 1 + 0.18 * Math.pow(0.5 + 0.5 * Math.sin(2 * a + rho * 3.2 - 1), 8);
               const D = 0.62 + 0.9 * (0.5 - 0.5 * cosp);
-              const knot = 1 + 0.6 * Math.pow(0.5 + 0.5 * Math.sin(2 * a + rho * 3.2 - 1), 10) + 0.35 * Math.pow(0.5 + 0.5 * Math.sin(3 * a - rho * 2.1 + 2), 14);
-              I += 1.05 * fall * sw * knot * (0.7 + 0.35 * st) * D * D * Math.sqrt(D);
+              // the far half is replaced by its lifted image right above the shadow, so it fades in there
+              const fh = farHalf ? 1 - (1 - smooth(1.0, 2.3, r)) * smooth(0, 0.55, sinp) : 1;
+              I += 0.85 * fall * sw * fine * knot * D * D * fh;
             }
           }
           // razor-thin bright streak when seen nearly edge-on
@@ -292,26 +296,18 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
             const taper = Math.exp(-dv * dv) * (1 - smooth(4.4, 6.2, Math.abs(u)));
             I += kLine * 1.7 * Math.exp(-(v * v) / (2 * th * th)) * taper * D * D * (0.82 + 0.18 * Math.sin(u * 4.5 - tt * 2.6));
           }
-          // photon-ring annulus all the way round the shadow
-          if (r > 0.985 && r < 1.7) {
+          if (r > 0.98 && r < 3.2) {
             const sinT = v / r, cosT = u / r;
-            const th = Math.atan2(sinT, cosT);
-            const wgt = smooth(0.985, 1.02, r) * (1 - smooth(1.2, 1.75, r));
-            const stri = 0.5;
-            const bm = 0.5 + 0.5 * -cosT;
-            const m = 0.7 + 0.3 * Math.abs(sinT) + 0.2 * s;
-            I += wgt * (0.5 + 0.9 * Math.exp(-(r - 1) / 0.09)) * (0.86 + 0.2 * stri) * (0.5 + 0.9 * bm) * m;
-          }
-          // lensed image of the far side of the disc, wrapped over the shadow
-          if (r > 1 && r < 2.6) {
-            const sinT = v / r, cosT = u / r;
-            const th = Math.atan2(sinT, cosT);
-            const rl = 1.5 + (r - 1) * 2.4;
-            const fl = Math.pow(1.5 / rl, 1.35) * smooth(1, 1.05, r) * (1 - smooth(1.7, 2.5, r));
-            const nearHalf = sgn * v > 0;
-            const swl = 0.85;
-            const Dl = 0.62 + 0.9 * (0.5 - 0.5 * cosT);
-            I += 1.1 * fl * swl * Dl * Dl * (nearHalf ? 0.35 : 1) * (0.3 + 0.7 * Math.abs(sinT)) * smooth(0.05, 0.3, s);
+            const Dd = 0.85 + 0.45 * (0.5 - 0.5 * cosT);
+            // lensed image of the disc: the far side bent up and over the shadow, a fainter copy underneath
+            const rl = 1.3 + 3.2 * (r - 1);
+            const prof = Math.pow(1.55 / rl, 1.5) * smooth(0.98, 1.03, r) * (1 - smooth(0.25, 1.0, r - 1));
+            const farSide = sgn * v < 0;
+            const ang = farSide ? 0.4 + 0.6 * Math.pow(Math.abs(sinT), 0.8) : (0.2 + 0.8 * Math.abs(sinT)) * nearK;
+            const wob = 0.92 + 0.08 * Math.sin(3 * Math.atan2(sinT, cosT) + rl * 4 - tt * 0.5);
+            I += 1.25 * prof * ang * Dd * Dd * wob;
+            // soft glow hugging the horizon
+            I += 0.55 * Math.exp(-(r - 1) / 0.07) * smooth(0.98, 1.0, r) * (0.55 + 0.45 * (0.5 - 0.5 * cosT));
           }
           const o = (j * BH_W + i) * 4;
           if (I < 0.002) { bhd[o + 3] = 0; continue; }
@@ -553,20 +549,14 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
       if (coreOk) {
         const warm: [number, number, number] = [255, 226, 190];
         const halo = ctx.createRadialGradient(cX, cY, R0 * 0.6, cX, cY, R0 * 6.5);
-        halo.addColorStop(0, rgba(warm, 0.15)); halo.addColorStop(0.3, rgba([255, 190, 120], 0.05)); halo.addColorStop(1, "rgba(0,0,0,0)");
+        halo.addColorStop(0, rgba(warm, 0.10)); halo.addColorStop(0.3, rgba([255, 190, 120], 0.035)); halo.addColorStop(1, "rgba(0,0,0,0)");
         ctx.fillStyle = halo; ctx.fillRect(cX - R0 * 6.5, cY - R0 * 6.5, R0 * 13, R0 * 13);
-        // the shadow: not pure black, a faint warm depth like in the reference
+        // the shadow: clean, pure black
         ctx.globalCompositeOperation = "source-over";
         ctx.globalAlpha = 1;
-        const sh = ctx.createRadialGradient(cX + R0 * 0.25, cY + R0 * 0.3, 0, cX, cY, R0);
-        sh.addColorStop(0, "#1b150f"); sh.addColorStop(0.7, "#100c08"); sh.addColorStop(1, "#050403");
-        ctx.fillStyle = sh;
+        ctx.fillStyle = "#000";
         ctx.beginPath(); ctx.arc(cX, cY, R0, 0, 6.2832); ctx.fill();
         ctx.globalCompositeOperation = "lighter";
-        // soft inner glow along the horizon (depth, no lines)
-        const ig0 = ctx.createRadialGradient(cX, cY, R0 * 0.7, cX, cY, R0);
-        ig0.addColorStop(0, "rgba(255,214,160,0)"); ig0.addColorStop(1, "rgba(255,214,160,0.10)");
-        ctx.fillStyle = ig0; ctx.beginPath(); ctx.arc(cX, cY, R0, 0, 6.2832); ctx.fill();
         // lensed accretion disc rendered per-pixel, slightly rolled
         // the hole reacts to the cursor (brighter, spins faster) and ignites on load
         const proxT = e.inside ? 1 - smooth(R0 * 2.5, R0 * 8, Math.hypot(e.mx - cX, e.my - cY)) : 0;
@@ -583,7 +573,7 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
           bl1c.clearRect(0, 0, 96, 48); bl1c.drawImage(bh, 0, 0, 96, 48);
           bl2c.clearRect(0, 0, 24, 12); bl2c.drawImage(bl1, 0, 0, 24, 12);
         }
-        const VH = 1.6 + 4.4 * bhS;
+        const VH = 3.1 + 2.9 * bhS;
         ctx.save();
         ctx.translate(cX, cY); ctx.rotate(ROLL);
         ctx.imageSmoothingEnabled = true;
@@ -598,12 +588,12 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
         // hot-spot where the approaching side of the disc beams toward us
         const hx = cX - Math.cos(ROLL) * R0 * 1.15, hy = cY - Math.sin(ROLL) * R0 * 1.15;
         const hs = ctx.createRadialGradient(hx, hy, 0, hx, hy, R0 * 1.0);
-        hs.addColorStop(0, `rgba(255,248,236,${Math.min(1, 0.5 + 0.4 * flare)})`); hs.addColorStop(0.35, `rgba(255,214,160,${0.2 + 0.2 * flare})`); hs.addColorStop(1, "rgba(255,190,120,0)");
+        hs.addColorStop(0, `rgba(255,248,236,${Math.min(1, 0.28 + 0.35 * flare)})`); hs.addColorStop(0.35, `rgba(255,214,160,${0.1 + 0.15 * flare})`); hs.addColorStop(1, "rgba(255,190,120,0)");
         ctx.fillStyle = hs; ctx.fillRect(hx - R0, hy - R0, R0 * 2, R0 * 2);
         // crisp inner rim of the photon ring
         const rl = ctx.createLinearGradient(cX - R0, cY, cX + R0, cY);
-        rl.addColorStop(0, "rgba(255,250,240,0.9)"); rl.addColorStop(1, "rgba(255,226,186,0.45)");
-        ctx.strokeStyle = rl; ctx.lineWidth = Math.max(1, R0 * 0.02);
+        rl.addColorStop(0, "rgba(255,252,246,1)"); rl.addColorStop(1, "rgba(255,230,190,0.7)");
+        ctx.strokeStyle = rl; ctx.lineWidth = Math.max(1.2, R0 * 0.028);
         ctx.beginPath(); ctx.arc(cX, cY, R0 * 1.004, 0, 6.2832); ctx.stroke();
         // orbiting specks: short tangential dashes, a swirl of dust around the hole
         const cr = Math.cos(ROLL), sr = Math.sin(ROLL);
@@ -818,31 +808,30 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
         </div>
       )}
 
-      {/* header */}
-      <div className="gx-fade pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-3 px-4 pb-4 pt-14 sm:px-6 sm:pt-16" style={{ animationDelay: "2.6s" }}>
-        <div className="pointer-events-auto flex items-start gap-3">
-          {onExit && (
-            <button type="button" onClick={onExit} aria-label="Back to dashboard" className={`${glass} mt-[-3px] flex h-8 w-8 items-center justify-center rounded-full text-[rgba(255,255,255,.70)] transition-colors hover:text-[rgb(255,255,255)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(246,226,184,.5)]`}>
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
-            </button>
-          )}
-          <div>
-          <div className="text-[11px] font-medium uppercase tracking-[0.32em] text-[rgba(255,255,255,.75)]">Galaxy</div>
-          <div className="mt-1.5 text-[11.5px] tracking-wide text-[rgba(255,255,255,.40)]">{empty ? "No trades yet" : `${trades.length} trade${trades.length === 1 ? "" : "s"} · by ${MODES.find((m) => m.id === mode)!.label.toLowerCase()}`}</div>
-          </div>
-        </div>
-        <div className={`pointer-events-auto flex max-w-full flex-wrap gap-0.5 rounded-full p-1 ${glass}`} role="tablist" aria-label="Group by">
-          {MODES.map((m) => (
-            <button key={m.id} type="button" role="tab" aria-selected={mode === m.id} onClick={() => setMode(m.id)}
-              className={`group rounded-full px-3.5 py-1.5 text-[11.5px] font-medium tracking-wide transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(246,226,184,.5)] ${mode === m.id ? "bg-gradient-to-b from-[#fbeccb] to-[#e6c88c] shadow-[0_4px_18px_-4px_rgba(246,226,184,.5)]" : "hover:text-[rgb(255,255,255)]"}`}><span className={mode === m.id ? "text-[#17120a]" : "text-[rgba(255,255,255,.55)] transition-colors group-hover:text-[rgb(255,255,255)]"}>{m.label}</span></button>
-          ))}
-        </div>
+      {/* back: a small glass ring level with the island */}
+      {onExit && (
+        <button type="button" onClick={onExit} aria-label="Back to dashboard" title="Back (Esc)"
+          className="gx-fade group absolute left-3 top-2 z-10 flex h-[34px] w-[34px] items-center justify-center rounded-full border border-[rgba(255,255,255,.10)] bg-[rgba(10,10,12,.55)] text-[rgba(255,255,255,.55)] shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_10px_28px_-14px_rgba(0,0,0,.9)] backdrop-blur-xl transition-all duration-300 hover:border-[rgba(246,226,184,.35)] hover:text-[rgba(246,226,184,.95)] hover:shadow-[0_0_22px_-6px_rgba(246,226,184,.35)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(246,226,184,.5)] sm:left-4"
+          style={{ animationDelay: "2.6s" }}>
+          <svg viewBox="0 0 24 24" className="h-[15px] w-[15px] transition-transform duration-300 group-hover:-translate-x-0.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 6.5L9 12l5.5 5.5" /></svg>
+        </button>
+      )}
+
+      {/* grouping: bare words, top right, level with the island */}
+      <div className="gx-fade pointer-events-auto absolute right-3 top-[52px] z-10 flex max-w-[calc(100%-24px)] flex-wrap justify-end gap-x-0.5 sm:right-4 lg:top-[11px]" role="tablist" aria-label="Group by" style={{ animationDelay: "2.8s" }}>
+        {MODES.map((m) => (
+          <button key={m.id} type="button" role="tab" aria-selected={mode === m.id} onClick={() => setMode(m.id)}
+            className="group relative rounded-full px-2.5 py-1.5 text-[10.5px] font-medium tracking-[0.06em] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(246,226,184,.4)]">
+            <span className={`transition-colors duration-300 ${mode === m.id ? "text-[rgba(246,226,184,.92)]" : "text-[rgba(255,255,255,.34)] group-hover:text-[rgba(255,255,255,.72)]"}`}>{m.label}</span>
+            <span aria-hidden className={`absolute inset-x-2.5 -bottom-px h-px origin-center bg-gradient-to-r from-transparent via-[rgba(246,226,184,.7)] to-transparent transition-transform duration-500 ${mode === m.id ? "scale-x-100" : "scale-x-0"}`} />
+          </button>
+        ))}
       </div>
 
       {/* focus chip */}
       {focus != null && E.current.groups[focus] && (
         <button type="button" onClick={() => focusGroup(null)}
-          className={`gx-in absolute left-1/2 top-[124px] -translate-x-1/2 sm:top-[116px] ${chip} text-[rgba(255,255,255,.85)]`}>
+          className={`gx-in absolute left-1/2 top-[92px] -translate-x-1/2 lg:top-[56px] ${chip} text-[rgba(255,255,255,.85)]`}>
           {E.current.groups[focus].key} · {E.current.groups[focus].n} trade{E.current.groups[focus].n === 1 ? "" : "s"} · <span className="tabular-nums" style={{ color: tone(E.current.groups[focus].net) }}>{money(E.current.groups[focus].net, true)}</span> <span className="ml-1 text-[rgba(255,255,255,.45)]">✕</span>
         </button>
       )}
