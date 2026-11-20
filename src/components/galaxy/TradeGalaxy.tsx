@@ -797,8 +797,8 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
   const GOLD = "246,226,184", STEEL = "169,191,230";
   const tone = (v: number) => `rgb(${v >= 0 ? GOLD : STEEL})`;
   const glass = "border border-white/[.09] bg-[rgba(9,9,13,.6)] backdrop-blur-2xl shadow-[0_24px_60px_-24px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.06)]";
-  const chip = `${glass} rounded-full px-4 py-1.5 text-[11.5px] font-medium tracking-wide text-white/70 transition-all duration-200 hover:border-white/20 hover:bg-white/[.07] hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(246,226,184,.5)]`;
-  const label = "text-[10px] font-medium uppercase tracking-[0.2em] text-white/38";
+  const chip = `${glass} rounded-full px-4 py-1.5 text-[11.5px] font-medium tracking-wide text-[rgba(255,255,255,.70)] transition-all duration-200 hover:border-white/20 hover:bg-white/[.07] hover:text-[rgb(255,255,255)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(246,226,184,.5)]`;
+  const label = "text-[10px] font-medium uppercase tracking-[0.2em] text-[rgba(255,255,255,.38)]";
   const hairline = <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[rgba(246,226,184,.55)] to-transparent" />;
 
   return (
@@ -812,9 +812,9 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
 
       {introOn && !empty && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-start pt-[17vh]" aria-hidden>
-          <div className="gx-title text-center text-[13px] font-medium uppercase text-white/85 sm:text-[15px]" style={{ animationDelay: ".25s" }}>Your trading universe</div>
+          <div className="gx-title text-center text-[13px] font-medium uppercase text-[rgba(255,255,255,.85)] sm:text-[15px]" style={{ animationDelay: ".25s" }}>Your trading universe</div>
           <div className="gx-line mt-5 h-px w-40 origin-center bg-gradient-to-r from-transparent via-[rgba(246,226,184,.7)] to-transparent" style={{ animationDelay: ".5s" }} />
-          <div className="gx-title mt-4 text-[10.5px] uppercase text-white/40" style={{ animationDelay: ".6s" }}>{trades.length} trade{trades.length === 1 ? "" : "s"} · {E.current.groups.length || ""} orbits</div>
+          <div className="gx-title mt-4 text-[10.5px] uppercase text-[rgba(255,255,255,.40)]" style={{ animationDelay: ".6s" }}>{trades.length} trade{trades.length === 1 ? "" : "s"} · {E.current.groups.length || ""} orbits</div>
         </div>
       )}
 
@@ -822,19 +822,19 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
       <div className="gx-fade pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-3 px-4 pb-4 pt-14 sm:px-6 sm:pt-16" style={{ animationDelay: "2.6s" }}>
         <div className="pointer-events-auto flex items-start gap-3">
           {onExit && (
-            <button type="button" onClick={onExit} aria-label="Back to dashboard" className={`${glass} mt-[-3px] flex h-8 w-8 items-center justify-center rounded-full text-white/70 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(246,226,184,.5)]`}>
+            <button type="button" onClick={onExit} aria-label="Back to dashboard" className={`${glass} mt-[-3px] flex h-8 w-8 items-center justify-center rounded-full text-[rgba(255,255,255,.70)] transition-colors hover:text-[rgb(255,255,255)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(246,226,184,.5)]`}>
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
             </button>
           )}
           <div>
-          <div className="text-[11px] font-medium uppercase tracking-[0.32em] text-white/75">Galaxy</div>
-          <div className="mt-1.5 text-[11.5px] tracking-wide text-white/40">{empty ? "No trades yet" : `${trades.length} trade${trades.length === 1 ? "" : "s"} · by ${MODES.find((m) => m.id === mode)!.label.toLowerCase()}`}</div>
+          <div className="text-[11px] font-medium uppercase tracking-[0.32em] text-[rgba(255,255,255,.75)]">Galaxy</div>
+          <div className="mt-1.5 text-[11.5px] tracking-wide text-[rgba(255,255,255,.40)]">{empty ? "No trades yet" : `${trades.length} trade${trades.length === 1 ? "" : "s"} · by ${MODES.find((m) => m.id === mode)!.label.toLowerCase()}`}</div>
           </div>
         </div>
         <div className={`pointer-events-auto flex max-w-full flex-wrap gap-0.5 rounded-full p-1 ${glass}`} role="tablist" aria-label="Group by">
           {MODES.map((m) => (
             <button key={m.id} type="button" role="tab" aria-selected={mode === m.id} onClick={() => setMode(m.id)}
-              className={`rounded-full px-3.5 py-1.5 text-[11.5px] font-medium tracking-wide transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(246,226,184,.5)] ${mode === m.id ? "bg-gradient-to-b from-[#fbeccb] to-[#e6c88c] text-[#17120a] hover:text-[#17120a] shadow-[0_4px_18px_-4px_rgba(246,226,184,.5)]" : "text-white/55 hover:text-white"}`}><span style={mode === m.id ? { color: "#17120a" } : undefined}>{m.label}</span></button>
+              className={`group rounded-full px-3.5 py-1.5 text-[11.5px] font-medium tracking-wide transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(246,226,184,.5)] ${mode === m.id ? "bg-gradient-to-b from-[#fbeccb] to-[#e6c88c] shadow-[0_4px_18px_-4px_rgba(246,226,184,.5)]" : "hover:text-[rgb(255,255,255)]"}`}><span className={mode === m.id ? "text-[#17120a]" : "text-[rgba(255,255,255,.55)] transition-colors group-hover:text-[rgb(255,255,255)]"}>{m.label}</span></button>
           ))}
         </div>
       </div>
@@ -842,8 +842,8 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
       {/* focus chip */}
       {focus != null && E.current.groups[focus] && (
         <button type="button" onClick={() => focusGroup(null)}
-          className={`gx-in absolute left-1/2 top-[124px] -translate-x-1/2 sm:top-[116px] ${chip} text-white/85`}>
-          {E.current.groups[focus].key} · {E.current.groups[focus].n} trade{E.current.groups[focus].n === 1 ? "" : "s"} · <span className="tabular-nums" style={{ color: tone(E.current.groups[focus].net) }}>{money(E.current.groups[focus].net, true)}</span> <span className="ml-1 text-white/45">✕</span>
+          className={`gx-in absolute left-1/2 top-[124px] -translate-x-1/2 sm:top-[116px] ${chip} text-[rgba(255,255,255,.85)]`}>
+          {E.current.groups[focus].key} · {E.current.groups[focus].n} trade{E.current.groups[focus].n === 1 ? "" : "s"} · <span className="tabular-nums" style={{ color: tone(E.current.groups[focus].net) }}>{money(E.current.groups[focus].net, true)}</span> <span className="ml-1 text-[rgba(255,255,255,.45)]">✕</span>
         </button>
       )}
 
@@ -852,41 +852,41 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
         <div className={`pointer-events-none absolute z-10 rounded-xl px-3.5 py-2.5 text-[12px] ${glass}`}
           style={{ left: Math.max(8, Math.min(hover.x + 14, (wrap.current?.clientWidth ?? 600) - 200)), top: Math.max(8, hover.y - 56) }}>
           <div className="flex items-baseline justify-between gap-6">
-            <span className="font-medium tracking-wide text-white/95">{hovTrade.ticker} · {hovTrade.direction}</span>
+            <span className="font-medium tracking-wide text-[rgba(255,255,255,.95)]">{hovTrade.ticker} · {hovTrade.direction}</span>
             <span className="tabular-nums" style={{ color: tone(hovTrade.returned) }}>{money2(hovTrade.returned, true)}</span>
           </div>
-          <div className="mt-0.5 text-white/45">{fmtDate(hovTrade.datetime)}{hovTrade.session ? ` · ${hovTrade.session}` : ""}</div>
+          <div className="mt-0.5 text-[rgba(255,255,255,.45)]">{fmtDate(hovTrade.datetime)}{hovTrade.session ? ` · ${hovTrade.session}` : ""}</div>
         </div>
       )}
 
       {/* hint */}
-      <div className={`pointer-events-none absolute bottom-4 left-1/2 hidden -translate-x-1/2 text-[11px] tracking-[0.12em] text-white/32 transition-opacity duration-700 md:block md:bottom-6 ${touched ? "opacity-0" : "opacity-100"}`}>DRAG TO ORBIT · SCROLL TO ZOOM · CLICK THE BLACK HOLE · R TO RESET</div>
+      <div className={`pointer-events-none absolute bottom-4 left-1/2 hidden -translate-x-1/2 text-[11px] tracking-[0.12em] text-[rgba(255,255,255,.32)] transition-opacity duration-700 md:block md:bottom-6 ${touched ? "opacity-0" : "opacity-100"}`}>DRAG TO ORBIT · SCROLL TO ZOOM · CLICK THE BLACK HOLE · R TO RESET</div>
       {empty && (
-        <div className="pointer-events-none absolute inset-x-0 top-[62%] text-center text-[12.5px] tracking-wide text-white/45">Log your first trade and it will appear here as a star.</div>
+        <div className="pointer-events-none absolute inset-x-0 top-[62%] text-center text-[12.5px] tracking-wide text-[rgba(255,255,255,.45)]">Log your first trade and it will appear here as a star.</div>
       )}
 
       {/* trade card */}
       {selTrade && (
         <div className={`gx-in absolute bottom-16 left-4 right-4 z-20 rounded-2xl p-5 sm:bottom-20 sm:left-6 sm:right-auto sm:w-[344px] ${glass}`}>
           {hairline}
-          <button type="button" onClick={() => setSel(null)} className="absolute right-4 top-3.5 text-[12px] text-white/35 transition-colors hover:text-white/80" aria-label="Close">✕</button>
+          <button type="button" onClick={() => setSel(null)} className="absolute right-4 top-3.5 text-[12px] text-[rgba(255,255,255,.35)] transition-colors hover:text-[rgba(255,255,255,.80)]" aria-label="Close">✕</button>
           <div className={label}>{fmtDate(selTrade.datetime)}{selTrade.session ? ` · ${selTrade.session}` : ""}</div>
           <div className="mt-3 flex items-baseline gap-3">
             <div className="text-[28px] font-medium leading-none tabular-nums" style={{ color: tone(selTrade.returned) }}>{money2(selTrade.returned, true)}</div>
-            <div className="text-[12.5px] tracking-wide text-white/50">{selTrade.ticker} · {selTrade.direction}</div>
+            <div className="text-[12.5px] tracking-wide text-[rgba(255,255,255,.50)]">{selTrade.ticker} · {selTrade.direction}</div>
           </div>
           <div className="mt-4 grid grid-cols-3 gap-3 border-t border-white/[.07] pt-4 text-[12px]">
-            <div><div className={label}>Result</div><div className="mt-1.5 text-white/90">{selTrade.status}</div></div>
-            <div><div className={label}>R</div><div className="mt-1.5 tabular-nums text-white/90">{selTrade.risked > 0 ? `${(selTrade.returned / selTrade.risked).toFixed(2)}R` : "—"}</div></div>
-            <div><div className={label}>Mood</div><div className="mt-1.5 text-white/90">{selTrade.emotion ?? "—"}</div></div>
+            <div><div className={label}>Result</div><div className="mt-1.5 text-[rgba(255,255,255,.90)]">{selTrade.status}</div></div>
+            <div><div className={label}>R</div><div className="mt-1.5 tabular-nums text-[rgba(255,255,255,.90)]">{selTrade.risked > 0 ? `${(selTrade.returned / selTrade.risked).toFixed(2)}R` : "—"}</div></div>
+            <div><div className={label}>Mood</div><div className="mt-1.5 text-[rgba(255,255,255,.90)]">{selTrade.emotion ?? "—"}</div></div>
           </div>
           {!!selTrade.confluences?.length && (
             <div className="mt-4 flex flex-wrap gap-1.5">
-              {selTrade.confluences.map((c) => <span key={c} className="rounded-full border border-white/10 bg-white/[.03] px-2.5 py-0.5 text-[11px] text-white/65">{c}</span>)}
+              {selTrade.confluences.map((c) => <span key={c} className="rounded-full border border-white/10 bg-white/[.03] px-2.5 py-0.5 text-[11px] text-[rgba(255,255,255,.65)]">{c}</span>)}
             </div>
           )}
-          {selTrade.notes ? <p className="mt-4 line-clamp-3 text-[12px] leading-relaxed text-white/50">{selTrade.notes}</p> : null}
-          <button type="button" onClick={() => onOpenTrade(selTrade.id)} className="mt-5 w-full rounded-xl bg-gradient-to-b from-[#fbeccb] to-[#e6c88c] py-2.5 text-[12px] font-semibold tracking-wide text-[#17120a] shadow-[0_8px_24px_-8px_rgba(246,226,184,.5)] transition-all duration-200 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(246,226,184,.6)]">Open trade</button>
+          {selTrade.notes ? <p className="mt-4 line-clamp-3 text-[12px] leading-relaxed text-[rgba(255,255,255,.50)]">{selTrade.notes}</p> : null}
+          <button type="button" onClick={() => onOpenTrade(selTrade.id)} className="mt-5 w-full rounded-xl bg-gradient-to-b from-[#fbeccb] to-[#e6c88c] py-2.5 text-[12px] font-semibold tracking-wide shadow-[0_8px_24px_-8px_rgba(246,226,184,.5)] transition-all duration-200 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(246,226,184,.6)]"><span className="text-[#17120a]">Open trade</span></button>
         </div>
       )}
 
@@ -894,10 +894,10 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
       {panel && !empty && (
         <div className={`gx-in absolute inset-x-3 bottom-16 top-24 z-20 overflow-auto rounded-2xl p-6 sm:inset-x-auto sm:bottom-20 sm:right-6 sm:top-20 sm:w-[372px] ${glass}`}>
           {hairline}
-          <button type="button" onClick={() => setPanel(false)} className="absolute right-4 top-3.5 text-[12px] text-white/35 transition-colors hover:text-white/80" aria-label="Close">✕</button>
+          <button type="button" onClick={() => setPanel(false)} className="absolute right-4 top-3.5 text-[12px] text-[rgba(255,255,255,.35)] transition-colors hover:text-[rgba(255,255,255,.80)]" aria-label="Close">✕</button>
           <div className={label}>Net P&amp;L</div>
           <div className="mt-3 text-[38px] font-medium leading-none tabular-nums tracking-tight" style={{ color: tone(stats.net) }}>{money2(stats.net, true)}</div>
-          <div className="mt-2 text-[11.5px] tracking-wide text-white/40">{stats.n} trades</div>
+          <div className="mt-2 text-[11.5px] tracking-wide text-[rgba(255,255,255,.40)]">{stats.n} trades</div>
           <svg viewBox="0 0 300 64" className="mt-5 h-16 w-full overflow-visible" preserveAspectRatio="none" aria-hidden>
             <defs>
               <linearGradient id="gxArea" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={`rgb(${GOLD})`} stopOpacity=".22" /><stop offset="1" stopColor={`rgb(${GOLD})`} stopOpacity="0" /></linearGradient>
@@ -916,7 +916,7 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
               ["Profit factor", stats.pf == null ? "—" : stats.pf === Infinity ? "∞" : stats.pf.toFixed(2)],
               ["Average R", stats.avgR == null ? "—" : `${stats.avgR >= 0 ? "+" : ""}${stats.avgR.toFixed(2)}R`],
               ["Best / worst", `${money(stats.best, true)} / ${money(stats.worst, true)}`],
-            ].map(([k, v]) => (<div key={k}><div className={label}>{k}</div><div className="mt-1.5 text-[15px] tabular-nums text-white/90">{v}</div></div>))}
+            ].map(([k, v]) => (<div key={k}><div className={label}>{k}</div><div className="mt-1.5 text-[15px] tabular-nums text-[rgba(255,255,255,.90)]">{v}</div></div>))}
           </div>
           <div className={`mt-7 ${label}`}>Clusters · {MODES.find((m) => m.id === mode)!.label}</div>
           <div className="mt-4 space-y-4">
@@ -925,9 +925,9 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
               const c = g.net >= 0 ? GOLD : STEEL;
               return (
                 <button key={g.key} type="button" onClick={() => focusGroup(i)} className="group block w-full text-left">
-                  <div className="flex items-baseline justify-between text-[12.5px]"><span className="text-white/80 transition-colors group-hover:text-white">{g.key}</span><span className="tabular-nums" style={{ color: `rgb(${c})` }}>{money(g.net, true)}</span></div>
+                  <div className="flex items-baseline justify-between text-[12.5px]"><span className="text-[rgba(255,255,255,.80)] transition-colors group-hover:text-[rgb(255,255,255)]">{g.key}</span><span className="tabular-nums" style={{ color: `rgb(${c})` }}>{money(g.net, true)}</span></div>
                   <div className="mt-2 h-[2px] overflow-hidden rounded-full bg-white/[.07]"><div className="h-full rounded-full transition-all duration-500" style={{ width: `${(Math.abs(g.net) / max) * 100}%`, background: `linear-gradient(90deg, rgba(${c},.2), rgba(${c},.95))` }} /></div>
-                  <div className="mt-1.5 text-[11px] text-white/32">{g.n} trade{g.n === 1 ? "" : "s"} · {Math.round((g.wins / g.n) * 100)}% win</div>
+                  <div className="mt-1.5 text-[11px] text-[rgba(255,255,255,.32)]">{g.n} trade{g.n === 1 ? "" : "s"} · {Math.round((g.wins / g.n) * 100)}% win</div>
                 </button>
               );
             })}

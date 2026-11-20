@@ -87,7 +87,18 @@ export function AccountSwitcher() {
     : (accounts.find((a) => a.id === activeId) ?? accounts[0]);
   const activePnL = allActive ? overallPnL : (pnlByAccount[active?.id ?? ""] ?? 0);
 
-  if (!active) return null;
+  // A brand-new user has no account yet: offer the way to make the first one (otherwise nothing can be journaled).
+  if (!active) {
+    return (
+      <>
+        <button type="button" className="isl-chip" onClick={() => setOpen(true)} style={{ boxShadow: "0 0 0 1px rgba(var(--theme-ui-rgb), 0.35)", background: "rgba(var(--theme-ui-rgb), 0.08)" }}>
+          <Plus className="h-[13px] w-[13px] shrink-0" />
+          <span className="isl-name">Add your first account</span>
+        </button>
+        <CreateAccountDialog open={open} onOpenChange={setOpen} />
+      </>
+    );
+  }
 
   function handleDelete(e: React.MouseEvent, a: Account) {
     e.preventDefault();
