@@ -10,13 +10,24 @@ import { getActiveUserId, syncedSet } from "./storage";
  */
 
 export type BgKind = "none" | "photo" | "video";
-export type BgSource = "file" | "url";
+export type BgSource = "file" | "url" | "template";
+
+/** Ready-made looping backgrounds shipped with the app (public/backgrounds). */
+export const BG_TEMPLATES = [
+  { id: "cosmic-void", name: "Cosmic Void", src: "/backgrounds/cosmic-void.mp4", poster: "/backgrounds/cosmic-void.webp" },
+  { id: "dot-matrix", name: "Dot Matrix", src: "/backgrounds/dot-matrix.mp4", poster: "/backgrounds/dot-matrix.webp" },
+  { id: "storm-front", name: "Storm Front", src: "/backgrounds/storm-front.mp4", poster: "/backgrounds/storm-front.webp" },
+] as const;
+export type BgTemplateId = (typeof BG_TEMPLATES)[number]["id"];
+const templateById = (id: string) => BG_TEMPLATES.find((t) => t.id === id);
 
 export interface AppBgPrefs {
   kind: BgKind;
   source: BgSource;
   /** Remote address when source = "url". */
   url: string;
+  /** Which ready-made background when source = "template". */
+  template: string;
   /** Name of the uploaded file, for display. */
   fileName: string;
   /** Identifies one uploaded file, so another device knows when its cached copy is out of date. */
@@ -37,7 +48,7 @@ const EVT = "ts:app-bg-change";
 const DB_NAME = "ts-app-bg";
 const STORE = "media";
 
-export const BG_DEFAULTS: AppBgPrefs = { kind: "none", source: "file", url: "", fileName: "", fileId: "", dim: 45, blur: 0 };
+export const BG_DEFAULTS: AppBgPrefs = { kind: "none", source: "file", url: "", template: "", fileName: "", fileId: "", dim: 45, blur: 0 };
 
 const clamp = (n: unknown, lo: number, hi: number, fb: number) =>
   typeof n === "number" && Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : fb;
@@ -47,8 +58,9 @@ function sanitize(raw: unknown): AppBgPrefs {
   const kind: BgKind = r.kind === "photo" || r.kind === "video" ? r.kind : "none";
   return {
     kind,
-    source: r.source === "url" ? "url" : "file",
+    source: r.source === "url" ? "url" : r.source === "template" && templateById(String(r.template)) ? "template" : "file",
     url: typeof r.url === "string" && /^https?:\/\//i.test(r.url) ? r.url : "",
+    template: typeof r.template === "string" && templateById(r.template) ? r.template : "",
     fileName: typeof r.fileName === "string" ? r.fileName.slice(0, 120) : "",
     fileId: typeof r.fileId === "string" ? r.fileId.slice(0, 40) : "",
     dim: clamp(r.dim, 0, 90, BG_DEFAULTS.dim),
@@ -276,7 +288,7 @@ export async function setAppBgFile(file: File): Promise<string | null> {
   const mine = ++seq;
   setFileUrl(file);
   fileError = "";
-  prefs = sanitize({ ...prefs, kind, source: "file", url: "", fileName: file.name, fileId: id });
+  prefs = sanitize({ ...prefs, kind, source: "file", url: "", template: "", fileName: file.name, fileId: id });
   persist();
   publish();
   void uploadRemote(file, kind, id, mine); // copy to the account in the background
@@ -294,7 +306,22 @@ export function setAppBgUrl(raw: string): string | null {
   setFileUrl(null);
   fileError = "";
   syncState = "idle"; syncNote = "";
-  prefs = sanitize({ ...prefs, kind, source: "url", url, fileName: "", fileId: "" });
+  prefs = sanitize({ ...prefs, kind, source: "url", url, template: "", fileName: "", fileId: "" });
+  persist();
+  publish();
+  return null;
+}
+
+/** Use one of the built-in backgrounds. */
+export function setAppBgTemplate(id: string): string | null {
+  if (!templateById(id)) return "That background isn’t available.";
+  void dbClear();
+  void removeRemote();
+  seq++;
+  setFileUrl(null);
+  fileError = "";
+  syncState = "idle"; syncNote = "";
+  prefs = sanitize({ ...prefs, kind: "video", source: "template", template: id, url: "", fileName: "", fileId: "" });
   persist();
   publish();
   return null;
@@ -307,7 +334,7 @@ export async function clearAppBg() {
   setFileUrl(null);
   fileError = "";
   syncState = "idle"; syncNote = "";
-  prefs = sanitize({ ...prefs, kind: "none", url: "", fileName: "", fileId: "" });
+  prefs = sanitize({ ...prefs, kind: "none", url: "", template: "", fileName: "", fileId: "" });
   persist();
   publish();
 }
@@ -329,7 +356,7 @@ export function useAppBg() {
   return {
     ...s.prefs,
     /** Address the browser should load, or "" when nothing is set. */
-    src: s.prefs.kind === "none" ? "" : s.prefs.source === "url" ? s.prefs.url : s.fileUrl,
+    src: s.prefs.kind === "none" ? "" : s.prefs.source === "url" ? s.prefs.url : s.prefs.source === "template" ? templateById(s.prefs.template)?.src ?? "" : s.fileUrl,
     error: s.fileError,
     sync: s.syncState,
     syncNote: s.syncNote,

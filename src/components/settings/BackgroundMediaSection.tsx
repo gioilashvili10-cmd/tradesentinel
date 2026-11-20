@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { ImagePlus, Link2, Trash2, Film, Image as ImageIcon, MonitorPlay, Loader2 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
-import { BG_LIMITS, SYNC_MAX_MB, clearAppBg, setAppBgFile, setAppBgUrl, updateAppBg, useAppBg } from "@/lib/app-background";
+import { BG_LIMITS, BG_TEMPLATES, SYNC_MAX_MB, clearAppBg, setAppBgFile, setAppBgTemplate, setAppBgUrl, updateAppBg, useAppBg } from "@/lib/app-background";
 import { cn } from "@/lib/utils";
 
 /** Settings → Appearance → Custom background: photo, animated image, or a muted looping video. */
@@ -33,12 +33,31 @@ export function BackgroundMediaSection() {
           <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Custom Background</h3>
           <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-border/60 px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">
             {(bg.sync === "uploading" || bg.sync === "downloading") && <Loader2 className="h-3 w-3 animate-spin" />}
-            {bg.sync === "uploading" ? "Syncing…" : bg.sync === "downloading" ? "Fetching…" : bg.sync === "local" ? "This device" : bg.source === "url" ? "Link" : "All devices"}
+            {bg.sync === "uploading" ? "Syncing…" : bg.sync === "downloading" ? "Fetching…" : bg.sync === "local" ? "This device" : bg.source === "url" ? "Link" : bg.source === "template" ? "Template" : "All devices"}
           </span>
         </div>
         <p className="text-xs text-muted-foreground">
           Put your own photo, live photo, or looping video (silent) behind the whole app. It replaces the gradient while it’s on.
         </p>
+
+        {/* ready-made backgrounds */}
+        <div>
+          <div className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Templates</div>
+          <div className="grid grid-cols-3 gap-2.5">
+            {BG_TEMPLATES.map((t) => {
+              const on = bg.source === "template" && bg.template === t.id && bg.kind !== "none";
+              return (
+                <button key={t.id} type="button" aria-pressed={on} onClick={() => { setMsg(""); setAppBgTemplate(t.id); }}
+                  className={cn("group relative aspect-video overflow-hidden rounded-xl border bg-black text-left transition-all duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/50",
+                    on ? "border-transparent ring-1 ring-[rgba(var(--theme-ui-rgb),0.9)] shadow-[0_0_24px_-8px_rgba(var(--theme-ui-rgb),0.7)]" : "border-border/60 hover:border-foreground/40")}>
+                  <img src={t.poster} alt="" loading="lazy" draggable={false} className="h-full w-full object-cover opacity-80 transition-all duration-500 group-hover:scale-[1.04] group-hover:opacity-100" />
+                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-2.5 pb-1.5 pt-6 text-[11px] font-medium tracking-wide text-[rgba(255,255,255,.85)]">{t.name}</span>
+                  {on && <span aria-hidden className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[rgb(var(--theme-ui-rgb))] shadow-[0_0_8px_rgba(var(--theme-ui-rgb),0.9)]" />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         {/* current / drop zone */}
         <div
@@ -58,7 +77,7 @@ export function BackgroundMediaSection() {
               <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-black/80 to-transparent px-3 pb-2 pt-8 text-[11px] text-white/80">
                 <span className="flex min-w-0 items-center gap-1.5">
                   {bg.kind === "video" ? <Film className="h-3.5 w-3.5 shrink-0" /> : <ImageIcon className="h-3.5 w-3.5 shrink-0" />}
-                  <span className="truncate">{bg.source === "url" ? bg.url : bg.fileName || (bg.kind === "video" ? "Video" : "Photo")}</span>
+                  <span className="truncate">{bg.source === "url" ? bg.url : bg.source === "template" ? BG_TEMPLATES.find((t) => t.id === bg.template)?.name ?? "Template" : bg.fileName || (bg.kind === "video" ? "Video" : "Photo")}</span>
                 </span>
               </div>
             </div>
