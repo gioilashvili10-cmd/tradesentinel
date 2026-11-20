@@ -1,0 +1,14 @@
+{
+  // Cloudflare Workers deployment of the Nitro build (`npm run build` writes .output/).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "velocity",
+  "main": ".output/server/index.mjs",
+  "compatibility_date": "2025-06-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".output/public",
+    "binding": "ASSETS"
+  },
+  "observability": { "enabled": true }
+  // Secrets (set with `npx wrangler secret put NAME`, or in the dashboard): see MIGRATION.md
+}

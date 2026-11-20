@@ -3,7 +3,6 @@ import { LogoMark } from "@/components/LogoMark";
 import { useEffect, useState } from "react";
 import { Eye, EyeOff, ArrowLeft, Mail, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
 import { SmokeBackground } from "@/components/landing/SmokeBackground";
 import { login, register, resendConfirmation, sendPasswordReset, verifyEmailCode } from "@/lib/auth";
 import { toast } from "sonner";
@@ -86,17 +85,6 @@ function AuthPage() {
       }
     } else {
       directErr = "Google provider is not enabled for this project";
-    }
-    // 2) Lovable's managed Google sign-in
-    try {
-      try { sessionStorage.setItem("ts:oauth-direct-err", directErr); } catch {}
-      const res = await lovable.auth.signInWithOAuth("google", { redirect_uri: origin });
-      if (res && "redirected" in res && res.redirected) return; // browser is leaving
-      const e = (res as { error?: Error }).error;
-      if (!e) { navigate({ to: "/dashboard" }); return; }
-      directErr = `${directErr}; ${e.message}`;
-    } catch (err) {
-      directErr = `${directErr}; ${(err as Error).message}`;
     }
     setErrorMsg(`Google sign-in isn't available right now (${directErr}). Please use email instead.`);
     try { sessionStorage.removeItem("ts:oauth-return"); } catch {}
