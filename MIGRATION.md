@@ -21,8 +21,7 @@ or "forgot password" once. Do this before switching the domain.
 
 ## 3. Cloudflare
 1. Create a free Cloudflare account; Workers & Pages → API token (template "Edit Cloudflare Workers").
-2. GitHub repo → Settings → Secrets and variables → Actions: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`,
-   `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_PAYMENTS_CLIENT_TOKEN`.
+2. GitHub repo → Settings → Secrets and variables → Actions: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (the public VITE_* values are in the committed .env files).
 3. Worker secrets (`npx wrangler secret put NAME` or Dashboard → Worker → Settings → Variables):
    `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `PADDLE_LIVE_API_KEY`
    (`PADDLE_SANDBOX_API_KEY` for tests), `DATABENTO_API_KEY`, `FINNHUB_API_KEY`.
