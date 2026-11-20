@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { ImagePlus, Link2, Trash2, Film, Image as ImageIcon, MonitorPlay, Loader2 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
-import { BG_LIMITS, clearAppBg, setAppBgFile, setAppBgUrl, updateAppBg, useAppBg } from "@/lib/app-background";
+import { BG_LIMITS, SYNC_MAX_MB, clearAppBg, setAppBgFile, setAppBgUrl, updateAppBg, useAppBg } from "@/lib/app-background";
 import { cn } from "@/lib/utils";
 
 /** Settings → Appearance → Custom background: photo, animated image, or a muted looping video. */
@@ -31,7 +31,10 @@ export function BackgroundMediaSection() {
             <MonitorPlay className="h-4 w-4" />
           </span>
           <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Custom Background</h3>
-          <span className="ml-auto rounded-full border border-border/60 px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">This device</span>
+          <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-border/60 px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">
+            {(bg.sync === "uploading" || bg.sync === "downloading") && <Loader2 className="h-3 w-3 animate-spin" />}
+            {bg.sync === "uploading" ? "Syncing…" : bg.sync === "downloading" ? "Fetching…" : bg.sync === "local" ? "This device" : bg.source === "url" ? "Link" : "All devices"}
+          </span>
         </div>
         <p className="text-xs text-muted-foreground">
           Put your own photo, live photo, or looping video (silent) behind the whole app. It replaces the gradient while it’s on.
@@ -95,6 +98,7 @@ export function BackgroundMediaSection() {
           <button type="submit" disabled={!link.trim()} className="h-9 rounded-lg border border-border/70 bg-white/5 px-4 text-xs font-medium text-foreground transition-colors hover:bg-white/10 disabled:opacity-40">Use</button>
         </form>
 
+        {bg.syncNote && !msg && !bg.error && <p className="text-xs text-muted-foreground">{bg.syncNote}</p>}
         {(msg || bg.error) && <p className="text-xs text-[rgb(var(--theme-neg-rgb))]">{msg || bg.error}</p>}
 
         {/* tuning */}
@@ -112,7 +116,7 @@ export function BackgroundMediaSection() {
         </div>
 
         <p className="text-[11px] leading-relaxed text-muted-foreground/80">
-          Videos play silently on a loop and pause in Performance Mode. Files stay on this device (up to {BG_LIMITS.photoMB} MB for photos, {BG_LIMITS.videoMB} MB for videos); a pasted link works on any device you paste it on. Live Photos: export the clip as MOV/MP4.
+          Videos play silently on a loop and pause in Performance Mode. Your background follows your account: it’s copied to your private storage and every device you sign in on downloads it once (up to {SYNC_MAX_MB} MB; bigger files, up to {BG_LIMITS.photoMB} MB for photos and {BG_LIMITS.videoMB} MB for videos, stay on this device). Live Photos: export the clip as MOV/MP4.
         </p>
       </div>
     </div>
