@@ -3006,15 +3006,14 @@ html[data-cards="liquid"] :is(.premium-card,.dashboard-widget,.glass-card):not(.
     linear-gradient(180deg, rgba(var(--tint-rgb), 0.09) 0%, transparent 34%),
     linear-gradient(135deg, rgba(var(--tint-rgb), 0.075) 0%, rgba(var(--tint-rgb), 0.015) 46%, rgba(var(--tint-rgb), 0.05) 100%);
   /* --lens (set by src/lib/liquidLens.ts in Chromium browsers) bends the background at the rim; elsewhere it is a no-op */
-  -webkit-backdrop-filter: blur(10px) saturate(230%) brightness(1.05) var(--lens, blur(0px));
-  backdrop-filter: blur(10px) saturate(230%) brightness(1.05) var(--lens, blur(0px));
-  border: 1px solid rgba(var(--tint-rgb), 0.11);
+  -webkit-backdrop-filter: var(--lens, blur(0px)) blur(3px) saturate(210%) brightness(1.05);
+  backdrop-filter: var(--lens, blur(0px)) blur(3px) saturate(210%) brightness(1.05);
+  border: 1px solid transparent; /* the rim is drawn by ::before, so no second outline appears at the corners */
   border-radius: 1.5rem;
   box-shadow:
-    inset 0 1px 0 rgba(var(--tint-rgb), 0.55),
-    inset 1px 0 0 rgba(var(--tint-rgb), 0.16),
-    inset 0 -1px 0 rgba(var(--tint-rgb), 0.12),
-    inset 0 0 34px rgba(var(--tint-rgb), 0.05),
+    inset 0 0 0 1px rgba(var(--tint-rgb), 0.06),
+    inset 0 0 22px -6px rgba(var(--tint-rgb), 0.18),
+    inset 0 -14px 26px -18px rgba(0, 0, 0, 0.55),
     0 1px 2px rgba(0, 0, 0, 0.35),
     0 26px 50px -24px rgba(0, 0, 0, 0.75);
 }
@@ -3027,7 +3026,7 @@ html[data-cards="liquid"] :is(.premium-card,.dashboard-widget,.glass-card):not(.
   content: "";
   display: block;
   position: absolute;
-  inset: 0;
+  inset: -1px; /* cover the border box, so the rim and the card share the same rounded corner */
   border-radius: inherit;
   padding: 1.5px;
   pointer-events: none;

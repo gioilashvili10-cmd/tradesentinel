@@ -14,8 +14,9 @@
 const SCOPE = 'html[data-cards="liquid"] :is(.premium-card,.dashboard-widget,.glass-card):not(.cs-stage *), .cs-stage[data-cards="liquid"] :is(.premium-card,.dashboard-widget,.glass-card)';
 const MAX_W = 760;
 const MAX_H = 420;
-const RIM = 24; // px: how deep the bent edge reaches into the card
-const BEND = 30; // px: how far the background is pulled at the very edge
+const RIM = 36; // px: how deep the bent edge reaches into the card
+const BEND = 28; // px: how far the background is pulled at the very edge
+const CARD_RADIUS = 24; // 1.5rem, the card's corner radius
 const NS = "http://www.w3.org/2000/svg";
 
 export function lensSupported(): boolean {
@@ -23,23 +24,47 @@ export function lensSupported(): boolean {
   return /Chrome\//.test(navigator.userAgent) && typeof CSS !== "undefined" && CSS.supports("backdrop-filter", "url(#x)");
 }
 
+const sstep = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/**
+ * Displacement map of a rounded rectangle: for every pixel the direction to the nearest edge (the normal of the rounded
+ * shape, so the corners curve like a real lens) scaled by how close it is to that edge. 128 = no displacement.
+ * It is drawn at half size (the map is smooth) and stretched by the filter.
+ */
 function mapUri(w: number, h: number): string {
-  const r = Math.min(RIM, Math.floor(w / 3), Math.floor(h / 3));
-  // One horizontal field (red channel) and one vertical field (green channel), screened together so the corners stay
-  // smooth. 128 = no displacement; below it (left/top edge) light is taken from outside the card, above it (right/bottom) likewise.
-  const axis = (id: string, len: number, vertical: boolean) => {
-    const f = (n: number) => (n / len).toFixed(4);
-    const c = (v: number) => (vertical ? `rgb(0,${v},0)` : `rgb(${v},0,0)`);
-    return (
-      `<linearGradient id='${id}' x1='0' y1='0' x2='${vertical ? 0 : 1}' y2='${vertical ? 1 : 0}'>` +
-      `<stop offset='0' stop-color='${c(0)}'/><stop offset='${f(r * 0.35)}' stop-color='${c(84)}'/><stop offset='${f(r)}' stop-color='${c(128)}'/>` +
-      `<stop offset='${f(len - r)}' stop-color='${c(128)}'/><stop offset='${f(len - r * 0.35)}' stop-color='${c(172)}'/><stop offset='1' stop-color='${c(255)}'/></linearGradient>`
-    );
-  };
-  const svg =
-    `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'><defs>${axis("x", w, false)}${axis("y", h, true)}</defs>` +
-    `<rect width='${w}' height='${h}' fill='url(#x)'/><rect width='${w}' height='${h}' fill='url(#y)' style='mix-blend-mode:screen'/></svg>`;
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+  const k = w * h > 60000 ? 0.5 : 1;
+  const mw = Math.max(2, Math.round(w * k)), mh = Math.max(2, Math.round(h * k));
+  const cv = document.createElement("canvas");
+  cv.width = mw; cv.height = mh;
+  const c = cv.getContext("2d");
+  if (!c) return "";
+  const img = c.createImageData(mw, mh);
+  const d = img.data;
+  const rad = Math.min(CARD_RADIUS, w / 2, h / 2);
+  const hx = w / 2 - rad, hy = h / 2 - rad;
+  for (let j = 0; j < mh; j++) {
+    const py = (j + 0.5) / k - h / 2;
+    for (let i = 0; i < mw; i++) {
+      const px = (i + 0.5) / k - w / 2;
+      const qx = Math.abs(px) - hx, qy = Math.abs(py) - hy;
+      const ox = Math.max(qx, 0), oy = Math.max(qy, 0);
+      const depth = -(Math.hypot(ox, oy) + Math.min(Math.max(qx, qy), 0) - rad); // px inside the edge
+      let nx = 0, ny = 0;
+      if (qx > 0 && qy > 0) { const l = Math.hypot(qx, qy) || 1; nx = (qx / l) * Math.sign(px); ny = (qy / l) * Math.sign(py); }
+      else if (qx > qy) nx = Math.sign(px);
+      else ny = Math.sign(py);
+      // lens profile: full strength right at the rim, easing to nothing RIM px inside
+      const t = 1 - sstep(0, RIM, depth);
+      const m = depth < 0 ? 1 : Math.pow(t, 1.7);
+      const o = (j * mw + i) * 4;
+      d[o] = 128 + 127 * nx * m;
+      d[o + 1] = 128 + 127 * ny * m;
+      d[o + 2] = 128;
+      d[o + 3] = 255;
+    }
+  }
+  c.putImageData(img, 0, 0);
+  return cv.toDataURL("image/png");
 }
 
 const CH = {
@@ -62,8 +87,9 @@ function buildFilter(id: string, w: number, h: number): SVGFilterElement {
     f.appendChild(e);
   };
   add("feImage", { href: mapUri(w, h), x: "0", y: "0", width: String(w), height: String(h), preserveAspectRatio: "none", result: "m" });
+  // the three colour channels bend by slightly different amounts: the rainbow fringe of real glass
   (["r", "g", "b"] as const).forEach((c, i) => {
-    add("feDisplacementMap", { in: "SourceGraphic", in2: "m", scale: String(BEND * (1 - i * 0.07)), xChannelSelector: "R", yChannelSelector: "G", result: `d${c}` });
+    add("feDisplacementMap", { in: "SourceGraphic", in2: "m", scale: String(2 * BEND * (1 - i * 0.09)), xChannelSelector: "R", yChannelSelector: "G", result: `d${c}` });
     add("feColorMatrix", { in: `d${c}`, type: "matrix", values: CH[c], result: `c${c}` });
   });
   add("feComposite", { in: "cr", in2: "cg", operator: "arithmetic", k1: "0", k2: "1", k3: "1", k4: "0", result: "rg" });
@@ -108,12 +134,17 @@ export function startLiquidLens(): () => void {
     el.style.setProperty("--lens", `url(#${id})`);
   };
 
+  // a card is rebuilt only once its size has settled (dragging the window would otherwise redraw every map every frame)
+  const timers = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
   const ro = new ResizeObserver((entries) => {
     for (const e of entries) {
       const el = e.target as HTMLElement;
       if (!el.isConnected) continue;
       const b = e.borderBoxSize?.[0];
-      apply(el, b ? b.inlineSize : el.offsetWidth, b ? b.blockSize : el.offsetHeight);
+      const w = b ? b.inlineSize : el.offsetWidth, h = b ? b.blockSize : el.offsetHeight;
+      const t = timers.get(el);
+      if (t) clearTimeout(t);
+      timers.set(el, setTimeout(() => { timers.delete(el); if (el.isConnected) apply(el, w, h); }, recs.has(el) ? 140 : 0));
     }
   });
   const watched = new Set<HTMLElement>();
@@ -131,6 +162,7 @@ export function startLiquidLens(): () => void {
   return () => {
     mo.disconnect();
     ro.disconnect();
+    for (const t of timers.values()) clearTimeout(t);
     if (raf) cancelAnimationFrame(raf);
     for (const el of [...recs.keys()]) release(el);
     svg.remove();
