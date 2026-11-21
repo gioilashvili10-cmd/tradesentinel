@@ -9,6 +9,11 @@
     "directory": ".output/public",
     "binding": "ASSETS"
   },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Public values (the publishable key is meant to be public). Real secrets are set in the dashboard as type "Secret".
+  "vars": {
+    "SUPABASE_URL": "https://hnfppcypbjmcqweqziod.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_sh5_Ey10bngHIbZjeH2QCg_Hxq09f3M"
+  }
   // Secrets (set with `npx wrangler secret put NAME`, or in the dashboard): see MIGRATION.md
 }

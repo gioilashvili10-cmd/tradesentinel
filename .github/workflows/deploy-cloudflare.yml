@@ -13,7 +13,7 @@ jobs:
       # `npm ci` is strict about package-lock.json matching package.json (the project was managed with bun), so fall back to a normal install
       - run: ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --ignore-scripts || ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund
       - run: npm run build # the public VITE_* values come from the committed .env files
-      - run: npx wrangler deploy
+      - run: npx wrangler deploy --keep-vars
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
