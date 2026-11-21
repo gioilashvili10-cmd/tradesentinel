@@ -370,7 +370,7 @@ let hydrationToken = 0;
 const IMAGE_BATCH = 3;
 // Several small requests in flight at once: each stays far from the statement
 // timeout, but the whole set finishes much sooner than one-by-one.
-const IMAGE_CONCURRENCY = 4;
+const IMAGE_CONCURRENCY = 8;
 
 async function hydrateImagesInBackground(ids: string[]) {
   if (typeof window === "undefined" || ids.length === 0) return;
