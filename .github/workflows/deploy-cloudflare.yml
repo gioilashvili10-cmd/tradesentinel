@@ -10,7 +10,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
-      - run: ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --ignore-scripts
+      # `npm ci` is strict about package-lock.json matching package.json (the project was managed with bun), so fall back to a normal install
+      - run: ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --ignore-scripts || ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund
       - run: npm run build # the public VITE_* values come from the committed .env files
       - run: npx wrangler deploy
         env:
