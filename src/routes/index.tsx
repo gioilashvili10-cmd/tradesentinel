@@ -7,6 +7,7 @@ import { getSession } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { TangentField } from "@/components/landing/TangentField";
+import { TangentField3D } from "@/components/landing/TangentField3D";
 import { EquityInstrument } from "@/components/landing/EquityInstrument";
 import { Tour } from "@/components/landing/Tour";
 import { useScrollReveal } from "@/components/landing/hooks";
@@ -263,7 +264,7 @@ function Landing() {
 
       {/* Hero */}
       <section id="intro" className="lp-hero" ref={heroRef}>
-        <div className="lp-hero-art-wrap"><TangentField className="lp-hero-art" /></div>
+        <div className="lp-hero-art-wrap lp-hero-art-wrap--gl"><TangentField3D className="lp-hero-art" /></div>
         <div className="lp-hero-inner">
           <h1 className="lp-h1 lp-disp lp-bright">Speed is nothing without <em>direction.</em></h1>
           <p className="lp-sub lp-dim">The trading journal &amp; replay lab that shows whether you are actually improving.</p>

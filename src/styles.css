@@ -2360,6 +2360,16 @@ html .lp .lp-btn-orb, html .lp .lp-btn-orb * { color: #fff !important; }
 .lp-hero-art-wrap { position: absolute; inset: 0; z-index: -1; display: grid; place-items: center; pointer-events: none; transform: translate3d(var(--px, 0px), var(--py, 0px), 0); transition: transform 900ms cubic-bezier(.16, .84, .28, 1); }
 .lp-hero-art { width: min(136vh, 150vw); height: auto; aspect-ratio: 1; flex: none; opacity: 0; animation: lp-artin 2200ms ease 100ms forwards; }
 @keyframes lp-artin { to { opacity: 1; } }
+/* 3D hero (WebGL): fills the hero, static SVG art cross-fades out once the scene is live */
+.lp-hero-art-wrap--gl { transform: none; transition: none; }
+.lp-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1800ms ease; }
+.lp-gl.is-on { opacity: 1; }
+.lp-hero-art--fb { transition: opacity 1400ms ease; }
+.lp-hero-art--fb.is-out { opacity: 0 !important; animation: none; }
+.lp-hud { position: absolute; left: clamp(18px, 3.2vw, 44px); right: clamp(18px, 3.2vw, 44px); bottom: 26px; display: flex; justify-content: space-between; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(241, 239, 233, 0.34); opacity: 0; transition: opacity 1600ms ease 1200ms; }
+.lp-hud.is-on { opacity: 1; }
+.lp-hud b { font-weight: 500; color: rgba(241, 239, 233, 0.7); margin-left: 8px; font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) { .lp-hud { display: none; } }
 .lp-art-spin { animation: lp-spin 90s linear infinite; }
 .lp-art-bezel { animation: lp-spin 240s linear infinite reverse; }
 @keyframes lp-spin { to { transform: rotate(360deg); } }
