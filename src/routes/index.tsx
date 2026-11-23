@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { TangentField } from "@/components/landing/TangentField";
 import { TangentField3D } from "@/components/landing/TangentField3D";
+import { Glyph, VelocityDiagram } from "@/components/landing/Glyphs";
 import { EquityInstrument } from "@/components/landing/EquityInstrument";
 import { Tour } from "@/components/landing/Tour";
 import { useScrollReveal } from "@/components/landing/hooks";
@@ -78,15 +79,15 @@ const NAV: { label: string; id: string }[] = [
   { label: "FAQ", id: "faq" },
 ];
 
-const INDEX: { n: string; t: string; d: string; pro?: boolean }[] = [
-  { n: "01", t: "Dashboard", d: "Equity, win rate, profit factor and average R at a glance." },
-  { n: "02", t: "Trade log", d: "A fast form with screenshots, tags, emotions and notes." },
-  { n: "03", t: "Calendar", d: "Daily P&L, weekly totals and a month card you can share." },
-  { n: "04", t: "Analytics", d: "Breakdowns by setup, weekday and tag, ranked in real R." },
-  { n: "05", t: "Replay backtester", d: "Practise on historical candles with a real stop and target.", pro: true },
-  { n: "06", t: "Discipline", d: "A pre-session checklist and a streak you do not want to break.", pro: true },
-  { n: "07", t: "Reviews", d: "Weekly and monthly write-ups that turn results into decisions." },
-  { n: "08", t: "Appearance studio", d: "Your colours, fonts and card styles. Your dashboard.", pro: true },
+const INDEX: { n: string; t: string; d: string; g: string; pro?: boolean }[] = [
+  { n: "01", t: "Dashboard", d: "Equity, win rate, average R.", g: "gauge" },
+  { n: "02", t: "Trade log", d: "Screenshots, tags, emotions.", g: "ledger" },
+  { n: "03", t: "Calendar", d: "Daily P&L. A card to share.", g: "matrix" },
+  { n: "04", t: "Analytics", d: "Setups ranked in real R.", g: "bars" },
+  { n: "05", t: "Replay backtester", d: "Practise on real candles.", g: "candles", pro: true },
+  { n: "06", t: "Discipline", d: "A checklist and a streak.", g: "tally", pro: true },
+  { n: "07", t: "Reviews", d: "Results into decisions.", g: "bend" },
+  { n: "08", t: "Appearance studio", d: "Your colours. Your dashboard.", g: "hatch", pro: true },
 ];
 const ALSO = "Multiple accounts · Share cards · News · Whiteboard · Zen zone · Desktop app · Cloud sync";
 
@@ -298,13 +299,13 @@ function Landing() {
             <h2 className="lp-disp lp-bright lp-def-word">ve·loc·i·ty</h2>
             <p className="lp-def-pron lp-mono lp-faint">/ vəˈlɒsɪti /</p>
             <p className="lp-def-line lp-disp lp-bright">1. The speed of something <em>in a given direction.</em></p>
-            <p className="lp-def-line lp-disp lp-dim">2. In trading: how fast — and which way — your edge is moving.</p>
+            <VelocityDiagram />
           </div>
           <div className="lp-def-list" data-reveal>
             {[
-              ["Speed", "How much you earn per unit of risk. Average R, expectancy and profit factor — per setup, per session, per day."],
-              ["Direction", "Whether you are improving. The equity curve, drawdown and the calendar show the trend, not the noise."],
-              ["Control", "Whether you followed your own rules. Checklist, streaks, and tags for emotion and mistakes."],
+              ["Speed", "What you earn per unit of risk."],
+              ["Direction", "Whether you are improving, not just trading."],
+              ["Control", "Whether you followed your own rules."],
             ].map(([t, d], i) => (
               <div key={t} className="lp-def-row">
                 <span className="lp-mono lp-faint">0{i + 1}</span>
@@ -321,7 +322,7 @@ function Landing() {
         <div className="lp-wrap">
           <div className="lp-sechead" data-reveal>
             <h2 className="lp-h2 lp-disp lp-bright">Inside the <em>product.</em></h2>
-            <p className="lp-dim">Pick a tool. Everything below is the real shape of the app — the numbers are sample data.</p>
+            <p className="lp-dim">The real app. Sample numbers.</p>
           </div>
           <Tour />
         </div>
@@ -332,7 +333,7 @@ function Landing() {
         <div className="lp-wrap">
           <div className="lp-sechead" data-reveal>
             <h2 className="lp-h2 lp-disp lp-bright">The shape of <em>discipline.</em></h2>
-            <p className="lp-dim">Same trader, same market. The curve bends the day the rules are written down — and you can see exactly where. Move across it.</p>
+            <p className="lp-dim">Same trader, same market. Move across the curve.</p>
           </div>
           <EquityInstrument />
         </div>
@@ -348,6 +349,7 @@ function Landing() {
             {INDEX.map((f) => (
               <div key={f.n} className="lp-index-cell">
                 <div className="lp-index-top"><span className="lp-mono lp-faint">{f.n}</span>{f.pro && <span className="lp-mono lp-tag">Pro</span>}</div>
+                <Glyph name={f.g} />
                 <h3 className="lp-disp lp-bright">{f.t}</h3>
                 <p className="lp-dim">{f.d}</p>
               </div>

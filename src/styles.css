@@ -3411,3 +3411,22 @@ html.perf-lite .name-shimmer { animation: none !important; background-position: 
 .lp-index-cell:hover::before { transform: scaleX(1); }
 @media (hover: none) { .lp-index-cell::after, .lp-plan::after, .lp-trust-row::after, .lp-def-row::after { display: none; } }
 @media (prefers-reduced-motion: reduce) { .lp::after { opacity: 0.04; } .lp-index-cell::before { transition: none; } }
+
+/* ---- pictograms + definition diagram ---- */
+.lp-glyph { display: block; width: 68px; height: 68px; margin: 22px 0 18px; color: rgba(241, 239, 233, 0.78); overflow: visible; transition: color 400ms ease; }
+.lp-index-cell:hover .lp-glyph { color: #fff; }
+.lp-glyph .gl-dot { fill: currentColor; stroke: none; opacity: 0.5; }
+.lp-glyph circle.gl-dot { stroke-width: 0; }
+.lp-glyph .gl-fill { fill: currentColor; }
+.lp-glyph .gl-pulse { fill: none; }
+.lp-glyph .gl-on { stroke-width: 1.6; }
+.lp-glyph .gl-needle { transform-origin: 32px 44px; transform: rotate(-52deg); transition: transform 1500ms var(--lp-ease); }
+.lp-index-cell:hover .gl-needle { transform: rotate(38deg); }
+.lp-glyph .gl-play { transform: translateX(22px); transition: transform 1800ms var(--lp-ease); }
+.lp-index-cell:hover .gl-play { transform: translateX(46px); }
+.lp-glyph .gl-cursor { animation: gl-blink 1.6s steps(1, end) infinite; }
+@keyframes gl-blink { 50% { opacity: 0; } }
+@keyframes gl-draw { from { stroke-dashoffset: 1; stroke-dasharray: 1; } to { stroke-dashoffset: 0; stroke-dasharray: 1; } }
+.lp-index-cell:hover .lp-glyph .gl-d { animation: gl-draw 1300ms var(--lp-ease) both; }
+.lp-veldiag { display: block; width: min(100%, 540px); height: auto; margin-top: clamp(28px, 4vw, 56px); color: rgba(241, 239, 233, 0.8); }
+@media (prefers-reduced-motion: reduce) { .lp-glyph .gl-cursor { animation: none; } .lp-glyph .gl-needle, .lp-glyph .gl-play { transition: none; } .lp-index-cell:hover .lp-glyph .gl-d { animation: none; } }
