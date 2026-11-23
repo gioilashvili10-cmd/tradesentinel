@@ -7,9 +7,8 @@ import { getSession } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { TangentField } from "@/components/landing/TangentField";
-import { TangentField3D } from "@/components/landing/TangentField3D";
+import { DirectionField } from "@/components/landing/DirectionField";
 import { Glyph, VelocityDiagram } from "@/components/landing/Glyphs";
-import { EquityInstrument } from "@/components/landing/EquityInstrument";
 import { Tour } from "@/components/landing/Tour";
 import { useScrollReveal } from "@/components/landing/hooks";
 
@@ -253,10 +252,6 @@ function Landing() {
     <div className="lp">
       {/* Nav */}
       <header className={cn("lp-nav", scrolled && "is-scrolled")}>
-        <button className="lp-brand" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Velocity">
-          <span className="lp-brand-mark"><LogoMark className="h-[24px] w-[24px]" /></span>
-          <span className="lp-wordmark lp-disp">Velocity</span>
-        </button>
         <nav className="lp-links lp-mono">
           {NAV.map((l) => (
             <button key={l.id} onClick={() => (l.id === "intro" ? window.scrollTo({ top: 0, behavior: "smooth" }) : smoothTo(l.id))} className={cn("lp-link", active === l.id && "is-active")}>
@@ -264,6 +259,10 @@ function Landing() {
             </button>
           ))}
         </nav>
+        <button className="lp-brand" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Velocity">
+          <span className="lp-brand-mark"><LogoMark className="h-[15px] w-[15px]" /></span>
+          <span className="lp-wordmark lp-disp">Velocity</span>
+        </button>
         <div className="lp-nav-right">
           {signedIn ? (
             <button onClick={() => navigate({ to: "/dashboard" })} className="lp-pill">Open app <ArrowRight className="h-3.5 w-3.5" /></button>
@@ -279,7 +278,7 @@ function Landing() {
 
       {/* Hero */}
       <section id="intro" className="lp-hero" ref={heroRef}>
-        <div className="lp-hero-art-wrap lp-hero-art-wrap--gl"><TangentField3D className="lp-hero-art" /></div>
+        <div className="lp-hero-art-wrap lp-hero-art-wrap--gl"><DirectionField /></div>
         <div className="lp-hero-inner">
           <h1 className="lp-h1 lp-disp lp-bright">Speed is nothing without <em>direction.</em></h1>
           <p className="lp-sub lp-dim">The trading journal &amp; replay lab that shows whether you are actually improving.</p>
@@ -296,7 +295,7 @@ function Landing() {
         <div className="lp-wrap lp-def">
           <div data-reveal>
             <div className="lp-mono lp-faint">noun</div>
-            <h2 className="lp-disp lp-bright lp-def-word">ve·loc·i·ty</h2>
+            <h2 className="lp-disp lp-def-word lp-shimmer">ve·loc·i·ty</h2>
             <p className="lp-def-pron lp-mono lp-faint">/ vəˈlɒsɪti /</p>
             <p className="lp-def-line lp-disp lp-bright">1. The speed of something <em>in a given direction.</em></p>
             <VelocityDiagram />
@@ -325,17 +324,6 @@ function Landing() {
             <p className="lp-dim">The real app. Sample numbers.</p>
           </div>
           <Tour />
-        </div>
-      </section>
-
-      {/* Instrument */}
-      <section id="instrument" className="lp-sec scroll-mt-16">
-        <div className="lp-wrap">
-          <div className="lp-sechead" data-reveal>
-            <h2 className="lp-h2 lp-disp lp-bright">The shape of <em>discipline.</em></h2>
-            <p className="lp-dim">Same trader, same market. Move across the curve.</p>
-          </div>
-          <EquityInstrument />
         </div>
       </section>
 

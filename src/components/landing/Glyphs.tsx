@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { prefersReducedMotion } from "./hooks";
 
 /**
  * Bespoke line pictograms for the feature index — drawn as small instruments (gauge, ledger, tally ring…) in
@@ -106,39 +107,89 @@ export function Glyph({ name, className = "" }: { name: string; className?: stri
 }
 
 /**
- * The definition, drawn: a point travels a closed path and its velocity vector always lies along the tangent.
- * Plain SVG + SMIL (no script): the arrow turns by itself because the motion path says so, and three ghosts trail behind.
+ * The definition, drawn: a point travels a closed orbit, quickening and slowing. Its velocity vector always lies
+ * along the tangent — it turns with the path and grows with the speed — and a small arc measures the heading.
+ * Driven by one rAF loop writing attributes directly (no React re-renders); paused off-screen; static when motion is reduced.
  */
-function loopPath(): string {
-  const pts: string[] = [];
-  const N = 180;
-  for (let i = 0; i < N; i++) {
-    const t = (i / N) * Math.PI * 2;
-    const x = 280 + 210 * Math.cos(t) * (1 + 0.07 * Math.cos(2 * t));
-    const y = 150 + 92 * Math.sin(t) + 16 * Math.sin(2 * t + 0.6);
-    pts.push(`${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`);
-  }
-  return pts.join("") + "Z";
-}
-const LOOP = loopPath();
+const CX = 280, CY = 150;
+const orbit = (u: number, k = 1) => [
+  CX + 210 * k * Math.cos(u) * (1 + 0.07 * Math.cos(2 * u)),
+  CY + (92 * Math.sin(u) + 16 * Math.sin(2 * u + 0.6)) * k,
+] as const;
+// angular rate: slower on the far ends, quicker through the middle, so |v| visibly breathes
+const rate = (u: number) => 0.2 * (1 + 0.55 * Math.cos(2 * u + 0.5));
+const ringPath = (k: number) => {
+  let d = "";
+  for (let i = 0; i < 160; i++) { const [x, y] = orbit((i / 160) * Math.PI * 2, k); d += `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`; }
+  return d + "Z";
+};
+const RINGS = [1, 0.8, 0.6, 0.4].map((k) => ({ k, d: ringPath(k) }));
+const TRAIL = 22;
 
 export function VelocityDiagram() {
-  const dur = "26s";
+  const svg = useRef<SVGSVGElement>(null);
+  const body = useRef<SVGGElement>(null);
+  const shaft = useRef<SVGPathElement>(null);
+  const arc = useRef<SVGPathElement>(null);
+  const trail = useRef<SVGGElement>(null);
+  const hd = useRef<SVGTextElement>(null);
+  const sp = useRef<SVGTextElement>(null);
+
+  useEffect(() => {
+    const root = svg.current;
+    if (!root) return;
+    const still = prefersReducedMotion();
+    const dots = Array.from(trail.current?.children ?? []) as SVGCircleElement[];
+    let u = 5.2, last = 0, raf = 0, visible = true;
+    const hist: (readonly [number, number])[] = [];
+
+    const frame = (dt: number) => {
+      u += rate(u) * dt;
+      const [x, y] = orbit(u);
+      const e = 0.002, [x2, y2] = orbit(u + e);
+      const vx = (x2 - x) / e * rate(u), vy = (y2 - y) / e * rate(u);
+      const v = Math.hypot(vx, vy), ang = Math.atan2(vy, vx);
+      const len = 34 + (v / 70) * 78; // 70 ≈ top speed in px/s
+      body.current?.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${(ang * 180 / Math.PI).toFixed(2)})`);
+      shaft.current?.setAttribute("d", `M0 0H${len.toFixed(1)}M${len.toFixed(1)} 0l-11-5M${len.toFixed(1)} 0l-11 5`);
+      // heading arc, measured from the horizontal
+      const r = 26, ex = r * Math.cos(ang), ey = r * Math.sin(ang), sweep = ang >= 0 ? 1 : 0;
+      arc.current?.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)})`);
+      arc.current?.setAttribute("d", `M${r} 0A${r} ${r} 0 0 ${sweep} ${ex.toFixed(2)} ${ey.toFixed(2)}`);
+      hist.unshift([x, y]); if (hist.length > TRAIL * 5) hist.length = TRAIL * 5;
+      dots.forEach((c, i) => { const h = hist[Math.min(hist.length - 1, i * 5)]; if (h) { c.setAttribute("cx", h[0].toFixed(1)); c.setAttribute("cy", h[1].toFixed(1)); } });
+      const deg = ((ang * 180) / Math.PI + 360) % 360;
+      if (hd.current) hd.current.textContent = `DIR ${String(Math.round(deg)).padStart(3, "0")}°`;
+      if (sp.current) sp.current.textContent = `SPD ${(v / 58).toFixed(2)}`;
+    };
+
+    if (still) { frame(0); return; }
+    const loop = (now: number) => { raf = requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000); last = now; frame(dt); };
+    const start = () => { if (raf || !visible || document.hidden) return; last = performance.now(); raf = requestAnimationFrame(loop); };
+    const stop = () => { cancelAnimationFrame(raf); raf = 0; };
+    const io = new IntersectionObserver((es) => { visible = es.some((x) => x.isIntersecting); visible ? start() : stop(); });
+    io.observe(root);
+    const onVis = () => (document.hidden ? stop() : start());
+    document.addEventListener("visibilitychange", onVis);
+    start();
+    return () => { stop(); io.disconnect(); document.removeEventListener("visibilitychange", onVis); };
+  }, []);
+
   return (
-    <svg className="lp-veldiag" viewBox="0 0 560 300" fill="none" stroke="currentColor" strokeWidth="1" aria-hidden>
-      <path d="M20 150H540M280 20V280" strokeDasharray="1 5" opacity="0.35" />
-      <path d={LOOP} opacity="0.28" />
-      {[-1.1, -0.7, -0.35].map((b, i) => (
-        <circle key={b} r={2.4 - i * 0.5} fill="currentColor" stroke="none" opacity={0.5 - i * 0.14}>
-          <animateMotion dur={dur} repeatCount="indefinite" path={LOOP} begin={`${b}s`} />
-        </circle>
-      ))}
-      <g>
-        <animateMotion dur={dur} repeatCount="indefinite" path={LOOP} rotate="auto" />
+    <svg ref={svg} className="lp-veldiag" viewBox="0 0 560 300" fill="none" stroke="currentColor" strokeWidth="1" aria-hidden>
+      <path d="M14 150H546M280 14V286" strokeDasharray="1 5" opacity="0.3" />
+      {RINGS.map((r, i) => <path key={r.k} d={r.d} opacity={i === 0 ? 0.42 : 0.14 + i * 0.02} strokeDasharray={i === 0 ? undefined : "2 4"} />)}
+      <g stroke="none" fill="currentColor" ref={trail}>
+        {Array.from({ length: TRAIL }, (_, i) => <circle key={i} r={Math.max(0.5, 2.6 - i * 0.11)} opacity={0.5 * (1 - i / TRAIL)} cx={-10} cy={-10} />)}
+      </g>
+      <path ref={arc} d="M26 0A26 26 0 0 1 26 0" opacity="0.55" strokeWidth="0.8" />
+      <g ref={body}>
+        <path ref={shaft} d="M0 0H70M70 0l-11-5M70 0l-11 5" strokeWidth="1.4" />
         <circle r="4" fill="currentColor" stroke="none" />
-        <path d="M0 0H96M96 0l-13-6M96 0l-13 6" strokeWidth="1.4" />
-        {[12, 24, 36, 48, 60, 72].map((x) => <path key={x} d={`M${x} 0v-4.5`} opacity="0.6" />)}
-        <path d="M0-12V12" opacity="0.45" strokeDasharray="2 2" />
+      </g>
+      <g className="lp-mono" fill="currentColor" stroke="none" fontSize="9" letterSpacing="1.6" opacity="0.5">
+        <text ref={hd} x="20" y="284">DIR 000°</text>
+        <text ref={sp} x="540" y="284" textAnchor="end">SPD 0.00</text>
       </g>
     </svg>
   );
