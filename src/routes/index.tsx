@@ -133,6 +133,20 @@ function Landing() {
     el.addEventListener("pointermove", move);
     return () => el.removeEventListener("pointermove", move);
   }, []);
+  // cursor-lit surfaces: feed the pointer position (relative to the hovered card) to the CSS spotlight
+  useEffect(() => {
+    if (window.matchMedia?.("(hover: none)").matches) return;
+    const SEL = ".lp-index-cell, .lp-plan, .lp-trust-row, .lp-def-row";
+    const move = (e: PointerEvent) => {
+      const el = (e.target as Element | null)?.closest?.(SEL) as HTMLElement | null | undefined;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+      el.style.setProperty("--my", `${e.clientY - r.top}px`);
+    };
+    document.addEventListener("pointermove", move, { passive: true });
+    return () => document.removeEventListener("pointermove", move);
+  }, []);
   useEffect(() => {
     let raf = 0;
     const onScroll = () => {
