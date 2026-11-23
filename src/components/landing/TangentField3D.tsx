@@ -120,9 +120,10 @@ const SPAN = TAU * 2.25;
 const Y0 = -0.5;
 function path(u: number, t: number, head: number, out: number[]) {
   const ang = head - u * SPAN;
-  const r = 1.62 - 0.8 * Math.pow(u, 0.85) + 0.028 * Math.sin(u * 21 + t * 0.5);
+  const breath = 1 + 0.03 * Math.sin(t * 0.35); // the whole vortex slowly inhales and exhales
+  const r = (1.62 - 0.8 * Math.pow(u, 0.85) + 0.028 * Math.sin(u * 21 + t * 0.2)) * breath;
   out[0] = r * Math.cos(ang);
-  out[1] = Y0 + 1.5 * Math.pow(u, 1.1) + 0.03 * Math.sin(u * 17 - t * 0.4);
+  out[1] = Y0 + 1.5 * Math.pow(u, 1.1) * (2 - breath) + 0.03 * Math.sin(u * 17 - t * 0.15);
   out[2] = r * Math.sin(ang);
 }
 
@@ -232,9 +233,9 @@ export function TangentField3D({ className }: { className?: string }) {
     if (!coarse) window.addEventListener("pointermove", onMove, { passive: true });
 
     const RING = [
-      { s: 2.05, tiltX: 0, tiltZ: 0, y: -0.05, rate: 0.035, gain: 0.5 },
-      { s: 2.3, tiltX: 1.18, tiltZ: 0.25, y: 0.15, rate: -0.028, gain: 0.4 },
-      { s: 2.55, tiltX: -0.42, tiltZ: -0.66, y: 0.0, rate: 0.02, gain: 0.34 },
+      { s: 2.05, tiltX: 0, tiltZ: 0, y: -0.05, rate: 0.011, gain: 0.34 },
+      { s: 2.3, tiltX: 1.18, tiltZ: 0.25, y: 0.15, rate: -0.009, gain: 0.27 },
+      { s: 2.55, tiltX: -0.42, tiltZ: -0.66, y: 0.0, rate: 0.006, gain: 0.22 },
     ];
     const COOL: [number, number, number] = [0.82, 0.88, 1.0];
     const WHITE: [number, number, number] = [1, 0.99, 0.97];
@@ -248,18 +249,18 @@ export function TangentField3D({ className }: { className?: string }) {
       if (dt > 0.034) slow++;
       if (frames === 90) { if (slow > 36 && dpr > 1) { dpr = 1; resize(); } frames = 0; slow = 0; }
 
-      t += dt; introT = Math.min(1, introT + dt / 3.4);
-      const omega = 0.5 + 0.14 * Math.sin(t * 0.37);
+      t += dt; introT = Math.min(1, introT + dt / 5.5);
+      const omega = 0.2 + 0.045 * Math.sin(t * 0.21);
       head += omega * dt;
-      const k = 1 - Math.pow(0.001, dt / 1.4);
+      const k = 1 - Math.pow(0.001, dt / 2.4);
       px += (tx - px) * k; py += (ty - py) * k;
       const sy = Math.min(window.scrollY, window.innerHeight * 1.2);
 
       // camera
-      const yaw = 0.42 + t * 0.04 + px * 0.34 + sy * 0.0016;
-      const pitch = 0.5 - py * 0.1 - sy * 0.0003;
+      const yaw = 0.42 + t * 0.016 + px * 0.22 + sy * 0.0014;
+      const pitch = 0.5 - py * 0.07 - sy * 0.0003;
       const fov = (34 * Math.PI) / 180;
-      const dist = Math.min(9.5, Math.max(5.2, 1.9 / (aspect * Math.tan(fov / 2)))) + sy * 0.0018 + Math.sin(t * 0.3) * 0.07;
+      const dist = Math.min(9.5, Math.max(5.2, 1.9 / (aspect * Math.tan(fov / 2)))) + sy * 0.0018 + Math.sin(t * 0.2) * 0.06;
       const cy = -0.02;
       lookAt(Math.sin(yaw) * Math.cos(pitch) * dist, cy + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist, 0, cy, 0, V);
       persp(fov, aspect, 0.5, 30, P);
@@ -294,24 +295,24 @@ export function TangentField3D({ className }: { className?: string }) {
         path(Math.max(0, u - 0.004), t, head, pb);
         let dx = pb[0] - pa[0], dy = pb[1] - pa[1], dz = pb[2] - pa[2];
         const dl = Math.hypot(dx, dy, dz) || 1; dx /= dl; dy /= dl; dz /= dl;
-        const len = 0.09 + 0.95 * Math.pow(1 - u, 1.25);
-        const wave = 0.82 + 0.18 * Math.sin(u * 38 - t * 2.4);
-        const a0 = (0.2 + 0.55 * Math.pow(1 - u, 1.1)) * wave * smooth(lim, lim - 0.14, u);
+        const len = (0.09 + 0.78 * Math.pow(1 - u, 1.25)) * (0.9 + 0.1 * Math.sin(u * 9 - t * 0.45));
+        const wave = 0.84 + 0.16 * Math.sin(u * 20 - t * 0.55);
+        const a0 = (0.13 + 0.36 * Math.pow(1 - u, 1.1)) * wave * smooth(lim, lim - 0.14, u);
         const o = i * 10;
         fieldData[o] = pa[0]; fieldData[o + 1] = pa[1]; fieldData[o + 2] = pa[2]; fieldData[o + 3] = a0; fieldData[o + 4] = 0;
         fieldData[o + 5] = pa[0] + dx * len; fieldData[o + 6] = pa[1] + dy * len; fieldData[o + 7] = pa[2] + dz * len; fieldData[o + 8] = 0; fieldData[o + 9] = 0;
       }
-      draw(fieldBuf, gl.LINES, N * 2, VP, WHITE, 1.3 * fade, 0, 0.62, fieldData);
+      draw(fieldBuf, gl.LINES, N * 2, VP, WHITE, 1.05 * fade, 0, 0.62, fieldData);
 
       /* dust */
       for (let i = 0; i < D; i++) {
         const d = dust[i];
-        d.th += (omega * 0.16 * dt) / (0.6 + d.r * 0.5) * d.sp;
-        d.y += 0.018 * dt * d.sp; if (d.y > 1.75) d.y = -0.8;
+        d.th += (omega * 0.3 * dt) / (0.6 + d.r * 0.5) * d.sp;
+        d.y += 0.01 * dt * d.sp; if (d.y > 1.75) d.y = -0.8;
         const o = i * 5;
         dustData[o] = d.r * Math.cos(d.th); dustData[o + 1] = d.y; dustData[o + 2] = d.r * Math.sin(d.th);
         const edge = smooth(-0.8, -0.5, d.y) * (1 - smooth(1.3, 1.75, d.y));
-        dustData[o + 3] = (0.38 + 0.3 * Math.sin(d.ph + t * 0.9 * d.sp)) * edge * smooth(0, 0.7, introT);
+        dustData[o + 3] = (0.38 + 0.3 * Math.sin(d.ph + t * 0.35 * d.sp)) * edge * smooth(0, 0.7, introT);
         dustData[o + 4] = d.sz;
       }
       draw(dustBuf, gl.POINTS, D, VP, COOL, 0.8 * fade, 1, 0.6, dustData);
@@ -338,8 +339,8 @@ export function TangentField3D({ className }: { className?: string }) {
       }
       // direction pings
       for (let p = 0; p < PINGS; p++) {
-        const ph = (t / 3.6 + p / PINGS) % 1;
-        const R = 0.05 + 0.95 * easeOut3(ph), al = 0.8 * Math.pow(1 - ph, 1.6) * smooth(0.3, 1.2, introT);
+        const ph = (t / 9 + p / PINGS) % 1;
+        const R = 0.05 + 0.8 * easeOut3(ph), al = 0.4 * Math.pow(1 - ph, 1.8) * smooth(0.3, 1.2, introT);
         for (let i = 0; i < PING_SEG; i++) {
           const a0 = (i / PING_SEG) * TAU, a1 = ((i + 1) / PING_SEG) * TAU;
           const c0 = Math.cos(a0) * R, s0 = Math.sin(a0) * R, c1 = Math.cos(a1) * R, s1 = Math.sin(a1) * R;
@@ -352,14 +353,14 @@ export function TangentField3D({ className }: { className?: string }) {
       /* head glow + comet */
       let q = 0;
       const hp = (x: number, y: number, z: number, a: number, s: number) => { headPts[q++] = x; headPts[q++] = y; headPts[q++] = z; headPts[q++] = a; headPts[q++] = s; };
-      hp(pa[0], pa[1], pa[2], 0.16 * introHead, 230);
-      hp(pa[0], pa[1], pa[2], 0.4 * introHead, 76);
+      hp(pa[0], pa[1], pa[2], 0.1 * introHead, 230);
+      hp(pa[0], pa[1], pa[2], 0.26 * introHead, 76);
       hp(pa[0], GY, pa[2], 0.4 * introHead, 40);
       hp(pa[0], pa[1], pa[2], 1 * introHead, 9);
       for (let i = 0; i < COMET; i++) {
         const u = (i / COMET) * 0.1;
         path(u, t, head, pb);
-        hp(pb[0], pb[1], pb[2], 0.5 * Math.pow(1 - i / COMET, 1.6) * introHead, 3.2);
+        hp(pb[0], pb[1], pb[2], 0.3 * Math.pow(1 - i / COMET, 1.6) * introHead, 3.2);
       }
       bindAttr(headBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, headPts);
       gl.uniform3f(uCol, WARM[0], WARM[1], WARM[2]); gl.uniformMatrix4fv(uMvp, false, VP); gl.uniform1f(uVig, 0.0); gl.uniform1f(uGain, fade);
@@ -374,7 +375,7 @@ export function TangentField3D({ className }: { className?: string }) {
         hudAt = now;
         const heading = ((Math.atan2(hx, -hz) * 180) / Math.PI + 360) % 360;
         if (hdgRef.current) hdgRef.current.textContent = `${String(Math.round(heading) % 360).padStart(3, "0")}°`;
-        if (spdRef.current) spdRef.current.textContent = (omega / 0.5).toFixed(2);
+        if (spdRef.current) spdRef.current.textContent = (omega / 0.2).toFixed(2);
       }
     };
 
