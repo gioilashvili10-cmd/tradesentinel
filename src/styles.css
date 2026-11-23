@@ -2363,7 +2363,7 @@ html .lp .lp-btn-orb, html .lp .lp-btn-orb * { color: #fff !important; }
 .lp-hero-art { width: min(136vh, 150vw); height: auto; aspect-ratio: 1; flex: none; opacity: 0; animation: lp-artin 2200ms ease 100ms forwards; }
 @keyframes lp-artin { to { opacity: 1; } }
 /* 3D hero (WebGL): fills the hero, static SVG art cross-fades out once the scene is live */
-.lp-hero-art-wrap--gl { transform: none; transition: none; }
+.lp-hero-art-wrap--gl { transform: none; transition: none; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 48%, rgba(0,0,0,0.5) 70%, transparent 94%); mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 48%, rgba(0,0,0,0.5) 70%, transparent 94%); }
 .lp-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 2600ms ease; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16%, #000 60%, transparent 97%); mask-image: linear-gradient(to bottom, transparent 0, #000 16%, #000 60%, transparent 97%); }
 .lp-gl.is-on { opacity: 1; }
 .lp-field { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; animation: lp-fieldin 2600ms ease 200ms forwards; -webkit-mask-image: radial-gradient(ellipse 78% 74% at 50% 48%, #000 38%, transparent 100%); mask-image: radial-gradient(ellipse 78% 74% at 50% 48%, #000 38%, transparent 100%); }
