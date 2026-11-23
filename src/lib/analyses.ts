@@ -396,7 +396,7 @@ export async function pullAnalysesFromCloud(): Promise<void> {
       pendingDel.clear();
     }
   }
-  const [{ data: aRows, error }, { data: sRows }] = await Promise.all([
+  const [{ data: aRows, error }, { data: sRows, error: sError }] = await Promise.all([
     supabase.from("analyses").select("id,name,status,day,bias,notes,result,created_at,updated_at").eq("user_id", uid),
     supabase.from("analysis_shots").select("id,analysis_id,position,caption,created_at").eq("user_id", uid).order("position"),
   ]);
@@ -425,6 +425,17 @@ export async function pullAnalysesFromCloud(): Promise<void> {
       store[r.id] = c;
       c.shots.forEach((s) => synced.add(s.id)); // cloud already has these images
     } else if (new Date(c.updatedAt) < new Date(l.updatedAt)) toPush.push(l);
+    // Screenshots this device has that the cloud has no row for (e.g. the account moved to a new database): forget that
+    // they were "synced" so the next push uploads the images again instead of leaving them only in this browser.
+    if (!sError) {
+      const lc = store[r.id];
+      const inCloud = new Set(c.shots.map((x) => x.id));
+      const lost = (lc?.shots ?? []).filter((x) => !inCloud.has(x.id));
+      if (lc && lost.length) {
+        lost.forEach((x) => synced.delete(x.id));
+        if (!toPush.some((p) => p.id === lc.id)) toPush.push(lc);
+      }
+    }
   }
   // Known to have been in the cloud and now missing = deleted on another device: remove it here instead of re-uploading it.
   // (An empty cloud list proves nothing: it could be a blocked or failed read, so then nothing is ever removed.)
