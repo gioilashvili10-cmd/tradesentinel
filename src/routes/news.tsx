@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Bell, BellOff, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
-import { FuturesRail, MacroRail, MarketStrip, MarketStyles, SessionsRail, WeekLoad } from "@/components/news/MarketRails";
+import { FuturesRail, MacroRail, MarketStrip, StocksRail, MarketStyles, SessionsRail, WeekLoad } from "@/components/news/MarketRails";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { LEAD_OPTIONS, NOTIFY_ICON, refreshBreaking, refreshMarkets, refreshNews, useBreaking, useNewsFeed, useNewsPrefs } from "@/lib/news-store";
@@ -416,6 +416,7 @@ function NewsPage() {
 
       <aside className="nws-rail nws-rail-r" aria-label="Macro gauges and release load">
         <MacroRail />
+        <StocksRail />
         <WeekLoad events={events} now={now} />
       </aside>
       </div>

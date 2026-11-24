@@ -54,9 +54,10 @@ function Row({ q }: { q: Quote }) {
   );
 }
 
-function Rail({ title, ids, extra }: { title: string; ids: string[]; extra?: React.ReactNode }) {
+function Rail({ title, ids, extra, sortByMove }: { title: string; ids: string[]; extra?: React.ReactNode; sortByMove?: boolean }) {
   const { quotes, status, at } = useMarkets();
   const list = ids.map((id) => quotes.find((q) => q.id === id)).filter((q): q is Quote => !!q);
+  if (sortByMove) list.sort((a, b) => b.chg - a.chg);
   const newest = Math.max(0, ...list.map((q) => q.ts));
   const live = newest > 0 && Date.now() - newest < 20 * 60_000;
   return (
@@ -77,6 +78,24 @@ function Rail({ title, ids, extra }: { title: string; ids: string[]; extra?: Rea
 }
 
 export const FuturesRail = () => <Rail title="Futures" ids={["nq", "es", "ym", "rty"]} />;
+const MEGACAPS = ["nvda", "aapl", "msft", "amzn", "meta", "googl", "tsla"];
+
+/** One segment per megacap, lit up or down: how broad the move in the Nasdaq leaders really is. */
+function Breadth() {
+  const { quotes } = useMarkets();
+  const list = MEGACAPS.map((id) => quotes.find((q) => q.id === id)).filter((q): q is Quote => !!q);
+  if (list.length < 3) return null;
+  const up = list.filter((q) => sign(q.chg) > 0).length;
+  const sorted = [...list].sort((a, b) => b.chg - a.chg);
+  return (
+    <div className="mk-breadth" title="Megacaps up vs down">
+      <div className="mk-bsegs" aria-hidden>{sorted.map((q) => <i key={q.id} className={tone(sign(q.chg))} />)}</div>
+      <p className="mk-foot">{up} of {list.length} up · led by {sorted[0].label}</p>
+    </div>
+  );
+}
+
+export const StocksRail = () => <Rail title="Megacaps" ids={MEGACAPS} sortByMove extra={<Breadth />} />;
 export const MacroRail = () => <Rail title="Macro" ids={["vix", "dxy", "tnx", "gold"]} />;
 
 /** One quiet line for screens too narrow for the side rails. */
@@ -241,6 +260,7 @@ export function MarketStyles() {
       .mk-ses-sub{margin:7px 0 0 14px;font-size:10.5px;letter-spacing:.01em;color:var(--dim);font-variant-numeric:tabular-nums}
       .mk-ses-bar{height:2px;margin-top:10px;border-radius:99px;background:var(--line);overflow:hidden}
       .mk-ses-bar span{display:block;height:100%;border-radius:99px;background:rgba(var(--theme-metric-rgb),.8)}
+      .mk-breadth{margin-top:14px}.mk-bsegs{display:flex;gap:3px;margin-bottom:8px}.mk-bsegs i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.14)}.mk-bsegs i.is-up{background:rgb(var(--theme-metric-rgb))}.mk-bsegs i.is-dn{background:rgb(var(--theme-neg-rgb))}
       .mk-foot{margin:2px 0 0;font-size:10.5px;color:var(--dim);letter-spacing:.02em}
       .mk-empty{margin:0;padding:14px 0;font-size:12px;color:var(--dim)}
       .mk-big{display:flex;align-items:baseline;gap:10px;padding:2px 0 16px}

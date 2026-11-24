@@ -216,7 +216,7 @@ export interface Quote {
   label: string;
   name: string;
   /** "yield" quotes are shown as a change in basis points, everything else as a percentage. */
-  kind: "index" | "yield";
+  kind: "index" | "yield" | "stock";
   price: number;
   prev: number;
   /** Change against the previous close: percent, or basis points for yields. */
@@ -238,6 +238,14 @@ const QUOTES: Array<{ id: string; sym: string; label: string; name: string; kind
   { id: "dxy", sym: "DX-Y.NYB", label: "DXY", name: "US Dollar", kind: "index" },
   { id: "tnx", sym: "^TNX", label: "10Y", name: "Yield", kind: "yield" },
   { id: "gold", sym: "GC=F", label: "GOLD", name: "Gold", kind: "index" },
+  // the megacaps that move the Nasdaq
+  { id: "nvda", sym: "NVDA", label: "NVDA", name: "Nvidia", kind: "stock" },
+  { id: "aapl", sym: "AAPL", label: "AAPL", name: "Apple", kind: "stock" },
+  { id: "msft", sym: "MSFT", label: "MSFT", name: "Microsoft", kind: "stock" },
+  { id: "amzn", sym: "AMZN", label: "AMZN", name: "Amazon", kind: "stock" },
+  { id: "meta", sym: "META", label: "META", name: "Meta", kind: "stock" },
+  { id: "googl", sym: "GOOGL", label: "GOOGL", name: "Alphabet", kind: "stock" },
+  { id: "tsla", sym: "TSLA", label: "TSLA", name: "Tesla", kind: "stock" },
 ];
 
 async function oneQuote(q: (typeof QUOTES)[number]): Promise<Quote | null> {
