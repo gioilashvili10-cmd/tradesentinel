@@ -2,7 +2,7 @@ import { Loader2 } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
-import { canvasPatch, useThemePreferences } from "@/lib/theme-preferences";
+import { canvasPatch, useThemePreferences, type ThemePrefs } from "@/lib/theme-preferences";
 import { saveDisplayPrefs, useDisplayDirty, useDisplayPrefs } from "@/lib/display-prefs";
 import { ThemeMockPreview } from "@/components/settings/ThemeMockPreview";
 import { SavedThemes } from "@/components/settings/SavedThemes";
@@ -69,6 +69,60 @@ const NEG_PRESETS: { name: string; hex: string }[] = [
 ];
 
 
+
+/* ---------- curated looks: finished palettes, one tap ---------- */
+type Look = { id: string; name: string; note: string; prefs: Pick<ThemePrefs, "uiAccent" | "metricAccent" | "negColor" | "textColor" | "bgColor" | "bgAscent" | "bgDescent" | "appGradient" | "neonGlow" | "glowIntensity"> };
+const mk = (id: string, name: string, note: string, uiAccent: string, metricAccent: string, negColor: string, textColor: string, bgColor: string, bgAscent: string, bgDescent: string, glow = 0): Look => ({
+  id, name, note, prefs: { uiAccent, metricAccent, negColor, textColor, bgColor, bgAscent, bgDescent, appGradient: true, neonGlow: glow > 0, glowIntensity: glow || 30 },
+});
+const LOOKS: Look[] = [
+  mk("obsidian", "Obsidian", "The default", "#f2f2ee", "#9be3b4", "#ee8b8b", "#f1f1ee", "#000000", "#0c0c0c", "#030303"),
+  mk("graphite", "Graphite", "Cool grey", "#d4d4d8", "#a7f3d0", "#fca5a5", "#f4f4f5", "#09090b", "#18181b", "#050506"),
+  mk("midnight", "Midnight", "Deep blue", "#9cc7ff", "#7ff2ff", "#ff8fa3", "#e8f0ff", "#050914", "#0f1a33", "#02040a"),
+  mk("amethyst", "Amethyst", "Violet night", "#c9b6ff", "#e0c3ff", "#ff8fb1", "#f3eeff", "#0a0612", "#1a0f2b", "#05030a"),
+  mk("terminal", "Terminal", "Green phosphor", "#00ff88", "#00ff88", "#ff4d6d", "#d9ffe9", "#030806", "#0a1a12", "#010403", 55),
+  mk("ember", "Ember", "Warm amber", "#ffb020", "#ffd48a", "#ff7043", "#fff3e0", "#0a0603", "#1c1209", "#030201"),
+  mk("rose", "Rosé", "Soft pink", "#ff9db8", "#ffc2d4", "#ff5a8a", "#fff0f4", "#0d0509", "#1f0b14", "#040102"),
+  mk("bone", "Bone", "Light paper", "#141414", "#1f7a4d", "#b91c1c", "#0a0a0a", "#f5f4ef", "#f5f4ef", "#e7e5df"),
+];
+const sameLook = (a: Look["prefs"], p: ThemePrefs) =>
+  (["uiAccent", "metricAccent", "negColor", "textColor", "bgColor", "bgAscent", "bgDescent"] as const).every((k) => a[k].toLowerCase() === p[k].toLowerCase());
+
+function LookCard({ look, active, onPick }: { look: Look; active: boolean; onPick: () => void }) {
+  const q = look.prefs;
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      aria-pressed={active}
+      className="group relative text-left outline-none"
+    >
+      <span
+        className={cn(
+          "relative block aspect-[4/3] overflow-hidden rounded-xl border transition-all duration-300 group-hover:-translate-y-0.5",
+          active ? "border-foreground/80 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.9)]" : "border-white/10 group-hover:border-white/30",
+        )}
+        style={{ background: `linear-gradient(180deg, ${q.bgAscent}, ${q.bgDescent})` }}
+      >
+        <span className="absolute inset-x-0 top-0 h-px" style={{ background: `linear-gradient(90deg, transparent, ${q.uiAccent}88, transparent)` }} />
+        <span className="absolute left-3 top-3 h-1.5 w-1.5 rounded-full" style={{ background: q.uiAccent }} />
+        <span className="absolute left-6 top-[11px] h-[3px] w-8 rounded-full" style={{ background: q.textColor, opacity: 0.35 }} />
+        <span className="absolute bottom-6 left-3 text-[17px] font-semibold leading-none" style={{ fontVariantNumeric: "tabular-nums", color: q.metricAccent, textShadow: q.neonGlow ? `0 0 12px ${q.metricAccent}77` : "none" }}>+$1,248</span>
+        <span className="absolute bottom-3 left-3 text-[9px] font-medium leading-none" style={{ fontVariantNumeric: "tabular-nums", color: q.negColor }}>−$212</span>
+        <span className="absolute bottom-3 right-3 flex items-end gap-[3px]">
+          {[10, 16, 12, 22, 18, 28].map((h, i) => (
+            <i key={i} className="block w-[3px] rounded-sm" style={{ height: h, background: i % 4 === 2 ? q.negColor : q.uiAccent, opacity: i === 5 ? 1 : 0.55 }} />
+          ))}
+        </span>
+        {active && <span className="absolute right-2.5 top-2.5 h-1.5 w-1.5 rounded-full bg-foreground shadow-[0_0_8px_currentColor]" />}
+      </span>
+      <span className="mt-2 flex items-baseline justify-between gap-2 px-0.5">
+        <span className={cn("text-[12.5px] font-medium transition-opacity", active ? "opacity-100" : "opacity-80 group-hover:opacity-100")}>{look.name}</span>
+        <span className="truncate text-[10.5px] opacity-45">{look.note}</span>
+      </span>
+    </button>
+  );
+}
 
 /* ---------- building blocks: flat rows on hairlines, no boxes, no icon tiles ---------- */
 
@@ -195,6 +249,15 @@ export function AppearanceSection() {
 
       <div className="grid gap-12 xl:grid-cols-[minmax(0,1fr)_440px]">
         <div className="min-w-0 order-last xl:order-first">
+          <Section n="00" title="Looks">
+            <p className="py-4 text-[11.5px] leading-snug opacity-55">Start from a finished look, then fine-tune anything below.</p>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-5 pb-2 sm:grid-cols-4">
+              {LOOKS.map((l) => (
+                <LookCard key={l.id} look={l} active={sameLook(l.prefs, prefs)} onPick={() => setPrefs(l.prefs)} />
+              ))}
+            </div>
+          </Section>
+
           <Section n="01" title="Palette">
             <Colour title="Interface" desc="Outlines, chart frames, navigation." value={prefs.uiAccent} onChange={(hex) => setPrefs({ uiAccent: hex })} presets={ACCENT_PRESETS} />
             <Colour title="Numbers" desc="P&L, percentages and every stat readout." value={prefs.metricAccent} onChange={(hex) => setPrefs({ metricAccent: hex })} presets={ACCENT_PRESETS} />
