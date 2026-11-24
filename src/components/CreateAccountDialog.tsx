@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Glyph, glyphId, ACCOUNT_GLYPHS } from "@/components/Glyph";
 import { FirmMark } from "@/components/FirmMark";
@@ -34,12 +35,19 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
   const [cTarget, setCTarget] = useState("");
   const [cMll, setCMll] = useState("");
   const [cDll, setCDll] = useState("");
+  const [dllOn, setDllOn] = useState(false);
+  const [dllAmt, setDllAmt] = useState("");
 
   useEffect(() => {
     if (!open) return;
     setStep("kind"); setKind("prop"); setFirm(null); setCustom(false); setStage("Evaluation"); setSize(null);
-    setName(""); setNameTouched(false); setBalance("10000"); setIcon("wallet"); setCTarget(""); setCMll(""); setCDll("");
+    setName(""); setNameTouched(false); setBalance("10000"); setIcon("wallet"); setCTarget(""); setCMll(""); setCDll(""); setDllOn(false); setDllAmt("");
   }, [open]);
+
+  // Picking a size sets the daily-loss switch from the firm preset (the user can still turn it on or off).
+  useEffect(() => {
+    if (kind === "prop" && firm && size) { setDllOn(!!size.dll); setDllAmt(String(size.dll ?? Math.round(size.mll / 2))); }
+  }, [kind, firm, size]);
 
   // Suggested name follows the choices until the user types their own.
   const suggested = useMemo(() => {
@@ -51,7 +59,7 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
 
   const rules: AccountRules | undefined =
     kind === "prop" && firm && size
-      ? rulesFor(firm, size, stage)
+      ? { ...rulesFor(firm, size, stage), dll: dllOn ? Number(dllAmt) || undefined : undefined }
       : kind === "prop" && custom
         ? { target: Number(cTarget) || 0, mll: Number(cMll) || 0, dll: Number(cDll) || undefined, dd: "eod" }
         : undefined;
@@ -141,7 +149,7 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
                       className="flex items-center gap-2.5 rounded-xl border border-border/60 bg-foreground/[0.03] p-2.5 text-left transition-all hover:border-primary/40 hover:bg-primary/[0.05]"
                     >
                       <FirmMark id={f.id} size={34} />
-                      <span className="min-w-0 truncate text-[13px] font-medium text-foreground">{f.name}</span>
+                      <span className="min-w-0 text-[13px] font-medium leading-tight text-foreground">{f.name}</span>
                     </button>
                   ))}
                 </div>
@@ -197,17 +205,31 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
                 </div>
 
                 {size && rules && (
-                  <div className="grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-border/60 bg-border/40">
-                    {[
-                      ["Profit target", stage === "Evaluation" ? money(rules.target ?? 0) : "—"],
-                      ["Max loss (MLL)", money(rules.mll ?? 0)],
-                      ["Daily loss (DLL)", rules.dll ? money(rules.dll) : "None"],
-                    ].map(([k, v]) => (
-                      <div key={k} className="bg-background px-3 py-2.5">
-                        <div className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground">{k}</div>
-                        <div className="metric-num mt-0.5 text-sm font-semibold text-foreground">{v}</div>
+                  <div className="overflow-hidden rounded-xl border border-border/60 bg-border/40">
+                    <div className="grid grid-cols-2 gap-px">
+                      {[
+                        ["Profit target", stage === "Evaluation" ? money(rules.target ?? 0) : "—"],
+                        ["Max loss (MLL)", money(rules.mll ?? 0)],
+                      ].map(([k, v]) => (
+                        <div key={k} className="bg-background px-3 py-2.5">
+                          <div className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground">{k}</div>
+                          <div className="metric-num mt-0.5 text-sm font-semibold text-foreground">{v}</div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-px flex items-center gap-3 bg-background px-3 py-2.5">
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground">Daily loss limit (DLL)</div>
+                        <div className="text-[11px] text-muted-foreground">{size.dll ? "Part of this firm's rules." : "This firm has none — switch on to track your own."}</div>
                       </div>
-                    ))}
+                      {dllOn && (
+                        <div className="relative w-[112px] shrink-0">
+                          <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">$</span>
+                          <Input type="number" inputMode="decimal" value={dllAmt} onChange={(e) => setDllAmt(e.target.value)} className="h-9 pl-6" aria-label="Daily loss limit" />
+                        </div>
+                      )}
+                      <Switch checked={dllOn} onCheckedChange={setDllOn} aria-label="Track a daily loss limit" />
+                    </div>
                   </div>
                 )}
                 {firm.note && <p className="-mt-2 text-[11px] text-muted-foreground">{firm.note} Confirm against your firm's current rules — you can edit these numbers later.</p>}
@@ -261,7 +283,7 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
               <Label>Account name</Label>
               <Input value={name} onChange={(e) => { setName(e.target.value); setNameTouched(true); }} />
             </div>
-            <Button onClick={create} disabled={!canCreate} className="w-full font-semibold">Create account</Button>
+            <Button onClick={create} disabled={!canCreate} className="ap-solid w-full bg-foreground font-semibold hover:bg-foreground/90 disabled:opacity-40">Create account</Button>
           </div>
         )}
       </DialogContent>
