@@ -37,13 +37,18 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   });
 }
 
-// Baseline hardening headers. Deliberately no X-Frame-Options / frame-ancestors: the Lovable
-// preview embeds the site in an iframe. No CSP either — it needs real-browser testing first.
+// Baseline hardening headers.
+// The CSP below only uses directives that never block a resource load (no script-src / connect-src), so it cannot
+// break Paddle checkout, Supabase or Google sign-in — it closes clickjacking (frame-ancestors), <base>/form hijacking and plugins.
 const SECURITY_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
-  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(self), usb=(), serial=(), bluetooth=()",
+  "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
+  "X-Permitted-Cross-Domain-Policies": "none",
+  "Content-Security-Policy": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
 };
 
 function withSecurityHeaders(response: Response): Response {
