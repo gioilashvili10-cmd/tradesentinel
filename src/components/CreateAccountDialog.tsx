@@ -92,64 +92,84 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
     onOpenChange(false);
   }
 
+  const steps: Step[] = kind === "prop" ? ["kind", "firm", "setup"] : ["kind", "setup"];
+  const stepNo = steps.indexOf(step) + 1;
   const heading = step === "kind" ? "New account" : step === "firm" ? "Choose your firm" : kind === "prop" ? "Size & rules" : "Account details";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto border-primary/20 bg-background sm:max-w-[560px]">
-        <DialogHeader>
-          <div className="flex items-center gap-2">
+      <DialogContent className="max-h-[92vh] overflow-y-auto border-border/70 bg-background bg-[radial-gradient(110%_60%_at_50%_-18%,rgba(var(--theme-ui-rgb),0.09),transparent_62%)] sm:max-w-[580px] sm:p-7">
+        <DialogHeader className="space-y-0 text-left">
+          <div className="flex items-center gap-2.5">
             {step !== "kind" && (
-              <button type="button" onClick={back} aria-label="Back" className="-ml-1 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground">
-                <ArrowLeft className="h-4 w-4" />
+              <button type="button" onClick={back} aria-label="Back" className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border/70 text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+                <ArrowLeft className="h-3.5 w-3.5" />
               </button>
             )}
-            <DialogTitle>{heading}</DialogTitle>
+            <span className="text-[10px] font-medium uppercase tracking-[0.24em] text-muted-foreground">
+              Step {stepNo} of {steps.length}
+            </span>
           </div>
+          <DialogTitle className="mt-3 text-[28px] font-normal leading-none tracking-[-0.02em]" style={{ fontFamily: '"Instrument Serif", ui-serif, Georgia, serif' }}>{heading}</DialogTitle>
           <DialogDescription className="sr-only">Create a trading account</DialogDescription>
-          <div className="mt-2 flex gap-1.5" aria-hidden>
-            {(kind === "prop" ? ["kind", "firm", "setup"] : ["kind", "setup"]).map((s, i, arr) => {
-              const at = arr.indexOf(step);
-              return <i key={s} className="h-[2px] flex-1 rounded-full transition-colors duration-300" style={{ background: i <= at ? "rgb(var(--theme-ui-rgb))" : "rgba(255,255,255,0.1)" }} />;
-            })}
+          <div className="mt-5 flex gap-1.5" aria-hidden>
+            {steps.map((s, i) => (
+              <i
+                key={s}
+                className="h-[2px] flex-1 rounded-full transition-all duration-500"
+                style={{ background: i < stepNo ? "rgb(var(--theme-ui-rgb))" : "rgba(255,255,255,0.1)", boxShadow: i === stepNo - 1 ? "0 0 10px rgba(var(--theme-ui-rgb),0.7)" : "none" }}
+              />
+            ))}
           </div>
         </DialogHeader>
 
         {step === "kind" && (
-          <div className="space-y-2.5">
+          <div className="mt-6 space-y-3">
             {KINDS.map((k) => (
               <button
                 key={k.id}
                 type="button"
                 onClick={() => { setKind(k.id); setStep(k.id === "prop" ? "firm" : "setup"); }}
-                className="group flex w-full items-center gap-3.5 rounded-xl border border-border/60 bg-foreground/[0.03] p-3.5 text-left transition-all hover:border-primary/40 hover:bg-primary/[0.05]"
+                className="group relative flex w-full items-center gap-4 overflow-hidden rounded-2xl border border-border/60 bg-gradient-to-b from-foreground/[0.05] to-foreground/[0.015] p-4 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition-all duration-300 hover:-translate-y-px hover:border-primary/45"
               >
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-border/60 bg-background/60 text-primary">{k.icon}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-foreground">{k.title}</span>
-                  <span className="block text-xs leading-snug text-muted-foreground">{k.sub}</span>
+                <span aria-hidden className="absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ pointerEvents: "none", background: "radial-gradient(90% 140% at 0% 0%, rgba(var(--theme-ui-rgb),0.10), transparent 60%)" }} />
+                <span aria-hidden className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                <span className="relative grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-border/70 bg-background/80 text-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]">{k.icon}</span>
+                <span className="relative min-w-0 flex-1">
+                  <span className="block text-[15px] font-semibold tracking-tight text-foreground">{k.title}</span>
+                  <span className="mt-0.5 block text-[12.5px] leading-snug text-muted-foreground">{k.sub}</span>
                 </span>
-                <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full border border-border/70 text-muted-foreground transition-all duration-300 group-hover:translate-x-0.5 group-hover:border-primary/50 group-hover:text-primary">
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </span>
               </button>
             ))}
           </div>
         )}
 
         {step === "firm" && (
-          <div className="space-y-3">
+          <div className="mt-6 space-y-5">
             {(["Futures", "Forex / CFD"] as const).map((m) => (
               <div key={m}>
-                <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{m}</div>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <div className="mb-2.5 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+                  {m}
+                  <i className="h-px flex-1 bg-border/50" />
+                </div>
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                   {FIRMS.filter((f) => f.market === m).map((f) => (
                     <button
                       key={f.id}
                       type="button"
                       onClick={() => { setFirm(f); setCustom(false); setSize(null); setStage("Evaluation"); setStep("setup"); }}
-                      className="flex items-center gap-2.5 rounded-xl border border-border/60 bg-foreground/[0.03] p-2.5 text-left transition-all hover:border-primary/40 hover:bg-primary/[0.05]"
+                      className="group relative flex min-h-[104px] flex-col items-start justify-between gap-3 overflow-hidden rounded-2xl border border-border/60 bg-gradient-to-b from-foreground/[0.05] to-foreground/[0.015] p-3.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition-all duration-300 hover:-translate-y-px"
                     >
-                      <FirmMark id={f.id} size={34} />
-                      <span className="min-w-0 text-[13px] font-medium leading-tight text-foreground">{f.name}</span>
+                      <span
+                        aria-hidden
+                        className="absolute inset-0 rounded-2xl opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                        style={{ pointerEvents: "none", background: `radial-gradient(120% 100% at 0% 0%, ${f.accent}2e, transparent 62%)`, boxShadow: `inset 0 0 0 1px ${f.accent}70` }}
+                      />
+                      <FirmMark id={f.id} size={42} />
+                      <span className="relative text-[13px] font-medium leading-tight tracking-tight text-foreground">{f.name}</span>
                     </button>
                   ))}
                 </div>
@@ -158,27 +178,27 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
             <button
               type="button"
               onClick={() => { setFirm(null); setCustom(true); setSize(null); setStep("setup"); }}
-              className="flex w-full items-center gap-2.5 rounded-xl border border-dashed border-border/70 p-2.5 text-left text-[13px] text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+              className="group flex w-full items-center gap-3 rounded-2xl border border-dashed border-border/70 p-3 text-left text-[13px] text-muted-foreground transition-all duration-300 hover:border-primary/45 hover:text-foreground"
             >
-              <span className="grid h-[34px] w-[34px] place-items-center rounded-lg border border-border/60"><Sparkles className="h-4 w-4" /></span>
+              <span className="grid h-[34px] w-[34px] place-items-center rounded-xl border border-border/70 transition-colors group-hover:border-primary/50 group-hover:text-primary"><Sparkles className="h-4 w-4" /></span>
               Another firm — enter the rules yourself
             </button>
           </div>
         )}
 
         {step === "setup" && (
-          <div className="space-y-5">
+          <div className="mt-6 space-y-6">
             {kind === "prop" && firm && (
               <>
                 <div className="flex items-center gap-3">
-                  <FirmMark id={firm.id} size={40} />
+                  <FirmMark id={firm.id} size={46} />
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm font-semibold text-foreground">{firm.name}</div>
+                    <div className="text-[15px] font-semibold tracking-tight text-foreground">{firm.name}</div>
                     <div className="text-[11px] text-muted-foreground">{firm.market} · {DD_LABEL[firm.dd]} max loss</div>
                   </div>
-                  <div className="inline-flex rounded-lg border border-border/60 bg-foreground/[0.03] p-0.5 text-xs font-medium">
+                  <div className="inline-flex rounded-full border border-border/70 bg-foreground/[0.03] p-0.5 text-xs font-medium">
                     {firm.stages.map((s) => (
-                      <button key={s} type="button" onClick={() => setStage(s)} className={`rounded-md px-3 py-1.5 transition-colors ${stage === s ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}>{s}</button>
+                      <button key={s} type="button" onClick={() => setStage(s)} className={`rounded-full px-3.5 py-1.5 transition-colors ${stage === s ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}>{s}</button>
                     ))}
                   </div>
                 </div>
@@ -193,7 +213,7 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
                           key={s.size}
                           type="button"
                           onClick={() => setSize(s)}
-                          className={`relative rounded-xl border px-2 py-3 text-center transition-all ${on ? "border-primary bg-primary/[0.09] shadow-[0_0_18px_rgba(var(--theme-ui-rgb),calc(0.22*var(--glow)))]" : "border-border/60 bg-foreground/[0.03] hover:border-primary/40"}`}
+                          className={`relative rounded-2xl border px-2 py-3.5 text-center transition-all ${on ? "border-primary bg-primary/[0.09] shadow-[0_0_18px_rgba(var(--theme-ui-rgb),calc(0.22*var(--glow)))]" : "border-border/60 bg-foreground/[0.03] hover:border-primary/40"}`}
                         >
                           <span className="metric-num block text-[17px] font-semibold text-foreground">{fmtSize(s.size)}</span>
                           <span className="block text-[10px] text-muted-foreground">{money(s.size)}</span>
@@ -205,7 +225,7 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
                 </div>
 
                 {size && rules && (
-                  <div className="overflow-hidden rounded-xl border border-border/60 bg-border/40">
+                  <div className="overflow-hidden rounded-2xl border border-border/60 bg-border/40">
                     <div className="grid grid-cols-2 gap-px">
                       {[
                         ["Profit target", stage === "Evaluation" ? money(rules.target ?? 0) : "—"],
