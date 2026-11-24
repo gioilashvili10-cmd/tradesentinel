@@ -101,7 +101,24 @@ function rowToAccount(r: AccountRow): Account {
     icon: r.icon ?? undefined,
     payouts: Number(r.payouts ?? 0) || 0,
     createdAt: r.created_at,
+    ...parseMeta(r.status),
   };
+}
+
+// Prop-firm preset + rule limits ride in the existing nullable `status` text column as JSON, so no schema change is needed.
+function parseMeta(raw: string | null | undefined): Pick<Account, "firm" | "stage" | "rules"> {
+  if (!raw || raw[0] !== "{") return {};
+  try {
+    const m = JSON.parse(raw) as Pick<Account, "firm" | "stage" | "rules">;
+    return { firm: m.firm, stage: m.stage, rules: m.rules };
+  } catch {
+    return {};
+  }
+}
+
+function metaOf(a: Account): string | null {
+  if (!a.firm && !a.rules) return null;
+  return JSON.stringify({ firm: a.firm, stage: a.stage, rules: a.rules });
 }
 
 function accountToRow(a: Account, userId: string): AccountRow {
@@ -111,7 +128,7 @@ function accountToRow(a: Account, userId: string): AccountRow {
     name: a.name,
     balance: a.balance,
     type: a.type,
-    status: null,
+    status: metaOf(a),
     icon: a.icon ?? null,
     payouts: a.payouts ?? 0,
     created_at: a.createdAt,

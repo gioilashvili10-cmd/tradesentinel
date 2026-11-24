@@ -41,6 +41,9 @@ import {
   updateAccount,
 } from "@/lib/accounts";
 import { loadTrades } from "@/lib/trades";
+import { DD_LABEL, type DrawdownKind } from "@/lib/prop-firms";
+import { CreateAccountDialog } from "@/components/CreateAccountDialog";
+import { FirmMark } from "@/components/FirmMark";
 import { Banknote, Globe, Lock, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -117,7 +120,7 @@ export function AccountSwitcher() {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button className="isl-chip">
-            <Glyph value={active.icon} className="h-[13px] w-[13px] shrink-0" />
+            {active.firm ? <FirmMark id={active.firm} size={16} /> : <Glyph value={active.icon} className="h-[13px] w-[13px] shrink-0" />}
             <span className="isl-name truncate">{active.name}</span>
             <span className="isl-x">
               <span className="isl-x-in flex items-center gap-2">
@@ -194,7 +197,7 @@ export function AccountSwitcher() {
                   <span className="absolute left-0 top-1/2 h-6 w-0.5 -translate-y-1/2 rounded-r-full bg-primary shadow-[0_0_8px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]" />
                 )}
                 <div className="flex w-full items-center gap-2 pl-1.5">
-                  <Glyph value={a.icon} className="h-5 w-5 shrink-0" />
+                  {a.firm ? <FirmMark id={a.firm} size={22} /> : <Glyph value={a.icon} className="h-5 w-5 shrink-0" />}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                       <span className="truncate text-sm font-semibold text-foreground">{a.name}</span>
@@ -267,87 +270,6 @@ export function AccountSwitcher() {
   );
 }
 
-function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
-  const [name, setName] = useState("");
-  const [balance, setBalance] = useState("10000");
-  const [type, setType] = useState<AccountType>("Demo");
-  const [icon, setIcon] = useState("wallet");
-  const icons = ACCOUNT_GLYPHS;
-
-  function submit() {
-    if (!name.trim()) return;
-    const list = loadAccounts();
-    const a: Account = {
-      id: crypto.randomUUID(),
-      name: name.trim(),
-      balance: Number(balance) || 0,
-      type,
-      icon,
-      createdAt: new Date().toISOString(),
-    };
-    list.push(a);
-    saveAccounts(list);
-    setActiveAccountId(a.id);
-    setName("");
-    setBalance("10000");
-    setType("Demo");
-    onOpenChange(false);
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="border-primary/20 bg-background">
-        <DialogHeader>
-          <DialogTitle>Create New Account</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <Label>Account Name</Label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="FTMO Challenge" />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label>Initial Balance ($)</Label>
-              <Input type="number" value={balance} onChange={(e) => setBalance(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Account Type</Label>
-              <Select value={type} onValueChange={(v) => setType(v as AccountType)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Live">Live</SelectItem>
-                  <SelectItem value="Funded">Funded</SelectItem>
-                  <SelectItem value="Evaluation">Evaluation</SelectItem>
-                  <SelectItem value="Demo">Demo</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <Label>Icon</Label>
-            <div className="flex flex-wrap gap-2">
-              {icons.map((e) => (
-                <button
-                  key={e}
-                  type="button"
-                  onClick={() => setIcon(e)}
-                  aria-label={e}
-                  className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-all ${
-                    glyphId(icon) === e ? "border-primary bg-primary/15 shadow-[0_0_12px_rgba(var(--theme-ui-rgb),calc(0.3*var(--glow)))]" : "border-border/60 bg-background/40 hover:border-white/30"
-                  }`}
-                >
-                  <Glyph value={e} className="h-[19px] w-[19px]" />
-                </button>
-              ))}
-            </div>
-          </div>
-          <Button onClick={submit} className="w-full font-semibold">Create Account</Button>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 const ICONS = ACCOUNT_GLYPHS;
 
 function EditAccountDialog({
@@ -364,6 +286,10 @@ function EditAccountDialog({
   const [type, setType] = useState<AccountType>("Demo");
   const [icon, setIcon] = useState("briefcase");
   const [payout, setPayout] = useState("");
+  const [rTarget, setRTarget] = useState("");
+  const [rMll, setRMll] = useState("");
+  const [rDll, setRDll] = useState("");
+  const [rDd, setRDd] = useState<DrawdownKind>("eod");
 
   useEffect(() => {
     if (!account) return;
@@ -372,6 +298,10 @@ function EditAccountDialog({
     setType(account.type);
     setIcon(glyphId(account.icon));
     setPayout("");
+    setRTarget(account.rules?.target ? String(account.rules.target) : "");
+    setRMll(account.rules?.mll ? String(account.rules.mll) : "");
+    setRDll(account.rules?.dll ? String(account.rules.dll) : "");
+    setRDd(account.rules?.dd ?? "eod");
   }, [account]);
 
   if (!account) return null;
@@ -396,6 +326,9 @@ function EditAccountDialog({
       type,
       icon,
       payouts: paidOut + pendingPayout,
+      rules: Number(rTarget) || Number(rMll) || Number(rDll)
+        ? { target: Number(rTarget) || 0, mll: Number(rMll) || 0, dll: Number(rDll) || undefined, dd: rDd }
+        : undefined,
     });
     toast.success(
       pendingPayout > 0
@@ -462,6 +395,22 @@ function EditAccountDialog({
             </div>
           </div>
 
+          {/* Rules */}
+          <div className="space-y-2 rounded-lg border border-border/60 bg-foreground/[0.02] p-3">
+            <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Rules tracked on the dashboard</div>
+            <div className="grid grid-cols-3 gap-2">
+              <div className="space-y-1"><Label className="text-[10px]">Profit target</Label><Input type="number" inputMode="decimal" value={rTarget} onChange={(e) => setRTarget(e.target.value)} placeholder="none" /></div>
+              <div className="space-y-1"><Label className="text-[10px]">Max loss (MLL)</Label><Input type="number" inputMode="decimal" value={rMll} onChange={(e) => setRMll(e.target.value)} placeholder="none" /></div>
+              <div className="space-y-1"><Label className="text-[10px]">Daily loss (DLL)</Label><Input type="number" inputMode="decimal" value={rDll} onChange={(e) => setRDll(e.target.value)} placeholder="none" /></div>
+            </div>
+            <Select value={rDd} onValueChange={(v) => setRDd(v as DrawdownKind)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {(Object.keys(DD_LABEL) as DrawdownKind[]).map((k) => <SelectItem key={k} value={k}>{DD_LABEL[k]} max loss</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+
           {/* Payout */}
           <div className="space-y-2 rounded-lg border border-primary/20 bg-primary/[0.04] p-3">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary">
@@ -515,3 +464,4 @@ function EditAccountDialog({
     </Dialog>
   );
 }
+

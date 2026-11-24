@@ -38,7 +38,7 @@ function FontSelect({
 }) {
   return (
     <Select value={value} onValueChange={(v) => onChange(v as NumFontId | "inherit")}>
-      <SelectTrigger className="h-10 w-full rounded-xl border-border/60 bg-black/30 sm:w-[210px]">
+      <SelectTrigger className="h-9 w-full rounded-lg border-border/50 bg-transparent text-[13px] sm:w-[210px]">
         <SelectValue />
       </SelectTrigger>
       <SelectContent className="min-w-[300px]">
@@ -61,19 +61,11 @@ function FontSelect({
   );
 }
 
-function Head({ icon, title, desc }: { icon: ReactNode; title: string; desc: string }) {
+function Head({ title, desc }: { icon?: ReactNode; title: string; desc: string }) {
   return (
-    <div className="flex items-start gap-3">
-      <div
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border"
-        style={{ borderColor: "rgba(var(--theme-ui-rgb), 0.35)", background: "rgba(var(--theme-ui-rgb), 0.08)", color: "var(--theme-ui-accent)" }}
-      >
-        {icon}
-      </div>
-      <div>
-        <div className="text-sm font-semibold text-foreground">{title}</div>
-        <p className="mt-0.5 text-xs text-muted-foreground">{desc}</p>
-      </div>
+    <div>
+      <div className="text-[13px] font-medium text-foreground">{title}</div>
+      <p className="mt-0.5 max-w-[46ch] text-[11.5px] leading-snug text-muted-foreground">{desc}</p>
     </div>
   );
 }
@@ -84,7 +76,7 @@ export function DisplaySection() {
 
   return (
     <div className="space-y-4">
-      <div className="space-y-4 rounded-xl border border-border/60 bg-black/30 p-4">
+      <div className="space-y-4 border-b border-border/30 pb-8">
         <div className="flex items-start justify-between gap-3">
           <Head
             icon={<Type className="h-4 w-4" />}
@@ -94,13 +86,13 @@ export function DisplaySection() {
           <button
             type="button"
             onClick={reset}
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border/60 px-3 text-[11px] font-semibold text-muted-foreground transition-colors hover:border-white/25 hover:text-foreground"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-border/50 px-3.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:border-white/25 hover:text-foreground"
           >
             <RotateCcw className="h-3 w-3" /> Reset
           </button>
         </div>
 
-        <div className="flex flex-col gap-3 rounded-lg border border-border/50 bg-black/20 p-3 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-3 border-b border-border/30 py-3 sm:flex-row sm:items-center">
           <div className="min-w-0 sm:w-[130px]">
             <div className="text-[13px] font-semibold text-foreground">Everywhere</div>
             <div className="text-[11px] text-muted-foreground">Default for all pages</div>
@@ -113,7 +105,7 @@ export function DisplaySection() {
           {PAGES.map((p) => {
             const own = prefs.numFonts[p.key];
             return (
-              <div key={p.key} className="flex flex-col gap-3 rounded-lg border border-border/40 px-3 py-2.5 sm:flex-row sm:items-center">
+              <div key={p.key} className="flex flex-col gap-3 border-b border-border/20 py-2.5 sm:flex-row sm:items-center">
                 <div className="min-w-0 sm:w-[130px]">
                   <div className="text-[13px] font-medium text-foreground">{p.label}</div>
                   <div className="text-[11px] text-muted-foreground">{own ? "Custom" : p.key === "trade" ? "Opens when you click a trade" : "Same as everywhere"}</div>
@@ -130,7 +122,7 @@ export function DisplaySection() {
         </div>
       </div>
 
-      <div className="space-y-4 rounded-xl border border-border/60 bg-black/30 p-4">
+      <div className="space-y-4 border-b border-border/30 pb-8">
         <Head
           icon={<Gauge className="h-4 w-4" />}
           title="Card style"
@@ -163,7 +155,7 @@ export function DisplaySection() {
         </div>
       </div>
 
-      <div className="space-y-4 rounded-xl border border-border/60 bg-black/30 p-4">
+      <div className="space-y-4 border-b border-border/30 pb-8">
         <Head
           icon={<MousePointerClick className="h-4 w-4" />}
           title="Card animation"
@@ -196,7 +188,7 @@ export function DisplaySection() {
         </div>
       </div>
 
-      <div className="space-y-4 rounded-xl border border-border/60 bg-black/30 p-4">
+      <div className="space-y-4 border-b border-border/30 pb-8">
         <Head
           icon={<Gauge className="h-4 w-4" />}
           title="Win Rate style"
@@ -229,7 +221,7 @@ export function DisplaySection() {
         </div>
       </div>
 
-      <div className="space-y-4 rounded-xl border border-border/60 bg-black/30 p-4">
+      <div className="space-y-4 border-b border-border/30 pb-8">
         <Head
           icon={<Gauge className="h-4 w-4" />}
           title="Narrative Success style"
@@ -262,7 +254,7 @@ export function DisplaySection() {
         </div>
       </div>
 
-      <div className="space-y-4 rounded-xl border border-border/60 bg-black/30 p-4">
+      <div className="space-y-4 border-b border-border/30 pb-8">
         <Head
           icon={<Gauge className="h-4 w-4" />}
           title="Performance Score style"

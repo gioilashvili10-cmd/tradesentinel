@@ -8,6 +8,7 @@ import { useDisplayPrefs } from "@/lib/display-prefs";
 import { TradesTable } from "@/components/journal/TradesTable";
 import { PerformanceScore } from "@/components/journal/PerformanceScore";
 import { EquityCharts } from "@/components/journal/EquityCharts";
+import { EvaluationTracker } from "@/components/dashboard/EvaluationTracker";
 import { GroupPnLCard } from "@/components/dashboard/GroupPnLCard";
 import { TradingGoalsCard } from "@/components/dashboard/TradingGoalsCard";
 import { WeekdayBreakdown } from "@/components/dashboard/WeekdayBreakdown";
@@ -134,6 +135,10 @@ function Index() {
               <MetricCard label="Avg Win R" value={`+${m.avgWinRR.toFixed(2)}R`} sub="Winning trades only" tone="positive" icon={<ArrowUpRight className="h-4 w-4" />} />
             </div>
           </div>
+        </section>
+
+        <section className="mt-8 empty:hidden">
+          <EvaluationTracker trades={trades} />
         </section>
 
         <section className="mt-8">

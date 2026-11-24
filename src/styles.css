@@ -3439,3 +3439,7 @@ html.perf-lite .name-shimmer { animation: none !important; background-position: 
 .lp-index-cell:hover .lp-glyph .gl-d { animation: gl-draw 1300ms var(--lp-ease) both; }
 .lp-veldiag { display: block; width: min(100%, 540px); height: auto; margin-top: clamp(28px, 4vw, 56px); color: rgba(241, 239, 233, 0.8); }
 @media (prefers-reduced-motion: reduce) { .lp-glyph .gl-cursor { animation: none; } .lp-glyph .gl-needle, .lp-glyph .gl-play { transition: none; } .lp-index-cell:hover .lp-glyph .gl-d { animation: none; } }
+
+/* ---- Appearance studio: the app forces theme text colour onto buttons/mono, so these opt out ---- */
+.ap-mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace !important; letter-spacing: 0.16em; font-variant-numeric: tabular-nums; }
+html .ap-solid, html .ap-solid * { color: var(--background) !important; }

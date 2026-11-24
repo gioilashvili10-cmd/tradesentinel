@@ -1,0 +1,36 @@
+import { useState } from "react";
+import { firmById } from "@/lib/prop-firms";
+
+/**
+ * A firm's mark. If a logo file exists at /firms/<id>.svg (or .png) it is used; otherwise a quiet monogram tile in the
+ * firm's accent colour. Drop official logo files into public/firms/ and they appear everywhere with no code change.
+ */
+export function FirmMark({ id, size = 36, className = "" }: { id?: string; size?: number; className?: string }) {
+  const firm = firmById(id);
+  const [ext, setExt] = useState<"svg" | "png" | null>("svg");
+  if (!firm) return null;
+  const r = Math.round(size * 0.28);
+  return (
+    <span
+      className={`relative inline-grid shrink-0 place-items-center overflow-hidden border border-white/10 bg-gradient-to-b from-white/[0.08] to-white/[0.02] ${className}`}
+      style={{ width: size, height: size, borderRadius: r, boxShadow: `inset 0 1px 0 rgba(255,255,255,0.08), 0 0 0 1px ${firm.accent}1f` }}
+      aria-hidden
+    >
+      {ext ? (
+        <img
+          src={`/firms/${firm.id}.${ext}`}
+          alt=""
+          className="h-[70%] w-[70%] object-contain"
+          onError={() => setExt(ext === "svg" ? "png" : null)}
+        />
+      ) : (
+        <>
+          <span className="font-semibold tracking-tight text-foreground/90" style={{ fontSize: size * 0.36, fontFamily: '"Instrument Serif", ui-serif, serif', letterSpacing: "-0.02em" }}>
+            {firm.mono}
+          </span>
+          <i className="absolute bottom-[3px] left-1/2 h-[2px] w-[34%] -translate-x-1/2 rounded-full" style={{ background: firm.accent, opacity: 0.85 }} />
+        </>
+      )}
+    </span>
+  );
+}

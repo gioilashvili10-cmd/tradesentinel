@@ -2,6 +2,7 @@ import { nsGet, nsSet } from "./storage";
 import { pushAccounts, pushTrades } from "./cloudSync";
 import { cacheTrades } from "./trade-cache";
 import type { Trade } from "./trades";
+import type { AccountRules } from "./prop-firms";
 
 export type AccountType = "Live" | "Funded" | "Evaluation" | "Demo";
 
@@ -15,6 +16,12 @@ export interface Account {
   createdAt: string;
   /** Cumulative withdrawn profit (payouts). Reduces live equity. */
   payouts?: number;
+  /** Prop-firm id (see prop-firms.ts) when the account was made from a preset. */
+  firm?: string;
+  /** Evaluation / Funded stage for prop accounts. */
+  stage?: "Evaluation" | "Funded";
+  /** Rule limits tracked on the dashboard (profit target, MLL, DLL). */
+  rules?: AccountRules;
 }
 
 /** Live equity for an account: starting balance + net P&L − payouts. */

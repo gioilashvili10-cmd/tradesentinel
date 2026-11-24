@@ -169,9 +169,9 @@ export function SavedThemes() {
   };
 
   return (
-    <div className="space-y-3 border-t border-border/60 pt-5">
+    <div className="space-y-3">
       <div>
-        <div className="text-sm font-semibold text-foreground">My Themes</div>
+        <div className="text-[13px] font-medium text-foreground">My themes</div>
         <p className="mt-0.5 text-xs text-muted-foreground">Saves your whole look: colours, glow, number fonts, card styles, tile styles and animation.</p>
       </div>
       <div className="flex gap-2">
@@ -181,13 +181,13 @@ export function SavedThemes() {
           onKeyDown={(e) => e.key === "Enter" && !busy && void save()}
           placeholder="Theme name"
           maxLength={30}
-          className="min-h-11 flex-1 rounded-xl border border-border/60 bg-background/60 px-3 text-sm text-foreground outline-none focus:border-primary"
+          className="min-h-11 flex-1 rounded-full border border-border/50 bg-transparent px-4 text-sm text-foreground outline-none focus:border-primary"
         />
         <button
           type="button"
           onClick={() => void save()}
           disabled={busy}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-primary/50 bg-primary/15 px-4 text-sm font-semibold text-foreground transition-all hover:bg-primary/25 disabled:opacity-50"
+          className="inline-flex min-h-11 items-center gap-2 ap-solid rounded-full bg-foreground px-5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-40"
         >
           <BookmarkPlus className="h-4 w-4" /> Save Theme
         </button>
@@ -197,7 +197,7 @@ export function SavedThemes() {
       ) : (
         <div className="grid gap-2 sm:grid-cols-2">
           {presets.map((p) => (
-            <div key={p.id} className="flex items-center gap-3 rounded-xl border border-border/60 bg-card/50 p-2.5">
+            <div key={p.id} className="flex items-center gap-3 rounded-xl border border-border/40 p-2.5">
               <div className="flex -space-x-1.5">
                 {[p.prefs.uiAccent, p.prefs.metricAccent, p.prefs.negColor, p.prefs.bgColor].map((c, i) => (
                   <span key={i} className="h-5 w-5 rounded-full border border-border" style={{ background: c }} />

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ImagePlus, Link2, Trash2, Film, Image as ImageIcon, MonitorPlay, Loader2 } from "lucide-react";
+import { ImagePlus, Link2, Trash2, Film, Image as ImageIcon, Loader2 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { BG_LIMITS, BG_TEMPLATES, SYNC_MAX_MB, clearAppBg, setAppBgFile, setAppBgQuality, setAppBgTemplate, setAppBgUrl, updateAppBg, useAppBg } from "@/lib/app-background";
 import { cn } from "@/lib/utils";
@@ -23,15 +23,11 @@ export function BackgroundMediaSection() {
   };
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-border/60 bg-black/30 p-5">
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px" style={{ background: "linear-gradient(90deg, transparent, rgba(var(--theme-ui-rgb), 0.6), transparent)" }} />
+    <div className="relative">
       <div className="space-y-4">
         <div className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg border" style={{ borderColor: "rgba(var(--theme-ui-rgb), 0.4)", background: "rgba(var(--theme-ui-rgb), 0.12)", color: "var(--theme-ui-accent)" }}>
-            <MonitorPlay className="h-4 w-4" />
-          </span>
-          <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Custom Background</h3>
-          <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-border/60 px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">
+          <h3 className="text-[13px] font-medium text-foreground">Custom background</h3>
+          <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-border/50 px-2.5 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">
             {(bg.sync === "uploading" || bg.sync === "downloading") && <Loader2 className="h-3 w-3 animate-spin" />}
             {bg.sync === "uploading" ? "Syncing…" : bg.sync === "downloading" ? "Fetching…" : bg.sync === "local" ? "This device" : bg.source === "url" ? "Link" : bg.source === "template" ? "Template" : "All devices"}
           </span>
