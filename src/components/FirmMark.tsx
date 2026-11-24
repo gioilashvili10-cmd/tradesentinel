@@ -7,7 +7,7 @@ import { firmById } from "@/lib/prop-firms";
  */
 export function FirmMark({ id, size = 36, className = "" }: { id?: string; size?: number; className?: string }) {
   const firm = firmById(id);
-  const [ext, setExt] = useState<"svg" | "png" | null>("svg");
+  const [ext, setExt] = useState<"png" | "svg" | null>("png");
   if (!firm) return null;
   const r = Math.round(size * 0.28);
   return (
@@ -20,8 +20,8 @@ export function FirmMark({ id, size = 36, className = "" }: { id?: string; size?
         <img
           src={`/firms/${firm.id}.${ext}`}
           alt=""
-          className="h-[70%] w-[70%] object-contain"
-          onError={() => setExt(ext === "svg" ? "png" : null)}
+          className="h-full w-full object-cover"
+          onError={() => setExt(ext === "png" ? "svg" : null)}
         />
       ) : (
         <>
