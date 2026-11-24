@@ -241,14 +241,14 @@ export function AppearanceSection() {
   };
 
   return (
-    <section className="space-y-0">
+    <section className="@container space-y-0">
       <header className="mb-10 max-w-xl">
         <h2 className="lp-disp text-[44px] leading-[0.95] text-foreground sm:text-5xl">Appearance</h2>
         <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">Colour, light and surfaces for the whole app. Every change previews live before you save it.</p>
       </header>
 
-      <div className="grid gap-12 xl:grid-cols-[minmax(0,1fr)_440px]">
-        <div className="min-w-0 order-last xl:order-first">
+      <div className="grid gap-10 @[1040px]:grid-cols-[minmax(0,1fr)_440px] @[1040px]:gap-12">
+        <div className="min-w-0 order-last @[1040px]:order-first">
           <Section n="00" title="Looks">
             <p className="py-4 text-[11.5px] leading-snug opacity-55">Start from a finished look, then fine-tune anything below.</p>
             <div className="grid grid-cols-2 gap-x-4 gap-y-5 pb-2 sm:grid-cols-4">
@@ -309,8 +309,8 @@ export function AppearanceSection() {
           </Section>
         </div>
 
-        <aside className="order-first xl:order-last">
-          <div className="xl:sticky xl:top-20">
+        <aside className="order-first @[1040px]:order-last">
+          <div className="@[1040px]:sticky @[1040px]:top-20">
             <div className="mb-3 flex items-center justify-between">
               <span className="ap-mono text-[10px] uppercase opacity-55">Live preview</span>
               <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary/60" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" /></span>
