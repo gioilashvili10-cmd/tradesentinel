@@ -32,8 +32,7 @@ function StatusTag({ status }: { status: AnalysisStatus }) {
   const m = STATUS_META[status];
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium"
-      style={{ background: `${m.color}22`, color: m.color }}
+      className="inline-flex items-center gap-2 text-xs font-medium"
     >
       <i className="h-1.5 w-1.5 rounded-full" style={{ background: m.color }} />
       {m.label}
@@ -62,7 +61,7 @@ function Thumb({ a }: { a: Analysis }) {
   const img = useShotImage(a.id, first ?? { id: "", caption: "", createdAt: "" });
   if (!first) return <div className="h-12 w-20 shrink-0 rounded-lg border border-dashed border-white/15" />;
   return img ? (
-    <img src={img} alt="" className="h-12 w-20 shrink-0 rounded-lg object-cover" />
+    <img src={img} alt="" className="h-12 w-[76px] shrink-0 rounded-lg object-cover ring-1 ring-white/10" />
   ) : (
     <div className="h-12 w-20 shrink-0 animate-pulse rounded-lg bg-white/10" />
   );
@@ -109,7 +108,7 @@ export function AnalysesTab({ analyses, cloud }: { analyses: Analysis[]; cloud: 
               <button
                 key={f}
                 onClick={() => setFilter(f)}
-                className={`rounded-full border px-3 py-1 transition ${filter === f ? "border-white/40 bg-white/15 font-semibold" : "border-white/10 opacity-70 hover:opacity-100"}`}
+                className={`rounded-full border px-3.5 py-1 transition ${filter === f ? "border-white/30 bg-white/[0.1] font-semibold" : "border-transparent opacity-60 hover:opacity-100"}`}
               >
                 {f === "all" ? "All" : STATUS_META[f].label} <span className="opacity-60">{n}</span>
               </button>
@@ -139,14 +138,14 @@ export function AnalysesTab({ analyses, cloud }: { analyses: Analysis[]; cloud: 
         ) : (
           <button
             onClick={() => setNaming(true)}
-            className="flex items-center gap-2 rounded-lg border border-white/30 bg-white/15 px-3.5 py-1.5 text-sm font-semibold hover:bg-white/25"
+            className="flex items-center gap-2 rounded-full border border-white/25 bg-white/[0.07] px-4 py-1.5 text-sm font-semibold transition hover:bg-white/[0.14]"
           >
             <FilePlus2 className="h-4 w-4" /> New analysis
           </button>
         )}
       </div>
 
-      <div className="hidden grid-cols-[1fr_130px_110px_90px_70px] gap-3 border-y border-white/10 px-5 py-2 text-[11px] font-semibold uppercase tracking-wider opacity-55 md:grid">
+      <div className="hidden grid-cols-[1fr_130px_110px_90px_70px] gap-3 border-y border-white/[0.07] px-5 py-2.5 text-[10px] font-medium uppercase tracking-[0.22em] opacity-50 md:grid">
         <span>Name</span>
         <span>Status</span>
         <span>Date</span>
@@ -166,11 +165,11 @@ export function AnalysesTab({ analyses, cloud }: { analyses: Analysis[]; cloud: 
             <li key={a.id}>
               <button
                 onClick={() => setOpenId(a.id)}
-                className="grid w-full grid-cols-[auto_1fr] items-center gap-3 border-b border-white/5 px-5 py-3 text-left transition hover:bg-white/[0.04] md:grid-cols-[1fr_130px_110px_90px_70px]"
+                className="group grid w-full grid-cols-[auto_1fr] items-center gap-3 border-b border-white/[0.05] px-5 py-3.5 text-left transition hover:bg-white/[0.035] md:grid-cols-[1fr_130px_110px_90px_70px]"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <Thumb a={a} />
-                  <span className="truncate text-sm font-semibold">{a.name}</span>
+                  <span className="truncate text-[14px] font-semibold tracking-tight">{a.name}</span>
                 </div>
                 <div className="col-span-2 flex items-center gap-3 md:contents">
                   <span>

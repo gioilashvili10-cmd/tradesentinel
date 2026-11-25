@@ -9,7 +9,6 @@ import {
   CloudOff,
   Flame,
   Loader2,
-  NotebookPen,
   Quote,
   Star,
 } from "lucide-react";
@@ -87,10 +86,11 @@ function ReviewsPage() {
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <div className="rise-in mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2 text-2xl font-semibold">
-            <NotebookPen className="h-6 w-6" /> Reviews
-          </div>
-          <p className="mt-1 text-sm opacity-70">
+          <div className="text-[10px] font-medium uppercase tracking-[0.28em] opacity-55">Reviews</div>
+          <h1 className="mt-2 text-[34px] font-normal leading-none tracking-[-0.02em]" style={{ fontFamily: '"Instrument Serif", ui-serif, Georgia, serif' }}>
+            {tab === "analyses" ? "Chart analyses" : "Daily & weekly journal"}
+          </h1>
+          <p className="mt-2.5 max-w-xl text-[13px] leading-relaxed opacity-60">
             One file per chart analysis — with all its screenshots — plus a daily / weekly journal.
           </p>
         </div>
