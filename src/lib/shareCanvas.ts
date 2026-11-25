@@ -129,6 +129,7 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
   const heroPop = pop(p, 0.18, 0.5);
   const head = phase(p, 0.42, 0.68);
   const sweep = clamp01((p - 0.3) / 0.35);
+  const cache = ((spec as RenderSpec & { _c?: { small?: HTMLCanvasElement; grad?: HTMLCanvasElement } })._c ??= {});
 
   ctx.save();
   ctx.setTransform(S, 0, 0, S, 0, 0);
@@ -147,32 +148,64 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
     ctx.scale(z, z);
     ctx.translate(-W / 2, -H / 2);
     ctx.globalAlpha = (0.25 + 0.75 * chartA) * (1 - options.dim);
-    if (options.blurChart) ctx.filter = `blur(${14 * S}px)`;
-    const k = Math.max(W / spec.bg.w, H / spec.bg.h);
-    const dw = spec.bg.w * k;
-    const dh = spec.bg.h * k;
-    ctx.drawImage(spec.bg.el, (W - dw) / 2, (H - dh) / 2, dw, dh);
-    ctx.filter = "none";
+    if (options.blurChart) {
+      // A full-resolution canvas blur is by far the most expensive thing in the loop (it drops the export to ~25fps).
+      // Blurring a 1/BS-size copy and scaling it back up looks the same and costs a fraction.
+      const BS = 6;
+      const M = 4; // margin (small px) so the blur never fades to transparent at the card edge
+      const sw = Math.ceil(W / BS);
+      const sh = Math.ceil(H / BS);
+      let small = cache.small;
+      if (!small) {
+        small = cache.small = document.createElement("canvas");
+        small.width = sw + M * 2;
+        small.height = sh + M * 2;
+      }
+      const sx = small.getContext("2d")!;
+      sx.clearRect(0, 0, small.width, small.height);
+      sx.filter = `blur(${14 / BS}px)`;
+      const kk = Math.max(small.width / spec.bg.w, small.height / spec.bg.h);
+      const bw = spec.bg.w * kk;
+      const bh = spec.bg.h * kk;
+      sx.drawImage(spec.bg.el, (small.width - bw) / 2, (small.height - bh) / 2, bw, bh);
+      sx.filter = "none";
+      ctx.drawImage(small, M, M, sw, sh, 0, 0, W, H);
+    } else {
+      const k = Math.max(W / spec.bg.w, H / spec.bg.h);
+      const dw = spec.bg.w * k;
+      const dh = spec.bg.h * k;
+      ctx.drawImage(spec.bg.el, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    }
   } else {
     const z = 1.1 - 0.1 * chartA;
     ctx.translate(W / 2, H / 2);
     ctx.scale(z, z);
     ctx.translate(-W / 2, -H / 2);
-    const lg = ctx.createLinearGradient(0, 0, 0, H);
-    lg.addColorStop(0, "#101615");
-    lg.addColorStop(0.55, "#0a0d0c");
-    lg.addColorStop(1, "#050706");
-    ctx.fillStyle = lg;
-    ctx.fillRect(-W, -H, W * 3, H * 3);
-    ctx.save();
-    ctx.translate(W * 0.5, H * 0.22);
-    ctx.scale(W * 0.7, H * 0.45);
-    const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-    rg.addColorStop(0, th.glow);
-    rg.addColorStop(0.7, th.glow.replace(/[\d.]+\)$/, "0)"));
-    ctx.fillStyle = rg;
-    ctx.fillRect(-3, -3, 6, 6);
-    ctx.restore();
+    // The gradient never changes — paint it once, then just blit it under the zoom (z >= 1 always covers the card).
+    if (!cache.grad) {
+      const c = document.createElement("canvas");
+      c.width = Math.round(W * S);
+      c.height = Math.round(H * S);
+      const x = c.getContext("2d")!;
+      x.scale(S, S);
+      const lg = x.createLinearGradient(0, 0, 0, H);
+      lg.addColorStop(0, "#101615");
+      lg.addColorStop(0.55, "#0a0d0c");
+      lg.addColorStop(1, "#050706");
+      x.fillStyle = lg;
+      x.fillRect(0, 0, W, H);
+      x.save();
+      x.translate(W * 0.5, H * 0.22);
+      x.scale(W * 0.7, H * 0.45);
+      const rg = x.createRadialGradient(0, 0, 0, 0, 0, 1);
+      rg.addColorStop(0, th.glow);
+      rg.addColorStop(0.7, th.glow.replace(/[\d.]+\)$/, "0)"));
+      x.fillStyle = rg;
+      x.fillRect(-3, -3, 6, 6);
+      x.restore();
+      cache.grad = c;
+    }
+    ctx.drawImage(cache.grad, 0, 0, W, H);
   }
   ctx.restore();
 

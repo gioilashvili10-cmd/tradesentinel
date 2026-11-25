@@ -365,7 +365,10 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
         }
       }
 
+      // 1080p at 60fps needs H.264 level 4.2 (0x2A); level 4.0 is too low and pushes some encoders onto a slow path.
       const videoOnly = [
+        "video/mp4;codecs=avc1.64002A",
+        "video/mp4;codecs=avc1.4D402A",
         "video/mp4;codecs=avc1.640028",
         "video/mp4;codecs=avc1.4D4028",
         "video/mp4;codecs=avc1.42E01E",
@@ -374,6 +377,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
         "video/webm",
       ];
       const withAudio = [
+        "video/mp4;codecs=avc1.64002A,mp4a.40.2",
         "video/mp4;codecs=avc1.640028,mp4a.40.2",
         "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
         "video/mp4;codecs=avc1,mp4a.40.2",
@@ -384,7 +388,8 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
       const mime = (audioReady ? withAudio : videoOnly).find((m) => MediaRecorder.isTypeSupported(m));
       if (!mime) throw new Error("unsupported");
 
-      const bitrate = Math.min(40_000_000, Math.max(12_000_000, Math.round(canvas.width * canvas.height * OUT_FPS * 0.15)));
+      // ~12 Mbps is plenty for a 1080p60 social clip; the old 19–40 Mbps made the real-time encoder fall behind and stutter.
+      const bitrate = Math.min(16_000_000, Math.max(8_000_000, Math.round(canvas.width * canvas.height * OUT_FPS * 0.1)));
       const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bitrate, ...(audioReady ? { audioBitsPerSecond: 192_000 } : {}) });
       const chunks: BlobPart[] = [];
       rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
@@ -402,9 +407,17 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
 
       const started = performance.now();
       let lastStatus = 0;
+      let lastDraw = -1000;
+      const FRAME_MS = 1000 / OUT_FPS;
       await new Promise<void>((resolve) => {
         const tick = () => {
           const el = performance.now() - started;
+          // 120/144Hz screens call us more often than the 60fps recording can use — skip the surplus draws.
+          if (el < TOTAL_MS && el - lastDraw < FRAME_MS - 2) {
+            requestAnimationFrame(tick);
+            return;
+          }
+          lastDraw = el;
           renderFrame(ctx, spec, Math.min(1, el / animMs));
           if (el - lastStatus > 300) {
             lastStatus = el;
