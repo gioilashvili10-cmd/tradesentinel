@@ -12,8 +12,9 @@ export function FirmMark({ id, size = 36, className = "" }: { id?: string; size?
   const r = Math.round(size * 0.28);
   return (
     <span
-      className={`relative inline-grid shrink-0 place-items-center overflow-hidden border border-white/10 bg-gradient-to-b from-white/[0.08] to-white/[0.02] ${className}`}
-      style={{ width: size, height: size, borderRadius: r, boxShadow: `inset 0 1px 0 rgba(255,255,255,0.08), 0 0 0 1px ${firm.accent}1f` }}
+      className={`relative inline-grid shrink-0 place-items-center overflow-hidden ${ext ? "" : "border border-white/10 bg-gradient-to-b from-white/[0.08] to-white/[0.02]"} ${className}`}
+      // A real logo is shown bare (no outline or ring around it); only the monogram fallback keeps a quiet tile.
+      style={{ width: size, height: size, borderRadius: r, ...(ext ? {} : { boxShadow: `inset 0 1px 0 rgba(255,255,255,0.08), 0 0 0 1px ${firm.accent}1f` }) }}
       aria-hidden
     >
       {ext ? (
