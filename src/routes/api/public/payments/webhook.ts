@@ -14,6 +14,8 @@ function getSupabase(): SupabaseClient<Database> {
   return _supabase;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function addDays(iso: string | null | undefined, days: number) {
   if (!iso) return null;
   const time = new Date(iso).getTime();
@@ -36,8 +38,8 @@ function getPeriodEnd(data: any) {
 async function handleSubscriptionCreated(data: any, env: PaddleEnv) {
   const { id, customerId, items, status, currentBillingPeriod, customData } = data;
   const userId = customData?.userId;
-  if (!userId) {
-    console.error("No userId in customData");
+  if (typeof userId !== "string" || !UUID_RE.test(userId)) {
+    console.error("Missing or invalid userId in customData");
     return;
   }
   const item = items[0];
@@ -58,7 +60,20 @@ async function handleSubscriptionCreated(data: any, env: PaddleEnv) {
   const periodStart = currentBillingPeriod?.startsAt ?? getPeriodStart(data);
   const periodEnd = currentBillingPeriod?.endsAt ?? getPeriodEnd(data) ?? nextBilledAt;
 
-  if (status === "trialing" && profile?.has_used_trial) {
+  // `profiles.has_used_trial` alone is not enough: a user can delete and re-create their own profile row, which
+  // resets it. Any earlier subscription row for this user also proves the trial was already used.
+  let trialUsedBefore = !!profile?.has_used_trial;
+  if (status === "trialing" && !trialUsedBefore) {
+    const { data: prior } = await getSupabase()
+      .from("subscriptions")
+      .select("id")
+      .eq("user_id", userId)
+      .neq("paddle_subscription_id", id)
+      .limit(1);
+    trialUsedBefore = !!prior && prior.length > 0;
+  }
+
+  if (status === "trialing" && trialUsedBefore) {
     console.warn("Blocking duplicate trial subscription", { subscriptionId: id, userId, env });
     try {
       const paddle = getPaddleClient(env);
