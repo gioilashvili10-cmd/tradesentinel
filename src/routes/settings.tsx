@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Camera, Loader2, Save, Trash2, Upload, User as UserIcon } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { getSession, onAuthChange, type Session } from "@/lib/auth";
+import { getSession, onAuthChange, saveAvatarPath, saveDisplayName, type Session } from "@/lib/auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -118,9 +118,7 @@ function SettingsPage() {
         .from("avatars")
         .upload(path, file, { upsert: true, contentType: file.type, cacheControl: "3600" });
       if (upErr) throw upErr;
-      const { error: metaErr } = await supabase.auth.updateUser({ data: { avatar_url: path } });
-      if (metaErr) throw metaErr;
-      await supabase.from("profiles").update({ avatar_url: path }).eq("id", session!.userId);
+      await saveAvatarPath(session!.userId, path);
       const fresh = await signedUrlFor(path);
       setDisplayUrl(fresh);
       toast.success("Profile photo updated.");
@@ -138,8 +136,7 @@ function SettingsPage() {
       if (stored && !/^https?:\/\//i.test(stored)) {
         await supabase.storage.from("avatars").remove([stored]);
       }
-      await supabase.auth.updateUser({ data: { avatar_url: null } });
-      await supabase.from("profiles").update({ avatar_url: null }).eq("id", session!.userId);
+      await saveAvatarPath(session!.userId, null);
       setDisplayUrl(null);
       toast.success("Profile photo removed.");
     } catch (e) {
@@ -154,15 +151,7 @@ function SettingsPage() {
     if (!dirty) return;
     setNameBusy(true);
     try {
-      const { error: metaErr } = await supabase.auth.updateUser({ data: { full_name: trimmed } });
-      if (metaErr) throw metaErr;
-      const { error: profErr } = await supabase
-        .from("profiles")
-        .upsert(
-          { id: session!.userId, username: trimmed, full_name: trimmed, email: session!.email },
-          { onConflict: "id" },
-        );
-      if (profErr) throw profErr;
+      await saveDisplayName(session!.userId, session!.email, trimmed);
       toast.success("Username saved.");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not save username.");

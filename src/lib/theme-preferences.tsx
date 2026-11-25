@@ -355,6 +355,8 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
   const prefsRef = useRef(prefs);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const displayLoadedFor = useRef<string | null>(null);
+  const retriesRef = useRef(0);
+  const loadRef = useRef<() => Promise<void>>(async () => {});
   // Derived (not an effect), so there is no frame between "signed in" and "look not ready yet".
   // The app is only shown once the saved look (colours, fonts, card styles) has been read from the account — even when
   // this device has a copy, because the account may hold a newer one and the swap after the first paint is what looked broken.
@@ -364,7 +366,9 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
   // Never keep someone waiting on a slow network: after a moment, show the app with what this device has.
   useEffect(() => {
     if (!userId || cloudReady) return;
-    const t = window.setTimeout(() => setLoadedFor(userId), 1200);
+    // Generous on purpose: waiting behind the loading screen is better than showing the default colours and then
+    // recolouring the whole app a moment later (that swap is exactly what looked broken after signing in).
+    const t = window.setTimeout(() => setLoadedFor(userId), 6000);
     return () => window.clearTimeout(t);
   }, [userId, cloudReady]);
   // True from the moment the user edits a color until that edit has been saved.
@@ -389,6 +393,7 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
   }, [prefs]);
 
   const loadCloudPrefs = useCallback(async () => {
+    const isTrusted = () => !!userId && lookTrusted(userId);
     if (!userId) {
       setSavedPrefs(read());
       return;
@@ -399,6 +404,14 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
     displayLoadedFor.current = userId;
     // Fonts / card styles live in a second store — fetch them together so the first screen has everything.
     const [{ data, error }] = await Promise.all([selectRow(userId), firstLoad ? loadCloudDisplayPrefs().catch(() => undefined) : Promise.resolve()]);
+    // Right after signing in the first read can fail (token not attached yet, network hiccup). Retry quietly while the
+    // loading screen is still up, instead of releasing the app with the default look and swapping colours in later.
+    if (error && retriesRef.current < 3 && !isTrusted()) {
+      retriesRef.current += 1;
+      window.setTimeout(() => void loadRef.current(), 700 * retriesRef.current);
+      return;
+    }
+    retriesRef.current = 0;
     setLoadedFor(userId);
     if (!error) markLookOwner(userId);
 
@@ -437,6 +450,8 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
   }, [userId]);
 
   useEffect(() => {
+    loadRef.current = loadCloudPrefs;
+    retriesRef.current = 0;
     void loadCloudPrefs();
   }, [loadCloudPrefs]);
 

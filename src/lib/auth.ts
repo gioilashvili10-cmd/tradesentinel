@@ -33,22 +33,72 @@ function writeCachedSession(s: Session | null) {
   window.dispatchEvent(new Event(EVT));
 }
 
-function sessionFromSupabaseUser(user: {
-  id: string;
-  email?: string | null;
-  user_metadata?: Record<string, unknown> | null;
-}): Session {
+/**
+ * Name and photo the user chose in Settings live under our own metadata keys (`ts_name`, `ts_avatar`) and in the
+ * `profiles` row. Google/OAuth sign-in rewrites the provider keys (`full_name`, `name`, `avatar_url`, `picture`) from the
+ * Google account on every login — that is what used to put the old name and photo back.
+ * Priority: our own key > the profile row > whatever the provider says.
+ */
+function sessionFromSupabaseUser(
+  user: { id: string; email?: string | null; user_metadata?: Record<string, unknown> | null },
+  profile?: { full_name?: string | null; avatar_url?: string | null } | null,
+): Session {
   const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
   const fullName =
-    (meta.full_name as string | undefined) ||
-    (meta.name as string | undefined) ||
+    str(meta.ts_name) ||
+    str(profile?.full_name) ||
+    str(meta.full_name) ||
+    str(meta.name) ||
     (user.email ? user.email.split("@")[0] : "Trader");
-  return {
-    userId: user.id,
-    email: user.email ?? "",
-    fullName,
-    avatarUrl: (meta.avatar_url as string | undefined) ?? null,
-  };
+  // `ts_avatar === ""` is the explicit "I removed my photo" marker, so a provider picture does not come back.
+  const avatarUrl =
+    meta.ts_avatar === ""
+      ? null
+      : str(meta.ts_avatar) || str(profile?.avatar_url) || str(meta.avatar_url) || str(meta.picture) || null;
+  return { userId: user.id, email: user.email ?? "", fullName, avatarUrl };
+}
+
+const sameSession = (a: Session | null, b: Session | null) =>
+  !!a && !!b && a.userId === b.userId && a.email === b.email && a.fullName === b.fullName && (a.avatarUrl ?? null) === (b.avatarUrl ?? null);
+
+/** Make the cached session match this Supabase user, then refine it with the profile row (the saved source of truth). */
+function commitUser(user: { id: string; email?: string | null; user_metadata?: Record<string, unknown> | null }) {
+  const first = sessionFromSupabaseUser(user);
+  if (!sameSession(readCachedSession(), first)) writeCachedSession(first);
+  // Not inside the auth callback itself: calling Supabase from there can dead-lock the client.
+  setTimeout(() => {
+    supabase
+      .from("profiles")
+      .select("full_name, avatar_url")
+      .eq("id", user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!data) return;
+        const next = sessionFromSupabaseUser(user, data);
+        const cur = readCachedSession();
+        if (cur && cur.userId === user.id && !sameSession(cur, next)) writeCachedSession(next);
+      })
+      .catch(() => {});
+  }, 0);
+}
+
+/** Save the name the user picked. Written where Google sign-in cannot overwrite it. */
+export async function saveDisplayName(userId: string, email: string, name: string): Promise<void> {
+  const clean = name.trim();
+  const { error: metaErr } = await supabase.auth.updateUser({ data: { full_name: clean, ts_name: clean } });
+  if (metaErr) throw metaErr;
+  const { error: profErr } = await supabase
+    .from("profiles")
+    .upsert({ id: userId, username: clean, full_name: clean, email }, { onConflict: "id" });
+  if (profErr) throw profErr;
+}
+
+/** Save (or with `null`, remove) the profile photo. `path` is the storage path inside the avatars bucket. */
+export async function saveAvatarPath(userId: string, path: string | null): Promise<void> {
+  const { error: metaErr } = await supabase.auth.updateUser({ data: { avatar_url: path, ts_avatar: path ?? "" } });
+  if (metaErr) throw metaErr;
+  await supabase.from("profiles").update({ avatar_url: path }).eq("id", userId);
 }
 
 /** Synchronous, cached session (last known). */
@@ -232,8 +282,7 @@ export function startAuthSync(onInitialResolved?: () => void) {
       const u = data.session?.user;
       const cached = readCachedSession();
       if (u) {
-        const next = sessionFromSupabaseUser(u);
-        if (!cached || cached.userId !== next.userId) writeCachedSession(next);
+        commitUser(u);
       } else if (cached) {
         writeCachedSession(null);
       }
@@ -249,7 +298,8 @@ export function startAuthSync(onInitialResolved?: () => void) {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT" || event === "TOKEN_REFRESHED" || event === "SIGNED_IN" || event === "INITIAL_SESSION" || event === "USER_UPDATED") {
         const u = session?.user;
-        writeCachedSession(u ? sessionFromSupabaseUser(u) : null);
+        if (u) commitUser(u);
+        else writeCachedSession(null);
         if (event === "INITIAL_SESSION") markResolved();
       }
     });

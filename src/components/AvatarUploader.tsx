@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Camera, Loader2, Trash2, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { getSession, type Session } from "@/lib/auth";
+import { getSession, saveAvatarPath, type Session } from "@/lib/auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -85,10 +85,7 @@ export function AvatarUploader({ session, onChanged, size = "sm" }: Props) {
         .upload(path, file, { upsert: true, contentType: file.type, cacheControl: "3600" });
       if (upErr) throw upErr;
 
-      const { error: metaErr } = await supabase.auth.updateUser({
-        data: { avatar_url: path },
-      });
-      if (metaErr) throw metaErr;
+      await saveAvatarPath(session.userId, path);
 
       const fresh = await signedUrlFor(path);
       setDisplayUrl(fresh);
@@ -110,7 +107,7 @@ export function AvatarUploader({ session, onChanged, size = "sm" }: Props) {
       if (stored && !/^https?:\/\//i.test(stored)) {
         await supabase.storage.from("avatars").remove([stored]);
       }
-      await supabase.auth.updateUser({ data: { avatar_url: null } });
+      await saveAvatarPath(session.userId, null);
       setDisplayUrl(null);
       toast.success("Profile photo removed.");
       setOpen(false);
