@@ -42,7 +42,6 @@ const RAW_EXACT = new Set([
   "ts-sharecard-variant",
   "ts:app-bg:v1",
   "ts:board:prefs:v2",
-  "zen-pretrade-v1",
   "trade-sentinel-vision-v1",
 ]);
 const RAW_PREFIX = ["bt.drawTpl."];

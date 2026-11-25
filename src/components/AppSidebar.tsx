@@ -5,7 +5,6 @@ import {
   Activity,
   CalendarDays, Newspaper, FlaskConical,
   LayoutDashboard,
-  Leaf,
   ListChecks,
 
   PencilLine,
@@ -37,7 +36,6 @@ const items = [
 
   { title: "Whiteboard", url: "/board", icon: PenTool },
   { title: "Galaxy", url: "/galaxy", icon: GalaxyIcon },
-  { title: "Zen Zone", url: "/zen", icon: Leaf },
 ] as const;
 
 

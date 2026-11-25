@@ -1,21 +1,6 @@
 import { loadTrades } from "./trades";
 import { nsGet, nsSet } from "./storage";
 
-/* ---------- Breathing sessions ---------- */
-const BREATH_KEY = "trading-journal-breath-count-v1";
-
-export function recordBreathingSession() {
-  if (typeof window === "undefined") return;
-  const n = getBreathingSessions() + 1;
-  nsSet(BREATH_KEY, String(n));
-  window.dispatchEvent(new Event("stats-change"));
-}
-
-export function getBreathingSessions(): number {
-  if (typeof window === "undefined") return 0;
-  return Number(nsGet(BREATH_KEY) || 0);
-}
-
 /* ---------- Pre-market checklist streak ---------- */
 const RULES_STREAK_KEY = "trading-journal-rules-streak-v1";
 interface StreakState {
@@ -93,7 +78,6 @@ const LEVEL_TITLES = [
 
 export function computeStats() {
   const trades = loadTrades();
-  const breathing = getBreathingSessions();
   const rulesStreak = getRulesStreak();
 
   const losses = trades.filter((t) => t.status === "Loss");
@@ -109,15 +93,6 @@ export function computeStats() {
       target: 10,
       progress: Math.min(1, trades.length / 10),
       unlocked: trades.length >= 10,
-    },
-    {
-      id: "zen-master",
-      title: "Zen Master",
-      description: "Use the breathing tool 5 times",
-      current: breathing,
-      target: 5,
-      progress: Math.min(1, breathing / 5),
-      unlocked: breathing >= 5,
     },
     {
       id: "rule-follower",
@@ -141,7 +116,6 @@ export function computeStats() {
 
   const xp =
     trades.length * 10 +
-    breathing * 5 +
     rulesStreak * 20 +
     achievements.filter((a) => a.unlocked).length * 50;
 
@@ -157,5 +131,5 @@ export function computeStats() {
     progress: Math.min(1, xpInLevel / nextLevelAt),
   };
 
-  return { achievements, levelInfo, totals: { trades: trades.length, breathing, rulesStreak } };
+  return { achievements, levelInfo, totals: { trades: trades.length, rulesStreak } };
 }

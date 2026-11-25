@@ -26,7 +26,6 @@ const AMBIENT_SELECTOR = [
   ".dsc-aurora",
   ".dsc-halo",
   ".dsc-scan",
-  ".zen-glow",
   ".auth-aura",
   ".ts-float",
   ".ts-float-alt",
