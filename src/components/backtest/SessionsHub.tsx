@@ -133,8 +133,17 @@ export function SessionsHub({ recs, nameOf, onNew, onOpen, onDelete, onEdit, foc
             </div>
           </div>
 
-          <div className="mt-6 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
-            <div className="h-full rounded-full" style={{ width: `${progress * 100}%`, background: "var(--theme-metric-accent)" }} />
+          <div className="mt-6 h-2 w-full overflow-hidden rounded-full bg-white/[0.06]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
+            <div
+              className="relative h-full rounded-full"
+              style={{
+                width: `${progress * 100}%`,
+                // white, cut by fine diagonal hatch lines; the leading edge stays solid so the position reads clearly
+                background: "repeating-linear-gradient(-45deg, var(--foreground) 0 2px, rgba(255,255,255,0.14) 2px 5px)",
+              }}
+            >
+              <span aria-hidden className="absolute inset-y-0 right-0 w-[3px] rounded-full" style={{ background: "var(--foreground)" }} />
+            </div>
           </div>
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
