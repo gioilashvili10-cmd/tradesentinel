@@ -15,6 +15,7 @@ import {
 import { Glyph } from "@/components/Glyph";
 import { PredictionStats } from "@/components/reviews/PredictionStats";
 import { AnalysesTab } from "@/components/reviews/AnalysesTab";
+import { ProGate } from "@/components/ProGate";
 import { loadAnalyses, onAnalysesChange, pullAnalysesFromCloud, type Analysis } from "@/lib/analyses";
 import {
   addDays,
@@ -109,7 +110,9 @@ function ReviewsPage() {
 
       {tab === "analyses" ? (
         <div key="analyses" className="stagger space-y-5">
-          <PredictionStats analyses={analyses} />
+          <ProGate compact title="Prediction accuracy" blurb="Track how often your chart analyses play out: success rate, streaks and weekly form. Included in Pro and in your 7-day trial.">
+            <PredictionStats analyses={analyses} />
+          </ProGate>
           <AnalysesTab analyses={analyses} cloud={cloud} />
         </div>
       ) : (
