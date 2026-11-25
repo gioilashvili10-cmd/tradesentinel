@@ -184,7 +184,7 @@ export function PredictionStats({ analyses }: { analyses: Analysis[] }) {
         </div>
 
         {/* outcomes */}
-        <div className="min-w-0 md:border-l md:border-white/[0.07] md:pl-8">
+        <div className="min-w-0 md:border-l md:border-white/[0.07] md:pl-8 xl:pr-8">
           <Section title={`Outcomes · ${total} analys${total === 1 ? "is" : "es"}`}>
             <div className="flex h-2 gap-[3px]" aria-hidden>
               {OUT_KEYS.map((k, i) => {
