@@ -139,8 +139,8 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
                   <span className="block text-[15px] font-semibold tracking-tight text-foreground">{k.title}</span>
                   <span className="mt-0.5 block text-[12.5px] leading-snug text-muted-foreground">{k.sub}</span>
                 </span>
-                <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full border border-border/70 text-muted-foreground transition-all duration-300 group-hover:translate-x-0.5 group-hover:border-primary/50 group-hover:text-primary">
-                  <ArrowRight className="h-3.5 w-3.5" />
+                <span className="relative grid h-8 w-8 shrink-0 place-items-center text-muted-foreground transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-primary">
+                  <ArrowRight className="h-4 w-4" />
                 </span>
               </button>
             ))}
