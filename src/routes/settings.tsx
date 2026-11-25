@@ -181,11 +181,16 @@ function SettingsPage() {
         }
         className="w-full"
       >
-        <TabsList className="mb-6 grid w-full grid-cols-4 gap-1 bg-white/[0.03] p-1">
-          <TabsTrigger value="profile">Profile</TabsTrigger>
-          <TabsTrigger value="appearance">Appearance</TabsTrigger>
-          <TabsTrigger value="archives">Archives</TabsTrigger>
-          <TabsTrigger value="billing">Billing</TabsTrigger>
+        <TabsList className="mb-8 flex h-auto w-full items-end justify-start gap-8 rounded-none border-b border-white/[0.08] bg-transparent p-0">
+          {(["profile", "appearance", "archives", "billing"] as const).map((v) => (
+            <TabsTrigger
+              key={v}
+              value={v}
+              className="ap-tab relative -mb-px h-11 px-0.5 text-[13.5px] font-medium capitalize tracking-tight"
+            >
+              {v}
+            </TabsTrigger>
+          ))}
         </TabsList>
 
 

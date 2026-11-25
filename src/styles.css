@@ -3446,3 +3446,9 @@ html .ap-solid, html .ap-solid * { color: var(--background) !important; }
 
 /* destructive affordance that is quiet at rest: the global red-class overrides would tint it permanently, so it is class-gated */
 html .ap-danger:hover { background-color: rgba(var(--theme-neg-rgb), 0.16) !important; color: color-mix(in srgb, var(--theme-neg-accent) 90%, white) !important; }
+
+/* Quiet underline tabs (Settings). Colour is owned by the global text rule, so state is shown with opacity + a hairline accent. */
+html .ap-tab { opacity: 0.5; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; border-bottom: 2px solid transparent; transition: opacity 180ms ease, border-color 180ms ease; }
+html .ap-tab:hover { opacity: 0.85; }
+html .ap-tab[data-state="active"] { opacity: 1; border-bottom-color: rgba(var(--theme-ui-rgb, 255, 255, 255), 1); }
+html .ap-tab:focus-visible { outline: 1px solid rgba(var(--theme-ui-rgb, 255, 255, 255), 0.5); outline-offset: -2px; }
