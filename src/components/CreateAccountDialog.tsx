@@ -8,7 +8,7 @@ import { Glyph, glyphId, ACCOUNT_GLYPHS } from "@/components/Glyph";
 import { FirmMark } from "@/components/FirmMark";
 import { type Account, loadAccounts, saveAccounts, setActiveAccountId } from "@/lib/accounts";
 import { DD_LABEL, FIRMS, fmtSize, rulesFor, type AccountRules, type Firm, type FirmSize } from "@/lib/prop-firms";
-import { ArrowLeft, ArrowRight, Check, Flag, Landmark, Layers, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Flag, Landmark, Sparkles } from "lucide-react";
 
 type Kind = "prop" | "live" | "demo";
 type Step = "kind" | "firm" | "setup";
@@ -18,7 +18,6 @@ const PERSONAL_SIZES = [1_000, 5_000, 10_000, 25_000, 50_000, 100_000];
 const KINDS: { id: Kind; title: string; sub: string; icon: React.ReactNode }[] = [
   { id: "prop", title: "Prop firm", sub: "Pick your firm and size. Target, max loss and daily loss are filled in and tracked.", icon: <Flag className="h-[18px] w-[18px]" /> },
   { id: "live", title: "Personal", sub: "Your own money at a broker.", icon: <Landmark className="h-[18px] w-[18px]" /> },
-  { id: "demo", title: "Demo", sub: "Paper trading or practice.", icon: <Layers className="h-[18px] w-[18px]" /> },
 ];
 
 export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
