@@ -134,7 +134,7 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
               >
                 <span aria-hidden className="absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ pointerEvents: "none", background: "radial-gradient(90% 140% at 0% 0%, rgba(var(--theme-ui-rgb),0.10), transparent 60%)" }} />
                 <span aria-hidden className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-                <span className="relative grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-border/70 bg-background/80 text-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]">{k.icon}</span>
+                <span className="relative grid h-10 w-10 shrink-0 place-items-center text-primary [&_svg]:!h-[24px] [&_svg]:!w-[24px]">{k.icon}</span>
                 <span className="relative min-w-0 flex-1">
                   <span className="block text-[15px] font-semibold tracking-tight text-foreground">{k.title}</span>
                   <span className="mt-0.5 block text-[12.5px] leading-snug text-muted-foreground">{k.sub}</span>
