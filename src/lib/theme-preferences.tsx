@@ -19,19 +19,19 @@ export type ThemePrefs = {
   perfMode: boolean;
 };
 
-/* Default look: quiet black & white. Gains/losses keep a soft sage / salmon so numbers stay readable;
-   everything else is neutral. People can recolour the app in Settings → Appearance. */
+/* Default look: quiet black & white. Interface is a soft grey, numbers/text are near-white, losses a muted red,
+   the canvas is pure black with a gentle depth gradient. People can recolour the app in Settings → Appearance. */
 const DEFAULTS: ThemePrefs = {
-  uiAccent: "#f2f2ee",
-  metricAccent: "#9be3b4",
-  negColor: "#ee8b8b",
-  textColor: "#f1f1ee",
+  uiAccent: "#808080",
+  metricAccent: "#f2f2f2",
+  negColor: "#d06767",
+  textColor: "#d6d6d6",
   bgColor: "#000000",
   bgAscent: "#0c0c0c",
   bgDescent: "#030303",
   appGradient: true,
   neonGlow: false,
-  glowIntensity: 30,
+  glowIntensity: 12,
   showGrid: false,
   perfMode: false,
 };

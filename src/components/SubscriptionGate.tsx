@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { nsGet, nsSet } from "@/lib/storage";
 import { kvPulledFor } from "@/lib/kvSync";
 import { getSession } from "@/lib/auth";
+import { isWelcomePending } from "@/lib/welcome";
 import { X } from "lucide-react";
 
 /**
@@ -76,18 +77,25 @@ export function SubscriptionGate() {
 
   // First visit during the card-less trial: tell the person it started (once per account).
   const [welcomeSeen, setWelcomeSeen] = useState(true);
+  // The first-run welcome screen covers the trial message for brand-new sign-ups; re-read the flag when it closes.
+  const [welcomeTick, setWelcomeTick] = useState(0);
+  useEffect(() => {
+    const onDone = () => setWelcomeTick((t) => t + 1);
+    window.addEventListener("ts:welcome-done", onDone);
+    return () => window.removeEventListener("ts:welcome-done", onDone);
+  }, []);
   useEffect(() => {
     if (!kvReady || sub.loading || !sub.isWelcomeTrial) return;
     let seen = true;
     try { seen = nsGet("ts-welcome-trial-seen-v1") === "1"; } catch { seen = false; }
     setWelcomeSeen(seen);
-  }, [kvReady, sub.loading, sub.isWelcomeTrial, sub.welcomeTrialEnd]);
+  }, [kvReady, sub.loading, sub.isWelcomeTrial, sub.welcomeTrialEnd, welcomeTick]);
   const closeWelcome = () => {
     try { nsSet("ts-welcome-trial-seen-v1", "1"); } catch { /* ignore */ }
     setWelcomeSeen(true);
   };
   const showChoice = !sub.loading && sub.welcomeTrialEnded && !choiceSeen && !isCheckoutFlow && !pricingOpen;
-  const showWelcome = !sub.loading && sub.isWelcomeTrial && !welcomeSeen && !isCheckoutFlow && !pricingOpen;
+  const showWelcome = !sub.loading && sub.isWelcomeTrial && !welcomeSeen && !isCheckoutFlow && !pricingOpen && !isWelcomePending(getSession());
   const closeChoice = (goPro: boolean) => {
     try { nsSet("ts-trial-choice-v1", "1"); } catch { /* ignore */ }
     setChoiceSeen(true);

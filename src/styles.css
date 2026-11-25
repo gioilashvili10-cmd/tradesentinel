@@ -986,15 +986,15 @@ html[data-motion="off"],
    --theme-metric-accent  → numeric metrics, percentages, stats typography
    Both fall back to the active cyan accent. */
 :root {
-  --theme-ui-accent: #f2f2ee;
-  --theme-ui-rgb: 242, 242, 238;
-  --theme-metric-accent: #9be3b4;
-  --theme-metric-rgb: 155, 227, 180;
-  --theme-neg-accent: #ee8b8b;
-  --theme-neg-rgb: 238, 139, 139;
-  --theme-text-accent: #f1f1ee;
-  --theme-text-rgb: 241, 241, 238;
-  --accent-rgb: 242, 242, 238; /* legacy alias — mirrors ui accent at runtime */
+  --theme-ui-accent: #808080;
+  --theme-ui-rgb: 128, 128, 128;
+  --theme-metric-accent: #f2f2f2;
+  --theme-metric-rgb: 242, 242, 242;
+  --theme-neg-accent: #d06767;
+  --theme-neg-rgb: 208, 103, 103;
+  --theme-text-accent: #d6d6d6;
+  --theme-text-rgb: 214, 214, 214;
+  --accent-rgb: 128, 128, 128; /* legacy alias — mirrors ui accent at runtime */
   /* Canvas channels — every surface/gradient derives from these so the chosen
      background color is respected exactly (including pure black). */
   --bg-rgb: 0, 0, 0;

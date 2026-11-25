@@ -87,7 +87,8 @@ export interface DisplayPrefs {
 }
 
 const KEY = "ts:display-prefs:v1";
-const DEFAULTS: DisplayPrefs = { numFontAll: "default", numFonts: {}, winRateStyle: "classic", statStyle: "classic", cardStyle: "glass", cardMotion: "soft", scoreStyle: "ring" };
+/* Default look for everyone who has not chosen their own: solid tiles, still cards, badge win rate, segment tiles, radar score. */
+const DEFAULTS: DisplayPrefs = { numFontAll: "default", numFonts: {}, winRateStyle: "badge", statStyle: "segments", cardStyle: "solid", cardMotion: "off", scoreStyle: "radar" };
 const EVT = "ts:display-prefs-change";
 
 const fontIds = new Set(NUM_FONTS.map((f) => f.id));
@@ -103,13 +104,13 @@ function sanitize(raw: unknown): DisplayPrefs {
     }
   }
   return {
-    numFontAll: fontIds.has(r.numFontAll as NumFontId) ? (r.numFontAll as NumFontId) : "default",
+    numFontAll: fontIds.has(r.numFontAll as NumFontId) ? (r.numFontAll as NumFontId) : DEFAULTS.numFontAll,
     numFonts,
-    scoreStyle: SCORE_STYLES.some((c) => c.id === r.scoreStyle) ? (r.scoreStyle as ScoreStyle) : "ring",
-    cardStyle: CARD_STYLES.some((c) => c.id === r.cardStyle) ? (r.cardStyle as CardStyle) : "glass",
-    cardMotion: CARD_MOTIONS.some((m) => m.id === r.cardMotion) ? (r.cardMotion as CardMotion) : "soft",
-    statStyle: styleIds.has(r.statStyle as WinRateStyle) ? (r.statStyle as WinRateStyle) : "classic",
-    winRateStyle: styleIds.has(r.winRateStyle as WinRateStyle) ? (r.winRateStyle as WinRateStyle) : "classic",
+    scoreStyle: SCORE_STYLES.some((c) => c.id === r.scoreStyle) ? (r.scoreStyle as ScoreStyle) : DEFAULTS.scoreStyle,
+    cardStyle: CARD_STYLES.some((c) => c.id === r.cardStyle) ? (r.cardStyle as CardStyle) : DEFAULTS.cardStyle,
+    cardMotion: CARD_MOTIONS.some((m) => m.id === r.cardMotion) ? (r.cardMotion as CardMotion) : DEFAULTS.cardMotion,
+    statStyle: styleIds.has(r.statStyle as WinRateStyle) ? (r.statStyle as WinRateStyle) : DEFAULTS.statStyle,
+    winRateStyle: styleIds.has(r.winRateStyle as WinRateStyle) ? (r.winRateStyle as WinRateStyle) : DEFAULTS.winRateStyle,
   };
 }
 

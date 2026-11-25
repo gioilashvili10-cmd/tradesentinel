@@ -10,6 +10,10 @@ export interface Session {
   fullName: string;
   email: string;
   avatarUrl?: string | null;
+  /** When the account was created (ISO). Lets the app tell a brand-new sign-up from a returning login. */
+  createdAt?: string;
+  /** True once the first-run welcome has been shown/dismissed for this account. */
+  welcomed?: boolean;
 }
 
 const SESSION_KEY = "ts-session-v1";
@@ -40,7 +44,7 @@ function writeCachedSession(s: Session | null) {
  * Priority: our own key > the profile row > whatever the provider says.
  */
 function sessionFromSupabaseUser(
-  user: { id: string; email?: string | null; user_metadata?: Record<string, unknown> | null },
+  user: { id: string; email?: string | null; created_at?: string | null; user_metadata?: Record<string, unknown> | null },
   profile?: { full_name?: string | null; avatar_url?: string | null } | null,
 ): Session {
   const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
@@ -56,14 +60,25 @@ function sessionFromSupabaseUser(
     meta.ts_avatar === ""
       ? null
       : str(meta.ts_avatar) || str(profile?.avatar_url) || str(meta.avatar_url) || str(meta.picture) || null;
-  return { userId: user.id, email: user.email ?? "", fullName, avatarUrl };
+  let welcomedLocal = false;
+  try {
+    welcomedLocal = typeof window !== "undefined" && window.localStorage.getItem(`ts:welcomed:${user.id}`) === "1";
+  } catch { /* storage blocked */ }
+  return {
+    userId: user.id,
+    email: user.email ?? "",
+    fullName,
+    avatarUrl,
+    createdAt: user.created_at ?? undefined,
+    welcomed: meta.ts_welcomed === true || welcomedLocal,
+  };
 }
 
 const sameSession = (a: Session | null, b: Session | null) =>
-  !!a && !!b && a.userId === b.userId && a.email === b.email && a.fullName === b.fullName && (a.avatarUrl ?? null) === (b.avatarUrl ?? null);
+  !!a && !!b && a.userId === b.userId && a.email === b.email && a.fullName === b.fullName && (a.avatarUrl ?? null) === (b.avatarUrl ?? null) && a.createdAt === b.createdAt && !!a.welcomed === !!b.welcomed;
 
 /** Make the cached session match this Supabase user, then refine it with the profile row (the saved source of truth). */
-function commitUser(user: { id: string; email?: string | null; user_metadata?: Record<string, unknown> | null }) {
+function commitUser(user: { id: string; email?: string | null; created_at?: string | null; user_metadata?: Record<string, unknown> | null }) {
   const first = sessionFromSupabaseUser(user);
   if (!sameSession(readCachedSession(), first)) writeCachedSession(first);
   // Not inside the auth callback itself: calling Supabase from there can dead-lock the client.
@@ -81,6 +96,16 @@ function commitUser(user: { id: string; email?: string | null; user_metadata?: R
       })
       .catch(() => {});
   }, 0);
+}
+
+/** Remember that this account has seen the first-run welcome (on this device at once, and on the account so no other device shows it). */
+export async function markWelcomed(userId: string): Promise<void> {
+  try { window.localStorage.setItem(`ts:welcomed:${userId}`, "1"); } catch { /* storage blocked */ }
+  const cur = readCachedSession();
+  if (cur && cur.userId === userId && !cur.welcomed) writeCachedSession({ ...cur, welcomed: true });
+  try {
+    await supabase.auth.updateUser({ data: { ts_welcomed: true } });
+  } catch { /* offline: the local flag still stops it from showing again here */ }
 }
 
 /** Save the name the user picked. Written where Google sign-in cannot overwrite it. */

@@ -1,5 +1,6 @@
 
 import { LogoMark } from "@/components/LogoMark";
+import { WelcomeFlow } from "@/components/WelcomeFlow";
 import { BlurBackdrop, BrandLoader } from "@/components/BrandLoader";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -404,6 +405,7 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
       <AppDock />
       <NewsNotifier />
       <TiltLockOverlay />
+      <WelcomeFlow session={session} />
       <Toaster />
     </>
   );
