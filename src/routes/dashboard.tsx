@@ -142,7 +142,9 @@ function Index() {
         </section>
 
         <section className="mt-8">
-          <WeekdayBreakdown trades={trades} />
+          <ProGate compact title="Weekday breakdown" blurb="See which days of the week make or cost you money. Included in Pro and in your 7-day trial.">
+            <WeekdayBreakdown trades={trades} />
+          </ProGate>
         </section>
 
         <section className="mt-8">
