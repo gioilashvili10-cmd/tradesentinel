@@ -46,7 +46,6 @@ import { DD_LABEL, type DrawdownKind } from "@/lib/prop-firms";
 import { CreateAccountDialog } from "@/components/CreateAccountDialog";
 import { FirmMark } from "@/components/FirmMark";
 import { Archive, Banknote, Globe, Pencil, Plus, Trash2 } from "lucide-react";
-import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 
 const TYPE_DOT: Record<AccountType, string> = {
@@ -57,7 +56,6 @@ const TYPE_DOT: Record<AccountType, string> = {
 };
 
 export function AccountSwitcher() {
-  const navigate = useNavigate();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -287,16 +285,6 @@ export function AccountSwitcher() {
               </div>
             </div>
           </DropdownMenuItem>
-          {archivedCount > 0 && (
-            <DropdownMenuItem
-              onSelect={() => navigate({ to: "/settings", search: { tab: "archives" } })}
-              className="cursor-pointer rounded-xl px-2.5 py-2 text-[11.5px] text-muted-foreground focus:bg-foreground/[0.05]"
-            >
-              <Archive className="!h-3.5 !w-3.5" />
-              <span className="flex-1">Archives</span>
-              <span className="ap-mono text-[11px] text-muted-foreground">{archivedCount}</span>
-            </DropdownMenuItem>
-          )}
         </DropdownMenuContent>
       </DropdownMenu>
       <CreateAccountDialog open={open} onOpenChange={setOpen} />
