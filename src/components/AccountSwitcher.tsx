@@ -30,6 +30,7 @@ import {
   accountEquity,
   type Account,
   type AccountType,
+  archiveAccount,
   deleteAccount,
   getActiveAccountId,
   isAllAccounts,
@@ -44,10 +45,19 @@ import { loadTrades } from "@/lib/trades";
 import { DD_LABEL, type DrawdownKind } from "@/lib/prop-firms";
 import { CreateAccountDialog } from "@/components/CreateAccountDialog";
 import { FirmMark } from "@/components/FirmMark";
-import { Banknote, Globe, Lock, Pencil, Plus, Trash2 } from "lucide-react";
+import { Archive, Banknote, Globe, Pencil, Plus, Trash2 } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 
+const TYPE_DOT: Record<AccountType, string> = {
+  Live: "bg-primary",
+  Funded: "bg-primary",
+  Evaluation: "bg-amber-300",
+  Demo: "bg-muted-foreground/60",
+};
+
 export function AccountSwitcher() {
+  const navigate = useNavigate();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -82,12 +92,14 @@ export function AccountSwitcher() {
   }, []);
 
 
+  const visible = accounts.filter((a) => !a.archived);
+  const archivedCount = accounts.length - visible.length;
   const overall = overallAccount(accounts);
   const allActive = isAllAccounts(activeId);
   const overallPnL = allTradesPnL;
   const active = allActive
     ? overall
-    : (accounts.find((a) => a.id === activeId) ?? accounts[0]);
+    : (visible.find((a) => a.id === activeId) ?? visible[0] ?? accounts[0]);
   const activePnL = allActive ? overallPnL : (pnlByAccount[active?.id ?? ""] ?? 0);
 
   // A brand-new user has no account yet: offer the way to make the first one (otherwise nothing can be journaled).
@@ -115,6 +127,17 @@ export function AccountSwitcher() {
     toast.success("Account successfully deleted");
   }
 
+  function handleArchive(e: React.MouseEvent, a: Account) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (visible.length <= 1) {
+      toast.error("Keep at least one account out of the archive.");
+      return;
+    }
+    archiveAccount(a.id);
+    toast.success(`"${a.name}" moved to Archives`, { description: "Restore it any time in Settings → Archives." });
+  }
+
   return (
     <>
       <DropdownMenu>
@@ -131,58 +154,45 @@ export function AccountSwitcher() {
           </button>
         </DropdownMenuTrigger>
 
-        <DropdownMenuContent align="end" className="w-80 border-primary/20 bg-background">
-          <DropdownMenuLabel className="flex items-center justify-between text-xs uppercase tracking-widest text-muted-foreground">
-            Trading Accounts
-            <span className="rounded-full border border-border/60 bg-background/60 px-2 py-0.5 text-[10px] font-semibold text-foreground/80">
-              {accounts.length} Account{accounts.length === 1 ? "" : "s"}
+        <DropdownMenuContent align="end" sideOffset={10} className="max-h-[78vh] w-[340px] overflow-y-auto border-border/70 bg-background p-1.5 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]">
+          <div className="flex items-center justify-between px-2.5 pb-1.5 pt-2">
+            <span className="text-[10px] font-medium uppercase tracking-[0.24em] text-muted-foreground">Trading accounts</span>
+            <span className="text-[10px] font-medium tracking-wide text-muted-foreground">
+              {visible.length} {visible.length === 1 ? "account" : "accounts"}
             </span>
-          </DropdownMenuLabel>
-          <DropdownMenuSeparator className="bg-border/40" />
+          </div>
+
+          {/* Overall — the whole book in one line */}
           <DropdownMenuItem
             onSelect={(e) => {
               e.preventDefault();
               setActiveAccountId(ALL_ACCOUNTS_ID);
             }}
-            className="relative cursor-pointer focus:bg-primary/5"
+            className={`group/row relative mb-1 cursor-pointer rounded-xl px-2.5 py-2.5 focus:bg-foreground/[0.05] ${allActive ? "bg-primary/[0.07]" : ""}`}
           >
-            {allActive && (
-              <span className="absolute left-0 top-1/2 h-6 w-0.5 -translate-y-1/2 rounded-r-full bg-primary shadow-[0_0_8px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]" />
-            )}
-            <div className="flex w-full items-center gap-2 pl-1.5">
-              <span className="flex h-7 w-7 items-center justify-center rounded-md border border-primary/30 bg-primary/10 text-primary">
-                <Globe className="h-4 w-4" />
+            {allActive && <span aria-hidden className="absolute left-0 top-1/2 h-7 w-[2px] -translate-y-1/2 rounded-r-full bg-primary" />}
+            <div className="flex w-full items-center gap-3">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border border-border/70 bg-foreground/[0.04] text-primary">
+                <Globe className="!h-[17px] !w-[17px]" />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <span className="truncate text-sm font-semibold text-foreground">
-                    Overall Performance
-                  </span>
-                  {allActive && (
-                    <span className="rounded-full bg-primary/20 px-1.5 py-0.5 text-[9px] font-bold text-primary">
-                      ACTIVE
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="font-mono text-xs font-semibold text-amber-300">
+                <div className="truncate text-[13.5px] font-semibold tracking-tight text-foreground">Overall Performance</div>
+                <div className="mt-0.5 flex items-center gap-2">
+                  <span className="ap-mono text-[12px] font-medium text-foreground">
                     ${accountEquity(overall, overallPnL).toLocaleString(undefined, { maximumFractionDigits: 2 })}
                   </span>
-                  <span className="text-[10px] text-muted-foreground">
-                    all {accounts.length} account{accounts.length === 1 ? "" : "s"}
+                  <span className="text-[10.5px] text-muted-foreground">
+                    {archivedCount > 0 ? `${visible.length} active · ${archivedCount} archived` : `${accounts.length} account${accounts.length === 1 ? "" : "s"}`}
                   </span>
                 </div>
               </div>
-              <span
-                title="Locked — this view is always available"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground/60"
-              >
-                <Lock className="h-3.5 w-3.5" />
-              </span>
+              {allActive && <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />}
             </div>
           </DropdownMenuItem>
-          <DropdownMenuSeparator className="bg-border/40" />
-          {accounts.map((a) => {
+
+          <div className="mx-2.5 my-1 h-px bg-border/50" />
+
+          {visible.map((a) => {
             const isActive = a.id === activeId;
             return (
               <DropdownMenuItem
@@ -191,73 +201,102 @@ export function AccountSwitcher() {
                   e.preventDefault();
                   setActiveAccountId(a.id);
                 }}
-                className="relative cursor-pointer focus:bg-primary/5"
+                className={`group/row relative cursor-pointer rounded-xl px-2.5 py-2.5 focus:bg-foreground/[0.05] ${isActive ? "bg-primary/[0.07]" : ""}`}
               >
-                {isActive && (
-                  <span className="absolute left-0 top-1/2 h-6 w-0.5 -translate-y-1/2 rounded-r-full bg-primary shadow-[0_0_8px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]" />
-                )}
-                <div className="flex w-full items-center gap-2 pl-1.5">
-                  {a.firm ? <FirmMark id={a.firm} size={22} /> : <Glyph value={a.icon} className="h-5 w-5 shrink-0" />}
+                {isActive && <span aria-hidden className="absolute left-0 top-1/2 h-7 w-[2px] -translate-y-1/2 rounded-r-full bg-primary" />}
+                <div className="flex w-full items-center gap-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-[10px]">
+                    {a.firm ? (
+                      <FirmMark id={a.firm} size={36} />
+                    ) : (
+                      <span className="grid h-9 w-9 place-items-center rounded-[10px] border border-border/70 bg-foreground/[0.04]">
+                        <Glyph value={a.icon} className="h-[18px] w-[18px] shrink-0" />
+                      </span>
+                    )}
+                  </span>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="truncate text-sm font-semibold text-foreground">{a.name}</span>
-                      {isActive && (
-                        <span className="rounded-full bg-primary/20 px-1.5 py-0.5 text-[9px] font-bold text-primary">
-                          ACTIVE
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-mono text-xs font-semibold text-amber-300">
+                    <div className="truncate text-[13.5px] font-semibold tracking-tight text-foreground">{a.name}</div>
+                    <div className="mt-0.5 flex items-center gap-2">
+                      <span className="ap-mono text-[12px] font-medium text-foreground">
                         ${accountEquity(a, pnlByAccount[a.id] ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}
                       </span>
                       {!!a.payouts && a.payouts > 0 && (
-                        <span className="rounded-full border border-primary/25 bg-primary/10 px-1.5 py-[1px] font-mono text-[9px] font-semibold text-primary">
-                          −${a.payouts.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                        <span className="text-[10.5px] text-muted-foreground">
+                          paid out ${a.payouts.toLocaleString(undefined, { maximumFractionDigits: 0 })}
                         </span>
                       )}
                     </div>
                   </div>
-                  <span className={`rounded-full border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${ACCOUNT_TYPE_STYLES[a.type]}`}>
-                    {a.type}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setEditing(a);
-                    }}
-                    className="ml-1 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-primary/10 hover:text-primary"
-                    aria-label={`Edit ${a.name}`}
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => handleDelete(e, a)}
-                    disabled={accounts.length <= 1}
-                    className="ml-1 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-destructive/10 hover:text-destructive disabled:cursor-not-allowed disabled:opacity-30"
-                    aria-label={`Delete ${a.name}`}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+
+                  {/* the stage label and the row actions share one slot: label at rest, actions on hover */}
+                  <div className="grid shrink-0 items-center justify-items-end">
+                    <span className="col-start-1 row-start-1 inline-flex items-center gap-1.5 text-[9.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground transition-opacity duration-150 group-data-[highlighted]/row:opacity-0 [@media(hover:none)]:hidden">
+                      <i className={`h-1.5 w-1.5 rounded-full ${TYPE_DOT[a.type]}`} />
+                      {a.type}
+                    </span>
+                    <span className="col-start-1 row-start-1 flex items-center gap-0.5 opacity-0 transition-opacity duration-150 group-data-[highlighted]/row:opacity-100 [@media(hover:none)]:opacity-100">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setEditing(a);
+                        }}
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.08] hover:text-foreground"
+                        aria-label={`Edit ${a.name}`}
+                        title="Edit"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => handleArchive(e, a)}
+                        disabled={visible.length <= 1}
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.08] hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30"
+                        aria-label={`Archive ${a.name}`}
+                        title="Move to Archives"
+                      >
+                        <Archive className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => handleDelete(e, a)}
+                        disabled={accounts.length <= 1}
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors ap-danger disabled:cursor-not-allowed disabled:opacity-30"
+                        aria-label={`Delete ${a.name}`}
+                        title="Delete"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </span>
+                  </div>
                 </div>
               </DropdownMenuItem>
             );
           })}
-          <DropdownMenuSeparator className="bg-border/40" />
-          <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setOpen(true); }} className="cursor-pointer focus:bg-primary/5">
-            <div className="flex w-full items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/15 text-primary">
-                <Plus className="h-4 w-4" />
+
+          <div className="mx-2.5 my-1 h-px bg-border/50" />
+          <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setOpen(true); }} className="cursor-pointer rounded-xl px-2.5 py-2.5 focus:bg-foreground/[0.05]">
+            <div className="flex w-full items-center gap-3">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border border-dashed border-border/80 text-muted-foreground">
+                <Plus className="!h-4 !w-4" />
               </span>
-              <div>
-                <div className="text-sm font-semibold text-primary">Create New Account</div>
-                <div className="text-[10px] text-muted-foreground">Add another trading account</div>
+              <div className="min-w-0">
+                <div className="text-[13.5px] font-semibold tracking-tight text-foreground">New account</div>
+                <div className="text-[10.5px] text-muted-foreground">Prop firm, personal or demo</div>
               </div>
             </div>
           </DropdownMenuItem>
+          {archivedCount > 0 && (
+            <DropdownMenuItem
+              onSelect={() => navigate({ to: "/settings", search: { tab: "archives" } })}
+              className="cursor-pointer rounded-xl px-2.5 py-2 text-[11.5px] text-muted-foreground focus:bg-foreground/[0.05]"
+            >
+              <Archive className="!h-3.5 !w-3.5" />
+              <span className="flex-1">Archives</span>
+              <span className="ap-mono text-[11px] text-muted-foreground">{archivedCount}</span>
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
       <CreateAccountDialog open={open} onOpenChange={setOpen} />

@@ -22,6 +22,8 @@ export interface Account {
   stage?: "Evaluation" | "Funded";
   /** Rule limits tracked on the dashboard (profit target, MLL, DLL). */
   rules?: AccountRules;
+  /** Tucked away: hidden from the account switcher and the trade form, kept (with its trades) under Settings → Archives. */
+  archived?: boolean;
 }
 
 /** Live equity for an account: starting balance + net P&L − payouts. */
@@ -99,8 +101,8 @@ export function getActiveAccountId(): string | null {
   const id = nsGet(ACTIVE_KEY);
   const accounts = loadAccounts();
   if (isAllAccounts(id)) return ALL_ACCOUNTS_ID;
-  if (id && id.trim() && accounts.some((a) => a.id === id)) return id;
-  return accounts[0]?.id ?? null;
+  if (id && id.trim() && accounts.some((a) => a.id === id && !a.archived)) return id;
+  return (accounts.find((a) => !a.archived) ?? accounts[0])?.id ?? null;
 }
 
 export function setActiveAccountId(id: string | null) {
@@ -116,7 +118,21 @@ export function setActiveAccountId(id: string | null) {
 export function getLoggingAccountId(): string {
   const active = getActiveAccountId();
   if (active && !isAllAccounts(active)) return active;
-  return loadAccounts()[0]?.id ?? ensureDefaultAccount().id;
+  const all = loadAccounts();
+  return (all.find((a) => !a.archived) ?? all[0])?.id ?? ensureDefaultAccount().id;
+}
+
+/** Move an account out of the way. Its trades stay in the journal and in Overall Performance. */
+export function archiveAccount(id: string) {
+  if (isAllAccounts(id)) return;
+  const was = nsGet(ACTIVE_KEY) === id;
+  const list = loadAccounts().map((a) => (a.id === id ? { ...a, archived: true } : a));
+  saveAccounts(list);
+  if (was) setActiveAccountId(list.find((a) => !a.archived)?.id ?? null);
+}
+
+export function restoreAccount(id: string) {
+  updateAccount(id, { archived: false });
 }
 
 export function deleteAccount(id: string) {

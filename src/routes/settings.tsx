@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { BillingSection } from "@/components/settings/BillingSection";
 import { AppearanceSection } from "@/components/settings/AppearanceSection";
+import { ArchivesSection } from "@/components/settings/ArchivesSection";
 import { ProGate } from "@/components/ProGate";
 import { DesktopAppCard } from "@/components/settings/DesktopAppCard";
 
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/settings")({
   validateSearch: (s: Record<string, unknown>) => {
     const v = s.tab as string;
     return {
-      tab: v === "billing" || v === "appearance" ? v : "profile",
+      tab: v === "billing" || v === "appearance" || v === "archives" ? v : "profile",
     };
   },
 
@@ -185,15 +186,16 @@ function SettingsPage() {
         onValueChange={(v) =>
           navigate({
             to: "/settings",
-            search: { tab: v as "profile" | "billing" | "appearance" },
+            search: { tab: v as "profile" | "billing" | "appearance" | "archives" },
             replace: true,
           })
         }
         className="w-full"
       >
-        <TabsList className="mb-6 grid w-full grid-cols-3 gap-1 bg-white/[0.03] p-1">
+        <TabsList className="mb-6 grid w-full grid-cols-4 gap-1 bg-white/[0.03] p-1">
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="appearance">Appearance</TabsTrigger>
+          <TabsTrigger value="archives">Archives</TabsTrigger>
           <TabsTrigger value="billing">Billing</TabsTrigger>
         </TabsList>
 
@@ -330,6 +332,10 @@ function SettingsPage() {
           <ProGate title="Appearance studio" blurb="Colours, backgrounds, fonts, card styles and saved looks. Included in Pro and in your 7-day trial.">
             <AppearanceSection />
           </ProGate>
+        </TabsContent>
+
+        <TabsContent value="archives" className="mt-0">
+          <ArchivesSection />
         </TabsContent>
 
         <TabsContent value="billing" className="mt-0">

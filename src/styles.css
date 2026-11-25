@@ -3443,3 +3443,6 @@ html.perf-lite .name-shimmer { animation: none !important; background-position: 
 /* ---- Appearance studio: the app forces theme text colour onto buttons/mono, so these opt out ---- */
 .ap-mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace !important; letter-spacing: 0.16em; font-variant-numeric: tabular-nums; }
 html .ap-solid, html .ap-solid * { color: var(--background) !important; }
+
+/* destructive affordance that is quiet at rest: the global red-class overrides would tint it permanently, so it is class-gated */
+html .ap-danger:hover { background-color: rgba(var(--theme-neg-rgb), 0.16) !important; color: color-mix(in srgb, var(--theme-neg-accent) 90%, white) !important; }

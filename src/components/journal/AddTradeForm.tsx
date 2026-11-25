@@ -110,7 +110,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
   const [selectedAccounts, setSelectedAccounts] = useState<string[]>([]);
 
   useEffect(() => {
-    setAccounts(loadAccounts());
+    setAccounts(loadAccounts().filter((a) => !a.archived));
   }, []);
 
   function reset() {

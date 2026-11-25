@@ -106,19 +106,19 @@ function rowToAccount(r: AccountRow): Account {
 }
 
 // Prop-firm preset + rule limits ride in the existing nullable `status` text column as JSON, so no schema change is needed.
-function parseMeta(raw: string | null | undefined): Pick<Account, "firm" | "stage" | "rules"> {
+function parseMeta(raw: string | null | undefined): Pick<Account, "firm" | "stage" | "rules" | "archived"> {
   if (!raw || raw[0] !== "{") return {};
   try {
-    const m = JSON.parse(raw) as Pick<Account, "firm" | "stage" | "rules">;
-    return { firm: m.firm, stage: m.stage, rules: m.rules };
+    const m = JSON.parse(raw) as Pick<Account, "firm" | "stage" | "rules" | "archived">;
+    return { firm: m.firm, stage: m.stage, rules: m.rules, ...(m.archived ? { archived: true } : {}) };
   } catch {
     return {};
   }
 }
 
 function metaOf(a: Account): string | null {
-  if (!a.firm && !a.rules) return null;
-  return JSON.stringify({ firm: a.firm, stage: a.stage, rules: a.rules });
+  if (!a.firm && !a.rules && !a.archived) return null;
+  return JSON.stringify({ firm: a.firm, stage: a.stage, rules: a.rules, archived: a.archived ? true : undefined });
 }
 
 function accountToRow(a: Account, userId: string): AccountRow {
