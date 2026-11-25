@@ -68,6 +68,7 @@ async function handleSubscriptionCreated(data: any, env: PaddleEnv) {
       .from("subscriptions")
       .select("id")
       .eq("user_id", userId)
+      .eq("environment", env) // test (sandbox) subscriptions must not burn a real trial
       .neq("paddle_subscription_id", id)
       .limit(1);
     trialUsedBefore = !!prior && prior.length > 0;
