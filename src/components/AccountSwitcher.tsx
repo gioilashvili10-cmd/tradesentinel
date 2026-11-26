@@ -45,7 +45,7 @@ import { loadTrades } from "@/lib/trades";
 import { DD_LABEL, type DrawdownKind } from "@/lib/prop-firms";
 import { CreateAccountDialog } from "@/components/CreateAccountDialog";
 import { FirmMark } from "@/components/FirmMark";
-import { Archive, Banknote, Globe, Pencil, Plus, Trash2 } from "lucide-react";
+import { Archive, Banknote, ChevronDown, Globe, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 export function AccountSwitcher() {
@@ -136,12 +136,7 @@ export function AccountSwitcher() {
           <button className="isl-chip">
             {active.firm ? <FirmMark id={active.firm} size={16} /> : <Glyph value={active.icon} className="h-[13px] w-[13px] shrink-0" />}
             <span className="isl-name truncate">{active.name}</span>
-            <span className="isl-x">
-              <span className="isl-x-in flex items-center gap-2">
-                <span className="isl-sub !mt-0">${accountEquity(active, activePnL).toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
-                <span className={`isl-type ${ACCOUNT_TYPE_STYLES[active.type]}`}>{active.type}</span>
-              </span>
-            </span>
+            <ChevronDown className="h-3 w-3 shrink-0 opacity-50" strokeWidth={2} />
           </button>
         </DropdownMenuTrigger>
 

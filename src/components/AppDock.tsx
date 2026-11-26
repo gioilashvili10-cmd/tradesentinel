@@ -16,18 +16,44 @@ const items = [
   { title: "Galaxy", url: "/galaxy", icon: GalaxyIcon },
 ] as const;
 
+function useNavItems() {
+  const { isAdmin } = useIsAdmin();
+  return useMemo(
+    () => (isAdmin ? [...items, { title: "Admin", url: "/admin", icon: ShieldCheck } as const] : items),
+    [isAdmin],
+  );
+}
+
 /**
- * Bottom dock — icons only. With a mouse it rests out of the way (just a thin handle) and rises when the pointer reaches the
+ * The navigation inside the top bar (desktop / tablet). Icons only; the page you are on opens into a light pill with its name.
+ */
+function IslandNavComponent() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const visible = useNavItems();
+  return (
+    <nav aria-label="Main" className="isl-nav">
+      {visible.map((item) => {
+        const active = pathname.startsWith(item.url);
+        return (
+          <Link key={item.url} to={item.url} title={item.title} aria-label={item.title} aria-current={active ? "page" : undefined} className={`isl-nav-item ${active ? "is-active" : ""}`}>
+            <item.icon className="isl-nav-icon" strokeWidth={1.7} />
+            <span className="isl-nav-lbl">{item.title}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+export const IslandNav = memo(IslandNavComponent);
+
+/**
+ * Bottom dock (phones only — wider screens use the top bar) — icons only. With a mouse it rests out of the way (just a thin handle) and rises when the pointer reaches the
  * bottom edge; on touch screens it stays visible. Only the hovered icon lifts.
  */
 function AppDockComponent() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { isAdmin } = useIsAdmin();
   const isActive = (url: string) => pathname.startsWith(url);
-  const visible = useMemo(
-    () => (isAdmin ? [...items, { title: "Admin", url: "/admin", icon: ShieldCheck } as const] : items),
-    [isAdmin],
-  );
+  const visible = useNavItems();
 
   return (
     <>

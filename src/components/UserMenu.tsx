@@ -94,12 +94,6 @@ export function UserMenu({ session }: Props) {
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger asChild>
           <button type="button" aria-label="Open account menu" className="isl-user group">
-            <span className="isl-x isl-x-user">
-              <span className="isl-x-in flex flex-col items-end gap-[3px] pr-1.5">
-                <span className="isl-name name-shimmer max-w-[150px] truncate">{session.fullName}</span>
-                <span className="isl-sub !mt-0 max-w-[170px] truncate">{session.email}</span>
-              </span>
-            </span>
             <div className="relative">
               <Avatar className="h-7 w-7 ring-1 ring-border/60 transition-all group-hover:ring-primary/50">
                 {displayUrl && <AvatarImage src={displayUrl} alt={session.fullName} />}
@@ -133,7 +127,7 @@ export function UserMenu({ session }: Props) {
             </Avatar>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <span className="name-shimmer truncate text-[14px] font-semibold tracking-tight">{session.fullName}</span>
+                <span className="truncate text-[14px] font-semibold tracking-tight">{session.fullName}</span>
                 <span
                   className="shrink-0 rounded-full border px-1.5 py-px text-[9px] font-semibold uppercase tracking-[0.14em]"
                   style={{ borderColor: "rgba(var(--theme-ui-rgb), 0.38)", background: "rgba(var(--theme-ui-rgb), 0.1)", color: "var(--theme-ui-accent)" }}

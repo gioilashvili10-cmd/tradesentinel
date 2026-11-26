@@ -3409,3 +3409,29 @@ html .ap-tab { opacity: 0.5; border-radius: 0 !important; background: transparen
 html .ap-tab:hover { opacity: 0.85; }
 html .ap-tab[data-state="active"] { opacity: 1; border-bottom-color: rgba(var(--theme-ui-rgb, 255, 255, 255), 1); }
 html .ap-tab:focus-visible { outline: 1px solid rgba(var(--theme-ui-rgb, 255, 255, 255), 0.5); outline-offset: -2px; }
+
+
+/* ==========================================================================
+   UNIFIED TOP BAR — one quiet floating bar: mark, pages (icons, the open page is a light pill with its name), account, you.
+   Flat surface, hairline border, no glow. Phones keep the bottom dock instead (this bar would not fit).
+   ========================================================================== */
+.isl { gap: 4px; height: 38px; padding: 3px 3px 3px 14px; background: rgba(var(--bg-rgb), 0.84); border: 1px solid rgba(var(--tint-rgb), 0.09); box-shadow: 0 16px 36px -20px rgba(0, 0, 0, 0.9); }
+.isl:hover, .isl:has([data-state="open"]) { border-color: rgba(var(--tint-rgb), 0.13); box-shadow: 0 16px 36px -20px rgba(0, 0, 0, 0.9); }
+.isl .isl-x-word { grid-template-columns: 1fr; }
+.isl .isl-x-word .isl-x-in { opacity: 1; filter: none; transform: none; }
+.isl-word { font-size: 13px; padding-left: 8px; padding-right: 2px; }
+.isl-div { flex: none; width: 1px; height: 16px; margin: 0 6px; background: rgba(var(--tint-rgb), 0.12); }
+.isl .isl-chip, .isl .isl-user { height: 32px; }
+.isl-nav { display: flex; align-items: center; gap: 2px; }
+.isl-nav-item { display: flex; align-items: center; justify-content: center; height: 32px; min-width: 32px; padding: 0 8px; border-radius: 999px; text-decoration: none; outline: none; transition: background 260ms ease, color 200ms ease; }
+html .isl-nav-item { color: rgba(var(--theme-text-rgb), 0.48) !important; }
+html .isl-nav-item:hover, html .isl-nav-item:focus-visible { color: rgba(var(--theme-text-rgb), 0.95) !important; background: rgba(var(--tint-rgb), 0.06) !important; }
+html .isl-nav-item.is-active { background: rgb(var(--theme-text-rgb)) !important; color: rgb(var(--bg-rgb)) !important; padding: 0 13px 0 10px; }
+.isl-nav-icon { width: 16px; height: 16px; flex: none; }
+.isl-nav-lbl { display: block; max-width: 0; margin-left: 0; overflow: hidden; opacity: 0; white-space: nowrap; font-size: 12.5px; font-weight: 600; letter-spacing: -0.005em; transition: max-width 420ms cubic-bezier(.32, .72, 0, 1), margin 420ms cubic-bezier(.32, .72, 0, 1), opacity 260ms ease; }
+.isl-nav-item.is-active .isl-nav-lbl { max-width: 110px; margin-left: 7px; opacity: 1; }
+@media (min-width: 641px) { .dk, .dk-zone { display: none !important; } }
+@media (max-width: 900px) { .isl .isl-x-word { display: none; } .isl .isl-chip { max-width: 120px; } }
+@media (max-width: 760px) { .isl-nav-item { padding: 0 7px; min-width: 30px; } html .isl-nav-item.is-active { padding: 0 7px; } .isl-nav-item.is-active .isl-nav-lbl { display: none; } }
+@media (max-width: 640px) { .isl-nav, .isl-div { display: none; } }
+@media (prefers-reduced-motion: reduce) { .isl-nav-item, .isl-nav-lbl { transition: none; } }
