@@ -37,13 +37,29 @@ const DEFAULTS: ThemePrefs = {
 };
 const STORAGE_KEY = "ts:theme-prefs:v9";
 /** Whose cloud look this device last confirmed. Same account + a stored look = show the app at once; otherwise wait for the cloud. */
-const OWNER_KEY = "ts:theme-owner";
+// v2: older devices may hold a stale copy of the look (it used to be stored only when saved on THAT device), so they re-read the account once.
+const OWNER_KEY = "ts:theme-owner:v2";
 
 function lookTrusted(userId: string): boolean {
   try {
     return !!window.localStorage.getItem(STORAGE_KEY) && window.localStorage.getItem(OWNER_KEY) === userId;
   } catch {
     return false;
+  }
+}
+/**
+ * Keep this device's copy equal to the account's look. Without this the copy only changed when saving here, so a look
+ * changed elsewhere made every visit open in the old colours and then swap — the flash after signing in.
+ * The Performance Mode choice is only written if the person had already made one (it switches off weak-device auto-detect).
+ */
+function cacheLook(p: ThemePrefs) {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const had = raw ? typeof (JSON.parse(raw) as Partial<ThemePrefs>)?.perfMode === "boolean" : false;
+    const { perfMode, ...rest } = p;
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(had ? { ...rest, perfMode } : rest));
+  } catch {
+    /* storage unavailable */
   }
 }
 function markLookOwner(userId: string) {
@@ -439,6 +455,7 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
       const next = { ...prefsFromRow(data as unknown as Parameters<typeof prefsFromRow>[0]), perfMode: prefsRef.current.perfMode };
       if (typeof (data as unknown as { glow_intensity?: number | null }).glow_intensity !== "number") next.glowIntensity = prefsRef.current.glowIntensity;
       setState(next);
+      cacheLook(next);
       setSavedPrefs(next);
       setSaveState("saved");
       setSaveError(null);
