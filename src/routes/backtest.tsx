@@ -255,7 +255,7 @@ function BacktestPage() {
     source_error: "The data provider didn't respond. Try again in a moment.",
   };
   const why = (e: string, d?: string) => (DEEP_ERR[e] ?? DEEP_ERR.source_error) + (d ? ` (${d})` : "");
-  type LoadOut = { bars: Bar[]; store: Record<string, Bar[]>; startDay: string; laters: { sy: string; p: Promise<{ hist: Tier[]; warn?: string }> }[]; others: string[] };
+  type LoadOut = { bars: Bar[]; store: Record<string, Bar[]>; startDay: string; laters: { sy: string; p: Promise<{ hist: Tier[]; warn?: string }> }[]; others: string[]; hist: Record<string, Tier[]> };
   type Loaded = { ok: true; bars: Bar[]; hist?: Tier[]; warn?: string; later?: Promise<{ hist: Tier[]; warn?: string }> } | { ok: false; error: string; detail?: string };
   type DeepJob = { kind: "fine" | "hour" | "day"; sym: string; from: string; days: number };
   type JobResult = { bars?: Bar[]; error?: string; detail?: string };
@@ -476,7 +476,7 @@ function BacktestPage() {
       setHist(h2);
       const histFrom = h2[symbol]?.[0]?.bars[0]?.t;
       setLoadedLabel(`${[symbol, ...Object.keys(st2)].map((sy) => lookup(sy).name).join(" + ")} · ${main.bars.length.toLocaleString()} candles · ${isoDay(main.bars[0].t)} → ${isoDay(main.bars[main.bars.length - 1].t)}${histFrom ? ` · history behind it from ${isoDay(histFrom)}` : " · earlier history keeps loading in the background"}`);
-      return { bars: main.bars, store: st2, startDay, laters, others: Object.keys(st2) };
+      return { bars: main.bars, store: st2, startDay, laters, others: Object.keys(st2), hist: h2 };
     } finally {
       setLoading(false);
     }
@@ -780,14 +780,14 @@ function BacktestPage() {
     if (over) { setBars(over.bars); barsRef.current = over.bars; setStore(over.store); storeRef.current = over.store; }
     for (const l of over?.laters ?? []) {
       // earlier-years tiers arrive after the replay has opened: keep them with the session too
-      void l.p.then(({ hist: th }) => { if (sessionId.current === id && th.length) void putSessionBars(id, Object.fromEntries(th.map((t) => [`${l.sy}~r${t.res}`, t.bars]))); }).catch(() => {});
+      void l.p.then(({ hist: th }) => { if (th.length) void putSessionBars(id, Object.fromEntries(th.map((t) => [`${l.sy}~r${t.res}`, t.bars]))); }).catch(() => {});
     }
     // keep the candles in this browser so the session can be resumed later (also offline)
     void putSessionBars(id, {
       [symbol]: sBars,
       ...Object.fromEntries(syms.slice(1).map((sy) => [sy, sStore[sy]])),
       // earlier-years tiers (hourly / daily) are stored next to the replay candles
-      ...Object.fromEntries(syms.flatMap((sy) => (over ? [] : hist[sy] ?? []).map((t) => [`${sy}~r${t.res}`, t.bars] as const))),
+      ...Object.fromEntries(syms.flatMap((sy) => ((over ? over.hist : hist)[sy] ?? []).map((t) => [`${sy}~r${t.res}`, t.bars] as const))),
     });
     // the session exists from this moment (even if you leave the page right now)
     saveSessionRec({
@@ -894,6 +894,21 @@ function BacktestPage() {
       meta.current = { createdAt: rec.createdAt, strategy: rec.strategy, startT: rec.startT, dataFrom: rec.dataFrom, dataTo: rec.dataTo };
       setSessionName(rec.name);
       enterReplay(main, rec.symbols, rec.state, i);
+      // history that was never saved with this session (you left before it finished loading, or the browser dropped it): fetch it again in the background and keep it
+      for (const sy of rec.symbols) {
+        if (rebuilt.some((r) => r.sy === sy) || (h2[sy] ?? []).some((t) => t.res === 1440) || !hasDeepHistory(sy)) continue;
+        void (async () => {
+          try {
+            // the history only depends on where the replay candles begin, so a short window from there is enough
+            const r = await loadDeepSymbol(sy, { fromDay: isoDay(rec.dataFrom), toDay: isoDay(rec.dataFrom + 4 * dayMs) });
+            if (!r.ok || !r.later) return;
+            const { hist: th } = await r.later;
+            if (!th.length) return;
+            void putSessionBars(rec.id, Object.fromEntries(th.map((t) => [`${sy}~r${t.res}`, t.bars])));
+            if (sessionId.current === rec.id) setHist((m) => ({ ...m, [sy]: th }));
+          } catch { /* the replay itself doesn't need the earlier years */ }
+        })();
+      }
       // the longer history behind a restored session arrives in the background, and is kept for next time
       for (const { sy, p } of rebuilt) {
         void p.then(({ hist: th }) => {
