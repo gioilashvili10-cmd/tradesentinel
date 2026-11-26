@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Session } from "@/lib/auth";
-import { isWelcomePending } from "@/lib/welcome";
+import { WELCOME_FLOW_FROM, isWelcomePending } from "@/lib/welcome";
 
 const SERIF = '"Instrument Serif", "Times New Roman", serif';
 const MONO = '"JetBrains Mono", ui-monospace, monospace';
@@ -22,37 +22,55 @@ function markToday(userId: string) {
   try { localStorage.setItem(`ts:wb:${userId}`, dayKey()); } catch { /* private mode: it will simply show once per visit */ }
 }
 
+function hasKey(userId: string): boolean {
+  try { return localStorage.getItem(`ts:wb:${userId}`) !== null; } catch { return false; }
+}
+
 /**
- * "Welcome back": the top bar itself grows downward once a day, writes the greeting, rests a few seconds, then folds back.
- * Never on the first visit of a brand-new account (that has its own welcome), never on every page load.
+ * The greeting: the top bar itself grows downward, writes it, rests a few seconds, then folds back.
+ *  - a brand-new account is greeted with just "Welcome" (once, right after its first-run screen closes)
+ *  - after that, "Welcome back" once a day — never on every page load
  */
 export function WelcomeBack({ session }: { session: Session }) {
   const [phase, setPhase] = useState<"idle" | "ready" | "in" | "out" | "gone">("idle");
+  const [word, setWord] = useState("Welcome back");
+  const timers = useRef<number[]>([]);
 
+  const run = (w: string, delay: number) => {
+    handled = true;
+    markToday(session.userId);
+    setWord(w);
+    setPhase("ready"); // mounted closed, so opening it is a transition
+    timers.current.forEach(window.clearTimeout);
+    timers.current = [
+      window.setTimeout(() => setPhase("in"), delay),
+      window.setTimeout(() => setPhase("out"), delay + 1000 + 3600),
+      window.setTimeout(() => setPhase("gone"), delay + 1000 + 3600 + 1000),
+    ];
+  };
+
+  // A new account has just closed its first-run screen: this is its first greeting.
   useEffect(() => {
-    // a new account sees the full welcome today: no second greeting right after it
-    const onDone = () => { handled = true; markToday(session.userId); };
+    const onDone = () => { if (!hasKey(session.userId)) run("Welcome", 1300); else { handled = true; markToday(session.userId); } };
     window.addEventListener("ts:welcome-done", onDone);
     return () => window.removeEventListener("ts:welcome-done", onDone);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session.userId]);
 
   useEffect(() => {
     if (handled) return;
-    if (isWelcomePending(session)) return;
+    if (isWelcomePending(session)) return; // its first-run screen comes first; the greeting follows it
     handled = true;
     let last: string | null = null;
     try { last = localStorage.getItem(`ts:wb:${session.userId}`); } catch { /* ignore */ }
     if (last === dayKey()) { setPhase("gone"); return; }
-    markToday(session.userId);
-    setPhase("ready"); // mounted closed, so opening it is a transition
-    const t = [
-      window.setTimeout(() => setPhase("in"), 1000),
-      window.setTimeout(() => setPhase("out"), 1000 + 1000 + 3400),
-      window.setTimeout(() => setPhase("gone"), 1000 + 1000 + 3400 + 1000),
-    ];
-    return () => t.forEach(window.clearTimeout);
+    const created = Date.parse(session.createdAt || "");
+    const isNewAccount = Number.isFinite(created) && created >= WELCOME_FLOW_FROM;
+    run(isNewAccount && last === null ? "Welcome" : "Welcome back", 1000);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => () => timers.current.forEach(window.clearTimeout), []);
 
   if (phase === "idle" || phase === "gone") return null;
 
@@ -69,11 +87,11 @@ export function WelcomeBack({ session }: { session: Session }) {
     >
       <div className="wb-in">
         <div className="wb-cap" style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.34em", textTransform: "uppercase" }}>
-          <span style={{ opacity: 0.5 }}>Welcome back</span>
+          <span style={{ opacity: 0.5 }}>{word}</span>
         </div>
         {name && (
-          <div className="wb-name" style={{ fontFamily: SERIF, fontSize: 30, fontStyle: "italic", lineHeight: 1.05, letterSpacing: "-0.01em" }}>
-            {name}
+          <div className="wb-name" style={{ fontFamily: SERIF, fontSize: 30, fontStyle: "italic", lineHeight: 1.1, letterSpacing: "-0.01em" }}>
+            <span className="wb-sheen">{name}</span>
           </div>
         )}
         <div className="wb-rule" aria-hidden />

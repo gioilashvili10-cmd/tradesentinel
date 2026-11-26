@@ -3468,3 +3468,15 @@ html .isl-nav-item.is-active { background: rgb(var(--theme-text-rgb)) !important
 .wb-rule { height: 1px; width: 56px; margin: 3px 0 1px; background: rgba(var(--theme-text-rgb), 0.4); transform: scaleX(0); transition: transform 500ms ease; }
 .wb.is-open .wb-rule { transform: scaleX(1); transition: transform 900ms cubic-bezier(.16, 1, .3, 1) 800ms; }
 @media (prefers-reduced-motion: reduce) { .isl, .wb, .wb-in, .wb-rule { transition: none; } .wb.is-open .wb-cap, .wb.is-open .wb-name, .wb.is-open .wb-date { animation: none; opacity: 1; } }
+
+/* the name in the greeting: a white band travels left → right across dark lettering (Discord-style), repeating while it is shown */
+.wb-sheen {
+  display: inline-block; padding: 0 0.1em;
+  background: linear-gradient(100deg, rgba(var(--tint-rgb), 0.34) 0%, rgba(var(--tint-rgb), 0.34) 36%, rgb(var(--theme-text-rgb)) 50%, rgba(var(--tint-rgb), 0.34) 64%, rgba(var(--tint-rgb), 0.34) 100%);
+  background-size: 240% 100%; background-position: 100% 0;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
+  animation: wb-sweep 2s cubic-bezier(.4, 0, .25, 1) 600ms infinite;
+}
+@keyframes wb-sweep { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+@media (prefers-reduced-motion: reduce) { .wb-sheen { animation: none; background-position: 50% 0; } }
+html.perf-lite .wb-sheen { animation: none !important; background-position: 50% 0; }
