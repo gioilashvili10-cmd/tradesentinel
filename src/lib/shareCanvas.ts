@@ -264,7 +264,7 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
   const groupAnim = (g: string): { a: number; dy: number; sc: number } => {
     if (g === "brand") return { a: brand, dy: (1 - brand) * -28, sc: 1 };
     if (g === "head") return { a: head, dy: (1 - head) * 36, sc: 1 };
-    if (g === "pill") return { a: 0.15 + 0.85 * clamp01(pnl * 6), dy: 0, sc: 0.94 + 0.06 * clamp01(heroPop) };
+    if (g === "pill") return { a: 0.15 + 0.85 * clamp01(pnl * 6), dy: 0, sc: 0.96 + 0.04 * clamp01(heroPop) };
     if (g === "footer") return { a: phase(p, 0.8, 1), dy: 0, sc: 1 };
     const m = /^row-(\d+)$/.exec(g);
     if (m) {
@@ -283,7 +283,8 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
     ctx.save();
     ctx.globalAlpha = clamp01(an.a);
     if (g === "pill") {
-      const r = its.find((i) => i.t === "rect");
+      // the hero is now bare text + an underline (no filled pill): scale about its left edge, vertically centred
+      const r = its.find((i) => i.t === "rect") ?? its.find((i) => i.t === "text") ?? its[0];
       if (r) {
         const ox = r.x;
         const oy = r.y + r.h / 2;

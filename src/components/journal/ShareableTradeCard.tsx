@@ -164,7 +164,6 @@ export const ShareableTradeCard = memo(
     const compact = landscape || square;
 
     const positive = trade.returned >= 0;
-    const pillBase = positive ? th.pos : th.neg;
     const accentColor = positive ? th.pos : th.neg;
 
     const rr = trade.risked > 0 ? trade.returned / trade.risked : 0;
@@ -180,14 +179,8 @@ export const ShareableTradeCard = memo(
       if (trade.session) out.push(["Session", trade.session]);
       if (options.showSetup && trade.confluences?.length)
         out.push(["Setup", trade.confluences.slice(0, 2).join(" · ")]);
-      if (rr) out.push(["R Multiple", `${rr > 0 ? "+" : ""}${rr.toFixed(2)}R`, accentColor]);
-      out.push([
-        options.hideAmount ? "Return on Risk" : "Total PnL",
-        options.hideAmount
-          ? `${pct > 0 ? "+" : ""}${pct.toFixed(1)}%`
-          : fmtMoney(trade.returned),
-        accentColor,
-      ]);
+      // The big number above already shows the result, so it is not repeated as a row.
+      if (rr) out.push(["R Multiple", `${rr > 0 ? "+" : ""}${rr.toFixed(2)}R`]);
       return out;
     }, [
       entryPrice,
@@ -196,14 +189,9 @@ export const ShareableTradeCard = memo(
       options.showSize,
       options.showPrices,
       options.showSetup,
-      options.hideAmount,
       trade.session,
       trade.confluences,
-      trade.returned,
       rr,
-      pct,
-      accentColor,
-      compact,
     ]);
 
     // Animation phases
@@ -213,11 +201,11 @@ export const ShareableTradeCard = memo(
     const heroPop = pop(p, 0.18, 0.5);
     const head = phase(p, 0.42, 0.68);
     const statsBase = 0.55;
-    const sweep = clamp01((p - 0.3) / 0.35); // shimmer across the hero pill
 
     const counted = trade.returned * pnl;
-    const pill = pillBase;
     const countedPct = pct * pnl;
+    const heroFinal = options.hideAmount ? `${pct > 0 ? "+" : ""}${pct.toFixed(1)}%` : fmtMoney(trade.returned);
+    const heroSize = (compact ? 118 : 138) * (heroFinal.length > 11 ? 0.78 : heroFinal.length > 9 ? 0.88 : 1);
 
     const bg = bgFrame ?? bgImage ?? (options.showChart ? trade.chartImages?.[0] || trade.chartImage : undefined);
     const density = landscape ? 0.72 : square ? 0.76 : 1;
@@ -380,11 +368,12 @@ export const ShareableTradeCard = memo(
         <div
           style={{
             position: "relative",
-            display: compact ? "grid" : "flex",
-            gridTemplateColumns: compact ? (landscape ? "minmax(0, 1fr) minmax(0, 1fr)" : "1fr 1fr") : undefined,
-            gridTemplateRows: compact ? "auto auto" : undefined,
-            flexDirection: compact ? undefined : "column",
-            columnGap: compact ? px(64) : undefined,
+            // Only the wide card is two columns; the square one stacks like the tall cards (two cramped columns cut the rows).
+            display: landscape ? "grid" : "flex",
+            gridTemplateColumns: landscape ? "minmax(0, 1fr) minmax(0, 1fr)" : undefined,
+            gridTemplateRows: landscape ? "auto auto" : undefined,
+            flexDirection: landscape ? undefined : "column",
+            columnGap: landscape ? px(64) : undefined,
             rowGap: px(26),
           }}
         >
@@ -397,7 +386,7 @@ export const ShareableTradeCard = memo(
               opacity: head,
               transform: `translateY(${(1 - head) * 36}px)`,
               willChange: "transform, opacity",
-              gridColumn: compact ? "1" : undefined,
+              gridColumn: landscape ? "1" : undefined,
             }}
           >
             <div
@@ -405,12 +394,12 @@ export const ShareableTradeCard = memo(
                 width: px(62),
                 height: px(62),
                 borderRadius: "50%",
-                background: accentColor,
+                border: `${Math.max(2, px(2))}px solid rgba(255,255,255,0.4)`,
                 display: "grid",
                 placeItems: "center",
-                fontSize: px(30),
+                fontSize: px(26),
                 fontWeight: 800,
-                color: th.ink,
+                color: "#ffffff",
               }}
             >
               {trade.direction === "Long" ? "▲" : "▼"}
@@ -440,53 +429,36 @@ export const ShareableTradeCard = memo(
             style={{
               position: "relative",
               alignSelf: "flex-start",
-              overflow: "hidden",
-              background: pill,
-              color: th.ink,
-              borderRadius: px(24),
-              padding: `${px(18)}px ${px(40)}px`,
-              fontSize: px(compact ? 96 : 116),
-              fontWeight: 800,
-              letterSpacing: "-0.045em",
-              lineHeight: 1.05,
+              justifySelf: "start", // in the landscape grid the underline must hug the number, not stretch the column
+              color: "#ffffff",
+              paddingBottom: px(18),
+              borderBottom: `${Math.max(2, px(3))}px solid ${accentColor}`,
+              fontSize: px(heroSize),
+              fontWeight: 700,
+              letterSpacing: "-0.05em",
+              lineHeight: 1,
               fontVariantNumeric: "tabular-nums",
               opacity: 0.15 + 0.85 * clamp01(pnl * 6),
-              transform: `scale(${0.94 + 0.06 * clamp01(heroPop)})`,
+              transform: `scale(${0.96 + 0.04 * clamp01(heroPop)})`,
               transformOrigin: "left center",
-              boxShadow: `0 30px 90px -30px ${pill}`,
               willChange: "transform, opacity",
-              gridColumn: compact ? "1" : undefined,
+              gridColumn: landscape ? "1" : undefined,
             }}
           >
             {options.hideAmount
               ? `${countedPct > 0 ? "+" : ""}${countedPct.toFixed(1)}%`
               : fmtMoney(counted)}
-            {/* shimmer sweep */}
-            <div
-              style={{
-                position: "absolute",
-                top: 0,
-                bottom: 0,
-                width: "45%",
-                left: `${-45 + sweep * 145}%`,
-                background:
-                  "linear-gradient(100deg, transparent, rgba(255,255,255,0.55), transparent)",
-                opacity: sweep > 0 && sweep < 1 ? 0.8 : 0,
-              }}
-            />
           </div>
 
           <div
             style={{
-              display: compact && !landscape ? "grid" : "flex",
-              gridTemplateColumns: compact && !landscape ? "repeat(2, minmax(0, 1fr))" : undefined,
-              flexDirection: compact && !landscape ? undefined : "column",
-              columnGap: compact ? px(38) : undefined,
-              gap: compact ? px(landscape ? 2 : 8) : 6,
-              marginTop: compact ? 0 : px(18),
-              gridColumn: compact ? (landscape ? "1" : "2") : undefined,
-              gridRow: compact ? (landscape ? "3" : "1 / span 2") : undefined,
-              alignSelf: compact ? "center" : undefined,
+              display: "flex",
+              flexDirection: "column",
+              gap: landscape ? px(6) : square ? px(2) : 6,
+              marginTop: landscape ? 0 : px(square ? 8 : 18),
+              gridColumn: landscape ? "2" : undefined,
+              gridRow: landscape ? "1 / span 2" : undefined,
+              alignSelf: landscape ? "center" : undefined,
             }}
           >
             {rows.map(([label, value, color], i) => {
