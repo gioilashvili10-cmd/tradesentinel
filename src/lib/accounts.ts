@@ -18,6 +18,8 @@ export interface Account {
   payouts?: number;
   /** Prop-firm id (see prop-firms.ts) when the account was made from a preset. */
   firm?: string;
+  /** Which market a prop account trades, for firms that run both a futures and a CFD arm. */
+  market?: "Futures" | "Forex / CFD";
   /** Evaluation / Funded stage for prop accounts. */
   stage?: "Evaluation" | "Funded";
   /** Rule limits tracked on the dashboard (profit target, MLL, DLL). */

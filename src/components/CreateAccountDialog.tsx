@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Glyph, glyphId, ACCOUNT_GLYPHS } from "@/components/Glyph";
 import { FirmMark } from "@/components/FirmMark";
 import { type Account, loadAccounts, saveAccounts, setActiveAccountId } from "@/lib/accounts";
-import { DD_LABEL, FIRMS, fmtSize, rulesFor, type AccountRules, type Firm, type FirmSize } from "@/lib/prop-firms";
+import { DD_LABEL, FIRMS, MARKET_SHORT, fmtSize, marketsOf, rulesFor, withMarket, type AccountRules, type Firm, type FirmSize, type Market } from "@/lib/prop-firms";
 import { ArrowLeft, ArrowRight, Check, Flag, Landmark, Sparkles } from "lucide-react";
 
 type Kind = "prop" | "live" | "demo";
@@ -24,6 +24,8 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
   const [step, setStep] = useState<Step>("kind");
   const [kind, setKind] = useState<Kind>("prop");
   const [firm, setFirm] = useState<Firm | null>(null);
+  // Some firms run a futures arm and a CFD arm: the person picks which one this account is in.
+  const [market, setMarket] = useState<Market>("Futures");
   const [custom, setCustom] = useState(false);
   const [stage, setStage] = useState<"Evaluation" | "Funded">("Evaluation");
   const [size, setSize] = useState<FirmSize | null>(null);
@@ -39,9 +41,12 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
 
   useEffect(() => {
     if (!open) return;
-    setStep("kind"); setKind("prop"); setFirm(null); setCustom(false); setStage("Evaluation"); setSize(null);
+    setStep("kind"); setKind("prop"); setFirm(null); setMarket("Futures"); setCustom(false); setStage("Evaluation"); setSize(null);
     setName(""); setNameTouched(false); setBalance("10000"); setIcon("wallet"); setCTarget(""); setCMll(""); setCDll(""); setDllOn(false); setDllAmt("");
   }, [open]);
+
+  // The firm as it applies in the chosen market (its sizes, drawdown type and note).
+  const view = useMemo(() => (firm ? withMarket(firm, market) : null), [firm, market]);
 
   // Picking a size sets the daily-loss switch from the firm preset (the user can still turn it on or off).
   useEffect(() => {
@@ -50,15 +55,15 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
 
   // Suggested name follows the choices until the user types their own.
   const suggested = useMemo(() => {
-    if (kind === "prop" && firm && size) return `${firm.name.split(" ")[0]} ${fmtSize(size.size)}${stage === "Funded" ? " Funded" : ""}`;
+    if (kind === "prop" && firm && size) return `${firm.name.split(" ")[0]}${marketsOf(firm).length > 1 ? ` ${MARKET_SHORT[market]}` : ""} ${fmtSize(size.size)}${stage === "Funded" ? " Funded" : ""}`;
     if (kind === "prop" && custom) return "Prop account";
     return kind === "demo" ? "Demo account" : "Main account";
-  }, [kind, firm, size, stage, custom]);
+  }, [kind, firm, size, stage, custom, market]);
   useEffect(() => { if (!nameTouched) setName(suggested); }, [suggested, nameTouched]);
 
   const rules: AccountRules | undefined =
-    kind === "prop" && firm && size
-      ? { ...rulesFor(firm, size, stage), dll: dllOn ? Number(dllAmt) || undefined : undefined }
+    kind === "prop" && view && size
+      ? { ...rulesFor(view, size, stage), dll: dllOn ? Number(dllAmt) || undefined : undefined }
       : kind === "prop" && custom
         ? { target: Number(cTarget) || 0, mll: Number(cMll) || 0, dll: Number(cDll) || undefined, dd: "eod" }
         : undefined;
@@ -82,7 +87,7 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
       type: kind === "prop" ? stage : kind === "live" ? "Live" : "Demo",
       icon: kind === "prop" ? "briefcase" : icon,
       createdAt: new Date().toISOString(),
-      ...(kind === "prop" ? { firm: firm?.id, stage, rules } : {}),
+      ...(kind === "prop" ? { firm: firm?.id, ...(firm && marketsOf(firm).length > 1 ? { market } : {}), stage, rules } : {}),
     };
     const list = loadAccounts();
     list.push(a);
@@ -148,18 +153,22 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
 
         {step === "firm" && (
           <div className="mt-6 space-y-5">
-            {(["Futures", "Forex / CFD"] as const).map((m) => (
-              <div key={m}>
+            {([
+              { label: "Futures", list: FIRMS.filter((f) => !f.alt && f.market === "Futures") },
+              { label: "Forex / CFD", list: FIRMS.filter((f) => !f.alt && f.market === "Forex / CFD") },
+              { label: "Futures & CFD", list: FIRMS.filter((f) => !!f.alt) },
+            ]).filter((g) => g.list.length > 0).map((g) => (
+              <div key={g.label}>
                 <div className="mb-2.5 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
-                  {m}
+                  {g.label}
                   <i className="h-px flex-1 bg-border/50" />
                 </div>
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                  {FIRMS.filter((f) => f.market === m).map((f) => (
+                  {g.list.map((f) => (
                     <button
                       key={f.id}
                       type="button"
-                      onClick={() => { setFirm(f); setCustom(false); setSize(null); setStage("Evaluation"); setStep("setup"); }}
+                      onClick={() => { setFirm(f); setMarket(f.market); setCustom(false); setSize(null); setStage("Evaluation"); setStep("setup"); }}
                       className="group relative flex min-h-[104px] flex-col items-start justify-between gap-3 overflow-hidden rounded-2xl border border-border/60 bg-gradient-to-b from-foreground/[0.05] to-foreground/[0.015] p-3.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition-all duration-300 hover:-translate-y-px"
                     >
                       <span
@@ -187,13 +196,13 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
 
         {step === "setup" && (
           <div className="mt-6 space-y-6">
-            {kind === "prop" && firm && (
+            {kind === "prop" && firm && view && (
               <>
                 <div className="flex items-center gap-3">
                   <FirmMark id={firm.id} size={46} />
                   <div className="min-w-0 flex-1">
                     <div className="text-[15px] font-semibold tracking-tight text-foreground">{firm.name}</div>
-                    <div className="text-[11px] text-muted-foreground">{firm.market} · {DD_LABEL[firm.dd]} max loss</div>
+                    <div className="text-[11px] text-muted-foreground">{view.market} · {DD_LABEL[view.dd]} max loss</div>
                   </div>
                   <div className="inline-flex rounded-full border border-border/70 bg-foreground/[0.03] p-0.5 text-xs font-medium">
                     {firm.stages.map((s) => (
@@ -202,10 +211,34 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
                   </div>
                 </div>
 
+                {firm.alt && (
+                  <div>
+                    <Label className="mb-2 block text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Account type</Label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {marketsOf(firm).map((m) => {
+                        const on = market === m;
+                        return (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => { setMarket(m); setSize(null); }}
+                            aria-pressed={on}
+                            className={`relative rounded-2xl border px-3 py-3 text-left transition-all ${on ? "border-primary bg-primary/[0.09] shadow-[0_0_18px_rgba(var(--theme-ui-rgb),calc(0.22*var(--glow)))]" : "border-border/60 bg-foreground/[0.03] hover:border-primary/40"}`}
+                          >
+                            <span className="block text-[14px] font-semibold tracking-tight text-foreground">{MARKET_SHORT[m]}</span>
+                            <span className="block text-[10.5px] text-muted-foreground">{m === "Futures" ? "CME futures" : "Forex, indices, metals"}</span>
+                            {on && <Check className="absolute right-2 top-2 h-3 w-3 text-primary" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 <div>
                   <Label className="mb-2 block text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Account size</Label>
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                    {firm.sizes.map((s) => {
+                    {view.sizes.map((s) => {
                       const on = size?.size === s.size;
                       return (
                         <button
@@ -251,7 +284,7 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
                     </div>
                   </div>
                 )}
-                {firm.note && <p className="-mt-2 text-[11px] text-muted-foreground">{firm.note} Confirm against your firm's current rules — you can edit these numbers later.</p>}
+                {view.note && <p className="-mt-2 text-[11px] text-muted-foreground">{view.note} Confirm against your firm's current rules — you can edit these numbers later.</p>}
               </>
             )}
 

@@ -24,21 +24,39 @@ export interface FirmSize {
   dll?: number;
 }
 
-export interface Firm {
+export type Market = "Futures" | "Forex / CFD";
+
+/** The rules that depend on which market an account is in (some firms run a futures arm and a CFD arm). */
+export interface MarketRules {
+  market: Market;
+  dd: DrawdownKind;
+  /** Whether the trailing floor stops at the starting balance. */
+  locks: boolean;
+  sizes: FirmSize[];
+  note?: string;
+}
+
+export interface Firm extends MarketRules {
   id: string;
   name: string;
   /** Two-letter monogram + accent colour for the mark when no logo file is present. */
   mono: string;
   accent: string;
-  market: "Futures" | "Forex / CFD";
-  dd: DrawdownKind;
-  /** Whether the trailing floor stops at the starting balance. */
-  locks: boolean;
   /** Stages the user can pick between; "funded" has no profit target. */
   stages: ("Evaluation" | "Funded")[];
-  sizes: FirmSize[];
-  note?: string;
+  /** Set when the firm also offers the other market: the same firm, a second set of rules. */
+  alt?: MarketRules;
 }
+
+/** Markets a firm offers, main one first. */
+export const marketsOf = (f: Firm): Market[] => (f.alt ? [f.market, f.alt.market] : [f.market]);
+
+/** The firm as it applies in one market (a firm with a single market ignores the argument). */
+export function withMarket(f: Firm, m: Market): Firm {
+  return f.alt && f.alt.market === m ? { ...f, ...f.alt, alt: f.alt } : f;
+}
+
+export const MARKET_SHORT: Record<Market, string> = { Futures: "Futures", "Forex / CFD": "CFD" };
 
 const pct = (size: number, t: number, m: number, d?: number): FirmSize => ({
   size,
@@ -107,11 +125,56 @@ export const FIRMS: Firm[] = [
     id: "ftmo", name: "FTMO", mono: "FT", accent: "#60a5fa", market: "Forex / CFD", dd: "static", locks: false, stages: ["Evaluation", "Funded"],
     sizes: [10_000, 25_000, 50_000, 100_000, 200_000].map((s) => pct(s, 0.1, 0.1, 0.05)),
     note: "Challenge: 10% target · max loss 10% · daily loss 5%.",
+    alt: {
+      market: "Futures", dd: "eod", locks: true,
+      sizes: [
+        { size: 50_000, target: 3000, mll: 2000 },
+        { size: 100_000, target: 6000, mll: 3500 },
+        { size: 150_000, target: 9000, mll: 5000 },
+      ],
+      note: "Growth plan: end-of-day max loss that locks at the start, no daily limit in the evaluation. The Pro plan has a larger max loss and a daily limit.",
+    },
   },
   {
     id: "fundednext", name: "FundedNext", mono: "FN", accent: "#c084fc", market: "Forex / CFD", dd: "static", locks: false, stages: ["Evaluation", "Funded"],
     sizes: [6_000, 15_000, 25_000, 50_000, 100_000, 200_000].map((s) => pct(s, 0.1, 0.1, 0.05)),
     note: "Phase 1: 10% target · max loss 10% · daily loss 5%.",
+    alt: {
+      market: "Futures", dd: "eod", locks: true,
+      sizes: [
+        { size: 50_000, target: 2500, mll: 1500 },
+        { size: 100_000, target: 5000, mll: 2500 },
+        { size: 150_000, target: 8000, mll: 4000 },
+      ],
+      note: "Flex challenge: end-of-day max loss that locks near the start, no daily limit. Other FundedNext futures plans have different numbers.",
+    },
+  },
+  {
+    id: "gft", name: "GOAT Funded Trader", mono: "GF", accent: "#e5e7eb", market: "Forex / CFD", dd: "static", locks: false, stages: ["Evaluation", "Funded"],
+    sizes: [5_000, 10_000, 25_000, 50_000, 100_000, 150_000].map((s) => pct(s, 0.08, 0.1, 0.04)),
+    note: "2-Step GOAT, phase 1: 8% target · max loss 10% · daily loss 4%. Other GOAT models use different numbers.",
+    alt: {
+      market: "Futures", dd: "eod", locks: true,
+      sizes: [
+        { size: 50_000, target: 3000, mll: 2000 },
+        { size: 100_000, target: 6000, mll: 3000 },
+        { size: 150_000, target: 9000, mll: 4500 },
+      ],
+      note: "EOD challenge: end-of-day max loss that locks at the start, no daily limit in the evaluation.",
+    },
+  },
+  {
+    id: "the5ers", name: "The5ers", mono: "5%", accent: "#34d399", market: "Futures", dd: "eod", locks: true, stages: ["Evaluation", "Funded"],
+    sizes: [
+      { size: 25_000, target: 1500, mll: 750 },
+      { size: 50_000, target: 3000, mll: 1500 },
+    ],
+    note: "Futures evaluation: 6% target · max loss 3% end-of-day, no hidden daily limit.",
+    alt: {
+      market: "Forex / CFD", dd: "static", locks: false,
+      sizes: [5_000, 10_000, 20_000, 100_000].map((s) => pct(s, 0.08, 0.1, 0.05)),
+      note: "High Stakes, step 1: 8% target · max loss 10% · daily loss 5%.",
+    },
   },
 ];
 
