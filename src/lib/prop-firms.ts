@@ -122,6 +122,15 @@ export const FIRMS: Firm[] = [
     ],
   },
   {
+    id: "alpha", name: "Alpha Futures", mono: "AF", accent: "#fb923c", market: "Futures", dd: "eod", locks: true, stages: ["Evaluation", "Funded"],
+    sizes: [
+      { size: 50_000, target: 3000, mll: 2000 },
+      { size: 100_000, target: 6000, mll: 3000 },
+      { size: 150_000, target: 9000, mll: 4500 },
+    ],
+    note: "Standard evaluation: end-of-day max loss, no daily limit, 50% consistency rule. Zero and Advanced plans have different numbers.",
+  },
+  {
     id: "ftmo", name: "FTMO", mono: "FT", accent: "#60a5fa", market: "Forex / CFD", dd: "static", locks: false, stages: ["Evaluation", "Funded"],
     sizes: [10_000, 25_000, 50_000, 100_000, 200_000].map((s) => pct(s, 0.1, 0.1, 0.05)),
     note: "Challenge: 10% target · max loss 10% · daily loss 5%.",
