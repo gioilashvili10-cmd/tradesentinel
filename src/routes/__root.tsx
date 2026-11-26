@@ -21,6 +21,7 @@ import { TiltLockOverlay } from "@/components/TiltLockOverlay";
 import { Toaster } from "@/components/ui/sonner";
 import { AccountSwitcher } from "@/components/AccountSwitcher";
 import { UserMenu } from "@/components/UserMenu";
+import { WelcomeBack } from "@/components/WelcomeBack";
 import { ThemePreferencesProvider, useThemePreferences } from "@/lib/theme-preferences";
 import { DisplayPrefsApplier } from "@/components/DisplayPrefsApplier";
 import { AppBackdrop } from "@/components/AppBackdrop";
@@ -390,6 +391,7 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
               <i className="isl-div isl-div-r" aria-hidden />
               <AccountSwitcher />
               <UserMenu session={session} />
+              <WelcomeBack session={session} />
             </div>
           </header>
           <main className={`min-w-0 flex-1 ${pathname.startsWith("/board") ? "" : "pb-6 [@media(hover:none)]:pb-28"}`} data-route-scroll-container>
