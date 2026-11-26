@@ -175,8 +175,7 @@ export function UserMenu({ session }: Props) {
             <span className="flex-1">{isPro ? "Manage Pro" : isWelcomeTrial ? "Upgrade to Pro" : "Upgrade to Pro"}</span>
             {isPro ? (
               <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/70">Active</span>
-            ) : (
-              )}
+            ) : null}
           </DropdownMenuItem>
 
           {isAdmin && (
