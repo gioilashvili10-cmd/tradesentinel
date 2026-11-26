@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight, ChevronRight, Crown, LogOut, Settings, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowUpRight, Crown, LogOut, Settings, ShieldCheck, Sparkles } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { logout, type Session } from "@/lib/auth";
@@ -85,9 +85,9 @@ export function UserMenu({ session }: Props) {
   const planLabel = isPro ? (tier === "lifetime_pro" ? "Lifetime" : "Pro") : isWelcomeTrial ? `Trial · ${welcomeDaysLeft ?? 0}d` : "Free";
 
   const item =
-    "group/item gap-3 rounded-lg px-2 py-[7px] text-[13px] font-medium text-foreground/85 transition-colors focus:bg-white/[.06] focus:text-foreground";
+    "group/item gap-3 rounded-lg px-2.5 py-2 text-[13px] font-medium text-foreground/85 transition-colors focus:bg-white/[.05] focus:text-foreground";
   const chip =
-    "flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/[.03] text-muted-foreground transition-colors group-focus/item:border-white/20 group-focus/item:text-foreground";
+    "flex h-5 w-5 shrink-0 items-center justify-center text-muted-foreground transition-colors group-focus/item:text-foreground";
 
   return (
     <>
@@ -115,7 +115,7 @@ export function UserMenu({ session }: Props) {
           align="end"
           sideOffset={10}
           className={cn(
-            "relative w-[288px] origin-top overflow-hidden rounded-2xl border border-white/[.09] bg-[rgba(14,14,17,.88)] p-1.5 backdrop-blur-2xl",
+            "relative w-[264px] origin-top overflow-hidden rounded-2xl border border-white/[.08] bg-[rgba(14,14,17,.92)] p-1 backdrop-blur-2xl",
             "shadow-[0_28px_70px_-18px_rgba(0,0,0,.85),inset_0_1px_0_rgba(255,255,255,.06)]",
             "data-[state=open]:animate-in data-[state=closed]:animate-out",
             "data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0",
@@ -123,11 +123,9 @@ export function UserMenu({ session }: Props) {
             "data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95",
           )}
         >
-          <div aria-hidden className="pointer-events-none absolute inset-x-8 top-0 h-px" style={{ background: "linear-gradient(90deg, transparent, rgba(var(--theme-ui-rgb), 0.55), transparent)" }} />
-
           {/* identity */}
-          <div className="flex items-center gap-3 px-2 pb-3 pt-2.5">
-            <Avatar className="h-11 w-11 ring-1 ring-white/15">
+          <div className="flex items-center gap-3 px-2.5 pb-2.5 pt-2.5">
+            <Avatar className="h-10 w-10 ring-1 ring-white/12">
               {displayUrl && <AvatarImage src={displayUrl} alt={session.fullName} />}
               <AvatarFallback className="bg-primary/10 text-sm font-semibold text-primary">
                 {initials(session.fullName, session.email)}
@@ -147,7 +145,7 @@ export function UserMenu({ session }: Props) {
             </div>
           </div>
 
-          <DropdownMenuSeparator className="mx-1 my-1 bg-white/[.07]" />
+          <DropdownMenuSeparator className="mx-2 my-1 bg-white/[.06]" />
 
           <DropdownMenuItem
             className={item}
@@ -159,7 +157,6 @@ export function UserMenu({ session }: Props) {
           >
             <span className={chip}><Settings className="h-3.5 w-3.5" /></span>
             <span className="flex-1">Settings</span>
-            <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/60 transition-transform group-focus/item:translate-x-0.5" />
           </DropdownMenuItem>
 
           <DropdownMenuItem
@@ -179,8 +176,7 @@ export function UserMenu({ session }: Props) {
             {isPro ? (
               <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/70">Active</span>
             ) : (
-              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/60 transition-transform group-focus/item:translate-x-0.5" />
-            )}
+              )}
           </DropdownMenuItem>
 
           {isAdmin && (
@@ -194,28 +190,27 @@ export function UserMenu({ session }: Props) {
             >
               <span className={chip}><ShieldCheck className="h-3.5 w-3.5" /></span>
               <span className="flex-1">Admin Panel</span>
-              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/60 transition-transform group-focus/item:translate-x-0.5" />
-            </DropdownMenuItem>
+              </DropdownMenuItem>
           )}
 
-          <DropdownMenuSeparator className="mx-1 my-1 bg-white/[.07]" />
+          <DropdownMenuSeparator className="mx-2 my-1 bg-white/[.06]" />
 
           <DropdownMenuItem
-            className={cn(item, "focus:bg-[#5865F2]/10")}
+            className={item}
             onSelect={(e) => {
               e.preventDefault();
               setOpen(false);
               window.open("https://discord.gg/pmMZvKJ7vY", "_blank", "noopener,noreferrer");
             }}
           >
-            <span className={cn(chip, "border-[#5865F2]/25 bg-[#5865F2]/10 text-[#8b93ff] group-focus/item:border-[#5865F2]/50 group-focus/item:text-[#aab0ff]")}>
+            <span className={chip}>
               <DiscordIcon className="h-3.5 w-3.5" />
             </span>
             <span className="flex-1">Join our Discord</span>
-            <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground/60" />
+            <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground/50" />
           </DropdownMenuItem>
 
-          <DropdownMenuSeparator className="mx-1 my-1 bg-white/[.07]" />
+          <DropdownMenuSeparator className="mx-2 my-1 bg-white/[.06]" />
 
           <DropdownMenuItem
             className={cn(item, "text-foreground/70 focus:bg-destructive/10 focus:text-destructive")}
@@ -225,7 +220,7 @@ export function UserMenu({ session }: Props) {
               void logout();
             }}
           >
-            <span className={cn(chip, "group-focus/item:border-destructive/40 group-focus/item:text-destructive")}><LogOut className="h-3.5 w-3.5" /></span>
+            <span className={cn(chip, "group-focus/item:text-destructive")}><LogOut className="h-3.5 w-3.5" /></span>
             <span className="flex-1">Sign out</span>
           </DropdownMenuItem>
         </DropdownMenuContent>

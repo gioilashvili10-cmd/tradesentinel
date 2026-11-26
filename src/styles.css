@@ -2762,14 +2762,14 @@ html .au .au-foot { color: rgba(255, 255, 255, 0.3) !important; }
    DOCK (dk-*) — bottom, icon-only. Calm: only the hovered icon lifts a few pixels. Colours follow the theme tokens.
    ========================================================================== */
 .dk {
-  --dk-tile: 30px;
+  --dk-tile: 26px;
   position: fixed; z-index: 60; left: 50%; bottom: 12px; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 1px; padding: 4px 5px; max-width: calc(100vw - 16px);
-  border-radius: 15px;
-  background: linear-gradient(180deg, rgba(var(--tint-rgb), 0.07), rgba(var(--tint-rgb), 0.025)), rgba(var(--bg-rgb), 0.68);
-  border: 1px solid rgba(var(--tint-rgb), 0.11);
+  display: flex; align-items: center; gap: 2px; padding: 3px 4px; max-width: calc(100vw - 16px);
+  border-radius: 13px;
+  background: rgba(var(--bg-rgb), 0.72);
+  border: 1px solid rgba(var(--tint-rgb), 0.08);
   -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
-  box-shadow: 0 1px 0 rgba(var(--tint-rgb), 0.08) inset, 0 26px 60px -26px rgba(0, 0, 0, 0.95);
+  box-shadow: 0 20px 50px -26px rgba(0, 0, 0, 0.9);
   transition: transform 420ms cubic-bezier(.2, .8, .2, 1), opacity 300ms ease;
 }
 /* mouse: rests hidden below the edge, rises when the pointer reaches the bottom (hot zone) or the dock itself */
@@ -2788,7 +2788,7 @@ html .au .au-foot { color: rgba(255, 255, 255, 0.3) !important; }
   position: relative; display: block; flex: none; width: var(--dk-tile); height: var(--dk-tile); border-radius: 10px; text-decoration: none; outline: none;
   transition: transform 260ms cubic-bezier(.2, .8, .2, 1);
 }
-.dk .dk-item:hover { transform: translateY(-4px); }
+.dk .dk-item:hover { transform: translateY(-2px); }
 .dk .dk-item:active { transform: translateY(-1px) scale(0.96); }
 .dk .dk-tile {
   display: grid; place-items: center; width: 100%; height: 100%; border-radius: inherit;
@@ -2796,13 +2796,13 @@ html .au .au-foot { color: rgba(255, 255, 255, 0.3) !important; }
   transition: background 220ms ease, border-color 220ms ease;
 }
 .dk .dk-item:hover .dk-tile { background: rgba(var(--tint-rgb), 0.07); border-color: rgba(var(--tint-rgb), 0.1); }
-html .dk .dk-item { color: rgba(var(--theme-text-rgb), 0.52) !important; transition: color 200ms ease, transform 260ms cubic-bezier(.2, .8, .2, 1); }
+html .dk .dk-item { color: rgba(var(--theme-text-rgb), 0.45) !important; transition: color 200ms ease, transform 260ms cubic-bezier(.2, .8, .2, 1); }
 html .dk .dk-item:hover, html .dk .dk-item:focus-visible { color: rgba(var(--theme-text-rgb), 0.95) !important; }
 html .dk .dk-item.is-active { color: rgba(var(--theme-text-rgb), 1) !important; }
 .dk .dk-item.is-active .dk-tile { background: rgba(var(--tint-rgb), 0.1); border-color: rgba(var(--tint-rgb), 0.16); }
 .dk .dk-item:focus-visible .dk-tile { border-color: rgba(var(--tint-rgb), 0.55); }
-.dk .dk-icon { width: 15px; height: 15px; }
-.dk .dk-dot { position: absolute; left: 50%; bottom: -4px; width: 4px; height: 4px; margin-left: -2px; border-radius: 999px; background: rgb(var(--theme-text-rgb)); opacity: 0.85; }
+.dk .dk-icon { width: 14px; height: 14px; }
+.dk .dk-dot { display: none; position: absolute; left: 50%; bottom: -4px; width: 4px; height: 4px; margin-left: -2px; border-radius: 999px; background: rgb(var(--theme-text-rgb)); opacity: 0.85; }
 .dk .dk-tip {
   position: absolute; left: 50%; bottom: calc(100% + 14px); transform: translateX(-50%) translateY(4px);
   padding: 6px 10px; border-radius: 9px; white-space: nowrap; pointer-events: none; opacity: 0;
@@ -2813,9 +2813,9 @@ html .dk .dk-tip { color: rgba(var(--theme-text-rgb), 0.95) !important; }
 .dk .dk-mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10.5px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; }
 .dk .dk-item:hover .dk-tip, .dk .dk-item:focus-visible .dk-tip { opacity: 1; transform: translateX(-50%) translateY(0); }
 @media (max-width: 640px) {
-  .dk { --dk-tile: 34px; gap: 1px; padding: 4px 5px; border-radius: 15px; bottom: 10px; }
+  .dk { --dk-tile: 32px; gap: 0; padding: 3px 4px; border-radius: 14px; bottom: 10px; }
   .dk .dk-item { border-radius: 11px; }
-  .dk .dk-icon { width: 16px; height: 16px; }
+  .dk .dk-icon { width: 15px; height: 15px; }
   .dk .dk-tip { display: none; }
   .dk .dk-item:hover { transform: none; }
 }

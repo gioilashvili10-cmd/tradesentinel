@@ -48,13 +48,6 @@ import { FirmMark } from "@/components/FirmMark";
 import { Archive, Banknote, Globe, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
-const TYPE_DOT: Record<AccountType, string> = {
-  Live: "bg-primary",
-  Funded: "bg-primary",
-  Evaluation: "bg-amber-300",
-  Demo: "bg-muted-foreground/60",
-};
-
 export function AccountSwitcher() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -152,12 +145,9 @@ export function AccountSwitcher() {
           </button>
         </DropdownMenuTrigger>
 
-        <DropdownMenuContent align="end" sideOffset={10} className="max-h-[78vh] w-[340px] overflow-y-auto border-border/70 bg-background p-1.5 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]">
-          <div className="flex items-center justify-between px-2.5 pb-1.5 pt-2">
-            <span className="text-[10px] font-medium uppercase tracking-[0.24em] text-muted-foreground">Trading accounts</span>
-            <span className="text-[10px] font-medium tracking-wide text-muted-foreground">
-              {visible.length} {visible.length === 1 ? "account" : "accounts"}
-            </span>
+        <DropdownMenuContent align="end" sideOffset={10} className="max-h-[78vh] w-[300px] overflow-y-auto rounded-2xl border-border/50 bg-background p-1 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]">
+          <div className="px-3 pb-1 pt-2.5">
+            <span className="text-[10px] font-medium uppercase tracking-[0.24em] text-muted-foreground/70">Accounts</span>
           </div>
 
           {/* Overall — the whole book in one line */}
@@ -166,29 +156,26 @@ export function AccountSwitcher() {
               e.preventDefault();
               setActiveAccountId(ALL_ACCOUNTS_ID);
             }}
-            className={`group/row relative mb-1 cursor-pointer rounded-xl px-2.5 py-2.5 focus:bg-foreground/[0.05] ${allActive ? "bg-primary/[0.07]" : ""}`}
+            className="group/row relative cursor-pointer rounded-xl px-3 py-2 focus:bg-foreground/[0.05]"
           >
-            {allActive && <span aria-hidden className="absolute left-0 top-1/2 h-7 w-[2px] -translate-y-1/2 rounded-r-full bg-primary" />}
             <div className="flex w-full items-center gap-3">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border border-border/70 bg-foreground/[0.04] text-primary">
-                <Globe className="!h-[17px] !w-[17px]" />
+              <span className="grid h-8 w-8 shrink-0 place-items-center text-muted-foreground">
+                <Globe className="!h-[16px] !w-[16px]" strokeWidth={1.5} />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[13.5px] font-semibold tracking-tight text-foreground">Overall Performance</div>
+                <div className="truncate text-[13px] font-medium tracking-tight text-foreground">Overall</div>
                 <div className="mt-0.5 flex items-center gap-2">
-                  <span className="ap-mono text-[12px] font-medium text-foreground">
+                  <span className="ap-mono text-[11.5px] text-muted-foreground">
                     ${accountEquity(overall, overallPnL).toLocaleString(undefined, { maximumFractionDigits: 2 })}
                   </span>
-                  <span className="text-[10.5px] text-muted-foreground">
-                    {archivedCount > 0 ? `${visible.length} active · ${archivedCount} archived` : `${accounts.length} account${accounts.length === 1 ? "" : "s"}`}
-                  </span>
+                  {archivedCount > 0 && <span className="text-[10.5px] text-muted-foreground/60">{archivedCount} archived</span>}
                 </div>
               </div>
-              {allActive && <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />}
+              {allActive && <span aria-hidden className="h-1 w-1 shrink-0 rounded-full bg-foreground" />}
             </div>
           </DropdownMenuItem>
 
-          <div className="mx-2.5 my-1 h-px bg-border/50" />
+          <div className="mx-3 my-1 h-px bg-border/40" />
 
           {visible.map((a) => {
             const isActive = a.id === activeId;
@@ -199,27 +186,26 @@ export function AccountSwitcher() {
                   e.preventDefault();
                   setActiveAccountId(a.id);
                 }}
-                className={`group/row relative cursor-pointer rounded-xl px-2.5 py-2.5 focus:bg-foreground/[0.05] ${isActive ? "bg-primary/[0.07]" : ""}`}
+                className="group/row relative cursor-pointer rounded-xl px-3 py-2 focus:bg-foreground/[0.05]"
               >
-                {isActive && <span aria-hidden className="absolute left-0 top-1/2 h-7 w-[2px] -translate-y-1/2 rounded-r-full bg-primary" />}
                 <div className="flex w-full items-center gap-3">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-[10px]">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-[9px]">
                     {a.firm ? (
-                      <FirmMark id={a.firm} size={36} />
+                      <FirmMark id={a.firm} size={32} />
                     ) : (
-                      <span className="grid h-9 w-9 place-items-center rounded-[10px] border border-border/70 bg-foreground/[0.04]">
-                        <Glyph value={a.icon} className="h-[18px] w-[18px] shrink-0" />
+                      <span className="grid h-8 w-8 place-items-center text-muted-foreground">
+                        <Glyph value={a.icon} className="h-[16px] w-[16px] shrink-0" />
                       </span>
                     )}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[13.5px] font-semibold tracking-tight text-foreground">{a.name}</div>
+                    <div className="truncate text-[13px] font-medium tracking-tight text-foreground">{a.name}</div>
                     <div className="mt-0.5 flex items-center gap-2">
-                      <span className="ap-mono text-[12px] font-medium text-foreground">
+                      <span className="ap-mono text-[11.5px] text-muted-foreground">
                         ${accountEquity(a, pnlByAccount[a.id] ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}
                       </span>
                       {!!a.payouts && a.payouts > 0 && (
-                        <span className="text-[10.5px] text-muted-foreground">
+                        <span className="text-[10.5px] text-muted-foreground/60">
                           paid out ${a.payouts.toLocaleString(undefined, { maximumFractionDigits: 0 })}
                         </span>
                       )}
@@ -228,8 +214,8 @@ export function AccountSwitcher() {
 
                   {/* the stage label and the row actions share one slot: label at rest, actions on hover */}
                   <div className="grid shrink-0 items-center justify-items-end">
-                    <span className="col-start-1 row-start-1 inline-flex items-center gap-1.5 text-[9.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground transition-opacity duration-150 group-data-[highlighted]/row:opacity-0 [@media(hover:none)]:hidden">
-                      <i className={`h-1.5 w-1.5 rounded-full ${TYPE_DOT[a.type]}`} />
+                    <span className="col-start-1 row-start-1 inline-flex items-center gap-1.5 text-[9.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground/70 transition-opacity duration-150 group-data-[highlighted]/row:opacity-0 [@media(hover:none)]:hidden">
+                      {isActive ? <i aria-hidden className="h-1 w-1 rounded-full bg-foreground" /> : null}
                       {a.type}
                     </span>
                     <span className="col-start-1 row-start-1 flex items-center gap-0.5 opacity-0 transition-opacity duration-150 group-data-[highlighted]/row:opacity-100 [@media(hover:none)]:opacity-100">
@@ -273,16 +259,13 @@ export function AccountSwitcher() {
             );
           })}
 
-          <div className="mx-2.5 my-1 h-px bg-border/50" />
-          <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setOpen(true); }} className="cursor-pointer rounded-xl px-2.5 py-2.5 focus:bg-foreground/[0.05]">
+          <div className="mx-3 my-1 h-px bg-border/40" />
+          <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setOpen(true); }} className="cursor-pointer rounded-xl px-3 py-2 focus:bg-foreground/[0.05]">
             <div className="flex w-full items-center gap-3">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border border-dashed border-border/80 text-muted-foreground">
-                <Plus className="!h-4 !w-4" />
+              <span className="grid h-8 w-8 shrink-0 place-items-center text-muted-foreground">
+                <Plus className="!h-4 !w-4" strokeWidth={1.5} />
               </span>
-              <div className="min-w-0">
-                <div className="text-[13.5px] font-semibold tracking-tight text-foreground">New account</div>
-                <div className="text-[10.5px] text-muted-foreground">Prop firm, personal or demo</div>
-              </div>
+              <div className="text-[13px] font-medium tracking-tight text-foreground">New account</div>
             </div>
           </DropdownMenuItem>
         </DropdownMenuContent>
