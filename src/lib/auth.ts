@@ -79,8 +79,13 @@ const sameSession = (a: Session | null, b: Session | null) =>
 
 /** Make the cached session match this Supabase user, then refine it with the profile row (the saved source of truth). */
 function commitUser(user: { id: string; email?: string | null; created_at?: string | null; user_metadata?: Record<string, unknown> | null }) {
-  const first = sessionFromSupabaseUser(user);
-  if (!sameSession(readCachedSession(), first)) writeCachedSession(first);
+  // Every auth event (token refresh, tab focus) lands here. Rebuilding from the account metadata alone would put the provider's
+  // (Google) name and photo back for a moment and then swap them for the saved ones again — the name/photo flicker. So the
+  // last known name/photo stands in for the profile row until the fresh row arrives.
+  const prev = readCachedSession();
+  const known = prev && prev.userId === user.id ? { full_name: prev.fullName, avatar_url: prev.avatarUrl } : null;
+  const first = sessionFromSupabaseUser(user, known);
+  if (!sameSession(prev, first)) writeCachedSession(first);
   // Not inside the auth callback itself: calling Supabase from there can dead-lock the client.
   setTimeout(() => {
     supabase
