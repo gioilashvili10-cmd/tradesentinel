@@ -127,10 +127,10 @@ export function WeekLoad({ events, now }: { events: NewsEvent[]; now: number }) 
       if (d.getDay() === 0 || d.getDay() === 6) continue;
       const a = d.getTime();
       const b = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
-      const inDay = events.filter((e) => e.ts >= a && e.ts < b);
+      const inDay = events.filter((e) => !e.holiday && e.ts >= a && e.ts < b);
       days.push({ label: d.toLocaleDateString("en-US", { weekday: "short" }), today: i === 0, hi: inDay.filter((e) => e.impact === "High").length, all: inDay.length, start: a });
     }
-    const ahead = events.filter((e) => e.impact === "High" && e.ts > now && e.ts < (days[days.length - 1]?.start ?? 0) + 86400000).length;
+    const ahead = events.filter((e) => !e.holiday && e.impact === "High" && e.ts > now && e.ts < (days[days.length - 1]?.start ?? 0) + 86400000).length;
     const busiest = days.reduce<(typeof days)[number] | null>((m, d) => (d.hi > (m?.hi ?? 0) ? d : m), null);
     return { days, ahead, busiest, max: Math.max(1, ...days.map((d) => d.hi)) };
   }, [events, now]);

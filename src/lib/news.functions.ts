@@ -15,6 +15,8 @@ export interface NewsEvent {
   previous: string;
   /** Released figure, when the feed supplies one. */
   actual: string;
+  /** A bank holiday (markets closed or thin), not a release: shown on the day but never alerted or counted. */
+  holiday?: boolean;
 }
 
 // the same two files on the primary host and on its CDN host: when one is rate-limited the other usually still answers
@@ -32,8 +34,10 @@ function norm(raw: unknown): NewsEvent[] {
   const out: NewsEvent[] = [];
   for (const r of raw as Array<Record<string, unknown>>) {
     if (String(r.country ?? "").toUpperCase() !== "USD") continue;
-    const impact = String(r.impact ?? "");
-    if (impact !== "High" && impact !== "Medium" && impact !== "Low") continue; // drops holidays / "None"
+    const raw = String(r.impact ?? "");
+    const holiday = raw === "Holiday";
+    if (!holiday && raw !== "High" && raw !== "Medium" && raw !== "Low") continue; // drops "None"
+    const impact: NewsImpact = holiday ? "Low" : (raw as NewsImpact);
     const date = String(r.date ?? "");
     const ts = Date.parse(date);
     if (!Number.isFinite(ts)) continue;
@@ -48,6 +52,7 @@ function norm(raw: unknown): NewsEvent[] {
       forecast: String(r.forecast ?? "").trim(),
       previous: String(r.previous ?? "").trim(),
       actual: String(r.actual ?? "").trim(),
+      ...(holiday ? { holiday: true } : {}),
     });
   }
   return out;

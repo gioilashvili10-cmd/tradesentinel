@@ -60,7 +60,7 @@ export function NewsNotifier() {
       const p = getNewsPrefs();
       const now = Date.now();
       for (const e of events) {
-        if (!p.impacts[e.impact]) continue;
+        if (e.holiday || !p.impacts[e.impact]) continue;
         for (const lead of p.leads) {
           const at = e.ts - lead * 60_000;
           if (now < at || now > at + GRACE_MS) continue;

@@ -127,8 +127,8 @@ function NewsPage() {
     setPerm(typeof Notification === "undefined" ? "unsupported" : Notification.permission);
   }, []);
 
-  const visible = useMemo(() => events.filter((e) => prefs.impacts[e.impact]), [events, prefs.impacts]);
-  const upcoming = useMemo(() => visible.filter((e) => e.ts > now), [visible, now]);
+  const visible = useMemo(() => events.filter((e) => e.holiday || prefs.impacts[e.impact]), [events, prefs.impacts]);
+  const upcoming = useMemo(() => visible.filter((e) => !e.holiday && e.ts > now), [visible, now]);
   const next = upcoming[0] ?? null;
   const groups = useMemo(() => {
     const m = new Map<string, { ts: number; items: NewsEvent[] }>();
@@ -165,6 +165,8 @@ function NewsPage() {
   const shown = showPast ? [...groups.filter((g) => g.ts < dayStart), ...days] : days;
   const selKey = sel && shown.some((g) => dayKey(g.ts) === sel) ? sel : shown.some((g) => dayKey(g.ts) === dayKey(now)) ? dayKey(now) : shown[0] ? dayKey(shown[0].ts) : "";
   const curDay = shown.find((g) => dayKey(g.ts) === selKey) ?? null;
+  const curReal = curDay ? curDay.items.filter((e) => !e.holiday) : [];
+  const curHol = curDay ? curDay.items.filter((e) => e.holiday) : [];
   const tick = (ts: number) => (dayKey(ts) === dayKey(now) ? "" : dayKey(ts) === dayKey(now + 86400000) ? "Tmrw " : `${new Date(ts).toLocaleDateString(undefined, { weekday: "short" })} `);
 
   const toggleNotify = async (on: boolean) => {
@@ -313,7 +315,9 @@ function NewsPage() {
                   const k = dayKey(g.ts);
                   const on = k === selKey;
                   const today = k === dayKey(now);
-                  const none = g.items.length === 0;
+                  const hol = g.items.some((e) => e.holiday);
+                  const real = g.items.filter((e) => !e.holiday);
+                  const none = real.length === 0;
                   return (
                     <button
                       key={g.ts}
@@ -321,12 +325,13 @@ function NewsPage() {
                       role="tab"
                       aria-selected={on}
                       className={cn("nws-d", on && "is-on", today && "is-today", none && "is-none", g.ts < dayStart && "is-past")}
+                      title={hol ? "Bank holiday" : undefined}
                       onClick={() => setSel(k)}
                     >
                       <span className="nws-d-n">{new Date(g.ts).toLocaleDateString(undefined, { weekday: "short" })}</span>
                       <b className="metric-num">{new Date(g.ts).getDate()}</b>
                       <span className="nws-d-t" aria-hidden>
-                        {none ? <u /> : g.items.slice(0, 6).map((e) => <i key={e.id} className={IMPACT[e.impact].cls} />)}
+                        {none ? <u /> : real.slice(0, 6).map((e) => <i key={e.id} className={IMPACT[e.impact].cls} />)}
                       </span>
                     </button>
                   );
@@ -370,21 +375,29 @@ function NewsPage() {
             </Card>
           ) : curDay ? (
             <section key={selKey} className="nws-sec nws-fade">
-              <h2 className="nws-day"><span>{dayLabel(curDay.ts)}</span><em>{curDay.items.length ? `${curDay.items.length} ${curDay.items.length === 1 ? "release" : "releases"}` : ""}</em><i /></h2>
-              {curDay.items.length === 0 ? (
+              <h2 className="nws-day"><span>{dayLabel(curDay.ts)}</span><em>{curReal.length ? `${curReal.length} ${curReal.length === 1 ? "release" : "releases"}` : ""}</em><i /></h2>
+              {curHol.length > 0 && (
+                <div className="nws-hol" role="note">
+                  <b>{curHol.map((h) => h.title).join(" · ")}</b>
+                  <em>US bank holiday · expect thin, quiet trading</em>
+                </div>
+              )}
+              {curReal.length === 0 ? (
+                curHol.length > 0 ? null : (
                 <div className="nws-quiet">
                   <span className="nws-quiet-ring" aria-hidden />
                   <b>No events</b>
                   <em>A clear tape on {new Date(curDay.ts).toLocaleDateString(undefined, { weekday: "long" })}</em>
                 </div>
+                )
               ) : (
                 <Card className="dashboard-widget nws-card nws-list">
-                  {curDay.items.map((e, idx) => {
+                  {curReal.map((e, idx) => {
                     const past = e.ts <= now;
                     const isNext = next?.id === e.id;
                     const a = figure(e.actual), f = figure(e.forecast);
                     const dir = a != null && f != null ? (a > f ? "up" : a < f ? "down" : "flat") : null;
-                    const marker = idx > 0 && !past && curDay.items[idx - 1].ts <= now;
+                    const marker = idx > 0 && !past && curReal[idx - 1].ts <= now;
                     return (
                       <div key={e.id}>
                         {marker && <div className="nws-now" aria-label="Now"><span>Now</span></div>}
@@ -570,6 +583,9 @@ function NewsStyles() {
       .nws-d.is-on{color:var(--foreground)}
       .nws-d.is-on::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:2px;border-radius:2px;background:rgb(var(--theme-ui-rgb));box-shadow:0 0 12px rgba(var(--theme-ui-rgb),calc(.7*var(--glow)))}
       .nws-d.is-today .nws-d-n{color:rgb(var(--theme-ui-rgb))}
+      .nws-hol{display:flex;align-items:baseline;gap:10px;margin:0 0 10px;padding:12px 16px;border:1px solid color-mix(in oklab,var(--foreground) 10%,transparent);border-radius:14px}
+      .nws-hol b{font-size:13px;font-weight:600;letter-spacing:-.01em}
+      .nws-hol em{font-style:normal;font-size:12px;opacity:.55}
       .nws-d.is-none:not(.is-on),.nws-d.is-past:not(.is-on){opacity:.5}
       .nws-d-t{display:flex;align-items:center;justify-content:center;gap:2px;height:6px}
       .nws-d-t i{display:block;width:4px;height:6px;border-radius:2px;background:rgba(var(--c,var(--tint-rgb)),var(--ca,1))}
