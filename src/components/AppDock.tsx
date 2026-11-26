@@ -25,7 +25,7 @@ function useNavItems() {
 }
 
 /**
- * The navigation inside the top bar (desktop / tablet). Icons only; the page you are on opens into a light pill with its name.
+ * The navigation inside the top bar (desktop / tablet). Icons only; the page you are on sits in a light pill (the name shows as a tooltip).
  */
 function IslandNavComponent() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -37,7 +37,6 @@ function IslandNavComponent() {
         return (
           <Link key={item.url} to={item.url} title={item.title} aria-label={item.title} aria-current={active ? "page" : undefined} className={`isl-nav-item ${active ? "is-active" : ""}`}>
             <item.icon className="isl-nav-icon" strokeWidth={1.7} />
-            <span className="isl-nav-lbl">{item.title}</span>
           </Link>
         );
       })}

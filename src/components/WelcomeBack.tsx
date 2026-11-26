@@ -23,11 +23,11 @@ function markToday(userId: string) {
 }
 
 /**
- * "Welcome back": drops out of the top bar once a day, rests a few seconds, then slides back in.
+ * "Welcome back": the top bar itself grows downward once a day, writes the greeting, rests a few seconds, then folds back.
  * Never on the first visit of a brand-new account (that has its own welcome), never on every page load.
  */
 export function WelcomeBack({ session }: { session: Session }) {
-  const [phase, setPhase] = useState<"idle" | "in" | "out" | "gone">("idle");
+  const [phase, setPhase] = useState<"idle" | "ready" | "in" | "out" | "gone">("idle");
 
   useEffect(() => {
     // a new account sees the full welcome today: no second greeting right after it
@@ -44,10 +44,11 @@ export function WelcomeBack({ session }: { session: Session }) {
     try { last = localStorage.getItem(`ts:wb:${session.userId}`); } catch { /* ignore */ }
     if (last === dayKey()) { setPhase("gone"); return; }
     markToday(session.userId);
+    setPhase("ready"); // mounted closed, so opening it is a transition
     const t = [
       window.setTimeout(() => setPhase("in"), 1000),
-      window.setTimeout(() => setPhase("out"), 1000 + 900 + 3400),
-      window.setTimeout(() => setPhase("gone"), 1000 + 900 + 3400 + 700),
+      window.setTimeout(() => setPhase("out"), 1000 + 1000 + 3400),
+      window.setTimeout(() => setPhase("gone"), 1000 + 1000 + 3400 + 1000),
     ];
     return () => t.forEach(window.clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -63,20 +64,22 @@ export function WelcomeBack({ session }: { session: Session }) {
     <div
       role="status"
       aria-live="polite"
-      className={`wb pointer-events-auto ${phase === "out" ? "wb-out" : "wb-in"}`}
+      className={`wb ${phase === "in" ? "is-open" : ""}`}
       onClick={() => setPhase((p) => (p === "in" ? "out" : p))}
     >
-      <div className="wb-cap" style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.34em", textTransform: "uppercase" }}>
-        <span style={{ opacity: 0.5 }}>Welcome back</span>
-      </div>
-      {name && (
-        <div className="wb-name" style={{ fontFamily: SERIF, fontSize: 30, fontStyle: "italic", lineHeight: 1.05, letterSpacing: "-0.01em" }}>
-          {name}
+      <div className="wb-in">
+        <div className="wb-cap" style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.34em", textTransform: "uppercase" }}>
+          <span style={{ opacity: 0.5 }}>Welcome back</span>
         </div>
-      )}
-      <div className="wb-rule" aria-hidden />
-      <div className="wb-date" style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase" }}>
-        <span style={{ opacity: 0.4 }}>{when}</span>
+        {name && (
+          <div className="wb-name" style={{ fontFamily: SERIF, fontSize: 30, fontStyle: "italic", lineHeight: 1.05, letterSpacing: "-0.01em" }}>
+            {name}
+          </div>
+        )}
+        <div className="wb-rule" aria-hidden />
+        <div className="wb-date" style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase" }}>
+          <span style={{ opacity: 0.4 }}>{when}</span>
+        </div>
       </div>
     </div>
   );

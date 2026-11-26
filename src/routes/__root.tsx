@@ -382,15 +382,17 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
           <div className="h-14 shrink-0" aria-hidden />
           <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex h-14 items-start justify-center px-3 pt-2">
             <div className="isl pointer-events-auto">
-              <div className="isl-brand">
-                <LogoMark className="h-4 w-4 text-foreground" />
-                <span className="isl-x isl-x-word"><span className="isl-x-in isl-word">Velocity</span></span>
+              <div className="isl-row">
+                <div className="isl-brand">
+                  <LogoMark className="h-4 w-4 text-foreground" />
+                  <span className="isl-x isl-x-word"><span className="isl-x-in isl-word">Velocity</span></span>
+                </div>
+                <i className="isl-div" aria-hidden />
+                <IslandNav />
+                <i className="isl-div isl-div-r" aria-hidden />
+                <AccountSwitcher />
+                <UserMenu session={session} />
               </div>
-              <i className="isl-div" aria-hidden />
-              <IslandNav />
-              <i className="isl-div isl-div-r" aria-hidden />
-              <AccountSwitcher />
-              <UserMenu session={session} />
               <WelcomeBack session={session} />
             </div>
           </header>
