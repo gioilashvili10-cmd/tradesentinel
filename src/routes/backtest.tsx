@@ -1569,8 +1569,9 @@ function BacktestPage() {
     } catch { /* not supported */ }
   };
   // the whole workspace goes full screen with its layout intact; one single chart is maximised only with its own corner button
-  // Ctrl+Space: skip to the next candle of the timeframe shown on the active chart (no autoplay)
-  candleKey.current = () => { const pn = panes[active] ?? panes[0]; stepBy(pn?.tfMin ?? 5, 1, pn?.symbol); };
+  // Ctrl+Space: one step forward (no autoplay). It moves by the replay step picked in the replay bar, never by the chart's own
+  // timeframe — on a 1H chart with a 1m step it used to jump a whole hour.
+  candleKey.current = () => { const pn = panes[active] ?? panes[0]; stepBy(stepRef.current, 1, pn?.symbol); };
   zoomKey.current = () => {
     if (zoomPane) setZoomPane(null);
     const on = !focus;
