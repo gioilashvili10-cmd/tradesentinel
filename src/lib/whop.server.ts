@@ -15,11 +15,17 @@ export function whopKey(): string {
 }
 
 export async function whopFetch(path: string, init?: RequestInit): Promise<Response> {
-  return fetch(`${BASE}${path}`, {
-    ...init,
-    headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: `Bearer ${whopKey()}`, ...init?.headers },
-    signal: init?.signal ?? AbortSignal.timeout(8_000),
-  });
+  const t0 = Date.now();
+  try {
+    return await fetch(`${BASE}${path}`, {
+      ...init,
+      headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: `Bearer ${whopKey()}`, ...init?.headers },
+      signal: init?.signal ?? AbortSignal.timeout(6_000),
+    });
+  } catch (e) {
+    const route = path.split("?")[0];
+    throw new Error(`Whop ${route} did not answer (${Date.now() - t0} ms): ${(e as Error).name}: ${(e as Error).message}`);
+  }
 }
 
 export type PlanKey = "monthly_trial" | "monthly" | "yearly";
@@ -73,7 +79,7 @@ export async function resolvePlanId(key: PlanKey): Promise<string> {
   const accountId = await whopAccountId();
   const list: Record<string, any>[] = [];
   let after: string | null = null;
-  for (let page = 0; page < 5; page++) {
+  for (let page = 0; page < 3; page++) {
     const res = await whopFetch(`/variants?account_id=${encodeURIComponent(accountId)}&first=100${after ? `&after=${encodeURIComponent(after)}` : ""}`);
     if (!res.ok) {
       const body = (await res.text()).slice(0, 240);
