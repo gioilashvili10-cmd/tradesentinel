@@ -159,11 +159,20 @@ function RootComponent() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const sessionUserId = session?.userId ?? null;
+  // Sign-in loads several things (trades, accounts, goals, rules, synced settings). The loading screen stays up until
+  // they have arrived (at most a few seconds), so the app appears once, complete, instead of building itself in pieces.
+  const [bootedFor, setBootedFor] = useState<string | null>(null);
+  const bootRef = useRef<string | null>(null);
 
   // Settings and small work data mirrored to the account (see kvSync.ts). When newer values arrive from another device
   // the page is rebuilt once so every screen reads them, unless the user is typing at that moment.
   const [kvVer, setKvVer] = useState(0);
   const bumpKv = useCallback(() => {
+    // never rebuild the page while the greeting is playing (it lives inside the page and would be cut off mid-sentence)
+    if (document.documentElement.dataset.greeting) {
+      window.setTimeout(bumpKv, 1500);
+      return;
+    }
     const a = document.activeElement as HTMLElement | null;
     const typing = !!a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable);
     if (!typing) setKvVer((v) => v + 1);
@@ -205,12 +214,21 @@ function RootComponent() {
       // Claim any goals created under the old unscoped browser key before the
       // cloud pull, then hydrate every persistent data source together.
       migrateLegacyKeysTo(session.userId, ["ts-goals-v1"]);
-      void Promise.all([
-        pullFromCloud(session.userId),
+      const uid = session.userId;
+      const pulls = Promise.allSettled([
+        pullFromCloud(uid),
         pullGoalsFromCloud(),
         pullDisciplineFromCloud(),
+        pullKv().then((keys) => {
+          // before the app is on screen nothing needs rebuilding; only later arrivals do
+          if (keys.length && bootRef.current === uid) bumpKv();
+        }),
       ]);
-      void pullKv().then((keys) => { if (keys.length) bumpKv(); });
+      const cap = new Promise<void>((r) => window.setTimeout(r, 2500));
+      void Promise.race([pulls, cap]).then(() => {
+        bootRef.current = uid;
+        setBootedFor(uid);
+      });
 
 
     } else {
@@ -269,7 +287,8 @@ function RootComponent() {
   // redirected off a public route. Prevents the landing page from flashing
   // before the redirect to /dashboard kicks in.
   const redirecting = ready && !!sessionUserId && (pathname === "/" || pathname === "/auth");
-  const showLoader = !ready || redirecting;
+  const booting = ready && !!sessionUserId && bootedFor !== sessionUserId;
+  const showLoader = !ready || redirecting || booting;
 
   return (
     <QueryClientProvider client={queryClient}>

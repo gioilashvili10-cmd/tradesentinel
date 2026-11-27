@@ -72,6 +72,14 @@ export function WelcomeBack({ session }: { session: Session }) {
 
   useEffect(() => () => timers.current.forEach(window.clearTimeout), []);
 
+  // While the greeting plays the page must not be rebuilt underneath it (see bumpKv in the root).
+  const playing = phase === "ready" || phase === "in" || phase === "out";
+  useEffect(() => {
+    if (playing) document.documentElement.dataset.greeting = "1";
+    else delete document.documentElement.dataset.greeting;
+    return () => { delete document.documentElement.dataset.greeting; };
+  }, [playing]);
+
   if (phase === "idle" || phase === "gone") return null;
 
   const name = firstName(session);
