@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { usePostHog } from "@posthog/react";
 import { AlertTriangle, ArrowLeft, Check, Loader2, RefreshCw, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { VerifiedSeal } from "@/components/VerifiedSeal";
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/checkout/$cycle")({
 const LOVABLE_PREVIEW_ORIGIN = "https://id-preview--aa63eac5-16a7-47f3-8757-20e1b9be1377.lovable.app";
 
 function CheckoutPage() {
+  const posthog = usePostHog();
   const { cycle } = Route.useParams();
   const navigate = useNavigate();
   const frameTargetClass = "paddle-checkout-frame";
@@ -77,6 +79,7 @@ function CheckoutPage() {
     if (completedRef.current) return;
     completedRef.current = true;
     setStatus("success");
+    posthog.capture("checkout_completed", { billing_cycle: billingCycle });
     toast.success("Payment confirmed — activating Pro…");
 
     const session = getSession();
@@ -135,6 +138,10 @@ function CheckoutPage() {
       const checkoutSettings = getCheckoutSettings();
       await initializePaddle(handleCheckoutEvent, checkoutSettings);
       openedRef.current = true;
+      posthog.capture("checkout_started", {
+        billing_cycle: checkout.billingCycle,
+        starts_with_trial: checkout.startsWithTrial,
+      });
       window.Paddle.Checkout.open({
         items: [{ priceId: checkout.paddlePriceId, quantity: 1 }],
         customer: { email: session.email },

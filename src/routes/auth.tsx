@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { LogoMark } from "@/components/LogoMark";
 import { useEffect, useState } from "react";
+import { usePostHog } from "@posthog/react";
 import { Eye, EyeOff, ArrowLeft, Mail, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/auth")({
 });
 
 function AuthPage() {
+  const posthog = usePostHog();
   const [mode, setMode] = useState<"signup" | "login">("login");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -124,6 +126,8 @@ function AuthPage() {
     setCodeBusy(true);
     try {
       await verifyEmailCode(sentTo, code);
+      posthog.capture("account_registered", { authentication_method: "password" });
+      posthog.capture("email_verified");
       toast.success("Email verified. Welcome.");
       let pending: string | null = null;
       try { pending = sessionStorage.getItem("ts:postAuthCheckout"); } catch {}
@@ -162,9 +166,11 @@ function AuthPage() {
           setPassword("");
           return;
         }
+        posthog.capture("account_registered", { authentication_method: "password" });
         toast.success("Account created. Welcome.");
       } else {
         await login(email, password);
+        posthog.capture("user_logged_in", { authentication_method: "password" });
         toast.success("Welcome back.");
       }
       goAfterAuth(pendingCheckout, mode === "signup");
@@ -299,6 +305,7 @@ function AuthPage() {
                   setForgotBusy(true);
                   try {
                     await sendPasswordReset(forgotEmail);
+                    posthog.capture("password_reset_requested");
                     setForgotMsg("✓ Check your inbox for the reset link.");
                   } catch (err) {
                     setForgotMsg((err as Error).message);

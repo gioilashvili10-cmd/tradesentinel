@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { usePostHog } from "@posthog/react";
 import { Glyph } from "@/components/Glyph";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,6 +55,7 @@ function localNowIso(): string {
 const EMOTIONS: Emotion[] = ["Patient", "Disciplined", "Confident", "FOMO", "Anxious", "Greedy"];
 
 export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, submitLabel }: Props) {
+  const posthog = usePostHog();
   const isEdit = !!initial;
 
 
@@ -206,6 +208,12 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
 
     if (isEdit && onUpdate && initial) {
       onUpdate({ ...initial, ...base });
+      posthog.capture("trade_updated", {
+        trade_status: status,
+        trading_session: session,
+        direction,
+        has_chart: chartImages.length > 0 || Boolean(chartUrl.trim()),
+      });
       toast.success("Trade successfully updated");
       return;
     }
@@ -225,6 +233,14 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
         copyOf: i === 0 ? undefined : sourceId,
       }));
       onAddMulti(list);
+      posthog.capture("trade_logged", {
+        trade_count: list.length,
+        trade_status: status,
+        trading_session: session,
+        direction,
+        copy_trading: true,
+        has_chart: chartImages.length > 0 || Boolean(chartUrl.trim()),
+      });
       toast.success(`Trade copied across ${targets.length} account${targets.length === 1 ? "" : "s"}`);
       reset();
       return;
@@ -236,6 +252,14 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
         ...base,
         id: crypto.randomUUID(),
         accountId: activeAccountId,
+      });
+      posthog.capture("trade_logged", {
+        trade_count: 1,
+        trade_status: status,
+        trading_session: session,
+        direction,
+        copy_trading: false,
+        has_chart: chartImages.length > 0 || Boolean(chartUrl.trim()),
       });
       toast.success("Trade logged");
       reset();

@@ -3,12 +3,16 @@
 // so the desktop shell loads the deployed site instead of static files.
 const { app, BrowserWindow, shell, Menu } = require("electron");
 const path = require("path");
+const { getPostHogLogger, shutdownPostHogLogs } = require("./posthog-logs");
+
+const posthogLogger = getPostHogLogger();
 
 const APP_URL = process.env.TS_DESKTOP_URL || "https://tradesentinel.co";
 const isDev = !app.isPackaged;
 const DEV_URL = process.env.TS_DEV_URL || "http://localhost:8080";
 
 let mainWindow = null;
+let posthogLogsShutdown = false;
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -28,6 +32,19 @@ function createWindow() {
   });
 
   mainWindow.loadURL(isDev ? DEV_URL : APP_URL);
+  mainWindow.webContents.once("did-finish-load", () => {
+    posthogLogger?.emit({
+      severityText: "INFO",
+      body: "desktop_renderer_loaded",
+      attributes: { environment: isDev ? "development" : "production" },
+    });
+  });
+  mainWindow.webContents.once("did-fail-load", () => {
+    posthogLogger?.emit({
+      severityText: "ERROR",
+      body: "desktop_renderer_load_failed",
+    });
+  });
 
   // Open external links (Paddle, docs, socials) in the system browser.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -51,6 +68,11 @@ function createWindow() {
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: "appMenu" }, { role: "editMenu" }, { role: "viewMenu" }, { role: "windowMenu" }]));
+  posthogLogger?.emit({
+    severityText: "INFO",
+    body: "desktop_app_ready",
+    attributes: { environment: isDev ? "development" : "production" },
+  });
   createWindow();
 
   app.on("activate", () => {
@@ -60,4 +82,11 @@ app.whenReady().then(() => {
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
+});
+
+app.on("before-quit", (event) => {
+  if (posthogLogsShutdown) return;
+  event.preventDefault();
+  posthogLogsShutdown = true;
+  void Promise.resolve(shutdownPostHogLogs()).finally(() => app.quit());
 });
