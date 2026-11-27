@@ -3,7 +3,7 @@ import { LogoMark } from "@/components/LogoMark";
 import { ArrowRight, Check, Plus } from "lucide-react";
 import { VerifiedSeal } from "@/components/VerifiedSeal";
 import { useEffect, useRef, useState } from "react";
-import { PRICES, YEARLY_PER_MONTH, YEARLY_SAVING_PCT, CARD_TRIAL_DAYS, money } from "@/lib/billing";
+import { FREE_ACCOUNT_LIMIT, PRICES, YEARLY_PER_MONTH, YEARLY_SAVING_PCT, CARD_TRIAL_DAYS, money } from "@/lib/billing";
 import { getSession } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -16,7 +16,7 @@ import { useScrollReveal } from "@/components/landing/hooks";
 const FAQ: { q: string; a: string }[] = [
             {
               q: "How much does Velocity cost?",
-              a: `Velocity is free to start. The journal (unlimited trades and accounts), analytics, calendar, reviews and share cards need no card. Pro unlocks replay backtesting, the discipline checklist, the session breakdown and the appearance studio. Pro is ${money(PRICES.monthly)}/month or ${money(PRICES.yearly)}/year, and you can cancel any time. New accounts can try the monthly plan free for ${CARD_TRIAL_DAYS} days (a card is required, and nothing is charged until the trial ends). The final price, including any taxes for your region, is shown in the checkout before you confirm.`,
+              a: `Velocity is free to start. The journal (unlimited trades and up to ${FREE_ACCOUNT_LIMIT} accounts), analytics, calendar, reviews and share cards need no card. Pro adds unlimited accounts, replay backtesting, the discipline checklist, the session breakdown and the appearance studio. Pro is ${money(PRICES.monthly)}/month or ${money(PRICES.yearly)}/year, and you can cancel any time. New accounts can try the monthly plan free for ${CARD_TRIAL_DAYS} days (a card is required, and nothing is charged until the trial ends). The final price, including any taxes for your region, is shown in the checkout before you confirm.`,
             },
             {
               q: "Which markets and instruments does it support?",
@@ -393,7 +393,7 @@ function Landing() {
               <div className="lp-price-row"><span className="lp-price lp-disp lp-bright lp-num">$0</span><span className="lp-faint">/ forever</span></div>
               <p className="lp-faint lp-plan-sub">No card needed. Yours to keep.</p>
               <ul>
-                {["Trading journal, unlimited trades & accounts", "Analytics, calendar & trade reviews", "Share cards & cloud sync", "No card, no time limit"].map((f) => (
+                {[`Trading journal, unlimited trades, up to ${FREE_ACCOUNT_LIMIT} accounts`, "Analytics, calendar & trade reviews", "Share cards & cloud sync", "No card, no time limit"].map((f) => (
                   <li key={f} className="lp-dim"><Check className="h-4 w-4" /><span>{f}</span></li>
                 ))}
               </ul>

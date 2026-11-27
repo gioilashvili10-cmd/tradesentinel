@@ -19,6 +19,8 @@ export const YEARLY_SAVING_PCT = Math.round((1 - PRICES.yearly / (PRICES.monthly
  * Accounts created before it keep what they had.
  */
 export const CARD_TRIAL_FROM = Date.parse("2026-11-27T07:00:00Z");
+/** Most active (non-archived) trading accounts on the free plan. The database enforces the same number. */
+export const FREE_ACCOUNT_LIMIT = 3;
 export const CARD_TRIAL_DAYS = 7;
 
 export const money = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;

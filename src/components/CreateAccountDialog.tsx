@@ -9,6 +9,9 @@ import { FirmMark } from "@/components/FirmMark";
 import { type Account, loadAccounts, saveAccounts, setActiveAccountId } from "@/lib/accounts";
 import { DD_LABEL, FIRMS, MARKET_SHORT, fmtSize, marketsOf, rulesFor, withMarket, type AccountRules, type Firm, type FirmSize, type Market } from "@/lib/prop-firms";
 import { ArrowLeft, ArrowRight, Check, Flag, Landmark, Sparkles } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { useSubscription } from "@/hooks/useSubscription";
+import { FREE_ACCOUNT_LIMIT } from "@/lib/billing";
 
 type Kind = "prop" | "live" | "demo";
 type Step = "kind" | "firm" | "setup";
@@ -21,6 +24,10 @@ const KINDS: { id: Kind; title: string; sub: string; icon: React.ReactNode }[] =
 ];
 
 export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+  const navigate = useNavigate();
+  const sub = useSubscription();
+  // The free plan keeps up to FREE_ACCOUNT_LIMIT active accounts (archived ones don't count); the database enforces it too.
+  const atLimit = open && !sub.loading && !sub.hasProFeatures && loadAccounts().filter((a) => !a.archived).length >= FREE_ACCOUNT_LIMIT;
   const [step, setStep] = useState<Step>("kind");
   const [kind, setKind] = useState<Kind>("prop");
   const [firm, setFirm] = useState<Firm | null>(null);
@@ -79,7 +86,7 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
   }
 
   function create() {
-    if (!canCreate) return;
+    if (!canCreate || atLimit) return;
     const a: Account = {
       id: crypto.randomUUID(),
       name: name.trim(),
@@ -99,6 +106,34 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
   const steps: Step[] = kind === "prop" ? ["kind", "firm", "setup"] : ["kind", "setup"];
   const stepNo = steps.indexOf(step) + 1;
   const heading = step === "kind" ? "New account" : step === "firm" ? "Choose your firm" : kind === "prop" ? "Size & rules" : "Account details";
+
+  if (atLimit) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="border-border/70 bg-background bg-[radial-gradient(110%_60%_at_50%_-18%,rgba(var(--theme-ui-rgb),0.09),transparent_62%)] sm:max-w-[440px] sm:p-8">
+          <DialogHeader className="space-y-0 text-left">
+            <span className="text-[10px] font-medium uppercase tracking-[0.24em] text-muted-foreground">Free plan</span>
+            <DialogTitle className="mt-3 text-[28px] font-normal leading-[1.05] tracking-[-0.02em]" style={{ fontFamily: '"Instrument Serif", ui-serif, Georgia, serif' }}>
+              You have {FREE_ACCOUNT_LIMIT} accounts
+            </DialogTitle>
+            <DialogDescription className="mt-3 text-[13.5px] leading-relaxed text-muted-foreground">
+              The free plan includes up to {FREE_ACCOUNT_LIMIT} active accounts. Archive one you no longer trade (it keeps its trades), or move to Pro for unlimited accounts.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="mt-6 flex flex-col gap-2.5 sm:flex-row-reverse">
+            <Button
+              className="flex-1 font-semibold"
+              onClick={() => { onOpenChange(false); navigate({ to: "/checkout/$cycle", params: { cycle: "monthly" } }); }}
+            >
+              See Pro
+              <ArrowRight className="ml-1.5 h-4 w-4" />
+            </Button>
+            <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>Not now</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
