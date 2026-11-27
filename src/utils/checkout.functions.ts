@@ -66,7 +66,7 @@ export const createCheckout = createServerFn({ method: "POST" })
       method: "POST",
       body: JSON.stringify({
         mode: "payment",
-        plan_id: planId,
+        variant_id: planId,
         redirect_url: `${SITE_URL}/thank-you`,
         metadata: { user_id: context.userId, plan: key },
         ...(affiliate ? { affiliate_code: affiliate } : {}),
