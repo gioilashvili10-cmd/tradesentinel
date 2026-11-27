@@ -311,25 +311,15 @@ function RootBody({ baseLoader, bare, session, pathname, kvVer }: { baseLoader: 
   return (
     <>
         <Fragment key={kvVer}>
-        {showLoader ? (
-          SEO_PATHS.has(pathname) ? (
-            <>
-              <div className="min-h-screen w-full bg-background text-foreground">
-                <Outlet />
-              </div>
-              <AuthLoadingScreen />
-            </>
-          ) : (
-            <AuthLoadingScreen />
-          )
-        ) : bare ? (
+        {/* On the public pages the real content is in the page from the first byte (search engines read it) and the loading
+            screen simply covers it; the same element stays in place when the cover lifts, so nothing is rebuilt. */}
+        {(showLoader && SEO_PATHS.has(pathname)) || (!showLoader && bare) ? (
           <div className="min-h-screen w-full bg-background text-foreground">
             <Outlet />
-            <Toaster />
+            {!showLoader && <Toaster />}
           </div>
-        ) : (
-          <AuthedShell session={session!} pathname={pathname} />
-        )}
+        ) : null}
+        {showLoader ? <AuthLoadingScreen /> : !bare ? <AuthedShell session={session!} pathname={pathname} /> : null}
         </Fragment>
     </>
   );
