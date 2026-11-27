@@ -1,10 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { Bell, BellOff, RefreshCw } from "lucide-react";
+import { Activity, Bell, BellOff, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { FuturesRail, MacroRail, MarketStrip, StocksRail, MarketStyles, SessionsRail, WeekLoad } from "@/components/news/MarketRails";
+import { ImpactPanel } from "@/components/news/ImpactPanel";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
+import { familyFor } from "@/lib/news-impact";
 import { LEAD_OPTIONS, NOTIFY_ICON, refreshBreaking, refreshMarkets, refreshNews, useBreaking, useNewsFeed, useNewsPrefs } from "@/lib/news-store";
 import type { BreakingItem, NewsEvent, NewsImpact } from "@/lib/news.functions";
 import { cn } from "@/lib/utils";
@@ -103,6 +105,7 @@ function NewsPage() {
   const [tab, setTab] = useState<"calendar" | "breaking">("calendar");
   const [showPast, setShowPast] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
+  const [impOpen, setImpOpen] = useState<string | null>(null);
   const [perm, setPerm] = useState<NotificationPermission | "unsupported">("default");
   const inApp = typeof window !== "undefined" && !!(window as unknown as { tsDesktop?: { isDesktop?: boolean } }).tsDesktop?.isDesktop;
 
@@ -398,6 +401,8 @@ function NewsPage() {
                     const a = figure(e.actual), f = figure(e.forecast);
                     const dir = a != null && f != null ? (a > f ? "up" : a < f ? "down" : "flat") : null;
                     const marker = idx > 0 && !past && curReal[idx - 1].ts <= now;
+                    const fam = e.impact === "High" ? familyFor(e.title) : null;
+                    const impShown = fam != null && impOpen === e.id;
                     return (
                       <div key={e.id}>
                         {marker && <div className="nws-now" aria-label="Now"><span>Now</span></div>}
@@ -408,6 +413,11 @@ function NewsPage() {
                             <Bars level={IMPACT[e.impact].level} />
                             <span className="nws-name" title={e.title}>{e.title}</span>
                             {isNext && <em className="nws-tag">Next</em>}
+                            {fam && (
+                              <button type="button" className={cn("nws-imp", impShown && "is-on")} aria-expanded={impShown} title="How the market reacted the last times" onClick={() => setImpOpen(impShown ? null : e.id)}>
+                                <Activity size={12} strokeWidth={1.8} />Impact
+                              </button>
+                            )}
                           </div>
                           <div className="nws-figs">
                             <Fig label="Actual" v={e.actual} strong dir={dir} />
@@ -415,6 +425,7 @@ function NewsPage() {
                             <Fig label="Previous" v={e.previous} />
                           </div>
                         </div>
+                        {impShown && fam && <ImpactPanel title={e.title} familyId={fam.id} />}
                       </div>
                     );
                   })}
@@ -647,6 +658,9 @@ function NewsStyles() {
       .nws-row.is-past{opacity:.5}
       .nws-row.is-next{background:linear-gradient(90deg,rgba(var(--c,var(--theme-ui-rgb)),.09),transparent 70%)}
       .nws-time{font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums}
+      .nws-imp{display:inline-flex;align-items:center;gap:5px;margin-left:4px;padding:3px 9px;border:1px solid var(--line);border-radius:99px;background:transparent;color:var(--dim);font-size:10px;letter-spacing:.06em;cursor:pointer;transition:color .15s,border-color .15s,background .15s;flex:none}
+      .nws-imp:hover,.nws-imp.is-on{color:var(--foreground);border-color:rgba(var(--tint-rgb),.3)}
+      .nws-imp.is-on{background:rgba(var(--tint-rgb),.07)}
       .nws-what{display:flex;align-items:center;gap:10px;min-width:0}
       .nws-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-weight:500}
       .nws-hi .nws-name{font-weight:600}
