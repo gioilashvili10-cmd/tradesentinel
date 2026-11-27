@@ -1,3 +1,4 @@
+import { PRICES, money } from "@/lib/billing";
 import { ArrowRight, Check, Clock, ListChecks, Lock, Palette, Rewind, Sparkles } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
@@ -103,7 +104,7 @@ export function TrialEndedDialog({ open, onContinue, onStayFree }: { open: boole
             <div className="tsd-in rounded-2xl border border-white/20 bg-white/[0.06] p-4" style={{ animationDelay: "190ms" }}>
               <div className="flex items-baseline justify-between">
                 <span className="text-[13.5px] font-semibold text-white">Pro</span>
-                <span className="text-[12.5px] text-white/60"><span className="font-semibold text-white">$10</span> / month</span>
+                <span className="text-[12.5px] text-white/60"><span className="font-semibold text-white">{money(PRICES.monthly)}</span> / month</span>
               </div>
               <ul className="mt-3 grid gap-1.5">
                 {FEATURES.map((f) => (

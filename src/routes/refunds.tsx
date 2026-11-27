@@ -34,10 +34,10 @@ function RefundsPage() {
 
       <h2 className="text-xl font-semibold text-foreground">7-day free trial</h2>
       <p>
-        Every new account includes <strong>7 days of full Pro access</strong> with no payment method
-        required, and nothing is ever charged during it. When it ends you can stay on the free plan or
-        subscribe to Pro. A Pro subscription is billed from the day you choose it, and you can cancel at
-        any time from your account settings.
+        New accounts can try the monthly Pro plan free for <strong>7 days</strong>. A payment method is
+        required to start the trial, nothing is charged during it, and you can cancel before it ends to
+        pay nothing. When the trial ends the first monthly payment is taken. You can cancel at any time
+        from your account settings.
       </p>
 
       <h2 className="text-xl font-semibold text-foreground">30-day money-back guarantee</h2>
@@ -49,26 +49,10 @@ function RefundsPage() {
 
       <h2 className="text-xl font-semibold text-foreground">How to request a refund</h2>
       <p>
-        Refunds are processed by our Merchant of Record, <strong>Paddle</strong>. To request a refund:
+        Refunds are issued through our payment partner, <strong>Whop</strong>. To request a refund, write to
+        Sentinel Ltd. at the address below{SUPPORT_EMAIL ? <> or email <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary hover:underline">{SUPPORT_EMAIL}</a></> : null}
+        {" "}from the email address you used at checkout, and we will arrange the refund.
       </p>
-      <ol className="list-decimal pl-6 space-y-1">
-        <li>
-          Visit{" "}
-          <a
-            href="https://paddle.net"
-            target="_blank"
-            rel="noreferrer"
-            className="text-primary hover:underline"
-          >
-            paddle.net
-          </a>{" "}
-          and look up your order using the email address you used at checkout, or
-        </li>
-        <li>
-          Write to Sentinel Ltd. at the address below{SUPPORT_EMAIL ? <> or email <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary hover:underline">{SUPPORT_EMAIL}</a></> : null}
-          {" "}and we will forward the request to Paddle on your behalf.
-        </li>
-      </ol>
       <p>
         Refunds are issued to your original payment method. Depending on your bank, funds may take
         several business days to appear.
@@ -91,24 +75,13 @@ function RefundsPage() {
       <h2 className="text-xl font-semibold text-foreground">Your statutory rights</h2>
       <p>
         This policy does not affect any rights you have by law as a consumer, such as a right to
-        cancel or to a remedy where the Service is not as described. Paddle's{" "}
-        <a href="https://www.paddle.com/legal/checkout-buyer-terms" target="_blank" rel="noreferrer" className="text-primary hover:underline">Buyer Terms</a>{" "}
-        also apply to your purchase.
+        cancel or to a remedy where the Service is not as described.
       </p>
 
       <h2 className="text-xl font-semibold text-foreground">Contact</h2>
       <p>
         Questions about a refund? Write to Sentinel Ltd. at the address below
         {SUPPORT_EMAIL ? <>, email <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary hover:underline">{SUPPORT_EMAIL}</a>,</> : null}
-        {" "}or reach Paddle directly at{" "}
-        <a
-          href="https://paddle.net"
-          target="_blank"
-          rel="noreferrer"
-          className="text-primary hover:underline"
-        >
-          paddle.net
-        </a>
         .
       </p>
       <address className="not-italic text-sm text-muted-foreground">

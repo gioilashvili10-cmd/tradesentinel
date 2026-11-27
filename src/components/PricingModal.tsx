@@ -13,8 +13,7 @@ import { VerifiedSeal } from "@/components/VerifiedSeal";
 import { useSubscription } from "@/hooks/useSubscription";
 import { getSession } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
-import { getPaddleEnvironment } from "@/lib/paddle";
-import { simulateProUpgrade } from "@/lib/simulate-pro.functions";
+import { PRICES, YEARLY_PER_MONTH, YEARLY_SAVING_PCT, CARD_TRIAL_DAYS, money } from "@/lib/billing";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -62,13 +61,10 @@ export function PricingModal({
 }) {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const [simulating, setSimulating] = useState(false);
   const [pickedCycle, setCycle] = useState<Cycle>("yearly");
   const sub = useSubscription();
   const session = getSession();
-  const isSandbox = getPaddleEnvironment() === "sandbox";
-  // The card-less 7-day welcome trial replaced the card trial, so a paid plan always starts billing right away.
-  const trialEligible = false;
+  // New accounts get 7 days free on the monthly plan (card required); the yearly plan has no trial.
 
   // Never leave the spinner running: reset it whenever the dialog closes, and
   // the moment access is confirmed (webhook landed) close the dialog outright.
@@ -85,24 +81,12 @@ export function PricingModal({
 
   const handleCheckout = async (cycle: Cycle) => {
     if (!session) {
-      toast.error(trialEligible ? "Please sign in to start your trial." : "Please sign in to subscribe.");
+      toast.error("Please sign in to subscribe.");
       return;
     }
     setLoading(true);
     if (!forced) onOpenChange(false);
     navigate({ to: "/checkout/$cycle", params: { cycle } });
-  };
-
-  const handleSimulate = async () => {
-    setSimulating(true);
-    try {
-      await simulateProUpgrade();
-      toast.success("Pro unlocked (test mode). Reloading…");
-      setTimeout(() => window.location.reload(), 600);
-    } catch (e: any) {
-      toast.error(e?.message || "Simulation failed");
-      setSimulating(false);
-    }
   };
 
   if (sub.isPro && !forced) {
@@ -135,8 +119,9 @@ export function PricingModal({
   // The server puts returning users (trial already used) on monthly Pro only, so never offer them yearly.
   const cycle: Cycle = pickedCycle;
   const yearly = cycle === "yearly";
-  const price = yearly ? 90 : 10;
-  const cta = loading ? null : trialEligible ? "Start 7-day free trial" : yearly ? "Subscribe · $90 / year" : "Subscribe · $10 / month";
+  const trialEligible = sub.cardTrialEligible && !yearly;
+  const price = money(yearly ? PRICES.yearly : PRICES.monthly);
+  const cta = loading ? null : trialEligible ? `Start ${CARD_TRIAL_DAYS}-day free trial` : yearly ? `Subscribe · ${price} / year` : `Subscribe · ${price} / month`;
 
   return (
     <Dialog open={open} onOpenChange={forced ? () => {} : onOpenChange}>
@@ -158,9 +143,9 @@ export function PricingModal({
             </DialogTitle>
             <DialogDescription className="pm-in mt-2.5 max-w-[320px] text-[13px] leading-relaxed text-white/55" style={{ ["--d" as string]: "160ms" }}>
               {forced
-                ? trialEligible
-                  ? "A Pro plan is required to open your journal. Start with 7 days free."
-                  : "A Pro plan is required to open your journal. Your trial was already used, so billing starts today."
+                ? sub.cardTrialEligible
+                  ? "A Pro plan is required to open your journal. Start with 7 days free on the monthly plan."
+                  : "A Pro plan is required to open your journal."
                 : trialEligible
                   ? "7 days free. Cancel any time."
                   : sub.welcomeTrialEnded
@@ -175,7 +160,7 @@ export function PricingModal({
               {(["monthly", "yearly"] as const).map((c) => (
                 <button key={c} type="button" role="tab" aria-selected={cycle === c} onClick={() => setCycle(c)} className="pm-tab" data-on={cycle === c ? "1" : undefined}>
                   {c === "monthly" ? "Monthly" : "Yearly"}
-                  {c === "yearly" && <span className="pm-save">−25%</span>}
+                  {c === "yearly" && <span className="pm-save">−{YEARLY_SAVING_PCT}%</span>}
                 </button>
               ))}
             </div>
@@ -183,13 +168,13 @@ export function PricingModal({
           {/* price */}
           <div className={cn("pm-in text-center", trialEligible ? "mt-9" : "mt-8")} style={{ ["--d" as string]: "260ms" }}>
             <div key={cycle} className="pm-swap flex items-baseline justify-center gap-2">
-              {yearly && <span className="metric-num text-[15px] text-white/35 line-through decoration-white/25">$120</span>}
-              <span className="metric-num tabular-nums leading-none" style={{ fontSize: "4.4rem", fontWeight: 200, letterSpacing: "-0.05em" }}>${price}</span>
+              {yearly && <span className="metric-num text-[15px] text-white/35 line-through decoration-white/25">{money(PRICES.monthly * 12)}</span>}
+              <span className="metric-num tabular-nums leading-none" style={{ fontSize: "4.4rem", fontWeight: 200, letterSpacing: "-0.05em" }}>{price}</span>
               <span className="text-[14px] text-white/45">/ {yearly ? "year" : "month"}</span>
             </div>
             <div className="mt-2.5 text-[12.5px] text-white/45">
-              {yearly ? "That's $7.50 a month, billed once a year" : "Billed monthly"}
-              {trialEligible ? " · after your free week" : ""}
+              {yearly ? `That's ${money(YEARLY_PER_MONTH)} a month, billed once a year` : "Billed monthly"}
+              {trialEligible ? " · after your free week, card required" : ""}
             </div>
           </div>
 
@@ -212,25 +197,12 @@ export function PricingModal({
           </Button>
 
           <p className="pm-in mt-5 text-center text-[11.5px] leading-relaxed text-white/40" style={{ ["--d" as string]: "620ms" }}>
-            {trialEligible ? "No charge until day 7" : "Billed immediately"} · 30-day money-back guarantee
+            {trialEligible ? `No charge until day ${CARD_TRIAL_DAYS}` : "Billed immediately"} · 30-day money-back guarantee
             <br />
             <span className="mt-1.5 inline-flex items-center gap-1.5">
-              <VerifiedSeal size={13} className="text-white/60" /> Secure payment by Paddle · your card details never touch our servers
+              <VerifiedSeal size={13} className="text-white/60" /> Secure payment · your card details never touch our servers
             </span>
           </p>
-
-          {isSandbox && (
-            <div className="mt-3 text-center">
-              <button
-                type="button"
-                onClick={handleSimulate}
-                disabled={simulating}
-                className="text-xs text-muted-foreground underline decoration-dotted underline-offset-4 hover:text-primary disabled:opacity-50"
-              >
-                {simulating ? "Unlocking…" : "Simulate Success (Test Mode)"}
-              </button>
-            </div>
-          )}
 
           {forced && (
             <div className="mt-4 text-center text-[11px] uppercase tracking-[0.2em] text-muted-foreground/60">

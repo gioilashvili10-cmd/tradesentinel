@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { useSubscription } from "@/hooks/useSubscription";
 import { openBillingPortal } from "@/lib/billing-portal.functions";
-import { getPaddleEnvironment } from "@/lib/paddle";
+import { getBillingEnvironment } from "@/lib/billing";
 import { PricingModal } from "@/components/PricingModal";
 import { RenewalBanner } from "@/components/RenewalBanner";
 import { WelcomeTrialDialog, TrialEndedDialog } from "@/components/TrialDialogs";
@@ -118,7 +118,7 @@ export function SubscriptionGate() {
   const handleManage = async () => {
     setBusy(true);
     try {
-      const { url } = await openBillingPortal({ data: { environment: getPaddleEnvironment() } });
+      const { url } = await openBillingPortal({ data: { environment: getBillingEnvironment() } });
       window.open(url, "_blank", "noopener,noreferrer");
     } catch (err: any) {
       toast.error(err?.message || "Could not open billing portal");

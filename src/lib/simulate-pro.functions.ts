@@ -3,8 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 /**
  * DEV-ONLY bypass: instantly upgrades the currently authenticated user to
- * `subscription_tier = 'pro'`. Guarded to Paddle sandbox environment only —
- * refuses to run when the server is configured for live payments.
+ * `subscription_tier = 'pro'`. Off unless ENABLE_SIMULATED_PRO=true is set on the server (never on production).
  */
 export const simulateProUpgrade = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -12,12 +11,6 @@ export const simulateProUpgrade = createServerFn({ method: "POST" })
     // Free-trial grant without payment: off unless explicitly enabled on the server (never set this on production).
     if (process.env.ENABLE_SIMULATED_PRO !== "true") {
       throw new Error("Test upgrades are disabled.");
-    }
-    const hasLive = Boolean(process.env.PADDLE_LIVE_API_KEY);
-    const hasSandbox = Boolean(process.env.PADDLE_SANDBOX_API_KEY);
-    // Only allow simulation when a sandbox key exists and we are not solely in live mode.
-    if (hasLive && !hasSandbox) {
-      throw new Error("Simulation disabled in live environment");
     }
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

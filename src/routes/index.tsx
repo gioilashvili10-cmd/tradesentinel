@@ -3,6 +3,7 @@ import { LogoMark } from "@/components/LogoMark";
 import { ArrowRight, Check, Plus } from "lucide-react";
 import { VerifiedSeal } from "@/components/VerifiedSeal";
 import { useEffect, useRef, useState } from "react";
+import { PRICES, YEARLY_PER_MONTH, YEARLY_SAVING_PCT, CARD_TRIAL_DAYS, money } from "@/lib/billing";
 import { getSession } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -15,7 +16,7 @@ import { useScrollReveal } from "@/components/landing/hooks";
 const FAQ: { q: string; a: string }[] = [
             {
               q: "How much does Velocity cost?",
-              a: "Velocity is free to start. The journal (unlimited trades and accounts), analytics, calendar, reviews and share cards need no card, and every new account gets 7 days of full Pro with no card. After that you can stay on the free plan or continue with Pro, which unlocks replay backtesting, the discipline checklist, the session breakdown and the appearance studio. Pro is $10/month or $90/year, billed from the day you choose it, and you can cancel any time. The final price, including any taxes for your region, is shown in the checkout before you confirm.",
+              a: `Velocity is free to start. The journal (unlimited trades and accounts), analytics, calendar, reviews and share cards need no card. Pro unlocks replay backtesting, the discipline checklist, the session breakdown and the appearance studio. Pro is ${money(PRICES.monthly)}/month or ${money(PRICES.yearly)}/year, and you can cancel any time. New accounts can try the monthly plan free for ${CARD_TRIAL_DAYS} days (a card is required, and nothing is charged until the trial ends). The final price, including any taxes for your region, is shown in the checkout before you confirm.`,
             },
             {
               q: "Which markets and instruments does it support?",
@@ -35,7 +36,7 @@ const FAQ: { q: string; a: string }[] = [
             },
             {
               q: "How does billing work?",
-              a: "Payments are processed securely by Paddle, our Merchant of Record. You'll receive a proper invoice, and applicable taxes are handled automatically based on your region.",
+              a: "Payments are processed securely by our payment partner, Whop. You'll receive a receipt by email, and the final price, including any applicable taxes, is shown before you confirm.",
             },
             {
               q: "Do you offer refunds?",
@@ -352,7 +353,7 @@ function Landing() {
         <div className="lp-wrap">
           <div className="lp-sechead" data-reveal>
             <h2 className="lp-h2 lp-disp lp-bright">Cheaper than <em>one bad trade.</em></h2>
-            <p className="lp-dim">Every account starts with 7 days of full Pro, with no card. After that, stay on the free plan or continue with Pro.</p>
+            <p className="lp-dim">Start free, with no card. When you want more, try Pro for 7 days on the monthly plan, then continue or cancel any time.</p>
           </div>
 
           <div className="lp-plans" data-reveal>
@@ -361,25 +362,25 @@ function Landing() {
               <div className="lp-price-row"><span className="lp-price lp-disp lp-bright lp-num">$0</span><span className="lp-faint">/ forever</span></div>
               <p className="lp-faint lp-plan-sub">No card needed. Yours to keep.</p>
               <ul>
-                {["Trading journal, unlimited trades & accounts", "Analytics, calendar & trade reviews", "Share cards & cloud sync", "7 days of full Pro first, no card"].map((f) => (
+                {["Trading journal, unlimited trades & accounts", "Analytics, calendar & trade reviews", "Share cards & cloud sync", "No card, no time limit"].map((f) => (
                   <li key={f} className="lp-dim"><Check className="h-4 w-4" /><span>{f}</span></li>
                 ))}
               </ul>
               <button onClick={goStart} className="lp-btn lp-btn-block">{signedIn ? "Open app" : "Start free"}</button>
             </div>
             {[
-              { id: "pro_monthly" as const, title: "Pro Monthly", price: "10", period: "mo", sub: "Billed monthly. Cancel anytime.", features: ["Everything in Free", "Replay backtesting", "Discipline checklist & streaks", "Session breakdown & appearance studio"], featured: false },
-              { id: "pro_yearly" as const, title: "Pro Yearly", price: "90", period: "yr", sub: "Equivalent to $7.50/month, billed once a year.", features: ["Everything in Pro Monthly", "Early access to new features", "Save $30 vs monthly"], featured: true },
+              { id: "pro_monthly" as const, title: "Pro Monthly", price: money(PRICES.monthly).slice(1), period: "mo", sub: `${CARD_TRIAL_DAYS}-day free trial for new accounts (card required). Cancel anytime.`, features: ["Everything in Free", "Replay backtesting", "Discipline checklist & streaks", "Session breakdown & appearance studio"], featured: false },
+              { id: "pro_yearly" as const, title: "Pro Yearly", price: money(PRICES.yearly).slice(1), period: "yr", sub: `Equivalent to ${money(YEARLY_PER_MONTH)}/month, billed once a year.`, features: ["Everything in Pro Monthly", "Early access to new features", `Save ${money(Math.round((PRICES.monthly * 12 - PRICES.yearly) * 100) / 100)} vs monthly`], featured: true },
             ].map((plan) => {
               const isLoading = checkoutLoading && pendingPlan === plan.id;
               return (
                 <div key={plan.id} className={cn("lp-plan", plan.featured && "is-featured")}>
                   <div className="lp-plan-top">
                     <span className="lp-mono lp-dim">{plan.title}</span>
-                    {plan.featured && <span className="lp-badge lp-mono lp-bright">Best value · Save 25%</span>}
+                    {plan.featured && <span className="lp-badge lp-mono lp-bright">Best value · Save {YEARLY_SAVING_PCT}%</span>}
                   </div>
                   <div className="lp-price-row">
-                    {plan.featured && <span className="lp-faint lp-strike lp-num">$120</span>}
+                    {plan.featured && <span className="lp-faint lp-strike lp-num">{money(PRICES.monthly * 12)}</span>}
                     <span className="lp-price lp-disp lp-bright lp-num">${plan.price}</span>
                     <span className="lp-faint">/ {plan.period}</span>
                   </div>
@@ -397,7 +398,7 @@ function Landing() {
             })}
           </div>
           <p className="lp-faint lp-guarantee">
-            <VerifiedSeal size={14} className="text-white" /> 30-day money-back guarantee · Secure checkout by Paddle
+            <VerifiedSeal size={14} className="text-white" /> 30-day money-back guarantee · Secure checkout
           </p>
         </div>
       </section>
@@ -411,8 +412,8 @@ function Landing() {
           </div>
           <div className="lp-trust" data-reveal>
             {[
-              { t: "Paid through Paddle", d: "Paddle is our Merchant of Record. They process the payment, handle taxes and send your receipt." },
-              { t: "Your card never touches us", d: "Card details go straight into Paddle's encrypted checkout. We never see or store them." },
+              { t: "Secure payment partner", d: "Payments are processed by Whop. They handle the transaction and send your receipt." },
+              { t: "Your card never touches us", d: "Card details go straight into our payment partner's encrypted checkout. We never see or store them." },
               { t: "30-day money-back guarantee", d: "Not for you? Request a full refund within 30 days of purchase. No questions about trading results." },
               { t: "Your journal stays private", d: "Encrypted in transit, isolated per account with row-level access control. We do not sell personal data." },
             ].map((x, i) => (
@@ -445,7 +446,7 @@ function Landing() {
         <div className="lp-closing-art-wrap"><TangentField className="lp-closing-art" count={180} /></div>
         <div className="lp-closing-inner" data-reveal>
           <h2 className="lp-disp lp-bright lp-closing-h">Your next 100 trades <em>deserve a direction.</em></h2>
-          <p className="lp-dim">Log them properly and let the data tell you what to keep. Start free in under a minute — no card, 7 days of full Pro.</p>
+          <p className="lp-dim">Log them properly and let the data tell you what to keep. Start free in under a minute, no card needed.</p>
           <div className="lp-cta-row">
             <button onClick={goStart} className="lp-btn lp-btn-solid lp-btn-big">
               <span>{signedIn ? "Open app" : "Start free"}</span><span className="lp-btn-orb"><ArrowRight className="h-4 w-4" /></span>
@@ -471,8 +472,7 @@ function Landing() {
         </p>
         <p className="lp-faint mt-6">© {new Date().getFullYear()} Sentinel Ltd. Velocity — trade with discipline.</p>
         <p className="lp-faint mx-auto mt-2 max-w-2xl text-[10.5px] leading-relaxed">
-          Sentinel Ltd., Aghmasheneblis 44, Kobuleti, Georgia. Our order process is conducted by our online reseller
-          Paddle.com, the Merchant of Record for all our orders.
+          Sentinel Ltd., Aghmasheneblis 44, Kobuleti, Georgia. Payments are processed by Whop.
         </p>
       </footer>
     </div>

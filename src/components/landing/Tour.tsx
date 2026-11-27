@@ -63,7 +63,7 @@ export function Tour() {
               <li key={b} className="lp-dim"><i aria-hidden />{b}</li>
             ))}
           </ul>
-          {t.pro && <p className="lp-mono lp-faint lp-tour-pro">Included in Pro · 7 days free on every new account</p>}
+          {t.pro && <p className="lp-mono lp-faint lp-tour-pro">Included in Pro · 7-day free trial for new accounts</p>}
         </div>
         <div className="lp-stage">
           <i className="lp-corner tl" /><i className="lp-corner tr" /><i className="lp-corner bl" /><i className="lp-corner br" />

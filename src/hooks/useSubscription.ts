@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { getPaddleEnvironment } from "@/lib/paddle";
+import { CARD_TRIAL_FROM, getBillingEnvironment } from "@/lib/billing";
 import { getSession } from "@/lib/auth";
 import { WELCOME_TRIAL_DAYS, welcomeTrialEndMs } from "@/lib/welcome-trial";
 
@@ -28,6 +28,7 @@ export type SubscriptionState = {
   currentPeriodEnd?: string | null;
   nextBilledAt?: string | null;
   cancelAtPeriodEnd?: boolean;
+  /** Whop membership id (the column keeps its legacy name). */
   paddleSubscriptionId?: string | null;
   priceId?: string | null;
   hasUsedTrial: boolean;
@@ -50,11 +51,13 @@ export type SubscriptionState = {
   welcomeTrialEnded: boolean;
   welcomeTrialEnd: string | null;
   welcomeDaysLeft: number | null;
+  /** A new account that has never subscribed: its monthly plan starts with a 7-day trial (card required). */
+  cardTrialEligible: boolean;
   loading: boolean;
   refresh: () => void;
 };
 
-type Base = Omit<SubscriptionState, "refresh" | "hasProFeatures" | "isWelcomeTrial" | "welcomeTrialEnded" | "welcomeTrialEnd" | "welcomeDaysLeft"> & {
+type Base = Omit<SubscriptionState, "refresh" | "hasProFeatures" | "isWelcomeTrial" | "welcomeTrialEnded" | "welcomeTrialEnd" | "welcomeDaysLeft" | "cardTrialEligible"> & {
   /** profiles.created_at, and whether the account ever had a paid subscription. */
   createdAt: string | null;
   hadSub: boolean;
@@ -135,8 +138,7 @@ export function useSubscription(): SubscriptionState {
       const isAdmin = Boolean(adminRow);
       const tier = ((profile?.subscription_tier as string) || "free") as SubscriptionState["tier"];
       const proUntilStr = (profile as { pro_access_until?: string | null } | null)?.pro_access_until ?? null;
-      // Every account already had its card-less welcome trial, so a paid plan never starts with a second trial.
-      const hasUsedTrial = true;
+      const hasUsedTrial = Boolean((profile as { has_used_trial?: boolean | null } | null)?.has_used_trial);
       const createdAt = (profile as { created_at?: string | null } | null)?.created_at ?? user.created_at ?? null;
       const proUntil = proUntilStr ? new Date(proUntilStr).getTime() : null;
       const hasTempPro = tier === "pro" && proUntil !== null && proUntil > Date.now();
@@ -177,7 +179,7 @@ export function useSubscription(): SubscriptionState {
         .from("subscriptions")
         .select("status,current_period_start,current_period_end,next_billed_at,cancel_at_period_end,paddle_subscription_id,price_id")
         .eq("user_id", user.id)
-        .eq("environment", getPaddleEnvironment())
+        .eq("environment", getBillingEnvironment())
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -277,6 +279,10 @@ export function useSubscription(): SubscriptionState {
     isWelcomeTrial,
     welcomeTrialEnded,
     welcomeTrialEnd: endMs !== null ? new Date(endMs).toISOString() : null,
+    cardTrialEligible: Boolean(
+      !base.loading && !base.isPro && !base.isAdmin && !base.isLifetime && !hadSub && !base.hasUsedTrial &&
+      createdAt && new Date(createdAt).getTime() >= CARD_TRIAL_FROM,
+    ),
     welcomeDaysLeft: isWelcomeTrial && endMs !== null ? Math.max(1, Math.ceil((endMs - Date.now()) / 86_400_000)) : null,
     refresh: () => setTick((t) => t + 1),
   };

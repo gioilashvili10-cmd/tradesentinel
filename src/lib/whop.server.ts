@@ -30,12 +30,12 @@ const ENV_PLAN: Record<PlanKey, string> = {
   yearly: "WHOP_PLAN_YEARLY",
 };
 
-/** A price from the API as dollars: a plain number, or { amount, decimals }. */
+/** A price from the API as dollars: a plain number, or an object whose `amount` is a decimal string like "29.99". */
 function dollars(p: unknown): number | null {
   if (typeof p === "number") return p;
   if (p && typeof p === "object") {
-    const o = p as { amount?: number; decimals?: number };
-    if (typeof o.amount === "number") return o.amount / 10 ** (o.decimals ?? 2);
+    const n = Number((p as { amount?: unknown }).amount);
+    if (Number.isFinite(n)) return n;
   }
   return null;
 }

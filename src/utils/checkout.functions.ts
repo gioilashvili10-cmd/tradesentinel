@@ -1,124 +1,76 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { assertEnvAllowed, gatewayFetch, type PaddleEnv } from "@/lib/paddle.server";
+import { CARD_TRIAL_FROM } from "@/lib/billing";
+import { SITE_URL, resolvePlanId, whopFetch, type PlanKey } from "@/lib/whop.server";
 
 type CheckoutCycle = "monthly" | "yearly";
 
-export const preparePaddleCheckout = createServerFn({ method: "POST" })
+const addDays = (iso: string | null | undefined, days: number) => {
+  if (!iso) return null;
+  const time = new Date(iso).getTime();
+  return Number.isFinite(time) ? new Date(time + days * 86_400_000).toISOString() : null;
+};
+
+/** Pro access that is still running: active, trialing, past due, or cancelled but paid until the period end. */
+function hasActiveAccess(sub: { status: string | null; next_billed_at: string | null; current_period_end: string | null; current_period_start: string | null }) {
+  const end = sub.next_billed_at ?? sub.current_period_end ?? (sub.status === "trialing" ? addDays(sub.current_period_start, 7) : null);
+  const endTime = end ? new Date(end).getTime() : null;
+  const withinPeriod = endTime === null || (Number.isFinite(endTime) && endTime > Date.now());
+  if ((sub.status === "active" || sub.status === "trialing" || sub.status === "past_due") && withinPeriod) return true;
+  return sub.status === "canceled" && Boolean(endTime && endTime > Date.now());
+}
+
+/**
+ * Creates the payment page for the signed-in user and returns where to send them.
+ * The user id is attached here on the server (never taken from the browser), and comes back on the payment webhook.
+ */
+export const createCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { cycle: CheckoutCycle; environment: PaddleEnv }) => data)
+  .inputValidator((data: { cycle: CheckoutCycle; affiliate?: string | null }) => data)
   .handler(async ({ data, context }) => {
-    const addDays = (iso: string | null | undefined, days: number) => {
-      if (!iso) return null;
-      const time = new Date(iso).getTime();
-      if (!Number.isFinite(time)) return null;
-      return new Date(time + days * 24 * 60 * 60 * 1000).toISOString();
-    };
+    if (data.cycle !== "monthly" && data.cycle !== "yearly") throw new Error("Invalid checkout plan.");
 
-    const effectiveEnd = (sub: {
-      status: string | null;
-      next_billed_at: string | null;
-      current_period_end: string | null;
-      current_period_start: string | null;
-    }) =>
-      sub.next_billed_at ??
-      sub.current_period_end ??
-      (sub.status === "trialing" ? addDays(sub.current_period_start, 7) : null);
-
-    const hasActiveAccess = (sub: {
-      status: string | null;
-      next_billed_at: string | null;
-      current_period_end: string | null;
-      current_period_start: string | null;
-    }) => {
-      const end = effectiveEnd(sub);
-      const endTime = end ? new Date(end).getTime() : null;
-      const withinPeriod = endTime === null || (Number.isFinite(endTime) && endTime > Date.now());
-      if ((sub.status === "active" || sub.status === "trialing" || sub.status === "past_due") && withinPeriod) {
-        return true;
-      }
-      return sub.status === "canceled" && Boolean(endTime && endTime > Date.now());
-    };
-
-    const resolveInternalPriceId = async (environment: PaddleEnv, priceKey: string) => {
-      const response = await gatewayFetch(
-        environment,
-        `/prices?external_id=${encodeURIComponent(priceKey)}`,
-      );
-      if (!response.ok) throw new Error("Could not prepare checkout. Please try again.");
-      const result = await response.json();
-      const priceId = result.data?.[0]?.id;
-      if (!priceId) throw new Error("Checkout price is not available yet. Please try again later.");
-      return priceId as string;
-    };
-
-    if (data.cycle !== "monthly" && data.cycle !== "yearly") {
-      throw new Error("Invalid checkout plan.");
-    }
-    if (data.environment !== "sandbox" && data.environment !== "live") {
-      throw new Error("Invalid checkout environment.");
-    }
-    assertEnvAllowed(data.environment);
-
-    const [{ data: profile, error: profileError }, { data: subscription, error: subError }] =
-      await Promise.all([
-        context.supabase
-          .from("profiles")
-          .select("has_used_trial, subscription_tier, pro_access_until")
-          .eq("id", context.userId)
-          .maybeSingle(),
-        context.supabase
-          .from("subscriptions")
-          .select("status,next_billed_at,current_period_end,current_period_start")
-          .eq("user_id", context.userId)
-          .eq("environment", data.environment)
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-      ]);
-
+    const [{ data: profile, error: profileError }, { data: subs, error: subError }] = await Promise.all([
+      context.supabase.from("profiles").select("has_used_trial, subscription_tier, pro_access_until, created_at").eq("id", context.userId).maybeSingle(),
+      context.supabase
+        .from("subscriptions")
+        .select("status,next_billed_at,current_period_end,current_period_start")
+        .eq("user_id", context.userId)
+        .order("created_at", { ascending: false })
+        .limit(5),
+    ]);
     if (profileError) throw new Error(profileError.message);
     if (subError) throw new Error(subError.message);
 
     const proUntil = profile?.pro_access_until ? new Date(profile.pro_access_until).getTime() : null;
-    const hasManualAccess =
-      profile?.subscription_tier === "lifetime_pro" ||
-      Boolean(proUntil && Number.isFinite(proUntil) && proUntil > Date.now());
-    const alreadyActive = Boolean(hasManualAccess || (subscription && hasActiveAccess(subscription)));
-    // Every account gets a card-less 7-day welcome trial at sign-up, so paid plans never start with a second trial.
-    const hasUsedTrial = true;
+    const manual = profile?.subscription_tier === "lifetime_pro" || Boolean(proUntil && Number.isFinite(proUntil) && proUntil > Date.now());
+    const alreadyActive = Boolean(manual || (subs ?? []).some(hasActiveAccess));
+    if (alreadyActive) return { alreadyActive: true as const, url: null, startsWithTrial: false, billingCycle: data.cycle };
 
-    if (alreadyActive) {
-      return {
-        alreadyActive: true as const,
-        hasUsedTrial,
-        startsWithTrial: false,
-        billingCycle: data.cycle,
-        priceKey: null,
-        paddlePriceId: null,
-      };
+    // The 7-day trial (card required) is for new accounts that never had a subscription; the yearly plan has none.
+    const createdMs = profile?.created_at ? new Date(profile.created_at).getTime() : 0;
+    const trialEligible = data.cycle === "monthly" && !profile?.has_used_trial && (subs ?? []).length === 0 && createdMs >= CARD_TRIAL_FROM;
+    const key: PlanKey = data.cycle === "yearly" ? "yearly" : trialEligible ? "monthly_trial" : "monthly";
+    const planId = await resolvePlanId(key);
+
+    const affiliate = typeof data.affiliate === "string" && /^[A-Za-z0-9_.-]{2,40}$/.test(data.affiliate) ? data.affiliate : undefined;
+    const res = await whopFetch("/checkout_configurations", {
+      method: "POST",
+      body: JSON.stringify({
+        mode: "payment",
+        plan_id: planId,
+        redirect_url: `${SITE_URL}/thank-you`,
+        metadata: { user_id: context.userId, plan: key },
+        ...(affiliate ? { affiliate_code: affiliate } : {}),
+      }),
+    });
+    if (!res.ok) {
+      console.error("Whop checkout configuration failed:", res.status, (await res.text()).slice(0, 300));
+      throw new Error("Could not start checkout. Please try again.");
     }
-
-    // Billing starts immediately (the free week already happened, without a card).
-    // Yearly uses the `pro_yearly_no_trial` price; if that price does not exist in Paddle yet, fall back to monthly.
-    let billingCycle: CheckoutCycle = data.cycle;
-    let priceKey = `${billingCycle === "yearly" ? "pro_yearly" : "pro_monthly"}_no_trial`;
-    let paddlePriceId: string;
-    try {
-      paddlePriceId = await resolveInternalPriceId(data.environment, priceKey);
-    } catch (e) {
-      if (billingCycle !== "yearly") throw e;
-      billingCycle = "monthly";
-      priceKey = "pro_monthly_no_trial";
-      paddlePriceId = await resolveInternalPriceId(data.environment, priceKey);
-    }
-
-    return {
-      alreadyActive: false as const,
-      hasUsedTrial,
-      startsWithTrial: false,
-      billingCycle,
-      priceKey,
-      paddlePriceId,
-    };
+    const cfg = (await res.json()) as { purchase_url?: string; id?: string };
+    const raw = cfg.purchase_url || (cfg.id ? `/checkout/${cfg.id}/` : "");
+    if (!raw) throw new Error("Could not start checkout. Please try again.");
+    const url = /^https?:\/\//.test(raw) ? raw : `https://whop.com${raw.startsWith("/") ? "" : "/"}${raw}`;
+    return { alreadyActive: false as const, url, startsWithTrial: key === "monthly_trial", billingCycle: data.cycle };
   });

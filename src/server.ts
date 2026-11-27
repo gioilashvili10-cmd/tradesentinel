@@ -39,7 +39,7 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
 
 // Baseline hardening headers.
 // The CSP below only uses directives that never block a resource load (no script-src / connect-src), so it cannot
-// break Paddle checkout, Supabase or Google sign-in — it closes clickjacking (frame-ancestors), <base>/form hijacking and plugins.
+// break the payment redirect, Supabase or Google sign-in — it closes clickjacking (frame-ancestors), <base>/form hijacking and plugins.
 const SECURITY_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",

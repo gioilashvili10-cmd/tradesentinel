@@ -29,7 +29,7 @@ import { NewsNotifier } from "@/components/NewsNotifier";
 import { useAmbientPerf } from "@/hooks/use-ambient-perf";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { SuspendedScreen } from "@/components/SuspendedScreen";
-import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
+import { captureAffiliate } from "@/lib/affiliate";
 import { SubscriptionGate } from "@/components/SubscriptionGate";
 import { useIsBanned } from "@/hooks/use-is-banned";
 import { getSession, onAuthChange, startAuthSync, type Session } from "@/lib/auth";
@@ -169,6 +169,7 @@ function RootComponent() {
     if (!typing) setKvVer((v) => v + 1);
   }, []);
   useEffect(() => startKvSync(bumpKv), [bumpKv]);
+  useEffect(() => { captureAffiliate(); }, []);
 
   useAmbientPerf();
 
@@ -376,7 +377,6 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
         </div>
 
         <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-x-clip">
-          <PaymentTestModeBanner />
           <SubscriptionGate />
           {/* the island is fixed to the viewport (not sticky): menus lock the body's scroll, which would break sticky and throw the island to the top of the page */}
           <div className="h-14 shrink-0" aria-hidden />

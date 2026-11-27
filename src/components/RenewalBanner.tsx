@@ -2,7 +2,7 @@ import { useState } from "react";
 import { AlertTriangle, CreditCard, Loader2, X } from "lucide-react";
 import { useSubscription } from "@/hooks/useSubscription";
 import { openBillingPortal } from "@/lib/billing-portal.functions";
-import { getPaddleEnvironment } from "@/lib/paddle";
+import { getBillingEnvironment } from "@/lib/billing";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -23,7 +23,7 @@ export function RenewalBanner({ onRenew }: { onRenew?: () => void }) {
   const handleManage = async () => {
     setBusy(true);
     try {
-      const { url } = await openBillingPortal({ data: { environment: getPaddleEnvironment() } });
+      const { url } = await openBillingPortal({ data: { environment: getBillingEnvironment() } });
       window.open(url, "_blank", "noopener,noreferrer");
     } catch (err: any) {
       toast.error(err?.message || "Could not open billing portal");

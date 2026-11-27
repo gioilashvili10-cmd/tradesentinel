@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
+import { useEffect } from "react";
 import { ArrowRight, Check } from "lucide-react";
+import { refreshSubscriptionState } from "@/hooks/useSubscription";
 
 export const Route = createFileRoute("/thank-you")({
   head: () => ({
@@ -19,6 +21,13 @@ export const Route = createFileRoute("/thank-you")({
 });
 
 function ThankYouPage() {
+  // The payment confirmation reaches us a moment after the redirect: re-read the plan a few times so Pro shows up on its own.
+  useEffect(() => {
+    refreshSubscriptionState();
+    const timers = [1500, 4000, 9000, 20000].map((ms) => window.setTimeout(refreshSubscriptionState, ms));
+    return () => timers.forEach(window.clearTimeout);
+  }, []);
+
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-black px-5 py-10 text-white">
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[520px]" style={{ background: "radial-gradient(55% 100% at 50% 0%, rgba(var(--theme-ui-rgb), calc(0.16 * var(--glow))), transparent 70%)" }} />

@@ -86,7 +86,7 @@ export const revokeUserAccess = createServerFn({ method: "POST" })
       .eq("id", data.userId);
     if (profErr) throw new Error(profErr.message);
 
-    // 2) Cancel any active Paddle subscription rows (locally + upstream best-effort)
+    // 2) Cancel any active subscription rows (locally + upstream best-effort)
     const { data: subs } = await supabaseAdmin
       .from("subscriptions")
       .select("id, paddle_subscription_id, environment, status")
@@ -107,14 +107,14 @@ export const revokeUserAccess = createServerFn({ method: "POST" })
         })
         .eq("id", sub.id);
 
-      // Upstream: cancel via Paddle (best-effort; skip on error)
+      // Upstream: cancel in Whop right away (best-effort; skip on error, e.g. for an old Paddle row)
       try {
-        const { getPaddleClient } = await import("@/lib/paddle.server");
-        const paddle = getPaddleClient(sub.environment as "sandbox" | "live");
-        await paddle.subscriptions.cancel(sub.paddle_subscription_id, { effectiveFrom: "immediately" });
+        const { whopFetch } = await import("@/lib/whop.server");
+        const res = await whopFetch(`/memberships/${encodeURIComponent(sub.paddle_subscription_id)}/cancel`, { method: "POST", body: JSON.stringify({}) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         paddleCanceled++;
       } catch (e) {
-        console.warn("[revokeUserAccess] paddle cancel failed:", (e as Error).message);
+        console.warn("[revokeUserAccess] upstream cancel failed:", (e as Error).message);
       }
     }
 

@@ -29,7 +29,7 @@ import { Route as ThankYouRouteImport } from './routes/thank-you'
 import { Route as GalaxyRouteImport } from './routes/galaxy'
 import { Route as CheckoutCycleRouteImport } from './routes/checkout.$cycle'
 import { Route as TradeIdRouteImport } from './routes/trade.$id'
-import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
+import { Route as ApiPublicWhopWebhookRouteImport } from './routes/api/public/whop/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -131,10 +131,10 @@ const TradeIdRoute = TradeIdRouteImport.update({
   path: '/trade/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicPaymentsWebhookRoute =
-  ApiPublicPaymentsWebhookRouteImport.update({
-    id: '/api/public/payments/webhook',
-    path: '/api/public/payments/webhook',
+const ApiPublicWhopWebhookRoute =
+  ApiPublicWhopWebhookRouteImport.update({
+    id: '/api/public/whop/webhook',
+    path: '/api/public/whop/webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
 
@@ -159,7 +159,7 @@ export interface FileRoutesByFullPath {
   '/galaxy': typeof GalaxyRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
-  '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
+  '/api/public/whop/webhook': typeof ApiPublicWhopWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -182,7 +182,7 @@ export interface FileRoutesByTo {
   '/galaxy': typeof GalaxyRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
-  '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
+  '/api/public/whop/webhook': typeof ApiPublicWhopWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -206,7 +206,7 @@ export interface FileRoutesById {
   '/galaxy': typeof GalaxyRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
-  '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
+  '/api/public/whop/webhook': typeof ApiPublicWhopWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -231,7 +231,7 @@ export interface FileRouteTypes {
     | '/galaxy'
     | '/checkout/$cycle'
     | '/trade/$id'
-    | '/api/public/payments/webhook'
+    | '/api/public/whop/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -254,7 +254,7 @@ export interface FileRouteTypes {
     | '/galaxy'
     | '/checkout/$cycle'
     | '/trade/$id'
-    | '/api/public/payments/webhook'
+    | '/api/public/whop/webhook'
   id:
     | '__root__'
     | '/'
@@ -277,7 +277,7 @@ export interface FileRouteTypes {
     | '/galaxy'
     | '/checkout/$cycle'
     | '/trade/$id'
-    | '/api/public/payments/webhook'
+    | '/api/public/whop/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -301,7 +301,7 @@ export interface RootRouteChildren {
   GalaxyRoute: typeof GalaxyRoute
   CheckoutCycleRoute: typeof CheckoutCycleRoute
   TradeIdRoute: typeof TradeIdRoute
-  ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
+  ApiPublicWhopWebhookRoute: typeof ApiPublicWhopWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -446,11 +446,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TradeIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/payments/webhook': {
-      id: '/api/public/payments/webhook'
-      path: '/api/public/payments/webhook'
-      fullPath: '/api/public/payments/webhook'
-      preLoaderRoute: typeof ApiPublicPaymentsWebhookRouteImport
+    '/api/public/whop/webhook': {
+      id: '/api/public/whop/webhook'
+      path: '/api/public/whop/webhook'
+      fullPath: '/api/public/whop/webhook'
+      preLoaderRoute: typeof ApiPublicWhopWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -477,7 +477,7 @@ const rootRouteChildren: RootRouteChildren = {
   GalaxyRoute: GalaxyRoute,
   CheckoutCycleRoute: CheckoutCycleRoute,
   TradeIdRoute: TradeIdRoute,
-  ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
+  ApiPublicWhopWebhookRoute: ApiPublicWhopWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

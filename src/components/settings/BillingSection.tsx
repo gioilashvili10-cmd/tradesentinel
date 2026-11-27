@@ -24,7 +24,7 @@ import {
 import { useSubscription } from "@/hooks/useSubscription";
 import { openBillingPortal } from "@/lib/billing-portal.functions";
 import { cancelSubscription } from "@/lib/cancel-subscription.functions";
-import { getPaddleEnvironment } from "@/lib/paddle";
+import { getBillingEnvironment } from "@/lib/billing";
 import { triggerRenewFlow } from "@/components/SubscriptionGate";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -81,7 +81,7 @@ export function BillingSection() {
     setBusy(true);
     try {
       const { url } = await openBillingPortal({
-        data: { environment: getPaddleEnvironment() },
+        data: { environment: getBillingEnvironment() },
       });
       if (win) {
         win.location.href = url;
@@ -100,7 +100,7 @@ export function BillingSection() {
     setCancelBusy(true);
     try {
       const res = await cancelSubscription({
-        data: { environment: getPaddleEnvironment() },
+        data: { environment: getBillingEnvironment() },
       });
       if (res.alreadyCanceled) {
         toast.info("Subscription is already canceled.");
@@ -287,8 +287,8 @@ export function BillingSection() {
           </div>
 
           <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground">
-            Manage Subscription opens Paddle's secure customer portal in a new tab where you can
-            update your payment method or download invoices. Canceling takes effect at the end of
+            Manage Subscription opens our payment partner's secure customer page in a new tab where you can
+            update your payment method or see your receipts. Canceling takes effect at the end of
             your current billing period — you keep access until then and none of your logged
             trades are ever deleted.
           </p>

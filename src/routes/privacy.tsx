@@ -65,7 +65,7 @@ function PrivacyPage() {
         </li>
       </ul>
       <p>
-        Payment-card details are collected directly by Paddle, our Merchant of Record, and are not
+        Payment-card details are collected directly by our payment partner, Whop, and are not
         stored by Sentinel Ltd.
       </p>
 
@@ -97,8 +97,8 @@ function PrivacyPage() {
           (application hosting, database, storage, and email delivery).
         </li>
         <li>
-          <strong>Paddle</strong>, our Merchant of Record, for sale of the product, subscription
-          management, payments, invoicing, and tax compliance.
+          <strong>Whop</strong>, our payment partner, for payments, subscription management and
+          receipts.
         </li>
         <li>
           <strong>Professional advisers</strong> such as legal, accounting, and auditing providers

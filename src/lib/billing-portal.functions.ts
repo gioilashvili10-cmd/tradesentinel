@@ -1,35 +1,27 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { assertEnvAllowed, getPaddleClient, type PaddleEnv } from "@/lib/paddle.server";
+import { getBillingEnvironment } from "@/lib/billing";
+import { whopFetch } from "@/lib/whop.server";
 
-/**
- * Creates a Paddle customer portal session for the current user and returns
- * the portal URL. Frontend opens the URL in a new tab.
- */
+/** Returns the page where the customer manages their subscription (payment method, receipts, cancel). */
 export const openBillingPortal = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { environment: PaddleEnv }) => data)
-  .handler(async ({ data, context }) => {
-    assertEnvAllowed(data.environment);
+  .inputValidator((data: { environment?: string }) => data)
+  .handler(async ({ context }) => {
     const { data: sub, error } = await context.supabase
       .from("subscriptions")
-      .select("paddle_customer_id,paddle_subscription_id,environment")
+      .select("paddle_subscription_id")
       .eq("user_id", context.userId)
-      .eq("environment", data.environment)
+      .eq("environment", getBillingEnvironment())
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
-
     if (error) throw new Error(error.message);
-    if (!sub?.paddle_customer_id) {
-      throw new Error("No subscription found. Start a Pro plan first.");
-    }
+    if (!sub?.paddle_subscription_id) throw new Error("No subscription found. Start a Pro plan first.");
 
-    const paddle = getPaddleClient(data.environment);
-    const session = await paddle.customerPortalSessions.create(
-      sub.paddle_customer_id,
-      sub.paddle_subscription_id ? [sub.paddle_subscription_id] : [],
-    );
-
-    return { url: session.urls.general.overview };
+    const res = await whopFetch(`/memberships/${encodeURIComponent(sub.paddle_subscription_id)}`);
+    if (!res.ok) throw new Error("Could not open billing right now. Please try again.");
+    const m = (await res.json()) as { manage_url?: string | null };
+    if (!m.manage_url) throw new Error("The billing page is not available for this subscription.");
+    return { url: m.manage_url };
   });
