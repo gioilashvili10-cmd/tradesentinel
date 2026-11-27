@@ -122,6 +122,8 @@ async function syncFromPayment(p: any) {
 export const Route = createFileRoute("/api/public/whop/webhook")({
   server: {
     handlers: {
+      // Opening the address in a browser: just confirms the endpoint is live (Whop itself only POSTs).
+      GET: async () => new Response("Velocity webhook endpoint is live. It only accepts signed POST requests from Whop.", { status: 200 }),
       POST: async ({ request }) => {
         let evt: { type: string; data: any; id: string };
         try {
