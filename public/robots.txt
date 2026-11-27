@@ -1,4 +1,21 @@
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /auth
+Disallow: /reset-password
+Disallow: /checkout/
+Disallow: /thank-you
+Disallow: /dashboard
+Disallow: /log
+Disallow: /trade/
+Disallow: /calendar
+Disallow: /reviews
+Disallow: /discipline
+Disallow: /backtest
+Disallow: /board
+Disallow: /news
+Disallow: /galaxy
+Disallow: /settings
+Disallow: /admin
 
 Sitemap: https://tradesentinel.co/sitemap.xml

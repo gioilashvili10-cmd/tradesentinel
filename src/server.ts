@@ -63,6 +63,14 @@ function withSecurityHeaders(response: Response): Response {
 
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    // one address for the site: www.tradesentinel.co → tradesentinel.co (permanent redirect, keeps path and query)
+    try {
+      const u = new URL(request.url);
+      if (u.hostname.startsWith("www.")) {
+        u.hostname = u.hostname.slice(4);
+        return Response.redirect(u.toString(), 301);
+      }
+    } catch { /* fall through to the normal handler */ }
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);

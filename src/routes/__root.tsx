@@ -81,6 +81,8 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 
 
 
+/** Pages search engines should read. Their text is in the first HTML the server sends (under the loading screen). */
+const SEO_PATHS = new Set(["/", "/terms", "/privacy", "/refunds"]);
 const PUBLIC_PATHS = new Set(["/", "/auth", "/reset-password", "/terms", "/privacy", "/refunds", "/thank-you"]);
 
 function getPendingCheckoutCycle(): "monthly" | "yearly" | null {
@@ -310,7 +312,16 @@ function RootBody({ baseLoader, bare, session, pathname, kvVer }: { baseLoader: 
     <>
         <Fragment key={kvVer}>
         {showLoader ? (
-          <AuthLoadingScreen />
+          SEO_PATHS.has(pathname) ? (
+            <>
+              <div className="min-h-screen w-full bg-background text-foreground">
+                <Outlet />
+              </div>
+              <AuthLoadingScreen />
+            </>
+          ) : (
+            <AuthLoadingScreen />
+          )
         ) : bare ? (
           <div className="min-h-screen w-full bg-background text-foreground">
             <Outlet />

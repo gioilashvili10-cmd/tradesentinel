@@ -58,10 +58,41 @@ export const Route = createFileRoute("/")({
       { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image", content: "https://tradesentinel.co/og-image.png" },
-      { title: "Velocity — Trade Smarter, Trade Disciplined" },
-      { name: "description", content: "Velocity is the all-in-one trading journal that tracks your psychology, reveals your edge, and helps you review your trades and spot patterns in your own results." },
-      { property: "og:title", content: "Velocity — Trade Smarter, Trade Disciplined" },
-      { property: "og:description", content: "Premium trading journal & analytics for disciplined traders." },
+      { title: "Velocity — Trading Journal & Replay Backtester" },
+      { name: "description", content: "Velocity is a trading journal with a replay backtester. Log trades, track your psychology, find your edge in real R and review your results to trade with discipline. Free to start." },
+      { property: "og:title", content: "Velocity — Trading Journal & Replay Backtester" },
+      { property: "og:description", content: "A trading journal with a replay backtester for disciplined traders. Free to start." },
+      { property: "og:site_name", content: "Velocity" },
+      { name: "twitter:title", content: "Velocity — Trading Journal & Replay Backtester" },
+      { name: "twitter:description", content: "A trading journal with a replay backtester for disciplined traders. Free to start." },
+    ],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@graph": [
+            { "@type": "Organization", "@id": "https://tradesentinel.co/#org", name: "Velocity", url: "https://tradesentinel.co/", logo: "https://tradesentinel.co/icon-512.png" },
+            {
+              "@type": "SoftwareApplication",
+              name: "Velocity",
+              url: "https://tradesentinel.co/",
+              applicationCategory: "FinanceApplication",
+              operatingSystem: "Web",
+              description: "A trading journal with a replay backtester, analytics and discipline tools for traders.",
+              offers: [
+                { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD" },
+                { "@type": "Offer", name: "Pro Monthly", price: String(PRICES.monthly), priceCurrency: "USD" },
+                { "@type": "Offer", name: "Pro Yearly", price: String(PRICES.yearly), priceCurrency: "USD" },
+              ],
+            },
+            {
+              "@type": "FAQPage",
+              mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+            },
+          ],
+        }),
+      },
     ],
     links: [{ rel: "canonical", href: "https://tradesentinel.co" }, { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" }],
   }),
@@ -255,9 +286,9 @@ function Landing() {
       <header className={cn("lp-nav", scrolled && "is-scrolled")}>
         <nav className="lp-links lp-mono">
           {NAV.map((l) => (
-            <button key={l.id} onClick={() => (l.id === "intro" ? window.scrollTo({ top: 0, behavior: "smooth" }) : smoothTo(l.id))} className={cn("lp-link", active === l.id && "is-active")}>
+            <a key={l.id} href={`#${l.id}`} onClick={(e) => { e.preventDefault(); if (l.id === "intro") window.scrollTo({ top: 0, behavior: "smooth" }); else smoothTo(l.id); }} className={cn("lp-link", active === l.id && "is-active")}>
               {l.label}
-            </button>
+            </a>
           ))}
         </nav>
         <button className="lp-brand" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Velocity">
