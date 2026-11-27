@@ -50,8 +50,9 @@ async function whopAccountId(): Promise<string> {
   if (accountCache) return accountCache;
   const res = await whopFetch("/accounts/me");
   if (!res.ok) {
-    console.error("Whop account lookup failed:", res.status, (await res.text()).slice(0, 300));
-    throw new Error(`Could not read the Whop account (HTTP ${res.status}).`);
+    const body = (await res.text()).slice(0, 240);
+    console.error("Whop account lookup failed:", res.status, body);
+    throw new Error(`Could not read the Whop account (HTTP ${res.status}): ${body}`);
   }
   const a = (await res.json()) as { id?: string };
   if (!a?.id) throw new Error("Could not read the Whop account.");
@@ -75,8 +76,9 @@ export async function resolvePlanId(key: PlanKey): Promise<string> {
   for (let page = 0; page < 5; page++) {
     const res = await whopFetch(`/variants?account_id=${encodeURIComponent(accountId)}&first=100${after ? `&after=${encodeURIComponent(after)}` : ""}`);
     if (!res.ok) {
-      console.error("Whop plans list failed:", res.status, (await res.text()).slice(0, 300));
-      throw new Error(`Could not load plans (HTTP ${res.status}).`);
+      const body = (await res.text()).slice(0, 240);
+      console.error("Whop plans list failed:", res.status, body);
+      throw new Error(`Could not load plans (HTTP ${res.status}, account ${accountId}): ${body}`);
     }
     const json = (await res.json()) as any;
     list.push(...((Array.isArray(json) ? json : json.data ?? []) as Record<string, any>[]));
