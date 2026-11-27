@@ -4,6 +4,7 @@
 // Supabase upsert/delete; failures are surfaced to the user via toast.
 // A realtime channel + window-focus refetch keep every browser in sync.
 
+import { externalize, externalizeList, resolveImage, resolveImages } from "@/lib/photo-storage";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { nsGet, nsSet } from "./storage";
@@ -352,6 +353,13 @@ function markImageFlags(trades: Trade[], ids: Set<string>): Trade[] {
   );
 }
 
+/** A row's photos as the app uses them: Storage references (`sb:…`) become `data:` strings, old inline photos pass through. */
+async function imagesFromRow(row: { chart_image: string | null; chart_images: string[] | null }): Promise<{ chartImage?: string; chartImages?: string[] }> {
+  const list = row.chart_images && row.chart_images.length > 0 ? await resolveImages(row.chart_images) : [];
+  const first = list[0] ?? (row.chart_image ? await resolveImage(row.chart_image) : null) ?? undefined;
+  return { chartImage: first || undefined, chartImages: list.length > 0 ? list : undefined };
+}
+
 /**
  * Download the screenshots for a single trade. Cached in memory for the rest of
  * the session so reopening a trade doesn't refetch.
@@ -368,10 +376,7 @@ export async function fetchTradeImages(
     .maybeSingle();
   if (error || !data) return {};
   const row = data as { chart_image: string | null; chart_images: string[] | null };
-  const imgs = {
-    chartImage: row.chart_image ?? undefined,
-    chartImages: row.chart_images && row.chart_images.length > 0 ? row.chart_images : undefined,
-  };
+  const imgs = await imagesFromRow(row);
   setTradeImages(tradeId, imgs);
   syncedImages.set(tradeId, imgFp(imgs.chartImage, imgs.chartImages));
   return imgs;
@@ -431,10 +436,7 @@ async function hydrateImagesInBackground(ids: string[]) {
         chart_image: string | null;
         chart_images: string[] | null;
       }[]) {
-        const imgs = {
-          chartImage: row.chart_image ?? undefined,
-          chartImages: row.chart_images && row.chart_images.length > 0 ? row.chart_images : undefined,
-        };
+        const imgs = await imagesFromRow(row);
         setTradeImages(row.id, imgs);
         const stamp = imageStamps.get(row.id);
         if (stamp) void writeStoredImages([{ id: row.id, stamp, imgs }]);
@@ -736,10 +738,15 @@ export async function pushTrades(list: Trade[]) {
         ...(withoutImages.length ? [withoutImages] : []),
       ];
       for (const group of groups) {
-        const payload = group.map((c) =>
-          c.writeImages
-            ? c.row
-            : (({ chart_image: _a, chart_images: _b, ...rest }) => rest)(c.row),
+        // Photos go to Storage first; the row then keeps only their short references.
+        const payload = await Promise.all(
+          group.map(async (c) => {
+            if (!c.writeImages) return (({ chart_image: _a, chart_images: _b, ...rest }) => rest)(c.row);
+            const list = c.row.chart_images && c.row.chart_images.length > 0
+              ? await externalizeList(userId, c.row.chart_images)
+              : c.row.chart_image ? [await externalize(userId, c.row.chart_image)] : [];
+            return { ...c.row, chart_image: list[0] ?? null, chart_images: list };
+          }),
         );
         const { error } = await supabase.from("trades").upsert(payload as never);
         if (error) {

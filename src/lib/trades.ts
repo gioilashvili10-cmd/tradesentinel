@@ -285,7 +285,7 @@ export function saveTrades(trades: Trade[]) {
   }
 }
 
-export function fileToCompressedBase64(file: File, maxDim = 1400, quality = 0.78): Promise<string> {
+export function fileToCompressedBase64(file: File, maxDim = 1600, quality = 0.8): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(reader.error);
@@ -302,7 +302,10 @@ export function fileToCompressedBase64(file: File, maxDim = 1400, quality = 0.78
         const ctx = canvas.getContext("2d");
         if (!ctx) return reject(new Error("Canvas unsupported"));
         ctx.drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL("image/jpeg", quality));
+        // WebP is about a third smaller than JPEG at the same look; browsers that cannot encode it fall back to JPEG.
+        let out = canvas.toDataURL("image/webp", quality);
+        if (!out.startsWith("data:image/webp")) out = canvas.toDataURL("image/jpeg", quality);
+        resolve(out);
       };
       img.src = reader.result as string;
     };

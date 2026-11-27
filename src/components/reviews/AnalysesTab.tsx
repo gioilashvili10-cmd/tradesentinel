@@ -467,13 +467,13 @@ async function compressImage(file: File): Promise<string | null> {
       i.src = url;
     });
     URL.revokeObjectURL(url);
-    const k = Math.min(1, 2200 / Math.max(img.width, img.height));
+    const k = Math.min(1, 1600 / Math.max(img.width, img.height));
     const c = document.createElement("canvas");
     c.width = Math.round(img.width * k);
     c.height = Math.round(img.height * k);
     c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
-    let out = c.toDataURL("image/webp", 0.9);
-    if (!out.startsWith("data:image/webp")) out = c.toDataURL("image/jpeg", 0.9);
+    let out = c.toDataURL("image/webp", 0.8);
+    if (!out.startsWith("data:image/webp")) out = c.toDataURL("image/jpeg", 0.8);
     return out;
   } catch {
     return null;

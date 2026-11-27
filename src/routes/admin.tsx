@@ -52,6 +52,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { ManageUserAccess } from "@/components/admin/ManageUserAccess";
+import { PhotoMigration } from "@/components/admin/PhotoMigration";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -359,6 +360,8 @@ function AdminPage() {
           </Button>
         </div>
       </header>
+
+      <PhotoMigration />
 
       <ManageUserAccess />
 

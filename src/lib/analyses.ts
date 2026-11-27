@@ -6,6 +6,7 @@
  * Storage: metadata in localStorage, screenshots in IndexedDB (they are big), both synced to
  * the `analyses` / `analysis_shots` tables when available.
  */
+import { externalize, resolveImage } from "@/lib/photo-storage";
 import { ns, nsGet, nsSet } from "./storage";
 import { supabase } from "@/integrations/supabase/client";
 import { addDays, isMissingTable, setCloudStatus, toKey, userId } from "./reviews";
@@ -256,7 +257,7 @@ async function pushAnalysis(a: Analysis): Promise<boolean> {
     };
     if (!synced.has(s.id)) {
       const img = s.image ?? (await idbGet(imgKey(a.id, s.id)));
-      if (img) row.image = img;
+      if (img) row.image = await externalize(uid, img);
     }
     const { error: e2 } = await supabase.from("analysis_shots").upsert(row as never);
     if (e2) {
@@ -374,7 +375,8 @@ export async function fetchShotImage(analysisId: string, shotId: string): Promis
   const uid = await userId();
   if (!uid) return null;
   const { data, error } = await supabase.from("analysis_shots").select("image").eq("id", shotId).eq("user_id", uid).maybeSingle();
-  const img = !error && data ? (data as { image: string | null }).image : null;
+  const stored = !error && data ? (data as { image: string | null }).image : null;
+  const img = stored ? await resolveImage(stored) : null;
   if (img) {
     await idbPut(imgKey(analysisId, shotId), img);
     const synced = new Set(readList(SYNCED));
