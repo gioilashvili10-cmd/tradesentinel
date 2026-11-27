@@ -13,6 +13,7 @@ import {
   useNavigate,
 } from "@tanstack/react-router";
 import { Fragment, lazy, memo, useCallback, useEffect, useRef, useState } from "react";
+import { PostHogProvider, usePostHog } from "@posthog/react";
 
 import appCss from "../styles.css?url";
 import { AppDock } from "@/components/AppDock";
@@ -58,8 +59,14 @@ function NotFoundComponent() {
 }
 
 function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
-  console.error(error);
+  const posthog = usePostHog();
   const router = useRouter();
+
+  useEffect(() => {
+    posthog.captureException(error);
+  }, [error, posthog]);
+
+  console.error(error);
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
@@ -143,10 +150,76 @@ function RootShell({ children }: { children: React.ReactNode }) {
     <html lang="en" className="dark">
       <head><HeadContent /></head>
       <body>
-        {children}
+        <PostHogRoot>{children}</PostHogRoot>
         <Scripts />
       </body>
     </html>
+  );
+}
+
+function PostHogIdentity() {
+  const posthog = usePostHog();
+  const [session, setSession] = useState<Session | null>(() =>
+    typeof window === "undefined" ? null : getSession(),
+  );
+  const previousUserId = useRef<string | null>(null);
+
+  useEffect(() => onAuthChange(() => setSession(getSession())), []);
+
+  useEffect(() => {
+    if (!session) {
+      if (previousUserId.current) posthog.reset();
+      previousUserId.current = null;
+      return;
+    }
+
+    if (previousUserId.current === session.userId) return;
+    if (previousUserId.current) posthog.reset();
+
+    posthog.identify(session.userId, {
+      email: session.email,
+      name: session.fullName,
+    });
+    previousUserId.current = session.userId;
+  }, [posthog, session]);
+
+  return null;
+}
+
+function PostHogRoot({ children }: { children: React.ReactNode }) {
+  const token = import.meta.env.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN;
+  const host = import.meta.env.VITE_PUBLIC_POSTHOG_HOST;
+
+  if (!token || !host) {
+    if (import.meta.env.DEV && typeof window !== "undefined") {
+      const missingVariable = token
+        ? "VITE_PUBLIC_POSTHOG_HOST"
+        : "VITE_PUBLIC_POSTHOG_PROJECT_TOKEN";
+      throw new Error(
+        `${missingVariable} variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once ${missingVariable} is configured`,
+      );
+    }
+    return children;
+  }
+
+  return (
+    <PostHogProvider
+      apiKey={token}
+      options={{
+        api_host: host,
+        capture_exceptions: {
+          capture_unhandled_errors: true,
+          capture_unhandled_rejections: true,
+          capture_console_errors: false,
+        },
+        debug: import.meta.env.DEV,
+        tracing_headers:
+          typeof window !== "undefined" ? [window.location.hostname] : [],
+      }}
+    >
+      <PostHogIdentity />
+      {children}
+    </PostHogProvider>
   );
 }
 
