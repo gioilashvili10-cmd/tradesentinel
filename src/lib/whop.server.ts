@@ -18,7 +18,7 @@ export async function whopFetch(path: string, init?: RequestInit): Promise<Respo
   return fetch(`${BASE}${path}`, {
     ...init,
     headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: `Bearer ${whopKey()}`, ...init?.headers },
-    signal: init?.signal ?? AbortSignal.timeout(15_000),
+    signal: init?.signal ?? AbortSignal.timeout(8_000),
   });
 }
 

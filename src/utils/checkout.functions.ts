@@ -51,10 +51,18 @@ export const createCheckout = createServerFn({ method: "POST" })
     const createdMs = profile?.created_at ? new Date(profile.created_at).getTime() : 0;
     const trialEligible = data.cycle === "monthly" && !profile?.has_used_trial && (subs ?? []).length === 0 && createdMs >= CARD_TRIAL_FROM;
     const key: PlanKey = data.cycle === "yearly" ? "yearly" : trialEligible ? "monthly_trial" : "monthly";
-    const planId = await resolvePlanId(key);
+    let planId: string;
+    try {
+      planId = await resolvePlanId(key);
+    } catch (e) {
+      console.error("resolvePlanId failed:", e);
+      throw new Error(`Plans: ${(e as Error).message}`);
+    }
 
     const affiliate = typeof data.affiliate === "string" && /^[A-Za-z0-9_.-]{2,40}$/.test(data.affiliate) ? data.affiliate : undefined;
-    const res = await whopFetch("/checkout_configurations", {
+    let res: Response;
+    try {
+      res = await whopFetch("/checkout_configurations", {
       method: "POST",
       body: JSON.stringify({
         mode: "payment",
@@ -63,10 +71,15 @@ export const createCheckout = createServerFn({ method: "POST" })
         metadata: { user_id: context.userId, plan: key },
         ...(affiliate ? { affiliate_code: affiliate } : {}),
       }),
-    });
+      });
+    } catch (e) {
+      console.error("Whop checkout configuration request failed:", e);
+      throw new Error(`Checkout request: ${(e as Error).message}`);
+    }
     if (!res.ok) {
-      console.error("Whop checkout configuration failed:", res.status, (await res.text()).slice(0, 300));
-      throw new Error("Could not start checkout. Please try again.");
+      const body = (await res.text()).slice(0, 240);
+      console.error("Whop checkout configuration failed:", res.status, body);
+      throw new Error(`Checkout (HTTP ${res.status}): ${body}`);
     }
     const cfg = (await res.json()) as { purchase_url?: string; id?: string };
     const raw = cfg.purchase_url || (cfg.id ? `/checkout/${cfg.id}/` : "");

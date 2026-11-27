@@ -49,9 +49,10 @@ function CheckoutPage() {
     setStatus("loading");
     setError("");
     try {
-      const checkout = await createCheckout({
-        data: { cycle: cycle === "yearly" ? "yearly" : "monthly", affiliate: getAffiliate() },
-      });
+      const checkout = await Promise.race([
+        createCheckout({ data: { cycle: cycle === "yearly" ? "yearly" : "monthly", affiliate: getAffiliate() } }),
+        new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error("Checkout took too long. Please try again.")), 25_000)),
+      ]);
       if (checkout.alreadyActive) {
         toast.info("Your Pro access is already active.");
         navigate({ to: "/settings", search: { tab: "billing" } as never });
