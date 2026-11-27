@@ -42,6 +42,23 @@ function dollars(p: unknown): number | null {
 
 const near = (a: number | null, b: number) => a != null && Math.abs(a - b) < 0.011;
 
+let accountCache: string | null = null;
+
+/** The Whop business (`biz_…`) this API key belongs to. `WHOP_ACCOUNT_ID` can override it. */
+async function whopAccountId(): Promise<string> {
+  if (process.env.WHOP_ACCOUNT_ID) return process.env.WHOP_ACCOUNT_ID;
+  if (accountCache) return accountCache;
+  const res = await whopFetch("/accounts/me");
+  if (!res.ok) {
+    console.error("Whop account lookup failed:", res.status, (await res.text()).slice(0, 300));
+    throw new Error(`Could not read the Whop account (HTTP ${res.status}).`);
+  }
+  const a = (await res.json()) as { id?: string };
+  if (!a?.id) throw new Error("Could not read the Whop account.");
+  accountCache = a.id;
+  return a.id;
+}
+
 const planCache = new Map<PlanKey, { id: string; at: number }>();
 
 /** The Whop plan id for one of our three plans. */
@@ -51,10 +68,22 @@ export async function resolvePlanId(key: PlanKey): Promise<string> {
   const hit = planCache.get(key);
   if (hit && Date.now() - hit.at < 10 * 60_000) return hit.id;
 
-  const res = await whopFetch("/variants?first=100");
-  if (!res.ok) throw new Error(`Could not load plans (HTTP ${res.status}).`);
-  const json = (await res.json()) as { data?: unknown[] } | unknown[];
-  const list = (Array.isArray(json) ? json : json.data ?? []) as Record<string, any>[];
+  // The plans list needs the account the API key belongs to.
+  const accountId = await whopAccountId();
+  const list: Record<string, any>[] = [];
+  let after: string | null = null;
+  for (let page = 0; page < 5; page++) {
+    const res = await whopFetch(`/variants?account_id=${encodeURIComponent(accountId)}&first=100${after ? `&after=${encodeURIComponent(after)}` : ""}`);
+    if (!res.ok) {
+      console.error("Whop plans list failed:", res.status, (await res.text()).slice(0, 300));
+      throw new Error(`Could not load plans (HTTP ${res.status}).`);
+    }
+    const json = (await res.json()) as any;
+    list.push(...((Array.isArray(json) ? json : json.data ?? []) as Record<string, any>[]));
+    const info = json?.page_info;
+    if (!info?.has_next_page || !info?.end_cursor) break;
+    after = String(info.end_cursor);
+  }
 
   const wantYear = key === "yearly";
   const wantTrial = key === "monthly_trial";
