@@ -277,8 +277,20 @@ export async function updatePassword(newPassword: string): Promise<void> {
 }
 
 export async function logout() {
-  await supabase.auth.signOut();
+  const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+  // Ask Supabase to end the session, but never let a slow or stuck request keep the user signed in.
+  try {
+    await Promise.race([supabase.auth.signOut(), wait(3000)]);
+  } catch { /* handled below */ }
+  // Whatever happened above, remove the saved session from this browser so it can't come back on reload.
+  try {
+    for (const k of Object.keys(localStorage)) {
+      if (k.startsWith("sb-") && k.endsWith("-auth-token")) localStorage.removeItem(k);
+    }
+  } catch { /* storage blocked */ }
   writeCachedSession(null);
+  // A clean page load drops every in-memory leftover of the old session.
+  if (typeof window !== "undefined") window.location.replace("/auth");
 }
 
 export function onAuthChange(handler: () => void): () => void {
