@@ -89,7 +89,7 @@ function WelcomeInner({ session }: { session: Session }) {
           style={{ background: "rgb(var(--bg-rgb, 0, 0, 0))" }}
           role="dialog"
           aria-modal="true"
-          aria-label="Welcome to Velocity"
+          aria-label="Welcome to Essence"
         >
           <style>{CSS}</style>
 
@@ -105,7 +105,7 @@ function WelcomeInner({ session }: { session: Session }) {
             <LogoMark size={44} className="wl-mark" />
 
             <div className="wl-in mt-9 text-[11px] font-medium uppercase tracking-[0.34em]" style={{ animationDelay: "350ms" }}>
-              <span style={{ opacity: 0.55 }}>Welcome to Velocity</span>
+              <span style={{ opacity: 0.55 }}>Welcome to Essence</span>
             </div>
 
             <h1

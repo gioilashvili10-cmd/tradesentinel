@@ -55,7 +55,7 @@ export function SuspendedScreen({ email, reason }: Props) {
         </h1>
 
         <p className="mt-5 max-w-md text-sm leading-relaxed text-muted-foreground">
-          Your Velocity account has been permanently suspended by an
+          Your Essence account has been permanently suspended by an
           administrator for policy violations.
         </p>
 
@@ -84,7 +84,7 @@ export function SuspendedScreen({ email, reason }: Props) {
         </Button>
 
         <p className="mt-6 text-[10px] uppercase tracking-widest text-muted-foreground">
-          Velocity · Policy Enforcement
+          Essence · Policy Enforcement
         </p>
       </div>
     </div>

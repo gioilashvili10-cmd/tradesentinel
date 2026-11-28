@@ -69,7 +69,7 @@ function AppSidebarComponent() {
             <Activity className="relative h-5 w-5 text-primary drop-shadow-[0_0_6px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]" />
           </div>
           <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-            <div className="truncate text-sm font-semibold tracking-tight text-foreground">Velocity</div>
+            <div className="truncate text-sm font-semibold tracking-tight text-foreground">Essence</div>
             <div className="truncate text-[10px] font-medium tracking-wide text-muted-foreground">
               Made for disciplined traders.
             </div>

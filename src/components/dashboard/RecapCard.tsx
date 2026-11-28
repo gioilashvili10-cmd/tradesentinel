@@ -108,7 +108,7 @@ export const RecapCard = forwardRef<HTMLDivElement, Props>(function RecapCard(
           </svg>
         </div>
         <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-          <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-0.02em" }}>Velocity</div>
+          <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-0.02em" }}>Essence</div>
           <div style={{ fontSize: 15, color: "#7ee8a8", fontWeight: 700, letterSpacing: "0.2em", textTransform: "uppercase" }}>
             {periodLabel} Recap
           </div>

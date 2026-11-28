@@ -709,7 +709,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
                   onChange={(v) => set("showUsername", v)}
                 />
                 <ToggleRow
-                  label="Show Velocity Logo"
+                  label="Show Essence Logo"
                   hint="Branded watermark at the top"
                   checked={options.showLogo}
                   onChange={(v) => set("showLogo", v)}

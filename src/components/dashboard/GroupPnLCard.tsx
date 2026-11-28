@@ -285,7 +285,7 @@ export function GroupPnLCard() {
       } catch {
         const a = document.createElement("a");
         a.href = dataUrl;
-        a.download = `velocity-pnl-${Date.now()}.png`;
+        a.download = `essence-pnl-${Date.now()}.png`;
         a.click();
         toast.success("Downloaded share card");
       }

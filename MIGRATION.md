@@ -1,4 +1,4 @@
-# Moving Velocity off Lovable (Supabase + Cloudflare + Paddle)
+# Moving Essence off Lovable (Supabase + Cloudflare + Paddle)
 
 The code on this branch (`migrate-off-lovable`) no longer needs Lovable at runtime: Google sign-in goes straight through
 Supabase, Paddle is called directly, and `wrangler.jsonc` + `.github/workflows/deploy-cloudflare.yml` deploy to Cloudflare Workers.

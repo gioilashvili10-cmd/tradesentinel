@@ -1,6 +1,6 @@
 {
   "appId": "co.tradesentinel.desktop",
-  "productName": "Trade Sentinel",
+  "productName": "Essence",
   "directories": { "output": "electron-release" },
   "files": ["electron/**/*", "public/trade-sentinel-shield-v2.png", "public/app-icon-512.png", "package.json"],
   "win": {

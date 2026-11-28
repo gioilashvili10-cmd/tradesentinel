@@ -107,9 +107,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Velocity — Trading Journal" },
+      { title: "Essence — Trading Journal" },
       { name: "description", content: "Premium trading journal for disciplined traders." },
-      { property: "og:title", content: "Velocity — Trading Journal" },
+      { property: "og:title", content: "Essence — Trading Journal" },
       { property: "og:description", content: "Premium trading journal for disciplined traders." },
       { property: "og:type", content: "website" },
       { property: "og:image", content: "https://tradesentinel.co/og-image.png" },
@@ -405,7 +405,7 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
               <div className="isl-row">
                 <div className="isl-brand">
                   <LogoMark className="h-4 w-4 text-foreground" />
-                  <span className="isl-x isl-x-word"><span className="isl-x-in isl-word">Velocity</span></span>
+                  <span className="isl-x isl-x-word"><span className="isl-x-in isl-word">Essence</span></span>
                 </div>
                 <i className="isl-div" aria-hidden />
                 <IslandNav />

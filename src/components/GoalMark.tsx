@@ -1,6 +1,6 @@
 import type { SVGProps } from "react";
 
-/** Velocity's own goal mark: a climb that ends in a pennant. Stroke follows currentColor. */
+/** Essence's own goal mark: a climb that ends in a pennant. Stroke follows currentColor. */
 export function GoalMark(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden {...props}>

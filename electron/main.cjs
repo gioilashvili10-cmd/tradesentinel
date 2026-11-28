@@ -1,4 +1,4 @@
-// Electron main process for Trade Sentinel Desktop.
+// Electron main process for Essence Desktop.
 // The app is a server-rendered TanStack Start app (server functions + auth),
 // so the desktop shell loads the deployed site instead of static files.
 const { app, BrowserWindow, shell, Menu } = require("electron");
@@ -17,7 +17,7 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 700,
     backgroundColor: "#000000",
-    title: "Trade Sentinel",
+    title: "Essence",
     autoHideMenuBar: true,
     icon: path.join(__dirname, "..", "public", "app-icon-512.png"),
     webPreferences: {

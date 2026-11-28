@@ -1,4 +1,4 @@
-# Trade Sentinel
+# Essence
 
 Create a premium, modern, and clean Trading Journal web application with a dark minimalist theme (dark gray/black background with subtle neon green and clean white accents). The UI should look highly professional, sharp, and high-effort.
 

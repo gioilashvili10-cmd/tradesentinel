@@ -38,13 +38,13 @@ import {
 export const Route = createFileRoute("/discipline")({
   head: () => ({
     meta: [
-      { title: "Discipline Checklist — Velocity" },
+      { title: "Discipline Checklist — Essence" },
       {
         name: "description",
         content:
           "Build your trading rule to-do list, review every trade against it, and grow a clean-execution streak.",
       },
-      { property: "og:title", content: "Discipline Checklist — Velocity" },
+      { property: "og:title", content: "Discipline Checklist — Essence" },
       {
         property: "og:description",
         content:

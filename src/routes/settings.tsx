@@ -25,16 +25,16 @@ export const Route = createFileRoute("/settings")({
 
   head: () => ({
     meta: [
-      { title: "Settings — Velocity" },
+      { title: "Settings — Essence" },
       {
         name: "description",
         content:
-          "Manage your Velocity profile, appearance theme, and billing plan from one place.",
+          "Manage your Essence profile, appearance theme, and billing plan from one place.",
       },
-      { property: "og:title", content: "Settings — Velocity" },
+      { property: "og:title", content: "Settings — Essence" },
       {
         property: "og:description",
-        content: "Manage your profile, theme, and subscription in Velocity.",
+        content: "Manage your profile, theme, and subscription in Essence.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

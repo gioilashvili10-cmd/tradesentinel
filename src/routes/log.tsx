@@ -62,7 +62,7 @@ export const Route = createFileRoute("/log")({
   validateSearch: logSearchSchema,
   head: () => ({
     meta: [
-      { title: "Log Trade — Velocity" },
+      { title: "Log Trade — Essence" },
       { name: "description", content: "Log, review, and analyze every trade." },
     ],
   }),

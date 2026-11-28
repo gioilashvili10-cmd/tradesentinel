@@ -9,7 +9,7 @@ export function buildShareText(t: Trade): string {
   const dirLabel = t.direction === "Long" ? "BUY" : "SELL";
   const setup = t.confluences?.[0] || "Setup";
   const lines = [
-    "⚡ TRADE EXECUTION · VELOCITY",
+    "⚡ TRADE EXECUTION · ESSENCE",
     "",
     `Ticker: ${t.ticker}`,
     `Direction: ${dirLabel} [${setup}]`,

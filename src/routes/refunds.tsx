@@ -9,10 +9,10 @@ export const Route = createFileRoute("/refunds")({
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://tradesentinel.co/refunds" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "Refund Policy — Velocity" },
-      { name: "description", content: "Refund policy for Velocity subscriptions by Sentinel Ltd." },
-      { property: "og:title", content: "Refund Policy — Velocity" },
-      { property: "og:description", content: "Refund policy for Velocity subscriptions by Sentinel Ltd." },
+      { title: "Refund Policy — Essence" },
+      { name: "description", content: "Refund policy for Essence subscriptions by Sentinel Ltd." },
+      { property: "og:title", content: "Refund Policy — Essence" },
+      { property: "og:description", content: "Refund policy for Essence subscriptions by Sentinel Ltd." },
       { name: "robots", content: "index,follow" },
     ],
   }),
@@ -23,13 +23,13 @@ function RefundsPage() {
   return (
     <LegalPageLayout
       title="Refund Policy"
-      subtitle="Our trial, cancellation, and refund terms for Velocity subscriptions."
+      subtitle="Our trial, cancellation, and refund terms for Essence subscriptions."
       icon="refunds"
       lastUpdated={LEGAL_UPDATED}
     >
       <p>
         This page is maintained by <strong>Sentinel Ltd.</strong> and describes the refund policy for
-        Velocity subscriptions.
+        Essence subscriptions.
       </p>
 
       <h2 className="text-xl font-semibold text-foreground">7-day free trial</h2>
@@ -42,7 +42,7 @@ function RefundsPage() {
 
       <h2 className="text-xl font-semibold text-foreground">30-day money-back guarantee</h2>
       <p>
-        We offer a <strong>30-day money-back guarantee</strong> on Velocity subscriptions. If
+        We offer a <strong>30-day money-back guarantee</strong> on Essence subscriptions. If
         you are not satisfied with your purchase, you can request a full refund within 30 days of your
         original order date.
       </p>

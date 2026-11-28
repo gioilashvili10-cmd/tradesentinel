@@ -43,7 +43,7 @@ import { ProGate } from "@/components/ProGate";
 export const Route = createFileRoute("/backtest")({
   head: () => ({
     meta: [
-      { title: "Backtest — Velocity" },
+      { title: "Backtest — Essence" },
       { name: "description", content: "Replay historical markets candle by candle and practise your strategy." },
     ],
   }),

@@ -9,10 +9,10 @@ export const Route = createFileRoute("/terms")({
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://tradesentinel.co/terms" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "Terms of Service — Velocity" },
-      { name: "description", content: "Terms of Service for Velocity by Sentinel Ltd." },
-      { property: "og:title", content: "Terms of Service — Velocity" },
-      { property: "og:description", content: "Terms of Service for Velocity by Sentinel Ltd." },
+      { title: "Terms of Service — Essence" },
+      { name: "description", content: "Terms of Service for Essence by Sentinel Ltd." },
+      { property: "og:title", content: "Terms of Service — Essence" },
+      { property: "og:description", content: "Terms of Service for Essence by Sentinel Ltd." },
       { name: "robots", content: "index,follow" },
     ],
   }),
@@ -23,20 +23,20 @@ function TermsPage() {
   return (
     <LegalPageLayout
       title="Terms of Service"
-      subtitle="The rules and responsibilities that govern your use of Velocity."
+      subtitle="The rules and responsibilities that govern your use of Essence."
       icon="terms"
       lastUpdated={LEGAL_UPDATED}
     >
       <p>
         This page is maintained by <strong>Sentinel Ltd.</strong> to describe the terms that govern
-        your use of the Velocity service ("Service"). By creating an account or continuing to
+        your use of the Essence service ("Service"). By creating an account or continuing to
         use the Service you agree to these Terms. If you do not agree, do not use the Service.
       </p>
 
       <h2 className="text-xl font-semibold text-foreground">1. Who we are</h2>
       <p>
         The Service is provided by <strong>Sentinel Ltd.</strong> ("Sentinel Ltd.", "we", "us"). When
-        you use Velocity you are contracting with Sentinel Ltd.
+        you use Essence you are contracting with Sentinel Ltd.
       </p>
       <address className="not-italic text-sm text-muted-foreground">
         <strong className="text-foreground/75">Sentinel Ltd.</strong>
@@ -48,7 +48,7 @@ function TermsPage() {
 
       <h2 className="text-xl font-semibold text-foreground">2. The Service</h2>
       <p>
-        Velocity is a trading journal and analytics tool that lets individual traders log
+        Essence is a trading journal and analytics tool that lets individual traders log
         trades, review performance, and visualize their results. The Service is provided for personal
         analysis and educational purposes only.
       </p>
@@ -68,7 +68,7 @@ function TermsPage() {
         style={{ boxShadow: "0 0 25px rgba(var(--theme-ui-rgb),calc(0.15*var(--glow)))" }}
       >
         <p className="font-bold text-primary">
-          Trading Risk Disclaimer: Velocity is an analytical tool and software service. We do not
+          Trading Risk Disclaimer: Essence is an analytical tool and software service. We do not
           provide financial advice, investment advice, trading signals, or brokerage services. Trading
           financial markets involves substantial risk, and users are solely responsible for their own
           trading decisions and outcomes.
@@ -102,7 +102,7 @@ function TermsPage() {
 
       <h2 className="text-xl font-semibold text-foreground">6. Payments & subscriptions</h2>
       <p>
-        Payments for Velocity Pro are processed by our payment partner, <strong>Whop</strong>
+        Payments for Essence Pro are processed by our payment partner, <strong>Whop</strong>
         (whop.com). Payment, billing, tax and receipt handling are subject to Whop's own terms, which
         apply to your purchase alongside these Terms. Paid plans may begin with a free trial where it is
         offered at checkout; a payment method is required and the first charge is made when the trial ends,

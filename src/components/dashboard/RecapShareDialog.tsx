@@ -150,7 +150,7 @@ export function RecapShareDialog({ trades, open, onClose }: Props) {
     });
   };
 
-  const fileBase = `velocity-${stats.periodLabel.toLowerCase()}-recap-${Date.now()}`;
+  const fileBase = `essence-${stats.periodLabel.toLowerCase()}-recap-${Date.now()}`;
 
   const handleDownload = async () => {
     if (busy) return;

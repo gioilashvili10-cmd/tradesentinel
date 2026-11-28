@@ -8,7 +8,7 @@ import { onAccountsChange } from "@/lib/accounts";
 export const Route = createFileRoute("/galaxy")({
   head: () => ({
     meta: [
-      { title: "Galaxy — Velocity" },
+      { title: "Galaxy — Essence" },
       { name: "description", content: "Your trades as a galaxy: every trade a star, every cluster an orbit around your account." },
     ],
   }),

@@ -53,7 +53,7 @@ function ChillCard({ dark, displayName, handle, todayPnl, totalBalance, showBala
     >
       <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
         <span style={{ width: 14, height: 14, borderRadius: 99, background: tone, opacity: 0.9 }} />
-        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "0.01em", color: dim(0.62) }}>Velocity</span>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "0.01em", color: dim(0.62) }}>Essence</span>
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
@@ -159,7 +159,7 @@ export const ShareablePnLCard = forwardRef<HTMLDivElement, Props>(function Share
           </svg>
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: "-0.02em" }}>Velocity</div>
+          <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: "-0.02em" }}>Essence</div>
           <div style={{ fontSize: 16, color: "#7ee8a8", fontWeight: 600, letterSpacing: "0.2em", textTransform: "uppercase" }}>
             Made for disciplined traders
           </div>

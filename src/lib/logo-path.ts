@@ -1,5 +1,5 @@
 /**
- * Velocity mark — 100×100 viewBox, fill-rule evenodd.
+ * Essence mark — 100×100 viewBox, fill-rule evenodd.
  * A "comet orbit": a dot travelling along a spiral that tapers into a thin trail. Two sub-paths (trail + dot), densely sampled so edges stay smooth at any size.
  */
 export const LOGO_PATH =

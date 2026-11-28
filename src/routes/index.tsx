@@ -15,8 +15,8 @@ import { useScrollReveal, prefersReducedMotion } from "@/components/landing/hook
 
 const FAQ: { q: string; a: string }[] = [
             {
-              q: "How much does Velocity cost?",
-              a: `Velocity is free to start. The journal (unlimited trades and up to ${FREE_ACCOUNT_LIMIT} accounts), analytics, calendar, reviews and share cards need no card. Pro adds unlimited accounts, replay backtesting, the discipline checklist, the session breakdown and the appearance studio. Pro is ${money(PRICES.monthly)}/month or ${money(PRICES.yearly)}/year, and you can cancel any time. New accounts can try the monthly plan free for ${CARD_TRIAL_DAYS} days (a card is required, and nothing is charged until the trial ends). The final price, including any taxes for your region, is shown in the checkout before you confirm.`,
+              q: "How much does Essence cost?",
+              a: `Essence is free to start. The journal (unlimited trades and up to ${FREE_ACCOUNT_LIMIT} accounts), analytics, calendar, reviews and share cards need no card. Pro adds unlimited accounts, replay backtesting, the discipline checklist, the session breakdown and the appearance studio. Pro is ${money(PRICES.monthly)}/month or ${money(PRICES.yearly)}/year, and you can cancel any time. New accounts can try the monthly plan free for ${CARD_TRIAL_DAYS} days (a card is required, and nothing is charged until the trial ends). The final price, including any taxes for your region, is shown in the checkout before you confirm.`,
             },
             {
               q: "Which markets and instruments does it support?",
@@ -43,8 +43,8 @@ const FAQ: { q: string; a: string }[] = [
               a: "Yes — see our Refund Policy linked in the footer. If something goes wrong or the product isn't the right fit, contact support and we'll make it right.",
             },
             {
-              q: "Is Velocity financial advice?",
-              a: "No. Velocity is an analytical journaling and educational tool. We don't provide financial advice, investment advice, trading signals, or broker services. All trading decisions are yours.",
+              q: "Is Essence financial advice?",
+              a: "No. Essence is an analytical journaling and educational tool. We don't provide financial advice, investment advice, trading signals, or broker services. All trading decisions are yours.",
             },
 ];
 
@@ -78,12 +78,12 @@ export const Route = createFileRoute("/")({
       { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image", content: "https://tradesentinel.co/og-image.png" },
-      { title: "Velocity — Trading Journal & Replay Backtester" },
-      { name: "description", content: "Velocity is a trading journal with a replay backtester. Log trades, track your psychology, find your edge in real R and review your results to trade with discipline. Free to start." },
-      { property: "og:title", content: "Velocity — Trading Journal & Replay Backtester" },
+      { title: "Essence — Trading Journal & Replay Backtester" },
+      { name: "description", content: "Essence is a trading journal with a replay backtester. Log trades, track your psychology, find your edge in real R and review your results to trade with discipline. Free to start." },
+      { property: "og:title", content: "Essence — Trading Journal & Replay Backtester" },
       { property: "og:description", content: "A trading journal with a replay backtester for disciplined traders. Free to start." },
-      { property: "og:site_name", content: "Velocity" },
-      { name: "twitter:title", content: "Velocity — Trading Journal & Replay Backtester" },
+      { property: "og:site_name", content: "Essence" },
+      { name: "twitter:title", content: "Essence — Trading Journal & Replay Backtester" },
       { name: "twitter:description", content: "A trading journal with a replay backtester for disciplined traders. Free to start." },
     ],
     scripts: [
@@ -92,10 +92,10 @@ export const Route = createFileRoute("/")({
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@graph": [
-            { "@type": "Organization", "@id": "https://tradesentinel.co/#org", name: "Velocity", url: "https://tradesentinel.co/", logo: "https://tradesentinel.co/icon-512.png" },
+            { "@type": "Organization", "@id": "https://tradesentinel.co/#org", name: "Essence", url: "https://tradesentinel.co/", logo: "https://tradesentinel.co/icon-512.png" },
             {
               "@type": "SoftwareApplication",
-              name: "Velocity",
+              name: "Essence",
               url: "https://tradesentinel.co/",
               applicationCategory: "FinanceApplication",
               operatingSystem: "Web",
@@ -313,9 +313,9 @@ function Landing() {
             </a>
           ))}
         </nav>
-        <button className="lp-brand" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Velocity">
+        <button className="lp-brand" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Essence">
           <span className="lp-brand-mark"><LogoMark className="h-[15px] w-[15px]" /></span>
-          <span className="lp-wordmark lp-disp">Velocity</span>
+          <span className="lp-wordmark lp-disp">Essence</span>
         </button>
         <div className="lp-nav-right">
           {signedIn ? (
@@ -349,14 +349,14 @@ function Landing() {
         <div className="lp-wrap lp-def">
           <div data-reveal>
             <div className="lp-mono lp-faint">noun</div>
-            <h2 className="lp-disp lp-def-word lp-shimmer">ve·loc·i·ty</h2>
-            <p className="lp-def-pron lp-mono lp-faint">/ vəˈlɒsɪti /</p>
-            <p className="lp-def-line lp-disp lp-bright">1. The speed of something <em>in a given direction.</em></p>
+            <h2 className="lp-disp lp-def-word lp-shimmer">es·sence</h2>
+            <p className="lp-def-pron lp-mono lp-faint">/ ˈɛsəns /</p>
+            <p className="lp-def-line lp-disp lp-bright">1. The intrinsic nature of something: <em>what remains when the noise is gone.</em></p>
             <VelocityDiagram />
           </div>
           <div className="lp-def-list" data-reveal>
             {[
-              ["Speed", "What you earn per unit of risk."],
+              ["Signal", "What you earn per unit of risk."],
               ["Direction", "Whether you are improving, not just trading."],
               ["Control", "Whether you followed your own rules."],
             ].map(([t, d], i) => (
@@ -524,20 +524,20 @@ function Landing() {
       </section>
 
       <footer className="lp-footer">
-        <div className="lp-giant lp-disp" aria-hidden>Velocity</div>
+        <div className="lp-giant lp-disp" aria-hidden>Essence</div>
         <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 lp-mono">
           <Link to="/terms" className="lp-dim">Terms of Service</Link>
           <Link to="/privacy" className="lp-dim">Privacy Notice</Link>
           <Link to="/refunds" className="lp-dim">Refund Policy</Link>
         </div>
         <p className="lp-disclaimer lp-faint">
-          <strong className="lp-dim">Disclaimer:</strong> Velocity is an analytical trading journal and educational software tool. We do not provide
+          <strong className="lp-dim">Disclaimer:</strong> Essence is an analytical trading journal and educational software tool. We do not provide
           financial advice, investment advice, trading signals, or broker services. Trading financial markets involves high risk, and users are solely
           responsible for their trading decisions. Past performance does not guarantee future results. Backtests and replays use historical data
           and simulated execution, which have inherent limitations and do not reflect real market conditions such as slippage, liquidity or fees.
           Figures shown on this page are sample data for illustration, not real results.
         </p>
-        <p className="lp-faint mt-6">© {new Date().getFullYear()} Sentinel Ltd. Velocity — trade with discipline.</p>
+        <p className="lp-faint mt-6">© {new Date().getFullYear()} Sentinel Ltd. Essence — trade with discipline.</p>
         <p className="lp-faint mx-auto mt-2 max-w-2xl text-[10.5px] leading-relaxed">
           Sentinel Ltd., Aghmasheneblis 44, Kobuleti, Georgia. Payments are processed by Whop.
         </p>

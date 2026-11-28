@@ -337,7 +337,7 @@ export const ShareableTradeCard = memo(
                 <path fillRule="evenodd" d={LOGO_PATH} />
               </svg>
               <div style={{ fontSize: px(46), fontWeight: 800, letterSpacing: "-0.02em" }}>
-                VELOCITY
+                ESSENCE
               </div>
             </>
           )}
