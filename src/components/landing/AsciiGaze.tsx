@@ -77,7 +77,7 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
       W = Math.max(1, r.width); H = Math.max(1, r.height);
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-      cell = W < 700 ? 7 : 9;
+      cell = photo ? (W < 700 ? 5 : 6) : (W < 700 ? 7 : 9); // the photo is rendered finer, like the original
       cols = Math.max(8, Math.ceil(W / cell)); rows = Math.max(8, Math.ceil(H / cell));
       src.width = cols; src.height = rows;
       dith.width = cols * 3; dith.height = rows * 3;
@@ -95,16 +95,19 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
       const c = sctx, w = cols, h = rows;
       c.globalCompositeOperation = "source-over";
       c.fillStyle = "#000"; c.fillRect(0, 0, w, h);
-      const k = Math.max(w / im.width, h / im.height) * 1.05;
+      // The eyes (and the streak across them) are the point, so they are placed first: centred, in the clear band between
+      // the nav and the headline. The rest of the face then runs down behind the headline, dimmed.
+      const portrait = w < h * 0.9;
+      const k = portrait ? (w * 2.4) / im.width : Math.max(w / im.width, h / im.height) * 1.12;
       const dw = im.width * k, dh = im.height * k;
-      // on a tall screen the picture is cropped sideways: keep the face (about a third in from the left) in view
-      const fx = Math.min(0, Math.max(w - dw, w / 2 - dw * 0.36)); // where the left edge goes so that x=36% of the picture sits at the middle
-      c.drawImage(im, fx - gx * w * 0.012, (h - dh) / 2 - gy * h * 0.012, dw, dh);
+      const AX = 0.37, AY = 0.38; // the point between the eyes, as a fraction of the picture
+      const tx = w * 0.5 - gx * w * 0.012, ty = h * (portrait ? 0.2 : 0.19) - gy * h * 0.012;
+      c.drawImage(im, tx - AX * dw, ty - AY * dh, dw, dh);
       // keep the middle calm so the headline reads over the face
       c.save();
       c.translate(w / 2, h * 0.54); c.scale(1, 0.34);
       const sh = c.createRadialGradient(0, 0, 0, 0, 0, w * 0.34);
-      sh.addColorStop(0, "rgba(0,0,0,0.55)"); sh.addColorStop(1, "rgba(0,0,0,0)");
+      sh.addColorStop(0, "rgba(0,0,0,0.5)"); sh.addColorStop(1, "rgba(0,0,0,0)");
       c.fillStyle = sh; c.fillRect(-w, -w * 3, w * 2, w * 6);
       c.restore();
     };
@@ -223,6 +226,8 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
           if (pic) {
             // this picture already carries the recipe's contrast (it was rebuilt from the finished effect): use its tones as they are
             L = clamp01(Math.pow(L0, 0.8) * 1.12);
+            const sat = (Math.max(r0, g0, b0) - Math.min(r0, g0, b0)) / 255;
+            if (sat > 0.18) L = clamp01(L + sat * 0.6); // the cyan streak: dense, like the original
             if (L < 0.075) L = 0.075; // the faint dot grid that covers the dark areas
           } else L = clamp01((L0 - 0.5) * CONTRAST + 0.5);
           if (!still && L > 0.04) {
