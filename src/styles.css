@@ -3454,7 +3454,7 @@ html .isl-nav-item.is-active { background: rgb(var(--theme-text-rgb)) !important
    The bar is a column: its usual row, and under it a zero-height drawer that opens.
    ========================================================================== */
 .isl { position: relative; z-index: 2; flex-direction: column; align-items: stretch; gap: 0; height: auto; padding: 3px; border-radius: 20px; transition: border-color 400ms var(--isl-ease), box-shadow 500ms var(--isl-ease), border-radius 900ms var(--isl-ease); }
-.isl:has(.wb.is-open) { border-radius: 30px; }
+.isl:has(.wb.is-open) { border-radius: 22px; } /* more than ~26px and the round avatar in the top-right corner would touch the curve */
 .isl-row { display: flex; align-items: center; gap: 4px; height: 32px; padding-left: 11px; }
 .wb { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 900ms var(--isl-ease); cursor: default; }
 .wb.is-open { grid-template-rows: 1fr; }
