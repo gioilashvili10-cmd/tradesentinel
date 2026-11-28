@@ -24,6 +24,8 @@ function hash(i: number, j: number, salt = 0): number {
 
 // 3x3 Bayer matrix, as thresholds in 0..1
 const BAYER = [[0, 7, 3], [6, 5, 2], [4, 1, 8]].map((row) => row.map((v) => (v + 0.5) / 9));
+// 4x4 Bayer, used for the photo: one decision per cell, so mid tones become the checkerboard of the original
+const BAYER4 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]].map((row) => row.map((v) => (v + 0.5) / 16));
 
 // Look (the values of the reference recipe: dither, cell 9, contrast 158, shimmer, speed 100, intensity 60)
 const CONTRAST = 1.58;
@@ -62,7 +64,7 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
     }
 
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let W = 1, H = 1, cell = 9, cols = 1, rows = 1;
+    let W = 1, H = 1, cell = 9, cols = 1, rows = 1, S = 3;
     let h1 = new Float32Array(0), h2 = new Float32Array(0);
     let img: ImageData | null = null;
     let raf = 0, visible = true, running = false, lastDraw = 0;
@@ -78,11 +80,16 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       // the photo is rendered with small cells so the face reads; the painted eye can stay chunkier
-      cell = photo ? (W < 700 ? 4 : Math.min(6, Math.max(4, Math.round(W / 380)))) : (W < 700 ? 7 : 9);
+      if (photo) {
+        // each cell is a small square dot with a gap (3 of 4 sub-pixels); the cell is a whole multiple of 4 device pixels so every dot is identical
+        const want = W < 700 ? 4 : Math.min(6, Math.max(4, Math.round(W / 380)));
+        S = 4;
+        cell = Math.max(4, Math.round((want * dpr) / 4) * 4) / dpr;
+      } else { S = 3; cell = W < 700 ? 7 : 9; }
       cols = Math.max(8, Math.ceil(W / cell)); rows = Math.max(8, Math.ceil(H / cell));
       src.width = cols; src.height = rows;
-      dith.width = cols * 3; dith.height = rows * 3;
-      img = dctx.createImageData(cols * 3, rows * 3);
+      dith.width = cols * S; dith.height = rows * S;
+      img = dctx.createImageData(cols * S, rows * S);
       h1 = new Float32Array(cols * rows); h2 = new Float32Array(cols * rows);
       for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { h1[j * cols + i] = hash(i, j, 1); h2[j * cols + i] = hash(i, j, 2); }
       draw(performance.now());
@@ -99,12 +106,12 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
       // The eyes (and the streak across them) are the point, so they are placed first: centred, in the clear band between
       // the nav and the headline. The rest of the face then runs down behind the headline, dimmed.
       const portrait = w < h * 0.9;
-      // The whole head, centred: the picture is about as tall as the hero (a phone gets it enlarged), and the point between
-      // the eyes sits a little above the middle so the face is in the centre of the page, behind the headline.
-      const k = portrait ? (w * 2.2) / im.width : (h * 1.08) / im.height;
+      // The whole head, centred sideways: the eyes sit in the clear band above the headline (the headline is centred in the hero),
+      // and the rest of the face runs down behind it.
+      const k = portrait ? (w * 2.2) / im.width : (h * 0.9) / im.height;
       const dw = im.width * k, dh = im.height * k;
       const AX = 0.36, AY = 0.38; // the point between the eyes, as a fraction of the picture
-      const tx = w * 0.5 - gx * w * 0.012, ty = h * (portrait ? 0.3 : 0.34) - gy * h * 0.012;
+      const tx = w * 0.5 - gx * w * 0.012, ty = h * (portrait ? 0.27 : 0.215) - gy * h * 0.012;
       c.drawImage(im, tx - AX * dw, ty - AY * dh, dw, dh);
       // keep the middle calm so the headline reads over the face
       c.save();
@@ -217,7 +224,7 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
       paintEye(T, open);
       const data = sctx.getImageData(0, 0, cols, rows).data;
       const out = img.data;
-      const w3 = cols * 3;
+      const w3 = cols * S;
       const sparkles: number[] = [];
 
       for (let j = 0; j < rows; j++) {
@@ -228,7 +235,7 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
           let L: number;
           if (pic) {
             // this picture already carries the recipe's contrast (it was rebuilt from the finished effect): use its tones as they are
-            L = clamp01(Math.pow(L0, 0.7) * 1.28);
+            L = clamp01(Math.pow(L0, 0.62) * 1.5);
             const sat = (Math.max(r0, g0, b0) - Math.min(r0, g0, b0)) / 255;
             if (sat > 0.2) L = clamp01(L + sat * 0.3); // the cyan streak: dense, like the original
             if (L < 0.075) L = 0.075; // the faint dot grid that covers the dark areas
@@ -256,12 +263,23 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
             const gain = Math.min(2.4, Math.max(1, L / L0));
             cr = Math.min(255, r0 * gain); cg = Math.min(255, g0 * gain); cb = Math.min(255, b0 * gain);
           }
-          for (let sy = 0; sy < 3; sy++) {
-            for (let sx = 0; sx < 3; sx++) {
-              const o = ((j * 3 + sy) * w3 + i * 3 + sx) * 4;
-              if (L > BAYER[sy][sx]) {
-                out[o] = cr; out[o + 1] = cg; out[o + 2] = cb; out[o + 3] = Math.round(255 * alpha * 0.7);
-              } else out[o + 3] = 0;
+          if (photo) {
+            const lit = L > BAYER4[j & 3][i & 3];
+            const a8 = Math.round(255 * Math.min(1, alpha * 0.95));
+            for (let sy = 0; sy < 4; sy++) {
+              for (let sx = 0; sx < 4; sx++) {
+                const o = ((j * 4 + sy) * w3 + i * 4 + sx) * 4;
+                if (lit && sx < 3 && sy < 3) { out[o] = cr; out[o + 1] = cg; out[o + 2] = cb; out[o + 3] = a8; } else out[o + 3] = 0;
+              }
+            }
+          } else {
+            for (let sy = 0; sy < 3; sy++) {
+              for (let sx = 0; sx < 3; sx++) {
+                const o = ((j * 3 + sy) * w3 + i * 3 + sx) * 4;
+                if (L > BAYER[sy][sx]) {
+                  out[o] = cr; out[o + 1] = cg; out[o + 2] = cb; out[o + 3] = Math.round(255 * alpha * 0.7);
+                } else out[o + 3] = 0;
+              }
             }
           }
         }
@@ -273,12 +291,12 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = 1;
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(dith, 0, 0, cols * 3, rows * 3, 0, 0, cols * cell, rows * cell);
+      ctx.drawImage(dith, 0, 0, cols * S, rows * S, 0, 0, cols * cell, rows * cell);
       // a faint soft copy on top: the squares bloom a little
       ctx.globalCompositeOperation = "lighter";
       ctx.imageSmoothingEnabled = true;
       ctx.globalAlpha = 0.12;
-      ctx.drawImage(dith, 0, 0, cols * 3, rows * 3, 0, 0, cols * cell, rows * cell);
+      ctx.drawImage(dith, 0, 0, cols * S, rows * S, 0, 0, cols * cell, rows * cell);
       // sparkle halos
       for (let k = 0; k < sparkles.length; k += 3) {
         const f = sparkles[k + 2];
