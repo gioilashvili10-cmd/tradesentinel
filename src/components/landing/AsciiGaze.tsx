@@ -1,0 +1,281 @@
+import { useEffect, useRef } from "react";
+import { prefersReducedMotion } from "./hooks";
+
+/**
+ * Hero artwork: "the Sentinel's gaze", drawn as an ordered-dither raster that shimmers.
+ *
+ * A watching eye is painted in code on a tiny canvas (one pixel per cell of the final grid). Each cell's brightness
+ * (after a contrast boost) is then rendered as a 3x3 Bayer dither block, so tones are built from little squares.
+ * Motion is kept slow and eased: a gentle wave of shimmer travels across the grid, every cell breathes on its own
+ * phase, and a few cells swell into soft sparkles (smoothstep in and out, never a hard flicker). The pupil follows the
+ * pointer (or wanders when there is none) and the eye blinks now and then. Plain Canvas2D, no image file.
+ */
+
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+const smooth = (a: number, b: number, x: number) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/** Stable pseudo-random number in [0, 1) for an integer pair. */
+function hash(i: number, j: number, salt = 0): number {
+  let n = (Math.imul(i + 1, 374761393) + Math.imul(j + 1, 668265263) + Math.imul(salt + 1, 2246822519)) >>> 0;
+  n = Math.imul(n ^ (n >>> 13), 1274126177) >>> 0;
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+
+// 3x3 Bayer matrix, as thresholds in 0..1
+const BAYER = [[0, 7, 3], [6, 5, 2], [4, 1, 8]].map((row) => row.map((v) => (v + 0.5) / 9));
+
+// Look (the values of the reference recipe: dither, cell 9, contrast 158, shimmer, speed 100, intensity 60)
+const CONTRAST = 1.58;
+const SHIMMER = 0.6;       // animIntensity
+const SPEED = 1;           // animSpeed (1 = 100)
+const INK = [241, 239, 233]; // the landing page's ink colour
+
+export function AsciiGaze({ className = "" }: { className?: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const still = prefersReducedMotion();
+    const coarse = window.matchMedia?.("(hover: none)").matches ?? false;
+
+    const src = document.createElement("canvas");              // the painted eye, one pixel per cell
+    const sctx = src.getContext("2d", { willReadFrequently: true });
+    const dith = document.createElement("canvas");             // the dither, three pixels per cell
+    const dctx = dith.getContext("2d");
+    if (!sctx || !dctx) return;
+
+    // a soft round glow used for the sparkles
+    const glow = document.createElement("canvas");
+    glow.width = glow.height = 64;
+    {
+      const g = glow.getContext("2d")!;
+      const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grad.addColorStop(0, "rgba(255,255,255,0.9)");
+      grad.addColorStop(0.25, "rgba(255,255,255,0.32)");
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+    }
+
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let W = 1, H = 1, cell = 9, cols = 1, rows = 1;
+    let h1 = new Float32Array(0), h2 = new Float32Array(0);
+    let img: ImageData | null = null;
+    let raf = 0, visible = true, running = false, lastDraw = 0;
+    let tx = 0, ty = 0, gx = 0, gy = 0, haveMouse = false; // gaze: target and smoothed, each -1..1
+    let nextBlink = 2.4, blinkStart = -10;
+    const t0 = performance.now();
+
+    const build = () => {
+      const r = canvas.getBoundingClientRect();
+      W = Math.max(1, r.width); H = Math.max(1, r.height);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      cell = W < 700 ? 7 : 9;
+      cols = Math.max(8, Math.ceil(W / cell)); rows = Math.max(8, Math.ceil(H / cell));
+      src.width = cols; src.height = rows;
+      dith.width = cols * 3; dith.height = rows * 3;
+      img = dctx.createImageData(cols * 3, rows * 3);
+      h1 = new Float32Array(cols * rows); h2 = new Float32Array(cols * rows);
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { h1[j * cols + i] = hash(i, j, 1); h2[j * cols + i] = hash(i, j, 2); }
+      draw(performance.now());
+    };
+
+    const g = (v: number, a = 1) => { const n = Math.round(clamp01(v) * 255); return `rgba(${n},${n},${n},${a})`; };
+
+    /** Paint the eye into the small canvas. `open` 0..1 is the eyelid, (gx, gy) the gaze. */
+    const paintEye = (T: number, open: number) => {
+      const c = sctx, w = cols, h = rows;
+      c.globalCompositeOperation = "source-over";
+      c.fillStyle = "#000"; c.fillRect(0, 0, w, h);
+
+      const cx = w / 2, cy = h * 0.47;
+      const ew = Math.min(w * (w < h ? 0.96 : 0.84), h * 1.5);           // eye width
+      const eh = ew * 0.19 * Math.max(0.04, open);      // half height of the almond
+      const half = ew / 2;
+
+      // corona: thin rays that breathe slowly around the eye
+      c.lineCap = "round";
+      const N = 44;
+      for (let k = 0; k < N; k++) {
+        const a = (k / N) * Math.PI * 2 + 0.07;
+        const n = (0.5 + 0.5 * Math.sin(T * 0.7 * SPEED + k * 2.3)) * (0.5 + 0.5 * Math.sin(T * 0.37 * SPEED + k * 0.77));
+        const len = ew * (0.03 + 0.14 * n);
+        const sx = cx + Math.cos(a) * half * 1.06, sy = cy + Math.sin(a) * ew * 0.19 * 1.6;
+        c.strokeStyle = g(1, 0.14 + 0.34 * n);
+        c.lineWidth = 0.7;
+        c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + Math.cos(a) * len, sy + Math.sin(a) * len * 0.8); c.stroke();
+      }
+
+      const almond = () => {
+        c.beginPath();
+        c.moveTo(cx - half, cy);
+        c.quadraticCurveTo(cx, cy - eh * 2, cx + half, cy);
+        c.quadraticCurveTo(cx, cy + eh * 1.75, cx - half, cy);
+        c.closePath();
+      };
+
+      // glow behind the lid
+      almond(); c.strokeStyle = g(1, 0.1); c.lineWidth = 3.5; c.stroke();
+
+      c.save();
+      almond(); c.clip();
+
+      // sclera: dark, a touch lighter in the middle
+      const sg = c.createRadialGradient(cx, cy, 0, cx, cy, half);
+      sg.addColorStop(0, g(0.3)); sg.addColorStop(1, g(0.06));
+      c.fillStyle = sg; c.fillRect(0, 0, w, h);
+
+      // iris (follows the gaze)
+      const R = ew * 0.19 * 0.98;                        // iris radius (the almond at full height is ~0.19 ew)
+      const ix = cx + gx * half * 0.2, iy = cy + gy * ew * 0.045;
+      const breathe = 1 + 0.05 * Math.sin(T * 0.8 * SPEED);
+      const pupil = R * 0.4 * breathe;
+      const ig = c.createRadialGradient(ix, iy, pupil * 0.9, ix, iy, R);
+      ig.addColorStop(0, g(0.5)); ig.addColorStop(0.45, g(0.74)); ig.addColorStop(0.8, g(0.42)); ig.addColorStop(0.94, g(0.2)); ig.addColorStop(1, g(0.05));
+      c.fillStyle = ig; c.beginPath(); c.arc(ix, iy, R, 0, Math.PI * 2); c.fill();
+      // fibres
+      for (let k = 0; k < 96; k++) {
+        const a = (k / 96) * Math.PI * 2 + hash(k, 3) * 0.05;
+        const r0 = pupil * (1.05 + hash(k, 4) * 0.2), r1 = R * (0.62 + hash(k, 5) * 0.34);
+        c.strokeStyle = g(0.35 + 0.65 * hash(k, 6), 0.5);
+        c.lineWidth = 0.55;
+        c.beginPath(); c.moveTo(ix + Math.cos(a) * r0, iy + Math.sin(a) * r0); c.lineTo(ix + Math.cos(a) * r1, iy + Math.sin(a) * r1); c.stroke();
+      }
+      // pupil
+      c.fillStyle = "#000"; c.beginPath(); c.arc(ix, iy, pupil, 0, Math.PI * 2); c.fill();
+      // highlights
+      c.fillStyle = g(1); c.beginPath(); c.arc(ix - R * 0.34, iy - R * 0.36, R * 0.15, 0, Math.PI * 2); c.fill();
+      c.fillStyle = g(1, 0.6); c.beginPath(); c.arc(ix + R * 0.3, iy + R * 0.34, R * 0.07, 0, Math.PI * 2); c.fill();
+
+      // upper lid shadow
+      const ls = c.createLinearGradient(0, cy - eh * 1.1, 0, cy + eh * 0.2);
+      ls.addColorStop(0, "rgba(0,0,0,0.75)"); ls.addColorStop(0.55, "rgba(0,0,0,0)");
+      c.fillStyle = ls; c.fillRect(0, 0, w, h);
+      c.restore();
+
+      // lid line
+      almond(); c.strokeStyle = g(0.8, 0.8); c.lineWidth = 0.85; c.stroke();
+
+      // keep the middle calm so the headline reads over it
+      c.save();
+      c.translate(cx, h * 0.54); c.scale(1, 0.34);
+      const sh = c.createRadialGradient(0, 0, 0, 0, 0, w * 0.34);
+      sh.addColorStop(0, "rgba(0,0,0,0.72)"); sh.addColorStop(1, "rgba(0,0,0,0)");
+      c.fillStyle = sh; c.fillRect(-w, -w * 3, w * 2, w * 6);
+      c.restore();
+    };
+
+    function draw(now: number) {
+      if (!img) return;
+      const T = still ? 3.2 : (now - t0) / 1000;
+
+      // gaze: toward the pointer, otherwise a slow wander
+      if (!haveMouse) { tx = Math.sin(T * 0.3 * SPEED) * 0.55; ty = Math.sin(T * 0.21 * SPEED + 1) * 0.5; }
+      gx = lerp(gx, tx, 0.06); gy = lerp(gy, ty, 0.06);
+
+      // blink: quick, eased close and open
+      let open = 1;
+      if (!still) {
+        if (T > nextBlink) { blinkStart = T; nextBlink = T + 4.5 + Math.random() * 4.5; }
+        const p = (T - blinkStart) / 0.3;
+        if (p >= 0 && p <= 1) open = 1 - Math.sin(Math.PI * p) * 0.96;
+      }
+
+      paintEye(T, open);
+      const data = sctx.getImageData(0, 0, cols, rows).data;
+      const out = img.data;
+      const w3 = cols * 3;
+      const sparkles: number[] = [];
+
+      for (let j = 0; j < rows; j++) {
+        for (let i = 0; i < cols; i++) {
+          const idx = j * cols + i;
+          let L = data[idx * 4] / 255;
+          L = clamp01((L - 0.5) * CONTRAST + 0.5);
+          if (!still && L > 0.04) {
+            // shimmer: a slow wave across the grid, plus each cell breathing on its own phase, both eased
+            const wave = smooth(0, 1, 0.5 + 0.5 * Math.sin(i * 0.13 + j * 0.09 - T * 0.9 * SPEED));
+            const own = smooth(0, 1, 0.5 + 0.5 * Math.sin(T * 0.8 * SPEED + h1[idx] * 6.2832));
+            L += ((own * 0.65 + wave * 0.35) - 0.5) * 0.55 * SHIMMER * 2 * Math.min(1, L * 3);
+          }
+          // sparkles: a few cells swell up softly and fade back, never a hard flicker
+          if (!still && h2[idx] < 0.014) {
+            const s = 0.5 + 0.5 * Math.sin(T * 0.42 * SPEED + h2[idx] * 1500);
+            const f = smooth(0.7, 1, s);
+            if (f > 0.02) {
+              L += f * 0.6;
+              if (f > 0.12) sparkles.push(i, j, f);
+            }
+          }
+          L = clamp01(L);
+          const alpha = 0.3 + 0.7 * L;
+          for (let sy = 0; sy < 3; sy++) {
+            for (let sx = 0; sx < 3; sx++) {
+              const o = ((j * 3 + sy) * w3 + i * 3 + sx) * 4;
+              if (L > BAYER[sy][sx]) {
+                out[o] = INK[0]; out[o + 1] = INK[1]; out[o + 2] = INK[2]; out[o + 3] = Math.round(255 * alpha * 0.7);
+              } else out[o + 3] = 0;
+            }
+          }
+        }
+      }
+      dctx.putImageData(img, 0, 0);
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(dith, 0, 0, cols * 3, rows * 3, 0, 0, cols * cell, rows * cell);
+      // a faint soft copy on top: the squares bloom a little
+      ctx.globalCompositeOperation = "lighter";
+      ctx.imageSmoothingEnabled = true;
+      ctx.globalAlpha = 0.3;
+      ctx.drawImage(dith, 0, 0, cols * 3, rows * 3, 0, 0, cols * cell, rows * cell);
+      // sparkle halos
+      for (let k = 0; k < sparkles.length; k += 3) {
+        const f = sparkles[k + 2];
+        const sz = cell * (2.5 + 5 * f);
+        ctx.globalAlpha = 0.22 * f;
+        ctx.drawImage(glow, (sparkles[k] + 0.5) * cell - sz / 2, (sparkles[k + 1] + 0.5) * cell - sz / 2, sz, sz);
+      }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    const onMove = (e: PointerEvent) => {
+      const r = canvas.getBoundingClientRect();
+      if (r.width < 1) return;
+      haveMouse = true;
+      tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
+      ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
+    };
+
+    const minGap = coarse ? 1000 / 30 : 1000 / 50;
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      if (now - lastDraw < minGap) return;
+      lastDraw = now;
+      draw(now);
+    };
+    const start = () => { if (still) { draw(performance.now()); return; } if (running || !visible || document.hidden) return; running = true; raf = requestAnimationFrame(loop); };
+    const stop = () => { running = false; cancelAnimationFrame(raf); };
+    const onVis = () => (document.hidden ? stop() : start());
+
+    build();
+    const ro = new ResizeObserver(build); ro.observe(canvas);
+    const io = new IntersectionObserver((es) => { visible = es.some((e) => e.isIntersecting); visible ? start() : stop(); }, { threshold: 0 });
+    io.observe(canvas);
+    if (!coarse && !still) window.addEventListener("pointermove", onMove, { passive: true });
+    document.addEventListener("visibilitychange", onVis);
+    start();
+
+    return () => { stop(); io.disconnect(); ro.disconnect(); window.removeEventListener("pointermove", onMove); document.removeEventListener("visibilitychange", onVis); };
+  }, []);
+
+  return <canvas ref={ref} className={`lp-field ${className}`} aria-hidden />;
+}
