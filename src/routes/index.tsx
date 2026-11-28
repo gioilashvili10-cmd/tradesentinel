@@ -11,7 +11,7 @@ import { TangentField } from "@/components/landing/TangentField";
 import { AsciiGaze } from "@/components/landing/AsciiGaze";
 import { Glyph, VelocityDiagram } from "@/components/landing/Glyphs";
 import { Tour } from "@/components/landing/Tour";
-import { useScrollReveal } from "@/components/landing/hooks";
+import { useScrollReveal, prefersReducedMotion } from "@/components/landing/hooks";
 
 const FAQ: { q: string; a: string }[] = [
             {
@@ -47,6 +47,26 @@ const FAQ: { q: string; a: string }[] = [
               a: "No. Velocity is an analytical journaling and educational tool. We don't provide financial advice, investment advice, trading signals, or broker services. All trading decisions are yours.",
             },
 ];
+
+/** A price that glides from its old value to the new one (a plain rAF tween; no animation library needed). */
+function useCountTo(target: number, ms = 650) {
+  const [v, setV] = useState(target);
+  const from = useRef(target);
+  useEffect(() => {
+    if (prefersReducedMotion()) { from.current = target; setV(target); return; }
+    const a = from.current, t0 = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - t0) / ms);
+      const cur = a + (target - a) * (1 - Math.pow(1 - p, 4));
+      from.current = cur; setV(cur);
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return v;
+}
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -150,6 +170,8 @@ function Landing() {
   useScrollReveal();
 
   const [scrolled, setScrolled] = useState(false);
+  const [cycle, setCycle] = useState<"monthly" | "yearly">("monthly");
+  const proShown = useCountTo(cycle === "monthly" ? PRICES.monthly : PRICES.yearly);
   const [active, setActive] = useState("");
   const bar = useRef<HTMLElement>(null);
   const heroRef = useRef<HTMLElement>(null);
@@ -387,46 +409,60 @@ function Landing() {
             <p className="lp-dim">Start free, with no card. When you want more, try Pro for 7 days on the monthly plan, then continue or cancel any time.</p>
           </div>
 
-          <div className="lp-plans" data-reveal>
-            <div className="lp-plan">
-              <div className="lp-plan-top"><span className="lp-mono lp-dim">Free</span></div>
-              <div className="lp-price-row"><span className="lp-price lp-disp lp-bright lp-num">$0</span><span className="lp-faint">/ forever</span></div>
-              <p className="lp-faint lp-plan-sub">No card needed. Yours to keep.</p>
+          <div className="lp-switch-wrap" data-reveal>
+            <div className="lp-switch" role="tablist" aria-label="Billing period" data-cycle={cycle}>
+              <i className="lp-switch-pill" aria-hidden />
+              <button type="button" role="tab" aria-selected={cycle === "monthly"} onClick={() => setCycle("monthly")}>Monthly</button>
+              <button type="button" role="tab" aria-selected={cycle === "yearly"} onClick={() => setCycle("yearly")}>Yearly <em>Save {YEARLY_SAVING_PCT}%</em></button>
+            </div>
+          </div>
+
+          <div className="lp-cards" data-reveal>
+            <div className="lp-card">
+              <div className="lp-card-top"><span className="lp-mono lp-dim">Free</span></div>
+              <div className="lp-card-price"><span className="lp-card-amt lp-disp lp-num">$0</span><span className="lp-card-per">/ forever</span></div>
+              <p className="lp-card-sub">No card needed. Yours to keep.</p>
               <ul>
                 {[`Trading journal, unlimited trades, up to ${FREE_ACCOUNT_LIMIT} accounts`, "Analytics, calendar & trade reviews", "Share cards & cloud sync", "No card, no time limit"].map((f) => (
-                  <li key={f} className="lp-dim"><Check className="h-4 w-4" /><span>{f}</span></li>
+                  <li key={f}><Check className="h-4 w-4" /><span>{f}</span></li>
                 ))}
               </ul>
               <button onClick={goStart} className="lp-btn lp-btn-block">{signedIn ? "Open app" : "Start free"}</button>
             </div>
-            {[
-              { id: "pro_monthly" as const, title: "Pro Monthly", price: money(PRICES.monthly).slice(1), period: "mo", sub: `${CARD_TRIAL_DAYS}-day free trial for new accounts (card required). Cancel anytime.`, features: ["Everything in Free", "Replay backtesting", "Discipline checklist & streaks", "Session breakdown & appearance studio"], featured: false },
-              { id: "pro_yearly" as const, title: "Pro Yearly", price: money(PRICES.yearly).slice(1), period: "yr", sub: `Equivalent to ${money(YEARLY_PER_MONTH)}/month, billed once a year.`, features: ["Everything in Pro Monthly", "Early access to new features", `Save ${money(Math.round((PRICES.monthly * 12 - PRICES.yearly) * 100) / 100)} vs monthly`], featured: true },
-            ].map((plan) => {
-              const isLoading = checkoutLoading && pendingPlan === plan.id;
+
+            {(() => {
+              const planId = cycle === "monthly" ? ("pro_monthly" as const) : ("pro_yearly" as const);
+              const isLoading = checkoutLoading && pendingPlan === planId;
+              const whole = Math.floor(proShown + 0.0001);
+              const cents = String(Math.min(99, Math.max(0, Math.round((proShown - whole) * 100)))).padStart(2, "0");
+              const features = cycle === "monthly"
+                ? ["Everything in Free", "Replay backtesting", "Discipline checklist & streaks", "Session breakdown & appearance studio"]
+                : ["Everything in Pro Monthly", "Early access to new features", `Save ${money(Math.round((PRICES.monthly * 12 - PRICES.yearly) * 100) / 100)} vs monthly`];
               return (
-                <div key={plan.id} className={cn("lp-plan", plan.featured && "is-featured")}>
-                  <div className="lp-plan-top">
-                    <span className="lp-mono lp-dim">{plan.title}</span>
-                    {plan.featured && <span className="lp-badge lp-mono lp-bright">Best value · Save {YEARLY_SAVING_PCT}%</span>}
+                <div className="lp-card is-pro">
+                  <div className="lp-card-top">
+                    <span className="lp-mono">Pro</span>
+                    <span className={cn("lp-card-badge lp-mono", cycle === "yearly" && "is-on")}>Best value · Save {YEARLY_SAVING_PCT}%</span>
                   </div>
-                  <div className="lp-price-row">
-                    {plan.featured && <span className="lp-faint lp-strike lp-num">{money(PRICES.monthly * 12)}</span>}
-                    <span className="lp-price lp-disp lp-bright lp-num">${plan.price}</span>
-                    <span className="lp-faint">/ {plan.period}</span>
+                  <div className="lp-card-price">
+                    <span className="lp-card-amt lp-disp lp-num">${whole}<small>.{cents}</small></span>
+                    <span className="lp-card-per">/ {cycle === "monthly" ? "mo" : "yr"}</span>
+                    {cycle === "yearly" && <span className="lp-card-strike lp-num">{money(PRICES.monthly * 12)}</span>}
                   </div>
-                  <p className="lp-faint lp-plan-sub">{plan.sub}</p>
-                  <ul>
-                    {plan.features.map((f) => (
-                      <li key={f} className="lp-dim"><Check className="h-4 w-4" /><span>{f}</span></li>
+                  <p key={cycle} className="lp-card-sub lp-swap">
+                    {cycle === "monthly" ? `${CARD_TRIAL_DAYS}-day free trial for new accounts (card required). Cancel anytime.` : `Equivalent to ${money(YEARLY_PER_MONTH)}/month, billed once a year.`}
+                  </p>
+                  <ul key={`l-${cycle}`} className="lp-swap">
+                    {features.map((f) => (
+                      <li key={f}><Check className="h-4 w-4" /><span>{f}</span></li>
                     ))}
                   </ul>
-                  <button onClick={() => startTrial(plan.id)} disabled={isLoading} className={cn("lp-btn lp-btn-block", plan.featured && "lp-btn-solid")}>
+                  <button onClick={() => startTrial(planId)} disabled={isLoading} className="lp-btn lp-btn-block lp-card-cta">
                     {isLoading ? "Opening checkout…" : "Get Pro"}
                   </button>
                 </div>
               );
-            })}
+            })()}
           </div>
           <p className="lp-faint lp-guarantee">
             <VerifiedSeal size={14} className="text-white" /> 30-day money-back guarantee · Secure checkout

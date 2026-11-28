@@ -3480,3 +3480,41 @@ html .isl-nav-item.is-active { background: rgb(var(--theme-text-rgb)) !important
 @keyframes wb-sweep { from { background-position: 100% 0; } to { background-position: 0% 0; } }
 @media (prefers-reduced-motion: reduce) { .wb-sheen { animation: none; background-position: 50% 0; } }
 html.perf-lite .wb-sheen { animation: none !important; background-position: 50% 0; }
+
+/* ==========================================================================
+   PRICING — a Monthly / Yearly switch with a sliding pill, and two cards on a tinted panel; the Pro card is the light one.
+   ========================================================================== */
+.lp-switch-wrap { display: flex; justify-content: center; margin: 0 0 clamp(28px, 4vw, 44px); }
+.lp-switch { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 999px; border: 1px solid var(--lp-line-2); background: rgba(241, 239, 233, 0.04); }
+.lp-switch button { background: transparent; border: 0; position: relative; z-index: 1; height: 40px; padding: 0 clamp(16px, 3vw, 26px); border-radius: 999px; font-size: 13.5px; font-weight: 500; color: rgba(241, 239, 233, 0.55); display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; cursor: pointer; transition: color 300ms ease; }
+.lp-switch button:hover { color: rgba(241, 239, 233, 0.85); }
+.lp-switch button[aria-selected="true"] { color: #0a0a0a; }
+.lp-switch em { font-style: normal; font-size: 10.5px; font-weight: 600; letter-spacing: 0.02em; padding: 2px 7px; border-radius: 999px; background: rgba(241, 239, 233, 0.12); color: rgba(241, 239, 233, 0.8); transition: background 300ms ease, color 300ms ease; }
+.lp-switch button[aria-selected="true"] em { background: rgba(10, 10, 10, 0.1); color: #0a0a0a; }
+.lp-switch-pill { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 999px; background: linear-gradient(180deg, #f6f4ee, #d6d3c9); box-shadow: 0 6px 18px -8px rgba(241, 239, 233, 0.5); transition: transform 460ms cubic-bezier(.32, .72, 0, 1); }
+.lp-switch[data-cycle="yearly"] .lp-switch-pill { transform: translateX(100%); }
+
+.lp-cards { display: grid; grid-template-columns: 1fr; gap: 12px; max-width: 940px; margin: 0 auto; padding: 12px; border-radius: 26px; border: 1px solid var(--lp-line); background: linear-gradient(180deg, rgba(241, 239, 233, 0.05), rgba(241, 239, 233, 0.015)); }
+@media (min-width: 780px) { .lp-cards { grid-template-columns: 1fr 1fr; } }
+.lp-card { position: relative; display: flex; flex-direction: column; padding: clamp(24px, 3vw, 36px); border-radius: 18px; }
+.lp-card:not(.is-pro) { border: 1px solid var(--lp-line); }
+.lp-card-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 24px; }
+.lp-card-price { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 4px 10px; margin-top: 24px; }
+.lp-card-amt { font-size: clamp(3.6rem, 6vw, 5.2rem); line-height: 0.9; letter-spacing: -0.04em; }
+.lp-card-amt small { font-size: 0.4em; letter-spacing: 0; opacity: 0.6; margin-left: 2px; }
+.lp-card-per { padding-bottom: 6px; font-size: 14px; opacity: 0.55; }
+.lp-card-strike { padding-bottom: 6px; font-size: 16px; text-decoration: line-through; opacity: 0.4; }
+.lp-card-sub { margin: 16px 0 0; font-size: 12.5px; line-height: 1.55; opacity: 0.55; min-height: 2.9em; }
+.lp-card ul { list-style: none; padding: 0; margin: 24px 0 30px; flex: 1; border-top: 1px solid var(--lp-line); }
+.lp-card li { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--lp-line); font-size: 14px; line-height: 1.45; color: rgba(241, 239, 233, 0.72); }
+.lp-card li svg { flex: none; margin-top: 2px; }
+.lp-card.is-pro { color: #0a0a0a; background: linear-gradient(180deg, #f6f4ee 0%, #dcd9cf 100%); box-shadow: 0 30px 60px -30px rgba(241, 239, 233, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.7); }
+.lp-card.is-pro ul, .lp-card.is-pro li { border-color: rgba(10, 10, 10, 0.12); }
+.lp-card.is-pro li { color: rgba(10, 10, 10, 0.78); }
+.lp-card-badge { font-size: 9px; padding: 4px 9px; border-radius: 999px; background: #0a0a0a; color: #f1efe9; opacity: 0; transform: translateY(-3px) scale(0.96); transition: opacity 360ms ease, transform 460ms cubic-bezier(.32, .72, 0, 1); }
+.lp-card-badge.is-on { opacity: 1; transform: none; }
+.lp-card-cta { background: #0a0a0a !important; color: #f1efe9 !important; border-color: #0a0a0a !important; }
+.lp-card-cta:hover { background: #1c1c1c !important; }
+.lp-swap { animation: lp-swap 520ms cubic-bezier(.16, .84, .28, 1) both; }
+@keyframes lp-swap { from { opacity: 0; transform: translateY(6px); filter: blur(4px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@media (prefers-reduced-motion: reduce) { .lp-switch-pill, .lp-card-badge { transition: none; } .lp-swap { animation: none; } }
