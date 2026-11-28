@@ -110,7 +110,7 @@ function ReviewsPage() {
 
       {tab === "analyses" ? (
         <div key="analyses" className="stagger space-y-5">
-          <ProGate compact title="Prediction accuracy" blurb="Track how often your chart analyses play out: success rate, streaks and weekly form. Included in Pro and in your 7-day trial.">
+          <ProGate compact title="Prediction accuracy" blurb="Track how often your chart analyses play out: success rate, streaks and weekly form. Included in Pro.">
             <PredictionStats analyses={analyses} />
           </ProGate>
           <AnalysesTab analyses={analyses} cloud={cloud} />

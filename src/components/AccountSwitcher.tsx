@@ -99,7 +99,7 @@ export function AccountSwitcher() {
       <>
         <button type="button" className="isl-chip" onClick={() => setOpen(true)} style={{ boxShadow: "0 0 0 1px rgba(var(--theme-ui-rgb), 0.35)", background: "rgba(var(--theme-ui-rgb), 0.08)" }}>
           <Plus className="h-[13px] w-[13px] shrink-0" />
-          <span className="isl-name">Add your first account</span>
+          <span className="isl-name truncate">Add account</span>
         </button>
         <CreateAccountDialog open={open} onOpenChange={setOpen} />
       </>

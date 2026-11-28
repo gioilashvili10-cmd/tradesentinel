@@ -54,7 +54,7 @@ function BacktestGated() {
   return (
     <ProGate
       title="Replay backtesting"
-      blurb="Practise on real historical markets, candle by candle. Included in Pro and in your 7-day trial."
+      blurb="Practise on real historical markets, candle by candle. Included in Pro."
       points={["Replay futures, forex, stocks and crypto", "Prop-firm rules and drawdown tracking", "Saved sessions that follow your account"]}
     >
       <BacktestPage />

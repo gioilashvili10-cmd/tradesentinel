@@ -142,13 +142,13 @@ function Index() {
         </section>
 
         <section className="mt-8">
-          <ProGate compact title="Weekday breakdown" blurb="See which days of the week make or cost you money. Included in Pro and in your 7-day trial.">
+          <ProGate compact title="Weekday breakdown" blurb="See which days of the week make or cost you money. Included in Pro.">
             <WeekdayBreakdown trades={trades} />
           </ProGate>
         </section>
 
         <section className="mt-8">
-          <ProGate compact title="Session breakdown" blurb="See which sessions make you money: Asia, London, New York. Included in Pro and in your 7-day trial.">
+          <ProGate compact title="Session breakdown" blurb="See which sessions make you money: Asia, London, New York. Included in Pro.">
             <SessionBreakdown trades={trades} />
           </ProGate>
         </section>

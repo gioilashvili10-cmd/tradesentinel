@@ -323,7 +323,7 @@ function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="appearance" className="mt-0">
-          <ProGate title="Appearance studio" blurb="Colours, backgrounds, fonts, card styles and saved looks. Included in Pro and in your 7-day trial.">
+          <ProGate title="Appearance studio" blurb="Colours, backgrounds, fonts, card styles and saved looks. Included in Pro.">
             <AppearanceSection />
           </ProGate>
         </TabsContent>
