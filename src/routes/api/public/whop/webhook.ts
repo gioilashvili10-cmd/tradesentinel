@@ -136,6 +136,8 @@ export const Route = createFileRoute("/api/public/whop/webhook")({
           switch (evt.type) {
             case "membership.activated":
             case "membership.updated":
+            case "membership.deactivated":
+            case "membership.cancel_at_period_end_changed":
             case "membership.trial_ending_soon":
               await syncMembership(evt.data);
               break;
