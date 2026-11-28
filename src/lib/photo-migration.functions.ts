@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 /**
@@ -57,50 +56,66 @@ export const photoMigrationStatus = createServerFn({ method: "GET" })
     return { ...left, backedUp: count ?? 0 };
   });
 
+type RowResult = { ok: boolean; error?: string };
+
+async function moveTrade(admin: any, row: any): Promise<RowResult> {
+  try {
+    const list: string[] = Array.isArray(row.chart_images) && row.chart_images.length > 0 ? row.chart_images : [row.chart_image];
+    // the photos of one trade upload side by side
+    const next = await Promise.all(
+      list.map((v) => (typeof v === "string" && v.startsWith("data:") ? uploadInline(admin, row.user_id, v) : Promise.resolve(v))),
+    );
+    await backup(admin, "trades", row.id, "chart_image", row.chart_image);
+    await backup(admin, "trades", row.id, "chart_images", row.chart_images ?? []);
+    const { error } = await admin.from("trades").update({ chart_image: next[0] ?? null, chart_images: next }).eq("id", row.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: `trade ${row.id}: ${(e as Error).message}` };
+  }
+}
+
+async function moveShot(admin: any, row: any): Promise<RowResult> {
+  try {
+    const ref = await uploadInline(admin, row.user_id, row.image);
+    await backup(admin, "analysis_shots", row.id, "image", row.image);
+    const { error } = await admin.from("analysis_shots").update({ image: ref }).eq("id", row.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: `shot ${row.id}: ${(e as Error).message}` };
+  }
+}
+
+/** Works for about 15 seconds per call (a few rows at a time, several in parallel) and reports what it moved; `done` = nothing left. */
 export const photoMigrationBatch = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ size: z.number().int().min(1).max(5).default(2) }).parse(d ?? {}))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ context }) => {
     const admin = await adminClient(context.userId);
-    let moved = 0;
+    const deadline = Date.now() + 15_000;
+    let movedTrades = 0;
+    let movedShots = 0;
     const errors: string[] = [];
+    let done = false;
 
-    // trades
-    const { data: trades, error: tErr } = await admin
-      .from("trades")
-      .select("id,user_id,chart_image,chart_images")
-      .like("chart_image", "data:%")
-      .limit(data.size);
-    if (tErr) throw new Error(tErr.message);
-    for (const row of trades ?? []) {
-      try {
-        const list: string[] = Array.isArray(row.chart_images) && row.chart_images.length > 0 ? row.chart_images : [row.chart_image];
-        const next: string[] = [];
-        for (const v of list) next.push(typeof v === "string" && v.startsWith("data:") ? await uploadInline(admin, row.user_id, v) : v);
-        await backup(admin, "trades", row.id, "chart_image", row.chart_image);
-        await backup(admin, "trades", row.id, "chart_images", row.chart_images ?? []);
-        const { error } = await admin.from("trades").update({ chart_image: next[0] ?? null, chart_images: next }).eq("id", row.id);
-        if (error) throw new Error(error.message);
-        moved++;
-      } catch (e) {
-        errors.push(`trade ${row.id}: ${(e as Error).message}`);
+    while (Date.now() < deadline && errors.length === 0) {
+      const { data: trades, error: tErr } = await admin
+        .from("trades").select("id,user_id,chart_image,chart_images").like("chart_image", "data:%").limit(3);
+      if (tErr) throw new Error(tErr.message);
+      if (trades && trades.length > 0) {
+        const res: RowResult[] = await Promise.all(trades.map((r: any) => moveTrade(admin, r)));
+        for (const r of res) { if (r.ok) movedTrades++; else errors.push(r.error ?? "failed"); }
+        continue;
       }
-    }
-
-    // analysis screenshots
-    const { data: shots, error: sErr } = await admin.from("analysis_shots").select("id,user_id,image").like("image", "data:%").limit(data.size);
-    if (sErr) throw new Error(sErr.message);
-    for (const row of shots ?? []) {
-      try {
-        const ref = await uploadInline(admin, row.user_id, row.image);
-        await backup(admin, "analysis_shots", row.id, "image", row.image);
-        const { error } = await admin.from("analysis_shots").update({ image: ref }).eq("id", row.id);
-        if (error) throw new Error(error.message);
-        moved++;
-      } catch (e) {
-        errors.push(`shot ${row.id}: ${(e as Error).message}`);
+      const { data: shots, error: sErr } = await admin.from("analysis_shots").select("id,user_id,image").like("image", "data:%").limit(3);
+      if (sErr) throw new Error(sErr.message);
+      if (shots && shots.length > 0) {
+        const res: RowResult[] = await Promise.all(shots.map((r: any) => moveShot(admin, r)));
+        for (const r of res) { if (r.ok) movedShots++; else errors.push(r.error ?? "failed"); }
+        continue;
       }
+      done = true;
+      break;
     }
-
-    return { moved, errors, ...(await remaining(admin)) };
+    return { movedTrades, movedShots, errors, done };
   });

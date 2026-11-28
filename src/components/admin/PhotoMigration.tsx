@@ -31,13 +31,25 @@ export function PhotoMigration() {
     setRunning(true);
     setErrors([]);
     setFatal("");
+    let failures = 0;
     try {
-      for (let guard = 0; guard < 2000 && !stop.current; guard++) {
-        const r = await batchFn({ data: { size: 2 } });
-        setMoved((m) => m + r.moved);
-        setState((s) => ({ trades: r.trades, shots: r.shots, backedUp: s?.backedUp ?? 0 }));
+      for (let guard = 0; guard < 5000 && !stop.current; guard++) {
+        let r: Awaited<ReturnType<typeof batchFn>>;
+        try {
+          r = await batchFn();
+          failures = 0;
+        } catch (e) {
+          // a dropped connection or a slow call: wait a moment and try again (nothing is lost, every row is its own step)
+          if (++failures >= 6) throw e;
+          setFatal(`Connection hiccup, retrying… (${(e as Error).message})`);
+          await new Promise((res) => setTimeout(res, 1500 * failures));
+          continue;
+        }
+        setFatal("");
+        setMoved((m) => m + r.movedTrades + r.movedShots);
+        setState((s) => s && { ...s, trades: Math.max(0, s.trades - r.movedTrades), shots: Math.max(0, s.shots - r.movedShots) });
         if (r.errors.length) { setErrors((e) => [...e, ...r.errors].slice(-8)); break; }
-        if (r.trades + r.shots === 0 || r.moved === 0) break;
+        if (r.done) break;
       }
     } catch (e) {
       setFatal((e as Error).message);
