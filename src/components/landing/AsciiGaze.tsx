@@ -97,7 +97,16 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
       c.fillStyle = "#000"; c.fillRect(0, 0, w, h);
       const k = Math.max(w / im.width, h / im.height) * 1.05;
       const dw = im.width * k, dh = im.height * k;
-      c.drawImage(im, (w - dw) / 2 - gx * w * 0.012, (h - dh) / 2 - gy * h * 0.012, dw, dh);
+      // on a tall screen the picture is cropped sideways: keep the face (about a third in from the left) in view
+      const fx = Math.min(0, Math.max(w - dw, w / 2 - dw * 0.36)); // where the left edge goes so that x=36% of the picture sits at the middle
+      c.drawImage(im, fx - gx * w * 0.012, (h - dh) / 2 - gy * h * 0.012, dw, dh);
+      // keep the middle calm so the headline reads over the face
+      c.save();
+      c.translate(w / 2, h * 0.54); c.scale(1, 0.34);
+      const sh = c.createRadialGradient(0, 0, 0, 0, 0, w * 0.34);
+      sh.addColorStop(0, "rgba(0,0,0,0.55)"); sh.addColorStop(1, "rgba(0,0,0,0)");
+      c.fillStyle = sh; c.fillRect(-w, -w * 3, w * 2, w * 6);
+      c.restore();
     };
 
     const paintEye = (T: number, open: number) => {
@@ -210,13 +219,17 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
           const idx = j * cols + i;
           const r0 = data[idx * 4], g0 = data[idx * 4 + 1], b0 = data[idx * 4 + 2];
           const L0 = pic ? (0.299 * r0 + 0.587 * g0 + 0.114 * b0) / 255 : r0 / 255;
-          let L = clamp01((L0 - 0.5) * CONTRAST + 0.5);
-          if (pic && L < 0.075) L = 0.075; // the faint dot grid that covers the dark areas
+          let L: number;
+          if (pic) {
+            // this picture already carries the recipe's contrast (it was rebuilt from the finished effect): use its tones as they are
+            L = clamp01(Math.pow(L0, 0.8) * 1.12);
+            if (L < 0.075) L = 0.075; // the faint dot grid that covers the dark areas
+          } else L = clamp01((L0 - 0.5) * CONTRAST + 0.5);
           if (!still && L > 0.04) {
             // shimmer: a slow wave across the grid, plus each cell breathing on its own phase, both eased
             const wave = smooth(0, 1, 0.5 + 0.5 * Math.sin(i * 0.13 + j * 0.09 - T * 0.9 * SPEED));
             const own = smooth(0, 1, 0.5 + 0.5 * Math.sin(T * 0.8 * SPEED + h1[idx] * 6.2832));
-            L += ((own * 0.65 + wave * 0.35) - 0.5) * 0.55 * SHIMMER * 2 * Math.min(1, L * 3);
+            L += ((own * 0.65 + wave * 0.35) - 0.5) * 0.55 * SHIMMER * 2 * Math.min(1, L * 3) * (pic ? 0.4 : 1);
           }
           // sparkles: a few cells swell up softly and fade back, never a hard flicker
           if (!still && h2[idx] < 0.014) {
@@ -228,7 +241,7 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
             }
           }
           L = clamp01(L);
-          const alpha = 0.3 + 0.7 * L;
+          const alpha = pic && L0 <= 0.05 ? 0.2 : 0.3 + 0.7 * L;
           // colour: the photo's own hue, brightened to match the contrast boost; dark cells stay neutral ink
           let cr = INK[0], cg = INK[1], cb = INK[2];
           if (pic && L0 > 0.05) {

@@ -310,7 +310,7 @@ function Landing() {
 
       {/* Hero */}
       <section id="intro" className="lp-hero" ref={heroRef}>
-        <div className="lp-hero-art-wrap lp-hero-art-wrap--gl"><AsciiGaze /></div>
+        <div className="lp-hero-art-wrap lp-hero-art-wrap--gl"><AsciiGaze photo="/landing/gaze.webp" /></div>
         <div className="lp-hero-inner">
           <h1 className="lp-h1 lp-disp lp-bright">Speed is nothing without <em>direction.</em></h1>
           <p className="lp-sub lp-dim">The trading journal &amp; replay lab that shows whether you are actually improving.</p>
