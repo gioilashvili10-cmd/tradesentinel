@@ -77,7 +77,8 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
       W = Math.max(1, r.width); H = Math.max(1, r.height);
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-      cell = photo ? (W < 700 ? 5 : 6) : (W < 700 ? 7 : 9); // the photo is rendered finer, like the original
+      // the photo is rendered with small cells so the face reads; the painted eye can stay chunkier
+      cell = photo ? (W < 700 ? 4 : Math.min(6, Math.max(4, Math.round(W / 380)))) : (W < 700 ? 7 : 9);
       cols = Math.max(8, Math.ceil(W / cell)); rows = Math.max(8, Math.ceil(H / cell));
       src.width = cols; src.height = rows;
       dith.width = cols * 3; dith.height = rows * 3;
@@ -98,16 +99,18 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
       // The eyes (and the streak across them) are the point, so they are placed first: centred, in the clear band between
       // the nav and the headline. The rest of the face then runs down behind the headline, dimmed.
       const portrait = w < h * 0.9;
-      const k = portrait ? (w * 2.4) / im.width : Math.max(w / im.width, h / im.height) * 1.12;
+      // The whole head, centred: the picture is about as tall as the hero (a phone gets it enlarged), and the point between
+      // the eyes sits a little above the middle so the face is in the centre of the page, behind the headline.
+      const k = portrait ? (w * 2.2) / im.width : (h * 1.08) / im.height;
       const dw = im.width * k, dh = im.height * k;
-      const AX = 0.37, AY = 0.38; // the point between the eyes, as a fraction of the picture
-      const tx = w * 0.5 - gx * w * 0.012, ty = h * (portrait ? 0.2 : 0.19) - gy * h * 0.012;
+      const AX = 0.36, AY = 0.38; // the point between the eyes, as a fraction of the picture
+      const tx = w * 0.5 - gx * w * 0.012, ty = h * (portrait ? 0.3 : 0.34) - gy * h * 0.012;
       c.drawImage(im, tx - AX * dw, ty - AY * dh, dw, dh);
       // keep the middle calm so the headline reads over the face
       c.save();
       c.translate(w / 2, h * 0.54); c.scale(1, 0.34);
       const sh = c.createRadialGradient(0, 0, 0, 0, 0, w * 0.34);
-      sh.addColorStop(0, "rgba(0,0,0,0.5)"); sh.addColorStop(1, "rgba(0,0,0,0)");
+      sh.addColorStop(0, "rgba(0,0,0,0.2)"); sh.addColorStop(1, "rgba(0,0,0,0)");
       c.fillStyle = sh; c.fillRect(-w, -w * 3, w * 2, w * 6);
       c.restore();
     };
@@ -225,7 +228,7 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
           let L: number;
           if (pic) {
             // this picture already carries the recipe's contrast (it was rebuilt from the finished effect): use its tones as they are
-            L = clamp01(Math.pow(L0, 0.72) * 1.18);
+            L = clamp01(Math.pow(L0, 0.7) * 1.28);
             const sat = (Math.max(r0, g0, b0) - Math.min(r0, g0, b0)) / 255;
             if (sat > 0.2) L = clamp01(L + sat * 0.3); // the cyan streak: dense, like the original
             if (L < 0.075) L = 0.075; // the faint dot grid that covers the dark areas
@@ -295,10 +298,9 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
       ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
     };
 
-    const minGap = coarse ? 1000 / 30 : 1000 / 50;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      if (now - lastDraw < minGap) return;
+      if (now - lastDraw < (coarse || cols * rows > 40000 ? 29 : 20)) return; // big grids and phones draw a little less often
       lastDraw = now;
       draw(now);
     };
