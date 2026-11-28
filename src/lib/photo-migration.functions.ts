@@ -32,10 +32,8 @@ async function uploadInline(admin: any, ownerId: string, dataUrl: string): Promi
   return `sb:${path}`;
 }
 
-async function backup(admin: any, tbl: string, rowId: string, column: string, value: unknown) {
-  const { error } = await admin
-    .from("photo_migration_backup")
-    .upsert({ tbl, row_id: rowId, column_name: column, old_value: value }, { onConflict: "tbl,row_id,column_name", ignoreDuplicates: true });
+async function backupMany(admin: any, rows: { tbl: string; row_id: string; column_name: string; old_value: unknown }[]) {
+  const { error } = await admin.from("photo_migration_backup").upsert(rows, { onConflict: "tbl,row_id,column_name", ignoreDuplicates: true });
   if (error) throw new Error(`backup: ${error.message}`);
 }
 
@@ -65,8 +63,10 @@ async function moveTrade(admin: any, row: any): Promise<RowResult> {
     const next = await Promise.all(
       list.map((v) => (typeof v === "string" && v.startsWith("data:") ? uploadInline(admin, row.user_id, v) : Promise.resolve(v))),
     );
-    await backup(admin, "trades", row.id, "chart_image", row.chart_image);
-    await backup(admin, "trades", row.id, "chart_images", row.chart_images ?? []);
+    await backupMany(admin, [
+      { tbl: "trades", row_id: row.id, column_name: "chart_image", old_value: row.chart_image },
+      { tbl: "trades", row_id: row.id, column_name: "chart_images", old_value: row.chart_images ?? [] },
+    ]);
     const { error } = await admin.from("trades").update({ chart_image: next[0] ?? null, chart_images: next }).eq("id", row.id);
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -78,7 +78,7 @@ async function moveTrade(admin: any, row: any): Promise<RowResult> {
 async function moveShot(admin: any, row: any): Promise<RowResult> {
   try {
     const ref = await uploadInline(admin, row.user_id, row.image);
-    await backup(admin, "analysis_shots", row.id, "image", row.image);
+    await backupMany(admin, [{ tbl: "analysis_shots", row_id: row.id, column_name: "image", old_value: row.image }]);
     const { error } = await admin.from("analysis_shots").update({ image: ref }).eq("id", row.id);
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -87,30 +87,43 @@ async function moveShot(admin: any, row: any): Promise<RowResult> {
   }
 }
 
-/** Works for about 15 seconds per call (a few rows at a time, several in parallel) and reports what it moved; `done` = nothing left. */
+/** Cloudflare allows ~50 outgoing requests per call, so each call moves only as many rows as fit in a budget of 40. */
+const BUDGET = 40;
+const inlineCount = (r: any) =>
+  (Array.isArray(r.chart_images) && r.chart_images.length > 0 ? r.chart_images : [r.chart_image]).filter((v: unknown) => typeof v === "string" && v.startsWith("data:")).length;
+
 export const photoMigrationBatch = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const admin = await adminClient(context.userId);
-    const deadline = Date.now() + 15_000;
+    let used = 4; // the sign-in check, the admin check and the first reads
     let movedTrades = 0;
     let movedShots = 0;
     const errors: string[] = [];
     let done = false;
 
-    while (Date.now() < deadline && errors.length === 0) {
+    while (used < BUDGET - 4 && errors.length === 0) {
       const { data: trades, error: tErr } = await admin
         .from("trades").select("id,user_id,chart_image,chart_images").like("chart_image", "data:%").limit(3);
+      used++;
       if (tErr) throw new Error(tErr.message);
       if (trades && trades.length > 0) {
-        const res: RowResult[] = await Promise.all(trades.map((r: any) => moveTrade(admin, r)));
+        const fit: any[] = [];
+        for (const r of trades) {
+          const need = inlineCount(r) + 2;
+          if (fit.length === 0 || used + need <= BUDGET) { fit.push(r); used += need; }
+        }
+        const res: RowResult[] = await Promise.all(fit.map((r) => moveTrade(admin, r)));
         for (const r of res) { if (r.ok) movedTrades++; else errors.push(r.error ?? "failed"); }
         continue;
       }
       const { data: shots, error: sErr } = await admin.from("analysis_shots").select("id,user_id,image").like("image", "data:%").limit(3);
+      used++;
       if (sErr) throw new Error(sErr.message);
       if (shots && shots.length > 0) {
-        const res: RowResult[] = await Promise.all(shots.map((r: any) => moveShot(admin, r)));
+        const fit = shots.slice(0, Math.max(1, Math.floor((BUDGET - used) / 3)));
+        used += fit.length * 3;
+        const res: RowResult[] = await Promise.all(fit.map((r: any) => moveShot(admin, r)));
         for (const r of res) { if (r.ok) movedShots++; else errors.push(r.error ?? "failed"); }
         continue;
       }
