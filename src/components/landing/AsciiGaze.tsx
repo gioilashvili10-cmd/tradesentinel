@@ -225,9 +225,9 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
           let L: number;
           if (pic) {
             // this picture already carries the recipe's contrast (it was rebuilt from the finished effect): use its tones as they are
-            L = clamp01(Math.pow(L0, 0.8) * 1.12);
+            L = clamp01(Math.pow(L0, 0.72) * 1.18);
             const sat = (Math.max(r0, g0, b0) - Math.min(r0, g0, b0)) / 255;
-            if (sat > 0.18) L = clamp01(L + sat * 0.6); // the cyan streak: dense, like the original
+            if (sat > 0.2) L = clamp01(L + sat * 0.3); // the cyan streak: dense, like the original
             if (L < 0.075) L = 0.075; // the faint dot grid that covers the dark areas
           } else L = clamp01((L0 - 0.5) * CONTRAST + 0.5);
           if (!still && L > 0.04) {
@@ -237,7 +237,7 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
             L += ((own * 0.65 + wave * 0.35) - 0.5) * 0.55 * SHIMMER * 2 * Math.min(1, L * 3) * (pic ? 0.4 : 1);
           }
           // sparkles: a few cells swell up softly and fade back, never a hard flicker
-          if (!still && h2[idx] < 0.014) {
+          if (!still && h2[idx] < (pic ? 0.004 : 0.014)) {
             const s = 0.5 + 0.5 * Math.sin(T * 0.42 * SPEED + h2[idx] * 1500);
             const f = smooth(0.7, 1, s);
             if (f > 0.02) {
@@ -274,13 +274,13 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
       // a faint soft copy on top: the squares bloom a little
       ctx.globalCompositeOperation = "lighter";
       ctx.imageSmoothingEnabled = true;
-      ctx.globalAlpha = 0.3;
+      ctx.globalAlpha = 0.12;
       ctx.drawImage(dith, 0, 0, cols * 3, rows * 3, 0, 0, cols * cell, rows * cell);
       // sparkle halos
       for (let k = 0; k < sparkles.length; k += 3) {
         const f = sparkles[k + 2];
         const sz = cell * (2.5 + 5 * f);
-        ctx.globalAlpha = 0.22 * f;
+        ctx.globalAlpha = (pic ? 0.14 : 0.22) * f;
         ctx.drawImage(glow, (sparkles[k] + 0.5) * cell - sz / 2, (sparkles[k + 1] + 0.5) * cell - sz / 2, sz, sz);
       }
       ctx.globalAlpha = 1;
