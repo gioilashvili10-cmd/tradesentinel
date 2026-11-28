@@ -31,7 +31,8 @@ const SHIMMER = 0.6;       // animIntensity
 const SPEED = 1;           // animSpeed (1 = 100)
 const INK = [241, 239, 233]; // the landing page's ink colour
 
-export function AsciiGaze({ className = "" }: { className?: string }) {
+/** `photo`: optional image URL. With it the picture is dithered in its own colours; without it (or while it loads) the painted eye is used. */
+export function AsciiGaze({ className = "", photo }: { className?: string; photo?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -67,6 +68,8 @@ export function AsciiGaze({ className = "" }: { className?: string }) {
     let raf = 0, visible = true, running = false, lastDraw = 0;
     let tx = 0, ty = 0, gx = 0, gy = 0, haveMouse = false; // gaze: target and smoothed, each -1..1
     let nextBlink = 2.4, blinkStart = -10;
+    let pic: HTMLImageElement | null = null;
+    if (photo) { const im = new Image(); im.onload = () => { pic = im; }; im.src = photo; }
     const t0 = performance.now();
 
     const build = () => {
@@ -87,7 +90,18 @@ export function AsciiGaze({ className = "" }: { className?: string }) {
     const g = (v: number, a = 1) => { const n = Math.round(clamp01(v) * 255); return `rgba(${n},${n},${n},${a})`; };
 
     /** Paint the eye into the small canvas. `open` 0..1 is the eyelid, (gx, gy) the gaze. */
+    /** The photo, covering the grid, with a very small drift against the gaze. */
+    const paintPhoto = (im: HTMLImageElement) => {
+      const c = sctx, w = cols, h = rows;
+      c.globalCompositeOperation = "source-over";
+      c.fillStyle = "#000"; c.fillRect(0, 0, w, h);
+      const k = Math.max(w / im.width, h / im.height) * 1.05;
+      const dw = im.width * k, dh = im.height * k;
+      c.drawImage(im, (w - dw) / 2 - gx * w * 0.012, (h - dh) / 2 - gy * h * 0.012, dw, dh);
+    };
+
     const paintEye = (T: number, open: number) => {
+      if (pic) { paintPhoto(pic); return; }
       const c = sctx, w = cols, h = rows;
       c.globalCompositeOperation = "source-over";
       c.fillStyle = "#000"; c.fillRect(0, 0, w, h);
@@ -194,8 +208,10 @@ export function AsciiGaze({ className = "" }: { className?: string }) {
       for (let j = 0; j < rows; j++) {
         for (let i = 0; i < cols; i++) {
           const idx = j * cols + i;
-          let L = data[idx * 4] / 255;
-          L = clamp01((L - 0.5) * CONTRAST + 0.5);
+          const r0 = data[idx * 4], g0 = data[idx * 4 + 1], b0 = data[idx * 4 + 2];
+          const L0 = pic ? (0.299 * r0 + 0.587 * g0 + 0.114 * b0) / 255 : r0 / 255;
+          let L = clamp01((L0 - 0.5) * CONTRAST + 0.5);
+          if (pic && L < 0.075) L = 0.075; // the faint dot grid that covers the dark areas
           if (!still && L > 0.04) {
             // shimmer: a slow wave across the grid, plus each cell breathing on its own phase, both eased
             const wave = smooth(0, 1, 0.5 + 0.5 * Math.sin(i * 0.13 + j * 0.09 - T * 0.9 * SPEED));
@@ -213,11 +229,17 @@ export function AsciiGaze({ className = "" }: { className?: string }) {
           }
           L = clamp01(L);
           const alpha = 0.3 + 0.7 * L;
+          // colour: the photo's own hue, brightened to match the contrast boost; dark cells stay neutral ink
+          let cr = INK[0], cg = INK[1], cb = INK[2];
+          if (pic && L0 > 0.05) {
+            const gain = Math.min(2.4, Math.max(1, L / L0));
+            cr = Math.min(255, r0 * gain); cg = Math.min(255, g0 * gain); cb = Math.min(255, b0 * gain);
+          }
           for (let sy = 0; sy < 3; sy++) {
             for (let sx = 0; sx < 3; sx++) {
               const o = ((j * 3 + sy) * w3 + i * 3 + sx) * 4;
               if (L > BAYER[sy][sx]) {
-                out[o] = INK[0]; out[o + 1] = INK[1]; out[o + 2] = INK[2]; out[o + 3] = Math.round(255 * alpha * 0.7);
+                out[o] = cr; out[o + 1] = cg; out[o + 2] = cb; out[o + 3] = Math.round(255 * alpha * 0.7);
               } else out[o + 3] = 0;
             }
           }
@@ -275,7 +297,7 @@ export function AsciiGaze({ className = "" }: { className?: string }) {
     start();
 
     return () => { stop(); io.disconnect(); ro.disconnect(); window.removeEventListener("pointermove", onMove); document.removeEventListener("visibilitychange", onVis); };
-  }, []);
+  }, [photo]);
 
   return <canvas ref={ref} className={`lp-field ${className}`} aria-hidden />;
 }
