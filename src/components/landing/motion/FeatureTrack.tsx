@@ -35,7 +35,7 @@ export const FeatureTrack = memo(function FeatureTrack({ items, also }: { items:
             start: "top top",
             end: () => "+=" + dist(),
             pin: true,
-            scrub: 0.7,
+            scrub: 0.35,
             invalidateOnRefresh: true,
             anticipatePin: 1,
             onUpdate: (self) => {
@@ -51,9 +51,8 @@ export const FeatureTrack = memo(function FeatureTrack({ items, also }: { items:
           const card = p.querySelector(".lp-hs-card");
           if (!num || !glyph || !card) return; // the closing panel has no number / card
           const st = { trigger: p, containerAnimation: slide, start: "left right", end: "right left", scrub: true };
-          gsap.fromTo(num, { xPercent: 22 }, { xPercent: -22, ease: "none", scrollTrigger: st });
-          gsap.fromTo(glyph, { rotate: -24, scale: 0.8 }, { rotate: 24, scale: 1.1, ease: "none", scrollTrigger: st });
-          gsap.fromTo(card, { yPercent: 6, opacity: 0.4 }, { yPercent: 0, opacity: 1, ease: "none", scrollTrigger: { ...st, end: "center center" } });
+          gsap.fromTo(num, { xPercent: 6 }, { xPercent: -6, ease: "none", scrollTrigger: st });
+          gsap.fromTo(glyph, { scale: 0.94 }, { scale: 1.04, ease: "none", scrollTrigger: st });
         });
       }, el);
       return () => ctx.revert();
