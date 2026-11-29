@@ -204,13 +204,13 @@ function CheckoutPage() {
             <VerifiedSeal size={15} className="text-primary" />
             {startsWithTrial
               ? `A card is required, but you won't be charged today. Cancel any time before day ${CARD_TRIAL_DAYS}.`
-              : "Billed today. Cancel any time in Settings, 30-day money-back guarantee."}
+              : "Billed today. Cancel any time in Settings, 7-day money-back guarantee."}
           </p>
 
           {/* trust */}
           <div className="mt-6 grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-3">
             {[
-              { t: "30-day money-back", d: "Not happy? Full refund within 30 days of purchase." },
+              { t: "7-day money-back", d: "Not happy? Full refund within 7 days of purchase." },
               { t: "Secure payment", d: "Payments are handled by our payment partner. Your card details never touch our servers." },
               { t: "Cancel any time", d: "Manage or cancel your plan in Settings, whenever you like." },
                         ].map((x) => (

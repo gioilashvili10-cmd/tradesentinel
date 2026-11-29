@@ -3511,8 +3511,6 @@ html.perf-lite .wb-sheen { animation: none !important; background-position: 50% 
 .lp-card.is-pro li { color: rgba(10, 10, 10, 0.78); }
 .lp-card-badge { font-size: 9px; padding: 4px 9px; border-radius: 999px; background: #0a0a0a; color: #f1efe9; opacity: 0; transform: translateY(-3px) scale(0.96); transition: opacity 360ms ease, transform 460ms cubic-bezier(.32, .72, 0, 1); }
 .lp-card-badge.is-on { opacity: 1; transform: none; }
-.lp-card-cta { background: #0a0a0a !important; color: #f1efe9 !important; border-color: #0a0a0a !important; }
-.lp-card-cta:hover { background: #1c1c1c !important; }
 .lp-swap { animation: lp-swap 520ms cubic-bezier(.16, .84, .28, 1) both; }
 @keyframes lp-swap { from { opacity: 0; transform: translateY(6px); filter: blur(4px); } to { opacity: 1; transform: none; filter: blur(0); } }
 @media (prefers-reduced-motion: reduce) { .lp-switch-pill, .lp-card-badge { transition: none; } .lp-swap { animation: none; } }
@@ -3723,3 +3721,12 @@ html body .btn-3d, html body .btn-3d * { color: var(--theme-btn-ink, #fff) !impo
 .lp-pill.btn-3d:hover { filter: brightness(1.06); }
 html .lp .lp-pill.btn-3d:hover, html .lp .lp-pill.btn-3d:hover * { color: var(--theme-btn-ink, #fff) !important; }
 .pm-thumb { --b3: var(--theme-btn-accent, #2fc25c); background: linear-gradient(180deg, rgba(255,255,255,.30) 0, rgba(255,255,255,.07) 46%, rgba(255,255,255,0) 52%), linear-gradient(180deg, color-mix(in oklab, var(--b3) 70%, #fff) 0%, var(--b3) 55%, color-mix(in oklab, var(--b3) 78%, #000) 100%) !important; box-shadow: inset 0 1.5px 0 rgba(255,255,255,.5), inset 0 -2px 3px rgba(0,0,0,.2), 0 8px 18px -8px color-mix(in oklab, var(--b3) 70%, transparent); }
+
+/* Landing: dark lettering on the light surfaces (Pro card, selected Monthly/Yearly tab). The blanket `html .lp … { color: inherit !important }`
+   rule would otherwise turn it light-on-light. */
+html .lp .lp-card.is-pro, html .lp .lp-card.is-pro * { color: #0a0a0a !important; }
+html .lp .lp-card.is-pro li, html .lp .lp-card.is-pro li * { color: rgba(10, 10, 10, 0.78) !important; }
+html .lp .lp-card.is-pro .lp-card-cta, html .lp .lp-card.is-pro .lp-card-cta * { color: var(--theme-btn-ink, #fff) !important; }
+html .lp .lp-card.is-pro .lp-card-badge { color: #f1efe9 !important; }
+html .lp .lp-switch button[aria-selected="true"], html .lp .lp-switch button[aria-selected="true"] em { color: #0a0a0a !important; }
+.lp-card-cta { font-weight: 600; }

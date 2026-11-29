@@ -489,7 +489,7 @@ function Landing() {
                       <li key={f}><Check className="h-4 w-4" /><span>{f}</span></li>
                     ))}
                   </ul>
-                  <button onClick={() => startTrial(planId)} disabled={isLoading} className="lp-btn lp-btn-block lp-card-cta lp-mag">
+                  <button onClick={() => startTrial(planId)} disabled={isLoading} className="lp-btn lp-btn-block lp-card-cta lp-mag btn-3d btn-3d-ring">
                     {isLoading ? "Opening checkout…" : "Get Pro"}
                   </button>
                 </div>
@@ -497,7 +497,7 @@ function Landing() {
             })()}
           </div>
           <p className="lp-faint lp-guarantee">
-            <VerifiedSeal size={14} className="text-white" /> 30-day money-back guarantee · Secure checkout
+            <VerifiedSeal size={14} className="text-white" /> 7-day money-back guarantee · Secure checkout
           </p>
         </div>
       </section>
@@ -513,7 +513,7 @@ function Landing() {
             {[
               { t: "Secure payment partner", d: "Payments are processed by Whop. They handle the transaction and send your receipt." },
               { t: "Your card never touches us", d: "Card details go straight into our payment partner's encrypted checkout. We never see or store them." },
-              { t: "30-day money-back guarantee", d: "Not for you? Request a full refund within 30 days of purchase. No questions about trading results." },
+              { t: "7-day money-back guarantee", d: "Not for you? Request a full refund within 7 days of purchase. No questions about trading results." },
               { t: "Your journal stays private", d: "Encrypted in transit, isolated per account with row-level access control. We do not sell personal data." },
             ].map((x, i) => (
               <div key={x.t} className="lp-trust-row">

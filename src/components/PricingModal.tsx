@@ -197,7 +197,7 @@ export function PricingModal({
           </Button>
 
           <p className="pm-in mt-5 text-center text-[11.5px] leading-relaxed text-white/40" style={{ ["--d" as string]: "620ms" }}>
-            {trialEligible ? `No charge until day ${CARD_TRIAL_DAYS}` : "Billed immediately"} · 30-day money-back guarantee
+            {trialEligible ? `No charge until day ${CARD_TRIAL_DAYS}` : "Billed immediately"} · 7-day money-back guarantee
             <br />
             <span className="mt-1.5 inline-flex items-center gap-1.5">
               <VerifiedSeal size={13} className="text-white/60" /> Secure payment · your card details never touch our servers
