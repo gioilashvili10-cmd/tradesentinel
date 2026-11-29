@@ -65,7 +65,7 @@ export function Tour() {
           </ul>
           {t.pro && <p className="lp-mono lp-faint lp-tour-pro">Included in Pro · 7-day free trial for new accounts</p>}
         </div>
-        <div className="lp-stage">
+        <div className="lp-stage lp-tilt">
           <i className="lp-corner tl" /><i className="lp-corner tr" /><i className="lp-corner bl" /><i className="lp-corner br" />
           <div className="lp-stage-in">{t.vis}</div>
         </div>

@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { LogoMark } from "@/components/LogoMark";
 import { ArrowRight, Check, Plus } from "lucide-react";
 import { VerifiedSeal } from "@/components/VerifiedSeal";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FREE_ACCOUNT_LIMIT, PRICES, YEARLY_PER_MONTH, YEARLY_SAVING_PCT, CARD_TRIAL_DAYS, money } from "@/lib/billing";
 import { getSession } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,6 +12,14 @@ import { AsciiGaze } from "@/components/landing/AsciiGaze";
 import { Glyph, VelocityDiagram } from "@/components/landing/Glyphs";
 import { Tour } from "@/components/landing/Tour";
 import { useScrollReveal, prefersReducedMotion } from "@/components/landing/hooks";
+import { Kinetic } from "@/components/landing/motion/Kinetic";
+import { ScrollRail } from "@/components/landing/motion/ScrollRail";
+import { Marquee } from "@/components/landing/motion/Marquee";
+import { Manifesto } from "@/components/landing/motion/Manifesto";
+import { ScrollStory } from "@/components/landing/motion/ScrollStory";
+import { FeatureTrack } from "@/components/landing/motion/FeatureTrack";
+import { startSmoothScroll, scrollToId } from "@/components/landing/motion/smooth";
+import { useLandingMotion } from "@/components/landing/motion/landing-motion";
 
 const FAQ: { q: string; a: string }[] = [
             {
@@ -119,9 +127,9 @@ export const Route = createFileRoute("/")({
   component: Landing,
 });
 
+/** Smooth-scroll to a section (Lenis when it is running, the browser otherwise), leaving room for the fixed nav. */
 function smoothTo(id: string) {
-  const el = document.getElementById(id);
-  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  scrollToId(id, -64);
 }
 
 const NAV: { label: string; id: string }[] = [
@@ -175,6 +183,17 @@ function Landing() {
   const [active, setActive] = useState("");
   const bar = useRef<HTMLElement>(null);
   const heroRef = useRef<HTMLElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  // `lp-js` marks that scripts are running; `lp-anim` that motion is allowed (the CSS hides letters only then, so nothing stays invisible)
+  useLayoutEffect(() => {
+    const html = document.documentElement;
+    html.classList.add("lp-js");
+    if (!prefersReducedMotion()) html.classList.add("lp-anim");
+    return () => html.classList.remove("lp-js", "lp-anim");
+  }, []);
+  // Lenis + ScrollTrigger (one clock), then the page choreography
+  useEffect(() => startSmoothScroll(), []);
+  useLandingMotion(rootRef);
   // very gentle pointer parallax on the hero artwork
   useEffect(() => {
     const el = heroRef.current;
@@ -303,27 +322,28 @@ function Landing() {
   };
 
   return (
-    <div className="lp">
+    <div className="lp" ref={rootRef}>
+      <ScrollRail />
       {/* Nav */}
       <header className={cn("lp-nav", scrolled && "is-scrolled")}>
         <nav className="lp-links lp-mono">
           {NAV.map((l) => (
-            <a key={l.id} href={`#${l.id}`} onClick={(e) => { e.preventDefault(); if (l.id === "intro") window.scrollTo({ top: 0, behavior: "smooth" }); else smoothTo(l.id); }} className={cn("lp-link", active === l.id && "is-active")}>
-              {l.label}
+            <a key={l.id} href={`#${l.id}`} onClick={(e) => { e.preventDefault(); if (l.id === "intro") scrollToId(null); else smoothTo(l.id); }} className={cn("lp-link", active === l.id && "is-active")}>
+              <span className="lp-roll"><b><i>{l.label}</i><i aria-hidden>{l.label}</i></b></span>
             </a>
           ))}
         </nav>
-        <button className="lp-brand" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Essence">
+        <button className="lp-brand" onClick={() => scrollToId(null)} aria-label="Essence">
           <span className="lp-brand-mark"><LogoMark className="h-[15px] w-[15px]" /></span>
           <span className="lp-wordmark lp-disp">Essence</span>
         </button>
         <div className="lp-nav-right">
           {signedIn ? (
-            <button onClick={() => navigate({ to: "/dashboard" })} className="lp-pill">Open app <ArrowRight className="h-3.5 w-3.5" /></button>
+            <button onClick={() => navigate({ to: "/dashboard" })} className="lp-pill lp-mag">Open app <ArrowRight className="h-3.5 w-3.5" /></button>
           ) : (
             <>
               <button onClick={() => navigate({ to: "/auth" })} className="lp-login">Log in</button>
-              <button onClick={goStart} className="lp-pill">Sign up <ArrowRight className="h-3.5 w-3.5" /></button>
+              <button onClick={goStart} className="lp-pill lp-mag">Sign up <ArrowRight className="h-3.5 w-3.5" /></button>
             </>
           )}
         </div>
@@ -334,18 +354,23 @@ function Landing() {
       <section id="intro" className="lp-hero" ref={heroRef}>
         <div className="lp-hero-art-wrap lp-hero-art-wrap--gl"><AsciiGaze photo="/landing/gaze.webp" /></div>
         <div className="lp-hero-inner">
-          <h1 className="lp-h1 lp-disp lp-bright">Speed is nothing without <em>direction.</em></h1>
+          <Kinetic as="h1" className="lp-h1 lp-disp lp-bright" text="Speed is nothing without" em="direction." />
           <p className="lp-sub lp-dim">The trading journal &amp; replay lab that shows whether you are actually improving.</p>
           <div className="lp-cta-row">
-            <button onClick={goStart} className="lp-btn lp-btn-solid lp-btn-big">
+            <button onClick={goStart} className="lp-btn lp-btn-solid lp-btn-big lp-mag">
               <span>{signedIn ? "Open app" : "Sign up"}</span><span className="lp-btn-orb"><ArrowRight className="h-4 w-4" /></span>
             </button>
           </div>
         </div>
+        <div className="lp-hero-cue lp-mono lp-faint" aria-hidden><span>Scroll</span><i /></div>
       </section>
 
+      {/* Kinetic type band, then the pinned statement */}
+      <Marquee />
+      <Manifesto />
+
       {/* Definition */}
-      <section className="lp-sec lp-sec-def">
+      <section id="essence" className="lp-sec lp-sec-def">
         <div className="lp-wrap lp-def">
           <div data-reveal>
             <div className="lp-mono lp-faint">noun</div>
@@ -370,11 +395,14 @@ function Landing() {
         </div>
       </section>
 
+      {/* The pinned story: log → review → replay, driven by scroll */}
+      <ScrollStory />
+
       {/* Product tour */}
       <section id="product" className="lp-sec scroll-mt-16">
         <div className="lp-wrap">
           <div className="lp-sechead" data-reveal>
-            <h2 className="lp-h2 lp-disp lp-bright">Inside the <em>product.</em></h2>
+            <Kinetic as="h2" className="lp-h2 lp-disp lp-bright" text="Inside the" em="product." />
             <p className="lp-dim">The real app. Sample numbers.</p>
           </div>
           <Tour />
@@ -385,9 +413,10 @@ function Landing() {
       <section id="features" className="lp-sec scroll-mt-16">
         <div className="lp-wrap">
           <div className="lp-sechead" data-reveal>
-            <h2 className="lp-h2 lp-disp lp-bright">What a serious trader <em>keeps score of.</em></h2>
+            <Kinetic as="h2" className="lp-h2 lp-disp lp-bright" text="What a serious trader" em="keeps score of." />
           </div>
-          <div className="lp-index" data-reveal>
+          <FeatureTrack items={INDEX} also={ALSO} />
+          <div className="lp-index lp-index--fallback" data-reveal>
             {INDEX.map((f) => (
               <div key={f.n} className="lp-index-cell">
                 <div className="lp-index-top"><span className="lp-mono lp-faint">{f.n}</span>{f.pro && <span className="lp-mono lp-tag">Pro</span>}</div>
@@ -397,7 +426,7 @@ function Landing() {
               </div>
             ))}
           </div>
-          <p className="lp-also lp-mono lp-faint" data-reveal>Also: {ALSO}</p>
+          <p className="lp-also lp-mono lp-faint lp-also--fallback" data-reveal>Also: {ALSO}</p>
         </div>
       </section>
 
@@ -405,7 +434,7 @@ function Landing() {
       <section id="pricing" className="lp-sec scroll-mt-16">
         <div className="lp-wrap">
           <div className="lp-sechead" data-reveal>
-            <h2 className="lp-h2 lp-disp lp-bright">Cheaper than <em>one bad trade.</em></h2>
+            <Kinetic as="h2" className="lp-h2 lp-disp lp-bright" text="Cheaper than" em="one bad trade." />
             <p className="lp-dim">Start free, with no card. When you want more, try Pro for 7 days on the monthly plan, then continue or cancel any time.</p>
           </div>
 
@@ -418,7 +447,7 @@ function Landing() {
           </div>
 
           <div className="lp-cards" data-reveal>
-            <div className="lp-card">
+            <div className="lp-card lp-tilt">
               <div className="lp-card-top"><span className="lp-mono lp-dim">Free</span></div>
               <div className="lp-card-price"><span className="lp-card-amt lp-disp lp-num">$0</span><span className="lp-card-per">/ forever</span></div>
               <p className="lp-card-sub">No card needed. Yours to keep.</p>
@@ -427,7 +456,7 @@ function Landing() {
                   <li key={f}><Check className="h-4 w-4" /><span>{f}</span></li>
                 ))}
               </ul>
-              <button onClick={goStart} className="lp-btn lp-btn-block">{signedIn ? "Open app" : "Start free"}</button>
+              <button onClick={goStart} className="lp-btn lp-btn-block lp-mag">{signedIn ? "Open app" : "Start free"}</button>
             </div>
 
             {(() => {
@@ -439,7 +468,7 @@ function Landing() {
                 ? ["Everything in Free", "Replay backtesting", "Discipline checklist & streaks", "Session breakdown & appearance studio"]
                 : ["Everything in Pro Monthly", "Early access to new features", `Save ${money(Math.round((PRICES.monthly * 12 - PRICES.yearly) * 100) / 100)} vs monthly`];
               return (
-                <div className="lp-card is-pro">
+                <div className="lp-card is-pro lp-tilt">
                   <div className="lp-card-top">
                     <span className="lp-mono">Pro</span>
                     <span className={cn("lp-card-badge lp-mono", cycle === "yearly" && "is-on")}>Best value · Save {YEARLY_SAVING_PCT}%</span>
@@ -457,7 +486,7 @@ function Landing() {
                       <li key={f}><Check className="h-4 w-4" /><span>{f}</span></li>
                     ))}
                   </ul>
-                  <button onClick={() => startTrial(planId)} disabled={isLoading} className="lp-btn lp-btn-block lp-card-cta">
+                  <button onClick={() => startTrial(planId)} disabled={isLoading} className="lp-btn lp-btn-block lp-card-cta lp-mag">
                     {isLoading ? "Opening checkout…" : "Get Pro"}
                   </button>
                 </div>
@@ -474,7 +503,7 @@ function Landing() {
       <section id="trust" className="lp-sec scroll-mt-16">
         <div className="lp-wrap">
           <div className="lp-sechead" data-reveal>
-            <h2 className="lp-h2 lp-disp lp-bright">Paying a new tool should feel <em>safe.</em></h2>
+            <Kinetic as="h2" className="lp-h2 lp-disp lp-bright" text="Paying a new tool should feel" em="safe." />
             <p className="lp-dim">Here is exactly how your money and your data are handled.</p>
           </div>
           <div className="lp-trust" data-reveal>
@@ -501,7 +530,7 @@ function Landing() {
       <section id="faq" className="lp-sec scroll-mt-16">
         <div className="lp-wrap lp-faq-wrap">
           <div className="lp-sechead" data-reveal>
-            <h2 className="lp-h2 lp-disp lp-bright">Straight <em>answers.</em></h2>
+            <Kinetic as="h2" className="lp-h2 lp-disp lp-bright" text="Straight" em="answers." />
             <p className="lp-dim">No hype, no fine print.</p>
           </div>
           <FaqList />
@@ -512,13 +541,13 @@ function Landing() {
       <section className="lp-closing">
         <div className="lp-closing-art-wrap"><TangentField className="lp-closing-art" count={180} /></div>
         <div className="lp-closing-inner" data-reveal>
-          <h2 className="lp-disp lp-bright lp-closing-h">Your next 100 trades <em>deserve a direction.</em></h2>
+          <Kinetic as="h2" className="lp-disp lp-bright lp-closing-h" text="Your next 100 trades" em="deserve a direction." />
           <p className="lp-dim">Log them properly and let the data tell you what to keep. Start free in under a minute, no card needed.</p>
           <div className="lp-cta-row">
-            <button onClick={goStart} className="lp-btn lp-btn-solid lp-btn-big">
+            <button onClick={goStart} className="lp-btn lp-btn-solid lp-btn-big lp-mag">
               <span>{signedIn ? "Open app" : "Start free"}</span><span className="lp-btn-orb"><ArrowRight className="h-4 w-4" /></span>
             </button>
-            <button onClick={() => smoothTo("pricing")} className="lp-btn lp-btn-glass lp-btn-big"><span>Compare plans</span></button>
+            <button onClick={() => smoothTo("pricing")} className="lp-btn lp-btn-glass lp-btn-big lp-mag"><span>Compare plans</span></button>
           </div>
         </div>
       </section>
