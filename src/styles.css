@@ -3678,3 +3678,9 @@ html:not(.lp-anim) .lp-sg-ledger, html:not(.lp-anim) .lp-sg-cand, html:not(.lp-a
   .lp-sg-ledger { top: 13%; bottom: 8%; }
   .lp-sg-row:nth-child(n+7) { display: none; }
 }
+
+/* Hero without text (see HERO_TEXT in routes/index.tsx): the artwork shows exactly as in the reference, edge to edge */
+.lp-hero--notext .lp-hero-inner { visibility: hidden; pointer-events: none; }
+.lp-hero--notext::before { display: none; }
+.lp-hero-art-wrap--plain { -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 80%, transparent 100%); mask-image: linear-gradient(to bottom, #000 0, #000 80%, transparent 100%); }
+.lp-field--plain { -webkit-mask-image: none; mask-image: none; }

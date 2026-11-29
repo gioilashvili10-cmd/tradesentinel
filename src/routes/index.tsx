@@ -21,6 +21,9 @@ import { FeatureTrack } from "@/components/landing/motion/FeatureTrack";
 import { startSmoothScroll, scrollToId } from "@/components/landing/motion/smooth";
 import { useLandingMotion } from "@/components/landing/motion/landing-motion";
 
+/** Temporary: the hero headline, line and button are hidden so the Electric Gaze artwork stands alone. Set to true to bring them back. */
+const HERO_TEXT = false;
+
 const FAQ: { q: string; a: string }[] = [
             {
               q: "How much does Essence cost?",
@@ -351,8 +354,8 @@ function Landing() {
       </header>
 
       {/* Hero */}
-      <section id="intro" className="lp-hero" ref={heroRef}>
-        <div className="lp-hero-art-wrap lp-hero-art-wrap--gl"><AsciiGaze photo="/landing/gaze.webp" /></div>
+      <section id="intro" className={`lp-hero${HERO_TEXT ? "" : " lp-hero--notext"}`} ref={heroRef}>
+        <div className={`lp-hero-art-wrap lp-hero-art-wrap--gl${HERO_TEXT ? "" : " lp-hero-art-wrap--plain"}`}><AsciiGaze photo="/landing/gaze.webp" plain={!HERO_TEXT} /></div>
         <div className="lp-hero-inner">
           <Kinetic as="h1" className="lp-h1 lp-disp lp-bright" text="Speed is nothing without" em="direction." />
           <p className="lp-sub lp-dim">The trading journal &amp; replay lab that shows whether you are actually improving.</p>

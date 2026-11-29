@@ -32,9 +32,15 @@ const CONTRAST = 1.58;
 const SHIMMER = 0.6;       // animIntensity
 const SPEED = 1;           // animSpeed (1 = 100)
 const INK = [241, 239, 233]; // the landing page's ink colour
+// Tone of the photo: it is the finished effect rebuilt as a picture, so its brightness is used almost as it is (a light lift only)
+const TONE_G = 0.92, TONE_K = 1.08;
 
-/** `photo`: optional image URL. With it the picture is dithered in its own colours; without it (or while it loads) the painted eye is used. */
-export function AsciiGaze({ className = "", photo }: { className?: string; photo?: string }) {
+/**
+ * `photo`: optional image URL. With it the picture is dithered in its own colours; without it (or while it loads) the painted eye is used.
+ * `plain`: show the photo exactly as the reference does, covering the whole canvas (face left of centre, the streak across the eyes),
+ * with nothing laid over it. Without it the head is centred above the headline and the middle is kept calm.
+ */
+export function AsciiGaze({ className = "", photo, plain = false }: { className?: string; photo?: string; plain?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -80,7 +86,7 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       // the photo is rendered with small cells so the face reads; the painted eye can stay chunkier
-      if (photo) {
+      if (photo && !plain) {
         // each cell is a small square dot with a gap (3 of 4 sub-pixels); the cell is a whole multiple of 4 device pixels so every dot is identical
         const want = W < 700 ? 4 : Math.min(6, Math.max(4, Math.round(W / 380)));
         S = 4;
@@ -105,6 +111,14 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
       c.fillStyle = "#000"; c.fillRect(0, 0, w, h);
       // The eyes (and the streak across them) are the point, so they are placed first: centred, in the clear band between
       // the nav and the headline. The rest of the face then runs down behind the headline, dimmed.
+      if (plain) {
+        // cover, like drawing the photo into a canvas of the target size; on tall screens the crop keeps the eyes and the streak in view
+        const kc = Math.max(w / im.width, h / im.height);
+        const cw = im.width * kc, ch = im.height * kc;
+        const ox = cw > w ? Math.min(0, Math.max(w - cw, w * 0.4 - 0.34 * cw)) : (w - cw) / 2;
+        c.drawImage(im, ox - gx * w * 0.01, (h - ch) / 2 - gy * h * 0.01, cw, ch);
+        return;
+      }
       const portrait = w < h * 0.9;
       // The whole head, centred sideways: the eyes sit in the clear band above the headline (the headline is centred in the hero),
       // and the rest of the face runs down behind it.
@@ -235,9 +249,9 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
           let L: number;
           if (pic) {
             // this picture already carries the recipe's contrast (it was rebuilt from the finished effect): use its tones as they are
-            L = clamp01(Math.pow(L0, 0.62) * 1.5);
+            L = clamp01(Math.pow(L0, TONE_G) * TONE_K);
             const sat = (Math.max(r0, g0, b0) - Math.min(r0, g0, b0)) / 255;
-            if (sat > 0.2) L = clamp01(L + sat * 0.3); // the cyan streak: dense, like the original
+            if (sat > 0.18) L = Math.max(clamp01(L + sat * 0.3), 0.42 + 0.5 * sat); // the cyan streak: dense and unbroken, like the original
             if (L < 0.075) L = 0.075; // the faint dot grid that covers the dark areas
           } else L = clamp01((L0 - 0.5) * CONTRAST + 0.5);
           if (!still && L > 0.04) {
@@ -256,14 +270,15 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
             }
           }
           L = clamp01(L);
-          const alpha = pic && L0 <= 0.05 ? 0.2 : 0.3 + 0.7 * L;
+          // the empty dark areas carry only a very faint, uneven dot grid (as in the reference)
+          const alpha = pic && L0 <= 0.05 ? 0.03 + 0.1 * h1[idx] * h1[idx] : 0.3 + 0.7 * L;
           // colour: the photo's own hue, brightened to match the contrast boost; dark cells stay neutral ink
           let cr = INK[0], cg = INK[1], cb = INK[2];
           if (pic && L0 > 0.05) {
             const gain = Math.min(2.4, Math.max(1, L / L0));
             cr = Math.min(255, r0 * gain); cg = Math.min(255, g0 * gain); cb = Math.min(255, b0 * gain);
           }
-          if (photo) {
+          if (photo && !plain) {
             const lit = L > BAYER4[j & 3][i & 3];
             const a8 = Math.round(255 * Math.min(1, alpha * 0.95));
             for (let sy = 0; sy < 4; sy++) {
@@ -277,7 +292,7 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
               for (let sx = 0; sx < 3; sx++) {
                 const o = ((j * 3 + sy) * w3 + i * 3 + sx) * 4;
                 if (L > BAYER[sy][sx]) {
-                  out[o] = cr; out[o + 1] = cg; out[o + 2] = cb; out[o + 3] = Math.round(255 * alpha * 0.7);
+                  out[o] = cr; out[o + 1] = cg; out[o + 2] = cb; out[o + 3] = Math.round(255 * alpha * (pic ? 0.95 : 0.7));
                 } else out[o + 3] = 0;
               }
             }
@@ -335,7 +350,7 @@ export function AsciiGaze({ className = "", photo }: { className?: string; photo
     start();
 
     return () => { stop(); io.disconnect(); ro.disconnect(); window.removeEventListener("pointermove", onMove); document.removeEventListener("visibilitychange", onVis); };
-  }, [photo]);
+  }, [photo, plain]);
 
-  return <canvas ref={ref} className={`lp-field ${className}`} aria-hidden />;
+  return <canvas ref={ref} className={`lp-field${plain ? " lp-field--plain" : ""} ${className}`} aria-hidden />;
 }
