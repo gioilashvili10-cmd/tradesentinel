@@ -5,6 +5,7 @@ import { loadCloudDisplayPrefs } from "@/lib/display-prefs";
 export type ThemePrefs = {
   uiAccent: string; // hex
   metricAccent: string; // hex
+  btnAccent: string; // hex — the one loud colour: primary call-to-action buttons
   negColor: string; // hex — losses / negative values
   textColor: string; // hex — global foreground text
   bgColor: string; // hex — page background
@@ -24,6 +25,7 @@ export type ThemePrefs = {
 const DEFAULTS: ThemePrefs = {
   uiAccent: "#808080",
   metricAccent: "#f2f2f2",
+  btnAccent: "#2fc25c",
   negColor: "#d06767",
   textColor: "#d6d6d6",
   bgColor: "#000000",
@@ -99,6 +101,7 @@ function normalizePrefs(input?: Partial<ThemePrefs> | null): ThemePrefs {
   return {
     uiAccent: isHex(next.uiAccent) ? next.uiAccent : DEFAULTS.uiAccent,
     metricAccent: isHex(next.metricAccent) ? next.metricAccent : DEFAULTS.metricAccent,
+    btnAccent: isHex(next.btnAccent) ? next.btnAccent : DEFAULTS.btnAccent,
     negColor: isHex(next.negColor) ? next.negColor : DEFAULTS.negColor,
     textColor: isHex(next.textColor) ? next.textColor : DEFAULTS.textColor,
     bgColor: isHex(next.bgColor) ? next.bgColor : DEFAULTS.bgColor,
@@ -219,6 +222,9 @@ function apply(prefs: ThemePrefs) {
   root.style.setProperty("--sidebar-border", `rgba(${uiRgb}, 0.18)`);
 
   root.style.setProperty("--theme-metric-accent", prefs.metricAccent);
+  root.style.setProperty("--theme-btn-accent", prefs.btnAccent);
+  // light button colours (Ivory, Amber…) need dark lettering
+  root.style.setProperty("--theme-btn-ink", luminance(prefs.btnAccent) > 0.42 ? "#0a0a0a" : "#ffffff");
   root.style.setProperty("--theme-metric-rgb", mcRgb);
 
   const neg = hexToRgb(prefs.negColor);
@@ -288,6 +294,7 @@ function prefsFromRow(row: {
   neon_glow: boolean;
   show_grid: boolean;
   glow_intensity?: number | null;
+  btn_accent?: string | null;
 }): ThemePrefs {
   return normalizePrefs({
     uiAccent: row.ui_accent,
@@ -301,6 +308,7 @@ function prefsFromRow(row: {
     neonGlow: row.neon_glow,
     showGrid: row.show_grid,
     ...(typeof row.glow_intensity === "number" ? { glowIntensity: row.glow_intensity } : {}),
+    ...(typeof row.btn_accent === "string" ? { btnAccent: row.btn_accent } : {}),
   });
 }
 
@@ -318,32 +326,41 @@ function prefsToRow(userId: string, prefs: ThemePrefs) {
     neon_glow: prefs.neonGlow,
     show_grid: prefs.showGrid,
     glow_intensity: prefs.glowIntensity,
+    btn_accent: prefs.btnAccent,
   };
 }
 
-/** Older databases may not have the glow_intensity column yet — degrade gracefully instead of failing every save/load. */
-let noGlowColumn = false;
+/** Optional columns that older databases may not have yet — drop them instead of failing every save/load. */
+const OPTIONAL_COLS = ["glow_intensity", "btn_accent"] as const;
+const missingCols = new Set<string>();
 const COLS = "ui_accent, metric_accent, neg_color, text_color, bg_color, bg_ascent, bg_descent, app_gradient, neon_glow, show_grid";
 
-async function selectRow(userId: string) {
-  if (!noGlowColumn) {
-    const r = await supabase.from("theme_preferences").select(`${COLS}, glow_intensity`).eq("user_id", userId).maybeSingle();
-    if (!r.error || !/glow_intensity/i.test(r.error.message ?? "")) return r;
-    noGlowColumn = true;
+async function selectRow(userId: string): Promise<Awaited<ReturnType<typeof runSelect>>> {
+  for (let i = 0; i <= OPTIONAL_COLS.length; i++) {
+    const r = await runSelect(userId);
+    const gone = r.error ? OPTIONAL_COLS.find((c) => !missingCols.has(c) && (r.error?.message ?? "").includes(c)) : undefined;
+    if (!gone) return r;
+    missingCols.add(gone);
   }
-  return supabase.from("theme_preferences").select(COLS).eq("user_id", userId).maybeSingle();
+  return runSelect(userId);
+}
+function runSelect(userId: string) {
+  const cols = [COLS, ...OPTIONAL_COLS.filter((c) => !missingCols.has(c))].join(", ");
+  return supabase.from("theme_preferences").select(cols).eq("user_id", userId).maybeSingle();
 }
 
 async function upsertRow(userId: string, prefs: ThemePrefs) {
-  const row = prefsToRow(userId, prefs);
-  if (!noGlowColumn) {
-    const r = await supabase.from("theme_preferences").upsert(row, { onConflict: "user_id" });
-    if (!r.error || !/glow_intensity/i.test(r.error.message ?? "")) return r;
-    noGlowColumn = true;
+  for (let i = 0; i <= OPTIONAL_COLS.length; i++) {
+    const row: Record<string, unknown> = { ...prefsToRow(userId, prefs) };
+    for (const c of missingCols) delete row[c];
+    const r = await supabase.from("theme_preferences").upsert(row as never, { onConflict: "user_id" });
+    const gone = r.error ? OPTIONAL_COLS.find((c) => !missingCols.has(c) && (r.error?.message ?? "").includes(c)) : undefined;
+    if (!gone) return r;
+    missingCols.add(gone);
   }
-  const { glow_intensity: _g, ...rest } = row;
-  void _g;
-  return supabase.from("theme_preferences").upsert(rest, { onConflict: "user_id" });
+  const row: Record<string, unknown> = { ...prefsToRow(userId, prefs) };
+  for (const c of missingCols) delete row[c];
+  return supabase.from("theme_preferences").upsert(row as never, { onConflict: "user_id" });
 }
 
 type SaveState = "idle" | "saved" | "error";

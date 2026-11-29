@@ -367,6 +367,7 @@ export type Database = {
           bg_ascent: string
           bg_color: string
           bg_descent: string
+          btn_accent: string
           created_at: string
           glow_intensity: number
           metric_accent: string
@@ -383,6 +384,7 @@ export type Database = {
           bg_ascent?: string
           bg_color?: string
           bg_descent?: string
+          btn_accent?: string
           created_at?: string
           glow_intensity?: number
           metric_accent?: string
@@ -399,6 +401,7 @@ export type Database = {
           bg_ascent?: string
           bg_color?: string
           bg_descent?: string
+          btn_accent?: string
           created_at?: string
           glow_intensity?: number
           metric_accent?: string

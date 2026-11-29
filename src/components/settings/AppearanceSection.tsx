@@ -21,6 +21,16 @@ const ACCENT_PRESETS: { name: string; hex: string }[] = [
   { name: "Amber", hex: "#ffb020" },
 ];
 
+const BTN_PRESETS: { name: string; hex: string }[] = [
+  { name: "Emerald", hex: "#2fc25c" },
+  { name: "Sapphire", hex: "#3b8bff" },
+  { name: "Amethyst", hex: "#8b5cf6" },
+  { name: "Rose", hex: "#f43f6e" },
+  { name: "Amber", hex: "#f5a524" },
+  { name: "Cyan", hex: "#22c7e6" },
+  { name: "Ivory", hex: "#e9e9e4" },
+];
+
 const BG_PRESETS: { name: string; hex: string }[] = [
   { name: "True Black", hex: "#000000" },
   { name: "Matrix", hex: "#08090b" },
@@ -197,6 +207,7 @@ export function AppearanceSection() {
         <div className="min-w-0 order-last @[1040px]:order-first">
           <Section n="01" title="Palette">
             <Colour title="Interface" desc="Outlines, chart frames, navigation." value={prefs.uiAccent} onChange={(hex) => setPrefs({ uiAccent: hex })} presets={ACCENT_PRESETS} />
+            <Colour title="Buttons" desc="The one loud colour: main call-to-action buttons only." value={prefs.btnAccent} onChange={(hex) => setPrefs({ btnAccent: hex })} presets={BTN_PRESETS} />
             <Colour title="Numbers" desc="P&L, percentages and every stat readout." value={prefs.metricAccent} onChange={(hex) => setPrefs({ metricAccent: hex })} presets={ACCENT_PRESETS} />
             <Colour title="Losses" desc="Negative P&L, drawdown, losing trades." value={prefs.negColor} onChange={(hex) => setPrefs({ negColor: hex })} presets={NEG_PRESETS} />
             <Colour title="Text" value={prefs.textColor} onChange={(hex) => setPrefs({ textColor: hex })} presets={TEXT_PRESETS} />

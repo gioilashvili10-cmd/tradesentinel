@@ -43,7 +43,7 @@ const PM_CSS = `
 .pm-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;transition:transform .38s cubic-bezier(.4,0,.2,1)}
 .pm-tab{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 10px;font-size:12.5px;font-weight:500;color:rgba(255,255,255,.55);transition:color .25s}
 .pm-tab:hover{color:#fff}
-.pm-tab[data-on]{color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.3)}
+.pm-tab[data-on]{color:var(--theme-btn-ink,#fff);text-shadow:0 1px 1px rgba(0,0,0,.3)}
 .pm-save{font-size:10px;font-weight:600;color:rgba(255,255,255,.7);transition:color .25s}
 .pm-tab[data-on] .pm-save{color:rgba(255,255,255,.85)}
 @media (prefers-reduced-motion:reduce){.pm-card,.pm-in,.pm-swap{animation:none!important;opacity:1!important}.pm-thumb{transition:none}}
