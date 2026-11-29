@@ -346,7 +346,7 @@ function Landing() {
           ) : (
             <>
               <button onClick={() => navigate({ to: "/auth" })} className="lp-login">Log in</button>
-              <button onClick={goStart} className="lp-pill lp-mag">Sign up <ArrowRight className="h-3.5 w-3.5" /></button>
+              <button onClick={goStart} className="lp-pill lp-mag btn-3d">Sign up <ArrowRight className="h-3.5 w-3.5" /></button>
             </>
           )}
         </div>
@@ -360,7 +360,7 @@ function Landing() {
           <Kinetic as="h1" className="lp-h1 lp-disp lp-bright" text="Speed is nothing without" em="direction." />
           <p className="lp-sub lp-dim">The trading journal &amp; replay lab that shows whether you are actually improving.</p>
           <div className="lp-cta-row">
-            <button onClick={goStart} className="lp-btn lp-btn-solid lp-btn-big lp-mag">
+            <button onClick={goStart} className="lp-btn lp-btn-solid lp-btn-big lp-mag btn-3d btn-3d-ring">
               <span>{signedIn ? "Open app" : "Sign up"}</span><span className="lp-btn-orb"><ArrowRight className="h-4 w-4" /></span>
             </button>
           </div>
@@ -547,7 +547,7 @@ function Landing() {
           <Kinetic as="h2" className="lp-disp lp-bright lp-closing-h" text="Your next 100 trades" em="deserve a direction." />
           <p className="lp-dim">Log them properly and let the data tell you what to keep. Start free in under a minute, no card needed.</p>
           <div className="lp-cta-row">
-            <button onClick={goStart} className="lp-btn lp-btn-solid lp-btn-big lp-mag">
+            <button onClick={goStart} className="lp-btn lp-btn-solid lp-btn-big lp-mag btn-3d btn-3d-ring">
               <span>{signedIn ? "Open app" : "Start free"}</span><span className="lp-btn-orb"><ArrowRight className="h-4 w-4" /></span>
             </button>
             <button onClick={() => smoothTo("pricing")} className="lp-btn lp-btn-glass lp-btn-big lp-mag"><span>Compare plans</span></button>

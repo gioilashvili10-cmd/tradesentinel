@@ -1599,14 +1599,10 @@ function BacktestPage() {
 
   /* =================================================================== UI */
   const header = (
-    <div className="mb-6 flex items-center gap-3.5">
-      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04]">
-        <FlaskConical className="h-5 w-5" />
-      </div>
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">Backtest</h1>
-        <p className="mt-0.5 text-[12.5px] text-muted-foreground">Replay the market candle by candle and trade it like it's live.</p>
-      </div>
+    <div className="bt-head">
+      <span className="bt-head-eye"><FlaskConical className="h-3.5 w-3.5" /> Replay lab</span>
+      <h1 className="bt-head-h">Backtest</h1>
+      <p className="bt-head-p">Replay the market candle by candle and trade it like it's live.</p>
     </div>
   );
 
@@ -1633,19 +1629,23 @@ function BacktestPage() {
             {opening && <div className="mt-4 text-center text-[12.5px] text-muted-foreground">Opening session…</div>}
             <div className="mt-6">
         {saved.length > 0 && (
-          <Card className="dashboard-widget p-0">
-            <div className="border-b border-white/[0.07] px-5 py-3.5 text-[13px] font-semibold">Saved sessions</div>
-            <div className="divide-y divide-white/[0.06]">
+          <Card className="dashboard-widget bts-card">
+            <div className="bts-head">
+              <span>Saved sessions</span>
+              <span className="bts-count">{saved.length}</span>
+            </div>
+            <div className="bts-list">
               {saved.map((s) => {
                 const st2 = computeStats(s.trades, s.startBalance);
+                const tone = st2.net >= 0 ? "var(--theme-metric-accent)" : "var(--theme-neg-accent)";
                 return (
-                  <div key={s.id} className="flex items-center gap-4 px-5 py-3.5">
+                  <div key={s.id} className="bts-row">
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-[13.5px] font-medium">{s.name}</div>
-                      <div className="mt-0.5 text-[11.5px] text-muted-foreground">{st2.trades} trades · {st2.winRate.toFixed(0)}% win · {new Date(s.savedAt).toLocaleDateString()}</div>
+                      <div className="bts-name">{s.name}</div>
+                      <div className="bts-meta">{st2.trades} trades<i>·</i>{st2.winRate.toFixed(0)}% win<i>·</i>{new Date(s.savedAt).toLocaleDateString()}</div>
                     </div>
-                    <div className={cn("metric-num text-[14px] font-semibold tabular-nums", st2.net >= 0 ? "text-primary" : "text-destructive")}>{money(st2.net, { signed: true })}</div>
-                    <button type="button" aria-label="Delete session" onClick={() => { deleteSession(s.id); setSaved(loadSessions()); }} className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground">
+                    <div className="bts-pl" style={{ color: tone }}>{money(st2.net, { signed: true })}</div>
+                    <button type="button" aria-label="Delete session" onClick={() => { deleteSession(s.id); setSaved(loadSessions()); }} className="bts-del">
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
@@ -1665,14 +1665,14 @@ function BacktestPage() {
               </button>
             )}
             <NwPanel>
-              <NwSection title="Session">
+              <NwSection n={1} title="Session">
                 <div className="nw-grid nw-grid-2">
                   <Field label="Name"><input value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={60} placeholder="e.g. MNQ · NY open" className="ctl" aria-label="New session name" /></Field>
                   <Field label="Strategy (optional)"><input value={newStrategy} onChange={(e) => setNewStrategy(e.target.value)} maxLength={80} placeholder="e.g. Liquidity sweep + FVG" className="ctl" aria-label="Strategy" /></Field>
                 </div>
               </NwSection>
 
-              <NwSection title="Market" aside={
+              <NwSection n={2} title="Market" aside={
                 <button type="button" className="nw-link" onClick={() => switchSource(source === "market" ? "csv" : "market")} disabled={loading}>
                   {source === "market" ? "Use my own CSV" : "Use market data"}
                 </button>
@@ -1711,7 +1711,7 @@ function BacktestPage() {
                 )}
               </NwSection>
 
-              <NwSection title="Account">
+              <NwSection n={3} title="Account">
                 <div className="nw-grid nw-grid-4">
                   <Field label="Starting balance"><input type="number" min={100} value={balance} onChange={(e) => setBalance(Number(e.target.value))} className="ctl" /></Field>
                   {source === "csv" && <Field label="$ per 1.0 move"><input type="number" min={0.0001} step="any" value={pointValue} onChange={(e) => setPointValue(Number(e.target.value))} className="ctl" /></Field>}
@@ -1780,7 +1780,7 @@ function BacktestPage() {
 
               <div className="nw-foot">
                 <span className={error && !loading && !bgLoad ? "min-w-0 flex-1 text-[12.5px]" : "text-[12px] text-muted-foreground"} style={error && !loading && !bgLoad ? { color: "var(--destructive)" } : undefined}>{bgLoad ? "Your candles are still loading: the replay opens by itself when they are ready." : loading ? `Loading candles${loadProg ? ` · ${loadProg}` : ""}…` : error ?? ""}</span>
-                <button type="button" onClick={() => void go()} disabled={!canStart} className="nw-go">
+                <button type="button" onClick={() => void go()} disabled={!canStart} className="nw-go btn-3d btn-3d-ring">
                   <Play className="h-4 w-4" /> {loading ? "Loading candles…" : "Start replay"}
                 </button>
               </div>
@@ -2463,6 +2463,23 @@ function Styles() {
       .bt-scrub input{width:100%;accent-color:#fff;cursor:pointer}
       /* backtest uses its own vivid trading colours instead of the (soft) site accents */
       .bt-ws,.bt-page{--theme-metric-accent:#30d158;--theme-neg-accent:#ff453a}
+      .bt-head{margin-bottom:30px}
+      .bt-head-eye{display:inline-flex;align-items:center;gap:8px;font-size:10.5px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:color-mix(in oklab,var(--foreground) 52%,transparent)}
+      .bt-head-h{margin-top:10px;font-size:40px;font-weight:600;line-height:1;letter-spacing:-.04em}
+      .bt-head-p{margin-top:12px;max-width:460px;font-size:14px;line-height:1.6;color:color-mix(in oklab,var(--foreground) 56%,transparent)}
+      .bts-card{padding:0 !important;border-radius:22px;overflow:hidden}
+      .bts-head{display:flex;align-items:center;gap:10px;padding:16px 24px;border-bottom:1px solid color-mix(in oklab,var(--foreground) 9%,transparent);font-size:10.5px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:color-mix(in oklab,var(--foreground) 56%,transparent)}
+      .bts-count{padding:1px 8px;border-radius:999px;background:color-mix(in oklab,var(--foreground) 9%,transparent);font-size:11px;letter-spacing:0;color:var(--foreground)}
+      .bts-row{display:flex;align-items:center;gap:16px;padding:14px 24px;transition:background .15s}
+      .bts-row+.bts-row{border-top:1px solid color-mix(in oklab,var(--foreground) 6%,transparent)}
+      .bts-row:hover{background:color-mix(in oklab,var(--foreground) 3%,transparent)}
+      .bts-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600;letter-spacing:-.01em}
+      .bts-meta{margin-top:3px;font-size:11.5px;color:color-mix(in oklab,var(--foreground) 56%,transparent)}
+      .bts-meta i{margin:0 7px;font-style:normal;opacity:.5}
+      .bts-pl{font-size:14.5px;font-weight:700;font-variant-numeric:tabular-nums}
+      .bts-del{display:flex;width:34px;height:34px;align-items:center;justify-content:center;border-radius:99px;color:color-mix(in oklab,var(--foreground) 48%,transparent);transition:background .15s,color .15s}
+      .bts-del:hover{background:color-mix(in oklab,var(--theme-neg-accent) 14%,transparent);color:var(--theme-neg-accent)}
+      @media (max-width:720px){.bt-head{margin-bottom:24px}.bt-head-h{font-size:34px}.bts-head,.bts-row{padding-left:18px;padding-right:18px}}
       .bt-buy,.bt-sell{height:34px;padding:0 20px;border-radius:9px;font-size:13px;font-weight:700;transition:filter .15s}
       html .bt-buy,html .bt-sell{color:#050505 !important}
       .bt-buy{background:var(--theme-metric-accent)}.bt-sell{background:var(--theme-neg-accent)}
@@ -2497,8 +2514,7 @@ function Styles() {
       .ctl{width:100%;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);padding:0 12px;font-size:13px;color:inherit;outline:none;transition:border-color .15s,background .15s}
       .ctl:focus{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.06)}
       .ctl option{background:#0c0c0e;color:#f2f2ee}
-      .btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 22px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);font-size:13px;font-weight:600;transition:background .15s,opacity .15s}
-      .btn-primary:hover:not(:disabled){background:rgba(255,255,255,.17)}
+      .btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 22px;border-radius:999px;font-size:13px;font-weight:600}
       .btn-primary:disabled{opacity:.45;cursor:not-allowed}
       .btn-ghost{height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03);font-size:12.5px;font-weight:500;transition:background .15s}
       .btn-ghost:hover:not(:disabled){background:rgba(255,255,255,.1)}

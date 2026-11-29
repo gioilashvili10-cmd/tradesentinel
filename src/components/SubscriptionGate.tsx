@@ -146,7 +146,7 @@ export function SubscriptionGate() {
           <span className="min-w-0 flex-1">
             Your free Pro trial ends in {sub.welcomeDaysLeft} day{sub.welcomeDaysLeft === 1 ? "" : "s"}. No card was needed, and nothing is charged.
           </span>
-          <button onClick={() => setPricingOpen(true)} className="inline-flex items-center rounded-md bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground hover:bg-primary">
+          <button onClick={() => setPricingOpen(true)} className="btn-3d inline-flex items-center rounded-full px-3.5 py-1 text-xs font-semibold">
             See plans
           </button>
           <button onClick={() => setBannerOff(true)} aria-label="Dismiss" className="text-muted-foreground hover:text-foreground">

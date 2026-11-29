@@ -62,7 +62,7 @@ export function RenewalBanner({ onRenew }: { onRenew?: () => void }) {
         {showExpired || showPastDue ? (
           <button
             onClick={onRenew}
-            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground shadow-[0_0_18px_-2px_rgba(var(--theme-ui-rgb),calc(0.6*var(--glow)))] hover:bg-primary"
+            className="btn-3d inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold"
           >
             Renew Pro
           </button>

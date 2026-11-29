@@ -40,12 +40,12 @@ const PM_CSS = `
 .pm-swap{animation:pm-swap .28s ease-out both}
 @keyframes pm-swap{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .pm-seg{position:relative;display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:260px;padding:3px;border-radius:999px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.03)}
-.pm-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:#fff;transition:transform .38s cubic-bezier(.4,0,.2,1)}
+.pm-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;transition:transform .38s cubic-bezier(.4,0,.2,1)}
 .pm-tab{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 10px;font-size:12.5px;font-weight:500;color:rgba(255,255,255,.55);transition:color .25s}
 .pm-tab:hover{color:#fff}
-.pm-tab[data-on]{color:#0a0a0c}
+.pm-tab[data-on]{color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.3)}
 .pm-save{font-size:10px;font-weight:600;color:rgba(255,255,255,.7);transition:color .25s}
-.pm-tab[data-on] .pm-save{color:#0b7a4b}
+.pm-tab[data-on] .pm-save{color:rgba(255,255,255,.85)}
 @media (prefers-reduced-motion:reduce){.pm-card,.pm-in,.pm-swap{animation:none!important;opacity:1!important}.pm-thumb{transition:none}}
 `;
 
@@ -190,7 +190,7 @@ export function PricingModal({
           <Button
             onClick={() => handleCheckout(cycle)}
             disabled={loading}
-            className="pm-in mt-9 h-12 w-full rounded-full bg-white text-[14px] font-semibold text-black transition-[background-color,transform] duration-200 hover:bg-white/90 active:scale-[0.985]"
+            className="pm-in btn-3d-ring mt-9 h-12 w-full rounded-full text-[14px] font-semibold active:scale-[0.985]"
             style={{ ["--d" as string]: "560ms" }}
           >
             {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : cta}

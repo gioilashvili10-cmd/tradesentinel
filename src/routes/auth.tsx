@@ -214,7 +214,7 @@ function AuthPage() {
                   className="au-input au-code"
                 />
               </label>
-              <button type="submit" disabled={codeBusy || code.length < 6} className="au-cta">
+              <button type="submit" disabled={codeBusy || code.length < 6} className="au-cta btn-3d">
                 {codeBusy && <span className="au-spin" />}
                 {codeBusy ? "Verifying…" : "Verify & continue"}
               </button>
@@ -223,7 +223,7 @@ function AuthPage() {
               The email also contains a confirmation link — either one works. Check spam too.
             </p>
             {/@(gmail|googlemail)\.com$/.test(sentTo) && (
-              <a href="https://mail.google.com" target="_blank" rel="noopener noreferrer" className="au-cta au-cta-a">
+              <a href="https://mail.google.com" target="_blank" rel="noopener noreferrer" className="au-cta au-cta-a btn-3d">
                 Open Gmail <ExternalLink className="h-3.5 w-3.5" />
               </a>
             )}
@@ -294,7 +294,7 @@ function AuthPage() {
                     setForgotBusy(false);
                   }
                 }}
-                className="au-cta"
+                className="au-cta btn-3d"
               >
                 {forgotBusy && <span className="au-spin" />}
                 {forgotBusy ? "Sending…" : "Send reset link"}
@@ -360,7 +360,7 @@ function AuthPage() {
                 </div>
               </div>
 
-              <button type="submit" disabled={busy} className="au-cta">
+              <button type="submit" disabled={busy} className="au-cta btn-3d">
                 {busy && <span className="au-spin" />}
                 {busy ? "Please wait…" : isSignup ? "Create account" : "Sign in"}
               </button>

@@ -104,16 +104,14 @@ export function LegalPageLayout({ title, subtitle, icon, lastUpdated = "July 19,
           {SUPPORT_EMAIL ? (
             <a
               href={`mailto:${SUPPORT_EMAIL}`}
-              className="inline-flex items-center justify-center rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90"
-              style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))" }}
+              className="btn-3d inline-flex items-center justify-center rounded-full px-6 py-2.5 text-sm font-semibold"
             >
               {SUPPORT_EMAIL}
             </a>
           ) : (
             <Link
               to="/"
-              className="inline-flex items-center justify-center rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90"
-              style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))" }}
+              className="btn-3d inline-flex items-center justify-center rounded-full px-6 py-2.5 text-sm font-semibold"
             >
               Back to Essence
             </Link>

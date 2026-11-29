@@ -111,7 +111,7 @@ export function SymbolSearch({
         {mode === "multi" && (
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 20px", borderTop: "1px solid rgba(255,255,255,.08)" }}>
             <span style={{ fontSize: 12.5, opacity: 0.65 }}>{selected.length} selected{full ? ` (max ${max})` : ""} · first one is the instrument you trade</span>
-            <button type="button" className="btn-primary" style={{ height: 36 }} onClick={onClose}>Done</button>
+            <button type="button" className="btn-primary btn-3d" style={{ height: 36 }} onClick={onClose}>Done</button>
           </div>
         )}
       </div>
