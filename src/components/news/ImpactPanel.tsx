@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { monotonePath } from "@/lib/chart-path";
 import { HORIZONS, type ImpactRow } from "@/lib/news-impact";
 import { getNewsImpact } from "@/lib/news-impact.functions";
 
@@ -71,39 +70,45 @@ function Body({ rows, label, h, setH, hov, setHov }: { rows: ImpactRow[]; label:
   const lim = Math.max(0.04, ...vals.map((v) => Math.abs(v)), stats.avg) * 1.18;
   const x = (i: number) => PL + (rows.length === 1 ? (W - PL - PR) / 2 : (i / (rows.length - 1)) * (W - PL - PR));
   const y = (v: number) => PT + (1 - (v + lim) / (2 * lim)) * (H - PT - PB);
-  const line = monotonePath(pts.flatMap((v, i) => (v == null ? [] : [{ x: x(i), y: y(v) }])));
+  const pc = (v: number) => `${(v / H) * 100}%`;
   const cur = hov != null && pts[hov] != null ? hov : null;
+  const total = Math.max(1, stats.up + stats.down);
 
   return (
     <>
       <div className="imp-top">
-        <div className="imp-t"><b>{label}</b><span>Nasdaq (MNQ) after the last {rows.length} releases</span></div>
-        <div className="imp-tabs" role="tablist" aria-label="Time after release">
-          {HORIZONS.map((_, i) => (
-            <button key={i} type="button" role="tab" aria-selected={h === i} className={h === i ? "is-on" : ""} onClick={() => setH(i)}>{HLABEL[i]}</button>
-          ))}
+        <div className="imp-t"><b>{label}</b><span>Nasdaq (MNQ) · last {rows.length} releases</span></div>
+        <div className="imp-ctl">
+          <span className="imp-eyebrow">Move after release</span>
+          <div className="imp-tabs" role="tablist" aria-label="Time after release" style={{ ["--i" as string]: h }}>
+            <i className="imp-thumb" aria-hidden />
+            {HORIZONS.map((_, i) => (
+              <button key={i} type="button" role="tab" aria-selected={h === i} className={h === i ? "is-on" : ""} onClick={() => setH(i)}>{HLABEL[i]}</button>
+            ))}
+          </div>
         </div>
       </div>
-      <div className="imp-chart" onMouseLeave={() => setHov(null)}>
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="imp-svg" role="img" aria-label={`Move ${HLABEL[h]} after each release`}>
-          <line x1={PL} x2={W - PR} y1={y(0)} y2={y(0)} className="imp-zero" />
-          <line x1={PL} x2={W - PR} y1={y(stats.avg)} y2={y(stats.avg)} className="imp-avg" />
-          <line x1={PL} x2={W - PR} y1={y(-stats.avg)} y2={y(-stats.avg)} className="imp-avg" />
-          {line && <path d={line} className="imp-line" fill="none" vectorEffect="non-scaling-stroke" />}
-          {cur != null && <line x1={x(cur)} x2={x(cur)} y1={PT - 6} y2={H - PB + 4} className="imp-cross" />}
-        </svg>
-        <div className="imp-dots" aria-hidden>
-          {pts.map((v, i) => v == null ? null : (
-            <i key={i} className={v >= 0 ? "is-up" : "is-dn"} data-cur={cur === i ? "1" : undefined} style={{ left: `${(x(i) / W) * 100}%`, top: `${(y(v) / H) * 100}%` }} />
-          ))}
-        </div>
-        <div className="imp-lbl" style={{ top: `${(y(stats.avg) / H) * 100}%` }}>avg ±{stats.avg.toFixed(2)}%</div>
+      <div className="imp-chart" onMouseLeave={() => setHov(null)} role="img" aria-label={`Move ${HLABEL[h]} after each release`}>
+        <div className="imp-band" style={{ top: pc(y(stats.avg)), height: pc(y(-stats.avg) - y(stats.avg)) }} />
+        <div className="imp-zero" style={{ top: pc(y(0)) }}><span>0%</span></div>
+        <div className="imp-lbl" style={{ top: pc(y(stats.avg)) }}>avg ±{stats.avg.toFixed(2)}%</div>
+        {pts.map((v, i) => {
+          if (v == null) return null;
+          const up = v >= 0;
+          const y0 = y(0), yv = y(v);
+          return (
+            <div key={i} className={`imp-col ${up ? "is-up" : "is-dn"}`} data-cur={cur === i ? "1" : undefined} style={{ left: `${(x(i) / W) * 100}%` }}>
+              <i className="imp-stem" style={{ top: pc(Math.min(y0, yv)), height: pc(Math.abs(yv - y0)), animationDelay: `${i * 45}ms` }} />
+              <i className="imp-dot" style={{ top: pc(yv) }} />
+            </div>
+          );
+        })}
         <div className="imp-hit">
-          {rows.map((r, i) => <span key={r.t} onMouseEnter={() => setHov(i)} onFocus={() => setHov(i)} tabIndex={0} />)}
+          {rows.map((r, i) => <span key={r.t} onMouseEnter={() => setHov(i)} onFocus={() => setHov(i)} onClick={() => setHov(i)} tabIndex={0} />)}
         </div>
         <div className="imp-x">{rows.map((r) => <span key={r.t}>{day(r.t)}</span>)}</div>
         {cur != null && (
-          <div className="imp-tip" style={{ left: `${Math.min(88, Math.max(12, (x(cur) / W) * 100))}%` }}>
+          <div className="imp-tip" style={{ left: `${Math.min(86, Math.max(14, (x(cur) / W) * 100))}%` }}>
             <b className={(pts[cur] as number) >= 0 ? "is-up" : "is-dn"}>{pct(pts[cur] as number)}</b>
             <span>{day(rows[cur].t)} · range {rows[cur].r.toFixed(2)}%</span>
           </div>
@@ -112,46 +117,72 @@ function Body({ rows, label, h, setH, hov, setHov }: { rows: ImpactRow[]; label:
       <div className="imp-stats">
         <div><span>Average move</span><b>{stats.avg.toFixed(2)}%</b></div>
         <div><span>Biggest</span><b className={stats.biggest >= 0 ? "is-up" : "is-dn"}>{pct(stats.biggest)}</b></div>
-        <div><span>Up / Down</span><b>{stats.up} / {stats.down}</b></div>
-        <div><span>Avg first 15 min range</span><b>{stats.range.toFixed(2)}%</b></div>
+        <div>
+          <span>Up / Down</span><b>{stats.up} / {stats.down}</b>
+          <em className="imp-ud" aria-hidden><i style={{ width: `${(stats.up / total) * 100}%` }} /></em>
+        </div>
+        <div><span>Avg 15 min range</span><b>{stats.range.toFixed(2)}%</b></div>
       </div>
     </>
   );
 }
 
 const CSS = `
-.imp{padding:6px 20px 20px;border-top:1px solid var(--line);animation:imp-in .28s ease both}
+.imp{padding:6px 20px 22px;border-top:1px solid var(--line);animation:imp-in .32s cubic-bezier(.2,.8,.2,1) both}
 @keyframes imp-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .imp-note{display:flex;align-items:center;gap:10px;padding:18px 0 6px;font-size:12px;color:var(--dim)}
 .imp-pulse{width:6px;height:6px;border-radius:99px;background:rgba(var(--tint-rgb),.4);animation:imp-p 1.1s ease-in-out infinite}
 @keyframes imp-p{50%{opacity:.25}}
-.imp-top{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0 10px;flex-wrap:wrap}
-.imp-t b{font-size:13px;font-weight:600;letter-spacing:-.01em;margin-right:10px}
+.imp-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 24px;padding:18px 0 14px;flex-wrap:wrap}
+.imp-t{display:flex;flex-direction:column;gap:4px;min-width:0}
+.imp-t b{font-size:15px;font-weight:600;letter-spacing:-.015em}
 .imp-t span{font-size:11px;color:var(--dim)}
-.imp-tabs{display:flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:99px}
-.imp-tabs button{padding:4px 11px;border-radius:99px;font-size:10.5px;letter-spacing:.04em;color:var(--dim);background:transparent;border:0;cursor:pointer;transition:background .15s,color .15s}
-.imp-tabs button.is-on{background:rgba(var(--tint-rgb),.1);color:var(--foreground)}
-.imp-chart{position:relative;height:150px;margin:2px 0 0}
-.imp-svg{position:absolute;inset:0;width:100%;height:150px;overflow:visible}
-.imp-zero{stroke:rgba(var(--tint-rgb),.22);stroke-width:1;vector-effect:non-scaling-stroke}
-.imp-avg{stroke:rgba(var(--tint-rgb),.13);stroke-width:1;stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
-.imp-line{stroke:rgba(var(--tint-rgb),.55);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
-.imp-cross{stroke:rgba(var(--tint-rgb),.2);stroke-width:1;vector-effect:non-scaling-stroke}
-.imp-dots i{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:99px;transition:transform .15s}
-.imp-dots i.is-up{background:rgb(var(--theme-metric-rgb))}
-.imp-dots i.is-dn{background:rgb(var(--theme-neg-rgb))}
-.imp-dots i[data-cur]{transform:scale(1.5)}
-.imp-lbl{position:absolute;right:0;transform:translateY(-130%);font-size:9.5px;letter-spacing:.06em;color:var(--dim);pointer-events:none}
+.imp-ctl{display:flex;flex-direction:column;gap:7px}
+.imp-eyebrow{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+.imp-tabs{position:relative;display:grid;grid-template-columns:repeat(4,1fr);padding:3px;border:1px solid var(--line);border-radius:12px;background:rgba(var(--tint-rgb),.025);min-width:248px}
+.imp-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 4);border-radius:9px;background:rgba(var(--tint-rgb),.1);box-shadow:inset 0 0 0 1px rgba(var(--tint-rgb),.12);transform:translateX(calc(var(--i,0) * 100%));transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.imp-tabs button{position:relative;z-index:1;min-height:30px;padding:0 8px;border:0;background:transparent;border-radius:9px;font-size:10.5px;letter-spacing:.04em;font-variant-numeric:tabular-nums;color:var(--dim);cursor:pointer;transition:color .25s}
+.imp-tabs button:hover{color:var(--foreground)}
+.imp-tabs button.is-on{color:var(--foreground)}
+.imp-chart{position:relative;height:168px;margin:6px 0 0}
+.imp-band{position:absolute;left:0;right:0;border-block:1px dashed rgba(var(--tint-rgb),.16);background:linear-gradient(180deg,rgba(var(--tint-rgb),.035),rgba(var(--tint-rgb),.012));transition:top .5s cubic-bezier(.2,.8,.2,1),height .5s cubic-bezier(.2,.8,.2,1)}
+.imp-zero{position:absolute;left:0;right:0;height:0;border-top:1px solid rgba(var(--tint-rgb),.3);transition:top .5s cubic-bezier(.2,.8,.2,1)}
+.imp-zero span{position:absolute;left:0;top:3px;font-size:9px;letter-spacing:.08em;color:var(--dim)}
+.imp-lbl{position:absolute;right:0;transform:translateY(-135%);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);pointer-events:none;transition:top .5s cubic-bezier(.2,.8,.2,1)}
+.imp-col{position:absolute;top:0;bottom:24px;width:0;transition:opacity .25s}
+.imp-chart:has(.imp-col[data-cur]) .imp-col:not([data-cur]){opacity:.35}
+.imp-stem{position:absolute;left:-1px;width:2px;border-radius:2px;transition:top .55s cubic-bezier(.2,.8,.2,1),height .55s cubic-bezier(.2,.8,.2,1);animation:imp-grow .8s cubic-bezier(.2,.8,.2,1) both}
+.imp-col.is-up .imp-stem{background:linear-gradient(0deg,rgba(var(--theme-metric-rgb),.12),rgb(var(--theme-metric-rgb)));transform-origin:50% 100%}
+.imp-col.is-dn .imp-stem{background:linear-gradient(180deg,rgba(var(--theme-neg-rgb),.12),rgb(var(--theme-neg-rgb)));transform-origin:50% 0}
+@keyframes imp-grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.imp-dot{position:absolute;left:0;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:99px;transition:top .55s cubic-bezier(.2,.8,.2,1),transform .2s}
+.imp-col.is-up .imp-dot{background:rgb(var(--theme-metric-rgb));box-shadow:0 0 0 4px rgba(var(--theme-metric-rgb),.14),0 0 14px rgba(var(--theme-metric-rgb),.45)}
+.imp-col.is-dn .imp-dot{background:rgb(var(--theme-neg-rgb));box-shadow:0 0 0 4px rgba(var(--theme-neg-rgb),.14),0 0 14px rgba(var(--theme-neg-rgb),.45)}
+.imp-col[data-cur] .imp-dot{transform:scale(1.35)}
 .imp-hit{position:absolute;inset:0 0 24px;display:flex}
-.imp-hit span{flex:1;outline:none}
+.imp-hit span{flex:1;outline:none;cursor:crosshair}
 .imp-x{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;font-size:9.5px;color:var(--dim);font-variant-numeric:tabular-nums}
-.imp-tip{position:absolute;top:-6px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 9px;border:1px solid var(--line);border-radius:10px;background:var(--card, #0b0b0c);pointer-events:none;white-space:nowrap}
-.imp-tip b{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.imp-tip{position:absolute;top:-8px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 11px;border:1px solid var(--line);border-radius:11px;background:var(--card,#0b0b0c);box-shadow:0 10px 30px -10px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap;z-index:2}
+.imp-tip b{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
 .imp-tip span{font-size:9.5px;color:var(--dim)}
 .imp-tip .is-up,.imp-stats .is-up{color:rgb(var(--theme-metric-rgb))}
 .imp-tip .is-dn,.imp-stats .is-dn{color:rgb(var(--theme-neg-rgb))}
-.imp-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
-.imp-stats span{display:block;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
-.imp-stats b{display:block;margin-top:5px;font-size:15px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-@media (max-width:560px){.imp{padding:6px 14px 18px}.imp-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.imp-x span:nth-child(even){visibility:hidden}}
+.imp-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:18px;border-top:1px solid var(--line)}
+.imp-stats>div{padding:14px 14px 0 0}
+.imp-stats>div+div{padding-left:16px;border-left:1px solid var(--line)}
+.imp-stats span{display:block;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.imp-stats b{display:block;margin-top:6px;font-size:18px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.imp-ud{display:block;height:3px;margin-top:9px;border-radius:3px;background:rgb(var(--theme-neg-rgb));overflow:hidden}
+.imp-ud i{display:block;height:100%;background:rgb(var(--theme-metric-rgb));transition:width .55s cubic-bezier(.2,.8,.2,1)}
+@media (max-width:640px){
+  .imp{padding:6px 16px 20px}
+  .imp-top{align-items:stretch}
+  .imp-ctl{width:100%}
+  .imp-tabs{min-width:0;width:100%}
+  .imp-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .imp-stats>div:nth-child(3){padding-left:0;border-left:0}
+  .imp-stats>div:nth-child(n+3){margin-top:14px;border-top:1px solid var(--line)}
+  .imp-x span:nth-child(even){visibility:hidden}
+}
+@media (prefers-reduced-motion:reduce){.imp-stem{animation:none}.imp-thumb,.imp-band,.imp-zero,.imp-lbl,.imp-stem,.imp-dot{transition:none}}
 `;
