@@ -3420,11 +3420,11 @@ html .ap-tab:focus-visible { outline: 1px solid rgba(var(--theme-ui-rgb, 255, 25
 .isl .isl-chip, .isl .isl-user { height: 32px; }
 .isl-nav { display: flex; align-items: center; }
 /* (.isl prefix: the global `a[href]` transition rule would otherwise win and make the pages snap open instead of unfolding) */
-.isl .isl-nav-item { display: flex; align-items: center; justify-content: center; height: 32px; min-width: 32px; margin-left: 2px; padding: 0 8px; border-radius: 999px; text-decoration: none; outline: none; transition: background 260ms ease, color 200ms ease, max-width 520ms var(--isl-ease), min-width 520ms var(--isl-ease), padding 520ms var(--isl-ease), margin 520ms var(--isl-ease), opacity 300ms ease; }
+.isl .isl-nav-item { display: flex; align-items: center; justify-content: center; height: 32px; min-width: 32px; margin-left: 2px; padding: 0 8px; border-radius: 999px; text-decoration: none; outline: none; transition: background 260ms ease, color 200ms ease, max-width 520ms var(--isl-ease) 2000ms, min-width 520ms var(--isl-ease) 2000ms, padding 520ms var(--isl-ease) 2000ms, margin 520ms var(--isl-ease) 2000ms, opacity 300ms ease 2000ms; }
 /* at rest only the page you are on stays; the rest of the pages unfold while the pointer is on the bar (or a menu is open) */
 @media (hover: hover) {
   .isl .isl-nav-item:not(.is-active) { max-width: 0; min-width: 0; margin-left: 0; padding: 0; overflow: hidden; opacity: 0; pointer-events: none; }
-  .isl:hover .isl-nav-item:not(.is-active), .isl:has([data-state="open"]) .isl-nav-item:not(.is-active), .isl:has(:focus-visible) .isl-nav-item:not(.is-active) { max-width: 44px; min-width: 32px; margin-left: 2px; padding: 0 8px; opacity: 1; pointer-events: auto; }
+  .isl:hover .isl-nav-item:not(.is-active), .isl:has([data-state="open"]) .isl-nav-item:not(.is-active), .isl:has(:focus-visible) .isl-nav-item:not(.is-active) { transition-delay: 0ms; max-width: 44px; min-width: 32px; margin-left: 2px; padding: 0 8px; opacity: 1; pointer-events: auto; }
 }
 html .isl-nav-item { color: rgba(var(--theme-text-rgb), 0.48) !important; }
 html .isl-nav-item:hover, html .isl-nav-item:focus-visible { color: rgba(var(--theme-text-rgb), 0.95) !important; background: rgba(var(--tint-rgb), 0.06) !important; }
@@ -3731,3 +3731,7 @@ html .lp .lp-card.is-pro .lp-card-cta, html .lp .lp-card.is-pro .lp-card-cta * {
 html .lp .lp-card.is-pro .lp-card-badge { color: #f1efe9 !important; }
 html .lp .lp-switch button[aria-selected="true"], html .lp .lp-switch button[aria-selected="true"] em { color: #0a0a0a !important; }
 .lp-card-cta { font-weight: 600; }
+
+/* the bar folds back 2 s after the pointer leaves (it opens at once); the open-state rules above set their own, shorter delays */
+.isl .isl-x { transition-delay: 2000ms; }
+.isl .isl-x-in { transition-delay: 2000ms; }
