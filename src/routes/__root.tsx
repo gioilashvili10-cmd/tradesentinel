@@ -85,6 +85,8 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 const SEO_PATHS = new Set(["/", "/terms", "/privacy", "/refunds"]);
 const PUBLIC_PATHS = new Set(["/", "/auth", "/reset-password", "/terms", "/privacy", "/refunds", "/thank-you"]);
 
+let islTimer: number | undefined; // the island's hold-open timer
+
 function getPendingCheckoutCycle(): "monthly" | "yearly" | null {
   if (typeof window === "undefined") return null;
   try {
@@ -403,12 +405,21 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
           <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex h-14 items-start justify-center px-3 pt-2">
             <div
               className="isl pointer-events-auto"
-              // choosing a page ends the "hover" session: the bar then folds the moment the pointer leaves (no 2 s wait); a plain hover keeps the wait
+              // Hovering opens the bar fully (data-open); after the pointer leaves it stays open for 2 s, then folds.
+              // Choosing a page ends that session: the bar folds the moment the pointer leaves.
               onClickCapture={(e) => {
                 if ((e.target as HTMLElement).closest?.("a.isl-nav-item")) e.currentTarget.dataset.fast = "1";
               }}
               onPointerEnter={(e) => {
+                window.clearTimeout(islTimer);
                 delete e.currentTarget.dataset.fast;
+                e.currentTarget.dataset.open = "1";
+              }}
+              onPointerLeave={(e) => {
+                const el = e.currentTarget;
+                window.clearTimeout(islTimer);
+                if (el.dataset.fast) delete el.dataset.open;
+                else islTimer = window.setTimeout(() => delete el.dataset.open, 2000);
               }}
             >
               <div className="isl-row">
