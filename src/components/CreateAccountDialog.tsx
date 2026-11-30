@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Glyph, glyphId, ACCOUNT_GLYPHS } from "@/components/Glyph";
 import { FirmMark } from "@/components/FirmMark";
 import { type Account, loadAccounts, saveAccounts, setActiveAccountId } from "@/lib/accounts";
-import { DD_LABEL, FIRMS, MARKET_SHORT, fmtSize, marketsOf, rulesFor, withMarket, type AccountRules, type Firm, type FirmSize, type Market } from "@/lib/prop-firms";
+import { DD_LABEL, FIRMS, MARKET_SHORT, firmDll, fmtSize, marketsOf, rulesFor, withMarket, type AccountRules, type Firm, type FirmSize, type Market } from "@/lib/prop-firms";
 import { ArrowLeft, ArrowRight, Check, Flag, Landmark, Sparkles } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { useSubscription } from "@/hooks/useSubscription";
@@ -44,21 +44,23 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
   const [cMll, setCMll] = useState("");
   const [cDll, setCDll] = useState("");
   const [dllOn, setDllOn] = useState(false);
-  const [dllAmt, setDllAmt] = useState("");
 
   useEffect(() => {
     if (!open) return;
     setStep("kind"); setKind("prop"); setFirm(null); setMarket("Futures"); setCustom(false); setStage("Evaluation"); setSize(null);
-    setName(""); setNameTouched(false); setBalance("10000"); setIcon("wallet"); setCTarget(""); setCMll(""); setCDll(""); setDllOn(false); setDllAmt("");
+    setName(""); setNameTouched(false); setBalance("10000"); setIcon("wallet"); setCTarget(""); setCMll(""); setCDll(""); setDllOn(false);
   }, [open]);
 
   // The firm as it applies in the chosen market (its sizes, drawdown type and note).
   const view = useMemo(() => (firm ? withMarket(firm, market) : null), [firm, market]);
 
-  // Picking a size sets the daily-loss switch from the firm preset (the user can still turn it on or off).
+  // The firm's own daily limit for this size and stage; when the firm has none, tracking your own uses half the max loss.
+  const firmLimit = size ? firmDll(size, stage) : undefined;
+  const dllAmount = size ? firmLimit ?? Math.round(size.mll / 2) : 0;
+  // Picking a size (or stage) sets the switch: on when the firm's limit is a rule, off when it has none or it is optional.
   useEffect(() => {
-    if (kind === "prop" && firm && size) { setDllOn(!!size.dll); setDllAmt(String(size.dll ?? Math.round(size.mll / 2))); }
-  }, [kind, firm, size]);
+    if (kind === "prop" && firm && size) setDllOn(firmDll(size, stage) != null && !view?.dllOptional);
+  }, [kind, firm, size, stage, view]);
 
   // Suggested name follows the choices until the user types their own.
   const suggested = useMemo(() => {
@@ -70,7 +72,7 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
 
   const rules: AccountRules | undefined =
     kind === "prop" && view && size
-      ? { ...rulesFor(view, size, stage), dll: dllOn ? Number(dllAmt) || undefined : undefined }
+      ? { ...rulesFor(view, size, stage), dll: dllOn ? dllAmount : undefined }
       : kind === "prop" && custom
         ? { target: Number(cTarget) || 0, mll: Number(cMll) || 0, dll: Number(cDll) || undefined, dd: "eod" }
         : undefined;
@@ -307,14 +309,17 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
                     <div className="mt-px flex items-center gap-3 bg-background px-3 py-2.5">
                       <div className="min-w-0 flex-1">
                         <div className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground">Daily loss limit (DLL)</div>
-                        <div className="text-[11px] text-muted-foreground">{size.dll ? "Part of this firm's rules." : "This firm has none — switch on to track your own."}</div>
-                      </div>
-                      {dllOn && (
-                        <div className="relative w-[112px] shrink-0">
-                          <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">$</span>
-                          <Input type="number" inputMode="decimal" value={dllAmt} onChange={(e) => setDllAmt(e.target.value)} className="h-9 pl-6" aria-label="Daily loss limit" />
+                        <div className="metric-num mt-0.5 text-sm font-semibold text-foreground">{dllOn ? money(dllAmount) : "Off"}</div>
+                        <div className="text-[11px] leading-snug text-muted-foreground">
+                          {firmLimit == null
+                            ? stage === "Evaluation" && size.dllFunded
+                              ? `None in the evaluation. Switch on to track your own (${money(dllAmount)}, half the max loss).`
+                              : `This firm has none. Switch on to track your own (${money(dllAmount)}, half the max loss).`
+                            : view?.dllOptional
+                              ? "Optional with this firm. Switch on if yours has it."
+                              : "Part of this firm's rules."}
                         </div>
-                      )}
+                      </div>
                       <Switch checked={dllOn} onCheckedChange={setDllOn} aria-label="Track a daily loss limit" />
                     </div>
                   </div>

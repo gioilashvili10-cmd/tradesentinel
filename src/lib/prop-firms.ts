@@ -21,7 +21,10 @@ export interface FirmSize {
   size: number;
   target: number;
   mll: number;
+  /** Daily loss limit in $ that applies from the start (evaluation and funded). */
   dll?: number;
+  /** A daily loss limit that only applies once the account is funded (none in the evaluation). */
+  dllFunded?: number;
 }
 
 export type Market = "Futures" | "Forex / CFD";
@@ -32,6 +35,8 @@ export interface MarketRules {
   dd: DrawdownKind;
   /** Whether the trailing floor stops at the starting balance. */
   locks: boolean;
+  /** The daily limit is the trader's choice (picked at purchase or a platform setting), so it starts switched off. */
+  dllOptional?: boolean;
   sizes: FirmSize[];
   note?: string;
 }
@@ -67,22 +72,23 @@ const pct = (size: number, t: number, m: number, d?: number): FirmSize => ({
 
 export const FIRMS: Firm[] = [
   {
-    id: "topstep", name: "Topstep", mono: "TS", accent: "#4ade80", market: "Futures", dd: "eod", locks: true, stages: ["Evaluation", "Funded"],
+    id: "topstep", name: "Topstep", mono: "TS", accent: "#4ade80", market: "Futures", dd: "eod", locks: true, dllOptional: true, stages: ["Evaluation", "Funded"],
     sizes: [
       { size: 50_000, target: 3000, mll: 2000, dll: 1000 },
       { size: 100_000, target: 6000, mll: 3000, dll: 2000 },
       { size: 150_000, target: 9000, mll: 4500, dll: 3000 },
     ],
-    note: "Trailing max loss locks at the starting balance.",
+    note: "Trailing max loss locks at the starting balance. The daily limit is optional: it is chosen at purchase (and TopstepX has none).",
   },
   {
     id: "apex", name: "Apex Trader Funding", mono: "AP", accent: "#f87171", market: "Futures", dd: "eod", locks: true, stages: ["Evaluation", "Funded"],
     sizes: [
-      { size: 25_000, target: 1500, mll: 1000, dll: 500 },
-      { size: 50_000, target: 3000, mll: 2000, dll: 1000 },
-      { size: 100_000, target: 6000, mll: 3000, dll: 1500 },
-      { size: 150_000, target: 9000, mll: 4000, dll: 2000 },
+      { size: 25_000, target: 1500, mll: 1000, dll: 500, dllFunded: 500 },
+      { size: 50_000, target: 3000, mll: 2000, dll: 1000, dllFunded: 1000 },
+      { size: 100_000, target: 6000, mll: 3000, dll: 1500, dllFunded: 1750 },
+      { size: 150_000, target: 9000, mll: 4000, dll: 2000, dllFunded: 2500 },
     ],
+    note: "End-of-day account (the Intraday version has no daily limit). On a funded account the daily limit starts at the level shown and grows with your balance.",
   },
   {
     id: "tradeify", name: "Tradeify", mono: "TF", accent: "#38bdf8", market: "Futures", dd: "eod", locks: true, stages: ["Evaluation", "Funded"],
@@ -92,6 +98,7 @@ export const FIRMS: Firm[] = [
       { size: 100_000, target: 6000, mll: 3000 },
       { size: 150_000, target: 9000, mll: 4500 },
     ],
+    note: "Select plan: end-of-day max loss, no daily limit. The Growth plan has a larger max loss at 100K/150K and a daily limit.",
   },
   {
     id: "mffu", name: "My Funded Futures", mono: "MF", accent: "#a78bfa", market: "Futures", dd: "eod", locks: true, stages: ["Evaluation", "Funded"],
@@ -101,6 +108,7 @@ export const FIRMS: Firm[] = [
       { size: 100_000, target: 6000, mll: 3000 },
       { size: 150_000, target: 9000, mll: 4500 },
     ],
+    note: "No daily loss limit on any plan; the max loss is the only floor.",
   },
   {
     id: "tpt", name: "Take Profit Trader", mono: "TP", accent: "#fbbf24", market: "Futures", dd: "eod", locks: true, stages: ["Evaluation", "Funded"],
@@ -111,24 +119,26 @@ export const FIRMS: Firm[] = [
       { size: 100_000, target: 6000, mll: 3000 },
       { size: 150_000, target: 9000, mll: 4500 },
     ],
+    note: "No daily loss limit in any phase; the max loss is the only floor.",
   },
   {
-    id: "lucid", name: "Lucid Trading", mono: "LU", accent: "#2dd4bf", market: "Futures", dd: "eod", locks: true, stages: ["Evaluation", "Funded"],
+    id: "lucid", name: "Lucid Trading", mono: "LU", accent: "#2dd4bf", market: "Futures", dd: "eod", locks: true, dllOptional: true, stages: ["Evaluation", "Funded"],
     sizes: [
-      { size: 25_000, target: 1250, mll: 1000 },
-      { size: 50_000, target: 3000, mll: 2000 },
-      { size: 100_000, target: 6000, mll: 3000 },
-      { size: 150_000, target: 9000, mll: 4500 },
+      { size: 25_000, target: 1250, mll: 1000, dll: 600 },
+      { size: 50_000, target: 3000, mll: 2000, dll: 1200 },
+      { size: 100_000, target: 6000, mll: 3000, dll: 1800 },
+      { size: 150_000, target: 9000, mll: 4500, dll: 2700 },
     ],
+    note: "The daily limit is optional: you pick the version with or without it at checkout (it is soft: hitting it only locks you out for the day).",
   },
   {
     id: "alpha", name: "Alpha Futures", mono: "AF", accent: "#fb923c", market: "Futures", dd: "eod", locks: true, stages: ["Evaluation", "Funded"],
     sizes: [
-      { size: 50_000, target: 3000, mll: 2000 },
-      { size: 100_000, target: 6000, mll: 3000 },
-      { size: 150_000, target: 9000, mll: 4500 },
+      { size: 50_000, target: 3000, mll: 2000, dllFunded: 1000 },
+      { size: 100_000, target: 6000, mll: 3000, dllFunded: 2000 },
+      { size: 150_000, target: 9000, mll: 4500, dllFunded: 3000 },
     ],
-    note: "Standard evaluation: end-of-day max loss, no daily limit, 50% consistency rule. Zero and Advanced plans have different numbers.",
+    note: "Standard plan: end-of-day max loss, no daily limit in the evaluation (a daily guard applies once funded), 50% consistency rule. Zero and Advanced plans have different numbers.",
   },
   {
     id: "ftmo", name: "FTMO", mono: "FT", accent: "#60a5fa", market: "Forex / CFD", dd: "static", locks: false, stages: ["Evaluation", "Funded"],
@@ -137,17 +147,17 @@ export const FIRMS: Firm[] = [
     alt: {
       market: "Futures", dd: "eod", locks: true,
       sizes: [
-        { size: 50_000, target: 3000, mll: 2000 },
-        { size: 100_000, target: 6000, mll: 3500 },
-        { size: 150_000, target: 9000, mll: 5000 },
+        { size: 50_000, target: 3000, mll: 2000, dllFunded: 1000 },
+        { size: 100_000, target: 6000, mll: 3000, dllFunded: 2000 },
+        { size: 150_000, target: 9000, mll: 4500, dllFunded: 3000 },
       ],
-      note: "Growth plan: end-of-day max loss that locks at the start, no daily limit in the evaluation. The Pro plan has a larger max loss and a daily limit.",
+      note: "Growth plan: end-of-day max loss, no daily limit in the evaluation (a soft one once funded). The Pro plan has a larger max loss and a hard daily limit.",
     },
   },
   {
     id: "fundednext", name: "FundedNext", mono: "FN", accent: "#c084fc", market: "Forex / CFD", dd: "static", locks: false, stages: ["Evaluation", "Funded"],
-    sizes: [6_000, 15_000, 25_000, 50_000, 100_000, 200_000].map((s) => pct(s, 0.1, 0.1, 0.05)),
-    note: "Phase 1: 10% target · max loss 10% · daily loss 5%.",
+    sizes: [6_000, 15_000, 25_000, 50_000, 100_000, 200_000].map((s) => pct(s, 0.08, 0.1, 0.05)),
+    note: "Stellar 2-Step, phase 1: 8% target · max loss 10% · daily loss 5%.",
     alt: {
       market: "Futures", dd: "eod", locks: true,
       sizes: [
@@ -189,9 +199,13 @@ export const FIRMS: Firm[] = [
 
 export const firmById = (id?: string | null) => FIRMS.find((f) => f.id === id);
 
+/** The firm's own daily loss limit for a size and stage (undefined = the firm has none). */
+export const firmDll = (size: FirmSize, stage: "Evaluation" | "Funded"): number | undefined =>
+  stage === "Funded" ? size.dllFunded ?? size.dll : size.dll;
+
 /** Rules for a firm + size + stage (a funded account has no profit target). */
 export function rulesFor(firm: Firm, size: FirmSize, stage: "Evaluation" | "Funded"): AccountRules {
-  return { target: stage === "Evaluation" ? size.target : 0, mll: size.mll, dll: size.dll, dd: firm.dd };
+  return { target: stage === "Evaluation" ? size.target : 0, mll: size.mll, dll: firmDll(size, stage), dd: firm.dd };
 }
 
 export const fmtSize = (n: number) => (n >= 1000 ? `${n / 1000}K` : String(n));
