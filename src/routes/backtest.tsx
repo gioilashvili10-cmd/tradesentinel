@@ -297,7 +297,7 @@ function BacktestPage() {
    * The long history behind the replay candles (hourly since 2010, daily since 2000) never depends on the chosen start date:
    * it is loaded once per instrument, in the background, and every replay window only cuts what lies before it.
    */
-  type TierEntry = { jobs: DeepJob[]; res: (Bar[] | null)[]; hour: Bar[]; day: Bar[]; lost: string[]; settled: boolean; done: Promise<string[]> };
+  type TierEntry = { jobs: DeepJob[]; res: (Bar[] | null)[]; hour: Bar[]; day: Bar[]; lost: string[]; why?: string; settled: boolean; done: Promise<string[]> };
   const tierCache = useRef<Record<string, TierEntry>>({});
   const loadGen = useRef(0);
   const cutTiers = (e: { hour: Bar[]; day: Bar[] }, firstFine: number, agg: number): Tier[] => {
@@ -333,6 +333,36 @@ function BacktestPage() {
       }
       return jobs;
     };
+    const startTiers = (): TierEntry => {
+    let entry = tierCache.current[sy];
+    if (!entry || (entry.settled && entry.lost.length)) {
+      // first load, or something was missing last time: only the missing pieces are fetched again
+      const prev = tierCache.current[sy];
+      const jobs: DeepJob[] = prev?.jobs ?? [...jobsFor(tMin, dayNum(deepTo), "hour", 400), { kind: "day", sym: twin ?? sy, from: DATABENTO_MIN_DATE, days: 0 }];
+      const res: (Bar[] | null)[] = prev?.res ?? jobs.map(() => null);
+      const why: string[] = [];
+      const e: TierEntry = { jobs, res, hour: [], day: [], lost: [], settled: false, done: Promise.resolve([] as string[]) };
+      tierCache.current[sy] = entry = e;
+      e.done = (async () => {
+        // a piece that fails is tried again a little later (up to 3 rounds); only the missing pieces are requested
+        for (let round = 0; round < 3; round++) {
+          const todo = jobs.map((_, k) => k).filter((k) => !res[k]);
+          if (!todo.length) break;
+          if (round) await new Promise((r) => setTimeout(r, 2500 * round));
+          await runDeepPool(todo.map((k) => jobs[k]), 5, 1, (i, r) => { if (r.bars) res[todo[i]] = r.bars; else why[todo[i]] = r.detail || r.error || ""; });
+        }
+        const lost: string[] = [];
+        jobs.forEach((j, k) => { if (!res[k]) lost.push(j.kind === "day" ? "daily 2000–2010" : `hourly ${j.from.slice(0, 7)}`); });
+        e.hour = tidyBars(jobs.flatMap((j, k) => (j.kind === "hour" && res[k] ? res[k]! : [])));
+        e.day = tidyBars(jobs.flatMap((j, k) => (j.kind === "day" && res[k] ? res[k]! : [])));
+        e.lost = lost;
+        e.why = [...new Set(why.filter(Boolean))].slice(0, 2).join(" · ");
+        e.settled = true;
+        return lost;
+      })();
+    }
+    return entry;
+    };
     const span = Math.max(1, Math.round((t1 - t0) / dayMs));
     // short pieces, so several requests work at the same time and the first candles arrive quickly
     const fineStep = agg === 60 ? 1600 : agg === 1 ? Math.max(7, Math.min(30, Math.ceil(span / 4))) : 90;
@@ -341,7 +371,7 @@ function BacktestPage() {
     let fatal = null as { error: string; detail?: string } | null;
     let done = 0;
     await runDeepPool(fineJobs, 5, agg, (k, r) => {
-      if (r.bars) out[k] = r.bars;
+      if (r.bars) { out[k] = r.bars; if (!o?.fineOnly) startTiers(); } // the long history starts loading as soon as the first replay candles are in
       // a quiet stretch may have no data, but anything else stops the load
       else if (!(r.error === "no_data" && k > 0)) { fatal = { error: r.error ?? "source_error", detail: r.detail }; return false; }
       done += 1;
@@ -353,35 +383,10 @@ function BacktestPage() {
     if (fine.length < 60) return { ok: false, error: "no_data" };
     if (o?.fineOnly) return { ok: true, bars: fine, hist: [] };
 
-    let entry = tierCache.current[sy];
-    if (!entry || (entry.settled && entry.lost.length)) {
-      // first load, or something was missing last time: only the missing pieces are fetched again
-      const prev = tierCache.current[sy];
-      const jobs: DeepJob[] = prev?.jobs ?? [...jobsFor(tMin, dayNum(deepTo), "hour", 400), { kind: "day", sym: twin ?? sy, from: DATABENTO_MIN_DATE, days: 0 }];
-      const res: (Bar[] | null)[] = prev?.res ?? jobs.map(() => null);
-      const e: TierEntry = { jobs, res, hour: [], day: [], lost: [], settled: false, done: Promise.resolve([] as string[]) };
-      tierCache.current[sy] = entry = e;
-      e.done = (async () => {
-        // a piece that fails is tried again a little later (up to 3 rounds); only the missing pieces are requested
-        for (let round = 0; round < 3; round++) {
-          const todo = jobs.map((_, k) => k).filter((k) => !res[k]);
-          if (!todo.length) break;
-          if (round) await new Promise((r) => setTimeout(r, 2500 * round));
-          await runDeepPool(todo.map((k) => jobs[k]), 4, 1, (i, r) => { if (r.bars) res[todo[i]] = r.bars; });
-        }
-        const lost: string[] = [];
-        jobs.forEach((j, k) => { if (!res[k]) lost.push(j.kind === "day" ? "daily 2000–2010" : `hourly ${j.from.slice(0, 7)}`); });
-        e.hour = tidyBars(jobs.flatMap((j, k) => (j.kind === "hour" && res[k] ? res[k]! : [])));
-        e.day = tidyBars(jobs.flatMap((j, k) => (j.kind === "day" && res[k] ? res[k]! : [])));
-        e.lost = lost;
-        e.settled = true;
-        return lost;
-      })();
-    }
-    const e = entry;
+    const e = startTiers();
     const later = e.done.then((lost) => ({
       hist: cutTiers(e, fine[0].t, agg),
-      warn: lost.length ? `Some earlier history couldn't be loaded (${[...new Set(lost)].join(", ")}); the high-timeframe charts may start later.` : undefined,
+      warn: lost.length ? `Some earlier history couldn't be loaded (${[...new Set(lost)].join(", ")}${e.why ? ` — ${e.why}` : ""}); the high-timeframe charts may start later.` : undefined,
     }));
     return { ok: true, bars: fine, hist: [], later };
   };
