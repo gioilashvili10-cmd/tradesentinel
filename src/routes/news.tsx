@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { Activity, Bell, BellOff, RefreshCw } from "lucide-react";
+import { Activity, ArrowUpRight, Bell, BellOff, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { FuturesRail, MacroRail, MarketStrip, StocksRail, MarketStyles, SessionsRail, WeekLoad } from "@/components/news/MarketRails";
 import { ImpactPanel } from "@/components/news/ImpactPanel";
 import { Card } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { familyFor } from "@/lib/news-impact";
 import { LEAD_OPTIONS, NOTIFY_ICON, refreshBreaking, refreshMarkets, refreshNews, useBreaking, useNewsFeed, useNewsPrefs } from "@/lib/news-store";
@@ -402,8 +403,7 @@ function NewsPage() {
                     const dir = a != null && f != null ? (a > f ? "up" : a < f ? "down" : "flat") : null;
                     const marker = idx > 0 && !past && curReal[idx - 1].ts <= now;
                     const fam = e.impact === "High" ? familyFor(e.title) : null;
-                    const impShown = fam != null && impOpen === e.id;
-                    return (
+                                        return (
                       <div key={e.id}>
                         {marker && <div className="nws-now" aria-label="Now"><span>Now</span></div>}
                         <div className={cn("nws-row", IMPACT[e.impact].cls, past && "is-past", isNext && "is-next")}>
@@ -414,8 +414,8 @@ function NewsPage() {
                             <span className="nws-name" title={e.title}>{e.title}</span>
                             {isNext && <em className="nws-tag">Next</em>}
                             {fam && (
-                              <button type="button" className={cn("nws-imp", impShown && "is-on")} aria-expanded={impShown} title="How the market reacted the last times" onClick={() => setImpOpen(impShown ? null : e.id)}>
-                                <Activity size={12} strokeWidth={1.8} />Impact
+                              <button type="button" className="nws-imp" aria-haspopup="dialog" title="How the market reacted the last times" onClick={() => setImpOpen(e.id)}>
+                                <i><Activity size={11} strokeWidth={2.2} /></i>Impact<ArrowUpRight className="nws-imp-go" size={12} strokeWidth={2} />
                               </button>
                             )}
                           </div>
@@ -425,7 +425,6 @@ function NewsPage() {
                             <Fig label="Previous" v={e.previous} />
                           </div>
                         </div>
-                        {impShown && fam && <ImpactPanel title={e.title} familyId={fam.id} />}
                       </div>
                     );
                   })}
@@ -438,6 +437,8 @@ function NewsPage() {
 
       </div>
 
+      <ImpactDialog event={events.find((e) => e.id === impOpen) ?? null} onClose={() => setImpOpen(null)} />
+
       <aside className="nws-rail nws-rail-r" aria-label="Macro gauges and release load">
         <MacroRail />
         <StocksRail />
@@ -447,6 +448,45 @@ function NewsPage() {
     </div>
   );
 }
+
+/** The history of past reactions opens in a dialog (not under the row), with the release's own numbers on top. */
+function ImpactDialog({ event, onClose }: { event: NewsEvent | null; onClose: () => void }) {
+  const fam = event ? familyFor(event.title) : null;
+  const last = event;
+  return (
+    <Dialog open={!!event && !!fam} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="nws-dlg max-w-[720px] gap-0 overflow-hidden rounded-[26px] p-0">
+        {last && fam && (
+          <>
+            <style>{DLG_CSS}</style>
+            <div className={cn("nws-dlg-head", IMPACT[last.impact].cls)}>
+              <span className="nws-dlg-eye"><Bars level={IMPACT[last.impact].level} />{IMPACT[last.impact].label} impact · {dayLabel(last.ts)} · {timeStr(last.ts)}</span>
+              <DialogTitle className="nws-dlg-title">{last.title}</DialogTitle>
+              <DialogDescription className="nws-dlg-sub">How the market reacted after the last releases of this number.</DialogDescription>
+              <div className="nws-dlg-figs">
+                <Fig label="Actual" v={last.actual} strong />
+                <Fig label="Forecast" v={last.forecast} />
+                <Fig label="Previous" v={last.previous} />
+              </div>
+            </div>
+            <ImpactPanel title={last.title} familyId={fam.id} />
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const DLG_CSS = `
+.nws-dlg{--glow:1;--line:rgba(var(--tint-rgb),.09);--dim:color-mix(in oklab,var(--foreground) 42%,transparent);background:linear-gradient(180deg,rgba(var(--tint-rgb),.045),transparent 160px),var(--background)}
+.nws-dlg-head{padding:26px 28px 20px;display:flex;flex-direction:column;gap:6px}
+.nws-dlg-eye{display:inline-flex;align-items:center;gap:8px;font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+.nws-dlg-title{font-size:22px;font-weight:600;letter-spacing:-.025em;line-height:1.15;padding-right:28px}
+.nws-dlg-sub{font-size:12px;color:var(--dim)}
+.nws-dlg-figs{display:flex;gap:28px;margin-top:14px}
+.nws-dlg .imp{padding:0 28px 26px}
+@media (max-width:640px){.nws-dlg-head{padding:22px 20px 16px}.nws-dlg .imp{padding:0 20px 22px}.nws-dlg-figs{gap:20px}}
+`;
 
 function Fig({ label, v, strong, dir }: { label: string; v: string; strong?: boolean; dir?: "up" | "down" | "flat" | null }) {
   return (
@@ -658,9 +698,13 @@ function NewsStyles() {
       .nws-row.is-past{opacity:.5}
       .nws-row.is-next{background:linear-gradient(90deg,rgba(var(--c,var(--theme-ui-rgb)),.09),transparent 70%)}
       .nws-time{font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums}
-      .nws-imp{display:inline-flex;align-items:center;gap:5px;margin-left:4px;padding:3px 9px;border:1px solid var(--line);border-radius:99px;background:transparent;color:var(--dim);font-size:10px;letter-spacing:.06em;cursor:pointer;transition:color .15s,border-color .15s,background .15s;flex:none}
-      .nws-imp:hover,.nws-imp.is-on{color:var(--foreground);border-color:rgba(var(--tint-rgb),.3)}
-      .nws-imp.is-on{background:rgba(var(--tint-rgb),.07)}
+      .nws-imp{display:inline-flex;align-items:center;gap:7px;height:26px;margin-left:6px;padding:0 9px 0 3px;border:0;border-radius:99px;background:linear-gradient(180deg,rgba(var(--tint-rgb),.1),rgba(var(--tint-rgb),.03));box-shadow:inset 0 0 0 1px rgba(var(--tint-rgb),.15),inset 0 1px 0 rgba(var(--tint-rgb),.12);color:var(--foreground);font-size:11px;font-weight:600;letter-spacing:.02em;cursor:pointer;flex:none;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,background .25s}
+      .nws-imp i{display:grid;place-items:center;width:20px;height:20px;border-radius:99px;background:rgb(var(--tint-rgb));color:rgb(var(--bg-rgb));font-style:normal}
+      .nws-imp-go{opacity:.45;transition:transform .25s cubic-bezier(.2,.8,.2,1),opacity .25s}
+      .nws-imp:hover{transform:translateY(-1px);box-shadow:inset 0 0 0 1px rgba(var(--tint-rgb),.3),inset 0 1px 0 rgba(var(--tint-rgb),.16),0 10px 22px -12px rgba(0,0,0,.9),0 0 20px -8px rgba(var(--tint-rgb),.4)}
+      .nws-imp:hover .nws-imp-go{opacity:1;transform:translate(1px,-1px)}
+      .nws-imp:active{transform:translateY(0) scale(.97)}
+      .nws-imp:focus-visible{outline:2px solid rgba(var(--tint-rgb),.5);outline-offset:2px}
       .nws-what{display:flex;align-items:center;gap:10px;min-width:0}
       .nws-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-weight:500}
       .nws-hi .nws-name{font-weight:600}
