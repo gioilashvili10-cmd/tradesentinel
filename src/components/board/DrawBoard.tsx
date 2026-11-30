@@ -117,7 +117,8 @@ async function idbSet(key: string, value: unknown): Promise<void> {
 }
 
 const PALETTE: { key: string; hex: string; name: string }[] = [
-  { key: "ink", hex: "ink", name: "Ink" },
+  { key: "black", hex: "#000000", name: "Black" },
+  { key: "white", hex: "#ffffff", name: "White" },
   { key: "gray", hex: "#9aa0a6", name: "Grey" },
   { key: "lviolet", hex: "#e879f9", name: "Pink" },
   { key: "violet", hex: "#a855f7", name: "Violet" },
@@ -128,7 +129,6 @@ const PALETTE: { key: string; hex: string; name: string }[] = [
   { key: "green", hex: "#16a34a", name: "Green" },
   { key: "lgreen", hex: "#4ade80", name: "Lime" },
   { key: "red", hex: "#ef4444", name: "Red" },
-  { key: "lred", hex: "#fb7185", name: "Coral" },
 ];
 
 const TOOLS: { id: Tool; label: string; key: string; icon: typeof Pencil; rotate?: boolean }[] = [
@@ -1651,7 +1651,7 @@ export function DrawBoard() {
   return (
     <div
       ref={wrapRef}
-      className="relative h-[calc(100dvh-3.5rem)] w-full touch-none select-none overflow-hidden"
+      className="relative -mt-14 h-[100dvh] w-full touch-none select-none overflow-hidden"
       style={
         dark
           ? { background: "#0b0b0d" }
@@ -1733,7 +1733,7 @@ export function DrawBoard() {
       )}
 
       {/* top-left: board theme + zoom */}
-      <div className={`absolute left-4 top-4 flex items-center gap-1 rounded-2xl p-1.5 ${glass}`}>
+      <div className={`absolute left-4 top-[60px] flex items-center gap-1 rounded-2xl p-1.5 ${glass}`}>
         <button type="button" title={dark ? "Light board" : "Dark board"} className={iconBtn(false)} onClick={() => setDark((v) => !v)}>
           {dark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
         </button>
@@ -1762,10 +1762,10 @@ export function DrawBoard() {
 
       {/* top-right: style panel */}
       {showStyle && (
-        <div className={`absolute right-4 top-4 w-[212px] space-y-3 rounded-2xl p-3 ${glass}`}>
+        <div className={`absolute right-4 top-[60px] w-[212px] space-y-3 rounded-2xl p-3 ${glass}`}>
           <div className="grid grid-cols-4 gap-2">
             {PALETTE.map((c) => {
-              const active = color === c.hex;
+              const active = color === c.hex || (color === "ink" && c.hex === (dark ? "#ffffff" : "#000000"));
               return (
                 <button
                   key={c.key}
@@ -1874,7 +1874,7 @@ export function DrawBoard() {
       )}
 
       <AnalysisPanel
-        className={`absolute left-4 top-[72px] z-30 w-[236px] rounded-2xl p-1.5 text-foreground ${glass}`}
+        className={`absolute left-4 top-[128px] z-30 w-[236px] rounded-2xl p-1.5 text-foreground ${glass}`}
         hasImage={shapesRef.current.some((s) => s.type === "image")}
         onCapture={() => void captureLatest()}
       />
