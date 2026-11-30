@@ -97,7 +97,7 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
 
   const E = useRef({
     stars: [] as Star[], groups: [] as Grp[], dust: [] as Dust[], clouds: [] as Cloud[],
-    yaw: 0.55, pitch: 0.07, dist: 760, tdist: 760,
+    yaw: 0.55, pitch: 0.2, dist: 760, tdist: 760,
     cx: 0, cy: 0, cz: 0, tx: 0, ty: 0, tz: 0,
     W: 0, H: 0, dpr: 1, f: 700,
     vyaw: 0, vpitch: 0, lm: 0,
@@ -233,7 +233,7 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
     const rgba = (c: [number, number, number], a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
     // ---- black hole: per-pixel lensed accretion disc (offscreen, upscaled) ----
-    const BH_W = 384, BH_H = 192, BH_U = 6.4, ROLL = 0.1;
+    const BH_W = 448, BH_H = 224, BH_U = 6.4, ROLL = 0.1, BHR = 54; // BHR: world radius of the shadow
     const bh = document.createElement("canvas"); bh.width = BH_W; bh.height = BH_H;
     const bhc = bh.getContext("2d")!;
     const bhImg = bhc.createImageData(BH_W, BH_H);
@@ -247,23 +247,32 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
     // stars from the background that fall into the hole (redshifting as they go)
     type Faller = { rho: number; a: number; y: number; vr: number; hold: number; hist: number[][] };
     const spawnF = (f: Faller, first: boolean) => {
-      f.rho = 7 + Math.random() * 5; f.a = Math.random() * 6.2832; f.y = (Math.random() - 0.5) * 0.8 * f.rho * 46;
-      f.vr = 1 + Math.random() * 0.8; f.hold = first ? Math.random() * 7 : 1 + Math.random() * 5; f.hist = [];
+      f.rho = 7 + Math.random() * 8; f.a = Math.random() * 6.2832; f.y = (Math.random() - 0.5) * 1.1 * f.rho * BHR;
+      f.vr = 0.9 + Math.random() * 0.9; f.hold = first ? Math.random() * 4 : 0.2 + Math.random() * 2.6; f.hist = [];
     };
-    const fallers: Faller[] = Array.from({ length: 7 }, () => { const f = { rho: 0, a: 0, y: 0, vr: 1, hold: 0, hist: [] as number[][] }; spawnF(f, true); return f; });
+    const fallers: Faller[] = Array.from({ length: 44 }, () => { const f = { rho: 0, a: 0, y: 0, vr: 1, hold: 0, hist: [] as number[][] }; spawnF(f, true); return f; });
     const meteors: { x: number; y: number; vx: number; vy: number; t: number }[] = [];
     let nextMeteor = 2, nextFlare = 6, flare = 0, lastRipple = -1e9;
-    const ringDust = Array.from({ length: 380 }, () => {
-      const rho = 1.9 + Math.pow(Math.random(), 1.35) * 7;
+    const ringDust = Array.from({ length: 900 }, () => {
+      const rho = 1.9 + Math.pow(Math.random(), 1.2) * 8.4;
       const g = (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
-      return { rho, a: Math.random() * 6.2832, w: 0.8 + Math.random() * 0.4, y: g * 0.4 * rho * 46, al: 0.2 + Math.random() * 0.55 };
+      return { rho, a: Math.random() * 6.2832, w: 0.8 + Math.random() * 0.4, y: g * 0.4 * rho * BHR, al: 0.2 + Math.random() * 0.55 };
     });
     const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    // hot-body colour ramp: deep ember -> orange -> warm white (not a flat yellow)
+    const RAMP: [number, number, number, number][] = [[0, 40, 8, 2], [0.2, 150, 42, 12], [0.42, 244, 110, 36], [0.64, 255, 170, 88], [0.82, 255, 220, 168], [0.94, 255, 243, 222], [1, 255, 253, 248]];
+    const ramp = (x: number, o: number, arr: Uint8ClampedArray) => {
+      let k = 1;
+      while (k < RAMP.length - 1 && x > RAMP[k][0]) k++;
+      const A = RAMP[k - 1], B = RAMP[k], f = Math.max(0, Math.min(1, (x - A[0]) / (B[0] - A[0])));
+      arr[o] = A[1] + (B[1] - A[1]) * f; arr[o + 1] = A[2] + (B[2] - A[2]) * f; arr[o + 2] = A[3] + (B[3] - A[3]) * f;
+    };
     const renderBH = (tt: number, s: number, sgn: number) => {
       bhS = s;
       const VH = 3.1 + 2.9 * s;
-      const kLine = 1 - smooth(0.05, 0.22, s);
-      const nearK = 0.3 + 0.5 * (1 - smooth(0.05, 0.6, s)); // the lifted image of the near side, under the shadow
+      const kLine = 1 - smooth(0.05, 0.26, s);
+      const nearK = 0.5 + 0.5 * smooth(0.05, 0.7, s); // how strong the lifted image UNDER the shadow is
+      const faceK = smooth(0.35, 0.95, s); // seen from above, the lensed image becomes a full ring
       for (let j = 0; j < BH_H; j++) {
         const v = ((j + 0.5) / BH_H * 2 - 1) * VH;
         const vs = v / s;
@@ -272,50 +281,57 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
           const r = Math.sqrt(u * u + v * v);
           const rho = Math.sqrt(u * u + vs * vs);
           let I = 0;
-          // primary disc: smooth, hot at the inner edge, slow spiral turbulence, bright on the approaching side
-          if (rho > 1.25 && rho < 6.3) {
+          let dop = 0.5; // 1 = approaching (left), 0 = receding
+          // 1. the disc itself: hot inner edge, spiral turbulence and dust lanes, brighter on the approaching side
+          if (rho > 1.2 && rho < 6.3) {
             const cosp = u / rho, sinp = -sgn * vs / rho;
             const farHalf = sinp >= 0;
             if (!farHalf || r > 1.02) {
               const a = Math.atan2(sinp, cosp) - tt * 0.6 * Math.pow(rho, -1.5);
-              const fall = Math.pow(1.45 / rho, 1.5) * smooth(1.25, 1.6, rho) * (1 - smooth(3.4, 6.2, rho));
-              const sw = 0.82 + 0.12 * Math.sin(2 * a + rho * 3.1) + 0.07 * Math.sin(5 * a - rho * 7.5 + 1.3);
-              const fine = 0.97 + 0.03 * Math.sin(rho * 17 + 2 * Math.sin(2 * a));
-              const knot = 1 + 0.18 * Math.pow(0.5 + 0.5 * Math.sin(2 * a + rho * 3.2 - 1), 8);
-              const D = 0.62 + 0.9 * (0.5 - 0.5 * cosp);
-              // the far half is replaced by its lifted image right above the shadow, so it fades in there
+              const fall = Math.pow(1.4 / rho, 1.7) * smooth(1.2, 1.5, rho) * (1 - smooth(3.6, 6.2, rho));
+              const arm = 0.72 + 0.16 * Math.sin(2 * a + rho * 3.1) + 0.1 * Math.sin(5 * a - rho * 7.5 + 1.3);
+              const lane = 0.93 + 0.07 * Math.sin(rho * 9 + 2.2 * Math.sin(2 * a));
+              const knot = 1 + 0.35 * Math.pow(0.5 + 0.5 * Math.sin(2 * a + rho * 3.2 - 1), 7);
+              dop = 0.5 - 0.5 * cosp;
+              const D = 0.5 + 1.05 * dop;
               const fh = farHalf ? 1 - (1 - smooth(1.0, 2.3, r)) * smooth(0, 0.55, sinp) : 1;
-              I += 0.85 * fall * sw * fine * knot * D * D * fh;
+              I += 1.55 * fall * arm * lane * knot * D * D * fh;
             }
           }
-          // razor-thin bright streak when seen nearly edge-on
-          if (kLine > 0.01 && rho > 1.2) {
-            const D = 0.85 + 0.8 * (0.5 - 0.5 * (u / Math.max(rho, 1e-3)));
-            const th = 0.014 + 0.006 * Math.min(rho, 6);
-            const dv = Math.max(0, Math.abs(u) - 1) / 3.4;
-            const taper = Math.exp(-dv * dv) * (1 - smooth(4.4, 6.2, Math.abs(u)));
-            I += kLine * 1.7 * Math.exp(-(v * v) / (2 * th * th)) * taper * D * D * (0.82 + 0.18 * Math.sin(u * 4.5 - tt * 2.6));
+          // 2. seen edge-on the disc is a razor-thin bright streak
+          if (kLine > 0.01) {
+            const D = 0.7 + 1.0 * (0.5 - 0.5 * (u / Math.max(rho, 1e-3)));
+            const th = 0.016 + 0.007 * Math.min(rho, 6);
+            const dv = Math.max(0, Math.abs(u) - 1) / 3.8;
+            const taper = Math.exp(-dv * dv) * (1 - smooth(4.6, 6.2, Math.abs(u))) * (0.5 + 0.5 * smooth(0.9, 1.35, Math.abs(u)));
+            const st = kLine * 2.4 * Math.exp(-(v * v) / (2 * th * th)) * taper * D * D * (0.8 + 0.2 * Math.sin(u * 4.5 - tt * 2.6));
+            I += st; if (st > 0.05) dop = 0.5 - 0.5 * u / Math.max(rho, 1e-3);
           }
-          if (r > 0.98 && r < 3.2) {
-            const sinT = v / r, cosT = u / r;
-            const Dd = 0.85 + 0.45 * (0.5 - 0.5 * cosT);
-            // lensed image of the disc: the far side bent up and over the shadow, a fainter copy underneath
-            const rl = 1.3 + 3.2 * (r - 1);
-            const prof = Math.pow(1.55 / rl, 1.5) * smooth(0.98, 1.03, r) * (1 - smooth(0.25, 1.0, r - 1));
+          // 3. gravitational lensing: the far side of the disc is bent up and over the shadow (and a fainter copy under it),
+          //    so a luminous loop wraps the hole all the way round
+          if (r > 0.99 && r < 3.4) {
+            const sinT = v / r, cosT = u / r, aT = Math.atan2(sinT, cosT);
+            const dl = 0.5 - 0.5 * cosT;
+            const Dd = 0.55 + 1.0 * dl;
             const farSide = sgn * v < 0;
-            const ang = farSide ? 0.4 + 0.6 * Math.pow(Math.abs(sinT), 0.8) : (0.2 + 0.8 * Math.abs(sinT)) * nearK;
-            const wob = 0.92 + 0.08 * Math.sin(3 * Math.atan2(sinT, cosT) + rl * 4 - tt * 0.5);
-            I += 1.25 * prof * ang * Dd * Dd * wob;
-            // soft glow hugging the horizon
-            I += 0.55 * Math.exp(-(r - 1) / 0.07) * smooth(0.98, 1.0, r) * (0.55 + 0.45 * (0.5 - 0.5 * cosT));
+            const side = farSide ? 1 : nearK;
+            const wid = (0.45 + 2.3 * Math.pow(Math.abs(sinT), 1.3)) * (1 + 0.9 * faceK) + 0.15;
+            const e1 = (r - 1) / (0.07 * wid), e2 = (r - 1) / (0.26 * wid);
+            const prof = (1.45 * Math.exp(-e1) + 0.62 * Math.exp(-e2)) * smooth(0.99, 1.025, r) * (1 - smooth(2.6, 3.3, r));
+            const turb = 0.9 + 0.1 * Math.sin(3 * aT + r * 6 - tt * 0.6) + 0.05 * Math.sin(7 * aT - r * 11 + tt * 0.4);
+            const lit = faceK > 0.01 ? (side * (1 - faceK) + faceK) : side;
+            const L = 1.25 * prof * lit * Dd * Dd * turb;
+            I += L; if (L > 0.04) dop = dop * 0.4 + dl * 0.6;
+            // the photon ring: one thin, near-white thread hugging the shadow all the way round
+            I += 1.1 * Math.exp(-Math.pow((r - 1.03) / 0.032, 2)) * (0.6 + 0.4 * dl);
           }
           const o = (j * BH_W + i) * 4;
           if (I < 0.002) { bhd[o + 3] = 0; continue; }
-          const x = 1 - Math.exp(-I * 0.85);
-          bhd[o] = 255 * Math.min(1, x * 1.4);
-          bhd[o + 1] = 255 * Math.min(1, x * x * 1.2 + x * 0.52);
-          bhd[o + 2] = 255 * Math.min(1, x * x * x * 1.3 + x * x * 0.26 + x * 0.05);
-          bhd[o + 3] = 255 * Math.min(1, x * 1.6);
+          const x = 1 - Math.exp(-I * 1.2);
+          // Doppler: the approaching side runs hotter (whiter), the receding side cooler (redder)
+          const temp = Math.min(1, x * (0.74 + 0.5 * dop));
+          ramp(temp, o, bhd);
+          bhd[o + 3] = 255 * Math.min(1, x * 1.7);
         }
       }
       bhc.putImageData(bhImg, 0, 0);
@@ -383,7 +399,7 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
       ctx.globalCompositeOperation = "lighter";
       const coreOk = proj(0, 0, 0);
       const cX = P[0], cY = P[1], cK = P[2], cZ = P[3];
-      const R0 = 46 * cK;
+      const R0 = BHR * cK;
       e.core.x = cX; e.core.y = cY; e.core.r = R0 * 3.2;
       // gravitational lensing: light from behind the hole is bent into an Einstein ring
       const thE = R0 * 1.05;
@@ -547,9 +563,9 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
       drawStars(false); // behind the hole
 
       if (coreOk) {
-        const warm: [number, number, number] = [255, 226, 190];
+        const warm: [number, number, number] = [255, 170, 110];
         const halo = ctx.createRadialGradient(cX, cY, R0 * 0.6, cX, cY, R0 * 6.5);
-        halo.addColorStop(0, rgba(warm, 0.10)); halo.addColorStop(0.3, rgba([255, 190, 120], 0.035)); halo.addColorStop(1, "rgba(0,0,0,0)");
+        halo.addColorStop(0, rgba(warm, 0.16)); halo.addColorStop(0.28, rgba([240, 120, 60], 0.06)); halo.addColorStop(0.6, rgba([200, 80, 40], 0.018)); halo.addColorStop(1, "rgba(0,0,0,0)");
         ctx.fillStyle = halo; ctx.fillRect(cX - R0 * 6.5, cY - R0 * 6.5, R0 * 13, R0 * 13);
         // the shadow: clean, pure black
         ctx.globalCompositeOperation = "source-over";
@@ -585,10 +601,16 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
         ctx.drawImage(bl2, -BH_U * R0, -VH * R0, BH_U * 2 * R0, VH * 2 * R0);
         ctx.restore();
         ctx.globalAlpha = 1;
+        // a wide, warm bloom: the glow the whole flow throws on the surrounding sky
+        const bloom = ctx.createRadialGradient(cX, cY, R0 * 0.9, cX, cY, R0 * 7.5);
+        bloom.addColorStop(0, `rgba(255,176,96,${0.2 * ig * breath * (1 + 0.6 * flare)})`);
+        bloom.addColorStop(0.22, `rgba(236,106,44,${0.075 * ig * breath})`);
+        bloom.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = bloom; ctx.fillRect(cX - R0 * 7.5, cY - R0 * 7.5, R0 * 15, R0 * 15);
         // hot-spot where the approaching side of the disc beams toward us
         const hx = cX - Math.cos(ROLL) * R0 * 1.15, hy = cY - Math.sin(ROLL) * R0 * 1.15;
         const hs = ctx.createRadialGradient(hx, hy, 0, hx, hy, R0 * 1.0);
-        hs.addColorStop(0, `rgba(255,248,236,${Math.min(1, 0.28 + 0.35 * flare)})`); hs.addColorStop(0.35, `rgba(255,214,160,${0.1 + 0.15 * flare})`); hs.addColorStop(1, "rgba(255,190,120,0)");
+        hs.addColorStop(0, `rgba(255,246,232,${Math.min(1, 0.22 + 0.35 * flare)})`); hs.addColorStop(0.35, `rgba(255,170,100,${0.08 + 0.14 * flare})`); hs.addColorStop(1, "rgba(240,110,50,0)");
         ctx.fillStyle = hs; ctx.fillRect(hx - R0, hy - R0, R0 * 2, R0 * 2);
         // crisp inner rim of the photon ring
         const rl = ctx.createLinearGradient(cX - R0, cY, cX + R0, cY);
@@ -601,16 +623,21 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
         for (const d of ringDust) {
           // dust spirals slowly inward and is reborn at the rim
           d.a += dt * 0.55 * d.w * Math.pow(d.rho, -1.5) * (1 + 2.6 * bhProx);
-          d.rho -= dt * 0.06 * d.w;
-          if (d.rho < 1.4) { d.rho = 7 + Math.random() * 1.9; d.a = Math.random() * 6.2832; }
+          d.rho -= dt * (0.05 + 0.5 / (d.rho * d.rho)) * d.w * (1 + 1.2 * bhProx);
+          if (d.rho < 1.3) { d.rho = 7.5 + Math.random() * 2.2; d.a = Math.random() * 6.2832; }
           const ang = d.a;
-          if (!proj(Math.cos(ang) * d.rho * 46, d.y, Math.sin(ang) * d.rho * 46)) continue;
+          if (!proj(Math.cos(ang) * d.rho * BHR, d.y, Math.sin(ang) * d.rho * BHR)) continue;
           const x1 = P[0] - cX, y1 = P[1] - cY, z1 = P[3];
           if (x1 * x1 + y1 * y1 < R0 * R0 * 1.12) continue;
           const cs = Math.max(-1, Math.min(1, x1 / (R0 * d.rho)));
-          const al = Math.min(1, d.al * (0.45 + 0.8 * (0.5 - 0.5 * cs)) * Math.min(1, 1500 / z1)) * ig * smooth(1.4, 2.2, d.rho) * (1 - smooth(8, 9.2, d.rho));
-          ctx.fillStyle = `rgba(255,${(214 + 36 * al) | 0},${(170 + 70 * al) | 0},${al * 0.8})`;
-          ctx.beginPath(); ctx.arc(cX + x1 * cr - y1 * sr, cY + x1 * sr + y1 * cr, 0.55 + 0.5 * al, 0, 6.2832); ctx.fill();
+          const al = Math.min(1, d.al * (0.45 + 0.8 * (0.5 - 0.5 * cs)) * Math.min(1, 1500 / z1)) * ig * smooth(1.25, 1.8, d.rho) * (1 - smooth(8.4, 9.8, d.rho));
+          // each speck is drawn as a streak along its orbit: the nearer the hole, the longer and whiter it gets (matter being dragged in)
+          const near = 1 - smooth(1.4, 6, d.rho);
+          if (!proj(Math.cos(ang - (0.025 + 0.2 * near)) * d.rho * BHR, d.y, Math.sin(ang - (0.025 + 0.2 * near)) * d.rho * BHR)) continue;
+          const x2 = P[0] - cX, y2 = P[1] - cY;
+          ctx.strokeStyle = `rgba(255,${(150 + 100 * near + 40 * al) | 0},${(95 + 130 * near) | 0},${Math.min(1, al * (0.8 + 0.6 * near))})`;
+          ctx.lineWidth = 0.5 + 0.6 * al + 0.5 * near;
+          ctx.beginPath(); ctx.moveTo(cX + x1 * cr - y1 * sr, cY + x1 * sr + y1 * cr); ctx.lineTo(cX + x2 * cr - y2 * sr, cY + x2 * sr + y2 * cr); ctx.stroke();
         }
         // infalling stars: comet trails that stretch and redden toward the horizon
         ctx.lineCap = "round";
@@ -619,24 +646,24 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
           if (f.hold > 0) { f.hold -= dt; continue; }
           const rate = f.vr * (0.5 + 9 / (f.rho * f.rho));
           f.rho -= dt * rate;
-          f.a += dt * 1.25 * Math.pow(f.rho, -1.5) * 1.6;
+          f.a += dt * 1.25 * Math.pow(f.rho, -1.5) * 2.4;
           f.y *= Math.exp(-dt * 0.32 * (1 + 3 / f.rho));
           f.hist.push([f.rho, f.a, f.y]);
-          if (f.hist.length > 26) f.hist.shift();
+          if (f.hist.length > 46) f.hist.shift();
           if (f.rho < 1.1) { flare = Math.min(1.2, flare + 0.35); spawnF(f, false); continue; }
           const red = smooth(1.1, 2.6, f.rho), fadeIn = Math.min(1, f.hist.length / 8);
           let px = NaN, py = NaN;
           const n = f.hist.length;
           for (let i = 0; i < n; i++) {
             const h = f.hist[i];
-            if (!proj(Math.cos(h[1]) * h[0] * 46, h[2], Math.sin(h[1]) * h[0] * 46)) { px = NaN; continue; }
+            if (!proj(Math.cos(h[1]) * h[0] * BHR, h[2], Math.sin(h[1]) * h[0] * BHR)) { px = NaN; continue; }
             if (P[3] > cZ) lens();
             const x = P[0], y = P[1];
             if (!Number.isNaN(px)) {
               const k = i / (n - 1);
-              const al = k * k * k * 0.7 * red * fadeIn * ig;
-              ctx.strokeStyle = `rgba(255,${(168 + 72 * red) | 0},${(120 + 100 * red) | 0},${al})`;
-              ctx.lineWidth = 0.2 + 0.9 * k;
+              const al = k * k * 0.95 * (0.35 + 0.65 * red) * fadeIn * ig;
+              ctx.strokeStyle = `rgba(255,${(120 + 120 * red) | 0},${(70 + 130 * red) | 0},${al})`;
+              ctx.lineWidth = 0.3 + 1.5 * k;
               ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
             }
             px = x; py = y;
@@ -767,7 +794,7 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
     e.tx = g.cx; e.ty = g.cy; e.tz = g.cz; e.tdist = 520;
     setPanel(false);
   };
-  const reset = () => { focusGroup(null); setSel(null); setPanel(false); const e = E.current; e.yaw = 0.55; e.pitch = 0.07; };
+  const reset = () => { focusGroup(null); setSel(null); setPanel(false); const e = E.current; e.yaw = 0.55; e.pitch = 0.2; };
 
   useEffect(() => {
     const k = (ev: KeyboardEvent) => {
