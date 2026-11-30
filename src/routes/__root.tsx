@@ -401,7 +401,16 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
           {/* the island is fixed to the viewport (not sticky): menus lock the body's scroll, which would break sticky and throw the island to the top of the page */}
           <div className="h-14 shrink-0" aria-hidden />
           <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex h-14 items-start justify-center px-3 pt-2">
-            <div className="isl pointer-events-auto">
+            <div
+              className="isl pointer-events-auto"
+              // choosing a page ends the "hover" session: the bar then folds the moment the pointer leaves (no 2 s wait); a plain hover keeps the wait
+              onClickCapture={(e) => {
+                if ((e.target as HTMLElement).closest?.("a.isl-nav-item")) e.currentTarget.dataset.fast = "1";
+              }}
+              onPointerEnter={(e) => {
+                delete e.currentTarget.dataset.fast;
+              }}
+            >
               <div className="isl-row">
                 <div className="isl-brand">
                   <LogoMark className="h-4 w-4 text-foreground" />

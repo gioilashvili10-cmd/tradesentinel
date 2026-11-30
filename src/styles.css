@@ -3735,3 +3735,4 @@ html .lp .lp-switch button[aria-selected="true"], html .lp .lp-switch button[ari
 /* the bar folds back 2 s after the pointer leaves (it opens at once); the open-state rules above set their own, shorter delays */
 .isl .isl-x { transition-delay: 2000ms; }
 .isl .isl-x-in { transition-delay: 2000ms; }
+.isl[data-fast] .isl-x, .isl[data-fast] .isl-x-in, .isl[data-fast] .isl-nav-item { transition-delay: 0ms; }
