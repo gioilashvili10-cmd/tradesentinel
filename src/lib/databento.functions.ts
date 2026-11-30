@@ -19,16 +19,18 @@ export function unpackBars(s: string): Bar[] {
   });
 }
 
-const cache = new Map<string, { at: number; bars: Bar[] }>();
-const CACHE_MAX = 40;
+const cache = new Map<string, { at: number; csv: string }>();
+const CACHE_MAX = 16;
+const CACHE_MAX_CHARS = 2_000_000;
 
 type Fail = { ok: false; error: "no_key" | "bad_key" | "unsupported" | "bad_range" | "no_data" | "source_error"; detail: string };
 const fail = (error: Fail["error"], detail = ""): Fail => ({ ok: false, error, detail });
 
 /**
  * Candles for CME futures from Databento, for a window you pick (e.g. 45 days starting 2021-03-01).
- *  - default: 1-minute data, optionally aggregated to 5/15/60 minutes on the server (the candles are streamed, never held as text)
+ *  - default: 1-minute data, optionally aggregated to 5/15/60 minutes on the server (that rare path is parsed there so the answer stays small)
  *  - tier "hour": hourly candles straight from the provider — years in one call (the long-history tier for high timeframes)
+ * The server forwards the provider's CSV untouched and the browser parses it (csvToBars).
  * The API key lives only in the server environment (DATABENTO_API_KEY) and never reaches the browser.
  */
 export const fetchFuturesBars = createServerFn({ method: "POST" })
@@ -43,7 +45,7 @@ export const fetchFuturesBars = createServerFn({ method: "POST" })
       tier: z.enum(["fine", "hour"]).optional(),
     }),
   )
-  .handler(async ({ data }): Promise<{ ok: true; packed: string } | Fail> => {
+  .handler(async ({ data }): Promise<{ ok: true; csv: string; agg: number } | { ok: true; packed: string } | Fail> => {
     const key = process.env.DATABENTO_API_KEY;
     if (!key) return fail("no_key");
     const sym = databentoSymbol(data.symbol);
@@ -56,9 +58,9 @@ export const fetchFuturesBars = createServerFn({ method: "POST" })
 
     const schema = hour ? "ohlcv-1h" : "ohlcv-1m";
     const agg = hour ? 1 : data.aggMin ?? 1;
-    const ck = `${sym}|${schema}|${win.start}|${win.end}|${agg}`;
+    const ck = `${sym}|${schema}|${win.start}|${win.end}`;
     const hit = cache.get(ck);
-    if (hit && Date.now() - hit.at < 30 * 60_000) return { ok: true, packed: packBars(hit.bars) };
+    if (hit && Date.now() - hit.at < 30 * 60_000) return { ok: true, csv: hit.csv, agg };
 
     const body = new URLSearchParams({
       dataset: DATABENTO_DATASET,
@@ -95,15 +97,28 @@ export const fetchFuturesBars = createServerFn({ method: "POST" })
       console.error("databento error", res.status, msg);
       return fail(res.status === 422 ? "bad_range" : "source_error", `Databento HTTP ${res.status}: ${msg.replace(/\s+/g, " ").slice(0, 140)}`);
     }
-    let bars: Bar[];
+    if (agg > 1) {
+      // coarser candles over a long span: aggregating here keeps the answer small (the CSV would be many MB)
+      try {
+        if (!res.body) return fail("source_error", "empty response");
+        const bars = await readOhlcvCsv(res.body, agg);
+        if (bars.length < 100) return fail("no_data");
+        return { ok: true, packed: packBars(bars) };
+      } catch (e) {
+        return fail("source_error", `stream: ${e instanceof Error ? e.message : String(e)}`.slice(0, 160));
+      }
+    }
+    // The server only forwards the CSV (a Worker has a tiny CPU budget); the browser turns it into candles.
+    let csv = "";
     try {
-      if (!res.body) return fail("source_error", "empty response");
-      bars = await readOhlcvCsv(res.body, agg);
+      csv = await res.text();
     } catch (e) {
       return fail("source_error", `stream: ${e instanceof Error ? e.message : String(e)}`.slice(0, 160));
     }
-    if (bars.length < (hour ? 20 : 100)) return fail("no_data");
-    if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value as string);
-    cache.set(ck, { at: Date.now(), bars });
-    return { ok: true, packed: packBars(bars) };
+    if (csv.length < (hour ? 2_000 : 10_000)) return fail("no_data");
+    if (csv.length <= CACHE_MAX_CHARS) {
+      if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value as string);
+      cache.set(ck, { at: Date.now(), csv });
+    }
+    return { ok: true, csv, agg };
   });

@@ -152,3 +152,38 @@ export async function readOhlcvCsv(body: ReadableStream<Uint8Array>, aggMin: num
   if (tail) out.push(tail);
   return tidyBars(out);
 }
+
+/**
+ * Same as readOhlcvCsv but for a CSV that is already text: it runs in the browser, so the server only forwards the
+ * provider's answer (the server has a tiny CPU budget per request; parsing tens of thousands of rows there made loads fail).
+ */
+export function csvToBars(text: string, aggMin: number): Bar[] {
+  const parse = ohlcvLineParser();
+  const out: Bar[] = [];
+  const ms = Math.max(1, aggMin) * 60_000;
+  let cur: Bar | null = null;
+  let s = 0;
+  for (;;) {
+    const nl = text.indexOf("\n", s);
+    const b = parse(nl === -1 ? text.slice(s) : text.slice(s, nl));
+    if (b) {
+      if (ms === 60_000) out.push(b);
+      else {
+        const k = Math.floor(b.t / ms) * ms;
+        if (cur && cur.t === k) {
+          if (b.h > cur.h) cur.h = b.h;
+          if (b.l < cur.l) cur.l = b.l;
+          cur.c = b.c;
+          if (b.v != null) cur.v = (cur.v ?? 0) + b.v;
+        } else {
+          if (cur) out.push(cur);
+          cur = { t: k, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v };
+        }
+      }
+    }
+    if (nl === -1) break;
+    s = nl + 1;
+  }
+  if (cur) out.push(cur);
+  return tidyBars(out);
+}

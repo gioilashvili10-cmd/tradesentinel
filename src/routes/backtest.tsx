@@ -16,7 +16,7 @@ import { StartDatePicker } from "@/components/backtest/StartDatePicker";
 import { ChartSettings } from "@/components/backtest/ChartSettings";
 import { fetchBacktestBars, fetchDailyHistory } from "@/lib/backtest.functions";
 import { fetchFuturesBars, unpackBars } from "@/lib/databento.functions";
-import { DATABENTO_MIN_DATE, MICRO_START, MICRO_TWIN, hasDeepHistory, tidyBars } from "@/lib/backtest/databento";
+import { DATABENTO_MIN_DATE, MICRO_START, MICRO_TWIN, csvToBars, hasDeepHistory, tidyBars } from "@/lib/backtest/databento";
 import {
   INSTRUMENTS, TIMEFRAMES, anchorOf, baseIntervalMin, nextBucketStart, parseCsv, sessionDay, type Bar, type Instrument, type Tier,
 } from "@/lib/backtest/core";
@@ -123,7 +123,11 @@ function BacktestPage() {
   const fetchDeepRaw = useServerFn(fetchFuturesBars);
   const fetchDeep = async (args: Parameters<typeof fetchDeepRaw>[0]) => {
     const r = await fetchDeepRaw(args);
-    return r.ok ? { ok: true as const, bars: unpackBars(r.packed) } : r;
+    if (!r.ok) return r;
+    if ("packed" in r) return { ok: true as const, bars: unpackBars(r.packed) };
+    const bars = csvToBars(r.csv, r.agg);
+    const hour = (args as { data: { tier?: string } }).data.tier === "hour";
+    return bars.length < (hour ? 20 : 100) ? { ok: false as const, error: "no_data" as const, detail: "" } : { ok: true as const, bars };
   };
   const fetchDaily = useServerFn(fetchDailyHistory);
   const [phase, setPhase] = useState<"setup" | "replay">("setup");
