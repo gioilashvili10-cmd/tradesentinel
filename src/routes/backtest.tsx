@@ -24,7 +24,8 @@ import {
   cancelOrder, checkLevels, closePartial, computeStats, marketOrder, moveOrder, newState, onBar, placeOrder, propBlock, propView, restartAttempt, reversePosition, setLevels, unrealized,
   type Side, type State,
 } from "@/lib/backtest/engine";
-import { DEFAULT_RULES, PRESETS, applyPreset, dayKeyOf, type PropRules } from "@/lib/backtest/prop";
+import { DEFAULT_RULES, dayKeyOf, type PropRules } from "@/lib/backtest/prop";
+import { FirmRulesPicker } from "@/components/backtest/FirmRules";
 import { setChartTz, tzLabel, wallDate } from "@/lib/backtest/axis";
 import { deleteSession, deleteSessionRec, loadSessionRecs, loadSessions, restoreSessionRecs, saveSessionRec, type SavedSession, type SessionRec } from "@/lib/backtest/sessions";
 import { deleteSessionBars, getSessionBars, getSessionBarsLoose, putSessionBars } from "@/lib/backtest/barsCache";
@@ -1835,17 +1836,12 @@ function BacktestPage() {
                       <div className="text-[13.5px] font-semibold">Prop firm rules</div>
                       <div className="text-[12px] text-muted-foreground">Profit target, max loss and daily loss limit.</div>
                     </div>
-                    <NwSwitch label="Prop firm rules" on={rules.enabled} onClick={() => setRules((r) => (r.enabled ? { ...r, enabled: false } : applyPreset(r.preset === "custom" ? "topstep" : r.preset, balance, { ...r, enabled: true })))} />
+                    <NwSwitch label="Prop firm rules" on={rules.enabled} onClick={() => setRules((r) => ({ ...r, enabled: !r.enabled }))} />
                   </div>
                   {rules.enabled && (
                     <div className="nw-rules">
+                      <FirmRulesPicker rules={rules} setRules={setRules} balance={balance} setBalance={setBalance}>
                       <div className="nw-grid nw-grid-3">
-                        <NwField label="Preset">
-                          <select className="ctl" aria-label="Prop firm preset" value={rules.preset} onChange={(e) => setRules((r) => applyPreset(e.target.value, balance, r))}>
-                            {PRESETS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-                            <option value="custom">Custom</option>
-                          </select>
-                        </NwField>
                         <NwField label="Profit target ($)"><input type="number" min={0} step="any" value={rules.target} onChange={(e) => setRules((r) => ({ ...r, target: Math.max(0, Number(e.target.value)), preset: "custom" }))} className="ctl" /></NwField>
                         <NwField label="Max loss ($)"><input type="number" min={1} step="any" value={rules.maxLoss} onChange={(e) => setRules((r) => ({ ...r, maxLoss: Math.max(1, Number(e.target.value)), preset: "custom" }))} className="ctl" /></NwField>
                         <NwField label="Loss type">
@@ -1863,6 +1859,7 @@ function BacktestPage() {
                           </select>
                         </NwField>
                       </div>
+                      </FirmRulesPicker>
                       <details className="nw-more">
                         <summary>More options</summary>
                         <div className="nw-grid nw-grid-3">
