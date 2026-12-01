@@ -28,6 +28,7 @@ import { DEFAULT_RULES, PRESETS, applyPreset, dayKeyOf, type PropRules } from "@
 import { setChartTz, tzLabel, wallDate } from "@/lib/backtest/axis";
 import { deleteSession, deleteSessionRec, loadSessionRecs, loadSessions, restoreSessionRecs, saveSessionRec, type SavedSession, type SessionRec } from "@/lib/backtest/sessions";
 import { deleteSessionBars, getSessionBars, getSessionBarsLoose, putSessionBars } from "@/lib/backtest/barsCache";
+import { supabase } from "@/integrations/supabase/client";
 import { SessionsHub } from "@/components/backtest/SessionsHub";
 import { DrawStyleBar, DrawToolbar } from "@/components/backtest/DrawToolbar";
 import { DrawSettings } from "@/components/backtest/DrawSettings";
@@ -121,13 +122,59 @@ function extraBars(s: State, t: number, store: Record<string, Bar[]>): Record<st
 function BacktestPage() {
   const fetchBars = useServerFn(fetchBacktestBars);
   const fetchDeepRaw = useServerFn(fetchFuturesBars);
-  const fetchDeep = async (args: Parameters<typeof fetchDeepRaw>[0], post?: number) => {
+  /** Finished history never changes, so a piece that ended more than 4 days ago is kept in the browser and never fetched twice. */
+  const pieceKey = (d: { symbol: string; from: string; days: number; tier?: string }) =>
+    `${location.origin}/__bars/${d.symbol}/${d.tier === "hour" ? "h" : "m"}/${d.from}/${d.days}`;
+  const settled = (d: { from: string; days: number }) => Date.parse(d.from + "T00:00:00Z") + d.days * 86_400_000 < Date.now() - 4 * 86_400_000;
+  type Fetched = { ok: true; bars: Bar[] } | { ok: false; error: string; detail?: string };
+  const toBars = (csv: string, post: number, hour: boolean): Fetched => {
+    const bars = csvToBars(csv, post);
+    return bars.length < (hour ? 20 : 100) ? { ok: false, error: "no_data", detail: "" } : { ok: true, bars };
+  };
+  const fetchDeep = async (args: Parameters<typeof fetchDeepRaw>[0], post?: number): Promise<Fetched> => {
+    const d = (args as { data: { symbol: string; from: string; days: number; tier?: "fine" | "hour"; aggMin?: number } }).data;
+    const hour = d.tier === "hour";
+    const agg = post ?? d.aggMin ?? 1; // the server sends 1-minute candles; coarser ones are merged here
+    // 1) the browser's own copy
+    let store: Cache | null = null;
+    const ck = pieceKey(d);
+    try {
+      store = typeof caches !== "undefined" ? await caches.open("essence-bars-v1") : null;
+      const hit = store ? await store.match(ck) : undefined;
+      if (hit) {
+        const r = toBars(await hit.text(), agg, hour);
+        if (r.ok) return r;
+        await store?.delete(ck);
+      }
+    } catch { /* no browser cache here: carry on */ }
+    // 2) streamed from the server (it only passes the provider's bytes along; this parser runs here)
+    try {
+      const { data: sess } = await supabase.auth.getSession();
+      const token = sess.session?.access_token;
+      const res = await fetch("/api/bars", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ symbol: d.symbol, from: d.from, days: d.days, ...(hour ? { tier: "hour" } : {}) }),
+      });
+      const type = res.headers.get("content-type") ?? "";
+      if (res.ok && type.includes("text/csv")) {
+        const text = await res.text();
+        const r = toBars(text, agg, hour);
+        if (r.ok && store && settled(d)) store.put(ck, new Response(text, { headers: { "Content-Type": "text/csv" } })).catch(() => {});
+        return r;
+      }
+      if (type.includes("application/json")) {
+        const j = (await res.json().catch(() => null)) as { error?: string; detail?: string } | null;
+        if (j?.error && j.error !== "unauthorized") return { ok: false, error: j.error, detail: j.detail };
+      } else {
+        await res.body?.cancel().catch(() => {});
+      }
+    } catch { /* fall through to the older route */ }
+    // 3) fallback: the server-function route
     const r = await fetchDeepRaw(args);
     if (!r.ok) return r;
-    if ("packed" in r) return { ok: true as const, bars: unpackBars(r.packed) };
-    const bars = csvToBars(r.csv, post ?? r.agg);
-    const hour = (args as { data: { tier?: string } }).data.tier === "hour";
-    return bars.length < (hour ? 20 : 100) ? { ok: false as const, error: "no_data" as const, detail: "" } : { ok: true as const, bars };
+    if ("packed" in r) return { ok: true, bars: unpackBars(r.packed) };
+    return toBars(r.csv, post ?? r.agg, hour);
   };
   const fetchDaily = useServerFn(fetchDailyHistory);
   const [phase, setPhase] = useState<"setup" | "replay">("setup");

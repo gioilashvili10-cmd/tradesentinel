@@ -29,6 +29,7 @@ import { Route as ThankYouRouteImport } from './routes/thank-you'
 import { Route as GalaxyRouteImport } from './routes/galaxy'
 import { Route as CheckoutCycleRouteImport } from './routes/checkout.$cycle'
 import { Route as TradeIdRouteImport } from './routes/trade.$id'
+import { Route as ApiBarsRouteImport } from './routes/api/bars'
 import { Route as ApiPublicWhopWebhookRouteImport } from './routes/api/public/whop/webhook'
 
 const IndexRoute = IndexRouteImport.update({
@@ -131,6 +132,11 @@ const TradeIdRoute = TradeIdRouteImport.update({
   path: '/trade/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiBarsRoute = ApiBarsRouteImport.update({
+  id: '/api/bars',
+  path: '/api/bars',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicWhopWebhookRoute =
   ApiPublicWhopWebhookRouteImport.update({
     id: '/api/public/whop/webhook',
@@ -159,6 +165,7 @@ export interface FileRoutesByFullPath {
   '/galaxy': typeof GalaxyRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
+  '/api/bars': typeof ApiBarsRoute
   '/api/public/whop/webhook': typeof ApiPublicWhopWebhookRoute
 }
 export interface FileRoutesByTo {
@@ -182,6 +189,7 @@ export interface FileRoutesByTo {
   '/galaxy': typeof GalaxyRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
+  '/api/bars': typeof ApiBarsRoute
   '/api/public/whop/webhook': typeof ApiPublicWhopWebhookRoute
 }
 export interface FileRoutesById {
@@ -206,6 +214,7 @@ export interface FileRoutesById {
   '/galaxy': typeof GalaxyRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
+  '/api/bars': typeof ApiBarsRoute
   '/api/public/whop/webhook': typeof ApiPublicWhopWebhookRoute
 }
 export interface FileRouteTypes {
@@ -231,6 +240,7 @@ export interface FileRouteTypes {
     | '/galaxy'
     | '/checkout/$cycle'
     | '/trade/$id'
+    | '/api/bars'
     | '/api/public/whop/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -254,6 +264,7 @@ export interface FileRouteTypes {
     | '/galaxy'
     | '/checkout/$cycle'
     | '/trade/$id'
+    | '/api/bars'
     | '/api/public/whop/webhook'
   id:
     | '__root__'
@@ -277,6 +288,7 @@ export interface FileRouteTypes {
     | '/galaxy'
     | '/checkout/$cycle'
     | '/trade/$id'
+    | '/api/bars'
     | '/api/public/whop/webhook'
   fileRoutesById: FileRoutesById
 }
@@ -301,6 +313,7 @@ export interface RootRouteChildren {
   GalaxyRoute: typeof GalaxyRoute
   CheckoutCycleRoute: typeof CheckoutCycleRoute
   TradeIdRoute: typeof TradeIdRoute
+  ApiBarsRoute: typeof ApiBarsRoute
   ApiPublicWhopWebhookRoute: typeof ApiPublicWhopWebhookRoute
 }
 
@@ -446,6 +459,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TradeIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/bars': {
+      id: '/api/bars'
+      path: '/api/bars'
+      fullPath: '/api/bars'
+      preLoaderRoute: typeof ApiBarsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/whop/webhook': {
       id: '/api/public/whop/webhook'
       path: '/api/public/whop/webhook'
@@ -477,6 +497,7 @@ const rootRouteChildren: RootRouteChildren = {
   GalaxyRoute: GalaxyRoute,
   CheckoutCycleRoute: CheckoutCycleRoute,
   TradeIdRoute: TradeIdRoute,
+  ApiBarsRoute: ApiBarsRoute,
   ApiPublicWhopWebhookRoute: ApiPublicWhopWebhookRoute,
 }
 export const routeTree = rootRouteImport
