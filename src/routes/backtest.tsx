@@ -123,7 +123,7 @@ function BacktestPage() {
   const fetchBars = useServerFn(fetchBacktestBars);
   const fetchDeepRaw = useServerFn(fetchFuturesBars);
   /** Finished history never changes, so a piece that ended more than 4 days ago is kept in the browser and never fetched twice. */
-  const pieceKey = (d: { symbol: string; from: string; days: number; tier?: string }) =>
+  const barsCacheUrl = (d: { symbol: string; from: string; days: number; tier?: string }) =>
     `${location.origin}/__bars/${d.symbol}/${d.tier === "hour" ? "h" : "m"}/${d.from}/${d.days}`;
   const settled = (d: { from: string; days: number }) => Date.parse(d.from + "T00:00:00Z") + d.days * 86_400_000 < Date.now() - 4 * 86_400_000;
   type Fetched = { ok: true; bars: Bar[] } | { ok: false; error: string; detail?: string };
@@ -137,7 +137,7 @@ function BacktestPage() {
     const agg = post ?? d.aggMin ?? 1; // the server sends 1-minute candles; coarser ones are merged here
     // 1) the browser's own copy
     let store: Cache | null = null;
-    const ck = pieceKey(d);
+    const ck = barsCacheUrl(d);
     try {
       store = typeof caches !== "undefined" ? await caches.open("essence-bars-v1") : null;
       const hit = store ? await store.match(ck) : undefined;
