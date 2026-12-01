@@ -59,6 +59,8 @@ import {
 import { toast } from "sonner";
 import { ManageUserAccess } from "@/components/admin/ManageUserAccess";
 import { PhotoMigration } from "@/components/admin/PhotoMigration";
+import { RevenueCard } from "@/components/admin/RevenueCard";
+import { MetricCard } from "@/components/journal/MetricCard";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -103,56 +105,10 @@ function csvCell(v: unknown) {
   return `"${s.replace(/"/g, '""')}"`;
 }
 
-const CARD = "relative overflow-hidden rounded-2xl border border-border/60 bg-gradient-to-b from-card to-card/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]";
+const CARD = "premium-card admin-flat overflow-hidden";
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{children}</div>;
-}
-
-function Stat({
-  icon: Icon,
-  label,
-  value,
-  sub,
-  accent,
-  children,
-}: {
-  icon: typeof Users;
-  label: string;
-  value: number | string;
-  sub?: React.ReactNode;
-  accent?: "gold";
-  children?: React.ReactNode;
-}) {
-  return (
-    <div className={cn(CARD, "p-4")}>
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full opacity-60 blur-2xl"
-        style={{ background: accent === "gold" ? "rgba(250,204,21,.10)" : "rgba(var(--theme-ui-rgb),calc(.12*var(--glow)))" }}
-      />
-      <div className="relative flex items-start justify-between">
-        <Eyebrow>{label}</Eyebrow>
-        <Icon className={cn("h-3.5 w-3.5", accent === "gold" ? "text-amber-400/80" : "text-muted-foreground/70")} />
-      </div>
-      <div className="metric-num relative mt-2 text-[28px] font-bold leading-none tabular-nums">{value}</div>
-      {sub && <div className="relative mt-2 text-[11px] leading-snug text-muted-foreground">{sub}</div>}
-      {children}
-    </div>
-  );
-}
-
-function Meter({ label, n, total }: { label: string; n: number; total: number }) {
-  const pct = total ? (n / total) * 100 : 0;
-  return (
-    <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-      <span className="w-6 shrink-0">{label}</span>
-      <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted/70">
-        <div className="h-full rounded-full bg-primary/80" style={{ width: `${pct}%` }} />
-      </div>
-      <span className="w-12 shrink-0 text-right tabular-nums">{n} · {pct.toFixed(0)}%</span>
-    </div>
-  );
 }
 
 function SignupChart({ days }: { days: { a: number; n: number }[] }) {
@@ -476,6 +432,8 @@ function AdminPage() {
   }
 
   const planTotal = Math.max(1, m.total);
+  // the user count day by day over the last 30 days (what it was a month ago, plus everyone who joined since)
+  const usersSpark = m.days.reduce<number[]>((acc, d) => { acc.push((acc[acc.length - 1] ?? m.total - m.new30) + d.n); return acc; }, []);
   const segs = [
     { key: "free" as const, label: "Free", n: m.free, bar: "bg-muted-foreground/45", dot: "bg-muted-foreground/60" },
     { key: "trial" as const, label: "Trial", n: m.trial, bar: "bg-emerald-400/75", dot: "bg-emerald-400" },
@@ -543,21 +501,31 @@ function AdminPage() {
       </header>
 
       {/* ───────────── overview ───────────── */}
+      <RevenueCard />
+
       <section aria-label="Overview" className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Stat icon={Users} label="Users" value={m.total} sub={<>{m.verified} verified · <button className="underline-offset-2 hover:text-foreground hover:underline" onClick={() => showRows("all", "unverified")}>{m.unverified} unverified</button></>} />
-        <Stat icon={Activity} label="Active" value={m.dau} sub="in the last 24 hours">
-          <div className="relative mt-3 space-y-1">
-            <Meter label="7d" n={m.wau} total={m.total} />
-            <Meter label="30d" n={m.mau} total={m.total} />
-          </div>
-        </Stat>
-        <Stat icon={CalendarPlus} label="New this week" value={m.new7} sub={`${m.new30} in the last 30 days`} />
-        <Stat icon={Sparkles} label="On free trial" value={m.trial} sub={m.trialEndingSoon ? <span className="text-amber-400">{m.trialEndingSoon} ending within 48h</span> : "7-day Pro, no card"}>
-          <div className="relative mt-2 text-[10px] text-muted-foreground">Trial → Pro <b className="tabular-nums text-emerald-400">{m.trialConv.toFixed(0)}%</b></div>
-        </Stat>
-        <Stat icon={Crown} label="Paying" value={m.paid + m.lifetime} accent="gold" sub={`${m.conv.toFixed(1)}% of all users`}>
-          <div className="relative mt-2 text-[10px] text-muted-foreground">{m.paid} Pro · {m.lifetime} Lifetime{m.granted ? ` · ${m.granted} granted` : ""}</div>
-        </Stat>
+        <MetricCard
+          label="Users"
+          value={m.total}
+          icon={<Users className="h-4 w-4" />}
+          spark={usersSpark}
+          sub={<>{m.verified} verified · <button className="underline-offset-2 hover:text-foreground hover:underline" onClick={() => showRows("all", "unverified")}>{m.unverified} unverified</button></>}
+        />
+        <MetricCard label="Active · 24h" value={m.dau} icon={<Activity className="h-4 w-4" />} sub={`${m.wau} in 7 days · ${m.mau} in 30`} />
+        <MetricCard label="New this week" value={m.new7} icon={<CalendarPlus className="h-4 w-4" />} spark={m.days.map((d) => d.n)} sub={`${m.new30} in the last 30 days`} />
+        <MetricCard
+          label="On free trial"
+          value={m.trial}
+          icon={<Sparkles className="h-4 w-4" />}
+          sub={m.trialEndingSoon ? <span className="text-amber-400">{m.trialEndingSoon} ending within 48h</span> : `trial → Pro ${m.trialConv.toFixed(0)}%`}
+        />
+        <MetricCard
+          label="Paying"
+          tone="positive"
+          value={m.paid + m.lifetime}
+          icon={<Crown className="h-4 w-4" />}
+          sub={`${m.conv.toFixed(1)}% of users${m.lifetime ? ` · ${m.lifetime} lifetime` : ""}`}
+        />
       </section>
 
       <section className="grid gap-3 lg:grid-cols-[1.5fr_1fr]">

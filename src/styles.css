@@ -3752,3 +3752,6 @@ html .lp .lp-switch button[aria-selected="true"], html .lp .lp-switch button[ari
 [data-sonner-toast].island-toast [data-icon] { color: rgb(var(--tint-rgb)); }
 [data-sonner-toast].island-toast [data-button] { border-radius: 999px; }
 @media (prefers-reduced-motion: reduce) { [data-sonner-toast].island-toast { transition: opacity 0.2s ease !important; scale: 1 !important; } }
+
+/* admin: big panels (tables) stay put on hover; only small tiles lift */
+.premium-card.admin-flat:hover { transform: none; }

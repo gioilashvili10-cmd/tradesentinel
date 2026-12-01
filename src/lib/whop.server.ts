@@ -51,7 +51,7 @@ const near = (a: number | null, b: number) => a != null && Math.abs(a - b) < 0.0
 let accountCache: string | null = null;
 
 /** The Whop business (`biz_…`) this API key belongs to. `WHOP_ACCOUNT_ID` can override it. */
-async function whopAccountId(): Promise<string> {
+export async function whopAccountId(): Promise<string> {
   if (process.env.WHOP_ACCOUNT_ID) return process.env.WHOP_ACCOUNT_ID;
   if (accountCache) return accountCache;
   const res = await whopFetch("/accounts/me");
