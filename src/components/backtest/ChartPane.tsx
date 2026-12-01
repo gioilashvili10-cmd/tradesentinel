@@ -26,7 +26,7 @@ interface Props {
   /** Shown while earlier candles are being fetched. */
   loadingBack?: boolean;
   /** Scrolled back to the oldest loaded candle on a candle size the coarse history can't build. */
-  onNeedBack?: (symbol: string) => void;
+  onNeedBack?: (symbol: string, tfMin: number) => void;
   /** Replay clock: only bars at or before this time are shown. */
   nowT: number;
   tfMin: number;
@@ -82,7 +82,7 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
   const candles = useMemo(() => joinPast(past, fine), [past, fine]);
   // hourly / daily history can build this candle size: nothing more to fetch (otherwise older 1-minute candles are fetched on demand)
   const needsBack = !!p.onNeedBack && tfMin % 60 !== 0;
-  const reachStart = useMemo(() => (needsBack ? () => p.onNeedBack?.(p.symbol ?? "") : undefined), [needsBack, p.onNeedBack, p.symbol]); // eslint-disable-line react-hooks/exhaustive-deps
+  const reachStart = useMemo(() => (needsBack ? () => p.onNeedBack?.(p.symbol ?? "", tfMin) : undefined), [needsBack, p.onNeedBack, p.symbol, tfMin]); // eslint-disable-line react-hooks/exhaustive-deps
   const ind = useMemo(() => computeIndicators(candles, effInds, anchor), [candles, effInds, anchor]);
   // other loaded instruments, resampled once per interval, cut at the replay clock
   const needs = useMemo(() => scriptNeeds(effInds), [effInds]);
