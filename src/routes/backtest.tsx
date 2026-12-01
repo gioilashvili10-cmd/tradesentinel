@@ -263,15 +263,26 @@ function BacktestPage() {
   type Loaded = { ok: true; bars: Bar[]; hist?: Tier[]; warn?: string; later?: Promise<{ hist: Tier[]; warn?: string }> } | { ok: false; error: string; detail?: string };
   type DeepJob = { kind: "fine" | "hour" | "day"; sym: string; from: string; days: number };
   type JobResult = { bars?: Bar[]; error?: string; detail?: string };
-  /** One request with retries. A request that hangs is cut after 45 s, so a bad connection can't freeze the load for minutes. */
+  /** At most 6 requests are in flight at once across everything (the server has little memory); replay candles go first. */
+  const gate = useRef({ n: 0, q: [] as (() => void)[] });
+  const slot = async <T,>(first: boolean, fn: () => Promise<T>): Promise<T> => {
+    const g = gate.current;
+    if (g.n >= 6) await new Promise<void>((res) => (first ? g.q.unshift(res) : g.q.push(res)));
+    else g.n++;
+    try { return await fn(); } finally { const nx = g.q.shift(); if (nx) nx(); else g.n--; }
+  };
+  /** One request with retries. A request that hangs is cut after 30 s, so a bad connection can't freeze the load for minutes. */
   const runDeepJob = async (j: DeepJob, agg: number): Promise<JobResult> => {
     let r: JobResult = {};
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
-        const call = j.kind === "day"
-          ? fetchDaily({ data: { symbol: j.sym, to: j.from } })
-          : fetchDeep({ data: j.kind === "hour" ? { symbol: j.sym, from: j.from, days: j.days, tier: "hour" as const } : { symbol: j.sym, from: j.from, days: j.days, aggMin: agg } });
-        const x = await Promise.race([call, new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timeout")), 45_000))]);
+        const x = await slot(j.kind === "fine", () => {
+          let tm: ReturnType<typeof setTimeout> | undefined;
+          const call = j.kind === "day"
+            ? fetchDaily({ data: { symbol: j.sym, to: j.from } })
+            : fetchDeep({ data: j.kind === "hour" ? { symbol: j.sym, from: j.from, days: j.days, tier: "hour" as const } : { symbol: j.sym, from: j.from, days: j.days, aggMin: agg } });
+          return Promise.race([call, new Promise<never>((_, rej) => { tm = setTimeout(() => rej(new Error("timeout")), 30_000); })]).finally(() => clearTimeout(tm));
+        });
         if (x.ok) return { bars: x.bars };
         r = { error: x.error, detail: "detail" in x ? x.detail : undefined };
         if (x.error !== "source_error") return r;
@@ -294,11 +305,22 @@ function BacktestPage() {
     }));
   };
   /**
-   * The long history behind the replay candles (hourly since 2010, daily since 2000) never depends on the chosen start date:
-   * it is loaded once per instrument, in the background, and every replay window only cuts what lies before it.
+   * The long history behind the replay candles (hourly since 2010, daily since 2000) is cut into fixed pieces. Every piece is
+   * fetched once per visit and shared by all loads that need it, so a new start date only fetches what is still missing.
    */
-  type TierEntry = { jobs: DeepJob[]; res: (Bar[] | null)[]; hour: Bar[]; day: Bar[]; lost: string[]; why?: string; settled: boolean; done: Promise<string[]> };
-  const tierCache = useRef<Record<string, TierEntry>>({});
+  const pieceCache = useRef<Record<string, Bar[]>>({});
+  const pieceFlight = useRef<Record<string, Promise<JobResult>>>({});
+  const pieceKey = (j: DeepJob) => `${j.kind}|${j.sym}|${j.from}|${j.days}`;
+  const getPiece = (j: DeepJob): Promise<JobResult> => {
+    const k = pieceKey(j);
+    const have = pieceCache.current[k];
+    if (have) return Promise.resolve({ bars: have });
+    return (pieceFlight.current[k] ??= runDeepJob(j, 1).then((r) => {
+      delete pieceFlight.current[k];
+      if (r.bars) pieceCache.current[k] = r.bars;
+      return r;
+    }));
+  };
   const loadGen = useRef(0);
   const cutTiers = (e: { hour: Bar[]; day: Bar[] }, firstFine: number, agg: number): Tier[] => {
     const tiers: Tier[] = [];
@@ -312,10 +334,11 @@ function BacktestPage() {
     return tiers;
   };
   /**
-   * Futures candles: the replay window in 1-minute candles (a few requests in parallel), plus the long history as tiers
-   * (see tierCache). The replay candles come back first; the tiers keep loading in the background (`later`).
+   * Futures candles: the replay window in 1-minute candles (a few requests in parallel), plus the long history before it as
+   * tiers. The replay candles come back first; the tiers keep loading in the background: the pieces nearest to the start
+   * come first and are handed over as they arrive (`onHist`), and `later` settles when everything has been tried.
    */
-  const loadDeepSymbol = async (sy: string, o?: { agg?: number; fromDay?: string; toDay?: string; fineOnly?: boolean }): Promise<Loaded> => {
+  const loadDeepSymbol = async (sy: string, o?: { agg?: number; fromDay?: string; toDay?: string; fineOnly?: boolean; onHist?: (h: Tier[]) => void }): Promise<Loaded> => {
     const agg = o?.agg ?? 1;
     const from = o?.fromDay ?? deepFrom, to = o?.toDay ?? deepTo;
     const t0 = dayNum(from), t1 = dayNum(to), tMin = dayNum(DATABENTO_MIN_DATE);
@@ -333,41 +356,57 @@ function BacktestPage() {
       }
       return jobs;
     };
-    const startTiers = (): TierEntry => {
-    let entry = tierCache.current[sy];
-    if (!entry || (entry.settled && entry.lost.length)) {
-      // first load, or something was missing last time: only the missing pieces are fetched again
-      const prev = tierCache.current[sy];
-      const jobs: DeepJob[] = prev?.jobs ?? [...jobsFor(tMin, dayNum(deepTo), "hour", 400), { kind: "day", sym: twin ?? sy, from: DATABENTO_MIN_DATE, days: 0 }];
-      const res: (Bar[] | null)[] = prev?.res ?? jobs.map(() => null);
-      const why: string[] = [];
-      const e: TierEntry = { jobs, res, hour: [], day: [], lost: [], settled: false, done: Promise.resolve([] as string[]) };
-      tierCache.current[sy] = entry = e;
-      e.done = (async () => {
-        // a piece that fails is tried again a little later (up to 3 rounds); only the missing pieces are requested
-        for (let round = 0; round < 3; round++) {
-          const todo = jobs.map((_, k) => k).filter((k) => !res[k]);
-          if (!todo.length) break;
-          if (round) await new Promise((r) => setTimeout(r, 2500 * round));
-          await runDeepPool(todo.map((k) => jobs[k]), 5, 1, (i, r) => { if (r.bars) res[todo[i]] = r.bars; else why[todo[i]] = r.detail || r.error || ""; });
+    /** Hourly pieces of a fixed 400 days that begin before the replay candles (nearest first), then the daily piece. */
+    const tierJobs = (): DeepJob[] => {
+      const hours: DeepJob[] = [];
+      const grid = (a: number, b: number, csym: string, open: boolean) => {
+        for (let x = a; x < b && x < t0; x += 400 * dayMs) {
+          const days = open ? 400 : Math.round((Math.min(b, x + 400 * dayMs) - x) / dayMs);
+          hours.push(days >= 3 ? { kind: "hour", sym: csym, from: isoDay(x), days } : { kind: "hour", sym: csym, from: isoDay(b - 3 * dayMs), days: 3 });
         }
-        const lost: string[] = [];
-        jobs.forEach((j, k) => { if (!res[k]) lost.push(j.kind === "day" ? "daily 2000–2010" : `hourly ${j.from.slice(0, 7)}`); });
-        e.hour = tidyBars(jobs.flatMap((j, k) => (j.kind === "hour" && res[k] ? res[k]! : [])));
-        e.day = tidyBars(jobs.flatMap((j, k) => (j.kind === "day" && res[k] ? res[k]! : [])));
-        e.lost = lost;
-        e.why = [...new Set(why.filter(Boolean))].slice(0, 2).join(" · ");
-        e.settled = true;
-        return lost;
-      })();
-    }
-    return entry;
+      };
+      const end = dayNum(deepTo);
+      if (twin && tMin < cut) { grid(tMin, cut, twin, false); grid(cut, end, sy, true); } else grid(tMin, end, sy, true);
+      return [...hours.reverse(), { kind: "day", sym: twin ?? sy, from: DATABENTO_MIN_DATE, days: 0 }];
     };
     const span = Math.max(1, Math.round((t1 - t0) / dayMs));
     // short pieces, so several requests work at the same time and the first candles arrive quickly
     const fineStep = agg === 60 ? 1600 : agg === 1 ? Math.max(7, Math.min(30, Math.ceil(span / 4))) : 90;
     const fineJobs = jobsFor(t0, t1, agg === 60 ? "hour" : "fine", fineStep);
     const out: (Bar[] | null)[] = fineJobs.map(() => null);
+
+    const tj = o?.fineOnly ? [] : tierJobs();
+    const res: (Bar[] | null)[] = tj.map((j) => pieceCache.current[pieceKey(j)] ?? null);
+    const why: string[] = [];
+    let firstFine = 0; // set when the replay candles are in; the tiers are cut against it
+    /** What can be shown now: the unbroken run of hourly pieces that ends at the replay start (a gap would be a hole in the chart); the daily tier only once the hourly run is complete. */
+    const tiersNow = (): Tier[] => {
+      const nh = tj.length - 1;
+      let run = 0;
+      while (run < nh && res[run]) run++;
+      const hour = tidyBars(res.slice(0, run).flatMap((b) => b!));
+      const day = run === nh && res[nh] ? tidyBars(res[nh]!) : [];
+      return cutTiers({ hour, day }, firstFine, agg);
+    };
+    const part = () => { if (firstFine && o?.onHist) { const h = tiersNow(); if (h.length) o.onHist(h); } };
+    let settle: Promise<void> | null = null;
+    const startTiers = () => (settle ??= (async () => {
+      // a piece that fails is tried again a little later (up to 3 rounds); only the missing pieces are requested
+      for (let round = 0; round < 3; round++) {
+        const todo = tj.map((_, k) => k).filter((k) => !res[k]);
+        if (!todo.length) break;
+        if (round) await new Promise((r) => setTimeout(r, 2500 * round));
+        let nx = 0;
+        await Promise.all(Array.from({ length: Math.min(5, todo.length) }, async () => {
+          while (nx < todo.length) {
+            const k = todo[nx++];
+            const r = await getPiece(tj[k]);
+            if (r.bars) { res[k] = r.bars; part(); } else why[k] = r.detail || r.error || "";
+          }
+        }));
+      }
+    })());
+
     let fatal = null as { error: string; detail?: string } | null;
     let done = 0;
     await runDeepPool(fineJobs, 5, agg, (k, r) => {
@@ -383,11 +422,18 @@ function BacktestPage() {
     if (fine.length < 60) return { ok: false, error: "no_data" };
     if (o?.fineOnly) return { ok: true, bars: fine, hist: [] };
 
-    const e = startTiers();
-    const later = e.done.then((lost) => ({
-      hist: cutTiers(e, fine[0].t, agg),
-      warn: lost.length ? `Some earlier history couldn't be loaded (${[...new Set(lost)].join(", ")}${e.why ? ` — ${e.why}` : ""}); the high-timeframe charts may start later.` : undefined,
-    }));
+    firstFine = fine[0].t;
+    part(); // pieces that arrived while the replay candles were still loading
+    const running = startTiers();
+    const later = running.then(() => {
+      const lost: string[] = [];
+      tj.forEach((j, k) => { if (!res[k]) lost.push(j.kind === "day" ? "daily 2000–2010" : `hourly ${j.from.slice(0, 7)}`); });
+      const reason = [...new Set(why.filter(Boolean))].slice(0, 2).join(" · ");
+      return {
+        hist: tiersNow(),
+        warn: lost.length ? `Some earlier history couldn't be loaded (${[...new Set(lost)].join(", ")}${reason ? ` — ${reason}` : ""}); the high-timeframe charts may start later.` : undefined,
+      };
+    });
     return { ok: true, bars: fine, hist: [], later };
   };
   /** `win`: the user picked a start date outside the loaded candles: load the 1-minute candles around that date instead. */
@@ -417,11 +463,13 @@ function BacktestPage() {
         setBars([]);
         return null;
       }
+      // the earlier history shows up piece by piece while it loads (nearest years first)
+      const partial: Record<string, Tier[]> = {};
       const get = async (sy: string): Promise<Loaded> => {
         try {
           if (deep) {
             if (!hasDeepHistory(sy)) return { ok: false, error: "unsupported" };
-            return await loadDeepSymbol(sy, winRange);
+            return await loadDeepSymbol(sy, { ...winRange, onHist: (h) => { partial[sy] = h; if (gen === loadGen.current) setHist((m) => ({ ...m, [sy]: h })); } });
           }
           return await fetchBars({ data: { symbol: sy, range: range as Exclude<RangeId, "custom"> } });
         } catch {
@@ -482,8 +530,8 @@ function BacktestPage() {
       setStartDate(startDay);
       setBars(main.bars);
       setStore(st2);
-      setHist(h2);
-      const histFrom = h2[symbol]?.[0]?.bars[0]?.t;
+      setHist({ ...partial, ...h2 });
+      const histFrom = (partial[symbol] ?? h2[symbol])?.[0]?.bars[0]?.t;
       setLoadedLabel(`${[symbol, ...Object.keys(st2)].map((sy) => lookup(sy).name).join(" + ")} · ${main.bars.length.toLocaleString()} candles · ${isoDay(main.bars[0].t)} → ${isoDay(main.bars[main.bars.length - 1].t)}${histFrom ? ` · history behind it from ${isoDay(histFrom)}` : " · earlier history keeps loading in the background"}`);
       return { bars: main.bars, store: st2, startDay, laters, others: Object.keys(st2), hist: h2 };
     } finally {
