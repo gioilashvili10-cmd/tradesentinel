@@ -9,7 +9,28 @@ type Fail = { ok: false; error: "no_fred_key" | "bad_fred_key" | "no_data_key" |
 type Ok = { ok: true; id: string; label: string; rows: ImpactRow[] };
 
 const cache = new Map<string, { at: number; res: Ok }>();
-const TTL = 6 * 3_600_000;
+const TTL = 12 * 3_600_000;
+/** The data centre's shared cache: every visitor (and every new server instance) reuses one answer instead of asking the providers again. */
+const edgeReq = (id: string) => new Request(`https://essence.invalid/news-impact/v1/${id}`);
+async function edgeGet(id: string): Promise<Ok | null> {
+  try {
+    const store = (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
+    const hit = await store?.match(edgeReq(id));
+    if (!hit) return null;
+    const j = (await hit.json()) as Ok;
+    return j?.ok && Array.isArray(j.rows) ? j : null;
+  } catch {
+    return null;
+  }
+}
+async function edgePut(id: string, res: Ok): Promise<void> {
+  try {
+    const store = (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
+    await store?.put(edgeReq(id), new Response(JSON.stringify(res), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=43200" } }));
+  } catch {
+    /* no shared cache here: the next request simply asks again */
+  }
+}
 const iso = (t: number) => new Date(t).toISOString().slice(0, 19) + "Z";
 
 /** The release days of this data series (past ones only), newest first. Needs the FRED_API_KEY secret. */
@@ -45,7 +66,7 @@ async function minuteBars(day: string, t: number, key: string): Promise<Bar[] | 
         method: "POST",
         headers: { Authorization: "Basic " + Buffer.from(`${key}:`).toString("base64"), "Content-Type": "application/x-www-form-urlencoded" },
         body,
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(12_000),
       });
       if (res.status === 401 || res.status === 403) return "bad_key";
       if (res.status === 429 || res.status >= 500) { await res.body?.cancel().catch(() => {}); await new Promise((r) => setTimeout(r, 700)); continue; }
@@ -70,6 +91,8 @@ export const getNewsImpact = createServerFn({ method: "POST" })
     if (!fam) return { ok: false, error: "unsupported" };
     const hit = cache.get(fam.id);
     if (hit && Date.now() - hit.at < TTL) return hit.res;
+    const shared = await edgeGet(fam.id);
+    if (shared) { cache.set(fam.id, { at: Date.now(), res: shared }); return shared; }
     const fred = process.env.FRED_API_KEY;
     if (!fred) return { ok: false, error: "no_fred_key" };
     const dbKey = process.env.DATABENTO_API_KEY;
@@ -78,13 +101,13 @@ export const getNewsImpact = createServerFn({ method: "POST" })
     const days = await releaseDays(fam.release, fred);
     if (days === "bad_key") return { ok: false, error: "bad_fred_key" };
     if (!days) return { ok: false, error: "source_error" };
-    const cand = days.slice(0, 14);
+    const cand = days.slice(0, 12);
     const rows: (ImpactRow | null)[] = cand.map(() => null);
     let bad = false;
     let next = 0;
-    // a few at a time, so the provider isn't hit with all of them at once
+    // each request is tiny (a 74-minute window), so most go out together: the wait is about one round trip, not twelve
     await Promise.all(
-      [0, 1, 2, 3].map(async () => {
+      [0, 1, 2, 3, 4, 5, 6, 7].map(async () => {
         while (next < cand.length && !bad) {
           const k = next++;
           const t = etToUtc(cand[k], fam.h, fam.m);
@@ -101,5 +124,6 @@ export const getNewsImpact = createServerFn({ method: "POST" })
     if (got.length < 3) return { ok: false, error: "no_data" };
     const res: Ok = { ok: true, id: fam.id, label: fam.label, rows: got };
     cache.set(fam.id, { at: Date.now(), res });
+    await edgePut(fam.id, res);
     return res;
   });

@@ -3,7 +3,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { Activity, ArrowUpRight, Bell, BellOff, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { FuturesRail, MacroRail, MarketStrip, StocksRail, MarketStyles, SessionsRail, WeekLoad } from "@/components/news/MarketRails";
-import { ImpactPanel } from "@/components/news/ImpactPanel";
+import { ImpactPanel, loadImpact } from "@/components/news/ImpactPanel";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
@@ -132,6 +132,27 @@ function NewsPage() {
   }, []);
 
   const visible = useMemo(() => events.filter((e) => e.holiday || prefs.impacts[e.impact]), [events, prefs.impacts]);
+
+  // Warm the "Impact" history for the next few releases, one at a time and quietly: when it is opened the numbers are already here.
+  useEffect(() => {
+    if (!events.length) return;
+    const fams = new Map<string, string>();
+    for (const e of events) {
+      if (e.impact !== "High" || e.ts < Date.now() - 3_600_000) continue;
+      const f = familyFor(e.title);
+      if (f && !fams.has(f.id)) fams.set(f.id, e.title);
+      if (fams.size >= 4) break;
+    }
+    let live = true;
+    void (async () => {
+      for (const [id, title] of fams) {
+        if (!live) return;
+        await loadImpact(title, id);
+        await new Promise((r) => setTimeout(r, 1200));
+      }
+    })();
+    return () => { live = false; };
+  }, [events]);
   const upcoming = useMemo(() => visible.filter((e) => !e.holiday && e.ts > now), [visible, now]);
   const next = upcoming[0] ?? null;
   const groups = useMemo(() => {
@@ -414,7 +435,7 @@ function NewsPage() {
                             <span className="nws-name" title={e.title}>{e.title}</span>
                             {isNext && <em className="nws-tag">Next</em>}
                             {fam && (
-                              <button type="button" className="nws-imp" aria-haspopup="dialog" title="How the market reacted the last times" onClick={() => setImpOpen(e.id)}>
+                              <button type="button" className="nws-imp" aria-haspopup="dialog" title="How the market reacted the last times" onClick={() => setImpOpen(e.id)} onPointerEnter={() => void loadImpact(e.title, fam.id)} onFocus={() => void loadImpact(e.title, fam.id)}>
                                 <i><Activity size={11} strokeWidth={2.2} /></i>Impact<ArrowUpRight className="nws-imp-go" size={12} strokeWidth={2} />
                               </button>
                             )}
@@ -455,7 +476,7 @@ function ImpactDialog({ event, onClose }: { event: NewsEvent | null; onClose: ()
   const last = event;
   return (
     <Dialog open={!!event && !!fam} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="nws-dlg max-w-[720px] gap-0 overflow-hidden rounded-[26px] p-0">
+      <DialogContent className="nws-dlg max-h-[92dvh] max-w-[760px] gap-0 overflow-y-auto rounded-[26px] p-0">
         {last && fam && (
           <>
             <style>{DLG_CSS}</style>
@@ -484,8 +505,7 @@ const DLG_CSS = `
 .nws-dlg-title{font-size:22px;font-weight:600;letter-spacing:-.025em;line-height:1.15;padding-right:28px}
 .nws-dlg-sub{font-size:12px;color:var(--dim)}
 .nws-dlg-figs{display:flex;gap:28px;margin-top:14px}
-.nws-dlg .imp{padding:0 28px 26px}
-@media (max-width:640px){.nws-dlg-head{padding:22px 20px 16px}.nws-dlg .imp{padding:0 20px 22px}.nws-dlg-figs{gap:20px}}
+@media (max-width:640px){.nws-dlg-head{padding:22px 20px 16px}.nws-dlg-figs{gap:20px}}
 `;
 
 function Fig({ label, v, strong, dir }: { label: string; v: string; strong?: boolean; dir?: "up" | "down" | "flat" | null }) {

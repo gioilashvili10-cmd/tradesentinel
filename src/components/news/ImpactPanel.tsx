@@ -4,13 +4,33 @@ import { getNewsImpact } from "@/lib/news-impact.functions";
 
 type Result = Awaited<ReturnType<typeof getNewsImpact>>;
 const memo = new Map<string, Promise<Result>>();
+const KEEP = 12 * 3_600_000;
+const lsKey = (id: string) => `ts-impact-v1:${id}`;
+
+/** What this device already knows about a data series (past reactions don't change, so they are kept for half a day). */
+function peek(id: string): Result | null {
+  try {
+    const raw = localStorage.getItem(lsKey(id));
+    if (!raw) return null;
+    const v = JSON.parse(raw) as { at: number; res: Result };
+    return v && Date.now() - v.at < KEEP && v.res.ok ? v.res : null;
+  } catch {
+    return null;
+  }
+}
+
 /** One request per data series per visit, shared by every event that belongs to it (CPI m/m, Core CPI m/m, CPI y/y…). */
-function load(title: string, id: string): Promise<Result> {
+export function loadImpact(title: string, id: string): Promise<Result> {
   const hit = memo.get(id);
   if (hit) return hit;
+  const have = peek(id);
+  if (have) { const p = Promise.resolve(have); memo.set(id, p); return p; }
   const p: Promise<Result> = getNewsImpact({ data: { title } }).catch((): Result => ({ ok: false, error: "source_error" }));
   memo.set(id, p);
-  void p.then((r) => { if (!r.ok) memo.delete(id); });
+  void p.then((r) => {
+    if (!r.ok) { memo.delete(id); return; }
+    try { localStorage.setItem(lsKey(id), JSON.stringify({ at: Date.now(), res: r })); } catch { /* storage full or blocked: it just loads again next time */ }
+  });
   return p;
 }
 
@@ -29,24 +49,30 @@ const ERR: Record<string, string> = {
   source_error: "Couldn't load the history just now. Try again in a minute.",
 };
 
+
 export function ImpactPanel({ title, familyId }: { title: string; familyId: string }) {
-  const [res, setRes] = useState<Result | null>(null);
+  const [res, setRes] = useState<Result | null>(() => peek(familyId));
   const [h, setH] = useState(2);
   const [hov, setHov] = useState<number | null>(null);
+  const [tick, setTick] = useState(0);
   useEffect(() => {
     let live = true;
-    setRes(null);
-    void load(title, familyId).then((r) => live && setRes(r));
+    const have = peek(familyId);
+    setRes(have);
+    if (!have) void loadImpact(title, familyId).then((r) => live && setRes(r));
     return () => { live = false; };
-  }, [title, familyId]);
+  }, [title, familyId, tick]);
 
   return (
     <div className="imp" role="region" aria-label="Past market reaction">
       <style>{CSS}</style>
       {!res ? (
-        <div className="imp-note"><i className="imp-pulse" />Loading the last releases…</div>
+        <Skeleton />
       ) : !res.ok ? (
-        <div className="imp-note">{ERR[res.error] ?? ERR.source_error}</div>
+        <div className="imp-err">
+          <span>{ERR[res.error] ?? ERR.source_error}</span>
+          {res.error === "source_error" && <button type="button" onClick={() => { memo.delete(familyId); setRes(null); setTick((n) => n + 1); }}>Try again</button>}
+        </div>
       ) : (
         <Body rows={res.rows} label={res.label} h={h} setH={setH} hov={hov} setHov={setHov} />
       )}
@@ -54,8 +80,22 @@ export function ImpactPanel({ title, familyId }: { title: string; familyId: stri
   );
 }
 
+function Skeleton() {
+  return (
+    <div className="imp-skel" aria-busy="true" aria-label="Loading the last releases">
+      <div className="imp-hero">
+        {[0, 1, 2].map((i) => <div key={i} className="imp-card"><i className="sk sk-s" /><i className="sk sk-l" /><i className="sk sk-m" /></div>)}
+      </div>
+      <div className="imp-skel-chart">
+        {[44, 70, 30, 86, 52, 64, 38, 76, 48, 58].map((v, i) => <i key={i} className="sk" style={{ height: `${v}%`, animationDelay: `${i * 70}ms` }} />)}
+      </div>
+      <div className="imp-skel-note"><i className="imp-pulse" />Reading how Nasdaq moved after the last releases…</div>
+    </div>
+  );
+}
+
 function Body({ rows, label, h, setH, hov, setHov }: { rows: ImpactRow[]; label: string; h: number; setH: (n: number) => void; hov: number | null; setHov: (n: number | null) => void }) {
-  const W = 640, H = 150, PL = 8, PR = 8, PT = 14, PB = 24;
+  const [all, setAll] = useState(false);
   const pts = rows.map((r) => r.p[h]);
   const vals = pts.filter((v): v is number => v != null);
   const stats = useMemo(() => {
@@ -67,122 +107,179 @@ function Body({ rows, label, h, setH, hov, setHov }: { rows: ImpactRow[]; label:
     const range = rr.length ? rr.reduce((a, b) => a + b, 0) / rr.length : 0;
     return { avg, up, down: vals.length - up, biggest, range };
   }, [vals, rows]);
-  const lim = Math.max(0.04, ...vals.map((v) => Math.abs(v)), stats.avg) * 1.18;
-  const x = (i: number) => PL + (rows.length === 1 ? (W - PL - PR) / 2 : (i / (rows.length - 1)) * (W - PL - PR));
-  const y = (v: number) => PT + (1 - (v + lim) / (2 * lim)) * (H - PT - PB);
-  const pc = (v: number) => `${(v / H) * 100}%`;
+  const lim = Math.max(0.04, ...vals.map((v) => Math.abs(v)), stats.avg) * 1.15;
+  const yp = (v: number) => (1 - (v + lim) / (2 * lim)) * 100; // % from the top of the plot
   const cur = hov != null && pts[hov] != null ? hov : null;
   const total = Math.max(1, stats.up + stats.down);
+  const share = stats.up / total;
+  const lean = share >= 0.65 ? "Leans up" : share <= 0.35 ? "Leans down" : "No clear lean";
+  const leanCls = share >= 0.65 ? "is-up" : share <= 0.35 ? "is-dn" : "";
+  const maxAbs = Math.max(0.01, ...rows.flatMap((r) => r.p.filter((v): v is number => v != null).map((v) => Math.abs(v))));
+  const newest = rows.map((r, i) => i).reverse();
+  const shown = all ? newest : newest.slice(0, 5);
+  const heat = (v: number | null) => {
+    if (v == null) return undefined;
+    const a = 0.06 + Math.min(1, Math.abs(v) / maxAbs) * 0.42;
+    return { background: `rgba(var(${v >= 0 ? "--theme-metric-rgb" : "--theme-neg-rgb"}),${a.toFixed(3)})` };
+  };
 
   return (
     <>
       <div className="imp-top">
         <div className="imp-t"><b>{label}</b><span>Nasdaq (MNQ) · last {rows.length} releases</span></div>
-        <div className="imp-ctl">
-          <span className="imp-eyebrow">Move after release</span>
-          <div className="imp-tabs" role="tablist" aria-label="Time after release" style={{ ["--i" as string]: h }}>
-            <i className="imp-thumb" aria-hidden />
-            {HORIZONS.map((_, i) => (
-              <button key={i} type="button" role="tab" aria-selected={h === i} className={h === i ? "is-on" : ""} onClick={() => setH(i)}>{HLABEL[i]}</button>
-            ))}
-          </div>
+        <div className="imp-tabs" role="tablist" aria-label="Time after release" style={{ ["--i" as string]: h }}>
+          <i className="imp-thumb" aria-hidden />
+          {HORIZONS.map((_, i) => (
+            <button key={i} type="button" role="tab" aria-selected={h === i} className={h === i ? "is-on" : ""} onClick={() => setH(i)}>{HLABEL[i]}</button>
+          ))}
         </div>
       </div>
-      <div className="imp-chart" onMouseLeave={() => setHov(null)} role="img" aria-label={`Move ${HLABEL[h]} after each release`}>
-        <div className="imp-band" style={{ top: pc(y(stats.avg)), height: pc(y(-stats.avg) - y(stats.avg)) }} />
-        <div className="imp-zero" style={{ top: pc(y(0)) }}><span>0%</span></div>
-        <div className="imp-lbl" style={{ top: pc(y(stats.avg)) }}>avg ±{stats.avg.toFixed(2)}%</div>
-        {pts.map((v, i) => {
-          if (v == null) return null;
-          const up = v >= 0;
-          const y0 = y(0), yv = y(v);
-          return (
-            <div key={i} className={`imp-col ${up ? "is-up" : "is-dn"}`} data-cur={cur === i ? "1" : undefined} style={{ left: `${(x(i) / W) * 100}%` }}>
-              <i className="imp-stem" style={{ top: pc(Math.min(y0, yv)), height: pc(Math.abs(yv - y0)), animationDelay: `${i * 45}ms` }} />
-              <i className="imp-dot" style={{ top: pc(yv) }} />
-            </div>
-          );
-        })}
-        <div className="imp-hit">
-          {rows.map((r, i) => <span key={r.t} onMouseEnter={() => setHov(i)} onFocus={() => setHov(i)} onClick={() => setHov(i)} tabIndex={0} />)}
+
+      <div className="imp-hero">
+        <div className="imp-card">
+          <span className="imp-eyebrow">Average move</span>
+          <b className="imp-num">{stats.avg.toFixed(2)}<small>%</small></b>
+          <span className="imp-cap">{HLABEL[h]} after, either direction</span>
         </div>
-        <div className="imp-x">{rows.map((r) => <span key={r.t}>{day(r.t)}</span>)}</div>
-        {cur != null && (
-          <div className="imp-tip" style={{ left: `${Math.min(86, Math.max(14, (x(cur) / W) * 100))}%` }}>
-            <b className={(pts[cur] as number) >= 0 ? "is-up" : "is-dn"}>{pct(pts[cur] as number)}</b>
-            <span>{day(rows[cur].t)} · range {rows[cur].r.toFixed(2)}%</span>
+        <div className="imp-card">
+          <span className="imp-eyebrow">Direction</span>
+          <b className={`imp-num imp-word ${leanCls}`}>{lean}</b>
+          <em className="imp-ud" aria-hidden><i style={{ width: `${share * 100}%` }} /></em>
+          <span className="imp-cap">{stats.up} up · {stats.down} down</span>
+        </div>
+        <div className="imp-card">
+          <span className="imp-eyebrow">Biggest move</span>
+          <b className={`imp-num ${stats.biggest >= 0 ? "is-up" : "is-dn"}`}>{pct(stats.biggest)}</b>
+          <span className="imp-cap">first 15 min range avg {stats.range.toFixed(2)}%</span>
+        </div>
+      </div>
+
+      <div className="imp-plot" onMouseLeave={() => setHov(null)} role="img" aria-label={`Move ${HLABEL[h]} after each release`}>
+        <div className="imp-area">
+          <div className="imp-band" style={{ top: `${yp(stats.avg)}%`, height: `${yp(-stats.avg) - yp(stats.avg)}%` }} />
+          <div className="imp-zero" style={{ top: `${yp(0)}%` }}><span>0%</span></div>
+          <div className="imp-lbl" style={{ top: `${yp(stats.avg)}%` }}>avg ±{stats.avg.toFixed(2)}%</div>
+          <div className="imp-bars">
+            {rows.map((r, i) => {
+              const v = pts[i];
+              const up = (v ?? 0) >= 0;
+              const top = v == null ? yp(0) : Math.min(yp(0), yp(v));
+              const height = v == null ? 0 : Math.abs(yp(v) - yp(0));
+              return (
+                <div key={r.t} className="imp-slot" data-cur={cur === i ? "1" : undefined} onMouseEnter={() => setHov(i)} onFocus={() => setHov(i)} onClick={() => setHov(i)} tabIndex={0}>
+                  {v != null && <i className={`imp-bar ${up ? "is-up" : "is-dn"}`} style={{ top: `${top}%`, height: `max(3px, ${height}%)`, animationDelay: `${i * 40}ms` }} />}
+                </div>
+              );
+            })}
           </div>
+          {cur != null && (
+            <div className="imp-tip" style={{ left: `${Math.min(88, Math.max(12, ((cur + 0.5) / rows.length) * 100))}%` }}>
+              <b className={(pts[cur] as number) >= 0 ? "is-up" : "is-dn"}>{pct(pts[cur] as number)}</b>
+              <span>{day(rows[cur].t)} · range {rows[cur].r.toFixed(2)}%</span>
+            </div>
+          )}
+        </div>
+        <div className="imp-x">{rows.map((r, i) => <span key={r.t} data-cur={cur === i ? "1" : undefined}>{day(r.t)}</span>)}</div>
+      </div>
+
+      <div className="imp-table" role="table" aria-label="Every release">
+        <div className="imp-tr imp-th" role="row">
+          <span>Release</span>{HLABEL.map((l, i) => <span key={l} className={i === h ? "is-on" : ""}>{l}</span>)}<span>Range</span>
+        </div>
+        {shown.map((i) => (
+          <div key={rows[i].t} className="imp-tr" role="row" data-cur={cur === i ? "1" : undefined} onMouseEnter={() => setHov(i)} onMouseLeave={() => setHov(null)}>
+            <span className="imp-date">{day(rows[i].t)}</span>
+            {rows[i].p.map((v, k) => (
+              <span key={k} className={`imp-cell ${k === h ? "is-on" : ""}`} style={heat(v)}>{v == null ? "—" : pct(v)}</span>
+            ))}
+            <span className="imp-rng">{rows[i].r.toFixed(2)}%</span>
+          </div>
+        ))}
+        {rows.length > 5 && (
+          <button type="button" className="imp-more" onClick={() => setAll((v) => !v)}>{all ? "Show fewer" : `Show all ${rows.length}`}</button>
         )}
       </div>
-      <div className="imp-stats">
-        <div><span>Average move</span><b>{stats.avg.toFixed(2)}%</b></div>
-        <div><span>Biggest</span><b className={stats.biggest >= 0 ? "is-up" : "is-dn"}>{pct(stats.biggest)}</b></div>
-        <div>
-          <span>Up / Down</span><b>{stats.up} / {stats.down}</b>
-          <em className="imp-ud" aria-hidden><i style={{ width: `${(stats.up / total) * 100}%` }} /></em>
-        </div>
-        <div><span>Avg 15 min range</span><b>{stats.range.toFixed(2)}%</b></div>
-      </div>
+      <p className="imp-foot">A small sample: past reactions show how it has gone, not how the next one will.</p>
     </>
   );
 }
 
 const CSS = `
-.imp{padding:6px 20px 22px;border-top:1px solid var(--line);animation:imp-in .32s cubic-bezier(.2,.8,.2,1) both}
+.imp{padding:0 28px 26px;animation:imp-in .32s cubic-bezier(.2,.8,.2,1) both}
 @keyframes imp-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-.imp-note{display:flex;align-items:center;gap:10px;padding:18px 0 6px;font-size:12px;color:var(--dim)}
-.imp-pulse{width:6px;height:6px;border-radius:99px;background:rgba(var(--tint-rgb),.4);animation:imp-p 1.1s ease-in-out infinite}
-@keyframes imp-p{50%{opacity:.25}}
-.imp-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 24px;padding:18px 0 14px;flex-wrap:wrap}
-.imp-t{display:flex;flex-direction:column;gap:4px;min-width:0}
-.imp-t b{font-size:15px;font-weight:600;letter-spacing:-.015em}
+.imp-eyebrow{display:block;font-size:9px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+.imp-top{display:flex;align-items:center;justify-content:space-between;gap:14px 24px;padding:16px 0 14px;border-top:1px solid var(--line);flex-wrap:wrap}
+.imp-t{display:flex;flex-direction:column;gap:3px;min-width:0}
+.imp-t b{font-size:14px;font-weight:600;letter-spacing:-.01em}
 .imp-t span{font-size:11px;color:var(--dim)}
-.imp-ctl{display:flex;flex-direction:column;gap:7px}
-.imp-eyebrow{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
-.imp-tabs{position:relative;display:grid;grid-template-columns:repeat(4,1fr);padding:3px;border:1px solid var(--line);border-radius:12px;background:rgba(var(--tint-rgb),.025);min-width:248px}
-.imp-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 4);border-radius:9px;background:rgba(var(--tint-rgb),.1);box-shadow:inset 0 0 0 1px rgba(var(--tint-rgb),.12);transform:translateX(calc(var(--i,0) * 100%));transition:transform .45s cubic-bezier(.2,.8,.2,1)}
-.imp-tabs button{position:relative;z-index:1;min-height:30px;padding:0 8px;border:0;background:transparent;border-radius:9px;font-size:10.5px;letter-spacing:.04em;font-variant-numeric:tabular-nums;color:var(--dim);cursor:pointer;transition:color .25s}
-.imp-tabs button:hover{color:var(--foreground)}
-.imp-tabs button.is-on{color:var(--foreground)}
-.imp-chart{position:relative;height:168px;margin:6px 0 0}
-.imp-band{position:absolute;left:0;right:0;border-block:1px dashed rgba(var(--tint-rgb),.16);background:linear-gradient(180deg,rgba(var(--tint-rgb),.035),rgba(var(--tint-rgb),.012));transition:top .5s cubic-bezier(.2,.8,.2,1),height .5s cubic-bezier(.2,.8,.2,1)}
-.imp-zero{position:absolute;left:0;right:0;height:0;border-top:1px solid rgba(var(--tint-rgb),.3);transition:top .5s cubic-bezier(.2,.8,.2,1)}
+.imp-tabs{position:relative;display:grid;grid-template-columns:repeat(4,1fr);padding:3px;border:1px solid var(--line);border-radius:999px;background:rgba(var(--tint-rgb),.03);min-width:268px}
+.imp-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 4);border-radius:999px;background:rgba(var(--theme-ui-rgb),.16);box-shadow:inset 0 0 0 1px rgba(var(--theme-ui-rgb),.4),0 0 18px -6px rgba(var(--theme-ui-rgb),calc(.7*var(--glow)));transform:translateX(calc(var(--i,0) * 100%));transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.imp-tabs button{position:relative;z-index:1;min-height:28px;padding:0 8px;border:0;background:transparent;border-radius:999px;font-size:10.5px;font-weight:600;letter-spacing:.04em;font-variant-numeric:tabular-nums;color:var(--dim);cursor:pointer;transition:color .25s}
+.imp-tabs button:hover,.imp-tabs button.is-on{color:var(--foreground)}
+.imp-hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.imp-card{display:flex;flex-direction:column;gap:7px;padding:14px 16px 13px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,rgba(var(--tint-rgb),.045),rgba(var(--tint-rgb),.012));box-shadow:inset 0 1px 0 rgba(var(--tint-rgb),.05)}
+.imp-num{font-size:26px;font-weight:700;letter-spacing:-.035em;line-height:1;font-variant-numeric:tabular-nums}
+.imp-num small{font-size:.5em;margin-left:2px;opacity:.5;letter-spacing:0}
+.imp-word{font-size:19px;letter-spacing:-.02em;padding-top:5px}
+.imp-cap{font-size:10.5px;color:var(--dim);line-height:1.3}
+.is-up{color:rgb(var(--theme-metric-rgb))}
+.is-dn{color:rgb(var(--theme-neg-rgb))}
+.imp-ud{display:block;height:3px;border-radius:3px;background:rgb(var(--theme-neg-rgb));overflow:hidden}
+.imp-ud i{display:block;height:100%;background:rgb(var(--theme-metric-rgb));transition:width .55s cubic-bezier(.2,.8,.2,1)}
+.imp-plot{margin-top:16px;padding:14px 12px 8px;border:1px solid var(--line);border-radius:16px;background:rgba(var(--tint-rgb),.02)}
+.imp-area{position:relative;height:150px}
+.imp-band{position:absolute;left:0;right:0;border-block:1px dashed rgba(var(--tint-rgb),.18);background:rgba(var(--tint-rgb),.03);transition:top .5s cubic-bezier(.2,.8,.2,1),height .5s cubic-bezier(.2,.8,.2,1)}
+.imp-zero{position:absolute;left:0;right:0;height:0;border-top:1px solid rgba(var(--tint-rgb),.34);transition:top .5s cubic-bezier(.2,.8,.2,1)}
 .imp-zero span{position:absolute;left:0;top:3px;font-size:9px;letter-spacing:.08em;color:var(--dim)}
 .imp-lbl{position:absolute;right:0;transform:translateY(-135%);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);pointer-events:none;transition:top .5s cubic-bezier(.2,.8,.2,1)}
-.imp-col{position:absolute;top:0;bottom:24px;width:0;transition:opacity .25s}
-.imp-chart:has(.imp-col[data-cur]) .imp-col:not([data-cur]){opacity:.35}
-.imp-stem{position:absolute;left:-1px;width:2px;border-radius:2px;transition:top .55s cubic-bezier(.2,.8,.2,1),height .55s cubic-bezier(.2,.8,.2,1);animation:imp-grow .8s cubic-bezier(.2,.8,.2,1) both}
-.imp-col.is-up .imp-stem{background:linear-gradient(0deg,rgba(var(--theme-metric-rgb),.12),rgb(var(--theme-metric-rgb)));transform-origin:50% 100%}
-.imp-col.is-dn .imp-stem{background:linear-gradient(180deg,rgba(var(--theme-neg-rgb),.12),rgb(var(--theme-neg-rgb)));transform-origin:50% 0}
-@keyframes imp-grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
-.imp-dot{position:absolute;left:0;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:99px;transition:top .55s cubic-bezier(.2,.8,.2,1),transform .2s}
-.imp-col.is-up .imp-dot{background:rgb(var(--theme-metric-rgb));box-shadow:0 0 0 4px rgba(var(--theme-metric-rgb),.14),0 0 14px rgba(var(--theme-metric-rgb),.45)}
-.imp-col.is-dn .imp-dot{background:rgb(var(--theme-neg-rgb));box-shadow:0 0 0 4px rgba(var(--theme-neg-rgb),.14),0 0 14px rgba(var(--theme-neg-rgb),.45)}
-.imp-col[data-cur] .imp-dot{transform:scale(1.35)}
-.imp-hit{position:absolute;inset:0 0 24px;display:flex}
-.imp-hit span{flex:1;outline:none;cursor:crosshair}
-.imp-x{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;font-size:9.5px;color:var(--dim);font-variant-numeric:tabular-nums}
-.imp-tip{position:absolute;top:-8px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 11px;border:1px solid var(--line);border-radius:11px;background:var(--card,#0b0b0c);box-shadow:0 10px 30px -10px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap;z-index:2}
+.imp-bars{position:absolute;inset:0;display:flex}
+.imp-slot{position:relative;flex:1;outline:none;cursor:crosshair}
+.imp-bar{position:absolute;left:50%;width:min(60%,30px);transform:translateX(-50%);border-radius:7px;transform-origin:50% 100%;animation:imp-grow .7s cubic-bezier(.2,.8,.2,1) both;transition:top .55s cubic-bezier(.2,.8,.2,1),height .55s cubic-bezier(.2,.8,.2,1),opacity .2s,filter .2s}
+.imp-bar.is-up{background:linear-gradient(180deg,rgb(var(--theme-metric-rgb)),rgba(var(--theme-metric-rgb),.45));box-shadow:0 0 18px -4px rgba(var(--theme-metric-rgb),calc(.55*var(--glow)))}
+.imp-bar.is-dn{background:linear-gradient(0deg,rgb(var(--theme-neg-rgb)),rgba(var(--theme-neg-rgb),.45));box-shadow:0 0 18px -4px rgba(var(--theme-neg-rgb),calc(.55*var(--glow)))}
+@keyframes imp-grow{from{opacity:0;transform:translateX(-50%) scaleY(.2)}to{opacity:1;transform:translateX(-50%) scaleY(1)}}
+.imp-plot:has([data-cur]) .imp-bar{opacity:.4}
+.imp-slot[data-cur] .imp-bar{opacity:1;filter:brightness(1.15)}
+.imp-x{display:flex;margin-top:8px}
+.imp-x span{flex:1;text-align:center;font-size:9.5px;color:var(--dim);font-variant-numeric:tabular-nums;transition:color .2s}
+.imp-x span[data-cur]{color:var(--foreground)}
+.imp-tip{position:absolute;top:-10px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 11px;border:1px solid var(--line);border-radius:11px;background:var(--card,#0b0b0c);box-shadow:0 10px 30px -10px rgba(0,0,0,.7);pointer-events:none;white-space:nowrap;z-index:2}
 .imp-tip b{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
 .imp-tip span{font-size:9.5px;color:var(--dim)}
-.imp-tip .is-up,.imp-stats .is-up{color:rgb(var(--theme-metric-rgb))}
-.imp-tip .is-dn,.imp-stats .is-dn{color:rgb(var(--theme-neg-rgb))}
-.imp-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:18px;border-top:1px solid var(--line)}
-.imp-stats>div{padding:14px 14px 0 0}
-.imp-stats>div+div{padding-left:16px;border-left:1px solid var(--line)}
-.imp-stats span{display:block;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
-.imp-stats b{display:block;margin-top:6px;font-size:18px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.imp-ud{display:block;height:3px;margin-top:9px;border-radius:3px;background:rgb(var(--theme-neg-rgb));overflow:hidden}
-.imp-ud i{display:block;height:100%;background:rgb(var(--theme-metric-rgb));transition:width .55s cubic-bezier(.2,.8,.2,1)}
+.imp-table{margin-top:14px;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.imp-tr{display:grid;grid-template-columns:1.1fr repeat(4,1fr) .9fr;align-items:center;gap:4px;padding:5px 10px;font-size:11.5px;font-variant-numeric:tabular-nums;border-top:1px solid var(--line);transition:background .2s}
+.imp-tr[data-cur]{background:rgba(var(--tint-rgb),.045)}
+.imp-th{border-top:0;padding-block:9px;font-size:9px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);background:rgba(var(--tint-rgb),.03)}
+.imp-th span{text-align:center}.imp-th span:first-child{text-align:left}
+.imp-th .is-on{color:var(--foreground)}
+.imp-date{color:var(--dim)}
+.imp-cell{text-align:center;padding:5px 0;border-radius:8px;font-weight:600}
+.imp-cell.is-on{box-shadow:inset 0 0 0 1px rgba(var(--tint-rgb),.2)}
+.imp-rng{text-align:center;color:var(--dim)}
+.imp-more{display:block;width:100%;padding:9px;border:0;border-top:1px solid var(--line);background:transparent;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--dim);cursor:pointer;transition:color .2s,background .2s}
+.imp-more:hover{color:var(--foreground);background:rgba(var(--tint-rgb),.04)}
+.imp-foot{margin:12px 2px 0;font-size:10.5px;color:var(--dim)}
+.imp-err{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;font-size:12px;color:var(--dim)}
+.imp-err button{flex:none;padding:6px 12px;border-radius:999px;border:1px solid rgba(var(--theme-ui-rgb),.4);background:rgba(var(--theme-ui-rgb),.12);color:var(--foreground);font-size:11px;font-weight:600;cursor:pointer}
+.imp-skel{padding-top:6px;border-top:1px solid var(--line);margin-top:0}
+.imp-skel .imp-hero{margin-top:16px}
+.sk{display:block;border-radius:8px;background:linear-gradient(90deg,rgba(var(--tint-rgb),.05),rgba(var(--tint-rgb),.12),rgba(var(--tint-rgb),.05));background-size:200% 100%;animation:imp-sh 1.3s ease-in-out infinite}
+.sk-s{width:42%;height:8px}.sk-l{width:62%;height:24px;margin-top:2px}.sk-m{width:78%;height:8px}
+.imp-skel-chart{display:flex;align-items:flex-end;gap:10px;height:150px;margin-top:16px;padding:14px 18px;border:1px solid var(--line);border-radius:16px}
+.imp-skel-chart .sk{flex:1;border-radius:7px 7px 3px 3px}
+.imp-skel-note{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:11.5px;color:var(--dim)}
+.imp-pulse{width:6px;height:6px;border-radius:99px;background:rgba(var(--tint-rgb),.4);animation:imp-p 1.1s ease-in-out infinite}
+@keyframes imp-p{50%{opacity:.25}}
+@keyframes imp-sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
 @media (max-width:640px){
-  .imp{padding:6px 16px 20px}
-  .imp-top{align-items:stretch}
-  .imp-ctl{width:100%}
+  .imp{padding:0 16px 20px}
   .imp-tabs{min-width:0;width:100%}
-  .imp-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .imp-stats>div:nth-child(3){padding-left:0;border-left:0}
-  .imp-stats>div:nth-child(n+3){margin-top:14px;border-top:1px solid var(--line)}
+  .imp-hero{grid-template-columns:1fr;gap:8px}
+  .imp-card{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+  .imp-card .imp-eyebrow{flex:1 0 100%}
+  .imp-tr{grid-template-columns:1fr repeat(4,1fr);padding-inline:6px;font-size:10.5px}
+  .imp-tr>:last-child{display:none}
   .imp-x span:nth-child(even){visibility:hidden}
 }
-@media (prefers-reduced-motion:reduce){.imp-stem{animation:none}.imp-thumb,.imp-band,.imp-zero,.imp-lbl,.imp-stem,.imp-dot{transition:none}}
+@media (prefers-reduced-motion:reduce){.imp-bar,.sk,.imp-pulse{animation:none}.imp-thumb,.imp-band,.imp-zero,.imp-lbl,.imp-bar,.imp-ud i{transition:none}}
 `;
