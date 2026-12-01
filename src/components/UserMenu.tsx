@@ -62,6 +62,11 @@ export function UserMenu({ session }: Props) {
   const { isPro, tier, isWelcomeTrial, welcomeDaysLeft } = useSubscription();
   const [displayUrl, setDisplayUrl] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const h = (e: Event) => { if ((e as CustomEvent).detail !== "user") setOpen(false); };
+    window.addEventListener("essence:header-menu", h);
+    return () => window.removeEventListener("essence:header-menu", h);
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -91,7 +96,13 @@ export function UserMenu({ session }: Props) {
 
   return (
     <>
-      <DropdownMenu open={open} onOpenChange={setOpen}>
+      <DropdownMenu
+        open={open}
+        onOpenChange={(v) => {
+          setOpen(v);
+          if (v) window.dispatchEvent(new CustomEvent("essence:header-menu", { detail: "user" }));
+        }}
+      >
         <DropdownMenuTrigger asChild>
           <button type="button" aria-label="Open account menu" className="isl-user group">
             <div className="relative">

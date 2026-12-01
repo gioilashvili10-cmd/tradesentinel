@@ -52,6 +52,13 @@ export function AccountSwitcher() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  // only one header menu at a time: opening this one closes the user menu (and the other way round)
+  useEffect(() => {
+    const h = (e: Event) => { if ((e as CustomEvent).detail !== "accounts") setMenuOpen(false); };
+    window.addEventListener("essence:header-menu", h);
+    return () => window.removeEventListener("essence:header-menu", h);
+  }, []);
   const [editing, setEditing] = useState<Account | null>(null);
   const [pnlByAccount, setPnlByAccount] = useState<Record<string, number>>({});
   const [allTradesPnL, setAllTradesPnL] = useState(0);
@@ -131,7 +138,13 @@ export function AccountSwitcher() {
 
   return (
     <>
-      <DropdownMenu>
+      <DropdownMenu
+        open={menuOpen}
+        onOpenChange={(v) => {
+          setMenuOpen(v);
+          if (v) window.dispatchEvent(new CustomEvent("essence:header-menu", { detail: "accounts" }));
+        }}
+      >
         <DropdownMenuTrigger asChild>
           <button className="isl-chip">
             {active.firm ? <FirmMark id={active.firm} size={16} /> : <Glyph value={active.icon} className="h-[13px] w-[13px] shrink-0" />}
