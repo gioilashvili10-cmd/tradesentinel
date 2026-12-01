@@ -164,16 +164,7 @@ export const adminGetUserDetail = createServerFn({ method: "GET" })
     const { data: authUser, error: authErr } = await admin.auth.admin.getUserById(data.userId);
     if (authErr) throw new Error(authErr.message);
 
-    const [
-      { data: profile },
-      { data: roles },
-      { data: subs },
-      { data: accounts },
-      { count: tradeCount },
-      { data: recentTrades },
-      { data: firstTrade },
-      { data: lastTrade },
-    ] = await Promise.all([
+    const [rProfile, rRoles, rSubs, rAccounts, rCount, rRecent, rFirst, rLast] = await Promise.all([
       admin.from("profiles").select("*").eq("id", data.userId).maybeSingle(),
       admin.from("user_roles").select("role").eq("user_id", data.userId),
       admin.from("subscriptions").select("*").eq("user_id", data.userId).order("updated_at", { ascending: false }),
@@ -188,6 +179,17 @@ export const adminGetUserDetail = createServerFn({ method: "GET" })
       admin.from("trades").select("datetime").eq("user_id", data.userId).order("datetime", { ascending: true }).limit(1).maybeSingle(),
       admin.from("trades").select("datetime, updated_at").eq("user_id", data.userId).order("updated_at", { ascending: false }).limit(1).maybeSingle(),
     ]);
+    // a failed read must not look like "0 trades" — show the real error instead
+    const failed = [rProfile, rRoles, rSubs, rAccounts, rCount, rRecent, rFirst, rLast].find((r) => r.error);
+    if (failed?.error) throw new Error(`Couldn't read this user's data: ${failed.error.message}`);
+    const profile = rProfile.data;
+    const roles = rRoles.data;
+    const subs = rSubs.data;
+    const accounts = rAccounts.data;
+    const tradeCount = rCount.count;
+    const recentTrades = rRecent.data;
+    const firstTrade = rFirst.data;
+    const lastTrade = rLast.data;
 
     const u = authUser.user;
     return {
@@ -205,6 +207,8 @@ export const adminGetUserDetail = createServerFn({ method: "GET" })
       recentTrades: recentTrades ?? [],
       firstTradeAt: firstTrade?.datetime ?? null,
       lastActivityAt: lastTrade?.updated_at ?? lastTrade?.datetime ?? null,
+      /** Sign-in time only moves on a fresh login (a long-lived session never updates it), so also count the newest edit the user made. */
+      lastActiveAt: [u.last_sign_in_at, lastTrade?.updated_at, profile?.updated_at].filter(Boolean).sort().pop() ?? null,
     };
   });
 

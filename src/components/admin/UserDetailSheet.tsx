@@ -2,16 +2,17 @@ import { welcomeTrialEndMs } from "@/lib/welcome-trial";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { adminGetUserDetail } from "@/lib/admin.functions";
+import { adminGetUserDetail, adminSetBan, adminSetRole, adminDeleteUser } from "@/lib/admin.functions";
 import { grantProAccess, revokeUserAccess } from "@/lib/admin-access.functions";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Loader2, Crown, Sparkles, Mail, Calendar, LogIn, ShieldCheck, Wallet, TrendingUp, Ban, KeyRound, Activity, XCircle, Gift, X, Copy } from "lucide-react";
+import { Loader2, Crown, Sparkles, Mail, Calendar, LogIn, ShieldCheck, Wallet, TrendingUp, Ban, KeyRound, Activity, XCircle, Gift, X, Copy, Trash2, UserCog } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -42,20 +43,32 @@ function initials(name?: string | null, email?: string) {
   return src.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("") || "?";
 }
 
-function Row({ icon: Icon, label, value, delay = 0 }: { icon: typeof Mail; label: string; value: React.ReactNode; delay?: number }) {
-  return (
-    <div
-      className="flex items-start gap-3 rounded-lg border border-border/60 bg-black/30 p-3 opacity-0 [animation:fadeInUp_.4s_ease-out_forwards]"
-      style={{ animationDelay: `${delay}ms` }}
-    >
+function Row({ icon: Icon, label, value, copy, delay = 0 }: { icon: typeof Mail; label: string; value: React.ReactNode; copy?: string; delay?: number }) {
+  const body = (
+    <>
       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-primary/30 bg-primary/10 text-primary">
         <Icon className="h-4 w-4" />
       </div>
       <div className="min-w-0 flex-1">
         <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</div>
-        <div className="mt-0.5 truncate text-sm font-medium text-foreground">{value}</div>
+        <div className="mt-0.5 break-words text-sm font-medium text-foreground">{value}</div>
       </div>
-    </div>
+      {copy && <Copy className="mt-1 h-3.5 w-3.5 shrink-0 text-muted-foreground/50 transition-colors group-hover:text-primary" />}
+    </>
+  );
+  const cls = "group flex w-full items-start gap-3 rounded-lg border border-border/60 bg-black/30 p-3 text-left opacity-0 [animation:fadeInUp_.4s_ease-out_forwards]";
+  return copy ? (
+    <button
+      type="button"
+      title="Click to copy"
+      className={cn(cls, "cursor-pointer transition-colors hover:border-primary/40 hover:bg-primary/5")}
+      style={{ animationDelay: `${delay}ms` }}
+      onClick={() => { void navigator.clipboard?.writeText(copy).then(() => toast.success(`${label} copied`)).catch(() => toast.error("Couldn't copy")); }}
+    >
+      {body}
+    </button>
+  ) : (
+    <div className={cls} style={{ animationDelay: `${delay}ms` }}>{body}</div>
   );
 }
 
@@ -66,6 +79,12 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
   const qc = useQueryClient();
   const [grantDuration, setGrantDuration] = useState<"1m" | "6m" | "1y" | "lifetime">("1m");
   const [confirm, setConfirm] = useState<null | "revoke" | "lifetime">(null);
+  const banFn = useServerFn(adminSetBan);
+  const roleFn = useServerFn(adminSetRole);
+  const deleteFn = useServerFn(adminDeleteUser);
+  const [act, setAct] = useState<null | "ban" | "admin" | "delete">(null);
+  const [banReason, setBanReason] = useState("");
+  const [typed, setTyped] = useState("");
 
   const q = useQuery({
     queryKey: ["admin-user-detail", userId],
@@ -110,6 +129,25 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
     onError: (e: Error) => toast.error(e.message || "Failed to revoke"),
   });
 
+  const refreshAll = () => {
+    qc.invalidateQueries({ queryKey: ["admin-user-detail", userId] });
+    qc.invalidateQueries({ queryKey: ["admin-users"] });
+  };
+  const banMut = useMutation({
+    mutationFn: async (banned: boolean) => banFn({ data: { userId: userId!, banned, reason: banned ? banReason.trim() || undefined : undefined } }),
+    onSuccess: (_r, banned) => { toast.success(banned ? "Account suspended" : "Account restored"); setAct(null); setBanReason(""); refreshAll(); },
+    onError: (e: Error) => toast.error(e.message || "Failed"),
+  });
+  const roleMut = useMutation({
+    mutationFn: async (grant: boolean) => roleFn({ data: { userId: userId!, role: "admin", grant } }),
+    onSuccess: (_r, grant) => { toast.success(grant ? "Admin role granted" : "Admin role removed"); setAct(null); refreshAll(); },
+    onError: (e: Error) => toast.error(e.message || "Failed"),
+  });
+  const deleteMut = useMutation({
+    mutationFn: async () => deleteFn({ data: { userId: userId! } }),
+    onSuccess: () => { toast.success("User deleted"); setAct(null); setTyped(""); qc.invalidateQueries({ queryKey: ["admin-users"] }); onOpenChange(false); },
+    onError: (e: Error) => toast.error(e.message || "Failed to delete"),
+  });
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -136,7 +174,13 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
           <X className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-red-300" />
         </button>
 
-        {q.isLoading || !d ? (
+        {q.isError && !d ? (
+          <div className="flex h-full flex-col items-center justify-center gap-3 p-10 text-center">
+            <div className="text-sm font-semibold text-red-300">Couldn't load this user</div>
+            <div className="max-w-xs text-xs text-muted-foreground">{(q.error as Error)?.message || "Unknown error"}</div>
+            <Button size="sm" variant="outline" onClick={() => void q.refetch()}>Try again</Button>
+          </div>
+        ) : q.isLoading || !d ? (
           <div className="flex h-full items-center justify-center p-10 text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading user…
           </div>
@@ -278,7 +322,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                   <div className="mt-3 flex items-center gap-2 text-xs">
                     <span className="flex h-2 w-2 rounded-full bg-primary shadow-[0_0_8px_rgba(var(--theme-ui-rgb),calc(.8*var(--glow)))]" />
                     <span className="text-muted-foreground">
-                      Last active <span className="font-semibold text-foreground">{relative(d.lastSignInAt)}</span>
+                      Last active <span className="font-semibold text-foreground">{relative(d.lastActiveAt)}</span>
                     </span>
                   </div>
                 </div>
@@ -304,11 +348,11 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
               <section className="space-y-2">
                 <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Account</h3>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <Row icon={Mail} label="Email" value={d.email} delay={40} />
-                  <Row icon={KeyRound} label="Provider" value={d.provider} delay={80} />
-                  <Row icon={Calendar} label="Joined" value={fmt(d.createdAt)} delay={120} />
-                  <Row icon={LogIn} label="Last sign-in" value={`${fmt(d.lastSignInAt)} · ${relative(d.lastSignInAt)}`} delay={160} />
-                  <Row icon={ShieldCheck} label="Email verified" value={d.emailConfirmed ? "Yes" : "No"} delay={200} />
+                  <Row icon={Mail} label="Email" value={d.email} copy={d.email} delay={40} />
+                  <Row icon={KeyRound} label="Provider" value={d.provider} copy={d.provider} delay={80} />
+                  <Row icon={Calendar} label="Joined" value={fmt(d.createdAt)} copy={d.createdAt} delay={120} />
+                  <Row icon={LogIn} label="Last sign-in" value={<>{fmt(d.lastSignInAt)}<span className="block text-xs font-normal text-muted-foreground">{relative(d.lastSignInAt)}</span></>} delay={160} />
+                  <Row icon={ShieldCheck} label="Email verified" value={d.emailConfirmed ? "Yes" : "No"} copy={d.emailConfirmed ? "yes" : "no"} delay={200} />
                   <Row icon={Activity} label="Roles" value={d.roles.length ? d.roles.join(", ") : "user"} delay={240} />
                 </div>
               </section>
@@ -511,6 +555,27 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                 </section>
               )}
 
+              <section className="space-y-2">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Actions</h3>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {d.profile?.is_banned ? (
+                    <Button variant="outline" className="h-10 border-primary/40 text-primary hover:bg-primary/10" disabled={banMut.isPending} onClick={() => banMut.mutate(false)}>
+                      {banMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <><ShieldCheck className="mr-1.5 h-4 w-4" /> Restore access</>}
+                    </Button>
+                  ) : (
+                    <Button variant="outline" className="h-10 border-red-500/40 text-red-400 hover:bg-red-500/10 hover:text-red-300" onClick={() => { setBanReason(""); setAct("ban"); }}>
+                      <Ban className="mr-1.5 h-4 w-4" /> Suspend
+                    </Button>
+                  )}
+                  <Button variant="outline" className="h-10 border-border/60" onClick={() => setAct("admin")}>
+                    <UserCog className="mr-1.5 h-4 w-4" /> {isAdmin ? "Remove admin" : "Make admin"}
+                  </Button>
+                  <Button variant="outline" className="h-10 border-red-500/40 text-red-400 hover:bg-red-500/10 hover:text-red-300" onClick={() => { setTyped(""); setAct("delete"); }}>
+                    <Trash2 className="mr-1.5 h-4 w-4" /> Delete
+                  </Button>
+                </div>
+              </section>
+
               <button
                 onClick={() => { void navigator.clipboard?.writeText(d.id).then(() => toast.success("User ID copied")).catch(() => {}); }}
                 className="mx-auto flex items-center gap-1.5 pt-2 text-[10px] text-muted-foreground transition-colors hover:text-foreground"
@@ -539,6 +604,35 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
               className={confirm === "revoke" ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" : undefined}
             >
               {confirm === "revoke" ? "Revoke" : "Grant Lifetime"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog open={act !== null} onOpenChange={(o) => { if (!o) { setAct(null); setTyped(""); } }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{act === "ban" ? "Suspend this account?" : act === "admin" ? (isAdmin ? "Remove admin role?" : "Make this user an admin?") : "Delete this user?"}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {act === "ban" && "They are signed out and can't use the app until you restore access."}
+              {act === "admin" && (isAdmin ? "They lose access to the admin panel." : "They get full access to the admin panel, including deleting users.")}
+              {act === "delete" && <>This permanently removes <span className="font-semibold text-foreground">{d?.email}</span> and their data. It cannot be undone{activeSub ? ", and the Whop subscription is NOT cancelled — revoke access first" : ""}.</>}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {act === "ban" && <Input placeholder="Reason (optional)" value={banReason} maxLength={500} onChange={(e) => setBanReason(e.target.value)} />}
+          {act === "delete" && <Input placeholder="Type the email to confirm" value={typed} onChange={(e) => setTyped(e.target.value)} />}
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={act === "delete" && typed.trim().toLowerCase() !== (d?.email ?? "").toLowerCase()}
+              className={act !== "admin" ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" : undefined}
+              onClick={(e) => {
+                if (act === "delete" && typed.trim().toLowerCase() !== (d?.email ?? "").toLowerCase()) { e.preventDefault(); return; }
+                if (act === "ban") banMut.mutate(true);
+                else if (act === "admin") roleMut.mutate(!isAdmin);
+                else if (act === "delete") deleteMut.mutate();
+              }}
+            >
+              {act === "ban" ? "Suspend" : act === "admin" ? (isAdmin ? "Remove admin" : "Make admin") : "Delete user"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
