@@ -7,12 +7,11 @@ import { grantProAccess, revokeUserAccess } from "@/lib/admin-access.functions";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Loader2, Crown, Sparkles, Mail, Calendar, LogIn, ShieldCheck, Wallet, TrendingUp, Ban, KeyRound, Activity, XCircle, Gift, X, Copy, Trash2, UserCog } from "lucide-react";
+import { Loader2, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -41,35 +40,6 @@ function relative(s?: string | null) {
 function initials(name?: string | null, email?: string) {
   const src = (name || email || "?").trim();
   return src.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("") || "?";
-}
-
-function Row({ icon: Icon, label, value, copy, delay = 0 }: { icon: typeof Mail; label: string; value: React.ReactNode; copy?: string; delay?: number }) {
-  const body = (
-    <>
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-primary/30 bg-primary/10 text-primary">
-        <Icon className="h-4 w-4" />
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</div>
-        <div className="mt-0.5 break-words text-sm font-medium text-foreground">{value}</div>
-      </div>
-      {copy && <Copy className="mt-1 h-3.5 w-3.5 shrink-0 text-muted-foreground/50 transition-colors group-hover:text-primary" />}
-    </>
-  );
-  const cls = "group flex w-full items-start gap-3 rounded-lg border border-border/60 bg-black/30 p-3 text-left opacity-0 [animation:fadeInUp_.4s_ease-out_forwards]";
-  return copy ? (
-    <button
-      type="button"
-      title="Click to copy"
-      className={cn(cls, "cursor-pointer transition-colors hover:border-primary/40 hover:bg-primary/5")}
-      style={{ animationDelay: `${delay}ms` }}
-      onClick={() => { void navigator.clipboard?.writeText(copy).then(() => toast.success(`${label} copied`)).catch(() => toast.error("Couldn't copy")); }}
-    >
-      {body}
-    </button>
-  ) : (
-    <div className={cls} style={{ animationDelay: `${delay}ms` }}>{body}</div>
-  );
 }
 
 export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string | null; open: boolean; onOpenChange: (o: boolean) => void }) {
@@ -149,356 +119,152 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
     onError: (e: Error) => toast.error(e.message || "Failed to delete"),
   });
 
+  const secH = "text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground/70";
+  const copyText = (text: string, label: string) => {
+    void navigator.clipboard?.writeText(text).then(() => toast.success(`${label} copied`)).catch(() => toast.error("Couldn't copy"));
+  };
+  const day = (s?: string | number | null) => (s ? new Date(s).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "—");
+  const daysLeft = (ms: number) => Math.max(1, Math.ceil((ms - Date.now()) / 86_400_000));
+
+  // one line that says where this person stands
+  let planName = "Free";
+  let planNote = "No subscription";
+  if (d) {
+    if (isLifetime) { planName = "Lifetime Pro"; planNote = "No end date"; }
+    else if (hasTempPro) { planName = "Pro · granted"; planNote = `Until ${day(proUntil)}`; }
+    else if (activeSub) {
+      planName = "Pro · paid";
+      planNote = `${activeSub.cancel_at_period_end ? "Ends" : "Renews"} ${day(activeSub.next_billed_at ?? activeSub.current_period_end)}`;
+    } else if (trialActive && wEnd) { planName = "Free trial"; planNote = `Ends ${day(wEnd)} · ${daysLeft(wEnd)} day(s) left`; }
+    else if (trialEnded && wEnd) { planNote = `Trial ended ${day(wEnd)}`; }
+  }
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="w-full overflow-y-auto border-l border-primary/20 bg-background p-0 shadow-[0_0_80px_-20px_rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))] sm:max-w-xl"
-      >
-        <style>{`
-          @keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-          @keyframes glowPulse { 0%,100% { box-shadow: 0 0 32px rgba(var(--theme-ui-rgb),calc(.3*var(--glow))), inset 0 0 0 2px rgba(var(--theme-ui-rgb),calc(.4*var(--glow))); } 50% { box-shadow: 0 0 60px rgba(var(--theme-ui-rgb),calc(.6*var(--glow))), inset 0 0 0 2px rgba(var(--theme-ui-rgb),calc(.7*var(--glow))); } }
-          @keyframes goldPulse { 0%,100% { box-shadow: 0 0 32px rgba(250,204,21,.3), inset 0 0 0 2px rgba(250,204,21,.4); } 50% { box-shadow: 0 0 60px rgba(250,204,21,.6), inset 0 0 0 2px rgba(250,204,21,.7); } }
-          @keyframes auraSweep { 0% { transform: translate(-30%, -30%) rotate(0deg); } 100% { transform: translate(-30%, -30%) rotate(360deg); } }
-          @keyframes scanline { 0% { transform: translateY(-100%); } 100% { transform: translateY(400%); } }
-          @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
-          @keyframes livePing { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(2.6); opacity: 0; } }
-        `}</style>
-
-        {/* Custom close button — always on top */}
-        <button
-          onClick={() => onOpenChange(false)}
-          aria-label="Close"
-          className="group absolute right-4 top-4 z-[60] flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/60 backdrop-blur-md transition-all hover:scale-110 hover:border-red-500/60 hover:bg-red-500/20 hover:shadow-[0_0_20px_rgba(239,68,68,0.5)]"
-        >
-          <X className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-red-300" />
-        </button>
+      <SheetContent side="right" className="w-full overflow-y-auto border-l border-border/60 bg-background p-0 sm:max-w-md">
+        <SheetHeader className="sr-only">
+          <SheetTitle>User details</SheetTitle>
+        </SheetHeader>
 
         {q.isError && !d ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 p-10 text-center">
-            <div className="text-sm font-semibold text-red-300">Couldn't load this user</div>
+            <div className="text-sm font-semibold text-destructive">Couldn't load this user</div>
             <div className="max-w-xs text-xs text-muted-foreground">{(q.error as Error)?.message || "Unknown error"}</div>
             <Button size="sm" variant="outline" onClick={() => void q.refetch()}>Try again</Button>
           </div>
         ) : q.isLoading || !d ? (
           <div className="flex h-full items-center justify-center p-10 text-muted-foreground">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading user…
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading…
           </div>
         ) : (
-          <div className="relative">
-            {/* Hero */}
-            <div
-              className={cn(
-                "relative overflow-hidden border-b border-border/60 p-6",
-                isLifetime
-                  ? "bg-[radial-gradient(circle_at_top,rgba(250,204,21,.20),transparent_65%)]"
-                  : isPaid
-                    ? "bg-[radial-gradient(circle_at_top,rgba(var(--theme-ui-rgb),calc(.18*var(--glow))),transparent_65%)]"
-                    : "bg-[radial-gradient(circle_at_top,rgba(255,255,255,.06),transparent_65%)]",
-              )}
-            >
-              {/* Rotating aura */}
-              <div
-                aria-hidden
-                className="pointer-events-none absolute -left-1/4 -top-1/4 h-[160%] w-[160%] opacity-60"
-                style={{
-                  background: isLifetime
-                    ? "conic-gradient(from 0deg, transparent, rgba(250,204,21,.15), transparent 40%)"
-                    : isPaid
-                      ? "conic-gradient(from 0deg, transparent, rgba(var(--theme-ui-rgb),calc(.15*var(--glow))), transparent 40%)"
-                      : "conic-gradient(from 0deg, transparent, rgba(255,255,255,.05), transparent 40%)",
-                  animation: "auraSweep 14s linear infinite",
-                }}
-              />
-              {/* Grid */}
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-0 opacity-40"
-                style={{
-                  backgroundImage:
-                    "linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px)",
-                  backgroundSize: "24px 24px",
-                  maskImage: "radial-gradient(circle at top, black, transparent 75%)",
-                }}
-              />
-              {/* Scanline */}
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-x-0 top-0 h-px opacity-60"
-                style={{
-                  background:
-                    "linear-gradient(90deg, transparent, rgba(var(--theme-ui-rgb),calc(.8*var(--glow))), transparent)",
-                  animation: "scanline 4s linear infinite",
-                }}
-              />
-              <SheetHeader className="relative">
-                <SheetTitle className="sr-only">User details</SheetTitle>
-              </SheetHeader>
-              <div className="relative flex items-start gap-4 opacity-0 [animation:fadeInUp_.5s_ease-out_forwards]">
-                <div className="relative">
-                  <Avatar
-                    className={cn(
-                      "h-20 w-20 ring-2 ring-offset-2 ring-offset-background transition-transform hover:scale-105",
-                      isLifetime ? "ring-amber-400/70" : isPaid ? "ring-primary/70" : "ring-border",
-                    )}
-                    style={
-                      isLifetime
-                        ? { animation: "goldPulse 2.4s ease-in-out infinite" }
-                        : isPaid
-                          ? { animation: "glowPulse 2.4s ease-in-out infinite" }
-                          : undefined
-                    }
-                  >
-                    {/^(https?:|data:)/.test(d.profile?.avatar_url ?? "") && <AvatarImage src={d.profile!.avatar_url!} alt="" />}
-                    <AvatarFallback className="bg-gradient-to-br from-primary/30 to-primary/5 text-xl font-bold text-primary">
-                      {initials(d.profile?.full_name, d.email)}
-                    </AvatarFallback>
-                  </Avatar>
-                  {/* Status dot */}
-                  <div className="absolute -bottom-0.5 -right-0.5">
-                    <div className="relative flex h-4 w-4 items-center justify-center">
-                      <span
-                        className={cn(
-                          "absolute inset-0 rounded-full",
-                          isPaid ? "bg-primary" : "bg-muted-foreground",
-                        )}
-                        style={{ animation: "livePing 2s cubic-bezier(0,0,.2,1) infinite" }}
-                      />
-                      <span
-                        className={cn(
-                          "relative h-3 w-3 rounded-full ring-2 ring-background",
-                          isPaid ? "bg-primary shadow-[0_0_10px_rgba(var(--theme-ui-rgb),calc(.9*var(--glow)))]" : "bg-muted-foreground",
-                        )}
-                      />
-                    </div>
-                  </div>
+          <div className="flex flex-col pb-8">
+            {/* who */}
+            <header className="flex items-center gap-4 px-6 pb-6 pt-8 pr-14">
+              <Avatar className={cn("h-14 w-14 ring-1", isLifetime ? "ring-amber-400/60" : isPaid ? "ring-primary/60" : "ring-border")}>
+                {/^(https?:|data:)/.test(d.profile?.avatar_url ?? "") && <AvatarImage src={d.profile!.avatar_url!} alt="" />}
+                <AvatarFallback className="bg-muted text-base font-semibold text-foreground">{initials(d.profile?.full_name, d.email)}</AvatarFallback>
+              </Avatar>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <h2 className="truncate text-xl font-semibold tracking-tight">{d.profile?.full_name || d.profile?.username || d.email.split("@")[0]}</h2>
+                  {isAdmin && <Badge className="border-primary/40 bg-primary/10 text-primary">Admin</Badge>}
+                  {d.profile?.is_banned && <Badge className="border-destructive/40 bg-destructive/10 text-destructive">Suspended</Badge>}
                 </div>
-                <div className="min-w-0 flex-1 pr-12">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2
-                      className={cn(
-                        "truncate text-2xl font-bold tracking-tight",
-                        isLifetime
-                          ? "bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200 bg-clip-text text-transparent [background-size:200%_100%] [animation:shimmer_3s_linear_infinite]"
-                          : isPaid
-                            ? "bg-gradient-to-r from-primary via-primary to-primary bg-clip-text text-transparent [background-size:200%_100%] [animation:shimmer_3s_linear_infinite]"
-                            : "text-foreground",
-                      )}
-                    >
-                      {d.profile?.full_name || d.profile?.username || d.email.split("@")[0]}
-                    </h2>
-                    {isAdmin && (
-                      <Badge className="border-primary/40 bg-primary/15 text-primary">
-                        <ShieldCheck className="mr-1 h-3 w-3" /> Admin
-                      </Badge>
-                    )}
-                    {isLifetime ? (
-                      <Badge className="border-amber-400/40 bg-amber-400/15 text-amber-300 shadow-[0_0_12px_rgba(250,204,21,.35)]">
-                        <Crown className="mr-1 h-3 w-3" /> Lifetime Pro
-                      </Badge>
-                    ) : isPaid ? (
-                      <Badge className="border-primary/40 bg-primary/15 text-primary shadow-[0_0_12px_rgba(var(--theme-ui-rgb),calc(.35*var(--glow)))]">
-                        <Sparkles className="mr-1 h-3 w-3" /> Pro
-                      </Badge>
-                    ) : trialActive ? (
-                      <Badge className="border-emerald-400/40 bg-emerald-400/15 text-emerald-300">
-                        <Sparkles className="mr-1 h-3 w-3" /> Free trial
-                      </Badge>
-                    ) : (
-                      <Badge variant="outline" className="border-border/60 text-muted-foreground">
-                        Free
-                      </Badge>
-                    )}
-                    {d.profile?.is_banned && (
-                      <Badge className="border-red-500/40 bg-red-500/15 text-red-400">
-                        <Ban className="mr-1 h-3 w-3" /> Suspended
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="mt-1 truncate text-sm text-muted-foreground">{d.email}</p>
-                  {d.profile?.username && (
-                    <p className="text-xs text-muted-foreground">@{d.profile.username}</p>
-                  )}
-                  <div className="mt-3 flex items-center gap-2 text-xs">
-                    <span className="flex h-2 w-2 rounded-full bg-primary shadow-[0_0_8px_rgba(var(--theme-ui-rgb),calc(.8*var(--glow)))]" />
-                    <span className="text-muted-foreground">
-                      Last active <span className="font-semibold text-foreground">{relative(d.lastActiveAt)}</span>
-                    </span>
-                  </div>
-                </div>
+                <button type="button" title="Copy email" onClick={() => copyText(d.email, "Email")} className="mt-0.5 block max-w-full truncate text-left text-sm text-muted-foreground transition-colors hover:text-foreground">
+                  {d.email}
+                </button>
+                <div className="mt-1 text-xs text-muted-foreground/70">Joined {day(d.createdAt)} · active {relative(d.lastActiveAt)}</div>
               </div>
-            </div>
-
+            </header>
 
             {d.profile?.is_banned && (
-              <div className="mx-6 mt-6 flex items-start gap-3 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-xs">
-                <Ban className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
-                <div>
-                  <div className="font-semibold text-red-300">This account is suspended</div>
-                  <div className="mt-0.5 text-red-200/80">
-                    {d.profile.banned_reason ?? "No reason recorded"}
-                    {d.profile.banned_at ? ` · ${fmt(d.profile.banned_at)}` : ""}
-                  </div>
+              <div className="mx-6 mb-4 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs">
+                <div className="font-semibold text-destructive">Account suspended</div>
+                <div className="mt-0.5 text-muted-foreground">
+                  {d.profile.banned_reason ?? "No reason recorded"}
+                  {d.profile.banned_at ? ` · ${day(d.profile.banned_at)}` : ""}
                 </div>
               </div>
             )}
 
-            {/* Body */}
-            <div className="space-y-6 p-6">
-              <section className="space-y-2">
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Account</h3>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <Row icon={Mail} label="Email" value={d.email} copy={d.email} delay={40} />
-                  <Row icon={KeyRound} label="Provider" value={d.provider} copy={d.provider} delay={80} />
-                  <Row icon={Calendar} label="Joined" value={fmt(d.createdAt)} copy={d.createdAt} delay={120} />
-                  <Row icon={LogIn} label="Last sign-in" value={<>{fmt(d.lastSignInAt)}<span className="block text-xs font-normal text-muted-foreground">{relative(d.lastSignInAt)}</span></>} delay={160} />
-                  <Row icon={ShieldCheck} label="Email verified" value={d.emailConfirmed ? "Yes" : "No"} copy={d.emailConfirmed ? "yes" : "no"} delay={200} />
-                  <Row icon={Activity} label="Roles" value={d.roles.length ? d.roles.join(", ") : "user"} delay={240} />
-                </div>
-              </section>
-
-              <section className="space-y-2">
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Subscription</h3>
-                <Card
-                  className={cn(
-                    "border-border/60 bg-black/40 p-4 opacity-0 [animation:fadeInUp_.4s_ease-out_forwards]",
-                    isLifetime && "border-amber-400/40 bg-amber-400/5",
-                    isPaid && !isLifetime && "border-primary/40 bg-primary/5",
-                  )}
-                  style={{ animationDelay: "280ms" }}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="text-sm font-semibold uppercase tracking-wider">
-                      {isLifetime ? "Lifetime Pro" : hasTempPro ? "Pro (granted)" : activeSub ? "Pro (paid)" : trialActive ? "Free trial (no card)" : trialEnded ? "Free plan (trial ended)" : "Free plan"}
+            <div className="space-y-7 px-6">
+              {/* access */}
+              <section className="space-y-3">
+                <h3 className={secH}>Access</h3>
+                <div className={cn("rounded-xl border p-4", isLifetime ? "border-amber-400/30 bg-amber-400/5" : isPaid ? "border-primary/30 bg-primary/5" : "border-border/60 bg-card/40")}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <div className={cn("text-base font-semibold", isLifetime && "text-amber-300", isPaid && !isLifetime && "text-primary")}>{planName}</div>
+                      <div className="mt-0.5 text-xs text-muted-foreground">{planNote}</div>
                     </div>
-                    {isLifetime ? (
-                      <Crown className="h-5 w-5 text-amber-400" />
-                    ) : isPaid ? (
-                      <Sparkles className="h-5 w-5 text-primary" />
-                    ) : null}
-                  </div>
-                  {wEnd !== null && (
-                    <div className="mt-3 rounded-md border border-emerald-400/30 bg-emerald-400/5 p-2 text-xs">
-                      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{trialActive ? "Trial ends" : "Trial ended"}</div>
-                      <div className="text-emerald-300">
-                        {fmt(new Date(wEnd).toISOString())}
-                        {trialActive && ` · ${Math.max(1, Math.ceil((wEnd - Date.now()) / 86_400_000))} day(s) left`}
-                      </div>
-                    </div>
-                  )}
-                  {hasTempPro && (
-                    <div className="mt-3 rounded-md border border-primary/30 bg-primary/5 p-2 text-xs">
-                      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Access expires</div>
-                      <div className="text-primary">{fmt(proUntil)}</div>
-                    </div>
-                  )}
-                  {activeSub && (
-                    <div className="mt-3 grid grid-cols-2 gap-3 text-xs text-muted-foreground">
-                      <div>
-                        <div className="text-[10px] uppercase tracking-wider">Status</div>
-                        <div className="text-foreground">{activeSub.status}</div>
-                      </div>
-                      <div>
-                        <div className="text-[10px] uppercase tracking-wider">Env</div>
-                        <div className="text-foreground">{activeSub.environment ?? "—"}</div>
-                      </div>
-                      <div>
-                        <div className="text-[10px] uppercase tracking-wider">Renews</div>
-                        <div className="text-foreground">{fmt(activeSub.next_billed_at ?? activeSub.current_period_end)}</div>
-                      </div>
-                      <div>
-                        <div className="text-[10px] uppercase tracking-wider">Cancel at period end</div>
-                        <div className="text-foreground">{activeSub.cancel_at_period_end ? "Yes" : "No"}</div>
-                      </div>
-                    </div>
-                  )}
-                  {!activeSub && !isLifetime && !hasTempPro && (
-                    <div className="mt-2 text-xs text-muted-foreground">No active subscription.</div>
-                  )}
-
-                  {/* Admin controls */}
-                  <div className="mt-4 space-y-2 border-t border-white/5 pt-3">
-                    <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Grant Pro access
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <Select value={grantDuration} onValueChange={(v) => setGrantDuration(v as typeof grantDuration)}>
-                        <SelectTrigger className="h-9 w-[140px]">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="1m">1 Month</SelectItem>
-                          <SelectItem value="6m">6 Months</SelectItem>
-                          <SelectItem value="1y">1 Year</SelectItem>
-                          <SelectItem value="lifetime">Lifetime</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <Button
-                        size="sm"
-                        onClick={() => (grantDuration === "lifetime" ? setConfirm("lifetime") : grantMut.mutate())}
-                        disabled={grantMut.isPending}
-                      >
-                        {grantMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Gift className="mr-1 h-4 w-4" /> Grant</>}
+                    {(isPaid || hasTempPro || isLifetime) && (
+                      <Button size="sm" variant="ghost" onClick={() => setConfirm("revoke")} disabled={revokeMut.isPending} className="h-8 text-destructive hover:bg-destructive/10 hover:text-destructive">
+                        {revokeMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Revoke"}
                       </Button>
-                      {(isPaid || hasTempPro || isLifetime) && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setConfirm("revoke")}
-                          disabled={revokeMut.isPending}
-                          className="border-red-500/40 text-red-400 hover:bg-red-500/10 hover:text-red-300"
-                        >
-                          {revokeMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <><XCircle className="mr-1 h-4 w-4" /> Revoke</>}
-                        </Button>
-                      )}
-                    </div>
+                    )}
                   </div>
-                </Card>
+                  <div className="mt-4 flex items-center gap-2 border-t border-border/50 pt-4">
+                    <Select value={grantDuration} onValueChange={(v) => setGrantDuration(v as typeof grantDuration)}>
+                      <SelectTrigger className="h-9 flex-1"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="1m">1 month</SelectItem>
+                        <SelectItem value="6m">6 months</SelectItem>
+                        <SelectItem value="1y">1 year</SelectItem>
+                        <SelectItem value="lifetime">Lifetime</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Button size="sm" className="h-9 px-4" onClick={() => (grantDuration === "lifetime" ? setConfirm("lifetime") : grantMut.mutate())} disabled={grantMut.isPending}>
+                      {grantMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Grant Pro"}
+                    </Button>
+                  </div>
+                </div>
               </section>
 
+              {/* numbers */}
+              <section className="grid grid-cols-3 divide-x divide-border/50 rounded-xl border border-border/60 bg-card/40 py-3 text-center">
+                {[
+                  { label: "Accounts", value: String(d.accounts.length) },
+                  { label: "Trades", value: String(d.tradeCount) },
+                  { label: "Last trade", value: d.lastActivityAt ? relative(d.lastActivityAt) : "never" },
+                ].map((s) => (
+                  <div key={s.label} className="px-2">
+                    <div className="metric-num text-lg font-semibold tabular-nums">{s.value}</div>
+                    <div className="mt-0.5 text-[10px] uppercase tracking-[0.16em] text-muted-foreground/70">{s.label}</div>
+                  </div>
+                ))}
+              </section>
 
-              <section className="space-y-2">
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Activity</h3>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { icon: Wallet, label: "Accounts", value: d.accounts.length },
-                    { icon: TrendingUp, label: "Trades", value: d.tradeCount },
-                    { icon: Activity, label: "Last trade", value: relative(d.lastActivityAt) },
-                  ].map((s, i) => (
-                    <Card
-                      key={s.label}
-                      className="border-border/60 bg-black/40 p-3 opacity-0 [animation:fadeInUp_.4s_ease-out_forwards]"
-                      style={{ animationDelay: `${320 + i * 60}ms` }}
-                    >
-                      <s.icon className="h-4 w-4 text-primary" />
-                      <div className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                        {s.label}
-                      </div>
-                      <div className="metric-num text-lg font-bold tabular-nums">{s.value}</div>
-                    </Card>
-                  ))}
-                </div>
+              {/* details */}
+              <section className="space-y-1">
+                <h3 className={cn(secH, "pb-2")}>Details</h3>
+                {[
+                  { k: "Sign-in", v: d.provider },
+                  { k: "Email verified", v: d.emailConfirmed ? "Yes" : "No" },
+                  { k: "Last sign-in", v: fmt(d.lastSignInAt) },
+                  { k: "First trade", v: d.firstTradeAt ? day(d.firstTradeAt) : "—" },
+                ].map((r) => (
+                  <div key={r.k} className="flex items-center justify-between border-b border-border/40 py-2.5 text-sm">
+                    <span className="text-muted-foreground">{r.k}</span>
+                    <span className="font-medium">{r.v}</span>
+                  </div>
+                ))}
+                <button type="button" title="Copy user ID" onClick={() => copyText(d.id, "User ID")} className="flex w-full items-center justify-between py-2.5 text-sm transition-colors hover:text-foreground">
+                  <span className="text-muted-foreground">User ID</span>
+                  <span className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">{d.id.slice(0, 8)}…{d.id.slice(-4)} <Copy className="h-3 w-3" /></span>
+                </button>
               </section>
 
               {d.accounts.length > 0 && (
                 <section className="space-y-2">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Trading accounts</h3>
-                  <div className="space-y-2">
-                    {d.accounts.map((a, i) => (
-                      <div
-                        key={a.id}
-                        className="flex items-center justify-between rounded-lg border border-border/60 bg-black/30 p-3 opacity-0 [animation:fadeInUp_.4s_ease-out_forwards]"
-                        style={{ animationDelay: `${520 + i * 40}ms` }}
-                      >
+                  <h3 className={secH}>Trading accounts</h3>
+                  <div className="divide-y divide-border/40 rounded-xl border border-border/60 bg-card/40">
+                    {d.accounts.map((a) => (
+                      <div key={a.id} className="flex items-center justify-between px-4 py-2.5">
                         <div className="min-w-0">
-                          <div className="truncate text-sm font-semibold">{a.name}</div>
-                          <div className="text-xs text-muted-foreground">
-                            {a.type ?? "—"} · {a.status ?? "active"}
-                          </div>
+                          <div className="truncate text-sm font-medium">{a.name}</div>
+                          <div className="text-[11px] text-muted-foreground">{a.type ?? "—"} · {a.status ?? "active"}</div>
                         </div>
-                        <div className="metric-num text-sm font-bold tabular-nums text-primary">
-                          {fmtMoney(Number(a.balance ?? 0))}
-                        </div>
+                        <div className="metric-num text-sm font-semibold tabular-nums">{fmtMoney(Number(a.balance ?? 0))}</div>
                       </div>
                     ))}
                   </div>
@@ -507,46 +273,21 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
 
               {d.recentTrades.length > 0 && (
                 <section className="space-y-2">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Recent trades
-                  </h3>
-                  <div className="space-y-2">
-                    {d.recentTrades.map((t, i) => {
+                  <h3 className={secH}>Recent trades</h3>
+                  <div className="divide-y divide-border/40 rounded-xl border border-border/60 bg-card/40">
+                    {d.recentTrades.slice(0, 6).map((t) => {
                       const pnl = Number(t.returned ?? 0) - Number(t.risked ?? 0);
-                      const isWin = t.status === "win";
-                      const isLoss = t.status === "loss";
-                      const signed = isLoss ? -Math.abs(pnl) : isWin ? Math.abs(pnl) : 0;
+                      const signed = t.status === "loss" ? -Math.abs(pnl) : t.status === "win" ? Math.abs(pnl) : 0;
                       return (
-                        <div
-                          key={t.id}
-                          className="flex items-center justify-between rounded-lg border border-border/60 bg-black/30 p-3 opacity-0 [animation:fadeInUp_.4s_ease-out_forwards]"
-                          style={{ animationDelay: `${640 + i * 40}ms` }}
-                        >
+                        <div key={t.id} className="flex items-center justify-between px-4 py-2.5">
                           <div className="min-w-0">
-                            <div className="flex items-center gap-2 text-sm font-semibold">
-                              {t.ticker}
-                              <Badge
-                                variant="outline"
-                                className={cn(
-                                  "h-4 px-1.5 text-[9px]",
-                                  t.direction === "long"
-                                    ? "border-primary/40 text-primary"
-                                    : "border-red-500/40 text-red-400",
-                                )}
-                              >
-                                {t.direction}
-                              </Badge>
+                            <div className="text-sm font-medium">
+                              {t.ticker} <span className={cn("ml-1 text-[10px] font-normal uppercase tracking-wider", t.direction === "long" ? "text-primary" : "text-destructive")}>{t.direction}</span>
                             </div>
-                            <div className="text-[10px] text-muted-foreground">{fmt(t.datetime)}</div>
+                            <div className="text-[11px] text-muted-foreground">{day(t.datetime)}</div>
                           </div>
-                          <div
-                            className={cn(
-                              "metric-num text-sm font-bold tabular-nums",
-                              signed > 0 ? "text-primary" : signed < 0 ? "text-red-400" : "text-muted-foreground",
-                            )}
-                          >
-                            {signed >= 0 ? "+" : ""}
-                            {fmtMoney(signed)}
+                          <div className={cn("metric-num text-sm font-semibold tabular-nums", signed > 0 ? "text-primary" : signed < 0 ? "text-destructive" : "text-muted-foreground")}>
+                            {signed >= 0 ? "+" : ""}{fmtMoney(signed)}
                           </div>
                         </div>
                       );
@@ -555,33 +296,20 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                 </section>
               )}
 
-              <section className="space-y-2">
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Actions</h3>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  {d.profile?.is_banned ? (
-                    <Button variant="outline" className="h-10 border-primary/40 text-primary hover:bg-primary/10" disabled={banMut.isPending} onClick={() => banMut.mutate(false)}>
-                      {banMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <><ShieldCheck className="mr-1.5 h-4 w-4" /> Restore access</>}
-                    </Button>
-                  ) : (
-                    <Button variant="outline" className="h-10 border-red-500/40 text-red-400 hover:bg-red-500/10 hover:text-red-300" onClick={() => { setBanReason(""); setAct("ban"); }}>
-                      <Ban className="mr-1.5 h-4 w-4" /> Suspend
-                    </Button>
-                  )}
-                  <Button variant="outline" className="h-10 border-border/60" onClick={() => setAct("admin")}>
-                    <UserCog className="mr-1.5 h-4 w-4" /> {isAdmin ? "Remove admin" : "Make admin"}
+              {/* admin actions */}
+              <section className="flex flex-wrap items-center gap-2 border-t border-border/50 pt-5">
+                {d.profile?.is_banned ? (
+                  <Button variant="outline" size="sm" disabled={banMut.isPending} onClick={() => banMut.mutate(false)}>
+                    {banMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Restore access"}
                   </Button>
-                  <Button variant="outline" className="h-10 border-red-500/40 text-red-400 hover:bg-red-500/10 hover:text-red-300" onClick={() => { setTyped(""); setAct("delete"); }}>
-                    <Trash2 className="mr-1.5 h-4 w-4" /> Delete
-                  </Button>
-                </div>
+                ) : (
+                  <Button variant="outline" size="sm" onClick={() => { setBanReason(""); setAct("ban"); }}>Suspend</Button>
+                )}
+                <Button variant="outline" size="sm" onClick={() => setAct("admin")}>{isAdmin ? "Remove admin" : "Make admin"}</Button>
+                <Button variant="ghost" size="sm" className="ml-auto text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => { setTyped(""); setAct("delete"); }}>
+                  Delete user
+                </Button>
               </section>
-
-              <button
-                onClick={() => { void navigator.clipboard?.writeText(d.id).then(() => toast.success("User ID copied")).catch(() => {}); }}
-                className="mx-auto flex items-center gap-1.5 pt-2 text-[10px] text-muted-foreground transition-colors hover:text-foreground"
-              >
-                User ID: <span className="font-mono">{d.id}</span> <Copy className="h-3 w-3" />
-              </button>
             </div>
           </div>
         )}
