@@ -10,7 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Crown, Sparkles, Mail, Calendar, LogIn, ShieldCheck, Wallet, TrendingUp, Ban, KeyRound, Activity, XCircle, Gift, X } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Loader2, Crown, Sparkles, Mail, Calendar, LogIn, ShieldCheck, Wallet, TrendingUp, Ban, KeyRound, Activity, XCircle, Gift, X, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -25,15 +26,16 @@ function fmtMoney(n?: number | null) {
 function relative(s?: string | null) {
   if (!s) return "never";
   const diff = Date.now() - new Date(s).getTime();
-  const m = Math.round(diff / 60000);
+  const m = Math.floor(diff / 60000);
   if (m < 1) return "just now";
   if (m < 60) return `${m}m ago`;
-  const h = Math.round(m / 60);
+  const h = Math.floor(m / 60);
   if (h < 24) return `${h}h ago`;
-  const d = Math.round(h / 24);
+  const d = Math.floor(h / 24);
   if (d < 30) return `${d}d ago`;
-  const mo = Math.round(d / 30);
-  return `${mo}mo ago`;
+  const mo = Math.floor(d / 30);
+  if (mo < 12) return `${mo}mo ago`;
+  return `${(d / 365).toFixed(1)}y ago`;
 }
 function initials(name?: string | null, email?: string) {
   const src = (name || email || "?").trim();
@@ -63,6 +65,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
   const revokeFn = useServerFn(revokeUserAccess);
   const qc = useQueryClient();
   const [grantDuration, setGrantDuration] = useState<"1m" | "6m" | "1y" | "lifetime">("1m");
+  const [confirm, setConfirm] = useState<null | "revoke" | "lifetime">(null);
 
   const q = useQuery({
     queryKey: ["admin-user-detail", userId],
@@ -107,8 +110,6 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
     onError: (e: Error) => toast.error(e.message || "Failed to revoke"),
   });
 
-
-  const netPnl = (d?.recentTrades ?? []).reduce((sum, t) => sum + (Number(t.returned ?? 0) - Number(t.risked ?? 0) * (t.status === "loss" ? 1 : t.status === "win" ? 0 : 0)), 0);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -204,7 +205,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                           : undefined
                     }
                   >
-                    {d.profile?.avatar_url && <AvatarImage src={d.profile.avatar_url} alt="" />}
+                    {/^(https?:|data:)/.test(d.profile?.avatar_url ?? "") && <AvatarImage src={d.profile!.avatar_url!} alt="" />}
                     <AvatarFallback className="bg-gradient-to-br from-primary/30 to-primary/5 text-xl font-bold text-primary">
                       {initials(d.profile?.full_name, d.email)}
                     </AvatarFallback>
@@ -284,6 +285,19 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
               </div>
             </div>
 
+
+            {d.profile?.is_banned && (
+              <div className="mx-6 mt-6 flex items-start gap-3 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-xs">
+                <Ban className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+                <div>
+                  <div className="font-semibold text-red-300">This account is suspended</div>
+                  <div className="mt-0.5 text-red-200/80">
+                    {d.profile.banned_reason ?? "No reason recorded"}
+                    {d.profile.banned_at ? ` · ${fmt(d.profile.banned_at)}` : ""}
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Body */}
             <div className="space-y-6 p-6">
@@ -377,9 +391,8 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                       </Select>
                       <Button
                         size="sm"
-                        onClick={() => grantMut.mutate()}
+                        onClick={() => (grantDuration === "lifetime" ? setConfirm("lifetime") : grantMut.mutate())}
                         disabled={grantMut.isPending}
-                        className="bg-primary text-black hover:bg-primary"
                       >
                         {grantMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Gift className="mr-1 h-4 w-4" /> Grant</>}
                       </Button>
@@ -387,11 +400,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => {
-                            if (confirm("Revoke this user's Pro access? Any active paid subscription will be canceled immediately.")) {
-                              revokeMut.mutate();
-                            }
-                          }}
+                          onClick={() => setConfirm("revoke")}
                           disabled={revokeMut.isPending}
                           className="border-red-500/40 text-red-400 hover:bg-red-500/10 hover:text-red-300"
                         >
@@ -499,17 +508,41 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                       );
                     })}
                   </div>
-                  {netPnl !== 0 && <div className="sr-only">{netPnl}</div>}
                 </section>
               )}
 
-              <div className="pt-2 text-center text-[10px] text-muted-foreground">
-                User ID: <span className="font-mono">{d.id}</span>
-              </div>
+              <button
+                onClick={() => { void navigator.clipboard?.writeText(d.id).then(() => toast.success("User ID copied")).catch(() => {}); }}
+                className="mx-auto flex items-center gap-1.5 pt-2 text-[10px] text-muted-foreground transition-colors hover:text-foreground"
+              >
+                User ID: <span className="font-mono">{d.id}</span> <Copy className="h-3 w-3" />
+              </button>
             </div>
           </div>
         )}
       </SheetContent>
+
+      <AlertDialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{confirm === "revoke" ? "Revoke Pro access?" : "Grant Lifetime Pro?"}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirm === "revoke"
+                ? "The user goes back to the Free plan right away, and any active paid subscription is cancelled immediately."
+                : <>Lifetime access has no end date. It will replace the current plan of <span className="font-semibold text-foreground">{d?.email}</span>.</>}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => (confirm === "revoke" ? revokeMut.mutate() : grantMut.mutate())}
+              className={confirm === "revoke" ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" : undefined}
+            >
+              {confirm === "revoke" ? "Revoke" : "Grant Lifetime"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Sheet>
   );
 }

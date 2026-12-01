@@ -71,13 +71,13 @@ export function ManageUserAccess() {
   });
 
   return (
-    <Card className="glass-card border-primary/20 p-6">
+    <Card className="rounded-2xl border-border/60 bg-gradient-to-b from-card to-card/60 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
       <div className="mb-4 flex items-center gap-2">
         <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary">
           <Crown className="h-5 w-5" />
         </div>
         <div>
-          <h2 className="text-lg font-semibold">Manage User Access</h2>
+          <h2 className="text-base font-semibold">Grant Pro access</h2>
           <p className="text-xs text-muted-foreground">
             Grant Pro access for a fixed duration or lifetime. Lifetime also whitelists new emails.
           </p>
@@ -117,7 +117,6 @@ export function ManageUserAccess() {
         <Button
           type="submit"
           disabled={grantMut.isPending}
-          className="bg-primary text-black hover:bg-primary"
         >
           {grantMut.isPending ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -159,6 +158,8 @@ export function ManageUserAccess() {
                     <Button
                       size="icon"
                       variant="ghost"
+                      aria-label={`Remove ${row.email} from the whitelist`}
+                      disabled={removeMut.isPending}
                       onClick={() => removeMut.mutate(row.id)}
                       className="h-8 w-8 text-muted-foreground hover:text-red-400"
                     >

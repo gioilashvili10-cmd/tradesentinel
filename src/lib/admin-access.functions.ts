@@ -32,13 +32,18 @@ export const grantProAccess = createServerFn({ method: "POST" })
     const expiresAt = computeExpiry(data.duration);
     const tier = data.duration === "lifetime" ? "lifetime_pro" : "pro";
 
-    const { data: profile } = await supabaseAdmin
-      .from("profiles")
-      .select("id")
-      .ilike("email", data.email)
-      .maybeSingle();
+    // ilike treats % and _ as wildcards: escape them so "a_b@x.com" can never match "axb@x.com" (the wrong person)
+    const exact = data.email.replace(/[\\%_]/g, (c) => `\\${c}`);
+    const { data: matches, error: findErr } = await supabaseAdmin.from("profiles").select("id, subscription_tier").ilike("email", exact).limit(2);
+    if (findErr) throw new Error(findErr.message);
+    if ((matches?.length ?? 0) > 1) throw new Error("More than one account matches this email — grant from the user's own panel instead.");
+    const profile = matches?.[0];
 
     if (profile?.id) {
+      // a shorter grant must never replace a lifetime one
+      if (profile.subscription_tier === "lifetime_pro" && data.duration !== "lifetime") {
+        throw new Error("This user already has Lifetime Pro. Revoke it first if you really want a temporary grant.");
+      }
       const { error } = await supabaseAdmin
         .from("profiles")
         .update({
@@ -93,8 +98,10 @@ export const revokeUserAccess = createServerFn({ method: "POST" })
       .eq("user_id", data.userId);
 
     let paddleCanceled = 0;
+    let canceledNow = 0;
     for (const sub of subs ?? []) {
       if (sub.status === "canceled") continue;
+      canceledNow++;
       // Local: mark canceled with immediate expiry so hook drops access now
       await supabaseAdmin
         .from("subscriptions")
@@ -118,5 +125,5 @@ export const revokeUserAccess = createServerFn({ method: "POST" })
       }
     }
 
-    return { ok: true, subscriptionsCanceled: subs?.length ?? 0, paddleCanceled };
+    return { ok: true, subscriptionsCanceled: canceledNow, paddleCanceled };
   });
