@@ -276,8 +276,8 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                   <h3 className={secH}>Recent trades</h3>
                   <div className="divide-y divide-border/40 rounded-xl border border-border/60 bg-card/40">
                     {d.recentTrades.slice(0, 6).map((t) => {
-                      const pnl = Number(t.returned ?? 0) - Number(t.risked ?? 0);
-                      const signed = t.status === "loss" ? -Math.abs(pnl) : t.status === "win" ? Math.abs(pnl) : 0;
+                      // `returned` is already the signed profit or loss of the trade
+                      const signed = Number(t.returned ?? 0);
                       return (
                         <div key={t.id} className="flex items-center justify-between px-4 py-2.5">
                           <div className="min-w-0">
