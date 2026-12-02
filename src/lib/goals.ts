@@ -133,7 +133,11 @@ function setTombs(t: Set<string>) {
   nsSet(TOMB, JSON.stringify([...t]));
 }
 
+/** Bumped on every local edit, so a cloud read that started earlier can tell its answer is already out of date. */
+let rev = 0;
+
 export function saveGoals(list: Goal[]) {
+  rev += 1;
   const keepIds = new Set(list.map((g) => g.id));
   const t = tombs();
   for (const g of loadGoals()) if (!keepIds.has(g.id)) t.add(g.id);
@@ -194,8 +198,8 @@ async function doSync(list: Goal[]) {
         console.error("Goal delete was blocked", gone);
         toast.error("Server refused to delete the goal. Please reload and try again.");
       }
-      for (const id of removedIds) if (!stillIds.has(id)) t.delete(id);
-      setTombs(t);
+      // The tombstone stays: a cloud read that began before this delete may still arrive with the old list.
+      // It is dropped later, by a read that confirms the goal is really gone (see pullGoalsFromCloud).
     }
   }
   if (list.length > 0) {
@@ -213,6 +217,7 @@ export async function pullGoalsFromCloud(): Promise<Goal[]> {
   const userId = authData.user?.id;
   if (!userId) return loadGoals();
 
+  const rev0 = rev;
   const { data, error } = await supabase
     .from("trading_goals")
     .select("*")
@@ -222,10 +227,15 @@ export async function pullGoalsFromCloud(): Promise<Goal[]> {
     console.error("Failed to load goals", error);
     return loadGoals();
   }
+  // Something was added, edited or deleted here while this read was on its way: its answer is stale, keep the local list.
+  if (rev !== rev0 || pending > 0) return loadGoals();
 
   const dead = tombs();
+  const inCloud = new Set(((data ?? []) as GoalRow[]).map((r) => r.id));
+  const stillThere = new Set([...dead].filter((id) => inCloud.has(id)));
+  if (stillThere.size !== dead.size) setTombs(stillThere); // drop tombstones the cloud has confirmed gone; keep (and retry) the rest
   const cloudGoals = ((data ?? []) as GoalRow[]).map(rowToGoal).filter((g) => !dead.has(g.id));
-  if (dead.size > 0) void syncGoalsToCloud(cloudGoals); // finish any delete that never reached the server
+  if (stillThere.size > 0) void syncGoalsToCloud(cloudGoals); // finish any delete that never reached the server
   const localGoals = loadGoals();
   if (cloudGoals.length === 0 && localGoals.length > 0) {
     cloudGoalIds = new Set(localGoals.map((goal) => goal.id));
