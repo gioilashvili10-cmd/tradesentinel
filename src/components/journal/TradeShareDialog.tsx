@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toPng } from "html-to-image";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { toast } from "sonner";
 import type { Trade } from "@/lib/trades";
@@ -14,7 +13,7 @@ import {
   type ShareTheme,
   type TradeShareOptions,
 } from "./ShareableTradeCard";
-import { Copy, Download, ImagePlus, Loader2, Music, RotateCcw, Share2, Video, Volume2, X } from "lucide-react";
+import { Copy, Download, ImagePlus, Loader2, Music, RotateCcw, Share2, Video, X } from "lucide-react";
 import { extractLayout, renderFrame, type RenderSpec } from "@/lib/shareCanvas";
 import { fmtMoney } from "@/lib/format";
 import { getSession } from "@/lib/auth";
@@ -466,7 +465,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[95vh] w-[96vw] max-w-6xl overflow-y-auto border-border/60 bg-background p-0 lg:overflow-hidden">
+      <DialogContent className="max-h-[95vh] w-[96vw] max-w-5xl overflow-y-auto border-border/60 bg-background p-0 lg:overflow-hidden">
         <DialogHeader className="border-b border-white/5 px-6 py-4">
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
             <Share2 className="h-4 w-4 text-primary" />
@@ -474,15 +473,20 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
           </DialogTitle>
         </DialogHeader>
 
-        <div className="grid items-start gap-4 p-4 lg:h-[calc(95vh-64px)] lg:grid-cols-[1fr_340px]">
+        <div className="grid items-start gap-4 p-4 lg:h-[calc(95vh-64px)] lg:grid-cols-[1fr_320px]">
           {/* Preview */}
           <div className="glass-card min-w-0 overflow-hidden rounded-2xl p-3 lg:self-center">
-            <div className="mb-2 flex items-center justify-between">
+            <div className="mb-2 flex items-center justify-between gap-2">
               <div className="text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
-                Preview
+                {options.ratio} · {CW}×{CH}
               </div>
-              <div className="text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
-                {options.ratio} · {CW}×{CH} · build 11-05b
+              <div className="flex items-center gap-1">
+                <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => { play(); playPreviewSound(); }} className="h-7 gap-1.5 px-2 text-xs text-muted-foreground">
+                  <RotateCcw className="h-3.5 w-3.5" /> Replay
+                </Button>
+                <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setOptions(DEFAULT_SHARE_OPTIONS)} className="h-7 px-2 text-xs text-muted-foreground">
+                  Reset
+                </Button>
               </div>
             </div>
             <div className="flex items-center justify-center overflow-auto py-1">
@@ -523,262 +527,130 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
           </div>
 
           {/* Settings */}
-          <div className="space-y-3 lg:h-full lg:overflow-y-auto lg:pr-1">
-            <div className="glass-card rounded-2xl p-4">
-              <div className="mb-3 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
-                Format
-              </div>
-              <div className="mb-4 grid grid-cols-4 gap-2">
+          <div className="space-y-4 lg:h-full lg:overflow-y-auto lg:pr-1">
+            {/* look */}
+            <section className="space-y-2.5">
+              <Cap>Look</Cap>
+              <div className="grid grid-cols-4 gap-1 rounded-xl border border-border/60 bg-foreground/[0.03] p-1">
                 {RATIO_LIST.map((r) => (
                   <button
                     key={r}
+                    type="button"
                     onClick={() => set("ratio", r)}
-                    className={`rounded-lg border px-2 py-2 text-[11px] font-semibold transition ${
-                      options.ratio === r
-                        ? "border-primary/60 bg-primary/15 text-primary"
-                        : "border-white/5 bg-black/30 text-muted-foreground hover:border-primary/30"
+                    className={`rounded-lg py-1.5 text-[11px] font-semibold tabular-nums transition ${
+                      options.ratio === r ? "bg-primary/15 text-primary shadow-[inset_0_0_0_1px_rgba(var(--theme-ui-rgb),0.45)]" : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     {r}
                   </button>
                 ))}
               </div>
-              <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
-                Theme
-              </div>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="flex items-center gap-2">
                 {THEME_LIST.map((th) => (
                   <button
                     key={th.id}
+                    type="button"
+                    title={th.label}
+                    aria-label={th.label}
+                    aria-pressed={options.theme === th.id}
                     onClick={() => set("theme", th.id)}
-                    className={`flex flex-col items-center gap-1.5 rounded-lg border px-2 py-2 text-[10px] font-semibold transition ${
-                      options.theme === th.id
-                        ? "border-primary/60 bg-primary/15 text-primary"
-                        : "border-white/5 bg-black/30 text-muted-foreground hover:border-primary/30"
+                    className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg border py-1.5 text-[11px] font-medium transition ${
+                      options.theme === th.id ? "border-primary/50 bg-primary/10 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    <span
-                      className="h-3 w-3 rounded-full"
-                      style={{ background: th.swatch, boxShadow: `0 0 10px ${th.swatch}` }}
-                    />
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: th.swatch, boxShadow: options.theme === th.id ? `0 0 8px ${th.swatch}` : undefined }} />
                     {th.label}
                   </button>
                 ))}
               </div>
-            </div>
+            </section>
 
-            <div className="glass-card rounded-2xl p-4">
-              <div className="mb-3 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
-                Background
+            {/* what to show */}
+            <section className="space-y-2.5">
+              <Cap>Show</Cap>
+              <div className="grid grid-cols-2 gap-1.5">
+                <Chip label="Prices" hint="Entry & exit levels" on={options.showPrices} onChange={(v) => set("showPrices", v)} />
+                <Chip label="Size" hint="Contracts / position size" on={options.showSize} onChange={(v) => set("showSize", v)} />
+                <Chip label="Setup tags" hint="Confluences used on this trade" on={options.showSetup} onChange={(v) => set("showSetup", v)} />
+                <Chip label="Date" hint="Execution date in the header" on={options.showDate} onChange={(v) => set("showDate", v)} />
+                <Chip label="Username" hint={`${displayName} @${handle}`} on={options.showUsername} onChange={(v) => set("showUsername", v)} />
+                <Chip label="Logo" hint="Essence mark at the top" on={options.showLogo} onChange={(v) => set("showLogo", v)} />
+                <Chip label="% not $" hint="Show return on risk instead of the dollar amount" on={options.hideAmount} onChange={(v) => set("hideAmount", v)} />
+                <Chip label="Chart" hint="Your chart screenshot as the backdrop" on={options.showChart} onChange={(v) => set("showChart", v)} />
+                {options.showChart && <Chip label="Blur chart" hint="Keep the vibe, hide the levels" on={options.blurChart} onChange={(v) => set("blurChart", v)} />}
               </div>
-              <div className="flex items-center gap-2">
-                <Button type="button" variant="outline" size="sm" onClick={() => bgFileRef.current?.click()} className="flex-1 gap-1.5 border-border/60">
-                  <ImagePlus className="h-3.5 w-3.5" />
-                  {bgImage || bgVideoUrl ? "Change photo / video" : "Upload photo / video"}
-                </Button>
-                {(bgImage || bgVideoUrl) && (
-                  <Button type="button" variant="ghost" size="sm" onClick={clearBackground} aria-label="Remove background">
-                    <X className="h-4 w-4" />
+            </section>
+
+            {/* media */}
+            <section className="space-y-2.5">
+              <Cap>Backdrop &amp; sound</Cap>
+              <div className="grid grid-cols-2 gap-1.5">
+                <div className="flex min-w-0 items-center gap-1">
+                  <Button type="button" variant="outline" size="sm" onClick={() => bgFileRef.current?.click()} className="h-9 min-w-0 flex-1 gap-1.5 border-border/60 px-2.5 text-xs" title="A video plays behind the card and is baked into the MP4">
+                    <ImagePlus className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{bgImage || bgVideoUrl ? "Change" : "Photo / video"}</span>
                   </Button>
-                )}
-                <input
-                  ref={bgFileRef}
-                  type="file"
-                  accept="image/*,video/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) pickBackground(f);
-                    e.target.value = "";
-                  }}
-                />
+                  {(bgImage || bgVideoUrl) && (
+                    <Button type="button" variant="ghost" size="icon" onClick={clearBackground} aria-label="Remove background" className="h-9 w-8 shrink-0">
+                      <X className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
+                <div className="flex min-w-0 items-center gap-1">
+                  <Button type="button" variant="outline" size="sm" onClick={() => audioFileRef.current?.click()} className="h-9 min-w-0 flex-1 gap-1.5 border-border/60 px-2.5 text-xs" title="Music is mixed into the MP4 and fades out at the end">
+                    <Music className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{audioFile ? audioFile.name : "Music"}</span>
+                  </Button>
+                  {audioFile && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Remove audio"
+                      className="h-9 w-8 shrink-0"
+                      onClick={() => {
+                        URL.revokeObjectURL(audioFile.url);
+                        setAudioFile(undefined);
+                      }}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
+                <input ref={bgFileRef} type="file" accept="image/*,video/*" className="hidden"
+                  onChange={(e) => { const f = e.target.files?.[0]; if (f) pickBackground(f); e.target.value = ""; }} />
+                <input ref={audioFileRef} type="file" accept="audio/*" className="hidden"
+                  onChange={(e) => { const f = e.target.files?.[0]; if (f) pickAudio(f); e.target.value = ""; }} />
               </div>
-              <p className="mt-2 text-[11px] text-muted-foreground">
-                A video plays behind the card and is baked into the MP4.
-              </p>
-            </div>
-
-            <div className="glass-card rounded-2xl p-4">
-              <div className="mb-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
-                <Volume2 className="h-3.5 w-3.5" /> Sound
-              </div>
-              {bgVideoUrl && !audioFile && (
-                <ToggleRow
-                  label="Use the video's own sound"
-                  hint="Keeps the audio of your background video"
-                  checked={useVideoSound}
-                  onChange={setUseVideoSound}
-                />
+              {bgVideoUrl && !audioFile && <Chip label="Use the video's sound" on={useVideoSound} onChange={setUseVideoSound} />}
+              {(options.showChart || bgImage || bgVideoUrl) && (
+                <Meter label="Backdrop dim" value={Math.round(options.dim * 100)}>
+                  <Slider value={[options.dim * 100]} min={0} max={80} step={5} onValueChange={([v]) => set("dim", v / 100)} />
+                </Meter>
               )}
-              <div className={`flex items-center gap-2 ${bgVideoUrl && !audioFile ? "mt-3" : ""}`}>
-                <Button type="button" variant="outline" size="sm" onClick={() => audioFileRef.current?.click()} className="min-w-0 flex-1 gap-1.5 border-border/60">
-                  <Music className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{audioFile ? audioFile.name : "Add music / audio"}</span>
-                </Button>
-                {audioFile && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    aria-label="Remove audio"
-                    onClick={() => {
-                      URL.revokeObjectURL(audioFile.url);
-                      setAudioFile(undefined);
-                    }}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                )}
-                <input
-                  ref={audioFileRef}
-                  type="file"
-                  accept="audio/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) pickAudio(f);
-                    e.target.value = "";
-                  }}
-                />
-              </div>
               {soundUrl && (
-                <div className="mt-3 rounded-lg border border-white/5 bg-black/30 px-3 py-3">
-                  <div className="mb-2 flex items-center justify-between text-sm">
-                    <span className="font-medium text-foreground/90">Volume</span>
-                    <span className="text-[11px] text-muted-foreground">{Math.round(volume * 100)}%</span>
-                  </div>
+                <Meter label="Volume" value={Math.round(volume * 100)}>
                   <Slider value={[volume * 100]} min={0} max={100} step={5} onValueChange={([v]) => setVolume(v / 100)} />
-                  <p className="mt-2 text-[11px] text-muted-foreground">
-                    Press Replay to hear it. The sound is mixed into the downloaded MP4 and fades out at the end.
-                  </p>
-                </div>
+                </Meter>
               )}
-            </div>
+            </section>
 
-            <div className="glass-card rounded-2xl p-4">
-              <div className="mb-4 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
-                Share Card Settings
-              </div>
-              <div className="space-y-3">
-                <ToggleRow
-                  label="Show Entry & Exit Prices"
-                  hint="Reveal execution levels"
-                  checked={options.showPrices}
-                  onChange={(v) => set("showPrices", v)}
-                />
-                <ToggleRow
-                  label="Show Trade Size / Contracts"
-                  hint="Reveal position size"
-                  checked={options.showSize}
-                  onChange={(v) => set("showSize", v)}
-                />
-                <ToggleRow
-                  label="Show Setup Tags"
-                  hint="Confluences used on this trade"
-                  checked={options.showSetup}
-                  onChange={(v) => set("showSetup", v)}
-                />
-                <ToggleRow
-                  label="Show Date"
-                  hint="Execution date in the header"
-                  checked={options.showDate}
-                  onChange={(v) => set("showDate", v)}
-                />
-                <ToggleRow
-                  label="Hide Dollar Amount"
-                  hint="Show return on risk (%) instead"
-                  checked={options.hideAmount}
-                  onChange={(v) => set("hideAmount", v)}
-                />
-                <ToggleRow
-                  label="Use Chart Screenshot"
-                  hint="Full-bleed backdrop from your attachment"
-                  checked={options.showChart}
-                  onChange={(v) => set("showChart", v)}
-                />
-                <ToggleRow
-                  label="Blur Chart"
-                  hint="Keep the vibe, hide the levels"
-                  checked={options.blurChart}
-                  onChange={(v) => set("blurChart", v)}
-                />
-                <ToggleRow
-                  label="Show Username"
-                  hint={`Show ${displayName} @${handle}`}
-                  checked={options.showUsername}
-                  onChange={(v) => set("showUsername", v)}
-                />
-                <ToggleRow
-                  label="Show Essence Logo"
-                  hint="Branded watermark at the top"
-                  checked={options.showLogo}
-                  onChange={(v) => set("showLogo", v)}
-                />
-                <div className="rounded-lg border border-white/5 bg-black/30 px-3 py-3">
-                  <div className="mb-2 flex items-center justify-between">
-                    <div className="text-sm font-medium text-foreground/90">Background Dim</div>
-                    <div className="text-[11px] text-muted-foreground">
-                      {Math.round(options.dim * 100)}%
-                    </div>
-                  </div>
-                  <Slider
-                    value={[options.dim * 100]}
-                    min={0}
-                    max={80}
-                    step={5}
-                    onValueChange={([v]) => set("dim", v / 100)}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Button onClick={handleCopy} disabled={busy} className="auth-cta w-full justify-center gap-2">
+            {/* export */}
+            <section className="space-y-2 border-t border-border/50 pt-4">
+              <Button onClick={handleCopy} disabled={busy} className="auth-cta h-10 w-full justify-center gap-2">
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Copy className="h-4 w-4" />}
-                Copy Image
+                Copy image
               </Button>
-              <Button
-                onClick={handleDownload}
-                disabled={busy}
-                variant="outline"
-                className="w-full justify-center gap-2 border-border/60"
-              >
-                <Download className="h-4 w-4" />
-                Download PNG
-              </Button>
-              <Button
-                onClick={handleVideo}
-                disabled={busy}
-                variant="outline"
-                className="w-full justify-center gap-2 border-primary/40 text-primary hover:bg-primary/10"
-              >
-                {busy && status ? <Loader2 className="h-4 w-4 animate-spin" /> : <Video className="h-4 w-4" />}
-                Download MP4 (HD Video)
-              </Button>
-              <div className="flex gap-2">
-                <Button
-                  onClick={() => {
-                    play();
-                    playPreviewSound();
-                  }}
-                  disabled={busy}
-                  variant="ghost"
-                  className="flex-1 justify-center gap-2 text-muted-foreground"
-                >
-                  <RotateCcw className="h-4 w-4" />
-                  Replay
+              <div className="grid grid-cols-2 gap-2">
+                <Button onClick={handleDownload} disabled={busy} variant="outline" className="h-9 justify-center gap-1.5 border-border/60 text-xs">
+                  <Download className="h-3.5 w-3.5" /> PNG
                 </Button>
-                <Button
-                  onClick={() => setOptions(DEFAULT_SHARE_OPTIONS)}
-                  disabled={busy}
-                  variant="ghost"
-                  className="flex-1 justify-center text-muted-foreground"
-                >
-                  Reset
+                <Button onClick={handleVideo} disabled={busy} variant="outline" className="h-9 justify-center gap-1.5 border-primary/40 text-xs text-primary hover:bg-primary/10" title="60fps HD video with your sound">
+                  {busy && status ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Video className="h-3.5 w-3.5" />} MP4 video
                 </Button>
               </div>
               {status && <div className="text-center text-[11px] text-muted-foreground">{status}</div>}
-            </div>
+            </section>
           </div>
         </div>
       </DialogContent>
@@ -786,24 +658,36 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
   );
 }
 
-function ToggleRow({
-  label,
-  hint,
-  checked,
-  onChange,
-}: {
-  label: string;
-  hint?: string;
-  checked: boolean;
-  onChange: (v: boolean) => void;
-}) {
+function Cap({ children }: { children: ReactNode }) {
+  return <div className="text-[10px] font-semibold uppercase tracking-[0.24em] text-muted-foreground">{children}</div>;
+}
+
+/** One on/off choice as a compact pill. */
+function Chip({ label, hint, on, onChange }: { label: string; hint?: string; on: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-white/5 bg-black/30 px-3 py-2.5 transition hover:border-primary/30">
-      <div className="min-w-0">
-        <div className="text-sm font-medium text-foreground/90">{label}</div>
-        {hint && <div className="mt-0.5 text-[11px] text-muted-foreground">{hint}</div>}
+    <button
+      type="button"
+      title={hint}
+      aria-pressed={on}
+      onClick={() => onChange(!on)}
+      className={`flex h-9 items-center gap-2 rounded-lg border px-2.5 text-left text-xs font-medium transition ${
+        on ? "border-primary/50 bg-primary/10 text-foreground" : "border-border/50 bg-foreground/[0.02] text-muted-foreground hover:border-border hover:text-foreground"
+      }`}
+    >
+      <span className={`h-1.5 w-1.5 shrink-0 rounded-full transition ${on ? "bg-primary shadow-[0_0_6px_rgb(var(--theme-ui-rgb))]" : "bg-muted-foreground/30"}`} />
+      <span className="truncate">{label}</span>
+    </button>
+  );
+}
+
+function Meter({ label, value, children }: { label: string; value: number; children: ReactNode }) {
+  return (
+    <div className="space-y-2 rounded-lg border border-border/50 bg-foreground/[0.02] px-3 py-2.5">
+      <div className="flex items-center justify-between text-xs">
+        <span className="font-medium text-foreground/90">{label}</span>
+        <span className="tabular-nums text-muted-foreground">{value}%</span>
       </div>
-      <Switch checked={checked} onCheckedChange={onChange} />
-    </label>
+      {children}
+    </div>
   );
 }
