@@ -4,7 +4,6 @@ import { Copy, Download, ImagePlus, Loader2, RotateCcw, Share2, X } from "lucide
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { LogoMark } from "@/components/LogoMark";
 import { countsInRR, type Trade } from "@/lib/trades";
@@ -608,9 +607,7 @@ export function CalendarShareDialog({
                 <Swatch label="Transparent" active={clearBg} onClick={() => set("bg", "clear")}
                   style={{ backgroundColor: "#2a2d31", backgroundImage: "conic-gradient(#4a4f57 25%, transparent 0 50%, #4a4f57 0 75%, transparent 0)", backgroundSize: "10px 10px" }} />
               </div>
-              <p className="mt-2 text-[11px] text-muted-foreground">
-                {clearBg ? "The PNG has a see-through background — drop it onto your own design." : opts.bg === "photo" ? "Your photo behind the calendar." : "Pick a look, or upload your own photo."}
-              </p>
+              {clearBg && <p className="mt-2 text-[11px] text-muted-foreground">See-through PNG — drop it onto your own design.</p>}
               <div className="mt-3 flex items-center gap-2">
                 <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()} className="flex-1 gap-1.5 border-border/60">
                   <ImagePlus className="h-3.5 w-3.5" /> {bg ? "Change photo" : "Upload photo"}
@@ -633,65 +630,69 @@ export function CalendarShareDialog({
                 />
               </div>
               {usePhoto && (
-                <div className="mt-4 space-y-3">
-                  <Labeled label="Darkness" value={opts.dim}>
-                    <Slider value={[opts.dim]} min={0} max={100} step={1} onValueChange={(v) => set("dim", v[0])} />
-                  </Labeled>
-                  <Labeled label="Zoom" value={opts.zoom}>
-                    <Slider value={[opts.zoom]} min={100} max={300} step={1} onValueChange={(v) => set("zoom", v[0])} />
-                  </Labeled>
-                  <Labeled label="Move left ↔ right" value={opts.posX}>
-                    <Slider value={[opts.posX]} min={0} max={100} step={1} onValueChange={(v) => set("posX", v[0])} />
-                  </Labeled>
-                  <Labeled label="Move up ↕ down" value={opts.posY}>
-                    <Slider value={[opts.posY]} min={0} max={100} step={1} onValueChange={(v) => set("posY", v[0])} />
-                  </Labeled>
-                  <Labeled label="Frost behind tiles" value={opts.frost}>
-                    <Slider value={[opts.frost]} min={0} max={100} step={1} onValueChange={(v) => set("frost", v[0])} />
-                  </Labeled>
-                  <Labeled label="Blur whole photo" value={opts.blur}>
-                    <Slider value={[opts.blur]} min={0} max={24} step={1} onValueChange={(v) => set("blur", v[0])} />
-                  </Labeled>
-                </div>
+                <details className="group mt-3 rounded-lg border border-border/50 bg-foreground/[0.02]">
+                  <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-xs font-medium text-muted-foreground transition hover:text-foreground">
+                    Adjust photo <span className="text-[10px] transition group-open:rotate-180">▾</span>
+                  </summary>
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-3 px-3 pb-3 pt-1">
+                    <Labeled label="Darkness" value={opts.dim}>
+                      <Slider value={[opts.dim]} min={0} max={100} step={1} onValueChange={(v) => set("dim", v[0])} />
+                    </Labeled>
+                    <Labeled label="Zoom" value={opts.zoom}>
+                      <Slider value={[opts.zoom]} min={100} max={300} step={1} onValueChange={(v) => set("zoom", v[0])} />
+                    </Labeled>
+                    <Labeled label="Left ↔ right" value={opts.posX}>
+                      <Slider value={[opts.posX]} min={0} max={100} step={1} onValueChange={(v) => set("posX", v[0])} />
+                    </Labeled>
+                    <Labeled label="Up ↕ down" value={opts.posY}>
+                      <Slider value={[opts.posY]} min={0} max={100} step={1} onValueChange={(v) => set("posY", v[0])} />
+                    </Labeled>
+                    <Labeled label="Frost behind tiles" value={opts.frost}>
+                      <Slider value={[opts.frost]} min={0} max={100} step={1} onValueChange={(v) => set("frost", v[0])} />
+                    </Labeled>
+                    <Labeled label="Blur photo" value={opts.blur}>
+                      <Slider value={[opts.blur]} min={0} max={24} step={1} onValueChange={(v) => set("blur", v[0])} />
+                    </Labeled>
+                  </div>
+                </details>
               )}
             </div>
 
-            <div className="glass-card rounded-2xl p-4">
-              <div className="mb-3 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">Day tiles</div>
-              <Labeled label="Opacity (0 = fully transparent)" value={opts.tile}>
-                <Slider value={[opts.tile]} min={0} max={100} step={1} onValueChange={(v) => set("tile", v[0])} />
-              </Labeled>
-              <div className="mt-2">
-                <Row label="Outline" checked={opts.outline} onChange={(v) => set("outline", v)} />
-                <Row label="Colour wins / losses" checked={opts.tint} onChange={(v) => set("tint", v)} />
-              </div>
             </div>
 
-            <div className="glass-card rounded-2xl p-4">
-              <div className="mb-3 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">Show</div>
-              <div className="mb-3 inline-flex w-full rounded-full border border-border/60 bg-background/60 p-1">
+            <div className="glass-card space-y-3 rounded-2xl p-4">
+              <div className="flex items-center justify-between">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">Show</div>
+                <button type="button" onClick={() => setOpts(DEFAULTS)} className="flex items-center gap-1 text-[11px] text-muted-foreground transition hover:text-foreground">
+                  <RotateCcw className="h-3 w-3" /> Reset
+                </button>
+              </div>
+              <div className="inline-flex w-full rounded-full border border-border/60 bg-background/60 p-1" title="R multiples share your results without revealing account size">
                 {([["usd", "$ Dollars"], ["r", "R multiples"]] as const).map(([k, l]) => (
                   <button key={k} type="button" onClick={() => set("unit", k)} className={`flex-1 rounded-full px-3 py-1.5 text-xs font-medium transition ${opts.unit === k ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}>
                     {l}
                   </button>
                 ))}
               </div>
-              <p className="mb-3 text-[11px] text-muted-foreground">R multiples share your results without revealing account size.</p>
-              <Row label="Weekly totals" checked={opts.week} onChange={(v) => set("week", v)} />
-              <Row label="Month stats" checked={opts.stats} onChange={(v) => set("stats", v)} />
-              <Row label={`@${handle}`} checked={opts.handle} onChange={(v) => set("handle", v)} />
-              <Row label={accountLabel ? `Account · ${accountLabel}` : "Account name"} checked={opts.account} onChange={(v) => set("account", v)} />
-              <Button type="button" variant="ghost" size="sm" className="mt-2 gap-1.5 text-muted-foreground" onClick={() => setOpts(DEFAULTS)}>
-                <RotateCcw className="h-3.5 w-3.5" /> Reset
-              </Button>
+              <div className="grid grid-cols-2 gap-1.5">
+                <Pill label="Weekly totals" on={opts.week} onChange={(v) => set("week", v)} />
+                <Pill label="Month stats" on={opts.stats} onChange={(v) => set("stats", v)} />
+                <Pill label={`@${handle}`} on={opts.handle} onChange={(v) => set("handle", v)} />
+                <Pill label={accountLabel ? `Account · ${accountLabel}` : "Account name"} on={opts.account} onChange={(v) => set("account", v)} />
+                <Pill label="Tile outline" on={opts.outline} onChange={(v) => set("outline", v)} />
+                <Pill label="Win / loss colour" on={opts.tint} onChange={(v) => set("tint", v)} />
+              </div>
+              <Labeled label="Tile opacity (0 = see-through)" value={opts.tile}>
+                <Slider value={[opts.tile]} min={0} max={100} step={1} onValueChange={(v) => set("tile", v[0])} />
+              </Labeled>
             </div>
 
-            <div className="grid gap-2">
-              <Button onClick={() => void run("copy")} disabled={busy} className="auth-cta w-full justify-center gap-2">
+            <div className="grid grid-cols-[1fr_auto] gap-2">
+              <Button onClick={() => void run("copy")} disabled={busy} className="auth-cta h-10 justify-center gap-2">
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Copy className="h-4 w-4" />} Copy image
               </Button>
-              <Button onClick={() => void run("save")} disabled={busy} variant="outline" className="w-full justify-center gap-2 border-border/60">
-                <Download className="h-4 w-4" /> Download PNG
+              <Button onClick={() => void run("save")} disabled={busy} variant="outline" className="h-10 justify-center gap-1.5 border-border/60">
+                <Download className="h-4 w-4" /> PNG
               </Button>
             </div>
           </div>
@@ -732,11 +733,18 @@ function Labeled({ label, value, children }: { label: string; value: number; chi
     </div>
   );
 }
-function Row({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+function Pill({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-1.5">
-      <span className="truncate text-sm">{label}</span>
-      <Switch checked={checked} onCheckedChange={onChange} aria-label={label} />
-    </div>
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={() => onChange(!on)}
+      className={`flex h-9 items-center gap-2 rounded-lg border px-2.5 text-left text-xs font-medium transition ${
+        on ? "border-primary/50 bg-primary/10 text-foreground" : "border-border/50 bg-foreground/[0.02] text-muted-foreground hover:border-border hover:text-foreground"
+      }`}
+    >
+      <span className={`h-1.5 w-1.5 shrink-0 rounded-full transition ${on ? "bg-primary shadow-[0_0_6px_rgb(var(--theme-ui-rgb))]" : "bg-muted-foreground/30"}`} />
+      <span className="truncate">{label}</span>
+    </button>
   );
 }
