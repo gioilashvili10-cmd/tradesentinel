@@ -219,24 +219,16 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
         const x = c.getContext("2d")!;
         x.scale(S, S);
         const g = x.createLinearGradient(0, 0, 0, H);
-        g.addColorStop(0, "rgba(6,9,8,0.78)");
-        g.addColorStop(0.14, "rgba(6,9,8,0.34)");
-        g.addColorStop(0.3, "rgba(6,9,8,0.06)");
-        g.addColorStop(0.48, "rgba(6,9,8,0.30)");
-        g.addColorStop(0.62, "rgba(6,9,8,0.68)");
-        g.addColorStop(0.74, "rgba(5,7,6,0.88)");
-        g.addColorStop(0.86, "rgba(4,6,5,0.96)");
+        g.addColorStop(0, "rgba(6,9,8,0.82)");
+        g.addColorStop(0.14, "rgba(6,9,8,0.50)");
+        g.addColorStop(0.3, "rgba(6,9,8,0.30)");
+        g.addColorStop(0.48, "rgba(6,9,8,0.46)");
+        g.addColorStop(0.62, "rgba(6,9,8,0.80)");
+        g.addColorStop(0.74, "rgba(5,7,6,0.92)");
+        g.addColorStop(0.86, "rgba(4,6,5,0.97)");
         g.addColorStop(1, "#030504");
         x.fillStyle = g;
         x.fillRect(0, 0, W, H);
-        const bh = H * 0.48;
-        const pg = x.createLinearGradient(0, H - bh, 0, H);
-        pg.addColorStop(0, "rgba(255,255,255,0.02)");
-        pg.addColorStop(1, "rgba(255,255,255,0.05)");
-        x.fillStyle = pg;
-        x.fillRect(0, H - bh, W, bh);
-        x.fillStyle = "rgba(255,255,255,0.05)";
-        x.fillRect(0, H - bh, W, 1);
         return c;
       })(),
     });
@@ -266,11 +258,15 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
     if (g === "head") return { a: head, dy: (1 - head) * 36, sc: 1 };
     if (g === "pill") return { a: 0.15 + 0.85 * clamp01(pnl * 6), dy: 0, sc: 0.96 + 0.04 * clamp01(heroPop) };
     if (g === "footer") return { a: phase(p, 0.8, 1), dy: 0, sc: 1 };
+    if (g === "panel") {
+      const a = phase(p, 0.5, 0.74);
+      return { a, dy: (1 - a) * 42, sc: 1 };
+    }
     const m = /^row-(\d+)$/.exec(g);
     if (m) {
       const i = parseInt(m[1], 10);
-      const s = phase(p, 0.55 + i * 0.055, 0.55 + i * 0.055 + 0.22);
-      return { a: s, dy: (1 - s) * 42, sc: 1 };
+      const s = phase(p, 0.55 + i * 0.05, 0.55 + i * 0.05 + 0.2);
+      return { a: s, dy: (1 - s) * 30, sc: 1 };
     }
     return { a: 1, dy: 0, sc: 1 };
   };

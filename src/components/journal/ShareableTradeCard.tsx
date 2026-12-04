@@ -174,13 +174,15 @@ export const ShareableTradeCard = memo(
       const exit = fmtPrice(exitPrice);
       const out: Array<[string, string, string?]> = [];
       if (options.showSize && size !== undefined && size !== "") out.push(["Contracts", String(size)]);
-      if (options.showPrices && entry) out.push(["Entry Price", entry]);
-      if (options.showPrices && exit) out.push(["Exit Price", exit]);
+      if (options.showPrices && entry) out.push(["Entry", entry]);
+      if (options.showPrices && exit) out.push(["Exit", exit]);
       if (trade.session) out.push(["Session", trade.session]);
-      if (options.showSetup && trade.confluences?.length)
-        out.push(["Setup", trade.confluences.slice(0, 2).join(" · ")]);
-      // The big number above already shows the result, so it is not repeated as a row.
-      if (rr) out.push(["R Multiple", `${rr > 0 ? "+" : ""}${rr.toFixed(2)}R`]);
+      // The big number above already shows the result, so it is not repeated as a cell.
+      if (rr) out.push(["R multiple", `${rr > 0 ? "+" : ""}${rr.toFixed(2)}R`, rr > 0 ? th.pos : th.neg]);
+      if (options.showSetup && trade.confluences?.length) {
+        const setup = trade.confluences.slice(0, 2).join(" · ");
+        out.push(["Setup", setup.length > 38 ? `${setup.slice(0, 37)}…` : setup]);
+      }
       return out;
     }, [
       entryPrice,
@@ -192,6 +194,8 @@ export const ShareableTradeCard = memo(
       trade.session,
       trade.confluences,
       rr,
+      th.pos,
+      th.neg,
     ]);
 
     // Animation phases
@@ -208,7 +212,7 @@ export const ShareableTradeCard = memo(
     const heroSize = (compact ? 118 : 138) * (heroFinal.length > 11 ? 0.78 : heroFinal.length > 9 ? 0.88 : 1);
 
     const bg = bgFrame ?? bgImage ?? (options.showChart ? trade.chartImages?.[0] || trade.chartImage : undefined);
-    const density = landscape ? 0.72 : square ? 0.76 : 1;
+    const density = landscape ? 0.82 : square ? 0.8 : 1;
     const px = (n: number) => Math.round(n * density);
 
     const dateLabel = options.showDate
@@ -233,7 +237,7 @@ export const ShareableTradeCard = memo(
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: landscape ? "52px 64px 48px" : square ? "56px 60px 52px" : "84px 72px 72px",
+          padding: landscape ? "56px 80px 52px" : square ? "56px 64px 52px" : "84px 72px 72px",
           contain: "paint",
         }}
       >
@@ -285,24 +289,13 @@ export const ShareableTradeCard = memo(
           )}
         </div>
 
-        {/* Deep premium fade */}
+        {/* Deep premium fade — dark enough that a bright (white) chart screenshot never washes out the numbers */}
         <div
           style={{
             position: "absolute",
             inset: 0,
             background:
-              "linear-gradient(180deg, rgba(6,9,8,0.78) 0%, rgba(6,9,8,0.34) 14%, rgba(6,9,8,0.06) 30%, rgba(6,9,8,0.30) 48%, rgba(6,9,8,0.68) 62%, rgba(5,7,6,0.88) 74%, rgba(4,6,5,0.96) 86%, #030504 100%)",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: "48%",
-            background: "linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.05))",
-            borderTop: "1px solid rgba(255,255,255,0.05)",
+              "linear-gradient(180deg, rgba(6,9,8,0.82) 0%, rgba(6,9,8,0.50) 14%, rgba(6,9,8,0.30) 30%, rgba(6,9,8,0.46) 48%, rgba(6,9,8,0.80) 62%, rgba(5,7,6,0.92) 74%, rgba(4,6,5,0.97) 86%, #030504 100%)",
           }}
         />
         {/* Accent aura behind the hero */}
@@ -363,151 +356,174 @@ export const ShareableTradeCard = memo(
           )}
         </div>
 
-        {/* Main block — compact ratios use a true two-column composition so
-            every enabled field remains visible instead of being silently cut. */}
+        {/* Result on the left/top, every stat on ONE dark glass panel. Pinned to the bottom so the chart stays visible above. */}
         <div
           style={{
             position: "relative",
-            // Only the wide card is two columns; the square one stacks like the tall cards (two cramped columns cut the rows).
+            marginTop: "auto",
             display: landscape ? "grid" : "flex",
-            gridTemplateColumns: landscape ? "minmax(0, 1fr) minmax(0, 1fr)" : undefined,
-            gridTemplateRows: landscape ? "auto auto" : undefined,
+            gridTemplateColumns: landscape ? (rows.length ? "minmax(0, 1fr) minmax(0, 0.95fr)" : "1fr") : undefined,
             flexDirection: landscape ? undefined : "column",
-            columnGap: landscape ? px(64) : undefined,
-            rowGap: px(26),
+            alignItems: landscape ? "end" : undefined,
+            columnGap: px(72),
+            rowGap: px(36),
+            marginBottom: px(landscape ? 34 : 44),
           }}
         >
-          <div
-            data-g="head"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: px(22),
-              opacity: head,
-              transform: `translateY(${(1 - head) * 36}px)`,
-              willChange: "transform, opacity",
-              gridColumn: landscape ? "1" : undefined,
-            }}
-          >
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: px(30), minWidth: 0 }}>
             <div
+              data-g="head"
               style={{
-                width: px(62),
-                height: px(62),
-                borderRadius: "50%",
-                border: `${Math.max(2, px(2))}px solid rgba(255,255,255,0.4)`,
-                display: "grid",
-                placeItems: "center",
-                fontSize: px(26),
-                fontWeight: 800,
+                display: "flex",
+                alignItems: "center",
+                gap: px(20),
+                opacity: head,
+                transform: `translateY(${(1 - head) * 36}px)`,
+                willChange: "transform, opacity",
+              }}
+            >
+              <div
+                style={{
+                  width: px(58),
+                  height: px(58),
+                  borderRadius: "50%",
+                  border: `${Math.max(2, px(2))}px solid rgba(255,255,255,0.4)`,
+                  display: "grid",
+                  placeItems: "center",
+                  fontSize: px(24),
+                  fontWeight: 800,
+                  color: "#ffffff",
+                }}
+              >
+                {trade.direction === "Long" ? "▲" : "▼"}
+              </div>
+              <div style={{ fontSize: px(62), fontWeight: 700, letterSpacing: "-0.02em" }}>{trade.ticker.toUpperCase()}</div>
+              <div
+                style={{
+                  fontSize: px(26),
+                  fontWeight: 700,
+                  letterSpacing: "0.16em",
+                  textTransform: "uppercase",
+                  color: "rgba(255,255,255,0.62)",
+                  border: "1px solid rgba(255,255,255,0.2)",
+                  borderRadius: 999,
+                  padding: `${px(8)}px ${px(20)}px`,
+                }}
+              >
+                {trade.direction}
+              </div>
+              <div
+                style={{
+                  fontSize: px(26),
+                  fontWeight: 800,
+                  letterSpacing: "0.16em",
+                  textTransform: "uppercase",
+                  color: accentColor,
+                  border: `1px solid ${accentColor}66`,
+                  borderRadius: 999,
+                  padding: `${px(8)}px ${px(20)}px`,
+                }}
+              >
+                {trade.returned > 0 ? "Win" : trade.returned < 0 ? "Loss" : "Even"}
+              </div>
+            </div>
+
+            <div
+              data-g="pill"
+              data-dyn="pnl"
+              style={{
+                position: "relative",
                 color: "#ffffff",
+                paddingBottom: px(18),
+                borderBottom: `${Math.max(2, px(3))}px solid ${accentColor}`,
+                fontSize: px(heroSize),
+                fontWeight: 700,
+                letterSpacing: "-0.05em",
+                lineHeight: 1,
+                fontVariantNumeric: "tabular-nums",
+                opacity: 0.15 + 0.85 * clamp01(pnl * 6),
+                transform: `scale(${0.96 + 0.04 * clamp01(heroPop)})`,
+                transformOrigin: "left center",
+                willChange: "transform, opacity",
               }}
             >
-              {trade.direction === "Long" ? "▲" : "▼"}
+              {options.hideAmount ? `${countedPct > 0 ? "+" : ""}${countedPct.toFixed(1)}%` : fmtMoney(counted)}
             </div>
-            <div style={{ fontSize: px(64), fontWeight: 700, letterSpacing: "-0.02em" }}>
-              {trade.ticker.toUpperCase()}
-            </div>
+          </div>
+
+          {rows.length > 0 && (
             <div
               style={{
-                fontSize: px(28),
-                fontWeight: 700,
-                letterSpacing: "0.16em",
-                textTransform: "uppercase",
-                color: "rgba(255,255,255,0.5)",
-                border: "1px solid rgba(255,255,255,0.16)",
-                borderRadius: 999,
-                padding: `${px(8)}px ${px(20)}px`,
+                position: "relative",
+                transform: `translateY(${(1 - phase(p, 0.5, 0.74)) * 42}px)`,
+                opacity: phase(p, 0.5, 0.74),
               }}
             >
-              {trade.direction}
+              <div
+                data-g="panel"
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  borderRadius: px(30),
+                  backgroundColor: "rgba(9,12,11,0.82)",
+                  border: "1px solid rgba(255,255,255,0.1)",
+                }}
+              />
+              <div
+                style={{
+                  position: "relative",
+                  display: "grid",
+                  gridTemplateColumns: `repeat(${landscape ? 2 : 3}, minmax(0, 1fr))`,
+                  columnGap: px(28),
+                  rowGap: px(30),
+                  padding: `${px(38)}px ${px(44)}px`,
+                }}
+              >
+                {rows.map(([label, value, color], i) => {
+                  const sPh = phase(p, statsBase + i * 0.05, statsBase + i * 0.05 + 0.2);
+                  return (
+                    <div
+                      key={label}
+                      data-g={`row-${i}`}
+                      style={{
+                        gridColumn: label === "Setup" ? "1 / -1" : undefined,
+                        minWidth: 0,
+                        opacity: sPh,
+                        transform: `translateY(${(1 - sPh) * 30}px)`,
+                        willChange: "transform, opacity",
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontSize: px(22),
+                          fontWeight: 700,
+                          letterSpacing: "0.14em",
+                          textTransform: "uppercase",
+                          color: "rgba(255,255,255,0.5)",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {label}
+                      </div>
+                      <div
+                        style={{
+                          marginTop: px(8),
+                          fontSize: px(40),
+                          fontWeight: 800,
+                          letterSpacing: "-0.02em",
+                          fontVariantNumeric: "tabular-nums",
+                          color: color ?? "#ffffff",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {value}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-
-          <div
-            data-g="pill"
-            data-dyn="pnl"
-            style={{
-              position: "relative",
-              alignSelf: "flex-start",
-              justifySelf: "start", // in the landscape grid the underline must hug the number, not stretch the column
-              color: "#ffffff",
-              paddingBottom: px(18),
-              borderBottom: `${Math.max(2, px(3))}px solid ${accentColor}`,
-              fontSize: px(heroSize),
-              fontWeight: 700,
-              letterSpacing: "-0.05em",
-              lineHeight: 1,
-              fontVariantNumeric: "tabular-nums",
-              opacity: 0.15 + 0.85 * clamp01(pnl * 6),
-              transform: `scale(${0.96 + 0.04 * clamp01(heroPop)})`,
-              transformOrigin: "left center",
-              willChange: "transform, opacity",
-              gridColumn: landscape ? "1" : undefined,
-            }}
-          >
-            {options.hideAmount
-              ? `${countedPct > 0 ? "+" : ""}${countedPct.toFixed(1)}%`
-              : fmtMoney(counted)}
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: landscape ? px(6) : square ? px(2) : 6,
-              marginTop: landscape ? 0 : px(square ? 8 : 18),
-              gridColumn: landscape ? "2" : undefined,
-              gridRow: landscape ? "1 / span 2" : undefined,
-              alignSelf: landscape ? "center" : undefined,
-            }}
-          >
-            {rows.map(([label, value, color], i) => {
-              const s = phase(p, statsBase + i * 0.055, statsBase + i * 0.055 + 0.22);
-              return (
-                <div
-                  key={label}
-                  data-g={`row-${i}`}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    padding: `${px(14)}px 0`,
-                    borderBottom: "1px solid rgba(255,255,255,0.05)",
-                    opacity: s,
-                    transform: `translateY(${(1 - s) * 42}px)`,
-                    willChange: "transform, opacity",
-                  }}
-                >
-                  <div
-                    style={{
-                      minWidth: 0,
-                      fontSize: px(compact ? 32 : 40),
-                      fontWeight: 600,
-                      color: "rgba(255,255,255,0.55)",
-                      whiteSpace: "nowrap",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                    }}
-                  >
-                    {label}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: px(compact ? 34 : 42),
-                      fontWeight: 800,
-                      letterSpacing: "-0.02em",
-                      fontVariantNumeric: "tabular-nums",
-                      color: color ?? "#ffffff",
-                      whiteSpace: "nowrap",
-                      marginLeft: px(12),
-                    }}
-                  >
-                    {value}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          )}
         </div>
 
         {/* Footer */}
