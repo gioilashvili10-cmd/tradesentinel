@@ -658,8 +658,6 @@ export function CalendarShareDialog({
               )}
             </div>
 
-            </div>
-
             <div className="glass-card space-y-3 rounded-2xl p-4">
               <div className="flex items-center justify-between">
                 <div className="text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">Show</div>
