@@ -233,7 +233,7 @@
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.animate-page-in, .route-transition { animation: page-fade-in 180ms cubic-bezier(.16,.84,.44,1) both; }
+.animate-page-in, .route-transition { animation: page-fade-in 130ms cubic-bezier(.16,.84,.44,1) both; }
 .route-transition { will-change: opacity, transform; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1420,19 +1420,19 @@ html.no-grid [data-theme-grid] {
 /* Richer page entrance: the route fades up, then its top-level sections
    cascade in behind it. Opacity/transform only, so it stays GPU-cheap. */
 @keyframes page-cascade-in {
-  from { opacity: 0; transform: translateY(12px); }
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
 .route-transition > *:first-child > * {
-  animation: page-cascade-in 460ms cubic-bezier(.16,.9,.36,1.04) both;
+  animation: page-cascade-in 280ms cubic-bezier(.16,.9,.36,1) both;
 }
-.route-transition > *:first-child > *:nth-child(1) { animation-delay: 20ms; }
-.route-transition > *:first-child > *:nth-child(2) { animation-delay: 70ms; }
-.route-transition > *:first-child > *:nth-child(3) { animation-delay: 120ms; }
-.route-transition > *:first-child > *:nth-child(4) { animation-delay: 170ms; }
-.route-transition > *:first-child > *:nth-child(5) { animation-delay: 215ms; }
-.route-transition > *:first-child > *:nth-child(6) { animation-delay: 255ms; }
-.route-transition > *:first-child > *:nth-child(n+7) { animation-delay: 290ms; }
+.route-transition > *:first-child > *:nth-child(1) { animation-delay: 0ms; }
+.route-transition > *:first-child > *:nth-child(2) { animation-delay: 30ms; }
+.route-transition > *:first-child > *:nth-child(3) { animation-delay: 55ms; }
+.route-transition > *:first-child > *:nth-child(4) { animation-delay: 80ms; }
+.route-transition > *:first-child > *:nth-child(5) { animation-delay: 100ms; }
+.route-transition > *:first-child > *:nth-child(6) { animation-delay: 115ms; }
+.route-transition > *:first-child > *:nth-child(n+7) { animation-delay: 125ms; }
 
 /* Light sweep across cards on hover — reads as glass catching light. */
 @keyframes card-sheen {

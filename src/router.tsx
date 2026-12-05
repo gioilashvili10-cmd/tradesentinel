@@ -14,7 +14,7 @@ export const getRouter = () => {
     defaultPreloadDelay: 30,
     defaultPreloadStaleTime: 0,
     defaultPendingComponent: RoutePendingScreen,
-    defaultPendingMs: 0,
+    defaultPendingMs: 220, // a quick page change never flashes a loader; only a slow one shows it
     defaultPendingMinMs: 0,
   });
 

@@ -344,6 +344,15 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
   const isRouting = useRouterState({
     select: (s) => s.isLoading || s.status === "pending",
   });
+  // The loader only appears when a page change is actually slow (> 0.2 s); a quick one goes straight from page to page.
+  const [slowRoute, setSlowRoute] = useState(false);
+  useEffect(() => {
+    if (!isRouting) { setSlowRoute(false); return; }
+    const t = window.setTimeout(() => setSlowRoute(true), 220);
+    return () => window.clearTimeout(t);
+  }, [isRouting]);
+  // the page that is really on screen (the address changes the moment you click, the page a moment later)
+  const shownPath = useRouterState({ select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname });
 
   // Render the suspension overlay as soon as we know the user is banned.
   // We still mount Toaster so the sign-out button can surface errors.
@@ -439,12 +448,12 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
             </div>
           </header>
           <main className={`min-w-0 flex-1 ${pathname.startsWith("/board") ? "" : "pb-6 [@media(hover:none)]:pb-28"}`} data-route-scroll-container>
-            {isRouting ? (
+            {isRouting && slowRoute ? (
               <BlurBackdrop className="relative min-h-[calc(100vh-3rem)]">
                 <BrandLoader />
               </BlurBackdrop>
             ) : (
-              <div key={pathname} className="route-transition">
+              <div key={shownPath} className="route-transition">
                 <Outlet />
               </div>
             )}
