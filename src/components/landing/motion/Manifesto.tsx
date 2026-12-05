@@ -5,10 +5,9 @@ import { reducedMotion } from "./smooth";
 
 /** The statement, as runs of words. `em` runs are the accent. */
 const RUNS: { t: string; em?: boolean }[] = [
-  { t: "Most traders measure speed: how many trades, how much, how fast." },
-  { t: "Essence measures", em: false },
-  { t: "direction", em: true },
-  { t: "in real R, rule by rule, trade by trade, until the noise is gone and only the edge remains." },
+  { t: "What gets measured" },
+  { t: "gets better.", em: true },
+  { t: "What gets ignored gets repeated." },
 ];
 
 /**
@@ -37,7 +36,7 @@ export const Manifesto = memo(function Manifesto() {
   }, []);
 
   return (
-    <section ref={root} className="lp-man" aria-label="Essence measures direction">
+    <section ref={root} className="lp-man" aria-label="What gets measured gets better">
       <div className="lp-man-pin">
         <i className="lp-man-ring" aria-hidden />
         <i className="lp-man-ring is-b" aria-hidden />
@@ -52,7 +51,7 @@ export const Manifesto = memo(function Manifesto() {
             </span>
           ))}
         </p>
-        <div className="lp-man-bar lp-mono lp-faint"><span>Speed</span><span className="lp-man-track"><i /></span><span>Direction</span></div>
+        <div className="lp-man-bar lp-mono lp-faint"><span>Ignored</span><span className="lp-man-track"><i /></span><span>Measured</span></div>
       </div>
     </section>
   );
