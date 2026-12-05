@@ -1,12 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
   AlertTriangle,
+  ArrowUpRight,
   Ban,
   CalendarPlus,
+  Clock,
+  CreditCard,
+  MailWarning,
+  Moon,
+  UserMinus,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -60,7 +66,7 @@ import { toast } from "@/lib/island-toast";
 import { ManageUserAccess } from "@/components/admin/ManageUserAccess";
 import { PhotoMigration } from "@/components/admin/PhotoMigration";
 import { RevenueCard } from "@/components/admin/RevenueCard";
-import { MetricCard } from "@/components/journal/MetricCard";
+import { AdmAreaChart, AdmDonut, AdmHeat, AdmKpi } from "@/components/admin/AdmUi";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -105,70 +111,7 @@ function csvCell(v: unknown) {
   return `"${s.replace(/"/g, '""')}"`;
 }
 
-const CARD = "premium-card admin-flat overflow-hidden";
-
-function Eyebrow({ children }: { children: React.ReactNode }) {
-  return <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{children}</div>;
-}
-
-function SignupChart({ days }: { days: { a: number; n: number }[] }) {
-  const [hi, setHi] = useState<number | null>(null);
-  const max = Math.max(1, ...days.map((d) => d.n));
-  const W = 600, H = 120, P = 8;
-  const last = Math.max(1, days.length - 1);
-  const x = (i: number) => (i / last) * W;
-  const y = (n: number) => H - P - (n / max) * (H - P * 2);
-  const line = days.map((d, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(d.n).toFixed(1)}`).join(" ");
-  const area = `${line} L${W},${H} L0,${H} Z`;
-  const day = (a: number) => new Date(a).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  const h = hi != null ? days[hi] : null;
-  return (
-    <div>
-      <div
-        className="relative h-32 cursor-crosshair touch-none"
-        onPointerMove={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          setHi(Math.max(0, Math.min(last, Math.round(((e.clientX - r.left) / r.width) * last))));
-        }}
-        onPointerLeave={() => setHi(null)}
-      >
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-full w-full text-primary" role="img" aria-label="Sign-ups per day, last 30 days">
-          <defs>
-            <linearGradient id="adm-area" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="currentColor" stopOpacity=".30" />
-              <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          {[0.25, 0.5, 0.75].map((f) => (
-            <line key={f} x1="0" x2={W} y1={H * f} y2={H * f} stroke="currentColor" strokeOpacity=".07" vectorEffect="non-scaling-stroke" />
-          ))}
-          <path d={area} fill="url(#adm-area)" />
-          <path d={line} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-        </svg>
-        {h && hi != null && (
-          <>
-            <div className="pointer-events-none absolute inset-y-0 w-px bg-primary/40" style={{ left: `${(hi / last) * 100}%` }} />
-            <div
-              className="pointer-events-none absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary ring-2 ring-background"
-              style={{ left: `${(hi / last) * 100}%`, top: `${(y(h.n) / H) * 100}%` }}
-            />
-            <div
-              className="pointer-events-none absolute -top-1 -translate-x-1/2 whitespace-nowrap rounded-md border border-border/70 bg-popover/95 px-2 py-1 text-[10px] shadow-lg backdrop-blur"
-              style={{ left: `${Math.min(88, Math.max(12, (hi / last) * 100))}%` }}
-            >
-              <span className="text-muted-foreground">{day(h.a)}</span> · <b className="tabular-nums">{h.n}</b>
-            </div>
-          </>
-        )}
-      </div>
-      <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
-        <span>{day(days[0].a)}</span>
-        <span>{day(days[Math.floor(last / 2)].a)}</span>
-        <span>{day(days[last].a)}</span>
-      </div>
-    </div>
-  );
-}
+const CARD = "adm-card adm-card-flush";
 
 type PlanFilter = "all" | "free" | "trial" | "pro" | "lifetime" | "granted";
 type StatusFilter = "all" | "verified" | "unverified" | "suspended" | "admin" | "cancelling" | "pastdue" | "dormant" | "trialending" | "trialended";
@@ -185,6 +128,12 @@ function AdminPage() {
       navigate({ to: "/dashboard" });
     }
   }, [ready, isAdmin, navigate]);
+
+  // Portals (menus, dialogs, the user sheet) render outside the page, so the light palette is switched on at <html>.
+  useLayoutEffect(() => {
+    document.documentElement.classList.add("adm-on");
+    return () => document.documentElement.classList.remove("adm-on");
+  }, []);
 
   const listFn = useServerFn(adminListUsers);
   const activityFn = useServerFn(adminUsersActivity);
@@ -268,6 +217,7 @@ function AdminPage() {
       mau: users.filter((u) => seen(u, 30 * DAY)).length,
       new7: users.filter((u) => joined(u, 7 * DAY)).length,
       new30: users.filter((u) => joined(u, 30 * DAY)).length,
+      prev7: users.filter((u) => joined(u, 14 * DAY) && !joined(u, 7 * DAY)).length,
       lifetime,
       granted,
       paid,
@@ -431,24 +381,24 @@ function AdminPage() {
     );
   }
 
-  const planTotal = Math.max(1, m.total);
   // the user count day by day over the last 30 days (what it was a month ago, plus everyone who joined since)
   const usersSpark = m.days.reduce<number[]>((acc, d) => { acc.push((acc[acc.length - 1] ?? m.total - m.new30) + d.n); return acc; }, []);
   const segs = [
-    { key: "free" as const, label: "Free", n: m.free, bar: "bg-muted-foreground/45", dot: "bg-muted-foreground/60" },
-    { key: "trial" as const, label: "Trial", n: m.trial, bar: "bg-emerald-400/75", dot: "bg-emerald-400" },
-    { key: "pro" as const, label: "Pro", n: m.paid, bar: "bg-primary", dot: "bg-primary" },
-    { key: "granted" as const, label: "Granted", n: m.granted, bar: "bg-sky-400/80", dot: "bg-sky-400" },
-    { key: "lifetime" as const, label: "Lifetime", n: m.lifetime, bar: "bg-amber-400", dot: "bg-amber-400" },
+    { key: "free" as const, label: "Free", n: m.free },
+    { key: "trial" as const, label: "Trial", n: m.trial },
+    { key: "pro" as const, label: "Pro", n: m.paid },
+    { key: "granted" as const, label: "Granted", n: m.granted },
+    { key: "lifetime" as const, label: "Lifetime", n: m.lifetime },
   ];
-  const attention: { label: string; n: number; s: StatusFilter; tone: string }[] = [
-    { label: "Payment failed", n: m.pastDue, s: "pastdue", tone: "text-red-400" },
-    { label: "Cancelling", n: m.cancelling, s: "cancelling", tone: "text-amber-400" },
-    { label: "Trial ends in 48h", n: m.trialEndingSoon, s: "trialending", tone: "text-amber-400" },
-    { label: "Unverified email", n: m.unverified, s: "unverified", tone: "text-amber-400" },
-    { label: "Suspended", n: m.suspended, s: "suspended", tone: "text-red-400" },
-    { label: "Dormant 30d+", n: m.dormant, s: "dormant", tone: "text-muted-foreground" },
+  const attention: { label: string; hint: string; n: number; s: StatusFilter; icon: React.ReactNode }[] = [
+    { label: "Payment failed", hint: "Card was declined", n: m.pastDue, s: "pastdue", icon: <CreditCard className="h-4 w-4" /> },
+    { label: "Cancelling", hint: "Ends at period close", n: m.cancelling, s: "cancelling", icon: <UserMinus className="h-4 w-4" /> },
+    { label: "Trial ends in 48h", hint: "Last chance to convert", n: m.trialEndingSoon, s: "trialending", icon: <Clock className="h-4 w-4" /> },
+    { label: "Unverified email", hint: "Not confirmed yet", n: m.unverified, s: "unverified", icon: <MailWarning className="h-4 w-4" /> },
+    { label: "Suspended", hint: "Locked out of the app", n: m.suspended, s: "suspended", icon: <Ban className="h-4 w-4" /> },
+    { label: "Dormant 30d+", hint: "No sign-in for a month", n: m.dormant, s: "dormant", icon: <Moon className="h-4 w-4" /> },
   ];
+  const pct = (now: number, before: number) => (before > 0 ? ((now - before) / before) * 100 : null);
   const tabs: { id: PlanFilter; label: string; n: number }[] = [
     { id: "all", label: "All", n: m.total },
     { id: "free", label: "Free", n: m.free },
@@ -461,35 +411,27 @@ function AdminPage() {
   const updatedAt = usersQ.dataUpdatedAt ? new Date(usersQ.dataUpdatedAt).toISOString() : null;
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
+    <div className="adm mx-auto w-full max-w-[1400px] space-y-5 rounded-[28px] p-4 sm:p-7">
       {/* ───────────── header ───────────── */}
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex items-center gap-3.5">
-          <div
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-primary/40 bg-gradient-to-b from-primary/20 to-primary/5 text-primary"
-            style={{ boxShadow: "0 0 28px rgba(var(--theme-ui-rgb),calc(0.22*var(--glow)))" }}
-          >
-            <ShieldCheck className="h-5 w-5" />
-          </div>
-          <div>
-            <Eyebrow>Essence · Control room</Eyebrow>
-            <h1 className="text-xl font-semibold tracking-tight">Admin</h1>
-          </div>
+      <header className="adm-head">
+        <div>
+          <h1>Admin</h1>
+          <p>Track users, plans and revenue across Essence.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 hidden items-center gap-1.5 text-[11px] text-muted-foreground sm:inline-flex">
-            <span className={cn("h-1.5 w-1.5 rounded-full", usersQ.isFetching ? "animate-pulse bg-amber-400" : "bg-primary")} />
+        <div className="adm-head-actions">
+          <span className="adm-live">
+            <i className={cn(usersQ.isFetching && "is-busy")} />
             {usersQ.isFetching ? "Updating…" : updatedAt ? `Updated ${ago(updatedAt)}` : "—"}
           </span>
-          <Button size="sm" variant="outline" className="h-8 border-border/60" onClick={() => void refresh()} disabled={usersQ.isFetching}>
+          <Button size="sm" variant="outline" className="adm-btn" onClick={() => void refresh()} disabled={usersQ.isFetching}>
             <RefreshCw className={cn("mr-1.5 h-3.5 w-3.5", usersQ.isFetching && "animate-spin")} /> Refresh
           </Button>
-          <Button size="sm" variant="outline" className="h-8 border-border/60" onClick={exportCsv} disabled={filtered.length === 0}>
+          <Button size="sm" variant="outline" className="adm-btn" onClick={exportCsv} disabled={filtered.length === 0}>
             <Download className="mr-1.5 h-3.5 w-3.5" /> Export CSV
           </Button>
           <Button
             size="sm"
-            className="h-8"
+            className="adm-btn adm-btn-dark"
             onClick={() => {
               setToolsOpen(true);
               window.setTimeout(() => document.getElementById("admin-tools")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
@@ -500,91 +442,96 @@ function AdminPage() {
         </div>
       </header>
 
-      {/* ───────────── overview ───────────── */}
-      <RevenueCard />
-
-      <section aria-label="Overview" className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <MetricCard
-          label="Users"
-          value={m.total}
+      {/* ───────────── KPI cards ───────────── */}
+      <section aria-label="Overview" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <AdmKpi
+          label="Total users"
+          value={m.total.toLocaleString("en-US")}
           icon={<Users className="h-4 w-4" />}
           spark={usersSpark}
-          sub={<>{m.verified} verified · <button className="underline-offset-2 hover:text-foreground hover:underline" onClick={() => showRows("all", "unverified")}>{m.unverified} unverified</button></>}
+          delta={pct(m.total, m.total - m.new30)}
+          sub={<>vs. last month · <button className="underline-offset-2 hover:underline" onClick={() => showRows("all", "unverified")}>{m.unverified} unverified</button></>}
         />
-        <MetricCard label="Active · 24h" value={m.dau} icon={<Activity className="h-4 w-4" />} sub={`${m.wau} in 7 days · ${m.mau} in 30`} />
-        <MetricCard label="New this week" value={m.new7} icon={<CalendarPlus className="h-4 w-4" />} spark={m.days.map((d) => d.n)} sub={`${m.new30} in the last 30 days`} />
-        <MetricCard
+        <AdmKpi label="Active · 24h" value={m.dau} icon={<Activity className="h-4 w-4" />} sub={`${m.wau} in 7 days · ${m.mau} in 30`} />
+        <AdmKpi
+          label="New this week"
+          value={m.new7}
+          icon={<CalendarPlus className="h-4 w-4" />}
+          spark={m.days.map((d) => d.n)}
+          delta={pct(m.new7, m.prev7)}
+          sub={`vs. previous week · ${m.new30} in 30 days`}
+        />
+        <AdmKpi
           label="On free trial"
           value={m.trial}
           icon={<Sparkles className="h-4 w-4" />}
-          sub={m.trialEndingSoon ? <span className="text-amber-400">{m.trialEndingSoon} ending within 48h</span> : `trial → Pro ${m.trialConv.toFixed(0)}%`}
+          sub={m.trialEndingSoon ? `${m.trialEndingSoon} ending within 48h` : `trial → Pro ${m.trialConv.toFixed(0)}%`}
         />
-        <MetricCard
+        <AdmKpi
+          dark
           label="Paying"
-          tone="positive"
           value={m.paid + m.lifetime}
           icon={<Crown className="h-4 w-4" />}
           sub={`${m.conv.toFixed(1)}% of users${m.lifetime ? ` · ${m.lifetime} lifetime` : ""}`}
         />
       </section>
 
-      <section className="grid gap-3 lg:grid-cols-[1.5fr_1fr]">
-        <div className={cn(CARD, "p-4")}>
-          <div className="mb-3 flex items-center justify-between">
-            <Eyebrow>Sign-ups · last 30 days</Eyebrow>
-            <span className="text-xs text-muted-foreground"><b className="metric-num text-foreground tabular-nums">{m.new30}</b> total</span>
+      <RevenueCard />
+
+      {/* ───────────── sign-ups + plans ───────────── */}
+      <section className="grid gap-4 lg:grid-cols-[1.55fr_1fr]">
+        <div className="adm-card">
+          <div className="adm-card-head">
+            <h2>Sign-ups</h2>
+            <span className="adm-chip">Last 30 days</span>
           </div>
-          <SignupChart days={m.days} />
+          <div className="adm-big">
+            <b>{m.new30}</b>
+            <span className="adm-pill"><ArrowUpRight className="h-3 w-3" />{m.new7} this week</span>
+          </div>
+          <AdmAreaChart days={m.days} />
         </div>
 
-        <div className={cn(CARD, "space-y-4 p-4")}>
-          <div>
-            <div className="mb-2 flex items-center justify-between">
-              <Eyebrow>Plans</Eyebrow>
-              <span className="text-[11px] text-muted-foreground">{m.total} users</span>
-            </div>
-            <div className="flex h-2.5 gap-px overflow-hidden rounded-full bg-muted/60">
-              {segs.map((s) => (s.n ? <div key={s.key} className={s.bar} style={{ width: `${(s.n / planTotal) * 100}%` }} title={`${s.label}: ${s.n}`} /> : null))}
-            </div>
-            <div className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1">
-              {segs.map((s) => (
-                <button key={s.key} onClick={() => showRows(s.key, "all")} className="flex items-center gap-2 rounded-md px-1.5 py-0.5 text-left text-[11px] transition-colors hover:bg-muted/50">
-                  <span className={cn("h-2 w-2 shrink-0 rounded-full", s.dot)} />
-                  <span className="text-muted-foreground">{s.label}</span>
-                  <b className="ml-auto tabular-nums">{s.n}</b>
-                  <span className="w-8 text-right tabular-nums text-muted-foreground/70">{((s.n / planTotal) * 100).toFixed(0)}%</span>
-                </button>
-              ))}
-            </div>
+        <div className="adm-card">
+          <div className="adm-card-head">
+            <h2>Plans</h2>
           </div>
-
-          <div>
-            <div className="mb-2 flex items-center gap-1.5">
-              <AlertTriangle className="h-3 w-3 text-amber-400" />
-              <Eyebrow>Needs attention</Eyebrow>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {attention.map((a) => (
-                <button
-                  key={a.s}
-                  onClick={() => showRows("all", a.s)}
-                  disabled={a.n === 0}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/40 px-2.5 py-1 text-[11px] transition-colors enabled:hover:border-primary/40 enabled:hover:bg-primary/5 disabled:opacity-45"
-                >
-                  <span className="text-muted-foreground">{a.label}</span>
-                  <b className={cn("tabular-nums", a.n ? a.tone : "")}>{a.n}</b>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5 border-t border-border/50 pt-3 text-[11px] text-muted-foreground">
-            <span className="mr-1">Sign-in</span>
+          <AdmDonut segs={segs} total={m.total} centerLabel="Total users" onPick={(k) => showRows(k as PlanFilter, "all")} />
+          <div className="adm-foot">
+            <span>Sign-in</span>
             {m.providers.map(([p, n]) => (
-              <span key={p} className="rounded-full border border-border/60 px-2 py-0.5 capitalize">{p} <b className="tabular-nums text-foreground">{n}</b></span>
+              <span key={p} className="adm-tag capitalize">{p} <b>{n}</b></span>
             ))}
-            <span className="ml-auto">Card trial used <b className="tabular-nums text-foreground">{m.trialUsed}</b></span>
+            <span className="ml-auto">Card trial used <b>{m.trialUsed}</b></span>
           </div>
+        </div>
+      </section>
+
+      {/* ───────────── attention + activity ───────────── */}
+      <section className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
+        <div className="adm-card">
+          <div className="adm-card-head">
+            <h2>Needs attention</h2>
+            <span className="adm-link">{attention.filter((a) => a.n > 0).length} open</span>
+          </div>
+          <div className="adm-table">
+            <div className="adm-table-h"><span>Issue</span><span>Users</span><span /></div>
+            {attention.map((a) => (
+              <button key={a.s} type="button" disabled={a.n === 0} onClick={() => showRows("all", a.s)} className="adm-table-r">
+                <span className="adm-row-name"><i>{a.icon}</i><span><b>{a.label}</b><em>{a.hint}</em></span></span>
+                <span className="adm-num">{a.n}</span>
+                <span className={cn("adm-go", a.n === 0 && "is-off")}>{a.n === 0 ? "Clear" : <>View <ArrowUpRight className="h-3 w-3" /></>}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="adm-card">
+          <div className="adm-card-head">
+            <h2>User activity</h2>
+            <span className="adm-chip">Last sign-ins</span>
+          </div>
+          <AdmHeat stamps={users.map((u) => u.lastSignInAt)} />
         </div>
       </section>
 
@@ -599,7 +546,7 @@ function AdminPage() {
                   onClick={() => setPlan(t.id)}
                   className={cn(
                     "flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
-                    plan === t.id ? "bg-primary/15 text-primary shadow-[inset_0_0_0_1px_rgba(var(--theme-ui-rgb),0.35)]" : "text-muted-foreground hover:text-foreground",
+                    plan === t.id ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   {t.label}
