@@ -5,10 +5,10 @@ import { monotonePath, useGrow, type Pt } from "@/lib/chart-path";
 
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
-type Tab = "equity" | "winrate" | "daily";
-type Range = "7D" | "30D" | "90D" | "1Y";
+type Tab = "equity" | "r" | "winrate" | "daily";
+type Range = "7D" | "30D" | "90D" | "1Y" | "ALL";
 
-const RANGE_DAYS: Record<Range, number> = { "7D": 7, "30D": 30, "90D": 90, "1Y": 365 };
+const RANGE_DAYS: Record<Range, number> = { "7D": 7, "30D": 30, "90D": 90, "1Y": 365, ALL: 36500 };
 
 export function EquityCharts({ trades }: { trades: Trade[] }) {
   const [tab, setTab] = useState<Tab>("equity");
@@ -38,6 +38,18 @@ export function EquityCharts({ trades }: { trades: Trade[] }) {
     return pts.length ? [{ i: 0, date: pts[0].date, equity: 0 }, ...pts] : pts;
   }, [sorted]);
 
+  // The same curve in R: every decided trade counts as its multiple of the amount risked.
+  const rData = useMemo(() => {
+    let r = 0;
+    const pts = sorted
+      .filter((t) => countsInRR(t.status) && t.risked > 0)
+      .map((t, i) => {
+        r += t.returned / t.risked;
+        return { i: i + 1, date: shortDate(t.datetime), equity: +r.toFixed(2) };
+      });
+    return pts.length ? [{ i: 0, date: pts[0].date, equity: 0 }, ...pts] : pts;
+  }, [sorted]);
+
   const winRateData = useMemo(() => {
     let w = 0, c = 0;
     return sorted
@@ -59,6 +71,8 @@ export function EquityCharts({ trades }: { trades: Trade[] }) {
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([date, pnl]) => ({ date: date.slice(5), pnl: +pnl.toFixed(2) }));
   }, [sorted]);
+
+  const netR = rData.length ? rData[rData.length - 1].equity : 0;
 
   const stats = useMemo(() => {
     const closed = sorted.filter((t) => countsInRR(t.status));
@@ -84,16 +98,18 @@ export function EquityCharts({ trades }: { trades: Trade[] }) {
 
   const tabs: { key: Tab; label: string }[] = [
     { key: "equity", label: "Equity" },
+    { key: "r", label: "R-Multiple" },
     { key: "winrate", label: "Win rate" },
     { key: "daily", label: "Daily" },
   ];
-  const ranges: Range[] = ["7D", "30D", "90D", "1Y"];
+  const ranges: Range[] = ["7D", "30D", "90D", "1Y", "ALL"];
 
-  const heroVal = tab === "equity" ? stats.net : tab === "daily" ? stats.avgDay : stats.wr;
+  const heroVal = tab === "equity" ? stats.net : tab === "r" ? netR : tab === "daily" ? stats.avgDay : stats.wr;
   const heroPct = tab === "winrate";
+  const heroR = tab === "r";
   const heroTone = heroPct ? "gp-flat" : heroVal > 0 ? "neon-pos" : heroVal < 0 ? "neon-neg" : "gp-flat";
-  const heroLabel = tab === "equity" ? "Net P/L" : tab === "daily" ? "Average per day" : "Win rate";
-  const heroChip = tab === "equity" ? `${stats.trades} ${stats.trades === 1 ? "trade" : "trades"}` : tab === "daily" ? `${stats.green} green · ${stats.red} red` : `${stats.wins}W · ${stats.losses}L`;
+  const heroLabel = tab === "equity" ? "Net P/L" : tab === "r" ? "Net R" : tab === "daily" ? "Average per day" : "Win rate";
+  const heroChip = tab === "r" ? `${Math.max(0, rData.length - 1)} ${rData.length === 2 ? "trade" : "trades"} in R` : tab === "equity" ? `${stats.trades} ${stats.trades === 1 ? "trade" : "trades"}` : tab === "daily" ? `${stats.green} green · ${stats.red} red` : `${stats.wins}W · ${stats.losses}L`;
   const hv = Math.abs(heroVal);
   const heroInt = Math.floor(heroPct ? hv : hv).toLocaleString("en-US");
   const heroDec = (heroPct ? hv : hv).toFixed(heroPct ? 1 : 2).split(".")[1];
@@ -108,7 +124,7 @@ export function EquityCharts({ trades }: { trades: Trade[] }) {
         <div className="an-title">
           <span className="an-eyebrow">Performance</span>
           <span className="an-sep" />
-          <span className="an-sub">Last {range === "1Y" ? "year" : range.replace("D", " days")}</span>
+          <span className="an-sub">{range === "ALL" ? "All time" : range === "1Y" ? "Last year" : `Last ${range.replace("D", " days")}`}</span>
         </div>
         <div className="an-controls">
           <div className="an-seg" style={{ ["--n" as string]: tabs.length, ["--i" as string]: idx }} role="tablist" aria-label="Chart">
@@ -132,9 +148,9 @@ export function EquityCharts({ trades }: { trades: Trade[] }) {
           <div className="an-hero-row">
             <div className={`metric-num gp-hero-num an-hero-num ${heroTone}`}>
               {!heroPct && <span className="gp-sign">{sgn(heroVal)}</span>}
-              {!heroPct && <span className="gp-cur">$</span>}
+              {!heroPct && !heroR && <span className="gp-cur">$</span>}
               {heroInt}
-              <span className="gp-dec">.{heroDec}{heroPct ? "%" : ""}</span>
+              <span className="gp-dec">.{heroDec}{heroPct ? "%" : heroR ? "R" : ""}</span>
             </div>
             <span className="gp-chip gp-chip-flat">{heroChip}</span>
           </div>
@@ -147,7 +163,7 @@ export function EquityCharts({ trades }: { trades: Trade[] }) {
         </dl>
       </div>
 
-      <PerfPlot key={`${tab}-${range}`} tab={tab} sorted={sorted} equityData={equityData} winRateData={winRateData} dailyData={dailyData} />
+      <PerfPlot key={`${tab}-${range}`} tab={tab} sorted={sorted} equityData={equityData} rData={rData} winRateData={winRateData} dailyData={dailyData} />
     </Card>
   );
 }
@@ -169,13 +185,14 @@ function niceAxis(lo: number, hi: number) {
 }
 const fmtTick = (v: number) => (v === 0 ? "0" : `${v < 0 ? "−" : ""}$${Math.abs(v).toLocaleString("en-US")}`);
 const fmtUsd = (v: number) => `${v < 0 ? "−" : v > 0 ? "+" : ""}$${Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const fmtR = (v: number) => `${v < 0 ? "−" : v > 0 ? "+" : ""}${Math.abs(v).toFixed(2)}R`;
 const fmtDay = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
 /**
  * One quiet chart: the curve, the stretch where you sit below your previous peak shaded faintly, and a tape of every
  * trade underneath that lines up with the curve. Win rate and daily results share the same frame.
  */
-function PerfPlot({ tab, sorted, equityData, winRateData, dailyData }: { tab: Tab; sorted: Trade[]; equityData: Row[]; winRateData: WrRow[]; dailyData: DayRow[] }) {
+function PerfPlot({ tab, sorted, equityData, rData, winRateData, dailyData }: { tab: Tab; sorted: Trade[]; equityData: Row[]; rData: Row[]; winRateData: WrRow[]; dailyData: DayRow[] }) {
   const uid = useId().replace(/[:]/g, "");
   const wrap = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(760);
@@ -198,8 +215,9 @@ function PerfPlot({ tab, sorted, equityData, winRateData, dailyData }: { tab: Ta
   const plotH = H_MAIN - PAD_T - PAD_B;
 
   const m = useMemo(() => {
-    const vals: number[] = isDaily ? dailyData.map((d) => d.pnl) : tab === "equity" ? equityData.map((d) => d.equity) : winRateData.map((d) => d.wr);
-    const labels: string[] = isDaily ? dailyData.map((d) => d.date) : tab === "equity" ? equityData.map((d) => d.date) : winRateData.map((d) => d.date);
+    const curve = tab === "r" ? rData : equityData;
+    const vals: number[] = isDaily ? dailyData.map((d) => d.pnl) : tab === "equity" || tab === "r" ? curve.map((d) => d.equity) : winRateData.map((d) => d.wr);
+    const labels: string[] = isDaily ? dailyData.map((d) => d.date) : tab === "equity" || tab === "r" ? curve.map((d) => d.date) : winRateData.map((d) => d.date);
     const n = vals.length;
     const ax = tab === "winrate" ? { min: 0, max: 100, ticks: [0, 50, 100] } : niceAxis(Math.min(0, ...vals), Math.max(0, ...vals));
     const base = tab === "winrate" ? 50 : 0;
@@ -220,7 +238,7 @@ function PerfPlot({ tab, sorted, equityData, winRateData, dailyData }: { tab: Ta
       lab.push({ x: x(i), t });
     }
     return { vals, n, ax, base, y, x, pts, hwm, lab };
-  }, [tab, isDaily, equityData, winRateData, dailyData, plotW, plotH]);
+  }, [tab, isDaily, equityData, rData, winRateData, dailyData, plotW, plotH]);
 
   if (sorted.length === 0 || m.n === 0) return <div className="pf-empty">No trades in this range.</div>;
 
@@ -228,7 +246,7 @@ function PerfPlot({ tab, sorted, equityData, winRateData, dailyData }: { tab: Ta
   const yb = y(base);
   const line = monotonePath(pts);
   const area = `${line}L${pts[n - 1].x},${yb}L${pts[0].x},${yb}Z`;
-  const under = tab === "equity" && hwm.some((v, i) => vals[i] < v)
+  const under = (tab === "equity" || tab === "r") && hwm.some((v, i) => vals[i] < v)
     ? `${monotonePath(hwm.map((v, i) => ({ x: x(i), y: y(v) })))}${monotonePath([...pts].reverse()).replace(/^M/, "L")}Z`
     : "";
 
@@ -250,6 +268,17 @@ function PerfPlot({ tab, sorted, equityData, winRateData, dailyData }: { tab: Ta
           {t && <span className={t.returned >= 0 ? "an-pos" : "an-neg"}>{fmtUsd(t.returned)}</span>}
           <span className={`metric-num ${vals[hover] >= 0 ? "neon-pos" : "neon-neg"}`}>{fmtUsd(vals[hover])}</span>
           {dd < 0 && <span className="pf-dim">{fmtUsd(dd)} from peak</span>}
+        </>
+      );
+    } else if (tab === "r") {
+      const rt = sorted.filter((t) => countsInRR(t.status) && t.risked > 0)[hover - 1];
+      const dd = vals[hover] - hwm[hover];
+      read = (
+        <>
+          <span className="pf-dim">{rt ? `#${hover} · ${fmtDay(rt.datetime)}` : "Start"}</span>
+          {rt && <span className={rt.returned >= 0 ? "an-pos" : "an-neg"}>{fmtR(rt.returned / rt.risked)}</span>}
+          <span className={`metric-num ${vals[hover] >= 0 ? "neon-pos" : "neon-neg"}`}>{fmtR(vals[hover])}</span>
+          {dd < 0 && <span className="pf-dim">{fmtR(dd)} from peak</span>}
         </>
       );
     } else if (tab === "winrate") {
@@ -297,7 +326,7 @@ function PerfPlot({ tab, sorted, equityData, winRateData, dailyData }: { tab: Ta
           {ax.ticks.map((tv) => (
             <g key={tv}>
               <line x1={PAD_L} x2={w - PAD_R + 6} y1={y(tv)} y2={y(tv)} className="pf-grid" />
-              <text x={w - PAD_R + 14} y={y(tv)} className="pf-tick" dominantBaseline="central">{tab === "winrate" ? `${tv}%` : fmtTick(tv)}</text>
+              <text x={w - PAD_R + 14} y={y(tv)} className="pf-tick" dominantBaseline="central">{tab === "winrate" ? `${tv}%` : tab === "r" ? `${tv}R` : fmtTick(tv)}</text>
             </g>
           ))}
           <line x1={PAD_L} x2={w - PAD_R + 6} y1={yb} y2={yb} className="pf-zero" />
