@@ -50,28 +50,40 @@ export function AdmKpi({ label, value, icon, spark, sub, delta, dark }: {
   );
 }
 
-/** Sign-ups per day: black line on a soft grey fill, a labelled y-axis and a dark read-out on hover. */
-export function AdmAreaChart({ days }: { days: { a: number; n: number }[] }) {
+export type AreaPt = { label: string; v: number };
+
+/** A "nice" y-axis: four equal steps up to a round maximum. */
+function niceTop(max: number) {
+  const raw = Math.max(1, max) / 4;
+  const pow = 10 ** Math.floor(Math.log10(raw));
+  const step = ([1, 2, 2.5, 5, 10].find((m) => m * pow >= raw) ?? 10) * pow;
+  return { step, top: step * 4 };
+}
+
+/** One line chart in the admin style: black line on a soft grey fill, labelled y-axis, dark read-out on hover. */
+export function AdmAreaChart({ points, fmtTick, fmtTip, label }: {
+  points: AreaPt[]; fmtTick: (v: number) => string; fmtTip: (v: number) => string; label: string;
+}) {
   const [hi, setHi] = useState<number | null>(null);
-  const max = Math.max(1, ...days.map((d) => d.n));
-  const step = Math.max(1, Math.ceil(max / 4));
-  const top = step * 4;
+  const { step, top } = niceTop(Math.max(0, ...points.map((p) => p.v)));
   const ticks = [4, 3, 2, 1, 0].map((k) => k * step);
   const W = 600, H = 200, P = 6;
-  const last = Math.max(1, days.length - 1);
+  const n = points.length;
+  const last = Math.max(1, n - 1);
   const x = (i: number) => (i / last) * W;
-  const y = (n: number) => H - P - (n / top) * (H - P * 2);
-  const pts = days.map((d, i) => ({ x: x(i), y: y(d.n) }));
+  const y = (v: number) => H - P - (v / top) * (H - P * 2);
+  const pts = points.map((d, i) => ({ x: x(i), y: y(d.v) }));
   const line = monotonePath(pts);
-  const area = `${line}L${W},${H}L0,${H}Z`;
-  const day = (a: number) => new Date(a).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  const labelIdx = Array.from(new Set([0, 4, 8, 12, 16, 20, 24, 29].map((i) => Math.min(i, last))));
-  const h = hi != null ? days[hi] : null;
+  const area = n ? `${line}L${W},${H}L0,${H}Z` : "";
+  const want = Math.min(7, n);
+  const labelIdx = Array.from(new Set(Array.from({ length: want }, (_, k) => (want === 1 ? 0 : Math.round((k / (want - 1)) * last)))));
+  const h = hi != null ? points[hi] : null;
+  const gid = `adm-area-${label.replace(/\W/g, "")}`;
 
   return (
     <div className="adm-chart">
       <div className="adm-chart-yaxis" aria-hidden>
-        {ticks.map((t) => <span key={t}>{t}</span>)}
+        {ticks.map((t) => <span key={t}>{fmtTick(t)}</span>)}
       </div>
       <div className="adm-chart-main">
         <div
@@ -82,30 +94,30 @@ export function AdmAreaChart({ days }: { days: { a: number; n: number }[] }) {
           }}
           onPointerLeave={() => setHi(null)}
         >
-          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-full w-full" role="img" aria-label="Sign-ups per day, last 30 days">
+          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-full w-full" role="img" aria-label={label}>
             <defs>
-              <linearGradient id="adm-area-g" x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0" stopColor="#111214" stopOpacity=".16" />
                 <stop offset="1" stopColor="#111214" stopOpacity="0" />
               </linearGradient>
             </defs>
-            {[0, 1, 2, 3, 4].map((k) => <line key={k} x1="0" x2={W} y1={P + (k / 4) * (H - P * 2)} y2={P + (k / 4) * (H - P * 2)} stroke="#e4e5e8" strokeDasharray="0" vectorEffect="non-scaling-stroke" />)}
-            <path d={area} fill="url(#adm-area-g)" />
-            <path d={line} fill="none" stroke="#111214" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            {[0, 1, 2, 3, 4].map((k) => <line key={k} x1="0" x2={W} y1={P + (k / 4) * (H - P * 2)} y2={P + (k / 4) * (H - P * 2)} stroke="#e4e5e8" vectorEffect="non-scaling-stroke" />)}
+            {n > 0 && <path d={area} fill={`url(#${gid})`} />}
+            {n > 0 && <path d={line} fill="none" stroke="#111214" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
           </svg>
           {h && hi != null && (
             <>
               <div className="adm-chart-cross" style={{ left: `${(hi / last) * 100}%` }} />
-              <div className="adm-chart-dot" style={{ left: `${(hi / last) * 100}%`, top: `${(y(h.n) / H) * 100}%` }} />
-              <div className="adm-chart-tip" style={{ left: `${Math.min(90, Math.max(10, (hi / last) * 100))}%`, top: `${Math.max(0, (y(h.n) / H) * 100 - 30)}%` }}>
-                <span>{day(h.a)}</span>
-                <b>{h.n} {h.n === 1 ? "sign-up" : "sign-ups"}</b>
+              <div className="adm-chart-dot" style={{ left: `${(hi / last) * 100}%`, top: `${(y(h.v) / H) * 100}%` }} />
+              <div className="adm-chart-tip" style={{ left: `${Math.min(90, Math.max(10, (hi / last) * 100))}%`, top: `${Math.max(0, (y(h.v) / H) * 100 - 30)}%` }}>
+                <span>{h.label}</span>
+                <b>{fmtTip(h.v)}</b>
               </div>
             </>
           )}
         </div>
         <div className="adm-chart-xaxis" aria-hidden>
-          {labelIdx.map((i) => <span key={i}>{day(days[i].a)}</span>)}
+          {labelIdx.map((i) => <span key={i}>{points[i]?.label}</span>)}
         </div>
       </div>
     </div>

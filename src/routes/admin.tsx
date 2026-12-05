@@ -476,21 +476,9 @@ function AdminPage() {
         />
       </section>
 
-      <RevenueCard />
-
-      {/* ───────────── sign-ups + plans ───────────── */}
+      {/* ───────────── revenue + plans ───────────── */}
       <section className="grid gap-4 lg:grid-cols-[1.55fr_1fr]">
-        <div className="adm-card">
-          <div className="adm-card-head">
-            <h2>Sign-ups</h2>
-            <span className="adm-chip">Last 30 days</span>
-          </div>
-          <div className="adm-big">
-            <b>{m.new30}</b>
-            <span className="adm-pill"><ArrowUpRight className="h-3 w-3" />{m.new7} this week</span>
-          </div>
-          <AdmAreaChart days={m.days} />
-        </div>
+        <RevenueCard />
 
         <div className="adm-card">
           <div className="adm-card-head">
@@ -507,23 +495,23 @@ function AdminPage() {
         </div>
       </section>
 
-      {/* ───────────── attention + activity ───────────── */}
-      <section className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
+      {/* ───────────── sign-ups + activity ───────────── */}
+      <section className="grid gap-4 lg:grid-cols-[1.55fr_1fr]">
         <div className="adm-card">
           <div className="adm-card-head">
-            <h2>Needs attention</h2>
-            <span className="adm-link">{attention.filter((a) => a.n > 0).length} open</span>
+            <h2>Sign-ups</h2>
+            <span className="adm-chip">Last 30 days</span>
           </div>
-          <div className="adm-table">
-            <div className="adm-table-h"><span>Issue</span><span>Users</span><span /></div>
-            {attention.map((a) => (
-              <button key={a.s} type="button" disabled={a.n === 0} onClick={() => showRows("all", a.s)} className="adm-table-r">
-                <span className="adm-row-name"><i>{a.icon}</i><span><b>{a.label}</b><em>{a.hint}</em></span></span>
-                <span className="adm-num">{a.n}</span>
-                <span className={cn("adm-go", a.n === 0 && "is-off")}>{a.n === 0 ? "Clear" : <>View <ArrowUpRight className="h-3 w-3" /></>}</span>
-              </button>
-            ))}
+          <div className="adm-big">
+            <b>{m.new30}</b>
+            <span className="adm-pill"><ArrowUpRight className="h-3 w-3" />{m.new7} this week</span>
           </div>
+          <AdmAreaChart
+            label="Sign-ups per day, last 30 days"
+            points={m.days.map((d) => ({ label: new Date(d.a).toLocaleDateString(undefined, { month: "short", day: "numeric" }), v: d.n }))}
+            fmtTick={(v) => String(v)}
+            fmtTip={(v) => `${v} ${v === 1 ? "sign-up" : "sign-ups"}`}
+          />
         </div>
 
         <div className="adm-card">
@@ -532,6 +520,27 @@ function AdminPage() {
             <span className="adm-chip">Last sign-ins</span>
           </div>
           <AdmHeat stamps={users.map((u) => u.lastSignInAt)} />
+        </div>
+      </section>
+
+      {/* ───────────── needs attention ───────────── */}
+      <section>
+        <div className="adm-card">
+          <div className="adm-card-head">
+            <h2>Needs attention</h2>
+            <span className="adm-link">{attention.filter((a) => a.n > 0).length} open</span>
+          </div>
+          <div className="adm-table adm-table-2">
+            <div className="adm-table-h"><span>Issue</span><span>Users</span><span /></div>
+            <div className="adm-table-h adm-table-h2"><span>Issue</span><span>Users</span><span /></div>
+            {attention.map((a) => (
+              <button key={a.s} type="button" disabled={a.n === 0} onClick={() => showRows("all", a.s)} className="adm-table-r">
+                <span className="adm-row-name"><i>{a.icon}</i><span><b>{a.label}</b><em>{a.hint}</em></span></span>
+                <span className="adm-num">{a.n}</span>
+                <span className={cn("adm-go", a.n === 0 && "is-off")}>{a.n === 0 ? "Clear" : <>View <ArrowUpRight className="h-3 w-3" /></>}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 
