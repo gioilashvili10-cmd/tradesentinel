@@ -204,12 +204,15 @@ async function doSync(list: Goal[]) {
   }
   if (list.length > 0) {
     const { error } = await supabase.from("trading_goals").upsert(list.map((goal) => goalToRow(goal, userId)));
-    if (error) console.error("Failed to save goals", error);
+    if (error) {
+      console.error("Failed to save goals", error);
+      toast.error("Couldn't save your goals to the server.");
+    }
   }
   cloudGoalIds = keep;
 }
 
-/** Load authoritative goals and migrate any older browser-only goals once. */
+/** Load the authoritative goal list from the cloud and mirror it locally. */
 export async function pullGoalsFromCloud(): Promise<Goal[]> {
   // Never overwrite local edits that are still being written to the cloud.
   if (pending > 0) await chain;
@@ -236,16 +239,8 @@ export async function pullGoalsFromCloud(): Promise<Goal[]> {
   if (stillThere.size !== dead.size) setTombs(stillThere); // drop tombstones the cloud has confirmed gone; keep (and retry) the rest
   const cloudGoals = ((data ?? []) as GoalRow[]).map(rowToGoal).filter((g) => !dead.has(g.id));
   if (stillThere.size > 0) void syncGoalsToCloud(cloudGoals); // finish any delete that never reached the server
-  const localGoals = loadGoals();
-  if (cloudGoals.length === 0 && localGoals.length > 0) {
-    cloudGoalIds = new Set(localGoals.map((goal) => goal.id));
-    const { error: migrationError } = await supabase
-      .from("trading_goals")
-      .upsert(localGoals.map((goal) => goalToRow(goal, userId)));
-    if (!migrationError) return localGoals;
-    console.error("Failed to migrate local goals", migrationError);
-  }
-
+  // The cloud is the single source of truth. A goal that is on this device but not in the cloud was deleted elsewhere
+  // (or never saved), so it is dropped here — it must never be re-uploaded just because the cloud list is empty.
   cloudGoalIds = new Set(cloudGoals.map((goal) => goal.id));
   nsSet(KEY, JSON.stringify(cloudGoals));
   window.dispatchEvent(new Event(EVT));
