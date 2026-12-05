@@ -3786,3 +3786,111 @@ html .lp .lp-switch button[aria-selected="true"], html .lp .lp-switch button[ari
 @media (prefers-reduced-motion: reduce) { .itoast, .itoast-in { transition: none; } .itoast-disc, .itoast-ring, .itoast-mark { animation: none; transform: none; stroke-dashoffset: 0; } .itoast-spin { animation-duration: 2.4s; } }
 /* a notification is shown above open dialogs and sheets too (they sit at z-50) */
 header:has(.itoast) { z-index: 9999 !important; }
+
+/* ==========================================================================
+   LANDING — "black velvet" pass (Resend-inspired). Pure #000 canvas, 1px graphite hairlines instead of shadows,
+   ghost buttons (6px), cards (16px), serif hero + tight Inter headlines, mono for labels. One violet accent,
+   used only for small developer-style identifiers (tags, numerals, badges). No glows, gradients or grain.
+   Appended last so it wins over the earlier .lp rules.
+   ========================================================================== */
+.lp {
+  --lp-bg: #000;
+  --lp-ink: #f0f0f0;
+  --lp-line: #292d30;
+  --lp-line-2: #292d30;
+  --lp-violet: #9281f7;
+  --lp-green: #3ad389;
+  background: #000;
+}
+html .lp .lp-dim { color: #a1a4a5 !important; }
+html .lp .lp-faint { color: #6e727a !important; }
+html .lp .lp-bright { color: #fff !important; }
+html .lp .lp-neg { color: #ff9592 !important; }
+
+/* flat canvas: no grain, vignette, spotlight, ruler */
+.lp::after, .lp::before { display: none !important; }
+.lp-index-cell::after, .lp-plan::after, .lp-trust-row::after, .lp-def-row::after, .lp-index-cell::before { display: none !important; }
+.lp-sec:not(.lp-sec-def) > .lp-wrap::before { display: none; }
+.lp-sec { border-top: 1px solid var(--lp-line); }
+.lp-sechead::before { color: #6e727a; letter-spacing: 0.12em; }
+
+/* type: serif only for the big statements, tight Inter for section headlines, mono for labels */
+.lp-mono { font-size: 12px; letter-spacing: 0.02em; text-transform: none; font-weight: 400; }
+.lp-h2 { font-family: var(--font-sans), Inter, system-ui, sans-serif !important; font-weight: 400; letter-spacing: -0.045em; line-height: 1.08; }
+.lp-h2 em { font-style: normal; color: #a1a4a5 !important; }
+html .lp .lp-h2 em { color: #a1a4a5 !important; }
+.lp-def-row h3, .lp-trust-row h3, .lp-index-cell h3, .lp-day-col h3 { font-family: var(--font-sans), Inter, system-ui, sans-serif !important; font-weight: 500; letter-spacing: -0.02em; }
+
+/* nav */
+.lp-nav.is-scrolled { background: rgba(0, 0, 0, 0.95); -webkit-backdrop-filter: blur(25px); backdrop-filter: blur(25px); border-bottom: 1px solid var(--lp-line); }
+.lp-progress { background: #f0f0f0; opacity: 0.5; }
+.lp-link { font-size: 13px; opacity: 0.72; }
+.lp-link::before { display: none; }
+.lp-link.is-active { opacity: 1; }
+.lp-login { font-size: 14px; color: #f0f0f0; }
+
+/* ghost buttons — never filled, never coloured */
+.lp-pill, .lp-btn, .lp-btn-glass, .lp-btn-solid, .lp-pill.btn-3d, .lp-btn.btn-3d {
+  border-radius: 6px; background: transparent !important; box-shadow: none !important; filter: none !important;
+  border: 1px solid var(--lp-line) !important; -webkit-backdrop-filter: none; backdrop-filter: none; text-shadow: none;
+}
+.lp-pill, .lp-pill.btn-3d { padding: 8px 14px; font-size: 14px; font-weight: 400; letter-spacing: 0; }
+.lp-btn { height: 44px; padding: 0 18px; font-size: 14px; font-weight: 400; gap: 10px; }
+.lp-btn-big { height: 48px; font-size: 15px; }
+.lp-btn-solid.lp-btn-big { padding: 0 18px; }
+.lp-pill:hover, .lp-btn:hover, .lp-btn-glass:hover, .lp-btn-solid:hover, .lp-pill.btn-3d:hover, .lp-btn.btn-3d:hover:not(:disabled) {
+  background: transparent !important; border-color: #fff !important; filter: none !important;
+}
+html .lp .lp-pill, html .lp .lp-pill *, html .lp .lp-pill:hover, html .lp .lp-pill:hover *,
+html .lp .lp-btn, html .lp .lp-btn *, html .lp .lp-btn-solid, html .lp .lp-btn-solid *, html .lp .lp-btn-orb, html .lp .lp-btn-orb *,
+html .lp .lp-pill.btn-3d:hover, html .lp .lp-pill.btn-3d:hover * { color: #fff !important; -webkit-text-fill-color: #fff; }
+.lp-btn-solid::after, .lp-btn-glass::before, .lp-btn-solid .btn-3d-ring::after { display: none !important; }
+.lp-btn.btn-3d-ring::before, .lp-btn.btn-3d-ring::after, .lp-pill.btn-3d-ring::before, .lp-pill.btn-3d-ring::after { display: none !important; }
+.lp-btn-orb { width: auto; height: auto; background: none; box-shadow: none; border-radius: 0; }
+.lp-btn:focus-visible, .lp-pill:focus-visible { outline: 1px solid #fff; outline-offset: 3px; }
+
+/* billing switch */
+.lp-switch { border-radius: 6px; background: transparent; border-color: var(--lp-line); }
+.lp-switch button { border-radius: 4px; height: 36px; font-weight: 400; }
+.lp-switch-pill { border-radius: 4px; background: #fff; }
+.lp-switch em { border-radius: 4px; }
+
+/* pricing cards: black, hairline, 16px — the paid one is marked by a brighter edge, not a fill */
+.lp-cards { gap: 16px; padding: 0; }
+.lp-card, .lp-card:not(.is-pro) { border-radius: 16px; background: #000; border: 1px solid var(--lp-line); box-shadow: none !important; }
+.lp-card.is-pro { background: #000; color: #f0f0f0; border-color: #6e727a; }
+.lp-card.is-pro::before, .lp-card.is-pro::after, .lp-card::after { display: none !important; }
+html .lp .lp-card.is-pro, html .lp .lp-card.is-pro * { color: #f0f0f0 !important; }
+html .lp .lp-card.is-pro li, html .lp .lp-card.is-pro li * { color: #a1a4a5 !important; }
+html .lp .lp-card.is-pro .lp-card-cta, html .lp .lp-card.is-pro .lp-card-cta * { color: #fff !important; }
+.lp-card.is-pro ul, .lp-card.is-pro li { border-color: var(--lp-line); }
+.lp-card ul, .lp-card li { border-color: var(--lp-line); }
+.lp-card li svg { color: var(--lp-green); }
+html .lp .lp-card li svg { color: var(--lp-green) !important; }
+.lp-card-amt { font-family: var(--font-sans), Inter, system-ui, sans-serif !important; font-weight: 400; letter-spacing: -0.05em; }
+.lp-card-badge { border-radius: 6px; background: transparent; border: 1px solid var(--lp-line); }
+html .lp .lp-card.is-pro .lp-card-badge { color: var(--lp-violet) !important; }
+.lp-card-cta { font-weight: 400; }
+.lp-card-strike { opacity: 0.5; }
+
+/* small identifiers: violet, like syntax highlighting */
+html .lp .lp-tag { color: var(--lp-violet) !important; border-radius: 6px; }
+html .lp .lp-faq-n, html .lp .lp-def-row > .lp-mono, html .lp .lp-trust-row > .lp-mono { color: var(--lp-violet) !important; }
+
+/* panels, stages, rows */
+.lp-stage, .lp-stage-in, .lp-plan, .lp-index-cell, .lp-day-col { border-radius: 16px; }
+.lp-stage { background: #000; border: 1px solid var(--lp-line); box-shadow: none !important; }
+.lp-tab, .lp-tabs { border-radius: 6px; }
+.lp-faq, .lp-def-list, .lp-trust, .lp-cmp { border-top-color: var(--lp-line); }
+.lp-faq-item, .lp-def-row, .lp-trust-row { border-color: var(--lp-line); }
+.lp-index-cell, .lp-index-cell:hover, .lp-trust-row:hover { background: none; }
+.lp-glyph { color: #a1a4a5; }
+.lp-index-cell:hover .lp-glyph { color: #fff; }
+
+/* footer: quiet, two links and the legal line */
+.lp-giant { display: none; }
+.lp-footer { border-top: 1px solid var(--lp-line); }
+.lp-footer a { color: #a1a4a5 !important; }
+
+/* the closing statement stays serif, as the page's second moment of editorial type */
+.lp-closing-h em, html .lp .lp-closing-h em, .lp-h1 em, html .lp .lp-h1 em { color: #a1a4a5 !important; }
