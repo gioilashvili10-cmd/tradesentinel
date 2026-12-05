@@ -15,7 +15,7 @@ import {
 import { useIsAdmin } from "@/hooks/use-is-admin";
 import { useSubscription } from "@/hooks/useSubscription";
 import { triggerRenewFlow } from "@/components/SubscriptionGate";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 import { cn } from "@/lib/utils";
 
 const SIGNED_URL_TTL = 60 * 60 * 24 * 365;

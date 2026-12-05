@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Camera, Loader2, Save, Trash2, Upload, User as UserIcon } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { getSession, onAuthChange, saveAvatarPath, saveDisplayName, type Session } from "@/lib/auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";

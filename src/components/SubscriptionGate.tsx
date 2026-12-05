@@ -13,7 +13,7 @@ import { getBillingEnvironment } from "@/lib/billing";
 import { PricingModal } from "@/components/PricingModal";
 import { RenewalBanner } from "@/components/RenewalBanner";
 import { WelcomeTrialDialog, TrialEndedDialog } from "@/components/TrialDialogs";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 import { nsGet, nsSet } from "@/lib/storage";
 import { kvPulledFor } from "@/lib/kvSync";
 import { getSession } from "@/lib/auth";

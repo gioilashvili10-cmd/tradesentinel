@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 import { Check, CheckCircle2, Flame, ShieldAlert, Settings2, X } from "lucide-react";
 import type { Trade } from "@/lib/trades";
 import {

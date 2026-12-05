@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { BookmarkPlus, Check, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 import { useThemePreferences, type ThemePrefs } from "@/lib/theme-preferences";
 import { applyDisplayPrefs, getDisplayPrefs, type DisplayPrefs } from "@/lib/display-prefs";
 import { nsGet, nsSet } from "@/lib/storage";

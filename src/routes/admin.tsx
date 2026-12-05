@@ -56,7 +56,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 import { ManageUserAccess } from "@/components/admin/ManageUserAccess";
 import { PhotoMigration } from "@/components/admin/PhotoMigration";
 import { RevenueCard } from "@/components/admin/RevenueCard";

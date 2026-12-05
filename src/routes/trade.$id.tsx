@@ -7,7 +7,7 @@ import { fmtMoney } from "@/lib/format";
 import { shareTradeToDiscord } from "@/lib/share-trade";
 import { EditTradeModal } from "@/components/journal/EditTradeModal";
 import { TradeComplianceCard } from "@/components/discipline/TradeComplianceCard";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 import {
   ArrowLeft,
   BarChart3,

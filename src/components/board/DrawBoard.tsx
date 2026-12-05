@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { syncedSet } from "@/lib/storage";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 import {
   ArrowUpRight,
   BringToFront,

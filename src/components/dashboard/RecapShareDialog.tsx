@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { toPng } from "html-to-image";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 import { Copy, Download, FileText, Loader2, Sparkles } from "lucide-react";
 import { computeMetrics, type Trade } from "@/lib/trades";
 import { fmtMoney } from "@/lib/format";

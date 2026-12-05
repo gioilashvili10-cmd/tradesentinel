@@ -46,7 +46,7 @@ import { DD_LABEL, type DrawdownKind } from "@/lib/prop-firms";
 import { CreateAccountDialog } from "@/components/CreateAccountDialog";
 import { FirmMark } from "@/components/FirmMark";
 import { Archive, Banknote, ChevronDown, Globe, Pencil, Plus, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 
 export function AccountSwitcher() {
   const [accounts, setAccounts] = useState<Account[]>([]);

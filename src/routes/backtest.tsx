@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useServerFn } from "@tanstack/react-start";
 import { AlignJustify, ArrowLeft, ArrowUpRight, Camera, Check, ChevronDown, Clock, Eraser, FlaskConical, Layers, ListTree, Maximize, Maximize2, Minimize2, Minus, MousePointer2, NotebookPen, Play, Plus, Redo2, Ruler, Search, Settings, Square, Trash2, TrendingUp, Type, Undo2, Upload, Wallet, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 import { Card } from "@/components/ui/card";
 import { type ChartHandle, type ChartLine, type ExecMark, type DrawKind, type Drawing, type ChartStyle, DEFAULT_CHART_STYLE } from "@/components/backtest/ReplayChart";
 import { ChartPane, tfLabel } from "@/components/backtest/ChartPane";

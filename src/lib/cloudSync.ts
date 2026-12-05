@@ -6,7 +6,7 @@
 
 import { externalize, externalizeList, resolveImage, resolveImages } from "@/lib/photo-storage";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 import { nsGet, nsSet } from "./storage";
 import { readStoredImages, writeStoredImages } from "./image-store";
 import { cacheTrades, getTradeImages, hydrateTradeImages, readCachedTrades, setTradeImages } from "./trade-cache";

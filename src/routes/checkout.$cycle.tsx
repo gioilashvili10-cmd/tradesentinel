@@ -7,7 +7,7 @@ import { createCheckout } from "@/utils/checkout.functions";
 import { getAffiliate } from "@/lib/affiliate";
 import { PRICES, YEARLY_PER_MONTH, YEARLY_SAVING_PCT, CARD_TRIAL_DAYS, money } from "@/lib/billing";
 import { getSession } from "@/lib/auth";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 
 export const Route = createFileRoute("/checkout/$cycle")({
   head: () => ({

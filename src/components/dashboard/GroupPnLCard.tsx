@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, Share2 } from "lucide-react";
 import { toPng } from "html-to-image";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 
 import { accountEquity, loadAccounts } from "@/lib/accounts";
 import { loadTrades, type Trade } from "@/lib/trades";

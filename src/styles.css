@@ -3755,3 +3755,34 @@ html .lp .lp-switch button[aria-selected="true"], html .lp .lp-switch button[ari
 
 /* admin: big panels (tables) stay put on hover; only small tiles lift */
 .premium-card.admin-flat:hover { transform: none; }
+
+
+/* ==========================================================================
+   ISLAND NOTIFICATIONS — a second drawer under the top bar's row (same trick as the greeting): the bar grows downward,
+   draws a ring + check (or ✕ / ! / i), shows the message, rests, folds back.
+   ========================================================================== */
+.isl:has(.itoast.is-open) { border-radius: 22px; }
+.itoast { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 700ms var(--isl-ease); cursor: default; }
+.itoast.is-open { grid-template-rows: 1fr; }
+.itoast-in { min-height: 0; overflow: hidden; display: flex; align-items: center; gap: 12px; max-width: min(400px, calc(100vw - 40px)); padding: 0 16px; opacity: 0; transition: padding 700ms var(--isl-ease), opacity 260ms ease; }
+.itoast.is-open .itoast-in { padding: 14px 16px 13px 14px; opacity: 1; transition: padding 700ms var(--isl-ease), opacity 360ms ease 160ms; }
+.itoast-ic { flex: none; width: 28px; height: 28px; --c: var(--tint-rgb); color: rgb(var(--c)); }
+.itoast[data-kind="success"] .itoast-ic { --c: var(--theme-ui-rgb); }
+.itoast[data-kind="error"] .itoast-ic { --c: var(--theme-neg-rgb); }
+.itoast[data-kind="warning"] .itoast-ic { --c: 232, 176, 72; }
+.itoast-ic svg { width: 28px; height: 28px; overflow: visible; display: block; }
+.itoast-disc { fill: rgba(var(--c), 0.14); transform-origin: 14px 14px; transform: scale(0); animation: itoast-pop 480ms cubic-bezier(.2, 1.35, .4, 1) 120ms forwards; }
+.itoast-ring { fill: none; stroke: rgb(var(--c)); stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; transform: rotate(-90deg); transform-origin: 14px 14px; animation: itoast-draw 560ms cubic-bezier(.4, 0, .2, 1) 100ms forwards; }
+.itoast-mark { fill: none; stroke: rgb(var(--c)); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: itoast-draw 380ms cubic-bezier(.4, 0, .2, 1) 520ms forwards; }
+.itoast-spin { animation: itoast-rot 900ms linear infinite; }
+@keyframes itoast-draw { to { stroke-dashoffset: 0; } }
+@keyframes itoast-pop { to { transform: scale(1); } }
+@keyframes itoast-rot { to { transform: rotate(360deg); } }
+.itoast-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.itoast-title { font-size: 13px; font-weight: 600; line-height: 1.3; letter-spacing: -0.005em; color: rgb(var(--theme-text-rgb)); overflow-wrap: anywhere; }
+.itoast-desc { font-size: 12px; line-height: 1.35; color: rgba(var(--theme-text-rgb), 0.58); overflow-wrap: anywhere; }
+.itoast-act { flex: none; height: 28px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 600; color: rgb(var(--bg-rgb)); background: rgb(var(--theme-text-rgb)); transition: opacity 200ms ease; }
+.itoast-act:hover { opacity: 0.85; }
+@media (prefers-reduced-motion: reduce) { .itoast, .itoast-in { transition: none; } .itoast-disc, .itoast-ring, .itoast-mark { animation: none; transform: none; stroke-dashoffset: 0; } .itoast-spin { animation-duration: 2.4s; } }
+/* a notification is shown above open dialogs and sheets too (they sit at z-50) */
+header:has(.itoast) { z-index: 9999 !important; }

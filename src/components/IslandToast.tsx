@@ -1,0 +1,96 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { registerIsland, type ToastItem } from "@/lib/island-toast";
+
+function Icon({ kind }: { kind: ToastItem["kind"] }) {
+  if (kind === "loading") {
+    return (
+      <svg viewBox="0 0 28 28" className="itoast-spin" aria-hidden>
+        <circle cx="14" cy="14" r="10" fill="none" stroke="currentColor" strokeOpacity="0.2" strokeWidth="2.4" />
+        <path d="M14 4a10 10 0 0 1 10 10" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 28 28" aria-hidden className={`itoast-svg is-${kind}`}>
+      <circle className="itoast-disc" cx="14" cy="14" r="12" />
+      <circle className="itoast-ring" cx="14" cy="14" r="12" pathLength={1} />
+      {kind === "success" && <path className="itoast-mark" d="M8.6 14.4l3.6 3.6 7.2-8" pathLength={1} />}
+      {kind === "error" && <path className="itoast-mark" d="M9.6 9.6l8.8 8.8M18.4 9.6l-8.8 8.8" pathLength={1} />}
+      {kind === "warning" && <path className="itoast-mark" d="M14 8.6v6.4M14 18.9v.1" pathLength={1} />}
+      {(kind === "info" || kind === "default") && <path className="itoast-mark" d="M14 13v6M14 9.1v.1" pathLength={1} />}
+    </svg>
+  );
+}
+
+/**
+ * A notification written by the top bar: it grows downward (same drawer as the greeting), draws its icon — a ring and
+ * a check for "saved" — rests a few seconds and folds back. A newer message replaces the old one in place.
+ */
+export function IslandToast() {
+  const [item, setItem] = useState<ToastItem | null>(null);
+  const [open, setOpen] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  const gone = useRef<number | undefined>(undefined);
+  const openRaf = useRef<number | undefined>(undefined);
+
+  const close = useCallback(() => {
+    window.clearTimeout(timer.current);
+    setOpen(false);
+    window.clearTimeout(gone.current);
+    gone.current = window.setTimeout(() => setItem(null), 800);
+  }, []);
+
+  useEffect(() => {
+    return registerIsland((t, dismissId) => {
+      if (!t) {
+        setItem((cur) => {
+          if (cur && (dismissId === undefined || cur.id === dismissId)) close();
+          return cur;
+        });
+        return;
+      }
+      window.clearTimeout(gone.current);
+      window.clearTimeout(timer.current);
+      setItem(t);
+      // mounted closed first, so opening is a transition
+      cancelAnimationFrame(openRaf.current ?? 0);
+      openRaf.current = requestAnimationFrame(() => (openRaf.current = requestAnimationFrame(() => setOpen(true))));
+      if (Number.isFinite(t.duration)) timer.current = window.setTimeout(close, t.duration);
+    });
+  }, [close]);
+
+  useEffect(() => () => {
+    window.clearTimeout(timer.current);
+    window.clearTimeout(gone.current);
+    cancelAnimationFrame(openRaf.current ?? 0);
+  }, []);
+
+  if (!item) return null;
+
+  return (
+    <div role="status" aria-live="polite" className={`itoast ${open ? "is-open" : ""}`} data-kind={item.kind}>
+      <div className="itoast-in" onClick={() => !item.action && close()}>
+        <div className="itoast-ic" key={item.n}>
+          <Icon kind={item.kind} />
+        </div>
+        <div className="itoast-text">
+          <div className="itoast-title">{item.title}</div>
+          {item.description ? <div className="itoast-desc">{item.description}</div> : null}
+        </div>
+        {item.action && (
+          <button
+            type="button"
+            className="itoast-act"
+            onClick={(e) => {
+              e.stopPropagation();
+              item.action!.onClick();
+              close();
+            }}
+          >
+            {item.action.label}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

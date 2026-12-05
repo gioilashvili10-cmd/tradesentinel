@@ -26,7 +26,7 @@ import { openBillingPortal } from "@/lib/billing-portal.functions";
 import { cancelSubscription } from "@/lib/cancel-subscription.functions";
 import { getBillingEnvironment } from "@/lib/billing";
 import { triggerRenewFlow } from "@/components/SubscriptionGate";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 import { cn } from "@/lib/utils";
 
 

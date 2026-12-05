@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Lock, Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { updatePassword } from "@/lib/auth";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({

@@ -46,7 +46,7 @@ import {
   X,
 
 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 import { PostTradeChecklist } from "@/components/discipline/PostTradeChecklist";
 import { deleteReviewForTrade, loadReviews, onDisciplineChange } from "@/lib/discipline";
 import { useIsMobile } from "@/hooks/use-mobile";

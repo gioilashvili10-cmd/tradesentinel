@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 import { NOTIFY_ICON, getNewsPrefs, markFired, refreshBreaking, refreshNews, useNewsFeed, useNewsPrefs, wasFired } from "@/lib/news-store";
 import type { BreakingItem } from "@/lib/news.functions";
 

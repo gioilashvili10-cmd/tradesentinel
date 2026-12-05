@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 import { countsInRR, type Trade } from "./trades";
 import { fmtMoney } from "./format";
 

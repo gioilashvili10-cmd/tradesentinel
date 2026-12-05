@@ -3,7 +3,7 @@ import { toPng } from "html-to-image";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 import type { Trade } from "@/lib/trades";
 import {
   DEFAULT_SHARE_OPTIONS,

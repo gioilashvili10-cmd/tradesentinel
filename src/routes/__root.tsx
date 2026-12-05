@@ -22,6 +22,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { AccountSwitcher } from "@/components/AccountSwitcher";
 import { UserMenu } from "@/components/UserMenu";
 import { WelcomeBack } from "@/components/WelcomeBack";
+import { IslandToast } from "@/components/IslandToast";
 import { ThemePreferencesProvider, useThemePreferences } from "@/lib/theme-preferences";
 import { DisplayPrefsApplier } from "@/components/DisplayPrefsApplier";
 import { AppBackdrop } from "@/components/AppBackdrop";
@@ -434,6 +435,7 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
                 <UserMenu session={session} />
               </div>
               <WelcomeBack session={session} />
+              <IslandToast />
             </div>
           </header>
           <main className={`min-w-0 flex-1 ${pathname.startsWith("/board") ? "" : "pb-6 [@media(hover:none)]:pb-28"}`} data-route-scroll-container>
@@ -453,7 +455,6 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
       <NewsNotifier />
       <TiltLockOverlay />
       <WelcomeFlow session={session} />
-      <Toaster />
     </>
   );
 });

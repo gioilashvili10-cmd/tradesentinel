@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Activity, ArrowUpRight, Bell, BellOff, RefreshCw } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 import { FuturesRail, MacroRail, MarketStrip, StocksRail, MarketStyles, SessionsRail, WeekLoad } from "@/components/news/MarketRails";
 import { ImpactPanel, loadImpact } from "@/components/news/ImpactPanel";
 import { Card } from "@/components/ui/card";

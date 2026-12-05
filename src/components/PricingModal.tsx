@@ -15,7 +15,7 @@ import { getSession } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { PRICES, YEARLY_PER_MONTH, YEARLY_SAVING_PCT, CARD_TRIAL_DAYS, money } from "@/lib/billing";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 
 const FEATURES = [
   "Replay backtesting on real market data",

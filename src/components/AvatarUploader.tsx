@@ -9,7 +9,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 import { cn } from "@/lib/utils";
 
 const SIGNED_URL_TTL = 60 * 60 * 24 * 365; // 1 year

@@ -4,7 +4,7 @@ import { useSubscription } from "@/hooks/useSubscription";
 import { openBillingPortal } from "@/lib/billing-portal.functions";
 import { getBillingEnvironment } from "@/lib/billing";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 
 export function RenewalBanner({ onRenew }: { onRenew?: () => void }) {
   const sub = useSubscription();

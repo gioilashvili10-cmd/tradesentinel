@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Archive, ArchiveRestore, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 import { Glyph } from "@/components/Glyph";
 import { FirmMark } from "@/components/FirmMark";
 import {

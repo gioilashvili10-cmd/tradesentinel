@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { fileToCompressedBase64 } from "@/lib/trades";
 import { ClipboardPaste, ImagePlus, Loader2, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 
 interface Props {
   value: string[];

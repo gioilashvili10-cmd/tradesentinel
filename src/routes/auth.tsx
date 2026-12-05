@@ -5,7 +5,7 @@ import { Eye, EyeOff, ArrowLeft, Mail, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { SmokeBackground } from "@/components/landing/SmokeBackground";
 import { login, register, resendConfirmation, sendPasswordReset, verifyEmailCode } from "@/lib/auth";
-import { toast } from "sonner";
+import { toast } from "@/lib/island-toast";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
