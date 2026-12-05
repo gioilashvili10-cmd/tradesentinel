@@ -12,6 +12,7 @@ import {
   CreditCard,
   MailWarning,
   Moon,
+  Sun,
   UserMinus,
   ChevronDown,
   ChevronLeft,
@@ -65,6 +66,7 @@ import {
 import { toast } from "@/lib/island-toast";
 import { ManageUserAccess } from "@/components/admin/ManageUserAccess";
 import { PhotoMigration } from "@/components/admin/PhotoMigration";
+import { AdminIntro } from "@/components/admin/AdminIntro";
 import { RevenueCard } from "@/components/admin/RevenueCard";
 import { AdmAreaChart, AdmDonut, AdmHeat, AdmKpi } from "@/components/admin/AdmUi";
 
@@ -134,6 +136,21 @@ function AdminPage() {
     document.documentElement.classList.add("adm-on");
     return () => document.documentElement.classList.remove("adm-on");
   }, []);
+
+  // Light is the default; the choice is remembered on this device.
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    try { if (localStorage.getItem("essence:adm-mode") === "dark") setDark(true); } catch { /* storage blocked */ }
+  }, []);
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle("adm-dark", dark);
+    return () => document.documentElement.classList.remove("adm-dark");
+  }, [dark]);
+  function toggleMode() {
+    const next = !dark;
+    setDark(next);
+    try { localStorage.setItem("essence:adm-mode", next ? "dark" : "light"); } catch { /* storage blocked */ }
+  }
 
   const listFn = useServerFn(adminListUsers);
   const activityFn = useServerFn(adminUsersActivity);
@@ -373,11 +390,17 @@ function AdminPage() {
     window.setTimeout(() => tableRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
   }
 
+  // One intro element in the same place for both the waiting screen and the page, so it keeps playing across the switch.
+  const intro = <AdminIntro ready={ready && isAdmin} denied={ready && !isAdmin} />;
+
   if (!ready || !isAdmin) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center text-muted-foreground">
-        <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Verifying access…
-      </div>
+      <>
+        {intro}
+        <div className="flex min-h-[60vh] items-center justify-center text-muted-foreground">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Verifying access…
+        </div>
+      </>
     );
   }
 
@@ -411,6 +434,8 @@ function AdminPage() {
   const updatedAt = usersQ.dataUpdatedAt ? new Date(usersQ.dataUpdatedAt).toISOString() : null;
 
   return (
+    <>
+    {intro}
     <div className="adm mx-auto w-full max-w-[1400px] space-y-5 rounded-[28px] p-4 sm:p-7">
       {/* ───────────── header ───────────── */}
       <header className="adm-head">
@@ -423,6 +448,9 @@ function AdminPage() {
             <i className={cn(usersQ.isFetching && "is-busy")} />
             {usersQ.isFetching ? "Updating…" : updatedAt ? `Updated ${ago(updatedAt)}` : "—"}
           </span>
+          <Button size="sm" variant="outline" className="adm-btn adm-btn-icon" onClick={toggleMode} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} title={dark ? "Light mode" : "Dark mode"}>
+            {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </Button>
           <Button size="sm" variant="outline" className="adm-btn" onClick={() => void refresh()} disabled={usersQ.isFetching}>
             <RefreshCw className={cn("mr-1.5 h-3.5 w-3.5", usersQ.isFetching && "animate-spin")} /> Refresh
           </Button>
@@ -923,5 +951,6 @@ function AdminPage() {
         onOpenChange={(o) => !o && setDetailUserId(null)}
       />
     </div>
+    </>
   );
 }

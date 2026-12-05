@@ -14,12 +14,12 @@ function Spark({ data, dark }: { data: number[]; dark?: boolean }) {
     <svg viewBox={`0 0 ${W} ${H}`} className="h-10 w-24 shrink-0" aria-hidden>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={dark ? "#fff" : "#111214"} stopOpacity={dark ? 0.18 : 0.1} />
-          <stop offset="1" stopColor={dark ? "#fff" : "#111214"} stopOpacity="0" />
+          <stop offset="0" style={{ stopColor: dark ? "var(--a-on)" : "var(--a-strong)" }} stopOpacity={dark ? 0.18 : 0.1} />
+          <stop offset="1" style={{ stopColor: dark ? "var(--a-on)" : "var(--a-strong)" }} stopOpacity="0" />
         </linearGradient>
       </defs>
       <path d={`${line}L${pts[pts.length - 1].x},${H}L${pts[0].x},${H}Z`} fill={`url(#${id})`} />
-      <path d={line} fill="none" stroke={dark ? "#fff" : "#4b4e54"} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d={line} fill="none" stroke={dark ? "var(--a-on)" : "var(--a-mute)"} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -97,13 +97,13 @@ export function AdmAreaChart({ points, fmtTick, fmtTip, label }: {
           <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-full w-full" role="img" aria-label={label}>
             <defs>
               <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#111214" stopOpacity=".16" />
-                <stop offset="1" stopColor="#111214" stopOpacity="0" />
+                <stop offset="0" style={{ stopColor: "var(--a-strong)" }} stopOpacity=".16" />
+                <stop offset="1" style={{ stopColor: "var(--a-strong)" }} stopOpacity="0" />
               </linearGradient>
             </defs>
-            {[0, 1, 2, 3, 4].map((k) => <line key={k} x1="0" x2={W} y1={P + (k / 4) * (H - P * 2)} y2={P + (k / 4) * (H - P * 2)} stroke="#e4e5e8" vectorEffect="non-scaling-stroke" />)}
+            {[0, 1, 2, 3, 4].map((k) => <line key={k} x1="0" x2={W} y1={P + (k / 4) * (H - P * 2)} y2={P + (k / 4) * (H - P * 2)} stroke="var(--a-grid)" vectorEffect="non-scaling-stroke" />)}
             {n > 0 && <path d={area} fill={`url(#${gid})`} />}
-            {n > 0 && <path d={line} fill="none" stroke="#111214" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
+            {n > 0 && <path d={line} fill="none" stroke="var(--a-strong)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
           </svg>
           {h && hi != null && (
             <>
@@ -125,7 +125,7 @@ export function AdmAreaChart({ points, fmtTick, fmtTip, label }: {
 }
 
 export type DonutSeg = { key: string; label: string; n: number };
-const SHADES = ["#111214", "#6a6d73", "#999ca1", "#c6c8cc", "#e5e6e9"];
+const SHADES = ["var(--a-s1)", "var(--a-s2)", "var(--a-s3)", "var(--a-s4)", "var(--a-s5)"];
 
 /** Plans as a grey-scale ring with the total in the middle and a clickable legend. */
 export function AdmDonut({ segs, total, centerLabel, onPick }: { segs: DonutSeg[]; total: number; centerLabel: string; onPick?: (key: string) => void }) {
@@ -138,7 +138,7 @@ export function AdmDonut({ segs, total, centerLabel, onPick }: { segs: DonutSeg[
     <div className="adm-donut">
       <div className="adm-donut-ring">
         <svg viewBox="0 0 180 180" className="h-full w-full -rotate-90" role="img" aria-label="Users by plan">
-          <circle cx="90" cy="90" r={R} fill="none" stroke="#eeeff1" strokeWidth="24" />
+          <circle cx="90" cy="90" r={R} fill="none" stroke="var(--a-hair)" strokeWidth="24" />
           {ordered.map((s, i) => {
             if (!s.n) return null;
             const len = Math.max(0, (s.n / t) * C - GAP);
@@ -171,7 +171,7 @@ export function AdmDonut({ segs, total, centerLabel, onPick }: { segs: DonutSeg[
 
 const ROWS = ["12 AM", "4 AM", "8 AM", "12 PM", "4 PM", "8 PM"];
 const COLS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const LEVELS = ["#f0f0f2", "#e2e3e6", "#cfd1d5", "#b4b7bc", "#8d9096", "#5c5f65", "#111214"];
+const LEVELS = ["var(--a-h0)", "var(--a-h1)", "var(--a-h2)", "var(--a-h3)", "var(--a-h4)", "var(--a-h5)", "var(--a-h6)"];
 
 /** When people last signed in: weekday on the x axis, four-hour block on the y axis (this browser's local time). */
 export function AdmHeat({ stamps }: { stamps: (string | null | undefined)[] }) {

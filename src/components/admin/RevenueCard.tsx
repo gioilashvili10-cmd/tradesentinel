@@ -123,7 +123,7 @@ export function RevenueCard() {
       </div>
 
       {q.isLoading ? (
-        <div className="flex h-56 items-center justify-center gap-2 text-sm text-[#6b6e75]"><Loader2 className="h-4 w-4 animate-spin" /> Loading revenue…</div>
+        <div className="flex h-56 items-center justify-center gap-2 text-sm text-[color:var(--a-mute)]"><Loader2 className="h-4 w-4 animate-spin" /> Loading revenue…</div>
       ) : q.error ? (
         <p className="text-sm text-destructive">{q.error instanceof Error ? q.error.message : "Could not load revenue."}</p>
       ) : (
