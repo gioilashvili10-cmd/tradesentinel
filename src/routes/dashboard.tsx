@@ -26,7 +26,7 @@ import {
 import { fmtMoney } from "@/lib/format";
 import { getActiveAccountId, isAllAccounts, onAccountsChange } from "@/lib/accounts";
 import {
-  ArrowDownRight, ArrowUpRight, Compass, Hash, Scale, Sigma, Wallet,
+  ArrowDownRight, ArrowUpRight, Compass, Scale, Wallet,
 } from "lucide-react";
 
 
@@ -92,19 +92,6 @@ function Index() {
     [trades],
   );
 
-  // Profit factor and average win / loss in dollars (the metrics helper only carries R multiples).
-  const kpi = useMemo(() => {
-    const gw = trades.reduce((a, t) => a + (t.returned > 0 ? t.returned : 0), 0);
-    const gl = trades.reduce((a, t) => a + (t.returned < 0 ? -t.returned : 0), 0);
-    const w = trades.filter((t) => t.returned > 0);
-    const l = trades.filter((t) => t.returned < 0);
-    return {
-      pf: gl > 0 ? gw / gl : gw > 0 ? Infinity : 0,
-      avgWin: w.length ? gw / w.length : 0,
-      avgLoss: l.length ? gl / l.length : 0,
-    };
-  }, [trades]);
-
   const netSpark = useMemo(() => {
     const asc = [...sorted].reverse();
     let run = 0;
@@ -132,16 +119,8 @@ function Index() {
               <WinRateCard className="lg:col-span-3" rate={m.winRate} wins={m.wins} losses={m.losses} />
               <MetricCard className="lg:col-span-3" featured label="Expectancy" value={`${m.avgRR >= 0 ? "+" : ""}${m.avgRR.toFixed(2)}R`} sub="Average R per reviewed trade" icon={<Scale className="h-[18px] w-[18px]" />} />
             </div>
-            {/* Supporting row: the other headline numbers, one rhythm. */}
-            <div className="stagger grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <MetricCard label="Profit Factor" value={kpi.pf === Infinity ? "∞" : kpi.pf ? kpi.pf.toFixed(2) : "—"} sub="Gross profit ÷ gross loss" tone={kpi.pf >= 1 ? "positive" : kpi.pf > 0 ? "negative" : "default"} icon={<Sigma className="h-4 w-4" />} />
-              <MetricCard label="Total Trades" value={m.total.toLocaleString("en-US")} sub={`${m.wins} wins · ${m.losses} losses`} icon={<Hash className="h-4 w-4" />} />
-              <MetricCard
-                label="Avg Win / Avg Loss"
-                value={<>{fmtMoney(kpi.avgWin)}<span className="mx-1.5 text-muted-foreground/50">/</span>{fmtMoney(-kpi.avgLoss)}</>}
-                sub={kpi.avgLoss > 0 && kpi.avgWin > 0 ? `${(kpi.avgWin / kpi.avgLoss).toFixed(2)} to 1 · avg win +${m.avgWinRR.toFixed(2)}R` : `Avg win +${m.avgWinRR.toFixed(2)}R`}
-                icon={<ArrowUpRight className="h-4 w-4" />}
-              />
+            {/* Supporting row: four equal tiles that line up with the 3-column rhythm above. */}
+            <div className="stagger grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <StatTile
                 style={displayPrefs.statStyle}
                 label="Narrative Success"
@@ -154,6 +133,7 @@ function Index() {
               />
               <MetricCard label="Max Win" value={fmtMoney(m.maxWin)} sub="Biggest gain" tone="positive" icon={<ArrowUpRight className="h-4 w-4" />} />
               <MetricCard label="Max Loss" value={fmtMoney(m.maxLoss)} sub="Largest single loss" tone="negative" icon={<ArrowDownRight className="h-4 w-4" />} />
+              <MetricCard label="Avg Win R" value={`+${m.avgWinRR.toFixed(2)}R`} sub="Winning trades only" tone="positive" icon={<ArrowUpRight className="h-4 w-4" />} />
             </div>
           </div>
         </section>
