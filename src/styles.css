@@ -4250,3 +4250,34 @@ html.adm-dark .adm-sub.is-warn { color: #fbbf24; }
 .jd-area::placeholder { color: rgba(var(--tint-rgb), 0.32); }
 .jd-area:focus-visible { outline: none; }
 @media (prefers-reduced-motion: reduce) { .jd-area, .jd-label { transition: none; } }
+
+
+/* ==========================================================================
+   3D keys for the neutral buttons (outline / secondary). Raised charcoal key: a light top edge, a dark lip underneath
+   and a soft drop shadow; it presses in on click. Everything derives from the live theme variables, so Appearance
+   themes still apply. The primary / destructive keys keep their coloured .btn-3d look above.
+   ========================================================================== */
+.btn-3d-dark {
+  color: rgb(var(--theme-text-rgb));
+  border: 1px solid rgba(var(--tint-rgb), 0.13);
+  background: linear-gradient(180deg, rgba(var(--tint-rgb), 0.12) 0%, rgba(var(--tint-rgb), 0.04) 100%), rgb(var(--bg-elev-rgb));
+  box-shadow: inset 0 1px 0 rgba(var(--tint-rgb), 0.2), inset 0 -2px 3px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.55), 0 8px 16px -8px rgba(0, 0, 0, 0.65);
+  transition: background 180ms ease, border-color 180ms ease, box-shadow 160ms ease, transform 140ms ease, filter 180ms ease;
+}
+.btn-3d-dark:hover:not(:disabled) {
+  border-color: rgba(var(--tint-rgb), 0.22);
+  background: linear-gradient(180deg, rgba(var(--tint-rgb), 0.17) 0%, rgba(var(--tint-rgb), 0.07) 100%), rgb(var(--bg-elev-rgb));
+}
+.btn-3d-dark:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.4), 0 0 0 rgba(0, 0, 0, 0);
+}
+.btn-3d-dark:focus-visible { outline: 2px solid rgba(var(--tint-rgb), 0.5); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .btn-3d-dark { transition: none; } }
+
+/* admin buttons: same raised feel, tuned for the light and the dark admin palettes */
+.adm .adm-btn { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 0 rgba(16, 24, 40, 0.05), 0 2px 0 rgba(16, 24, 40, 0.08), 0 6px 10px -6px rgba(16, 24, 40, 0.16); transition: background-color 160ms ease, border-color 160ms ease, box-shadow 140ms ease, transform 140ms ease; }
+.adm .adm-btn:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 2px 4px rgba(16, 24, 40, 0.14); }
+.adm .adm-btn-dark { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -2px 3px rgba(0, 0, 0, 0.25), 0 2px 0 rgba(0, 0, 0, 0.45), 0 8px 14px -8px rgba(0, 0, 0, 0.5); }
+html.adm-dark .adm .adm-btn { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), inset 0 -2px 3px rgba(0, 0, 0, 0.35), 0 2px 0 rgba(0, 0, 0, 0.6), 0 8px 14px -8px rgba(0, 0, 0, 0.7); }
+html.adm-dark .adm .adm-btn-dark { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -2px 3px rgba(0, 0, 0, 0.18), 0 2px 0 rgba(0, 0, 0, 0.55), 0 8px 14px -8px rgba(0, 0, 0, 0.6); }
