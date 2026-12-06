@@ -109,9 +109,20 @@ function Index() {
         </section>
 
         <section aria-label="Analytics" className="rise-in" style={{ animationDelay: "120ms" }}>
-          <h2 className="dashboard-section-title mb-3">
-            Performance Overview
-          </h2>
+          <header className="mb-5 flex items-end justify-between gap-4 border-b border-[rgba(var(--tint-rgb),0.08)] pb-4">
+            <div>
+              <p className="dashboard-section-title mb-1.5">Overview</p>
+              <h2
+                className="text-[2rem] font-normal leading-none tracking-[-0.02em] text-foreground sm:text-[2.4rem]"
+                style={{ fontFamily: '"Instrument Serif", ui-serif, Georgia, serif' }}
+              >
+                Performance
+              </h2>
+            </div>
+            <span className="metric-num hidden text-[11px] tracking-[0.08em] text-muted-foreground sm:block">
+              {trades.length ? `${trades.length} ${trades.length === 1 ? "trade" : "trades"}` : "No trades yet"}
+            </span>
+          </header>
           <div className="space-y-3">
             {/* Anchor row: Net P/L is structurally dominant (6 of 12 columns). */}
             <div className="stagger grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
