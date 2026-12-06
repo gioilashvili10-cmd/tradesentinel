@@ -26,6 +26,8 @@ interface Props {
   emptyTitle?: string;
   emptyText?: string;
   emptyAction?: string;
+  /** Fill the height of the parent instead of using a fixed height (large screens). */
+  fill?: boolean;
 }
 
 interface Cam {
@@ -53,7 +55,7 @@ function hay(n: GNode): string {
   return parts.join(" ").toLowerCase();
 }
 
-export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWrite, kinds, selected: selectedProp, onSelect, focusId, focusNonce, emptyTitle, emptyText, emptyAction }: Props) {
+export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWrite, kinds, selected: selectedProp, onSelect, focusId, focusNonce, emptyTitle, emptyText, emptyAction, fill }: Props) {
   const navigate = useNavigate();
   const [trades, setTrades] = useState<Trade[]>([]);
   const [analyses, setAnalyses] = useState<Analysis[]>([]);
@@ -146,6 +148,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
     animateTo({ k, x: size.w / 2 - ((x0 + x1) / 2) * k, y: size.h / 2 - ((y0 + y1) / 2) * k }, animate);
   }, [size, visible, built, place, animateTo]);
 
+  const touched = useRef(false);
   const fitted = useRef(false);
   useEffect(() => {
     if (!fitted.current && size.w > 0 && built.nodes.length > 0) {
@@ -154,7 +157,13 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
     }
   }, [size, built, fit]);
 
+  useEffect(() => {
+    if (fitted.current && !touched.current && size.w > 0 && size.h > 0) fit(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [size.w, size.h]);
+
   const zoomBy = (f: number) => {
+    touched.current = true;
     const c = camRef.current;
     const k = clamp(c.k * f, 0.12, 3);
     const r = k / c.k;
@@ -168,6 +177,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      touched.current = true;
       cancelAnimationFrame(raf.current);
       const rect = el.getBoundingClientRect();
       const mx = e.clientX - rect.left, my = e.clientY - rect.top;
@@ -183,6 +193,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
   /* ---------- pointer: pan the canvas, drag nodes, click to select ---------- */
   const drag = useRef<null | { type: "pan" | "node"; id?: string; sx: number; sy: number; ox: number; oy: number; moved: boolean }>(null);
   const onDownBg = (e: React.PointerEvent<SVGSVGElement>) => {
+    touched.current = true;
     cancelAnimationFrame(raf.current);
     svgRef.current?.setPointerCapture(e.pointerId);
     drag.current = { type: "pan", sx: e.clientX, sy: e.clientY, ox: camRef.current.x, oy: camRef.current.y, moved: false };
@@ -298,7 +309,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
   const empty = built.nodes.length === 0;
 
   return (
-    <div className="space-y-3" onKeyDown={onKey}>
+    <div className={fill ? "space-y-3 lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:space-y-0 lg:gap-3" : "space-y-3"} onKeyDown={onKey}>
       {/* toolbar */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-b border-[rgba(var(--tint-rgb),0.08)] pb-3">
         {lead}
@@ -352,13 +363,13 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 lg:flex-row">
+      <div className={`flex flex-col gap-3 lg:flex-row ${fill ? "lg:min-h-0 lg:flex-1 lg:[&>aside]:!h-auto lg:[&>aside]:min-h-0" : ""}`}>
         {/* canvas */}
         <div
           ref={boxRef}
           tabIndex={0}
           aria-label="Review graph"
-          className="relative h-[66vh] min-h-[420px] min-w-0 flex-1 overflow-hidden rounded-xl border border-[rgba(var(--tint-rgb),0.08)] outline-none focus-visible:border-[rgba(var(--tint-rgb),0.3)]"
+          className={`relative min-w-0 flex-1 overflow-hidden ${fill ? "h-[60vh] min-h-[360px] lg:h-auto lg:min-h-0" : "h-[66vh] min-h-[420px]"} rounded-xl border border-[rgba(var(--tint-rgb),0.08)] outline-none focus-visible:border-[rgba(var(--tint-rgb),0.3)]`}
           style={{
             background: "rgb(var(--bg-rgb))",
             backgroundImage: `radial-gradient(${TINT}0.09) 1px, transparent 1.2px)`,

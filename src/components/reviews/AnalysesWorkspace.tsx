@@ -296,7 +296,7 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
   const toggleShut = (k: string) => setShut((s) => ({ ...s, [k]: !s[k] }));
 
   const explorer = (
-    <aside className="min-w-0 lg:sticky lg:top-6 lg:max-h-[calc(100vh-120px)] lg:self-start lg:overflow-y-auto" aria-label="Library">
+    <aside className="min-w-0 pr-1 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain" aria-label="Library">
       <div className="mb-3 flex items-center justify-between px-1.5">
         <span className="jd-label">Library</span>
         <button onClick={() => setNaming(true)} title="New analysis" aria-label="New analysis" className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-[rgba(var(--tint-rgb),0.07)] hover:text-foreground">
@@ -432,10 +432,11 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
   }, [sorted, reviews, analyses.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[272px_minmax(0,1fr)]">
+    <div className="grid gap-5 lg:h-[calc(100dvh-13rem)] lg:min-h-[420px] lg:grid-cols-[272px_minmax(0,1fr)] lg:grid-rows-1">
       {explorer}
-      <div className="min-w-0 space-y-3">
+      <div className={`min-w-0 ${view === "graph" ? "lg:h-full lg:min-h-0" : "space-y-3 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain"}`}>
         {view === "graph" ? (
+          <>
           <ReviewGraph
             reviews={reviews}
             kinds={["review", "analysis", "shot"]}
@@ -448,7 +449,9 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
             onOpenAnalysis={onOpen}
             emptyTitle="No connections yet"
             emptyText="Your trading knowledge will begin to take shape as you add analyses and screenshots. Create your first one from the library."
+            fill
           />
+          </>
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[rgba(var(--tint-rgb),0.08)] pb-3">
