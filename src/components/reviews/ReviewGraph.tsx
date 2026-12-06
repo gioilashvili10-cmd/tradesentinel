@@ -6,6 +6,7 @@ import { loadTrades, type Trade } from "@/lib/trades";
 import { fetchShotImage, loadAnalyses, onAnalysesChange, STATUS_META, type Analysis } from "@/lib/analyses";
 import { fromKey, type PeriodReview, type ReviewType } from "@/lib/reviews";
 import { fmtMoney } from "@/lib/format";
+import { OrbitMark } from "@/components/OrbitMark";
 
 interface Props {
   reviews: PeriodReview[];
@@ -368,6 +369,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
           {empty ? (
             <div className="absolute inset-0 grid place-items-center px-6 text-center">
               <div className="max-w-sm">
+                <OrbitMark size={120} className="mx-auto mb-6" />
                 <div className="jd-label">{emptyTitle ?? "No connections yet"}</div>
                 <p className="mt-3 text-[14px] leading-relaxed text-muted-foreground">
                   {emptyText ?? "Your trading knowledge will begin to take shape as you write reviews, log trades and save chart analyses."}

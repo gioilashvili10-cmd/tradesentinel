@@ -15,6 +15,7 @@ import {
 import { Glyph } from "@/components/Glyph";
 import { PredictionStats } from "@/components/reviews/PredictionStats";
 import { AnalysesTab } from "@/components/reviews/AnalysesTab";
+import { OrbitMark } from "@/components/OrbitMark";
 import { ReviewGraph } from "@/components/reviews/ReviewGraph";
 import { ProGate } from "@/components/ProGate";
 import { loadAnalyses, onAnalysesChange, pullAnalysesFromCloud, requestOpenAnalysis, type Analysis } from "@/lib/analyses";
@@ -88,7 +89,7 @@ function ReviewsPage() {
     <div className={`mx-auto px-4 py-8 sm:px-6 sm:py-10 max-w-[1240px]`}>
       <div className="rise-in mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="text-[10px] font-medium uppercase tracking-[0.28em] opacity-55">Reviews</div>
+          <div className="jd-label flex items-center gap-2.5"><OrbitMark size={18} rings={2} />01 / Reviews</div>
           <h1 className="mt-2 text-[34px] font-normal leading-none tracking-[-0.02em]" style={{ fontFamily: '"Instrument Serif", ui-serif, Georgia, serif' }}>
             {tab === "analyses" ? "Chart analyses" : "Daily & weekly journal"}
           </h1>
