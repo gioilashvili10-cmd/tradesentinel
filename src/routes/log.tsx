@@ -402,33 +402,30 @@ function LogTradePage() {
                 <SelectItem value="rr">R:R</SelectItem>
               </SelectContent>
             </Select>
-            <div className="ml-2 inline-flex overflow-hidden rounded-full border border-foreground/10 bg-foreground/[0.05] backdrop-blur-xl">
-              <button
-                type="button"
-                onClick={() => changeView("grid")}
-                aria-label="Grid view"
-                aria-pressed={view === "grid"}
-                className={`jn-chip flex h-10 w-10 items-center justify-center ${
-                  view === "grid"
-                    ? "bg-primary/15 text-primary"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <LayoutGrid className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => changeView("list")}
-                aria-label="List view"
-                aria-pressed={view === "list"}
-                className={`jn-chip flex h-10 w-10 items-center justify-center ${
-                  view === "list"
-                    ? "bg-primary/15 text-primary"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <List className="h-4 w-4" />
-              </button>
+            <div role="group" aria-label="View" className="relative ml-2 inline-flex rounded-full border border-foreground/10 bg-foreground/[0.04] p-1 shadow-[inset_0_1px_2px_rgba(0,0,0,0.35)]">
+              <span
+                aria-hidden
+                className="pointer-events-none absolute left-1 top-1 h-8 w-10 rounded-full transition-transform duration-500 [transition-timing-function:cubic-bezier(.34,1.45,.64,1)] motion-reduce:transition-none"
+                style={{
+                  transform: `translateX(${view === "grid" ? 0 : 100}%)`,
+                  background: "linear-gradient(180deg, rgba(var(--tint-rgb),0.95), rgba(var(--tint-rgb),0.78))",
+                  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.55), 0 4px 10px -4px rgba(0,0,0,0.7)",
+                }}
+              />
+              {([["grid", LayoutGrid, "Grid view"], ["list", List, "List view"]] as const).map(([id, Icon, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => changeView(id)}
+                  aria-label={label}
+                  aria-pressed={view === id}
+                  className={`relative z-10 flex h-8 w-10 items-center justify-center rounded-full transition-[color,transform] duration-300 active:scale-90 ${
+                    view === id ? "text-[rgb(var(--bg-rgb))]" : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                </button>
+              ))}
             </div>
           </div>
         </section>
