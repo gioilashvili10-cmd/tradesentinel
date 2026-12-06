@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { LogoMark } from "@/components/LogoMark";
 import { cn } from "@/lib/utils";
 
@@ -16,11 +17,15 @@ const reduced = () => {
 export function AdminIntro({ ready, denied }: { ready: boolean; denied: boolean }) {
   const [phase, setPhase] = useState<"show" | "out" | "gone">("show");
   const [step, setStep] = useState(0);
+  const [mounted, setMounted] = useState(false);
+  const [calm, setCalm] = useState(false);
   const t0 = useRef(0);
 
+  // Reduced motion gets a still, shorter version of the same screen rather than no screen at all.
   useEffect(() => {
     t0.current = Date.now();
-    if (reduced()) setPhase("gone");
+    setCalm(reduced());
+    setMounted(true);
   }, []);
 
   useEffect(() => {
@@ -32,10 +37,10 @@ export function AdminIntro({ ready, denied }: { ready: boolean; denied: boolean 
 
   useEffect(() => {
     if (phase !== "show" || !ready) return;
-    const wait = Math.max(0, MIN_MS - (Date.now() - t0.current));
+    const wait = Math.max(0, (calm ? 1300 : MIN_MS) - (Date.now() - t0.current));
     const t = window.setTimeout(() => setPhase("out"), wait);
     return () => window.clearTimeout(t);
-  }, [ready, phase]);
+  }, [ready, phase, calm]);
 
   useEffect(() => {
     if (phase !== "out") return;
@@ -50,13 +55,14 @@ export function AdminIntro({ ready, denied }: { ready: boolean; denied: boolean 
     return () => window.removeEventListener("keydown", onKey);
   }, [phase]);
 
-  if (denied || phase === "gone") return null;
+  if (!mounted || denied || phase === "gone") return null;
 
   const label = step >= 2 && ready ? "Access granted" : step >= 1 ? "Checking permissions" : "Verifying session";
   const done = step >= 2 && ready;
 
-  return (
-    <div className={cn("adm-intro", phase === "out" && "is-out")} role="status" aria-live="polite" onClick={() => setPhase("out")}>
+  // Portal to <body>: an ancestor with a transform or its own stacking context must never trap or hide it.
+  return createPortal(
+    <div className={cn("adm-intro", calm && "is-calm", phase === "out" && "is-out")} role="status" aria-live="polite" onClick={() => setPhase("out")}>
       <div className="adm-intro-rule is-top" aria-hidden />
       <div className="adm-intro-rule is-bottom" aria-hidden />
       <div className="adm-intro-core">
@@ -75,6 +81,7 @@ export function AdminIntro({ ready, denied }: { ready: boolean; denied: boolean 
       </div>
       <div className="adm-intro-bar" aria-hidden><i /></div>
       <span className="adm-intro-skip">Click to skip</span>
-    </div>
+    </div>,
+    document.body,
   );
 }

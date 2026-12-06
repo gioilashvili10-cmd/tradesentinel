@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { flushSync } from "react-dom";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -43,7 +44,6 @@ import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   DropdownMenu,
@@ -146,10 +146,34 @@ function AdminPage() {
     document.documentElement.classList.toggle("adm-dark", dark);
     return () => document.documentElement.classList.remove("adm-dark");
   }, [dark]);
-  function toggleMode() {
+  function toggleMode(e: React.MouseEvent<HTMLButtonElement>) {
     const next = !dark;
-    setDark(next);
     try { localStorage.setItem("essence:adm-mode", next ? "dark" : "light"); } catch { /* storage blocked */ }
+    const root = document.documentElement;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    type VT = { ready: Promise<void>; finished: Promise<void> };
+    const start = (document as unknown as { startViewTransition?: (cb: () => void) => VT }).startViewTransition;
+    if (calm) { setDark(next); return; }
+    if (!start) {
+      // no View Transitions: let every colour ease across instead
+      root.classList.add("adm-xfade");
+      setDark(next);
+      window.setTimeout(() => root.classList.remove("adm-xfade"), 600);
+      return;
+    }
+    // The new palette spreads out as a circle from the switch itself.
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    root.classList.add("adm-vt");
+    const t = start.call(document, () => { flushSync(() => setDark(next)); });
+    void t.ready.then(() => {
+      root.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        { duration: 720, easing: "cubic-bezier(0.4, 0, 0.2, 1)", pseudoElement: "::view-transition-new(root)" },
+      );
+    }).catch(() => { /* transition skipped */ });
+    void t.finished.catch(() => undefined).finally(() => root.classList.remove("adm-vt"));
   }
 
   const listFn = useServerFn(adminListUsers);
@@ -180,6 +204,7 @@ function AdminPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [detailUserId, setDetailUserId] = useState<string | null>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [usersOpen, setUsersOpen] = useState(false);
   const [, tick] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
   const tableRef = useRef<HTMLDivElement>(null);
@@ -300,7 +325,7 @@ function AdminPage() {
   const activityQ = useQuery({
     queryKey: ["admin-activity", pageIds.join(",")],
     queryFn: () => activityFn({ data: { userIds: pageIds } }),
-    enabled: ready && isAdmin && pageIds.length > 0,
+    enabled: ready && isAdmin && usersOpen && pageIds.length > 0,
     staleTime: 60_000,
   });
   const act = activityQ.data;
@@ -387,6 +412,7 @@ function AdminPage() {
     setPlan(p);
     setStatus(s);
     setSearch("");
+    setUsersOpen(true);
     window.setTimeout(() => tableRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
   }
 
@@ -448,9 +474,10 @@ function AdminPage() {
             <i className={cn(usersQ.isFetching && "is-busy")} />
             {usersQ.isFetching ? "Updating…" : updatedAt ? `Updated ${ago(updatedAt)}` : "—"}
           </span>
-          <Button size="sm" variant="outline" className="adm-btn adm-btn-icon" onClick={toggleMode} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} title={dark ? "Light mode" : "Dark mode"}>
-            {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </Button>
+          <button type="button" role="switch" aria-checked={dark} className="adm-switch" onClick={toggleMode} aria-label="Dark mode" title={dark ? "Switch to light" : "Switch to dark"}>
+            <span className="adm-switch-bg" aria-hidden><Sun /><Moon /></span>
+            <span className="adm-switch-knob" aria-hidden><Sun className="k-sun" /><Moon className="k-moon" /></span>
+          </button>
           <Button size="sm" variant="outline" className="adm-btn" onClick={() => void refresh()} disabled={usersQ.isFetching}>
             <RefreshCw className={cn("mr-1.5 h-3.5 w-3.5", usersQ.isFetching && "animate-spin")} /> Refresh
           </Button>
@@ -573,263 +600,261 @@ function AdminPage() {
       </section>
 
       {/* ───────────── users ───────────── */}
-      <div ref={tableRef} className={cn(CARD, "scroll-mt-4")}>
-        <div className="space-y-3 border-b border-border/60 p-3 sm:p-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex max-w-full gap-1 overflow-x-auto rounded-xl border border-border/60 bg-background/40 p-1">
-              {tabs.map((t) => (
-                <button
-                  key={t.id}
-                  onClick={() => setPlan(t.id)}
-                  className={cn(
-                    "flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
-                    plan === t.id ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {t.label}
-                  <span className="tabular-nums opacity-70">{t.n}</span>
-                </button>
-              ))}
-            </div>
-            <div className="ml-auto text-xs text-muted-foreground">
-              {filtered.length} of {users.length}
-              {filtersOn && (
-                <button className="ml-2 text-primary hover:underline" onClick={() => { setPlan("all"); setStatus("all"); setSearch(""); }}>
-                  Clear
-                </button>
-              )}
+      <div ref={tableRef} className="adm-card adm-card-flush scroll-mt-4">
+        <div className="adm-users-head">
+          <div className="adm-users-id">
+            <span className="adm-users-ic"><Users className="h-[18px] w-[18px]" /></span>
+            <div>
+              <h2>Users</h2>
+              <p>{m.total.toLocaleString("en-US")} total · {m.verified} verified · {m.dau} active today</p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-[200px] flex-1 sm:max-w-sm">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                ref={searchRef}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search email, name, username, id…"
-                className="h-9 border-border/60 bg-background/40 pl-8 pr-8 text-xs"
-              />
-              <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-border/70 px-1.5 text-[10px] text-muted-foreground sm:block">/</kbd>
-            </div>
-            <Select value={status} onValueChange={(v) => setStatus(v as StatusFilter)}>
-              <SelectTrigger className="h-9 w-[150px] border-border/60 text-xs"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Any status</SelectItem>
-                <SelectItem value="verified">Verified</SelectItem>
-                <SelectItem value="unverified">Unverified</SelectItem>
-                <SelectItem value="suspended">Suspended</SelectItem>
-                <SelectItem value="admin">Admins</SelectItem>
-                <SelectItem value="cancelling">Cancelling</SelectItem>
-                <SelectItem value="pastdue">Payment failed</SelectItem>
-                <SelectItem value="trialending">Trial ends in 48h</SelectItem>
-                <SelectItem value="trialended">Trial ended</SelectItem>
-                <SelectItem value="dormant">Dormant 30d+</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
-              <SelectTrigger className="h-9 w-[150px] border-border/60 text-xs"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="joined-desc">Newest first</SelectItem>
-                <SelectItem value="joined-asc">Oldest first</SelectItem>
-                <SelectItem value="seen-desc">Recently active</SelectItem>
-                <SelectItem value="seen-asc">Least active</SelectItem>
-                <SelectItem value="name">Name A–Z</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          <button
+            type="button"
+            className="adm-btn adm-btn-dark adm-reveal"
+            aria-expanded={usersOpen}
+            aria-controls="admin-users-panel"
+            onClick={() => setUsersOpen((v) => !v)}
+          >
+            {usersOpen ? "Hide users" : "Show users"}
+            <ChevronDown className={cn("ml-1.5 h-4 w-4 transition-transform duration-300", usersOpen && "rotate-180")} />
+          </button>
         </div>
 
-        {usersQ.isLoading ? (
-          <div className="space-y-px p-3">
-            {Array.from({ length: 8 }, (_, i) => (
-              <div key={i} className="flex items-center gap-3 px-1 py-2.5">
-                <Skeleton className="h-8 w-8 rounded-full" />
-                <div className="flex-1 space-y-1.5">
-                  <Skeleton className="h-3 w-40" />
-                  <Skeleton className="h-2.5 w-56" />
+        <div id="admin-users-panel" className={cn("adm-collapse", usersOpen && "is-open")}>
+          <div className="adm-collapse-in">
+            <div className="adm-users-bar">
+              <div className="adm-bar-row">
+                <div className="adm-seg" role="tablist" aria-label="Plan">
+                  {tabs.map((t) => (
+                    <button key={t.id} type="button" role="tab" aria-selected={plan === t.id} onClick={() => setPlan(t.id)} className={cn(plan === t.id && "is-on")}>
+                      {t.label}
+                      <em>{t.n}</em>
+                    </button>
+                  ))}
                 </div>
-                <Skeleton className="hidden h-5 w-16 sm:block" />
-                <Skeleton className="hidden h-3 w-20 sm:block" />
+                <div className="adm-count">
+                  {filtered.length} of {users.length}
+                  {filtersOn && (
+                    <button type="button" className="adm-clear" onClick={() => { setPlan("all"); setStatus("all"); setSearch(""); }}>Clear</button>
+                  )}
+                </div>
               </div>
-            ))}
-          </div>
-        ) : usersQ.error ? (
-          <div className="flex flex-col items-center gap-3 p-10 text-center">
-            <AlertTriangle className="h-5 w-5 text-destructive" />
-            <div className="text-sm text-destructive">{usersQ.error instanceof Error ? usersQ.error.message : "Failed to load users."}</div>
-            <Button size="sm" variant="outline" onClick={() => void usersQ.refetch()}>
-              <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Try again
-            </Button>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-[13px]">
-              <thead>
-                <tr className="border-b border-border/60 text-left text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                  <th className="px-4 py-2.5">User</th>
-                  <th className="px-3 py-2.5">Plan</th>
-                  <th className="px-3 py-2.5">Status</th>
-                  <th className="hidden px-3 py-2.5 text-right md:table-cell">Trades</th>
-                  <th className="hidden px-3 py-2.5 text-right md:table-cell">Accts</th>
-                  <th className="hidden px-3 py-2.5 lg:table-cell">Joined</th>
-                  <th className="px-3 py-2.5">Last seen</th>
-                  <th className="hidden px-3 py-2.5 xl:table-cell">Last trade</th>
-                  <th className="w-10 px-2 py-2.5" />
-                </tr>
-              </thead>
-              <tbody>
-                {pageUsers.map((u) => {
-                  const userIsAdmin = u.roles.includes("admin");
-                  const isMe = u.id === me?.userId;
-                  const a = act?.[u.id];
-                  const online = !!u.lastSignInAt && Date.now() - new Date(u.lastSignInAt).getTime() < DAY;
-                  return (
-                    <tr
-                      key={u.id}
-                      className="group cursor-pointer border-b border-border/30 transition-colors last:border-0 hover:bg-primary/[0.04]"
-                      onClick={() => setDetailUserId(u.id)}
-                    >
-                      <td className="px-4 py-2">
-                        <div className="flex items-center gap-3">
-                          <div
-                            className={cn(
-                              "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ring-1",
-                              u.isLifetime ? "bg-amber-400/10 text-amber-300 ring-amber-400/50" : u.isPaid ? "bg-primary/10 text-primary ring-primary/50" : "bg-muted text-muted-foreground ring-border",
-                            )}
-                          >
-                            {initials(u.fullName, u.email)}
-                          </div>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 font-medium">
-                              <span className="max-w-[200px] truncate">{u.fullName || u.username || u.email.split("@")[0]}</span>
-                              {userIsAdmin && <ShieldCheck className="h-3 w-3 shrink-0 text-primary" aria-label="Admin" />}
-                              {isMe && <span className="rounded-full border border-primary/40 bg-primary/10 px-1.5 text-[9px] font-semibold uppercase text-primary">you</span>}
-                            </div>
-                            <div className="max-w-[260px] truncate text-[11px] text-muted-foreground">{u.email}</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-3 py-2">
-                        {u.isLifetime ? (
-                          <Badge className="border-amber-400/40 bg-amber-400/15 px-1.5 py-0 text-[10px] text-amber-300"><Crown className="mr-1 h-2.5 w-2.5" />Lifetime</Badge>
-                        ) : u.isPaid ? (
-                          <Badge className="border-primary/40 bg-primary/15 px-1.5 py-0 text-[10px] text-primary">
-                            <Sparkles className="mr-1 h-2.5 w-2.5" />
-                            {u.hasGrantedPro ? "Granted" : u.subStatus === "trialing" ? "Card trial" : "Pro"}
-                          </Badge>
-                        ) : u.welcomeState === "active" ? (
-                          <>
-                            <Badge className="border-emerald-400/40 bg-emerald-400/15 px-1.5 py-0 text-[10px] text-emerald-300"><Sparkles className="mr-1 h-2.5 w-2.5" />Trial</Badge>
-                            <div className="mt-0.5 text-[10px] text-muted-foreground">ends {fmtDate(u.welcomeTrialEnd)}</div>
-                          </>
-                        ) : (
-                          <>
-                            <Badge variant="outline" className="border-border/60 px-1.5 py-0 text-[10px] text-muted-foreground">Free</Badge>
-                            {u.welcomeState === "ended" && <div className="mt-0.5 text-[10px] text-muted-foreground">trial ended {fmtDate(u.welcomeTrialEnd)}</div>}
-                          </>
-                        )}
-                        {u.hasGrantedPro && u.proAccessUntil && <div className="mt-0.5 text-[10px] text-muted-foreground">until {fmtDate(u.proAccessUntil)}</div>}
-                        {u.isPaid && u.subCancelAtPeriodEnd && <div className="mt-0.5 text-[10px] text-amber-400">cancels {fmtDate(u.subCurrentPeriodEnd)}</div>}
-                        {u.subStatus === "past_due" && <div className="mt-0.5 text-[10px] text-red-400">payment failed</div>}
-                      </td>
-                      <td className="px-3 py-2">
-                        <div className="flex items-center gap-1.5 text-[11px]">
-                          <span className={cn("h-1.5 w-1.5 rounded-full", u.isBanned ? "bg-red-400" : u.emailConfirmed ? "bg-primary" : "bg-amber-400")} />
-                          <span className={u.isBanned ? "font-medium text-red-400" : u.emailConfirmed ? "text-foreground/80" : "text-amber-400"}>
-                            {u.isBanned ? "Suspended" : u.emailConfirmed ? "Verified" : "Unverified"}
-                          </span>
-                        </div>
-                        <div className="mt-0.5 text-[10px] capitalize text-muted-foreground">{u.provider}</div>
-                      </td>
-                      <td className="hidden px-3 py-2 text-right text-xs tabular-nums md:table-cell">{a ? a.trades : <Skeleton className="ml-auto h-3 w-6" />}</td>
-                      <td className="hidden px-3 py-2 text-right text-xs tabular-nums md:table-cell">{a ? a.accounts : <Skeleton className="ml-auto h-3 w-4" />}</td>
-                      <td className="hidden whitespace-nowrap px-3 py-2 text-[11px] text-muted-foreground lg:table-cell" title={new Date(u.createdAt).toLocaleString()}>{fmtDate(u.createdAt)}</td>
-                      <td className="whitespace-nowrap px-3 py-2 text-[11px] text-muted-foreground" title={u.lastSignInAt ? new Date(u.lastSignInAt).toLocaleString() : ""}>
-                        <span className="inline-flex items-center gap-1.5">
-                          {online && <span className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_6px_rgba(var(--theme-ui-rgb),calc(.8*var(--glow)))]" />}
-                          {ago(u.lastSignInAt)}
-                        </span>
-                      </td>
-                      <td className="hidden whitespace-nowrap px-3 py-2 text-[11px] text-muted-foreground xl:table-cell">{a ? ago(a.lastTradeAt) : <Skeleton className="h-3 w-12" />}</td>
-                      <td className="px-2 py-2" onClick={(e) => e.stopPropagation()}>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button size="icon" variant="ghost" className="h-8 w-8" disabled={busyId === u.id} aria-label="Actions">
-                              {busyId === u.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-48">
-                            <DropdownMenuItem onClick={() => setDetailUserId(u.id)}>
-                              <Eye className="mr-2 h-3.5 w-3.5" /> View details
-                            </DropdownMenuItem>
-                            <DropdownMenuItem disabled={isMe && userIsAdmin} onClick={() => setConfirmRole({ id: u.id, label: u.email, grant: !userIsAdmin })}>
-                              {userIsAdmin ? <ShieldOff className="mr-2 h-3.5 w-3.5" /> : <ShieldAlert className="mr-2 h-3.5 w-3.5" />}
-                              {userIsAdmin ? "Revoke admin" : "Make admin"}
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            {u.isBanned ? (
-                              <DropdownMenuItem onClick={() => void doBan(u.id, false, u.email)}>
-                                <RotateCcw className="mr-2 h-3.5 w-3.5" /> Reinstate
-                              </DropdownMenuItem>
-                            ) : (
-                              <DropdownMenuItem disabled={isMe} className="text-red-400 focus:text-red-300" onClick={() => { setBanReason(""); setConfirmBan({ id: u.id, label: u.email }); }}>
-                                <Ban className="mr-2 h-3.5 w-3.5" /> Suspend
-                              </DropdownMenuItem>
-                            )}
-                            <DropdownMenuItem
-                              disabled={isMe}
-                              className="text-destructive focus:text-destructive"
-                              onClick={() => { setDeleteTyped(""); setConfirmDelete({ id: u.id, label: u.email, paid: u.isPaid && !u.isLifetime && !u.hasGrantedPro }); }}
-                            >
-                              <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete user
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </td>
-                    </tr>
-                  );
-                })}
-                {filtered.length === 0 && (
-                  <tr>
-                    <td colSpan={9} className="px-4 py-14 text-center text-sm text-muted-foreground">
-                      <UserX className="mx-auto mb-2 h-5 w-5 opacity-50" />
-                      No users match these filters.
-                      {filtersOn && (
-                        <div className="mt-2">
-                          <button className="text-primary hover:underline" onClick={() => { setPlan("all"); setStatus("all"); setSearch(""); }}>Clear filters</button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
+              <div className="adm-bar-row">
+                <div className="adm-search">
+                  <Search className="h-3.5 w-3.5" />
+                  <input
+                    ref={searchRef}
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search email, name, username, id…"
+                    aria-label="Search users"
+                  />
+                  <kbd>/</kbd>
+                </div>
+                <Select value={status} onValueChange={(v) => setStatus(v as StatusFilter)}>
+                  <SelectTrigger className="adm-select is-lg min-w-[140px]" aria-label="Status"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Any status</SelectItem>
+                    <SelectItem value="verified">Verified</SelectItem>
+                    <SelectItem value="unverified">Unverified</SelectItem>
+                    <SelectItem value="suspended">Suspended</SelectItem>
+                    <SelectItem value="admin">Admins</SelectItem>
+                    <SelectItem value="cancelling">Cancelling</SelectItem>
+                    <SelectItem value="pastdue">Payment failed</SelectItem>
+                    <SelectItem value="trialending">Trial ends in 48h</SelectItem>
+                    <SelectItem value="trialended">Trial ended</SelectItem>
+                    <SelectItem value="dormant">Dormant 30d+</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
+                  <SelectTrigger className="adm-select is-lg min-w-[140px]" aria-label="Sort"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="joined-desc">Newest first</SelectItem>
+                    <SelectItem value="joined-asc">Oldest first</SelectItem>
+                    <SelectItem value="seen-desc">Recently active</SelectItem>
+                    <SelectItem value="seen-asc">Least active</SelectItem>
+                    <SelectItem value="name">Name A–Z</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 px-4 py-2.5 text-xs text-muted-foreground">
-          <div className="flex items-center gap-2">
-            Rows
-            <Select value={String(pageSize)} onValueChange={(v) => setPageSize(Number(v))}>
-              <SelectTrigger className="h-7 w-[70px] border-border/60 text-xs"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {[25, 50, 100].map((n) => (
-                  <SelectItem key={n} value={String(n)}>{n}</SelectItem>
+            {usersQ.isLoading ? (
+              <div className="adm-scroll space-y-px p-4">
+                {Array.from({ length: 6 }, (_, i) => (
+                  <div key={i} className="flex items-center gap-3 px-2 py-3">
+                    <Skeleton className="h-9 w-9 rounded-full" />
+                    <div className="flex-1 space-y-1.5">
+                      <Skeleton className="h-3 w-40" />
+                      <Skeleton className="h-2.5 w-56" />
+                    </div>
+                    <Skeleton className="hidden h-5 w-16 sm:block" />
+                    <Skeleton className="hidden h-3 w-20 sm:block" />
+                  </div>
                 ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="tabular-nums">
-              {filtered.length === 0 ? 0 : safePage * pageSize + 1}–{Math.min(filtered.length, (safePage + 1) * pageSize)} of {filtered.length}
-            </span>
-            <Button size="icon" variant="outline" className="h-7 w-7 border-border/60" disabled={safePage === 0} onClick={() => setPage(safePage - 1)} aria-label="Previous page">
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button size="icon" variant="outline" className="h-7 w-7 border-border/60" disabled={safePage >= pages - 1} onClick={() => setPage(safePage + 1)} aria-label="Next page">
-              <ChevronRight className="h-4 w-4" />
-            </Button>
+              </div>
+            ) : usersQ.error ? (
+              <div className="adm-empty">
+                <AlertTriangle className="mx-auto mb-3 h-5 w-5 text-destructive" />
+                <div className="text-destructive">{usersQ.error instanceof Error ? usersQ.error.message : "Failed to load users."}</div>
+                <button type="button" className="adm-btn adm-reveal mt-4" onClick={() => void usersQ.refetch()}>
+                  <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Try again
+                </button>
+              </div>
+            ) : (
+              <div className="adm-scroll">
+                <table className="adm-users">
+                  <thead>
+                    <tr>
+                      <th>User</th>
+                      <th>Plan</th>
+                      <th>Status</th>
+                      <th className="is-r hidden md:table-cell">Trades</th>
+                      <th className="is-r hidden md:table-cell">Accts</th>
+                      <th className="hidden lg:table-cell">Joined</th>
+                      <th>Last seen</th>
+                      <th className="hidden xl:table-cell">Last trade</th>
+                      <th className="w-12" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pageUsers.map((u) => {
+                      const userIsAdmin = u.roles.includes("admin");
+                      const isMe = u.id === me?.userId;
+                      const a = act?.[u.id];
+                      const online = !!u.lastSignInAt && Date.now() - new Date(u.lastSignInAt).getTime() < DAY;
+                      const tone = u.isBanned ? "is-bad" : u.emailConfirmed ? "" : "is-warn";
+                      return (
+                        <tr key={u.id} onClick={() => setDetailUserId(u.id)}>
+                          <td>
+                            <div className="adm-user">
+                              <div className={cn("adm-avatar", u.isLifetime ? "is-life" : u.isPaid && "is-pro")}>{initials(u.fullName, u.email)}</div>
+                              <div className="min-w-0">
+                                <div className="adm-user-name">
+                                  <span className="truncate">{u.fullName || u.username || u.email.split("@")[0]}</span>
+                                  {userIsAdmin && <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-label="Admin" />}
+                                  {isMe && <span className="adm-you">you</span>}
+                                </div>
+                                <div className="adm-user-mail">{u.email}</div>
+                              </div>
+                            </div>
+                          </td>
+                          <td>
+                            {u.isLifetime ? (
+                              <span className="adm-badge is-life"><Crown />Lifetime</span>
+                            ) : u.isPaid ? (
+                              <span className="adm-badge is-pro"><Sparkles />{u.hasGrantedPro ? "Granted" : u.subStatus === "trialing" ? "Card trial" : "Pro"}</span>
+                            ) : u.welcomeState === "active" ? (
+                              <>
+                                <span className="adm-badge is-trial"><Sparkles />Trial</span>
+                                <div className="adm-sub">ends {fmtDate(u.welcomeTrialEnd)}</div>
+                              </>
+                            ) : (
+                              <>
+                                <span className="adm-badge">Free</span>
+                                {u.welcomeState === "ended" && <div className="adm-sub">trial ended {fmtDate(u.welcomeTrialEnd)}</div>}
+                              </>
+                            )}
+                            {u.hasGrantedPro && u.proAccessUntil && <div className="adm-sub">until {fmtDate(u.proAccessUntil)}</div>}
+                            {u.isPaid && u.subCancelAtPeriodEnd && <div className="adm-sub is-warn">cancels {fmtDate(u.subCurrentPeriodEnd)}</div>}
+                            {u.subStatus === "past_due" && <div className="adm-sub is-bad">payment failed</div>}
+                          </td>
+                          <td>
+                            <div className={cn("adm-state", tone)}>
+                              <i />
+                              {u.isBanned ? "Suspended" : u.emailConfirmed ? "Verified" : "Unverified"}
+                            </div>
+                            <div className="adm-prov">{u.provider}</div>
+                          </td>
+                          <td className="is-r hidden md:table-cell">{a ? <span className={cn("adm-n", a.trades === 0 && "is-zero")}>{a.trades}</span> : <Skeleton className="ml-auto h-3 w-6" />}</td>
+                          <td className="is-r hidden md:table-cell">{a ? <span className={cn("adm-n", a.accounts === 0 && "is-zero")}>{a.accounts}</span> : <Skeleton className="ml-auto h-3 w-4" />}</td>
+                          <td className="adm-date hidden lg:table-cell" title={new Date(u.createdAt).toLocaleString()}>{fmtDate(u.createdAt)}</td>
+                          <td title={u.lastSignInAt ? new Date(u.lastSignInAt).toLocaleString() : ""}>
+                            <span className="adm-seen">
+                              {online && <i />}
+                              {ago(u.lastSignInAt)}
+                            </span>
+                          </td>
+                          <td className="adm-date hidden xl:table-cell">{a ? ago(a.lastTradeAt) : <Skeleton className="h-3 w-12" />}</td>
+                          <td onClick={(e) => e.stopPropagation()}>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <button type="button" className="adm-icon-btn" disabled={busyId === u.id} aria-label="Actions">
+                                  {busyId === u.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
+                                </button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-48">
+                                <DropdownMenuItem onClick={() => setDetailUserId(u.id)}>
+                                  <Eye className="mr-2 h-3.5 w-3.5" /> View details
+                                </DropdownMenuItem>
+                                <DropdownMenuItem disabled={isMe && userIsAdmin} onClick={() => setConfirmRole({ id: u.id, label: u.email, grant: !userIsAdmin })}>
+                                  {userIsAdmin ? <ShieldOff className="mr-2 h-3.5 w-3.5" /> : <ShieldAlert className="mr-2 h-3.5 w-3.5" />}
+                                  {userIsAdmin ? "Revoke admin" : "Make admin"}
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                {u.isBanned ? (
+                                  <DropdownMenuItem onClick={() => void doBan(u.id, false, u.email)}>
+                                    <RotateCcw className="mr-2 h-3.5 w-3.5" /> Reinstate
+                                  </DropdownMenuItem>
+                                ) : (
+                                  <DropdownMenuItem disabled={isMe} className="text-red-400 focus:text-red-300" onClick={() => { setBanReason(""); setConfirmBan({ id: u.id, label: u.email }); }}>
+                                    <Ban className="mr-2 h-3.5 w-3.5" /> Suspend
+                                  </DropdownMenuItem>
+                                )}
+                                <DropdownMenuItem
+                                  disabled={isMe}
+                                  className="text-destructive focus:text-destructive"
+                                  onClick={() => { setDeleteTyped(""); setConfirmDelete({ id: u.id, label: u.email, paid: u.isPaid && !u.isLifetime && !u.hasGrantedPro }); }}
+                                >
+                                  <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete user
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                {filtered.length === 0 && (
+                  <div className="adm-empty">
+                    <UserX className="mx-auto mb-2 h-5 w-5 opacity-60" />
+                    No users match these filters.
+                    {filtersOn && (
+                      <div className="mt-2">
+                        <button type="button" className="adm-clear" onClick={() => { setPlan("all"); setStatus("all"); setSearch(""); }}>Clear filters</button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="adm-users-foot">
+              <div className="flex items-center gap-2">
+                Rows
+                <Select value={String(pageSize)} onValueChange={(v) => setPageSize(Number(v))}>
+                  <SelectTrigger className="adm-select" aria-label="Rows per page"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {[25, 50, 100].map((n) => (
+                      <SelectItem key={n} value={String(n)}>{n}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="tabular-nums">
+                  {filtered.length === 0 ? 0 : safePage * pageSize + 1}–{Math.min(filtered.length, (safePage + 1) * pageSize)} of {filtered.length}
+                </span>
+                <button type="button" className="adm-icon-btn" disabled={safePage === 0} onClick={() => setPage(safePage - 1)} aria-label="Previous page">
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button type="button" className="adm-icon-btn" disabled={safePage >= pages - 1} onClick={() => setPage(safePage + 1)} aria-label="Next page">
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
