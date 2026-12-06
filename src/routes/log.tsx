@@ -35,7 +35,6 @@ import { getActiveAccountId, isAllAccounts, setActiveAccountId, onAccountsChange
 import {
   Activity,
   ArrowUpRight,
-  BarChart3,
   LayoutGrid,
   List,
   Percent,
@@ -319,20 +318,8 @@ function LogTradePage() {
         }`}
       >
         {/* Header */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="relative flex h-12 w-12 items-center justify-center rounded-[14px] border border-primary/40 bg-primary/10 text-primary shadow-[0_0_28px_rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))]">
-              <BarChart3 className="h-5 w-5 drop-shadow-[0_0_6px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                Trading Journal
-              </h1>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                Track, review, and analyze every trade.
-              </p>
-            </div>
-          </div>
+        <div className="mb-6 flex flex-wrap items-center justify-end gap-4">
+          <h1 className="sr-only">Trading Journal</h1>
           <Button
             onClick={handleAddClick}
             className="bg-primary text-primary-foreground shadow-[0_0_20px_-4px_rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))] hover:bg-primary/90"

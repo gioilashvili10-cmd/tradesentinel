@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { Glyph } from "@/components/Glyph";
 import { AnalysesTab } from "@/components/reviews/AnalysesTab";
-import { OrbitMark } from "@/components/OrbitMark";
 import { ReviewGraph } from "@/components/reviews/ReviewGraph";
 import { loadAnalyses, onAnalysesChange, pullAnalysesFromCloud, requestOpenAnalysis, type Analysis } from "@/lib/analyses";
 import {
@@ -85,16 +84,8 @@ function ReviewsPage() {
 
   return (
     <div className={tab === "analyses" ? "w-full px-3 py-6 sm:px-4 sm:py-8" : "mx-auto max-w-[1240px] px-4 py-8 sm:px-6 sm:py-10"}>
-      <div className="rise-in mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <div className="jd-label flex items-center gap-2.5"><OrbitMark size={18} rings={2} />01 / Reviews</div>
-          <h1 className="mt-2 text-[34px] font-normal leading-none tracking-[-0.02em]" style={{ fontFamily: '"Instrument Serif", ui-serif, Georgia, serif' }}>
-            {tab === "analyses" ? "Chart analyses" : "Daily & weekly journal"}
-          </h1>
-          <p className="mt-2.5 max-w-xl text-[13px] leading-relaxed opacity-60">
-            One file per chart analysis — with all its screenshots — plus a daily / weekly journal.
-          </p>
-        </div>
+      <div className="rise-in mb-4 flex flex-wrap items-center justify-end gap-3">
+        <h1 className="sr-only">{tab === "analyses" ? "Chart analyses" : "Daily & weekly journal"}</h1>
         <div className="flex rounded-full border border-white/10 bg-white/5 p-1">
           {([["analyses", "Analyses"], ["journal", "Journal"]] as const).map(([id, label]) => (
             <button
