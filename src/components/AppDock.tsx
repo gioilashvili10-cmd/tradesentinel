@@ -17,6 +17,25 @@ const items = [
   { title: "Galaxy", url: "/galaxy", icon: GalaxyIcon },
 ] as const;
 
+/** The key leans toward the pointer and its highlight follows it; on leave it springs back. No timers, nothing loops. */
+function keyTilt(e: React.PointerEvent<HTMLElement>) {
+  if (e.pointerType === "touch") return;
+  const el = e.currentTarget;
+  const r = el.getBoundingClientRect();
+  const nx = (e.clientX - r.left) / r.width - 0.5;
+  const ny = (e.clientY - r.top) / r.height - 0.5;
+  el.style.setProperty("--ry", `${(nx * 26).toFixed(1)}deg`);
+  el.style.setProperty("--rx", `${(-ny * 26).toFixed(1)}deg`);
+  el.style.setProperty("--mx", `${((nx + 0.5) * 100).toFixed(0)}%`);
+  el.style.setProperty("--my", `${((ny + 0.5) * 100).toFixed(0)}%`);
+  el.style.setProperty("--px", `${(nx * 3).toFixed(1)}px`);
+  el.style.setProperty("--py", `${(ny * 3).toFixed(1)}px`);
+}
+function keyRest(e: React.PointerEvent<HTMLElement>) {
+  const el = e.currentTarget;
+  for (const v of ["--rx", "--ry", "--px", "--py"]) el.style.removeProperty(v);
+}
+
 function useNavItems() {
   const { isAdmin } = useIsAdmin();
   return useMemo(
@@ -37,7 +56,7 @@ function IslandNavComponent() {
       {visible.map((item) => {
         const active = pathname.startsWith(item.url);
         return (
-          <Link key={item.url} to={item.url} title={t(item.title)} aria-label={t(item.title)} aria-current={active ? "page" : undefined} className={`isl-nav-item ${active ? "is-active" : ""}`}>
+          <Link key={item.url} to={item.url} title={t(item.title)} aria-label={t(item.title)} aria-current={active ? "page" : undefined} className={`isl-nav-item ${active ? "is-active" : ""}`} onPointerMove={keyTilt} onPointerLeave={keyRest}>
             <item.icon className="isl-nav-icon" strokeWidth={1.7} />
           </Link>
         );

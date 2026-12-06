@@ -4302,3 +4302,41 @@ html.adm-dark .adm .adm-btn-dark { box-shadow: inset 0 1px 0 rgba(255, 255, 255,
 @keyframes rg-twinkle { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
 .rg-twinkle { animation: rg-twinkle 4.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .rg-twinkle { animation: none; } }
+
+/* ==========================================================================
+   Top bar keys: raised glass keys. On hover the key leans toward the pointer, a soft highlight follows it and the icon floats
+   above the surface; on leave it springs back. Pressing sinks the key. One-shot motion only, nothing loops.
+   ========================================================================== */
+html .isl .isl-nav-item {
+  position: relative; transform-style: preserve-3d; will-change: transform;
+  transform: perspective(240px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 520ms cubic-bezier(.34,1.56,.64,1), background 260ms ease, color 200ms ease, box-shadow 260ms ease, max-width 520ms var(--isl-ease), min-width 520ms var(--isl-ease), padding 520ms var(--isl-ease), margin 520ms var(--isl-ease), opacity 300ms ease;
+}
+html .isl .isl-nav-item:hover { transition: transform 90ms ease-out, background 260ms ease, color 200ms ease, box-shadow 260ms ease, max-width 520ms var(--isl-ease), min-width 520ms var(--isl-ease), padding 520ms var(--isl-ease), margin 520ms var(--isl-ease), opacity 300ms ease; }
+html .isl .isl-nav-item:not(.is-active):hover, html .isl .isl-nav-item:not(.is-active):focus-visible {
+  background: linear-gradient(180deg, rgba(var(--tint-rgb), 0.16), rgba(var(--tint-rgb), 0.05)) !important;
+  box-shadow: inset 0 1px 0 rgba(var(--tint-rgb), 0.28), inset 0 -2px 3px rgba(0, 0, 0, 0.3), 0 6px 12px -6px rgba(0, 0, 0, 0.8);
+}
+html .isl .isl-nav-item.is-active {
+  background: linear-gradient(180deg, color-mix(in oklab, rgb(var(--theme-text-rgb)) 100%, #fff) 0%, rgb(var(--theme-text-rgb)) 55%, color-mix(in oklab, rgb(var(--theme-text-rgb)) 82%, #000) 100%) !important;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.7), inset 0 -2px 3px rgba(0, 0, 0, 0.22), 0 1px 1px rgba(0, 0, 0, 0.5), 0 8px 16px -8px rgba(0, 0, 0, 0.85);
+}
+/* the highlight that follows the pointer */
+html .isl .isl-nav-item::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 30%), rgba(255, 255, 255, 0.34), transparent 62%);
+  transition: opacity 220ms ease;
+}
+html .isl .isl-nav-item:hover::before { opacity: 1; }
+html .isl .isl-nav-item.is-active:hover::before { opacity: .7; }
+/* the icon floats above the key and slides a touch against the lean */
+html .isl .isl-nav-icon {
+  transform: translate3d(calc(var(--px, 0px) * -1), calc(var(--py, 0px) * -1), 0) translateZ(0);
+  transition: transform 520ms cubic-bezier(.34,1.56,.64,1), filter 220ms ease;
+}
+html .isl .isl-nav-item:hover .isl-nav-icon { transition: transform 90ms ease-out, filter 220ms ease; filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.45)); }
+html .isl .isl-nav-item:active { transform: perspective(240px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(0.9); transition-duration: 70ms; }
+html .isl .isl-nav-item:active .isl-nav-icon { transform: scale(0.92); }
+@media (prefers-reduced-motion: reduce) {
+  html .isl .isl-nav-item, html .isl .isl-nav-icon, html .isl .isl-nav-item::before { transition: none !important; transform: none !important; }
+}
