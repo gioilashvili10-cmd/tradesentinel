@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowUpRight, ChevronRight, FilePlus2, FileText, Image as ImageIcon, Pin, PinOff, Search, Trash2, X } from "lucide-react";
+import { ArrowUpRight, ChevronRight, FilePlus2, Folder, FolderOpen, FileText, Image as ImageIcon, Pin, PinOff, Search, Trash2, X } from "lucide-react";
 import { ReviewGraph } from "@/components/reviews/ReviewGraph";
 import {
   STATUS_META,
@@ -107,6 +107,9 @@ function Section({ label, count, children, open, onToggle, onRename }: { label: 
         className="flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-[rgba(var(--tint-rgb),0.05)]"
       >
         <ChevronRight className={`h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-200 ${open ? "rotate-90" : ""}`} />
+        {onRename && (open
+          ? <FolderOpen className="h-4 w-4 shrink-0 text-foreground/70" fill="rgba(var(--tint-rgb),0.12)" strokeWidth={1.5} />
+          : <Folder className="h-4 w-4 shrink-0 text-foreground/55" fill="rgba(var(--tint-rgb),0.08)" strokeWidth={1.5} />)}
         {editing ? (
           <input
             autoFocus
