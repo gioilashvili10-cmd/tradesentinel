@@ -25,16 +25,15 @@ const dur = (ms: number) => {
 };
 const BE = 0.005;
 /**
- * Break-even is judged against the risk and the account, never against zero. A result is flat when it is within 10% of what was risked,
- * or within 0.02% of the account (on a $150,000 account that is $30), whichever is larger.
+ * Break-even is judged against the account, never against zero: a result of 0.12% of the starting balance or more is a win or a loss,
+ * anything smaller is flat. ($25k: $30, $50k: $60, $100k: $120, $150k: $180.)
  */
-const BE_RISK = 0.1;
-const BE_ACCOUNT = 0.0002;
+const BE_ACCOUNT = 0.0012;
 const judge = (start: number) => {
-  const band = (t: { risk: number }) => Math.max(BE, t.risk > 0 ? t.risk * BE_RISK : 0, start > 0 ? start * BE_ACCOUNT : 0);
+  const band = start > 0 ? start * BE_ACCOUNT : BE;
   return {
-    isWin: (t: { net: number; risk: number }) => t.net > band(t),
-    isLoss: (t: { net: number; risk: number }) => t.net < -band(t),
+    isWin: (t: { net: number }) => t.net >= band - 1e-9,
+    isLoss: (t: { net: number }) => t.net <= -band + 1e-9,
   };
 };
 
