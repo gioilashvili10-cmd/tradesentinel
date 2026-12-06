@@ -24,6 +24,11 @@ const dur = (ms: number) => {
   return `${d}d ${h % 24 ? `${h % 24}h` : ""}`.trim();
 };
 const BE = 0.005;
+/** A trade within this share of what was risked is break-even, not a win or a loss: with $250 at risk, -$20 and +$10 are both flat. */
+const BE_RISK = 0.1;
+const band = (t: { risk: number }) => (t.risk > 0 ? Math.max(BE, t.risk * BE_RISK) : BE);
+const isWin = (t: { net: number; risk: number }) => t.net > band(t);
+const isLoss = (t: { net: number; risk: number }) => t.net < -band(t);
 
 const etHour = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" });
 const etDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -76,7 +81,7 @@ function analyse(trs: Tr[], start: number) {
     maxDD = Math.min(maxDD, dd[i]);
     if (pk > 0) maxDDpct = Math.max(maxDDpct, (pk - v) / pk);
   });
-  const wins = trs.filter((t) => t.net > BE), losses = trs.filter((t) => t.net < -BE);
+  const wins = trs.filter(isWin), losses = trs.filter(isLoss);
   const be = n - wins.length - losses.length;
   const gw = wins.reduce((a, t) => a + t.net, 0), gl = Math.abs(losses.reduce((a, t) => a + t.net, 0));
   const net = eq[n] - start;
@@ -84,11 +89,11 @@ function analyse(trs: Tr[], start: number) {
   const rs = trs.map((t) => t.r).filter((x): x is number => x != null);
   let mw = 0, ml = 0, cw = 0, cl = 0;
   for (const t of trs) {
-    if (t.net > BE) { cw++; cl = 0; } else if (t.net < -BE) { cl++; cw = 0; } else { cw = 0; cl = 0; }
+    if (isWin(t)) { cw++; cl = 0; } else if (isLoss(t)) { cl++; cw = 0; } else { cw = 0; cl = 0; }
     mw = Math.max(mw, cw); ml = Math.max(ml, cl);
   }
   const last = trs[n - 1];
-  const cur = last ? (last.net > BE ? `${cw}W` : last.net < -BE ? `${cl}L` : "flat") : "—";
+  const cur = last ? (isWin(last) ? `${cw}W` : isLoss(last) ? `${cl}L` : "flat") : "—";
   const holds = trs.map((t) => Math.max(0, t.closedAt - t.openedAt));
   const days = new Map<string, number>();
   for (const t of trs) { const k = etDay.format(t.closedAt); days.set(k, (days.get(k) ?? 0) + t.net); }
@@ -105,12 +110,12 @@ function analyse(trs: Tr[], start: number) {
   }
   const side = (s: Side) => {
     const a = trs.filter((t) => t.side === s);
-    return { n: a.length, wins: a.filter((t) => t.net > BE).length, net: a.reduce((x, t) => x + t.net, 0) };
+    return { n: a.length, wins: a.filter(isWin).length, net: a.reduce((x, t) => x + t.net, 0) };
   };
   const reasons = new Map<string, { n: number; net: number }>();
   for (const t of trs) { const r = reasons.get(t.reason) ?? { n: 0, net: 0 }; r.n++; r.net += t.net; reasons.set(t.reason, r); }
   const syms = new Map<string, { n: number; net: number; wins: number }>();
-  for (const t of trs) { const k = t.sym ?? "_main"; const r = syms.get(k) ?? { n: 0, net: 0, wins: 0 }; r.n++; r.net += t.net; if (t.net > BE) r.wins++; syms.set(k, r); }
+  for (const t of trs) { const k = t.sym ?? "_main"; const r = syms.get(k) ?? { n: 0, net: 0, wins: 0 }; r.n++; r.net += t.net; if (isWin(t)) r.wins++; syms.set(k, r); }
 
   return {
     n, eq, peak, dd, maxDD, maxDDpct, wins: wins.length, losses: losses.length, be, gw, gl, net,
