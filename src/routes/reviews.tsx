@@ -114,6 +114,13 @@ function ReviewsPage() {
 
 const MOODS = ["Calm", "Focused", "Confident", "Anxious", "Frustrated", "Tired"] as const;
 
+const TEMPLATES: { name: string; hint: string; fill: Partial<Pick<PeriodReview, "wentWell" | "mistakes" | "lessons" | "plan">> }[] = [
+  { name: "Pre-market plan", hint: "Bias, levels, rules", fill: { plan: "Bias:\nKey levels:\nThe A+ setup I am waiting for:\nMax risk today:\nIf price does X, I do Y:\n" } },
+  { name: "Post-session review", hint: "What happened and why", fill: { wentWell: "Followed the plan when:\n", mistakes: "Where I broke a rule or hesitated:\n", lessons: "The one thing today taught me:\n", plan: "Tomorrow I will:\n" } },
+  { name: "Mistake log", hint: "Trigger, cost, fix", fill: { mistakes: "What happened:\nTrigger (what I felt):\nCost ($ / R):\nRule I broke:\n", lessons: "Next time, instead I will:\n" } },
+  { name: "Setup card", hint: "One setup, written down", fill: { wentWell: "Setup name:\nContext / higher timeframe:\nEntry trigger:\nInvalidation (stop):\nTarget:\n", lessons: "What makes this setup A+ vs B:\n" } },
+];
+
 const PROMPTS: { key: "wentWell" | "mistakes" | "lessons" | "plan"; label: string; hint: string }[] = [
   { key: "wentWell", label: "What went well", hint: "Setups you executed cleanly, rules you kept…" },
   { key: "mistakes", label: "Mistakes & leaks", hint: "Where did you break your rules or hesitate?" },
@@ -473,6 +480,30 @@ function JournalTab({ onOpenAnalysis }: { onOpenAnalysis?: (id: string) => void 
             </div>
           </div>
         </section>
+
+        {isBlank(draft) && (
+          <section className="mt-10" aria-label="Templates">
+            <div className="jd-label mb-3">Start from a template</div>
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              {TEMPLATES.map((tp) => (
+                <button
+                  key={tp.name}
+                  type="button"
+                  onClick={() => edit(tp.fill)}
+                  className="group rounded-xl border border-[rgba(var(--tint-rgb),0.1)] bg-[rgba(var(--tint-rgb),0.025)] p-3.5 text-left transition-[transform,border-color,background] duration-300 hover:-translate-y-0.5 hover:border-[rgba(var(--tint-rgb),0.24)] hover:bg-[rgba(var(--tint-rgb),0.05)] active:scale-[0.98]"
+                >
+                  <div className="mb-3 space-y-1.5" aria-hidden>
+                    <i className="block h-1 w-1/2 rounded-full bg-[rgba(var(--tint-rgb),0.45)]" />
+                    <i className="block h-1 w-5/6 rounded-full bg-[rgba(var(--tint-rgb),0.16)]" />
+                    <i className="block h-1 w-2/3 rounded-full bg-[rgba(var(--tint-rgb),0.16)]" />
+                  </div>
+                  <div className="text-[13px] font-medium text-foreground">{tp.name}</div>
+                  <div className="mt-0.5 text-[11.5px] text-muted-foreground">{tp.hint}</div>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Writing sections */}
         <div className="mt-10 space-y-11">

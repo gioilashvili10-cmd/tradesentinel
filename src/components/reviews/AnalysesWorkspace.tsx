@@ -138,6 +138,67 @@ function Section({ label, count, children, open, onToggle, onRename }: { label: 
   );
 }
 
+/** Monday-first week around today, with what was written or analysed on each day, and the latest files below. */
+function WeekPanel({ analyses, reviews, onOpen }: { analyses: Analysis[]; reviews: PeriodReview[]; onOpen: (id: string) => void }) {
+  const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const today = new Date();
+  const mon = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));
+  const days = Array.from({ length: 7 }, (_, i) => new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i));
+  const written = new Set(reviews.filter((r) => r.type === "daily" && !isBlank(r)).map((r) => r.start));
+  const perDay = new Map<string, number>();
+  for (const a of analyses) perDay.set(a.day, (perDay.get(a.day) ?? 0) + 1);
+  const weekKeys = new Set(days.map(key));
+  const nA = analyses.filter((a) => weekKeys.has(a.day)).length;
+  const nR = days.filter((d) => written.has(key(d))).length;
+  const recent = [...analyses].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1)).slice(0, 6);
+  const fmt = (d: Date) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return (
+    <aside className="hidden min-h-0 overflow-y-auto overscroll-contain pl-1 xl:block" aria-label="This week">
+      <div className="flex items-baseline justify-between">
+        <h3 className="text-[15px] font-semibold tracking-tight">This week</h3>
+        <span className="text-[11.5px] text-muted-foreground">{fmt(days[0])} – {fmt(days[6])}</span>
+      </div>
+      <div className="mt-3 grid grid-cols-7 gap-1.5">
+        {days.map((d) => {
+          const k = key(d);
+          const isToday = k === key(today);
+          const n = perDay.get(k) ?? 0;
+          return (
+            <div key={k} className={`flex flex-col items-center rounded-lg border py-2 ${isToday ? "border-[rgba(var(--tint-rgb),0.45)] bg-[rgba(var(--tint-rgb),0.06)]" : "border-[rgba(var(--tint-rgb),0.08)]"}`}>
+              <span className="text-[10px] text-muted-foreground">{d.toLocaleDateString(undefined, { weekday: "short" })}</span>
+              <span className="metric-num mt-0.5 text-[15px] font-semibold">{d.getDate()}</span>
+              <span className="mt-1.5 flex h-1.5 gap-0.5" aria-hidden>
+                {written.has(k) && <i className="h-1.5 w-1.5 rounded-full bg-foreground/80" />}
+                {n > 0 && <i className="h-1.5 w-1.5 rounded-sm bg-foreground/40" />}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <p className="mt-3 text-[12.5px] text-muted-foreground">{nR} {nR === 1 ? "journal day" : "journal days"} and {nA} {nA === 1 ? "analysis" : "analyses"} this week</p>
+
+      <div className="mt-7 flex items-baseline justify-between">
+        <h3 className="text-[15px] font-semibold tracking-tight">Recent</h3>
+      </div>
+      <ul className="mt-2 divide-y divide-[rgba(var(--tint-rgb),0.06)] rounded-xl border border-[rgba(var(--tint-rgb),0.08)]">
+        {recent.length === 0 && <li className="px-3.5 py-3 text-[12.5px] text-muted-foreground">Nothing yet. Create your first analysis from the library.</li>}
+        {recent.map((a) => (
+          <li key={a.id}>
+            <button onClick={() => onOpen(a.id)} className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left transition-colors hover:bg-[rgba(var(--tint-rgb),0.05)]">
+              <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px]">{a.name}</span>
+                <span className="block text-[11px] text-muted-foreground">{dayText(a.day)}</span>
+              </span>
+              <span className="metric-num text-[11.5px] text-muted-foreground">{a.shots.length}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </aside>
+  );
+}
+
 export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analysis[]; onOpen: (id: string) => void; note?: ReactNode }) {
   const [view, setViewState] = useState<View>(() => {
     try {
@@ -432,7 +493,7 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
   }, [sorted, reviews, analyses.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="grid gap-5 lg:h-[calc(100dvh-9.25rem)] lg:min-h-[420px] lg:grid-cols-[320px_minmax(0,1fr)] lg:grid-rows-1">
+    <div className={`grid gap-5 lg:h-[calc(100dvh-9.25rem)] lg:min-h-[420px] lg:grid-rows-1 ${view !== "graph" || !selected ? "lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)_300px]" : "lg:grid-cols-[320px_minmax(0,1fr)]"}`}>
       {explorer}
       <div className={`min-w-0 ${view === "graph" ? "lg:h-full lg:min-h-0" : "space-y-3 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain"}`}>
         {view === "graph" ? (
@@ -463,6 +524,7 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
         )}
         {note}
       </div>
+      {(view !== "graph" || !selected) && <WeekPanel analyses={analyses} reviews={reviews} onOpen={onOpen} />}
 
       <AlertDialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
         <AlertDialogContent>
