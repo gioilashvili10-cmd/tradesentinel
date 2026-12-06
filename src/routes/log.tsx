@@ -421,7 +421,7 @@ function LogTradePage() {
                 onClick={() => changeView("grid")}
                 aria-label="Grid view"
                 aria-pressed={view === "grid"}
-                className={`flex h-10 w-10 items-center justify-center transition-colors ${
+                className={`jn-chip flex h-10 w-10 items-center justify-center ${
                   view === "grid"
                     ? "bg-primary/15 text-primary"
                     : "text-muted-foreground hover:text-foreground"
@@ -434,7 +434,7 @@ function LogTradePage() {
                 onClick={() => changeView("list")}
                 aria-label="List view"
                 aria-pressed={view === "list"}
-                className={`flex h-10 w-10 items-center justify-center transition-colors ${
+                className={`jn-chip flex h-10 w-10 items-center justify-center ${
                   view === "list"
                     ? "bg-primary/15 text-primary"
                     : "text-muted-foreground hover:text-foreground"
@@ -460,7 +460,7 @@ function LogTradePage() {
                 type="button"
                 onClick={() => setOutcome(key)}
                 aria-pressed={active}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-95 ${
+                className={`jn-chip inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold ${
                   active
                     ? "border-primary/40 bg-primary/15 text-primary shadow-[0_0_18px_-6px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]"
                     : "border-foreground/10 bg-foreground/[0.04] text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground"
