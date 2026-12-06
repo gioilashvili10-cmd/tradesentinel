@@ -597,17 +597,16 @@ html[data-motion="off"],
   line-height: 1rem;
   text-transform: uppercase;
 }
+/* Solid, quiet surfaces: one radius, one hairline, no blur and no glow on hover (hover only sharpens the border). */
 .dashboard-widget {
   border: 1px solid var(--dashboard-border);
-  border-radius: 1rem;
-  background: linear-gradient(180deg, rgba(var(--bg-elev-rgb), 0.78), rgba(var(--bg-rgb), 0.9));
-  backdrop-filter: blur(24px) saturate(180%);
-  box-shadow: 0 1px 0 rgba(var(--tint-rgb), 0.035) inset, 0 18px 46px -28px rgba(0,0,0,0.95);
-  transition: transform var(--hv-time) var(--hv-ease), border-color 220ms ease, box-shadow 260ms ease;
+  border-radius: 0.875rem;
+  background: rgba(var(--bg-elev-rgb), 0.92);
+  box-shadow: 0 1px 0 rgba(var(--tint-rgb), 0.03) inset;
+  transition: transform var(--hv-time) var(--hv-ease), border-color 220ms ease, background-color 220ms ease;
 }
 .dashboard-widget:hover {
-  border-color: rgba(var(--theme-ui-rgb), var(--hv-edge));
-  box-shadow: 0 1px 0 rgba(var(--tint-rgb), 0.045) inset, 0 20px 48px -30px rgba(0,0,0,0.97), 0 0 var(--hv-gb) var(--hv-gs) rgba(var(--theme-ui-rgb),calc(var(--hv-glow)*var(--glow)));
+  border-color: rgba(var(--tint-rgb), 0.16);
 }
 .dashboard-metric-featured {
   min-height: 176px;
