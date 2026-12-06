@@ -43,6 +43,18 @@ const reduced = () => {
 };
 const dateText = (key: string) => fromKey(key).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 const TINT = "rgba(var(--tint-rgb),";
+const hz = (id: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return ((h >>> 0) % 2000) / 1000 - 1;
+};
+const KIND_Z: Record<NodeKind, number> = { review: 0.3, trade: 0.55, analysis: 0.8, shot: 0.8 };
+/** A fixed field of distant stars; they drift a little as the camera turns, which is what makes the space feel deep. */
+const STARS = (() => {
+  let a = 1234567;
+  const rnd = () => ((a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296);
+  return Array.from({ length: 140 }, () => ({ u: rnd(), v: rnd(), r: 0.4 + rnd() * 1.1, o: 0.15 + rnd() * 0.5, par: 0.2 + rnd() * 1.2, tw: rnd() < 0.18 }));
+})();
 const MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
 
 function hay(n: GNode): string {
@@ -82,6 +94,35 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
   });
   const place = useCallback((n: GNode) => pos[n.id] ?? n, [pos]);
 
+  // 3D camera: the same 2D layout, given depth and turned around a centre point with perspective.
+  const [rot, setRot] = useState({ yaw: 0.55, pitch: 0.38 });
+  const rotRef = useRef(rot);
+  rotRef.current = rot;
+  const [spin, setSpin] = useState(true);
+  const world = useMemo(() => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const n of built.nodes) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x); y1 = Math.max(y1, n.y); }
+    if (!Number.isFinite(x0)) return { cx: 0, cy: 0, ext: 600 };
+    return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, ext: Math.max(600, x1 - x0, y1 - y0) };
+  }, [built]);
+  const zOf = useCallback((n: GNode) => {
+    const base = hz(n.parent ?? n.id) * world.ext * 0.3 * KIND_Z[n.kind];
+    return n.kind === "shot" ? base + hz(n.id) * world.ext * 0.04 : base;
+  }, [world]);
+  const projPt = useCallback((X: number, Y: number, Z: number) => {
+    const { yaw, pitch } = rotRef.current;
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const x1 = X * cy + Z * sy, z1 = -X * sy + Z * cy;
+    const y2 = Y * cp - z1 * sp, z2 = Y * sp + z1 * cp;
+    const F = world.ext * 1.7;
+    const s = clamp(F / (F - z2), 0.45, 2.4);
+    return { x: world.cx + x1 * s, y: world.cy + y2 * s, s, z: z2, t: clamp(0.5 + z2 / (world.ext * 1.1), 0, 1) };
+  }, [world]);
+  const pj = useCallback((n: GNode) => {
+    const p = pos[n.id] ?? n;
+    return projPt(p.x - world.cx, p.y - world.cy, zOf(n));
+  }, [pos, projPt, world, zOf]);
+
   const [hidden, setHidden] = useState<Set<NodeKind>>(new Set());
   const [query, setQuery] = useState("");
   const [selInner, setSelInner] = useState<string | null>(null);
@@ -93,6 +134,10 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
     onSelect?.(next);
   };
   const [hover, setHover] = useState<string | null>(null);
+  const hoverRef = useRef<string | null>(null);
+  hoverRef.current = hover;
+  const selRef = useRef<string | null>(null);
+  selRef.current = selected;
 
   const boxRef = useRef<HTMLDivElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -138,13 +183,13 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
     if (!list.length) return;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const n of list) {
-      const p = place(n);
+      const p = pj(n);
       x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y);
     }
     const pad = 64;
     const k = clamp(Math.min((size.w - pad * 2) / Math.max(1, x1 - x0), (size.h - pad * 2) / Math.max(1, y1 - y0)), 0.15, 1.3);
     animateTo({ k, x: size.w / 2 - ((x0 + x1) / 2) * k, y: size.h / 2 - ((y0 + y1) / 2) * k }, animate);
-  }, [size, visible, built, place, animateTo]);
+  }, [size, visible, built, pj, animateTo]);
 
   const fitted = useRef(false);
   useEffect(() => {
@@ -181,18 +226,20 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
   }, [built.nodes.length]);
 
   /* ---------- pointer: pan the canvas, drag nodes, click to select ---------- */
-  const drag = useRef<null | { type: "pan" | "node"; id?: string; sx: number; sy: number; ox: number; oy: number; moved: boolean }>(null);
+  const drag = useRef<null | { type: "pan" | "orbit" | "node"; id?: string; sx: number; sy: number; ox: number; oy: number; moved: boolean; k3?: number; yaw?: number; pitch?: number }>(null);
   const onDownBg = (e: React.PointerEvent<SVGSVGElement>) => {
     cancelAnimationFrame(raf.current);
     svgRef.current?.setPointerCapture(e.pointerId);
-    drag.current = { type: "pan", sx: e.clientX, sy: e.clientY, ox: camRef.current.x, oy: camRef.current.y, moved: false };
+    drag.current = e.shiftKey || e.button === 1 || e.button === 2
+      ? { type: "pan", sx: e.clientX, sy: e.clientY, ox: camRef.current.x, oy: camRef.current.y, moved: false }
+      : { type: "orbit", sx: e.clientX, sy: e.clientY, ox: 0, oy: 0, moved: false, yaw: rotRef.current.yaw, pitch: rotRef.current.pitch };
   };
   const onDownNode = (e: React.PointerEvent, n: GNode) => {
     e.stopPropagation();
     cancelAnimationFrame(raf.current);
     svgRef.current?.setPointerCapture(e.pointerId);
     const p = place(n);
-    drag.current = { type: "node", id: n.id, sx: e.clientX, sy: e.clientY, ox: p.x, oy: p.y, moved: false };
+    drag.current = { type: "node", id: n.id, sx: e.clientX, sy: e.clientY, ox: p.x, oy: p.y, moved: false, k3: pj(n).s, yaw: rotRef.current.yaw, pitch: rotRef.current.pitch };
   };
   const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
     const d = drag.current;
@@ -201,7 +248,12 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
     if (!d.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
     d.moved = true;
     if (d.type === "pan") setCam({ ...camRef.current, x: d.ox + dx, y: d.oy + dy });
-    else if (d.id) setPos((p) => ({ ...p, [d.id as string]: { x: d.ox + dx / camRef.current.k, y: d.oy + dy / camRef.current.k } }));
+    else if (d.type === "orbit") setRot({ yaw: (d.yaw ?? 0) + dx * 0.006, pitch: clamp((d.pitch ?? 0) + dy * 0.006, -1.25, 1.25) });
+    else if (d.id) {
+      const sc = camRef.current.k * (d.k3 ?? 1);
+      const cx = Math.max(0.35, Math.abs(Math.cos(d.yaw ?? 0))), cp = Math.max(0.4, Math.abs(Math.cos(d.pitch ?? 0)));
+      setPos((p) => ({ ...p, [d.id as string]: { x: d.ox + dx / sc / cx, y: d.oy + dy / sc / cp } }));
+    }
   };
   const onUp = (e: React.PointerEvent<SVGSVGElement>) => {
     const d = drag.current;
@@ -213,12 +265,25 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
       else {
         try { localStorage.setItem(POS_KEY, JSON.stringify(pos)); } catch { /* storage blocked */ }
       }
-    } else if (d.type === "pan" && !d.moved) setSelected(null);
+    } else if ((d.type === "pan" || d.type === "orbit") && !d.moved) setSelected(null);
   };
   // persist after the last drag state has landed
   useEffect(() => {
     try { localStorage.setItem(POS_KEY, JSON.stringify(pos)); } catch { /* storage blocked */ }
   }, [pos]);
+
+  useEffect(() => {
+    if (!spin || reduced()) return;
+    let id = 0, last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(64, now - last);
+      last = now;
+      if (!drag.current && !hoverRef.current && !selRef.current) setRot((r) => ({ ...r, yaw: r.yaw + dt * 0.00012 }));
+      id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [spin]);
 
   const resetLayout = () => {
     setPos({});
@@ -229,10 +294,10 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
   const centerOn = useCallback((id: string) => {
     const n = built.byId.get(id);
     if (!n) return;
-    const p = place(n);
+    const p = pj(n);
     const k = Math.max(camRef.current.k, 1);
     animateTo({ k, x: size.w / 2 - p.x * k, y: size.h / 2 - p.y * k });
-  }, [built, place, animateTo, size]);
+  }, [built, pj, animateTo, size]);
 
   useEffect(() => {
     if (focusId && size.w > 0) centerOn(focusId);
@@ -256,13 +321,28 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
     for (const e of built.edges) {
       if (!visibleIds.has(e.a) || !visibleIds.has(e.b)) continue;
       const a = built.byId.get(e.a)!, b = built.byId.get(e.b)!;
-      const pa = place(a), pb = place(b);
+      const pa = pj(a), pb = pj(b);
       const seg = `M${pa.x.toFixed(1)},${pa.y.toFixed(1)}L${pb.x.toFixed(1)},${pb.y.toFixed(1)}`;
       if (focus && (e.a === focus || e.b === focus)) strong.push(seg);
       else (e.kind === "explicit" ? solid : dashed).push(seg);
     }
     return { strong: strong.join(""), solid: solid.join(""), dashed: dashed.join("") };
-  }, [built, visibleIds, place, focus]);
+  }, [built, visibleIds, pj, focus]);
+
+  const rings = useMemo(() => {
+    const out: string[] = [];
+    for (const f of [0.28, 0.5]) {
+      const R = world.ext * f;
+      let d = "";
+      for (let i = 0; i <= 72; i++) {
+        const a = (i / 72) * Math.PI * 2;
+        const q = projPt(Math.cos(a) * R, 0, Math.sin(a) * R);
+        d += `${i ? "L" : "M"}${q.x.toFixed(1)},${q.y.toFixed(1)}`;
+      }
+      out.push(d);
+    }
+    return out;
+  }, [world, projPt, rot]);
 
   const counts = useMemo(() => {
     const c: Record<NodeKind, number> = { review: 0, trade: 0, analysis: 0, shot: 0 };
@@ -288,7 +368,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
 
   const sel = selected ? built.byId.get(selected) ?? null : null;
   const hov = hover ? built.byId.get(hover) ?? null : null;
-  const hp = hov ? place(hov) : null;
+  const hp = hov ? pj(hov) : null;
 
   const nodeFill = (n: GNode) =>
     n.kind === "trade"
@@ -339,11 +419,13 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
           })}
         </div>
         <div className="ml-auto flex items-center gap-0.5">
+          <button onClick={() => setSpin((v) => !v)} aria-pressed={spin} title="Slow orbit" className={`mr-1 rounded-md px-2 py-1 text-[11px] transition-colors ${spin ? "bg-[rgba(var(--tint-rgb),0.09)] text-foreground" : "text-muted-foreground hover:text-foreground"}`} style={{ fontFamily: MONO }}>Orbit</button>
+          <button onClick={() => { setSpin(false); setRot({ yaw: 0, pitch: 0 }); }} title="Flat view" className="mr-1 rounded-md px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground" style={{ fontFamily: MONO }}>Flat</button>
           {([
             [Minus, "Zoom out", () => zoomBy(1 / 1.3)],
             [Plus, "Zoom in", () => zoomBy(1.3)],
             [Maximize2, "Fit to screen (0)", () => fit()],
-            [RotateCcw, "Reset layout", resetLayout],
+            [RotateCcw, "Reset layout", () => { setRot({ yaw: 0.55, pitch: 0.38 }); resetLayout(); }],
           ] as const).map(([Icon, label, fn]) => (
             <button key={label} onClick={fn} title={label} aria-label={label} className="grid h-8 w-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-[rgba(var(--tint-rgb),0.07)] hover:text-foreground">
               <Icon className="h-3.5 w-3.5" />
@@ -361,9 +443,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
           className="relative h-[66vh] min-h-[420px] min-w-0 flex-1 overflow-hidden rounded-xl border border-[rgba(var(--tint-rgb),0.08)] outline-none focus-visible:border-[rgba(var(--tint-rgb),0.3)]"
           style={{
             background: "rgb(var(--bg-rgb))",
-            backgroundImage: `radial-gradient(${TINT}0.09) 1px, transparent 1.2px)`,
-            backgroundSize: `${24 * cam.k}px ${24 * cam.k}px`,
-            backgroundPosition: `${cam.x}px ${cam.y}px`,
+            backgroundImage: `radial-gradient(ellipse 70% 60% at 50% 42%, ${TINT}0.085), transparent 70%), radial-gradient(ellipse 40% 35% at 78% 20%, ${TINT}0.035), transparent 70%)`,
           }}
         >
           {empty ? (
@@ -392,30 +472,51 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
               role="img"
               aria-label={`Graph of ${built.nodes.length} records`}
             >
+              <defs>
+                <radialGradient id="rg-halo"><stop offset="0" style={{ stopColor: `${TINT}0.5)` }} /><stop offset="1" style={{ stopColor: `${TINT}0)` }} /></radialGradient>
+                <radialGradient id="rg-pos"><stop offset="0" style={{ stopColor: "var(--theme-metric-accent)", stopOpacity: 0.55 }} /><stop offset="1" style={{ stopColor: "var(--theme-metric-accent)", stopOpacity: 0 }} /></radialGradient>
+                <radialGradient id="rg-neg"><stop offset="0" style={{ stopColor: "var(--theme-neg-accent)", stopOpacity: 0.55 }} /><stop offset="1" style={{ stopColor: "var(--theme-neg-accent)", stopOpacity: 0 }} /></radialGradient>
+              </defs>
+              <g aria-hidden>
+                {STARS.map((st, i) => {
+                  const x = (((st.u * size.w + rot.yaw * st.par * size.w * 0.35) % size.w) + size.w) % size.w;
+                  const y = clamp(st.v * size.h + rot.pitch * st.par * size.h * 0.12, 0, size.h);
+                  return <circle key={i} cx={x} cy={y} r={st.r} className={st.tw ? "rg-twinkle" : undefined} style={{ fill: `${TINT}${st.o})`, animationDelay: `${(i % 7) * 0.6}s` }} />;
+                })}
+              </g>
               <g transform={`translate(${cam.x} ${cam.y}) scale(${cam.k})`}>
+                {rings.map((d, i) => (
+                  <path key={i} d={d} fill="none" strokeWidth={1} vectorEffect="non-scaling-stroke" style={{ stroke: `${TINT}${i ? 0.05 : 0.08})` }} />
+                ))}
                 <path d={edgePaths.dashed} fill="none" strokeWidth={1} strokeDasharray="3 4" vectorEffect="non-scaling-stroke" style={{ stroke: `${TINT}0.16)`, opacity: focus || matches ? 0.5 : 1 }} />
-                <path d={edgePaths.solid} fill="none" strokeWidth={1} vectorEffect="non-scaling-stroke" style={{ stroke: `${TINT}0.24)`, opacity: focus || matches ? 0.5 : 1 }} />
-                <path d={edgePaths.strong} fill="none" strokeWidth={1.2} vectorEffect="non-scaling-stroke" style={{ stroke: `${TINT}0.7)` }} />
-                {visible.map((n) => {
-                  const p = place(n);
+                <path d={edgePaths.solid} fill="none" strokeWidth={1} vectorEffect="non-scaling-stroke" style={{ stroke: `${TINT}0.26)`, opacity: focus || matches ? 0.5 : 1 }} />
+                <path d={edgePaths.strong} fill="none" strokeWidth={1.4} vectorEffect="non-scaling-stroke" style={{ stroke: `${TINT}0.75)` }} />
+                {visible
+                  .map((n) => ({ n, q: pj(n) }))
+                  .sort((u, v) => u.q.z - v.q.z)
+                  .map(({ n, q }) => {
                   const isSel = n.id === focus;
                   const isNb = !!neigh && neigh.has(n.id);
                   const isHov = n.id === hover;
                   const dim = (matches && !matches.has(n.id)) || (focus && !isSel && !isNb);
                   const showLabel =
                     isSel || isHov || isNb || (matches?.has(n.id) ?? false) ||
-                    (n.kind === "review" ? cam.k >= 0.45 : n.kind === "shot" ? cam.k >= 1.6 : cam.k >= 0.9);
+                    (q.t > 0.3 && (n.kind === "review" ? cam.k >= 0.45 : n.kind === "shot" ? cam.k >= 1.6 : cam.k >= 0.9));
                   const r = n.r + (isHov ? 1.5 : 0);
+                  const halo = n.kind === "trade" ? (n.tone === "pos" ? "url(#rg-pos)" : n.tone === "neg" ? "url(#rg-neg)" : "url(#rg-halo)") : "url(#rg-halo)";
                   return (
                     <g
                       key={n.id}
-                      transform={`translate(${p.x} ${p.y})`}
-                      style={{ opacity: dim ? 0.16 : 1, transition: "opacity 160ms ease", cursor: "pointer" }}
+                      transform={`translate(${q.x} ${q.y}) scale(${q.s})`}
+                      style={{ opacity: dim ? 0.14 : 0.42 + 0.58 * q.t, cursor: "pointer" }}
                       onPointerDown={(e) => onDownNode(e, n)}
                       onPointerEnter={() => setHover(n.id)}
                       onPointerLeave={() => setHover((h) => (h === n.id ? null : h))}
                     >
                       <circle r={n.r + 9} style={{ fill: "transparent" }} />
+                      {(n.kind === "review" || n.kind === "trade" || n.kind === "analysis" || isSel || isHov) && (
+                        <circle r={r * (n.kind === "review" ? 5 : isSel || isHov ? 5 : 3.4)} style={{ fill: halo, opacity: isSel || isHov ? 1 : 0.55 * q.t + 0.2, pointerEvents: "none" }} />
+                      )}
                       {isSel && <circle r={r + 7} fill="none" strokeWidth={1.2} vectorEffect="non-scaling-stroke" style={{ stroke: "var(--theme-metric-accent)" }} />}
                       {n.kind === "review" && (
                         <>
@@ -428,9 +529,10 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
                       {n.kind === "analysis" && (
                         <rect x={-r * 0.85} y={-r * 0.85} width={r * 1.7} height={r * 1.7} rx={1.5} transform="rotate(45)" style={{ fill: "rgb(var(--bg-rgb))", stroke: `${TINT}0.85)`, strokeWidth: 1.4 }} />
                       )}
-                      {n.kind === "shot" && <rect x={-r} y={-r} width={r * 2} height={r * 2} rx={0.8} style={{ fill: `${TINT}0.4)` }} />}
+                      {n.kind === "shot" && <circle r={r * 0.9} style={{ fill: `${TINT}0.5)` }} />}
+                      {n.kind !== "shot" && <circle r={r * 0.38} cx={-r * 0.28} cy={-r * 0.3} style={{ fill: "rgba(255,255,255,0.35)", pointerEvents: "none" }} />}
                       {showLabel && (
-                        <text y={r + (n.kind === "review" ? 17 : 13)} textAnchor="middle" fontSize={10} style={{ fill: `${TINT}${isSel || isHov ? 0.95 : 0.55})`, fontFamily: MONO, pointerEvents: "none" }}>
+                        <text y={r + (n.kind === "review" ? 17 : 13)} textAnchor="middle" fontSize={10} style={{ fill: `${TINT}${isSel || isHov ? 0.95 : 0.6})`, fontFamily: MONO, pointerEvents: "none" }}>
                           {n.label.length > 22 ? `${n.label.slice(0, 21)}…` : n.label}
                         </text>
                       )}
@@ -463,6 +565,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
               <div className="pointer-events-none absolute bottom-2.5 left-3 flex items-center gap-3 text-[10px] text-muted-foreground" style={{ fontFamily: MONO }}>
                 <span className="flex items-center gap-1.5"><i className="inline-block h-px w-4 bg-[rgba(var(--tint-rgb),0.4)]" />contains</span>
                 <span className="flex items-center gap-1.5"><i className="inline-block w-4 border-t border-dashed border-[rgba(var(--tint-rgb),0.4)]" />same day</span>
+                <span className="hidden sm:inline opacity-70">drag to orbit · shift+drag to pan · scroll to zoom</span>
               </div>
               <div className="pointer-events-none absolute bottom-2.5 right-3 text-[10px] text-muted-foreground" style={{ fontFamily: MONO }}>
                 {built.nodes.length} records{built.unlinked ? ` · ${built.unlinked} unlinked` : ""}

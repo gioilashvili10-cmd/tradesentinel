@@ -4297,3 +4297,8 @@ html.adm-dark .adm-sub.is-warn { color: #fbbf24; }
 .adm .adm-btn-dark { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -2px 3px rgba(0, 0, 0, 0.25), 0 2px 0 rgba(0, 0, 0, 0.45), 0 8px 14px -8px rgba(0, 0, 0, 0.5); }
 html.adm-dark .adm .adm-btn { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), inset 0 -2px 3px rgba(0, 0, 0, 0.35), 0 2px 0 rgba(0, 0, 0, 0.6), 0 8px 14px -8px rgba(0, 0, 0, 0.7); }
 html.adm-dark .adm .adm-btn-dark { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -2px 3px rgba(0, 0, 0, 0.18), 0 2px 0 rgba(0, 0, 0, 0.55), 0 8px 14px -8px rgba(0, 0, 0, 0.6); }
+
+/* Graph: the few stars that breathe */
+@keyframes rg-twinkle { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+.rg-twinkle { animation: rg-twinkle 4.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .rg-twinkle { animation: none; } }

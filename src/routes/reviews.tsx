@@ -13,11 +13,9 @@ import {
   Star,
 } from "lucide-react";
 import { Glyph } from "@/components/Glyph";
-import { PredictionStats } from "@/components/reviews/PredictionStats";
 import { AnalysesTab } from "@/components/reviews/AnalysesTab";
 import { OrbitMark } from "@/components/OrbitMark";
 import { ReviewGraph } from "@/components/reviews/ReviewGraph";
-import { ProGate } from "@/components/ProGate";
 import { loadAnalyses, onAnalysesChange, pullAnalysesFromCloud, requestOpenAnalysis, type Analysis } from "@/lib/analyses";
 import {
   addDays,
@@ -86,7 +84,7 @@ function ReviewsPage() {
   };
 
   return (
-    <div className={`mx-auto px-4 py-8 sm:px-6 sm:py-10 max-w-[1240px]`}>
+    <div className={tab === "analyses" ? "w-full px-3 py-6 sm:px-4 sm:py-8" : "mx-auto max-w-[1240px] px-4 py-8 sm:px-6 sm:py-10"}>
       <div className="rise-in mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="jd-label flex items-center gap-2.5"><OrbitMark size={18} rings={2} />01 / Reviews</div>
@@ -112,9 +110,6 @@ function ReviewsPage() {
 
       {tab === "analyses" ? (
         <div key="analyses" className="stagger space-y-5">
-          <ProGate compact title="Prediction accuracy" blurb="Track how often your chart analyses play out: success rate, streaks and weekly form. Included in Pro.">
-            <PredictionStats analyses={analyses} />
-          </ProGate>
           <AnalysesTab analyses={analyses} cloud={cloud} />
         </div>
       ) : (

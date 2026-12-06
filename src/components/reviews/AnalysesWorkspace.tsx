@@ -384,7 +384,7 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
   }, [sorted, reviews, analyses.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+    <div className="grid gap-5 lg:grid-cols-[272px_minmax(0,1fr)]">
       {explorer}
       <div className="min-w-0 space-y-3">
         {view === "graph" ? (
