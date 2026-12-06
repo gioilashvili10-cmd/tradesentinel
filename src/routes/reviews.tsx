@@ -15,8 +15,10 @@ import {
 import { Glyph } from "@/components/Glyph";
 import { PredictionStats } from "@/components/reviews/PredictionStats";
 import { AnalysesTab } from "@/components/reviews/AnalysesTab";
+import { OrbitMark } from "@/components/OrbitMark";
+import { ReviewGraph } from "@/components/reviews/ReviewGraph";
 import { ProGate } from "@/components/ProGate";
-import { loadAnalyses, onAnalysesChange, pullAnalysesFromCloud, type Analysis } from "@/lib/analyses";
+import { loadAnalyses, onAnalysesChange, pullAnalysesFromCloud, requestOpenAnalysis, type Analysis } from "@/lib/analyses";
 import {
   addDays,
   emptyReview,
@@ -84,10 +86,10 @@ function ReviewsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <div className="rise-in mb-10 flex flex-wrap items-end justify-between gap-4 border-b border-[rgba(var(--tint-rgb),0.08)] pb-6">
+    <div className={`mx-auto px-4 py-8 sm:px-6 sm:py-10 max-w-[1240px]`}>
+      <div className="rise-in mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="text-[10px] font-medium uppercase tracking-[0.28em] opacity-55">Reviews</div>
+          <div className="jd-label flex items-center gap-2.5"><OrbitMark size={18} rings={2} />01 / Reviews</div>
           <h1 className="mt-2 text-[34px] font-normal leading-none tracking-[-0.02em]" style={{ fontFamily: '"Instrument Serif", ui-serif, Georgia, serif' }}>
             {tab === "analyses" ? "Chart analyses" : "Daily & weekly journal"}
           </h1>
@@ -109,7 +111,7 @@ function ReviewsPage() {
       </div>
 
       {tab === "analyses" ? (
-        <div key="analyses" className="stagger space-y-8">
+        <div key="analyses" className="stagger space-y-5">
           <ProGate compact title="Prediction accuracy" blurb="Track how often your chart analyses play out: success rate, streaks and weekly form. Included in Pro.">
             <PredictionStats analyses={analyses} />
           </ProGate>
@@ -117,7 +119,7 @@ function ReviewsPage() {
         </div>
       ) : (
         <div key="journal" className="rise-in">
-          <JournalTab />
+          <JournalTab onOpenAnalysis={(id) => { requestOpenAnalysis(id); pick("analyses"); }} />
         </div>
       )}
     </div>
@@ -142,7 +144,31 @@ function periodLabel(type: ReviewType, start: string): string {
   return `${s.toLocaleDateString(undefined, o)} – ${e.toLocaleDateString(undefined, { ...o, year: "numeric" })}`;
 }
 
-function JournalTab() {
+function ViewSwitch({ view, onChange }: { view: "write" | "graph"; onChange: (v: "write" | "graph") => void }) {
+  return (
+    <div role="group" aria-label="View" className="inline-flex rounded-md border border-[rgba(var(--tint-rgb),0.1)] p-0.5">
+      {(["write", "graph"] as const).map((v) => (
+        <button
+          key={v}
+          onClick={() => onChange(v)}
+          aria-pressed={view === v}
+          className={`rounded px-3 py-1 text-[12.5px] capitalize transition-colors ${view === v ? "bg-[rgba(var(--tint-rgb),0.12)] text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+        >
+          {v}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function JournalTab({ onOpenAnalysis }: { onOpenAnalysis?: (id: string) => void } = {}) {
+  const [view, setViewState] = useState<"write" | "graph">(() => {
+    try { return localStorage.getItem("ts-reviews-view") === "graph" ? "graph" : "write"; } catch { return "write"; }
+  });
+  const setView = (v: "write" | "graph") => {
+    setViewState(v);
+    try { localStorage.setItem("ts-reviews-view", v); } catch { /* ignore */ }
+  };
   const [type, setType] = useState<ReviewType>("daily");
   const [start, setStart] = useState(() => periodStartFor("daily", new Date()));
   const [draft, setDraft] = useState<PeriodReview>(() => emptyReview("daily", start));
@@ -221,7 +247,6 @@ function JournalTab() {
     return r?.plan.trim() ? r.plan.trim() : "";
   }, [all, type, start]);
 
-  const history = all.filter((r) => r.type === type && !isBlank(r)).slice(0, 14);
 
   const statusEl =
     cloud === "syncing" ? (
@@ -242,30 +267,34 @@ function JournalTab() {
       </span>
     ) : null;
 
-  // Strip of recent periods so any day/week is one tap away; a dot marks the ones already written.
-  const strip = useMemo(() => {
-    const n = type === "daily" ? 14 : 8;
-    const stepDays = type === "weekly" ? 7 : 1;
-    const nowStart = periodStartFor(type, new Date());
-    let endKey = nowStart;
-    const behind = (fromKey(nowStart).getTime() - fromKey(start).getTime()) / 86_400_000 / stepDays;
-    if (behind > n - 1) endKey = toKey(addDays(fromKey(start), (n - 1) * stepDays));
-    if (endKey > nowStart) endKey = nowStart;
-    const written = new Set(all.filter((r) => r.type === type && !isBlank(r)).map((r) => r.start));
-    return Array.from({ length: n }, (_, k) => {
-      const key = toKey(addDays(fromKey(endKey), -(n - 1 - k) * stepDays));
-      return { key, done: written.has(key) };
-    });
-  }, [type, start, all]);
+  const words = (s: string) => (s.trim() ? s.trim().split(/\s+/).length : 0);
 
-  const stripRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    const box = stripRef.current;
-    const el = box?.querySelector<HTMLElement>('[data-on="true"]');
-    if (!box || !el) return;
-    // Centre the selected period inside the strip only (never scroll the whole page).
-    box.scrollTo({ left: el.offsetLeft - box.clientWidth / 2 + el.clientWidth / 2, behavior: "smooth" });
-  }, [start, type]);
+  // Every written period of this type, plus today and the open one, grouped by month for the entries tree.
+  const entries = useMemo(() => {
+    const map = new Map<string, { key: string; blank: boolean; rating: number | null }>();
+    for (const r of all) if (r.type === type) map.set(r.start, { key: r.start, blank: isBlank(r), rating: r.rating ?? null });
+    const today = periodStartFor(type, new Date());
+    if (!map.has(today)) map.set(today, { key: today, blank: true, rating: null });
+    if (!map.has(start)) map.set(start, { key: start, blank: true, rating: null });
+    return [...map.values()]
+      .filter((e) => !e.blank || e.key === start || e.key === today)
+      .sort((x, y) => (x.key < y.key ? 1 : -1));
+  }, [all, type, start]);
+
+  const groups = useMemo(() => {
+    const out: { label: string; items: typeof entries }[] = [];
+    for (const e of entries) {
+      const label = fromKey(e.key).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+      const last = out[out.length - 1];
+      if (last && last.label === label) last.items.push(e);
+      else out.push({ label, items: [e] });
+    }
+    return out;
+  }, [entries]);
+
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const totalWords = PROMPTS.reduce((t, p) => t + words(draft[p.key]), 0);
+  const jumpTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   const relative = (() => {
     const today = periodStartFor(type, new Date());
@@ -276,108 +305,159 @@ function JournalTab() {
     return `${diff} ${type === "daily" ? "days" : "weeks"} ago`;
   })();
 
-  return (
-    <div className="stagger space-y-8">
-      {/* Mode + streak */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-full border border-white/10 bg-white/[0.04] p-1">
-          {(["daily", "weekly"] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => switchType(t)}
-              className={`rounded-full px-5 py-1.5 text-[13px] font-medium capitalize transition ${
-                type === t ? "bg-white/[0.16] text-foreground shadow-[0_1px_0_rgba(255,255,255,0.08)_inset]" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-        {streak > 0 && (
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-[12.5px] text-muted-foreground">
-            <Glyph value="flame" className="h-4 w-4" style={{ color: "var(--theme-metric-accent)" }} />
-            <b className="metric-num text-foreground">{streak}</b> day streak
-          </span>
-        )}
-      </div>
+  if (view === "graph") {
+    return (
+      <ReviewGraph
+        reviews={all}
+        lead={<ViewSwitch view={view} onChange={setView} />}
+        onOpenReview={(t, s) => {
+          go(t, s);
+          setView("write");
+        }}
+        onOpenAnalysis={(id) => onOpenAnalysis?.(id)}
+        onWrite={() => setView("write")}
+      />
+    );
+  }
 
-      {/* Period header + strip */}
-      <Card className="dashboard-widget overflow-hidden p-0">
-        <div className="flex items-center justify-between gap-3 px-4 pb-4 pt-5 sm:px-6">
-          <button onClick={() => step(-1)} className="grid h-10 w-10 place-items-center rounded-full border border-white/10 bg-white/[0.04] transition hover:bg-white/[0.1]" aria-label="Previous">
-            <ChevronLeft className="h-[18px] w-[18px]" />
-          </button>
-          <div className="min-w-0 text-center">
-            <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">{relative}</div>
-            <div className="mt-1.5 truncate text-[1.35rem] font-semibold leading-tight tracking-tight sm:text-[1.6rem]">{periodLabel(type, start)}</div>
+  const ratingWord = draft.rating ? ["", "Rough", "Meh", "Okay", "Good", "Great"][draft.rating] : "Not rated";
+
+  return (
+    <div className="grid gap-10 lg:grid-cols-[220px_minmax(0,1fr)_180px]">
+      {/* ── Entries tree (left) ── */}
+      <aside className="order-2 lg:order-1 lg:sticky lg:top-6 lg:max-h-[calc(100vh-120px)] lg:self-start lg:overflow-y-auto">
+        <div className="mb-4 flex items-center justify-between px-2">
+          <span className="jd-label">Entries</span>
+          <span className="metric-num text-[11px] text-muted-foreground">{entries.filter((e) => !e.blank).length}</span>
+        </div>
+        <div className="space-y-px">
+          {groups.map((g) => {
+            const shut = !!collapsed[g.label];
+            return (
+              <div key={g.label}>
+                <button
+                  onClick={() => setCollapsed((s) => ({ ...s, [g.label]: !s[g.label] }))}
+                  aria-expanded={!shut}
+                  className="flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-[12.5px] font-medium text-foreground/80 transition-colors hover:bg-[rgba(var(--tint-rgb),0.05)]"
+                >
+                  <ChevronRight className={`h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-200 ${shut ? "" : "rotate-90"}`} />
+                  <span className="min-w-0 flex-1 truncate">{g.label}</span>
+                  <span className="metric-num text-[11px] font-normal text-muted-foreground">{g.items.filter((e) => !e.blank).length}</span>
+                </button>
+                {!shut && (
+                  <ul className="mb-2 ml-3.5 border-l border-[rgba(var(--tint-rgb),0.07)] pl-1.5">
+                    {g.items.map((e) => {
+                      const on = e.key === start;
+                      const label = type === "daily"
+                        ? fromKey(e.key).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })
+                        : periodLabel(type, e.key);
+                      return (
+                        <li key={e.key}>
+                          <button
+                            onClick={() => go(type, e.key)}
+                            aria-current={on ? "true" : undefined}
+                            className={`flex w-full items-center gap-2 rounded-md px-2 py-[5px] text-left text-[12.5px] transition-colors ${
+                              on
+                                ? "bg-[rgba(var(--tint-rgb),0.1)] text-foreground"
+                                : "text-muted-foreground hover:bg-[rgba(var(--tint-rgb),0.05)] hover:text-foreground"
+                            }`}
+                          >
+                            <span className="min-w-0 flex-1 truncate">{label}</span>
+                            {e.blank ? (
+                              <span className="h-1.5 w-1.5 shrink-0 rounded-full border border-[rgba(var(--tint-rgb),0.25)]" title="Not written yet" />
+                            ) : (
+                              <span className="metric-num shrink-0 text-[11px] text-muted-foreground">{e.rating ?? "–"}</span>
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </aside>
+
+      {/* ── Document (centre) ── */}
+      <main className="order-1 min-w-0 lg:order-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[rgba(var(--tint-rgb),0.08)] pb-3">
+          <div className="flex items-center gap-5">
+            <ViewSwitch view={view} onChange={setView} />
+            {(["daily", "weekly"] as const).map((t) => (
+              <button
+                key={t}
+                onClick={() => switchType(t)}
+                aria-pressed={type === t}
+                className={`relative pb-1 text-[13px] capitalize transition-colors ${type === t ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                {t}
+                {type === t && <span className="absolute inset-x-0 -bottom-px h-px" style={{ background: "var(--theme-metric-accent)" }} />}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-4">
+            {statusEl}
+            {streak > 0 && (
+              <span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
+                <Glyph value="flame" className="h-3.5 w-3.5" style={{ color: "var(--theme-metric-accent)" }} />
+                <b className="metric-num font-semibold text-foreground">{streak}</b> day streak
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-9 flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <div className="jd-label">{relative}</div>
+            <h2 className="mt-2.5 text-[2.2rem] font-normal leading-[1.04] tracking-[-0.02em] sm:text-[2.7rem]" style={{ fontFamily: '"Instrument Serif", ui-serif, Georgia, serif' }}>
+              {periodLabel(type, start)}
+            </h2>
             {!isCurrent && (
-              <button onClick={() => go(type, periodStartFor(type, new Date()))} className="mt-1.5 text-[12px] text-muted-foreground underline-offset-4 transition hover:text-foreground hover:underline">
+              <button onClick={() => go(type, periodStartFor(type, new Date()))} className="mt-2 text-[12px] text-muted-foreground underline-offset-4 transition hover:text-foreground hover:underline">
                 Jump to {type === "daily" ? "today" : "this week"}
               </button>
             )}
           </div>
-          <button onClick={() => step(1)} className="grid h-10 w-10 place-items-center rounded-full border border-white/10 bg-white/[0.04] transition hover:bg-white/[0.1]" aria-label="Next">
-            <ChevronRight className="h-[18px] w-[18px]" />
-          </button>
+          <div className="flex shrink-0 items-center gap-1 pt-1">
+            <button onClick={() => step(-1)} aria-label="Previous" className="grid h-8 w-8 place-items-center rounded-md text-muted-foreground transition hover:bg-[rgba(var(--tint-rgb),0.07)] hover:text-foreground">
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button onClick={() => step(1)} aria-label="Next" className="grid h-8 w-8 place-items-center rounded-md text-muted-foreground transition hover:bg-[rgba(var(--tint-rgb),0.07)] hover:text-foreground">
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
-        <div ref={stripRef} className="relative flex gap-1.5 overflow-x-auto border-t border-white/[0.07] px-3 py-3 sm:px-5 [scrollbar-width:none]">
-          {strip.map(({ key, done }) => {
-            const d = fromKey(key);
-            const on = key === start;
-            return (
-              <button
-                key={key}
-                onClick={() => go(type, key)}
-                data-on={on}
-                className={`flex min-w-[52px] flex-1 flex-col items-center gap-1 rounded-xl border px-2 py-2 transition ${
-                  on ? "border-white/30 bg-white/[0.1]" : "border-transparent hover:bg-white/[0.05]"
-                }`}
-              >
-                <span className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-                  {type === "daily" ? d.toLocaleDateString(undefined, { weekday: "short" }) : d.toLocaleDateString(undefined, { month: "short" })}
-                </span>
-                <span className="metric-num text-[15px] font-semibold leading-none">{d.getDate()}</span>
-                <span className="h-1.5 w-1.5 rounded-full" style={{ background: done ? "var(--theme-metric-accent)" : "rgba(255,255,255,0.12)" }} />
-              </button>
-            );
-          })}
-        </div>
-      </Card>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="space-y-6">
-          {prevPlan && (
-            <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-4 pl-5 sm:p-5 sm:pl-6">
-              <span className="absolute inset-y-3 left-0 w-[3px] rounded-full" style={{ background: "var(--theme-metric-accent)" }} />
-              <div className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-                Your plan from {type === "daily" ? "yesterday" : "last week"}
-              </div>
-              <div className="mt-2 whitespace-pre-wrap text-[14px] leading-relaxed">{prevPlan}</div>
-            </div>
-          )}
+        {prevPlan && (
+          <blockquote className="mt-8 border-l-2 pl-4" style={{ borderColor: "var(--theme-metric-accent)" }}>
+            <div className="jd-label">Plan from {type === "daily" ? "yesterday" : "last week"}</div>
+            <p className="mt-2 whitespace-pre-wrap text-[14px] leading-[1.7] text-foreground/85">{prevPlan}</p>
+          </blockquote>
+        )}
 
-          {/* Rating + mindset */}
-          <Card className="dashboard-widget space-y-6 p-5 sm:p-6">
-            <div>
-              <div className="flex items-baseline justify-between">
-                <div className="text-[15px] font-semibold">How was your {type === "daily" ? "day" : "week"}?</div>
-                <span className="text-[12px] text-muted-foreground">
-                  {draft.rating ? ["", "Rough", "Meh", "Okay", "Good", "Great"][draft.rating] : "Tap to rate"}
-                </span>
-              </div>
-              <div className="mt-3 grid grid-cols-5 gap-2">
+        {/* Properties */}
+        <section id="jd-props" className="mt-8 scroll-mt-6 divide-y divide-[rgba(var(--tint-rgb),0.07)] border-y border-[rgba(var(--tint-rgb),0.07)]">
+          <div className="grid grid-cols-[104px_minmax(0,1fr)] items-center gap-4 py-3.5">
+            <span className="jd-label">Rating</span>
+            <div className="flex flex-wrap items-center gap-3">
+              <div role="radiogroup" aria-label="Rating" className="flex gap-1.5">
                 {[1, 2, 3, 4, 5].map((n) => {
+                  const on = draft.rating === n;
                   const lit = (draft.rating ?? 0) >= n;
                   return (
                     <button
                       key={n}
-                      onClick={() => edit({ rating: draft.rating === n ? null : n })}
+                      role="radio"
+                      aria-checked={on}
                       aria-label={`${n} of 5`}
-                      className="h-11 rounded-xl border text-[14px] font-semibold transition active:scale-[0.97]"
+                      onClick={() => edit({ rating: draft.rating === n ? null : n })}
+                      className="grid h-8 w-8 place-items-center rounded-md border text-[13px] font-medium transition active:scale-[0.96]"
                       style={{
-                        borderColor: lit ? "color-mix(in srgb, var(--theme-metric-accent) 55%, transparent)" : "rgba(255,255,255,0.1)",
-                        background: lit ? "color-mix(in srgb, var(--theme-metric-accent) 16%, transparent)" : "rgba(255,255,255,0.03)",
-                        color: lit ? "var(--theme-metric-accent)" : "rgba(255,255,255,0.55)",
+                        borderColor: lit ? "color-mix(in srgb, var(--theme-metric-accent) 50%, transparent)" : "rgba(var(--tint-rgb),0.1)",
+                        background: lit ? "color-mix(in srgb, var(--theme-metric-accent) 14%, transparent)" : "transparent",
+                        color: lit ? "var(--theme-metric-accent)" : "rgba(var(--tint-rgb),0.5)",
                       }}
                     >
                       {n}
@@ -385,86 +465,80 @@ function JournalTab() {
                   );
                 })}
               </div>
+              <span className="text-[12.5px] text-muted-foreground">{ratingWord}</span>
             </div>
-            <div>
-              <div className="text-[15px] font-semibold">Mindset</div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {MOODS.map((mo) => {
-                  const on = draft.mood === mo;
-                  return (
-                    <button
-                      key={mo}
-                      onClick={() => edit({ mood: on ? null : mo })}
-                      className="rounded-full border px-4 py-1.5 text-[13px] transition active:scale-[0.97]"
-                      style={{
-                        borderColor: on ? "rgba(255,255,255,0.4)" : "rgba(255,255,255,0.1)",
-                        background: on ? "rgba(255,255,255,0.14)" : "transparent",
-                        color: on ? "inherit" : "rgba(255,255,255,0.62)",
-                        fontWeight: on ? 600 : 400,
-                      }}
-                    >
-                      {mo}
-                    </button>
-                  );
-                })}
-              </div>
+          </div>
+          <div className="grid grid-cols-[104px_minmax(0,1fr)] items-start gap-4 py-3.5">
+            <span className="jd-label pt-2">Mindset</span>
+            <div className="flex flex-wrap gap-1.5">
+              {MOODS.map((mo) => {
+                const on = draft.mood === mo;
+                return (
+                  <button
+                    key={mo}
+                    aria-pressed={on}
+                    onClick={() => edit({ mood: on ? null : mo })}
+                    className={`rounded-md px-2.5 py-1 text-[12.5px] transition ${on ? "bg-[rgba(var(--tint-rgb),0.12)] font-medium text-foreground" : "text-muted-foreground hover:bg-[rgba(var(--tint-rgb),0.06)] hover:text-foreground"}`}
+                  >
+                    {mo}
+                  </button>
+                );
+              })}
             </div>
-          </Card>
+          </div>
+        </section>
 
-          {/* Prompts */}
+        {/* Writing sections */}
+        <div className="mt-10 space-y-11">
           {PROMPTS.map((p, idx) => (
-            <Card key={p.key} className="p-6 sm:p-7">
-              <label className="flex items-center gap-3">
-                <span className="metric-num grid h-6 w-6 place-items-center rounded-full border border-white/12 text-[11px] text-muted-foreground">{idx + 1}</span>
-                <span className="text-[15px] font-semibold">{p.label}</span>
-              </label>
+            <section key={p.key} id={`jd-${p.key}`} className="scroll-mt-6">
+              <div className="flex items-baseline justify-between gap-3">
+                <h3 className="flex items-baseline gap-3 text-[16px] font-semibold tracking-[-0.01em]">
+                  <span className="metric-num text-[11px] font-normal text-muted-foreground">{String(idx + 1).padStart(2, "0")}</span>
+                  {p.label}
+                </h3>
+                <span className="metric-num text-[11px] text-muted-foreground">{words(draft[p.key])} words</span>
+              </div>
               <Textarea
                 value={draft[p.key]}
                 onChange={(e) => edit({ [p.key]: e.target.value } as Partial<PeriodReview>)}
                 onBlur={flush}
                 placeholder={p.hint}
-                rows={3}
-                className="jr-area mt-3 w-full rounded-xl border-white/10 bg-white/[0.03] px-4 py-3 text-[14px] leading-relaxed focus-visible:border-white/30 focus-visible:ring-0"
+                rows={4}
+                aria-label={p.label}
+                className="jd-area mt-2.5 min-h-[7rem] w-full resize-y rounded-none border-0 border-b border-[rgba(var(--tint-rgb),0.1)] bg-transparent px-0 py-2 text-[15px] leading-[1.75] shadow-none transition-colors focus-visible:border-[rgba(var(--tint-rgb),0.4)] focus-visible:ring-0"
               />
-            </Card>
+            </section>
           ))}
-          <div className="flex min-h-6 items-center justify-end px-1">{statusEl}</div>
         </div>
+        <p className="mt-10 text-[12px] text-muted-foreground">
+          {totalWords} {totalWords === 1 ? "word" : "words"} in this {type === "daily" ? "day" : "week"}
+        </p>
+      </main>
 
-        {/* Recent */}
-        <aside className="lg:sticky lg:top-6 lg:self-start">
-          <Card className="dashboard-widget p-5">
-            <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">Past {type} reviews</div>
-            {history.length === 0 ? (
-              <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">Nothing written yet. Your first review will show up here.</p>
-            ) : (
-              <ul className="mt-3 space-y-1">
-                {history.map((r) => (
-                  <li key={r.start}>
-                    <button
-                      onClick={() => go(type, r.start)}
-                      className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-white/[0.06] ${
-                        r.start === start ? "bg-white/[0.09]" : ""
-                      }`}
-                    >
-                      <span className="min-w-0 truncate text-[13px]">{periodLabel(type, r.start)}</span>
-                      <span className="flex shrink-0 items-center gap-[3px]" aria-label={r.rating ? `${r.rating} of 5` : "not rated"}>
-                        {[1, 2, 3, 4, 5].map((n) => (
-                          <span
-                            key={n}
-                            className="h-1.5 w-1.5 rounded-full"
-                            style={{ background: (r.rating ?? 0) >= n ? "var(--theme-metric-accent)" : "rgba(255,255,255,0.12)" }}
-                          />
-                        ))}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-        </aside>
-      </div>
+      {/* ── Outline (right) ── */}
+      <aside className="order-3 hidden lg:sticky lg:top-6 lg:block lg:self-start">
+        <div className="jd-label mb-3">Outline</div>
+        <ul className="border-l border-[rgba(var(--tint-rgb),0.08)]">
+          {[{ id: "jd-props", label: "Properties", n: null as number | null }, ...PROMPTS.map((p) => ({ id: `jd-${p.key}`, label: p.label, n: words(draft[p.key]) as number | null }))].map((o) => (
+            <li key={o.id}>
+              <button
+                onClick={() => jumpTo(o.id)}
+                className="-ml-px flex w-[calc(100%+1px)] items-center justify-between gap-2 border-l border-transparent py-1.5 pl-3 pr-1 text-left text-[12.5px] text-muted-foreground transition-colors hover:border-[rgba(var(--tint-rgb),0.45)] hover:text-foreground"
+              >
+                <span className="truncate">{o.label}</span>
+                {o.n !== null && o.n > 0 && <span className="metric-num text-[10.5px] opacity-70">{o.n}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="jd-label mb-2 mt-8">This {type === "daily" ? "day" : "week"}</div>
+        <dl className="space-y-1.5 text-[12.5px]">
+          <div className="flex justify-between"><dt className="text-muted-foreground">Rating</dt><dd className="metric-num">{draft.rating ? `${draft.rating} / 5` : "—"}</dd></div>
+          <div className="flex justify-between"><dt className="text-muted-foreground">Mindset</dt><dd>{draft.mood ?? "—"}</dd></div>
+          <div className="flex justify-between"><dt className="text-muted-foreground">Words</dt><dd className="metric-num">{totalWords}</dd></div>
+        </dl>
+      </aside>
     </div>
   );
 }

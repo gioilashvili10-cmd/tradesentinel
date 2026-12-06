@@ -25,6 +25,7 @@ import {
   type Shot,
 } from "@/lib/analyses";
 import type { CloudStatus } from "@/lib/reviews";
+import { AnalysesWorkspace } from "@/components/reviews/AnalysesWorkspace";
 
 const BIAS: Bias[] = ["Bullish", "Bearish", "Range"];
 
@@ -98,97 +99,7 @@ export function AnalysesTab({ analyses, cloud }: { analyses: Analysis[]; cloud: 
 
   if (open) return <AnalysisDoc a={open} onBack={() => setOpenId(null)} note={cloudNote} />;
 
-  return (
-    <Card className="dashboard-widget p-0">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-        <div className="flex flex-wrap gap-1.5 text-xs">
-          {(["all", ...STATUS_ORDER] as const).map((f) => {
-            const n = f === "all" ? analyses.length : analyses.filter((a) => a.status === f).length;
-            return (
-              <button
-                key={f}
-                onClick={() => setFilter(f)}
-                className={`rounded-full border px-3.5 py-1 transition ${filter === f ? "border-white/30 bg-white/[0.1] font-semibold" : "border-transparent opacity-60 hover:opacity-100"}`}
-              >
-                {f === "all" ? "All" : STATUS_META[f].label} <span className="opacity-60">{n}</span>
-              </button>
-            );
-          })}
-        </div>
-        {naming ? (
-          <div className="flex items-center gap-2">
-            <input
-              autoFocus
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void create();
-                if (e.key === "Escape") setNaming(false);
-              }}
-              placeholder={nextAnalysisName()}
-              className="w-48 rounded-lg border border-white/20 bg-transparent px-3 py-1.5 text-sm outline-none focus:border-white/50"
-            />
-            <button onClick={() => void create()} className="rounded-lg border border-white/30 bg-white/15 px-3 py-1.5 text-sm font-semibold hover:bg-white/25">
-              Create
-            </button>
-            <button onClick={() => setNaming(false)} className="rounded-full p-1.5 hover:bg-white/10" aria-label="Cancel">
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        ) : (
-          <button
-            onClick={() => setNaming(true)}
-            className="flex items-center gap-2 rounded-full border border-white/25 bg-white/[0.07] px-4 py-1.5 text-sm font-semibold transition hover:bg-white/[0.14]"
-          >
-            <FilePlus2 className="h-4 w-4" /> New analysis
-          </button>
-        )}
-      </div>
-
-      <div className="hidden grid-cols-[1fr_130px_110px_90px_70px] gap-3 border-y border-white/[0.07] px-5 py-2.5 text-[10px] font-medium uppercase tracking-[0.22em] opacity-50 md:grid">
-        <span>Name</span>
-        <span>Status</span>
-        <span>Date</span>
-        <span>Bias</span>
-        <span className="text-right">Shots</span>
-      </div>
-
-      {list.length === 0 ? (
-        <p className="px-5 py-10 text-center text-sm opacity-60">
-          {analyses.length === 0
-            ? "No analyses yet. Press “New analysis”, give it a name, then add screenshots here or from the Whiteboard."
-            : "Nothing with that status."}
-        </p>
-      ) : (
-        <ul>
-          {list.map((a) => (
-            <li key={a.id}>
-              <button
-                onClick={() => setOpenId(a.id)}
-                className="group grid w-full grid-cols-[auto_1fr] items-center gap-3 border-b border-white/[0.05] px-5 py-3.5 text-left transition hover:bg-white/[0.035] md:grid-cols-[1fr_130px_110px_90px_70px]"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <Thumb a={a} />
-                  <span className="truncate text-[14px] font-semibold tracking-tight">{a.name}</span>
-                </div>
-                <div className="col-span-2 flex items-center gap-3 md:contents">
-                  <span>
-                    <StatusTag status={a.status} />
-                  </span>
-                  <span className="text-xs opacity-70">
-                    {new Date(a.day + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
-                  </span>
-                  <span className="text-xs opacity-70">{a.bias ?? "—"}</span>
-                  <span className="text-right text-xs tabular-nums opacity-70 md:text-right">{a.shots.length}</span>
-                </div>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {cloudNote && <div className="px-5 py-3">{cloudNote}</div>}
-    </Card>
-  );
+  return <AnalysesWorkspace analyses={analyses} onOpen={setOpenId} note={cloudNote} />;
 }
 
 function AnalysisDoc({ a, onBack, note }: { a: Analysis; onBack: () => void; note: React.ReactNode }) {
