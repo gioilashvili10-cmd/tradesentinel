@@ -48,7 +48,6 @@ const hz = (id: string) => {
   for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); }
   return ((h >>> 0) % 2000) / 1000 - 1;
 };
-const KIND_Z: Record<NodeKind, number> = { review: 0.3, trade: 0.55, analysis: 0.8, shot: 0.8 };
 /** A fixed field of distant stars; they drift a little as the camera turns, which is what makes the space feel deep. */
 const STARS = (() => {
   let a = 1234567;
@@ -102,22 +101,27 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
   const world = useMemo(() => {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const n of built.nodes) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x); y1 = Math.max(y1, n.y); }
-    if (!Number.isFinite(x0)) return { cx: 0, cy: 0, ext: 600 };
-    return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, ext: Math.max(600, x1 - x0, y1 - y0) };
+    if (!Number.isFinite(x0)) return { cx: 0, cy: 0, ext: 600, d0: 0, d1: 1 };
+    let d0 = Infinity, d1 = -Infinity;
+    for (const n of built.nodes) { const t = Date.parse(n.date); if (Number.isFinite(t)) { d0 = Math.min(d0, t); d1 = Math.max(d1, t); } }
+    if (!Number.isFinite(d0)) { d0 = 0; d1 = 1; }
+    return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, ext: Math.max(600, x1 - x0, y1 - y0), d0, d1 };
   }, [built]);
   const zOf = useCallback((n: GNode) => {
-    const base = hz(n.parent ?? n.id) * world.ext * 0.3 * KIND_Z[n.kind];
-    return n.kind === "shot" ? base + hz(n.id) * world.ext * 0.04 : base;
+    // Depth is time: the oldest records sit at the back, the newest at the front.
+    const t = Date.parse(n.date);
+    const f = Number.isFinite(t) ? (t - world.d0) / Math.max(1, world.d1 - world.d0) : 0.5;
+    return (f - 0.5) * world.ext * 0.8 + (n.kind === "shot" ? hz(n.id) * world.ext * 0.02 : 0);
   }, [world]);
   const projPt = useCallback((X: number, Y: number, Z: number) => {
-    const { yaw, pitch } = rotRef.current;
+    const { yaw, pitch } = rot;
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
     const x1 = X * cy + Z * sy, z1 = -X * sy + Z * cy;
     const y2 = Y * cp - z1 * sp, z2 = Y * sp + z1 * cp;
     const F = world.ext * 1.7;
     const s = clamp(F / (F - z2), 0.45, 2.4);
     return { x: world.cx + x1 * s, y: world.cy + y2 * s, s, z: z2, t: clamp(0.5 + z2 / (world.ext * 1.1), 0, 1) };
-  }, [world]);
+  }, [world, rot]);
   const pj = useCallback((n: GNode) => {
     const p = pos[n.id] ?? n;
     return projPt(p.x - world.cx, p.y - world.cy, zOf(n));
@@ -342,7 +346,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
       out.push(d);
     }
     return out;
-  }, [world, projPt, rot]);
+  }, [world, projPt]);
 
   const counts = useMemo(() => {
     const c: Record<NodeKind, number> = { review: 0, trade: 0, analysis: 0, shot: 0 };
@@ -565,7 +569,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
               <div className="pointer-events-none absolute bottom-2.5 left-3 flex items-center gap-3 text-[10px] text-muted-foreground" style={{ fontFamily: MONO }}>
                 <span className="flex items-center gap-1.5"><i className="inline-block h-px w-4 bg-[rgba(var(--tint-rgb),0.4)]" />contains</span>
                 <span className="flex items-center gap-1.5"><i className="inline-block w-4 border-t border-dashed border-[rgba(var(--tint-rgb),0.4)]" />same day</span>
-                <span className="hidden sm:inline opacity-70">drag to orbit · shift+drag to pan · scroll to zoom</span>
+                <span className="hidden sm:inline opacity-70">drag to orbit · shift+drag to pan · depth = time (newest in front)</span>
               </div>
               <div className="pointer-events-none absolute bottom-2.5 right-3 text-[10px] text-muted-foreground" style={{ fontFamily: MONO }}>
                 {built.nodes.length} records{built.unlinked ? ` · ${built.unlinked} unlinked` : ""}
