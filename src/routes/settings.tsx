@@ -13,6 +13,7 @@ import { BillingSection } from "@/components/settings/BillingSection";
 import { AppearanceSection } from "@/components/settings/AppearanceSection";
 import { ArchivesSection } from "@/components/settings/ArchivesSection";
 import { ProGate } from "@/components/ProGate";
+import { useLang, LANGS } from "@/lib/i18n";
 import { DesktopAppCard } from "@/components/settings/DesktopAppCard";
 
 export const Route = createFileRoute("/settings")({
@@ -68,6 +69,7 @@ async function signedUrlFor(path: string): Promise<string | null> {
 }
 
 function SettingsPage() {
+  const { t, lang, setLang } = useLang();
   const navigate = useNavigate();
   const { tab } = Route.useSearch();
   const [session, setSession] = useState<Session | null>(getSession());
@@ -152,7 +154,7 @@ function SettingsPage() {
     setNameBusy(true);
     try {
       await saveDisplayName(session!.userId, session!.email, trimmed);
-      toast.success("Username saved.");
+      toast.success(t("Username saved."));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not save username.");
     } finally {
@@ -164,9 +166,9 @@ function SettingsPage() {
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 lg:py-12">
       <div className="mb-8">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Settings</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{t("Settings")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Manage your profile and subscription. Changes sync everywhere instantly.
+          {t("Manage your profile and subscription. Changes sync everywhere instantly.")}
         </p>
       </div>
 
@@ -188,7 +190,7 @@ function SettingsPage() {
               value={v}
               className="ap-tab relative -mb-px h-11 px-0.5 text-[13.5px] font-medium capitalize tracking-tight"
             >
-              {v}
+              {t(v)}
             </TabsTrigger>
           ))}
         </TabsList>
@@ -202,7 +204,7 @@ function SettingsPage() {
         <div className="mb-5 flex items-center gap-2">
           <UserIcon className="h-4 w-4 text-primary" />
           <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
-            Profile
+            {t("Profile")}
           </h2>
         </div>
 
@@ -223,9 +225,9 @@ function SettingsPage() {
           </div>
 
           <div className="flex-1">
-            <div className="text-sm font-semibold text-foreground">Profile photo</div>
+            <div className="text-sm font-semibold text-foreground">{t("Profile photo")}</div>
             <div className="mt-0.5 text-xs text-muted-foreground">
-              PNG, JPG, WEBP or GIF. Max 4 MB.
+              {t("PNG, JPG, WEBP or GIF. Max 4 MB.")}
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               <input
@@ -247,7 +249,7 @@ function SettingsPage() {
                 className="gap-2"
               >
                 {session.avatarUrl ? <Upload className="h-4 w-4" /> : <Camera className="h-4 w-4" />}
-                {session.avatarUrl ? "Replace photo" : "Upload photo"}
+                {session.avatarUrl ? t("Replace photo") : t("Upload photo")}
               </Button>
               {session.avatarUrl && (
                 <Button
@@ -259,7 +261,7 @@ function SettingsPage() {
                   className="gap-2 text-destructive hover:text-destructive"
                 >
                   <Trash2 className="h-4 w-4" />
-                  Remove photo
+                  {t("Remove photo")}
                 </Button>
               )}
             </div>
@@ -269,10 +271,10 @@ function SettingsPage() {
         {/* Username row */}
         <div className="pt-6">
           <Label htmlFor="username" className="text-sm font-semibold text-foreground">
-            Username
+            {t("Username")}
           </Label>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Shown in the sidebar, header, and shared trade cards.
+            {t("Shown in the sidebar, header, and shared trade cards.")}
           </p>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-start">
             <div className="flex-1">
@@ -280,7 +282,7 @@ function SettingsPage() {
                 id="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="Your display name"
+                placeholder={t("Your display name")}
                 maxLength={40}
                 autoComplete="off"
                 className="bg-background/70"
@@ -305,18 +307,36 @@ function SettingsPage() {
               ) : (
                 <Save className="h-4 w-4" />
               )}
-              {nameBusy ? "Saving…" : "Save username"}
+              {nameBusy ? t("Saving…") : t("Save username")}
             </Button>
           </div>
         </div>
 
         {/* Email (read-only) */}
         <div className="mt-6 border-t border-border/50 pt-6">
-          <Label className="text-sm font-semibold text-foreground">Email</Label>
+          <Label className="text-sm font-semibold text-foreground">{t("Email")}</Label>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Your sign-in email. Contact support to change.
+            {t("Your sign-in email. Contact support to change.")}
           </p>
           <Input value={session.email} readOnly className="mt-3 bg-background/40 text-muted-foreground" />
+        </div>
+      </section>
+      <section className="mt-6 rounded-2xl border border-border/60 bg-card/60 p-6 backdrop-blur">
+        <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">{t("Language")}</h2>
+        <p className="mt-2 text-xs text-muted-foreground">{t("Choose the language of the interface. Some parts are still being translated and stay in English for now.")}</p>
+        <div className="mt-4 grid grid-cols-3 gap-2" role="radiogroup" aria-label={t("Language")}>
+          {LANGS.map((l) => (
+            <button
+              key={l.id}
+              type="button"
+              role="radio"
+              aria-checked={lang === l.id}
+              onClick={() => setLang(l.id)}
+              className={`rounded-xl border px-3 py-3 text-sm font-medium transition-all active:scale-[0.97] ${lang === l.id ? "border-primary/50 bg-primary/10 text-foreground" : "border-border/60 text-muted-foreground hover:border-foreground/25 hover:text-foreground"}`}
+            >
+              {l.native}
+            </button>
+          ))}
         </div>
       </section>
           <div className="mt-6"><DesktopAppCard /></div>

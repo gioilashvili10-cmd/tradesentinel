@@ -1,3 +1,4 @@
+import { useLang } from "@/lib/i18n";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { GalaxyIcon } from "@/components/icons/GalaxyIcon";
 import { memo, useMemo } from "react";
@@ -41,6 +42,7 @@ const items = [
 
 
 function AppSidebarComponent() {
+  const { t } = useLang();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { isAdmin } = useIsAdmin();
   const isActive = (url: string) => (url === "/" ? pathname === "/" : pathname.startsWith(url));
@@ -88,7 +90,7 @@ function AppSidebarComponent() {
                     <SidebarMenuButton
                       asChild
                       isActive={active}
-                      tooltip={item.title}
+                      tooltip={t(item.title)}
                       className="relative h-10 rounded-xl data-[active=true]:bg-primary/8 data-[active=true]:text-primary"
                     >
                       <Link to={item.url} className="flex items-center gap-3">
@@ -101,7 +103,7 @@ function AppSidebarComponent() {
                         <item.icon
                           className={`h-4 w-4 shrink-0 ${active ? "text-primary drop-shadow-[0_0_6px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]" : ""}`}
                         />
-                        <span className={`truncate ${active ? "font-semibold" : "text-foreground/85"}`}>{item.title}</span>
+                        <span className={`truncate ${active ? "font-semibold" : "text-foreground/85"}`}>{t(item.title)}</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>

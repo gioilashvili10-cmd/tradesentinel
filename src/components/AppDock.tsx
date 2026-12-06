@@ -1,3 +1,4 @@
+import { useLang } from "@/lib/i18n";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { GalaxyIcon } from "@/components/icons/GalaxyIcon";
 import { memo, useMemo } from "react";
@@ -28,6 +29,7 @@ function useNavItems() {
  * The navigation inside the top bar (desktop / tablet). Icons only; the page you are on sits in a light pill (the name shows as a tooltip).
  */
 function IslandNavComponent() {
+  const { t } = useLang();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const visible = useNavItems();
   return (
@@ -35,7 +37,7 @@ function IslandNavComponent() {
       {visible.map((item) => {
         const active = pathname.startsWith(item.url);
         return (
-          <Link key={item.url} to={item.url} title={item.title} aria-label={item.title} aria-current={active ? "page" : undefined} className={`isl-nav-item ${active ? "is-active" : ""}`}>
+          <Link key={item.url} to={item.url} title={t(item.title)} aria-label={t(item.title)} aria-current={active ? "page" : undefined} className={`isl-nav-item ${active ? "is-active" : ""}`}>
             <item.icon className="isl-nav-icon" strokeWidth={1.7} />
           </Link>
         );
@@ -50,6 +52,7 @@ export const IslandNav = memo(IslandNavComponent);
  * bottom edge; on touch screens it stays visible. Only the hovered icon lifts.
  */
 function AppDockComponent() {
+  const { t } = useLang();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isActive = (url: string) => pathname.startsWith(url);
   const visible = useNavItems();
@@ -61,7 +64,7 @@ function AppDockComponent() {
       {visible.map((item) => {
         const active = isActive(item.url);
         return (
-          <Link key={item.url} to={item.url} data-dk aria-label={item.title} aria-current={active ? "page" : undefined} className={`dk-item ${active ? "is-active" : ""}`}>
+          <Link key={item.url} to={item.url} data-dk aria-label={t(item.title)} aria-current={active ? "page" : undefined} className={`dk-item ${active ? "is-active" : ""}`}>
             <span className="dk-tile">
               <item.icon className="dk-icon" strokeWidth={1.6} />
             </span>
