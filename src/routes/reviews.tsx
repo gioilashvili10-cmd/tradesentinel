@@ -15,8 +15,9 @@ import {
 import { Glyph } from "@/components/Glyph";
 import { PredictionStats } from "@/components/reviews/PredictionStats";
 import { AnalysesTab } from "@/components/reviews/AnalysesTab";
+import { ReviewGraph } from "@/components/reviews/ReviewGraph";
 import { ProGate } from "@/components/ProGate";
-import { loadAnalyses, onAnalysesChange, pullAnalysesFromCloud, type Analysis } from "@/lib/analyses";
+import { loadAnalyses, onAnalysesChange, pullAnalysesFromCloud, requestOpenAnalysis, type Analysis } from "@/lib/analyses";
 import {
   addDays,
   emptyReview,
@@ -117,7 +118,7 @@ function ReviewsPage() {
         </div>
       ) : (
         <div key="journal" className="rise-in">
-          <JournalTab />
+          <JournalTab onOpenAnalysis={(id) => { requestOpenAnalysis(id); pick("analyses"); }} />
         </div>
       )}
     </div>
@@ -142,7 +143,31 @@ function periodLabel(type: ReviewType, start: string): string {
   return `${s.toLocaleDateString(undefined, o)} – ${e.toLocaleDateString(undefined, { ...o, year: "numeric" })}`;
 }
 
-function JournalTab() {
+function ViewSwitch({ view, onChange }: { view: "write" | "graph"; onChange: (v: "write" | "graph") => void }) {
+  return (
+    <div role="group" aria-label="View" className="inline-flex rounded-md border border-[rgba(var(--tint-rgb),0.1)] p-0.5">
+      {(["write", "graph"] as const).map((v) => (
+        <button
+          key={v}
+          onClick={() => onChange(v)}
+          aria-pressed={view === v}
+          className={`rounded px-3 py-1 text-[12.5px] capitalize transition-colors ${view === v ? "bg-[rgba(var(--tint-rgb),0.12)] text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+        >
+          {v}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function JournalTab({ onOpenAnalysis }: { onOpenAnalysis?: (id: string) => void } = {}) {
+  const [view, setViewState] = useState<"write" | "graph">(() => {
+    try { return localStorage.getItem("ts-reviews-view") === "graph" ? "graph" : "write"; } catch { return "write"; }
+  });
+  const setView = (v: "write" | "graph") => {
+    setViewState(v);
+    try { localStorage.setItem("ts-reviews-view", v); } catch { /* ignore */ }
+  };
   const [type, setType] = useState<ReviewType>("daily");
   const [start, setStart] = useState(() => periodStartFor("daily", new Date()));
   const [draft, setDraft] = useState<PeriodReview>(() => emptyReview("daily", start));
@@ -279,6 +304,21 @@ function JournalTab() {
     return `${diff} ${type === "daily" ? "days" : "weeks"} ago`;
   })();
 
+  if (view === "graph") {
+    return (
+      <ReviewGraph
+        reviews={all}
+        lead={<ViewSwitch view={view} onChange={setView} />}
+        onOpenReview={(t, s) => {
+          go(t, s);
+          setView("write");
+        }}
+        onOpenAnalysis={(id) => onOpenAnalysis?.(id)}
+        onWrite={() => setView("write")}
+      />
+    );
+  }
+
   const ratingWord = draft.rating ? ["", "Rough", "Meh", "Okay", "Good", "Great"][draft.rating] : "Not rated";
 
   return (
@@ -343,6 +383,7 @@ function JournalTab() {
       <main className="order-1 min-w-0 lg:order-2">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[rgba(var(--tint-rgb),0.08)] pb-3">
           <div className="flex items-center gap-5">
+            <ViewSwitch view={view} onChange={setView} />
             {(["daily", "weekly"] as const).map((t) => (
               <button
                 key={t}
