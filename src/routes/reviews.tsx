@@ -85,7 +85,7 @@ function ReviewsPage() {
   };
 
   return (
-    <div className={`mx-auto px-4 py-8 sm:px-6 sm:py-10 ${tab === "journal" ? "max-w-[1240px]" : "max-w-6xl"}`}>
+    <div className={`mx-auto px-4 py-8 sm:px-6 sm:py-10 max-w-[1240px]`}>
       <div className="rise-in mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="text-[10px] font-medium uppercase tracking-[0.28em] opacity-55">Reviews</div>

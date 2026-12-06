@@ -30,6 +30,7 @@ export interface GNode {
   analysis?: Analysis;
   /** For screenshot nodes */
   parent?: string;
+  shotId?: string;
   caption?: string;
   createdAt?: string;
 }
@@ -98,7 +99,7 @@ export function buildGraph(reviews: PeriodReview[], trades: Trade[], analyses: A
     if (rid) edges.push({ a: rid, b: id, kind: "inferred" });
     for (const s of a.shots) {
       const sid = `s:${a.id}:${s.id}`;
-      add({ id: sid, kind: "shot", label: s.caption || "Screenshot", date: a.day, r: 3, x: 0, y: 0, parent: id, caption: s.caption, createdAt: s.createdAt, analysis: a });
+      add({ id: sid, kind: "shot", label: s.caption || "Screenshot", date: a.day, r: 3, x: 0, y: 0, parent: id, shotId: s.id, caption: s.caption, createdAt: s.createdAt, analysis: a });
       edges.push({ a: id, b: sid, kind: "explicit" });
     }
   }

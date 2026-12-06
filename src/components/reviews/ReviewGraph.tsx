@@ -3,17 +3,28 @@ import { useNavigate } from "@tanstack/react-router";
 import { ArrowUpRight, Maximize2, Minus, Plus, RotateCcw, Search, X } from "lucide-react";
 import { buildGraph, layoutGraph, type GNode, type NodeKind } from "@/lib/review-graph";
 import { loadTrades, type Trade } from "@/lib/trades";
-import { loadAnalyses, onAnalysesChange, STATUS_META, type Analysis } from "@/lib/analyses";
+import { fetchShotImage, loadAnalyses, onAnalysesChange, STATUS_META, type Analysis } from "@/lib/analyses";
 import { fromKey, type PeriodReview, type ReviewType } from "@/lib/reviews";
 import { fmtMoney } from "@/lib/format";
 
 interface Props {
   reviews: PeriodReview[];
-  /** Controls shown first in the toolbar (the Write / Graph switch). */
+  /** Controls shown first in the toolbar (the view switch). */
   lead: ReactNode;
   onOpenReview: (type: ReviewType, start: string) => void;
   onOpenAnalysis: (id: string) => void;
-  onWrite: () => void;
+  onWrite?: () => void;
+  /** Limit the graph to these record types (default: all). Trades are only loaded when included. */
+  kinds?: NodeKind[];
+  /** Controlled selection (the file explorer shares it). */
+  selected?: string | null;
+  onSelect?: (id: string | null) => void;
+  /** Ask the graph to select and centre a node (for example from the explorer). */
+  focusId?: string | null;
+  focusNonce?: number;
+  emptyTitle?: string;
+  emptyText?: string;
+  emptyAction?: string;
 }
 
 interface Cam {
@@ -41,7 +52,7 @@ function hay(n: GNode): string {
   return parts.join(" ").toLowerCase();
 }
 
-export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWrite }: Props) {
+export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWrite, kinds, selected: selectedProp, onSelect, focusId, focusNonce, emptyTitle, emptyText, emptyAction }: Props) {
   const navigate = useNavigate();
   const [trades, setTrades] = useState<Trade[]>([]);
   const [analyses, setAnalyses] = useState<Analysis[]>([]);
@@ -59,10 +70,10 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
   }, []);
 
   const built = useMemo(() => {
-    const g = buildGraph(reviews, trades, analyses);
+    const g = buildGraph(reviews, kinds && !kinds.includes("trade") ? [] : trades, analyses);
     layoutGraph(g);
     return g;
-  }, [reviews, trades, analyses]);
+  }, [reviews, trades, analyses, kinds]);
 
   // Positions the user dragged, remembered on this device. Everything else comes from the stable layout.
   const [pos, setPos] = useState<Record<string, { x: number; y: number }>>(() => {
@@ -72,7 +83,14 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
 
   const [hidden, setHidden] = useState<Set<NodeKind>>(new Set());
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selInner, setSelInner] = useState<string | null>(null);
+  const controlled = selectedProp !== undefined;
+  const selected = controlled ? selectedProp : selInner;
+  const setSelected = (v: string | null | ((s: string | null) => string | null)) => {
+    const next = typeof v === "function" ? v(selected) : v;
+    if (!controlled) setSelInner(next);
+    onSelect?.(next);
+  };
   const [hover, setHover] = useState<string | null>(null);
 
   const boxRef = useRef<HTMLDivElement | null>(null);
@@ -215,6 +233,11 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
     animateTo({ k, x: size.w / 2 - p.x * k, y: size.h / 2 - p.y * k });
   }, [built, place, animateTo, size]);
 
+  useEffect(() => {
+    if (focusId && size.w > 0) centerOn(focusId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusId, focusNonce]);
+
   /* ---------- search + focus ---------- */
   const q = query.trim().toLowerCase();
   const matches = useMemo(() => {
@@ -345,13 +368,15 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
           {empty ? (
             <div className="absolute inset-0 grid place-items-center px-6 text-center">
               <div className="max-w-sm">
-                <div className="jd-label">No connections yet</div>
+                <div className="jd-label">{emptyTitle ?? "No connections yet"}</div>
                 <p className="mt-3 text-[14px] leading-relaxed text-muted-foreground">
-                  Your trading knowledge will begin to take shape as you write reviews, log trades and save chart analyses.
+                  {emptyText ?? "Your trading knowledge will begin to take shape as you write reviews, log trades and save chart analyses."}
                 </p>
-                <button onClick={onWrite} className="mt-5 rounded-md border border-[rgba(var(--tint-rgb),0.18)] px-3.5 py-1.5 text-[13px] text-foreground transition-colors hover:bg-[rgba(var(--tint-rgb),0.07)]">
-                  Write a review
-                </button>
+                {onWrite && (
+                  <button onClick={onWrite} className="mt-5 rounded-md border border-[rgba(var(--tint-rgb),0.18)] px-3.5 py-1.5 text-[13px] text-foreground transition-colors hover:bg-[rgba(var(--tint-rgb),0.07)]">
+                    {emptyAction ?? "Write a review"}
+                  </button>
+                )}
               </div>
             </div>
           ) : (
@@ -464,6 +489,30 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
   );
 }
 
+/** Loads the image only when the inspector is showing it (images live in storage, not in the list data). */
+function Preview({ analysis, shotId }: { analysis: Analysis; shotId: string }) {
+  const shot = analysis.shots.find((s) => s.id === shotId) ?? analysis.shots[0];
+  const [img, setImg] = useState<string | undefined>(shot?.image);
+  useEffect(() => {
+    let alive = true;
+    setImg(shot?.image);
+    if (shot && !shot.image) {
+      void fetchShotImage(analysis.id, shot.id).then((r) => {
+        if (alive && r) setImg(r);
+      });
+    }
+    return () => {
+      alive = false;
+    };
+  }, [analysis.id, shot?.id, shot?.image]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!shot) return null;
+  return img ? (
+    <img src={img} alt={shot.caption || "Screenshot"} className="mt-4 max-h-44 w-full rounded-md border border-[rgba(var(--tint-rgb),0.1)] object-cover" />
+  ) : (
+    <div className="mt-4 h-24 w-full animate-pulse rounded-md bg-[rgba(var(--tint-rgb),0.06)]" />
+  );
+}
+
 function Row({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3 py-1.5 text-[12.5px]">
@@ -544,6 +593,10 @@ function Inspector({
           </>
         )}
       </dl>
+
+      {(node.kind === "analysis" || node.kind === "shot") && a && a.shots.length > 0 && (
+        <Preview analysis={a} shotId={node.shotId ?? a.shots[0].id} />
+      )}
 
       {summary && <p className="mt-4 line-clamp-5 whitespace-pre-wrap text-[13px] leading-relaxed text-foreground/80">{summary.length > 220 ? `${summary.slice(0, 220)}…` : summary}</p>}
       {a && node.kind === "analysis" && a.notes.trim() && <p className="mt-4 line-clamp-5 whitespace-pre-wrap text-[13px] leading-relaxed text-foreground/80">{a.notes.trim()}</p>}
