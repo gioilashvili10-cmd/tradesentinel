@@ -432,7 +432,7 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
   }, [sorted, reviews, analyses.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="grid gap-5 lg:h-[calc(100dvh-13rem)] lg:min-h-[420px] lg:grid-cols-[272px_minmax(0,1fr)] lg:grid-rows-1">
+    <div className="grid gap-5 lg:h-[calc(100dvh-9.25rem)] lg:min-h-[420px] lg:grid-cols-[320px_minmax(0,1fr)] lg:grid-rows-1">
       {explorer}
       <div className={`min-w-0 ${view === "graph" ? "lg:h-full lg:min-h-0" : "space-y-3 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain"}`}>
         {view === "graph" ? (

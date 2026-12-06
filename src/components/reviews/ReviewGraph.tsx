@@ -144,7 +144,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
       x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y);
     }
     const pad = 64;
-    const k = clamp(Math.min((size.w - pad * 2) / Math.max(1, x1 - x0), (size.h - pad * 2) / Math.max(1, y1 - y0)), 0.15, 1.3);
+    const k = clamp(Math.min((size.w - pad * 2) / Math.max(1, x1 - x0), (size.h - pad * 2) / Math.max(1, y1 - y0)), 0.15, 4);
     animateTo({ k, x: size.w / 2 - ((x0 + x1) / 2) * k, y: size.h / 2 - ((y0 + y1) / 2) * k }, animate);
   }, [size, visible, built, place, animateTo]);
 

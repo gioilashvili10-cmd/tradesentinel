@@ -84,7 +84,7 @@ function ReviewsPage() {
 
   return (
     <div className={tab === "analyses" ? "w-full px-3 py-2 sm:px-4 sm:py-3" : "mx-auto max-w-[1240px] px-4 py-8 sm:px-6 sm:py-10"}>
-      <div className="rise-in mb-4 flex flex-wrap items-center justify-end gap-3">
+      <div className="rise-in mb-2 flex flex-wrap items-center justify-end gap-3">
         <h1 className="sr-only">{tab === "analyses" ? "Chart analyses" : "Daily & weekly journal"}</h1>
         <div className="flex rounded-full border border-white/10 bg-white/5 p-1">
           {([["analyses", "Analyses"], ["journal", "Journal"]] as const).map(([id, label]) => (
