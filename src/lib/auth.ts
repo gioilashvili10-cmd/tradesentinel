@@ -272,8 +272,15 @@ export async function sendPasswordReset(email: string): Promise<void> {
 /** Updates the signed-in user's password (used by /reset-password after the recovery link). */
 export async function updatePassword(newPassword: string): Promise<void> {
   if (newPassword.length < 6) throw new Error("Password must be at least 6 characters.");
-  const { error } = await supabase.auth.updateUser({ password: newPassword });
-  if (error) throw new Error(error.message || "Could not update password.");
+  // A stuck request must never leave the button spinning forever.
+  const stuck = new Promise<never>((_, rej) => setTimeout(() => rej(new Error("This is taking too long. Check your connection and try again, or request a new reset link.")), 20000));
+  const { error } = await Promise.race([supabase.auth.updateUser({ password: newPassword }), stuck]);
+  if (error) {
+    const m = (error.message || "").toLowerCase();
+    if (m.includes("same") && m.includes("password")) throw new Error("Choose a password you have not used before.");
+    if (m.includes("session") || m.includes("jwt") || m.includes("expired")) throw new Error("This reset link has expired. Request a new one from the sign-in page.");
+    throw new Error(error.message || "Could not update password.");
+  }
 }
 
 export async function logout() {

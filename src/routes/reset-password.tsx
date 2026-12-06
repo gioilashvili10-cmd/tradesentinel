@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Lock, Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { updatePassword } from "@/lib/auth";
+import { updatePassword, logout } from "@/lib/auth";
 import { toast } from "@/lib/island-toast";
 
 export const Route = createFileRoute("/reset-password")({
@@ -28,6 +28,24 @@ function ResetPasswordPage() {
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const navigate = useNavigate();
+  const [linkError, setLinkError] = useState<string | null>(null);
+
+  // An expired or already used link comes back with an error in the address instead of a session.
+  useEffect(() => {
+    try {
+      const h = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      const q = new URLSearchParams(window.location.search);
+      const code = h.get("error_code") || q.get("error_code");
+      const desc = h.get("error_description") || q.get("error_description");
+      if (code || desc) setLinkError(code === "otp_expired" ? "This reset link has expired or was already used." : (desc ?? "This reset link is not valid.").replace(/\+/g, " "));
+    } catch { /* no window */ }
+  }, []);
+  // No session after a few seconds means the link did nothing: say so instead of waiting forever.
+  useEffect(() => {
+    if (ready || linkError) return;
+    const t = setTimeout(() => setLinkError("We could not verify this reset link. It may have expired or already been used."), 8000);
+    return () => clearTimeout(t);
+  }, [ready, linkError]);
 
   // Supabase parses the recovery token from the URL hash on load and fires PASSWORD_RECOVERY.
   useEffect(() => {
@@ -60,8 +78,9 @@ function ResetPasswordPage() {
     setBusy(true);
     try {
       await updatePassword(password);
-      toast.success("Password updated successfully. Please sign in with your new password.");
-      await supabase.auth.signOut();
+      toast.success("Password updated. Sign in with your new password.");
+      // logout() never hangs: it gives sign-out a few seconds, clears this browser and goes to the sign-in page.
+      await logout();
       navigate({ to: "/auth" });
     } catch (err) {
       setErrorMsg((err as Error).message || "Failed to update password.");
@@ -95,9 +114,17 @@ function ResetPasswordPage() {
           </div>
         </div>
 
-        {!ready && (
+        {linkError && !ready && (
+          <div role="alert" className="mb-4 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+            <div className="font-medium">{linkError}</div>
+            <button type="button" onClick={() => navigate({ to: "/auth" })} className="mt-2 text-xs underline underline-offset-4 hover:text-white">
+              Back to sign in and request a new link
+            </button>
+          </div>
+        )}
+        {!ready && !linkError && (
           <div className="mb-4 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs text-muted-foreground">
-            Validating your recovery link… you can start typing your new password now.
+            Validating your recovery link…
           </div>
         )}
 
@@ -157,10 +184,10 @@ function ResetPasswordPage() {
           <Button
             type="submit"
             disabled={busy || !ready}
-            className="mt-2 w-full bg-primary text-primary-foreground hover:bg-primary/90"
+            className="mt-2 h-11 w-full"
             style={{ boxShadow: "0 0 28px rgba(var(--theme-ui-rgb),calc(0.4*var(--glow)))" }}
           >
-            {busy ? "Updating…" : "Update Password"}
+            {busy ? "Updating…" : "Update password"}
           </Button>
         </form>
       </Card>
