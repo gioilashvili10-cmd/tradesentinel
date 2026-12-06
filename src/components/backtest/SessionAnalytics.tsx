@@ -24,11 +24,19 @@ const dur = (ms: number) => {
   return `${d}d ${h % 24 ? `${h % 24}h` : ""}`.trim();
 };
 const BE = 0.005;
-/** A trade within this share of what was risked is break-even, not a win or a loss: with $250 at risk, -$20 and +$10 are both flat. */
+/**
+ * Break-even is judged against the risk and the account, never against zero. A result is flat when it is within 10% of what was risked,
+ * or within 0.02% of the account (on a $150,000 account that is $30), whichever is larger.
+ */
 const BE_RISK = 0.1;
-const band = (t: { risk: number }) => (t.risk > 0 ? Math.max(BE, t.risk * BE_RISK) : BE);
-const isWin = (t: { net: number; risk: number }) => t.net > band(t);
-const isLoss = (t: { net: number; risk: number }) => t.net < -band(t);
+const BE_ACCOUNT = 0.0002;
+const judge = (start: number) => {
+  const band = (t: { risk: number }) => Math.max(BE, t.risk > 0 ? t.risk * BE_RISK : 0, start > 0 ? start * BE_ACCOUNT : 0);
+  return {
+    isWin: (t: { net: number; risk: number }) => t.net > band(t),
+    isLoss: (t: { net: number; risk: number }) => t.net < -band(t),
+  };
+};
 
 const etHour = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" });
 const etDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -68,6 +76,7 @@ function fold(closed: ClosedTrade[]): Tr[] {
 }
 
 function analyse(trs: Tr[], start: number) {
+  const { isWin, isLoss } = judge(start);
   const n = trs.length;
   const eq = [start];
   for (const t of trs) eq.push(eq[eq.length - 1] + t.net);
