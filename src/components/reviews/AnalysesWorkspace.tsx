@@ -28,6 +28,7 @@ type Sort = "date" | "name" | "status";
 type Group = "date" | "status";
 
 const PIN_KEY = "ts-analyses-pins-v1";
+const NAMES_KEY = "ts-folder-names-v1";
 const VIEW_KEY = "ts-analyses-view-v1";
 const TINT = "rgba(var(--tint-rgb),";
 
@@ -89,12 +90,44 @@ function Switch({ view, onChange }: { view: View; onChange: (v: View) => void })
   );
 }
 
-function Section({ label, count, children, open, onToggle }: { label: string; count: number; children: ReactNode; open: boolean; onToggle: () => void }) {
+function Section({ label, count, children, open, onToggle, onRename }: { label: string; count: number; children: ReactNode; open: boolean; onToggle: () => void; onRename?: (v: string) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [val, setVal] = useState(label);
+  const commit = () => {
+    setEditing(false);
+    if (val.trim() !== label) onRename?.(val.trim());
+  };
   return (
     <div>
-      <button onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-[rgba(var(--tint-rgb),0.05)]">
+      <button
+        onClick={onToggle}
+        onDoubleClick={onRename ? () => { setVal(label); setEditing(true); } : undefined}
+        aria-expanded={open}
+        title={onRename ? "Double-click to rename" : undefined}
+        className="flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-[rgba(var(--tint-rgb),0.05)]"
+      >
         <ChevronRight className={`h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-200 ${open ? "rotate-90" : ""}`} />
-        <span className="jd-label flex-1 truncate">{label}</span>
+        {editing ? (
+          <input
+            autoFocus
+            value={val}
+            maxLength={40}
+            onChange={(e) => setVal(e.target.value)}
+            onClick={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => e.stopPropagation()}
+            onFocus={(e) => e.currentTarget.select()}
+            onBlur={commit}
+            onKeyDown={(e) => {
+              e.stopPropagation();
+              if (e.key === "Enter") commit();
+              else if (e.key === "Escape") setEditing(false);
+            }}
+            aria-label="Folder name"
+            className="jd-label min-w-0 flex-1 rounded-sm border border-[rgba(var(--tint-rgb),0.3)] bg-transparent px-1 py-0 outline-none"
+          />
+        ) : (
+          <span className="jd-label flex-1 truncate">{label}</span>
+        )}
         <span className="metric-num text-[11px] text-muted-foreground">{count}</span>
       </button>
       {open && <div className="mb-2 ml-3 border-l border-[rgba(var(--tint-rgb),0.07)] pl-1.5">{children}</div>}
@@ -128,6 +161,18 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
     setPins((p) => {
       const next = p.includes(id) ? p.filter((x) => x !== id) : [...p, id];
       try { localStorage.setItem(PIN_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+
+  const [names, setNames] = useState<Record<string, string>>(() => {
+    try { return JSON.parse(localStorage.getItem(NAMES_KEY) || "{}"); } catch { return {}; }
+  });
+  const renameFolder = (key: string, v: string) =>
+    setNames((m) => {
+      const next = { ...m };
+      if (v) next[key] = v;
+      else delete next[key];
+      try { localStorage.setItem(NAMES_KEY, JSON.stringify(next)); } catch { /* ignore */ }
       return next;
     });
 
@@ -312,7 +357,7 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
             </Section>
           )}
           {groups.map(([label, items]) => (
-            <Section key={label} label={label} count={items.length} open={!shut[label]} onToggle={() => toggleShut(label)}>
+            <Section key={label} label={names[label] ?? label} count={items.length} open={!shut[label]} onToggle={() => toggleShut(label)} onRename={(v) => renameFolder(label, v)}>
               <ul>{items.map(row)}</ul>
             </Section>
           ))}
