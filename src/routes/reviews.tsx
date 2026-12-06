@@ -266,6 +266,7 @@ function JournalTab() {
     return out;
   }, [entries]);
 
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const totalWords = PROMPTS.reduce((t, p) => t + words(draft[p.key]), 0);
   const jumpTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
@@ -288,41 +289,53 @@ function JournalTab() {
           <span className="jd-label">Entries</span>
           <span className="metric-num text-[11px] text-muted-foreground">{entries.filter((e) => !e.blank).length}</span>
         </div>
-        <div className="space-y-5">
-          {groups.map((g) => (
-            <div key={g.label}>
-              <div className="jd-label px-2 pb-1.5">{g.label}</div>
-              <ul>
-                {g.items.map((e) => {
-                  const on = e.key === start;
-                  const label = type === "daily"
-                    ? fromKey(e.key).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })
-                    : periodLabel(type, e.key);
-                  return (
-                    <li key={e.key}>
-                      <button
-                        onClick={() => go(type, e.key)}
-                        aria-current={on ? "true" : undefined}
-                        className={`relative flex w-full items-center gap-2 rounded-md py-1.5 pl-3 pr-2 text-left text-[13px] transition-colors ${
-                          on
-                            ? "bg-[rgba(var(--tint-rgb),0.09)] text-foreground"
-                            : "text-muted-foreground hover:bg-[rgba(var(--tint-rgb),0.05)] hover:text-foreground"
-                        }`}
-                      >
-                        {on && <span className="absolute inset-y-1.5 left-0 w-[2px] rounded-full" style={{ background: "var(--theme-metric-accent)" }} />}
-                        <span className="min-w-0 flex-1 truncate">{label}</span>
-                        {e.blank ? (
-                          <span className="h-1.5 w-1.5 shrink-0 rounded-full border border-[rgba(var(--tint-rgb),0.25)]" title="Not written yet" />
-                        ) : (
-                          <span className="metric-num shrink-0 text-[11px] text-muted-foreground">{e.rating ?? "–"}</span>
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
+        <div className="space-y-px">
+          {groups.map((g) => {
+            const shut = !!collapsed[g.label];
+            return (
+              <div key={g.label}>
+                <button
+                  onClick={() => setCollapsed((s) => ({ ...s, [g.label]: !s[g.label] }))}
+                  aria-expanded={!shut}
+                  className="flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-[12.5px] font-medium text-foreground/80 transition-colors hover:bg-[rgba(var(--tint-rgb),0.05)]"
+                >
+                  <ChevronRight className={`h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-200 ${shut ? "" : "rotate-90"}`} />
+                  <span className="min-w-0 flex-1 truncate">{g.label}</span>
+                  <span className="metric-num text-[11px] font-normal text-muted-foreground">{g.items.filter((e) => !e.blank).length}</span>
+                </button>
+                {!shut && (
+                  <ul className="mb-2 ml-3.5 border-l border-[rgba(var(--tint-rgb),0.07)] pl-1.5">
+                    {g.items.map((e) => {
+                      const on = e.key === start;
+                      const label = type === "daily"
+                        ? fromKey(e.key).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })
+                        : periodLabel(type, e.key);
+                      return (
+                        <li key={e.key}>
+                          <button
+                            onClick={() => go(type, e.key)}
+                            aria-current={on ? "true" : undefined}
+                            className={`flex w-full items-center gap-2 rounded-md px-2 py-[5px] text-left text-[12.5px] transition-colors ${
+                              on
+                                ? "bg-[rgba(var(--tint-rgb),0.1)] text-foreground"
+                                : "text-muted-foreground hover:bg-[rgba(var(--tint-rgb),0.05)] hover:text-foreground"
+                            }`}
+                          >
+                            <span className="min-w-0 flex-1 truncate">{label}</span>
+                            {e.blank ? (
+                              <span className="h-1.5 w-1.5 shrink-0 rounded-full border border-[rgba(var(--tint-rgb),0.25)]" title="Not written yet" />
+                            ) : (
+                              <span className="metric-num shrink-0 text-[11px] text-muted-foreground">{e.rating ?? "–"}</span>
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
         </div>
       </aside>
 
