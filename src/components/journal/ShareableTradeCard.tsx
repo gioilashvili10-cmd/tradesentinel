@@ -1,5 +1,5 @@
 import { forwardRef, memo, useMemo } from "react";
-import { LOGO_PATH } from "@/lib/logo-path";
+import { CHECK_PATH, LOGO_PATH, SEAL_PATH } from "@/lib/logo-path";
 import { fmtMoney } from "@/lib/format";
 import type { Trade } from "@/lib/trades";
 
@@ -122,6 +122,8 @@ interface Props {
   size?: number | string;
   displayName: string;
   handle: string;
+  /** profile photo as a data URL (so it can be exported); falls back to the initial */
+  avatarUrl?: string | null;
   options: TradeShareOptions;
   /** 0 → 1 animation progress. 1 = fully settled (used for static export). */
   progress?: number;
@@ -153,7 +155,7 @@ export function pop(p: number, start: number, end: number) {
 
 export const ShareableTradeCard = memo(
   forwardRef<HTMLDivElement, Props>(function ShareableTradeCard(
-    { trade, entryPrice, exitPrice, size, displayName, handle, options, progress = 1, bgImage, bgVideoUrl, bgFrame },
+    { trade, entryPrice, exitPrice, size, displayName, handle, avatarUrl, options, progress = 1, bgImage, bgVideoUrl, bgFrame },
     ref,
   ) {
     const p = clamp01(progress);
@@ -338,8 +340,37 @@ export const ShareableTradeCard = memo(
             <div style={{ fontSize: px(40), fontWeight: 500, color: "rgba(255,255,255,0.6)" }}>×</div>
           )}
           {options.showUsername && (
-            <div style={{ fontSize: px(44), fontWeight: 700, letterSpacing: "-0.01em" }}>
-              {displayName.toLowerCase()}
+            <div style={{ display: "flex", alignItems: "center", gap: px(16) }}>
+              <div
+                style={{
+                  width: px(68),
+                  height: px(68),
+                  borderRadius: "50%",
+                  overflow: "hidden",
+                  border: `${px(2.5)}px solid rgba(255,255,255,0.3)`,
+                  background: "rgba(255,255,255,0.1)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: px(32),
+                  fontWeight: 800,
+                  color: "#ffffff",
+                  flexShrink: 0,
+                }}
+              >
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                ) : (
+                  displayName.slice(0, 1).toUpperCase()
+                )}
+              </div>
+              <div style={{ fontSize: px(44), fontWeight: 700, letterSpacing: "-0.01em" }}>
+                {displayName.toLowerCase()}
+              </div>
+              <svg data-kind="check" width={px(40)} height={px(40)} viewBox="0 0 24 24" style={{ filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.45))" }}>
+                <path d={SEAL_PATH} fill="#ffffff" />
+                <path d={CHECK_PATH} fill="none" stroke="#0a0a0a" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </div>
           )}
           {dateLabel && (

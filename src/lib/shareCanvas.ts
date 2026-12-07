@@ -4,11 +4,12 @@
  * with the same animation curves — so export runs at a smooth 60fps instead of screenshotting the DOM per frame.
  */
 import { THEMES, clamp01, phase, pop, type ShareRatio, type TradeShareOptions } from "@/components/journal/ShareableTradeCard";
-import { LOGO_PATH } from "@/lib/logo-path";
+import { CHECK_PATH, LOGO_PATH, SEAL_PATH } from "@/lib/logo-path";
 
 export interface Item {
   g: string;
-  t: "text" | "rect" | "line" | "logo";
+  t: "text" | "rect" | "line" | "logo" | "check" | "img";
+  img?: HTMLImageElement;
   x: number;
   y: number;
   w: number;
@@ -45,7 +46,11 @@ export function extractLayout(root: HTMLElement, W: number): Item[] {
     const cs = getComputedStyle(el);
     const box = rel(el.getBoundingClientRect());
     if (el instanceof SVGSVGElement) {
-      out.push({ g, t: "logo", ...box });
+      out.push({ g, t: el.dataset.kind === "check" ? "check" : "logo", ...box });
+      return;
+    }
+    if (el instanceof HTMLImageElement) {
+      if (el.complete && el.naturalWidth) out.push({ g, t: "img", ...box, img: el, radius: Math.min(box.w, box.h) / 2 });
       return;
     }
     if (el.tagName.toLowerCase() === "svg") return;
@@ -350,6 +355,27 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
         ctx.scale(sc, sc);
         ctx.fillStyle = "#ffffff";
         ctx.fill(new Path2D(LOGO_PATH), "evenodd");
+        ctx.restore();
+      } else if (it.t === "check") {
+        ctx.save();
+        ctx.translate(it.x, it.y);
+        const sc = it.w / 24;
+        ctx.scale(sc, sc);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill(new Path2D(SEAL_PATH));
+        ctx.strokeStyle = "#0a0a0a";
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.stroke(new Path2D(CHECK_PATH));
+        ctx.restore();
+      } else if (it.t === "img" && it.img) {
+        ctx.save();
+        roundRect(ctx, it.x, it.y, it.w, it.h, it.radius ?? 0);
+        ctx.clip();
+        const iw = it.img.naturalWidth, ih = it.img.naturalHeight;
+        const kk = Math.max(it.w / iw, it.h / ih);
+        ctx.drawImage(it.img, it.x + (it.w - iw * kk) / 2, it.y + (it.h - ih * kk) / 2, iw * kk, ih * kk);
         ctx.restore();
       } else if (it.t === "text") {
         ctx.font = it.font!;

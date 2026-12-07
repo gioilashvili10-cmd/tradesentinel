@@ -122,9 +122,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "icon", type: "image/png", sizes: "64x64", href: "/trade-sentinel-shield-v3.png?v=5" },
-      { rel: "shortcut icon", type: "image/png", href: "/trade-sentinel-shield-v3.png?v=5" },
-      { rel: "apple-touch-icon", sizes: "180x180", href: "/trade-sentinel-touch-v3.png?v=5" },
+      { rel: "icon", type: "image/png", sizes: "64x64", href: "/trade-sentinel-shield-v3.png?v=6" },
+      { rel: "shortcut icon", type: "image/png", href: "/trade-sentinel-shield-v3.png?v=6" },
+      { rel: "apple-touch-icon", sizes: "180x180", href: "/trade-sentinel-touch-v3.png?v=6" },
 
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },

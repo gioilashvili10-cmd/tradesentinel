@@ -17,6 +17,7 @@ import { Copy, Download, ImagePlus, Loader2, Music, RotateCcw, Share2, Video, X 
 import { extractLayout, renderFrame, type RenderSpec } from "@/lib/shareCanvas";
 import { fmtMoney } from "@/lib/format";
 import { getSession } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
 
 interface Props {
   trade: Trade | null;
@@ -109,6 +110,34 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
   }, [CW, CH, options.ratio]);
 
   useEffect(() => () => previewAudioRef.current?.pause(), []);
+  // The profile photo, fetched once as a data URL so the PNG/MP4 export can draw it
+  const [avatarData, setAvatarData] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const stored = getSession()?.avatarUrl ?? null;
+    if (!stored) { setAvatarData(null); return; }
+    (async () => {
+      try {
+        let url = stored;
+        if (!/^https?:\/\//i.test(url)) {
+          const { data } = await supabase.storage.from("avatars").createSignedUrl(url, 3600);
+          if (!data?.signedUrl) return;
+          url = data.signedUrl;
+        }
+        const blob = await (await fetch(url)).blob();
+        const dataUrl = await new Promise<string>((res, rej) => {
+          const fr = new FileReader();
+          fr.onload = () => res(String(fr.result));
+          fr.onerror = () => rej(fr.error);
+          fr.readAsDataURL(blob);
+        });
+        if (alive) setAvatarData(dataUrl);
+      } catch {
+        if (alive) setAvatarData(null);
+      }
+    })();
+    return () => { alive = false; };
+  }, []);
   useEffect(() => {
     if (!open) previewAudioRef.current?.pause();
   }, [open]);
@@ -515,6 +544,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
                     size={size}
                     displayName={displayName}
                     handle={handle}
+                    avatarUrl={avatarData}
                     options={options}
                     progress={progress}
                     bgImage={bgImage}
