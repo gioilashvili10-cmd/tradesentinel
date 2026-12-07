@@ -97,6 +97,7 @@ function Section({ n, title, children }: { n: string; title: string; children: R
 /**
  * Glow slider. A bubble rises out of the track above the handle. It is tied to the track by an elastic neck that is anchored under
  * the handle: drag fast and the bubble trails behind, stretching the neck thin until it snaps, then it recoils, squashes and settles.
+ * The track itself is rubber too: drag past either end (or fast) and the whole pill stretches toward the pointer, then snaps back.
  * The bubble shows the real glow at the current level. Drawn as one small SVG path (no blur filters), so dragging stays smooth.
  */
 const GS_LEVELS = ["Low", "Medium", "High", "Max"] as const;
@@ -116,7 +117,9 @@ function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v
   const level = gsLevel(v);
   const [prev, setPrev] = useState<string | null>(null);
   const lastLevel = useRef(level);
-  const sim = useRef({ x: -1, vx: 0, r: 0, vr: 0 });
+  const sim = useRef({ x: -1, vx: 0, r: 0, vr: 0, e: 0, ve: 0, lax: -1 });
+  const rubber = useRef<HTMLDivElement>(null);
+  const ptr = useRef<number | null>(null);
   const aim = useRef({ v, active, drag });
   const raf = useRef(0);
   const sent = useRef({ t: 0, timer: 0 });
@@ -148,40 +151,57 @@ function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v
     const w = el.clientWidth;
     const { v: val, active: on, drag: dragging } = aim.current;
     const s = sim.current;
-    const ax = 14 + (w - 28) * (val / 100); // anchor: under the handle
+    const ax = 14 + (w - 28) * (val / 100); // anchor: under the handle (before the rubber stretch)
     const tr = on ? 1 : 0;
     if (s.x < 0) { s.x = ax; s.r = tr; }
     const dt = 1 / 60;
-    // loose and stretchy while held, quick and tight when let go
-    const k = dragging ? 120 : 340, c = dragging ? 13 : 24;
-    s.vx += ((ax - s.x) * k - s.vx * c) * dt;
-    s.x += s.vx * dt;
     s.vr += ((tr - s.r) * 260 - s.vr * 17) * dt;
     s.r += s.vr * dt;
+    // rubber track: stretch follows the pull past the ends and the handle's speed, springs back on release
+    const va = s.lax < 0 ? 0 : (ax - s.lax) / dt;
+    s.lax = ax;
+    const p0 = ptr.current;
+    const over = dragging && p0 !== null ? (p0 < 14 ? p0 - 14 : p0 > w - 14 ? p0 - (w - 14) : 0) : 0;
+    const et = dragging ? Math.max(-0.2, Math.min(0.2, over / (w * 0.9) + Math.max(-0.05, Math.min(0.05, va * 0.00006)))) : 0;
+    const ek = dragging ? 150 : 320, ec = dragging ? 12 : 17;
+    s.ve += ((et - s.e) * ek - s.ve * ec) * dt;
+    s.e += s.ve * dt;
+    const sxT = 1 + Math.abs(s.e), syT = 1 - Math.abs(s.e) * 0.8;
+    const fromLeft = s.e >= 0;
+    if (rubber.current) {
+      rubber.current.style.transformOrigin = fromLeft ? "0% 50%" : "100% 50%";
+      rubber.current.style.transform = `scale(${sxT.toFixed(4)}, ${syT.toFixed(4)})`;
+    }
+    const ty = TOP + 22 * (1 - syT);
+    const axs = fromLeft ? ax * sxT : w - (w - ax) * sxT;
+    // loose and stretchy while held, quick and tight when let go
+    const k = dragging ? 120 : 340, c = dragging ? 13 : 24;
+    s.vx += ((axs - s.x) * k - s.vx * c) * dt;
+    s.x += s.vx * dt;
     const rise = Math.max(0, s.r);
-    const dx = s.x - ax;
+    const dx = s.x - axs;
     const stretch = Math.min(0.3, Math.abs(dx) / 150);
     const rx = R * (1 + stretch) * Math.min(1, 0.3 + rise);
     const ry = R * (1 - stretch * 0.7) * Math.min(1, 0.3 + rise);
     const bx = Math.max(rx, Math.min(w - rx, s.x));
-    const by = TOP + 22 - rise * 40 - Math.abs(s.vx) * 0.012;
-    const gap = TOP - (by + ry); // clear space between bubble bottom and track top
-    const dist = Math.abs(bx - ax);
+    const by = ty + 22 - rise * 40 - Math.abs(s.vx) * 0.012;
+    const gap = ty - (by + ry); // clear space between bubble bottom and track top
+    const dist = Math.abs(bx - axs);
     const hw = 11 - dist * 0.16 - Math.max(0, gap) * 0.1; // neck half-width thins as it is pulled
     let d = `M ${bx - rx} ${by} A ${rx} ${ry} 0 1 1 ${bx + rx} ${by} A ${rx} ${ry} 0 1 1 ${bx - rx} ${by} Z`;
     if (gap > -2 && hw > 1.4 && rise > 0.05) {
       const nw = Math.min(rx * 0.7, hw);
       const ly = by + ry * Math.sqrt(Math.max(0, 1 - (nw / rx) ** 2));
-      const g = Math.max(2, TOP - ly);
-      d += ` M ${ax - hw - 9} ${TOP + 2} C ${ax - hw} ${TOP}, ${bx - nw} ${ly + g * 0.6}, ${bx - nw} ${ly}` +
-           ` L ${bx + nw} ${ly} C ${bx + nw} ${ly + g * 0.6}, ${ax + hw} ${TOP}, ${ax + hw + 9} ${TOP + 2} L ${ax + hw + 9} ${TOP + 10} L ${ax - hw - 9} ${TOP + 10} Z`;
+      const g = Math.max(2, ty - ly);
+      d += ` M ${axs - hw - 9} ${ty + 2} C ${axs - hw} ${ty}, ${bx - nw} ${ly + g * 0.6}, ${bx - nw} ${ly}` +
+           ` L ${bx + nw} ${ly} C ${bx + nw} ${ly + g * 0.6}, ${axs + hw} ${ty}, ${axs + hw + 9} ${ty + 2} L ${axs + hw + 9} ${ty + 10} L ${axs - hw - 9} ${ty + 10} Z`;
     }
     blob.current?.setAttribute("d", d);
     if (face.current) {
       face.current.style.transform = `translate(${bx - R}px, ${by - R}px) scale(${(rx / R).toFixed(3)}, ${(ry / R).toFixed(3)})`;
       face.current.style.opacity = String(Math.max(0, Math.min(1, (rise - 0.4) * 2.2)));
     }
-    const calm = Math.abs(dx) < 0.04 && Math.abs(s.vx) < 0.04 && Math.abs(tr - s.r) < 0.002 && Math.abs(s.vr) < 0.002;
+    const calm = !dragging && Math.abs(s.e) < 0.0004 && Math.abs(s.ve) < 0.002 && Math.abs(dx) < 0.04 && Math.abs(s.vx) < 0.04 && Math.abs(tr - s.r) < 0.002 && Math.abs(s.vr) < 0.002;
     if (!calm) raf.current = requestAnimationFrame(frame);
   };
   const kick = () => { if (!raf.current) raf.current = requestAnimationFrame(frame); };
@@ -200,6 +220,7 @@ function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v
   const down = (e: RPointerEvent<HTMLDivElement>) => {
     if (disabled) return;
     e.currentTarget.setPointerCapture(e.pointerId);
+    ptr.current = e.clientX - (wrap.current?.getBoundingClientRect().left ?? 0);
     const n = at(e.clientX);
     setLocal(n);
     setDrag(true);
@@ -207,12 +228,15 @@ function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v
   };
   const move = (e: RPointerEvent<HTMLDivElement>) => {
     if (!drag) return;
+    ptr.current = e.clientX - (wrap.current?.getBoundingClientRect().left ?? 0);
     const n = at(e.clientX);
     setLocal(n);
     push(n);
+    kick();
   };
   const up = () => {
     if (!drag) return;
+    ptr.current = null;
     setDrag(false);
     push(local, true);
   };
@@ -232,7 +256,6 @@ function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v
   return (
     <div ref={wrap} className={cn("relative h-[140px] w-full select-none sm:w-[400px]", disabled && "pointer-events-none opacity-50")}>
       {/* track body */}
-      <div className="pointer-events-none absolute inset-x-0 h-11 rounded-full shadow-[inset_0_1px_0_rgba(var(--tint-rgb),0.06)]" style={{ top: TOP, background: GS_SOLID }} aria-hidden />
       {/* bubble + elastic neck, same colour as the track so they read as one body */}
       <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
         <path ref={blob} fill={GS_SOLID} d="" />
@@ -267,11 +290,12 @@ function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v
         onFocus={() => setFocus(true)}
         onBlur={() => setFocus(false)}
         onKeyDown={key}
-        className="absolute inset-x-0 h-11 cursor-pointer touch-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--tint-rgb),0.45)]"
-        style={{ top: TOP }}
+        ref={rubber}
+        className="absolute inset-x-0 h-11 cursor-pointer touch-none rounded-full shadow-[inset_0_1px_0_rgba(var(--tint-rgb),0.06)] outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--tint-rgb),0.45)]"
+        style={{ top: TOP, background: GS_SOLID }}
       >
         <div className="absolute inset-0 overflow-hidden rounded-full">
-          <div className="absolute inset-y-0 left-0" style={{ width: pos, background: `linear-gradient(90deg, rgba(var(--tint-rgb),0), rgba(var(--tint-rgb),${0.1 + lit * 0.34}))` }} />
+          <div className="absolute inset-y-0 left-0" style={{ width: pos, borderRadius: "0 999px 999px 0", background: `linear-gradient(90deg, rgba(var(--tint-rgb),0), rgba(var(--tint-rgb),${0.08 + lit * 0.26}))` }} />
         </div>
         {Array.from({ length: 10 }, (_, i) => (
           <i key={i} className="absolute top-1/2 h-3 w-px -translate-y-1/2 bg-[rgba(var(--tint-rgb),0.22)]" style={{ left: `calc(14px + (100% - 28px) * ${i / 9})` }} />
