@@ -311,8 +311,6 @@ function RootComponent() {
 function RootBody({ baseLoader, bare, session, pathname, kvVer }: { baseLoader: boolean; bare: boolean; session: Session | null; pathname: string; kvVer: number }) {
   const { cloudReady } = useThemePreferences();
   const showLoader = baseLoader || !cloudReady;
-  // Workspace pages give the top bar's space back: it tucks away and slides down when the pointer reaches the top edge.
-  const autoHideIsland = pathname.startsWith("/reviews");
   return (
     <>
         <Fragment key={kvVer}>
@@ -340,6 +338,8 @@ function AuthLoadingScreen() {
 }
 
 const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: Session; pathname: string }) {
+  // Workspace pages give the top bar's space back: it tucks away and slides down when the pointer reaches the top edge.
+  const autoHideIsland = pathname.startsWith("/reviews");
   const ban = useIsBanned();
   const atmoRef = useRef<HTMLDivElement>(null);
   const mouseRaf = useRef(0);
