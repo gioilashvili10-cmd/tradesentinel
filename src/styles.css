@@ -4383,3 +4383,8 @@ html .isl .isl-nav-item:active .isl-nav-icon { transform: scale(0.92); }
   .isl-hot:hover + .isl-hide .isl, .isl-hide .isl:hover, .isl-hide .isl[data-open], .isl-hide .isl:has([data-state="open"]), .isl-hide .isl:has(:focus-visible) { transform: none; opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .isl-hide .isl { transition: none; } }
+
+/* Accuracy line: draws itself once */
+@keyframes acc-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.acc-draw { stroke-dasharray: 1; animation: acc-draw 1100ms cubic-bezier(.4,0,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .acc-draw { animation: none; stroke-dasharray: none; } }

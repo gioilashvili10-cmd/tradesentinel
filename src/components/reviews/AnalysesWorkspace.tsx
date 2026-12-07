@@ -141,9 +141,10 @@ function Section({ label, count, children, open, onToggle, onRename }: { label: 
   );
 }
 
-/** Prediction accuracy over time: the running success rate after each decided analysis (partial counts as half). */
+/** Prediction accuracy over time: the running success rate after each decided analysis (partial counts as half), with every call marked underneath. */
 function AccuracyLine({ analyses }: { analyses: Analysis[] }) {
   const sub = useSubscription();
+  const [hi, setHi] = useState<number | null>(null);
   const pts = useMemo(() => {
     const decided = analyses
       .filter((a) => a.status === "correct" || a.status === "incorrect" || a.status === "partial")
@@ -151,48 +152,72 @@ function AccuracyLine({ analyses }: { analyses: Analysis[] }) {
     let score = 0;
     return decided.map((a, i) => {
       score += a.status === "correct" ? 1 : a.status === "partial" ? 0.5 : 0;
-      return { pct: (score / (i + 1)) * 100, day: a.day };
+      return { pct: (score / (i + 1)) * 100, day: a.day, name: a.name, status: a.status };
     });
   }, [analyses]);
   if (!sub.hasProFeatures) return null;
-  const W = 300, H = 112, PX = 4, PY = 10;
+  const W = 300, TOP = 8, PLOT = 92, STRIP = 22, H = TOP + PLOT + 6 + STRIP, PL = 2, PR = 26;
   const n = pts.length;
-  const x = (i: number) => PX + (n <= 1 ? 0 : (i / (n - 1)) * (W - PX * 2));
-  const y = (v: number) => PY + (1 - v / 100) * (H - PY * 2);
+  const x = (i: number) => PL + (n <= 1 ? 0 : (i / (n - 1)) * (W - PL - PR));
+  const y = (v: number) => TOP + (1 - v / 100) * PLOT;
   const line = pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.pct).toFixed(1)}`).join("");
-  const area = n > 1 ? `${line}L${x(n - 1).toFixed(1)},${H - PY}L${x(0).toFixed(1)},${H - PY}Z` : "";
   const last = pts[n - 1];
+  const cur = hi != null ? pts[hi] : last;
+  const colour = (st: string) => (st === "correct" ? "var(--theme-metric-accent)" : st === "incorrect" ? "var(--theme-neg-accent)" : "#fbbf24");
+  const mid = TOP + PLOT + 6 + STRIP / 2;
+  const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const px = ((e.clientX - r.left) / r.width) * W;
+    const f = (px - PL) / (W - PL - PR);
+    setHi(Math.min(n - 1, Math.max(0, Math.round(f * (n - 1)))));
+  };
   return (
-    <section className="mt-7" aria-label="Prediction accuracy">
-      <div className="flex items-baseline justify-between">
-        <h3 className="text-[15px] font-semibold tracking-tight">Prediction accuracy</h3>
-        {last && <span className="metric-num text-[15px] font-semibold">{Math.round(last.pct)}%</span>}
+    <section className="mt-8" aria-label="Prediction accuracy">
+      <div className="flex items-end justify-between">
+        <div>
+          <div className="jd-label">Prediction accuracy</div>
+          <div className="mt-1 text-[11.5px] text-muted-foreground">{n >= 2 ? (hi != null ? `${cur.name} · ${dayText(cur.day).replace(/, \d{4}$/, "")}` : `${n} decided calls`) : "Running success rate"}</div>
+        </div>
+        {cur && n >= 2 && (
+          <div className="metric-num text-[40px] font-light leading-none tracking-[-0.04em]">
+            {Math.round(cur.pct)}<span className="ml-0.5 text-[15px] opacity-55">%</span>
+          </div>
+        )}
       </div>
-      <div className="mt-2 rounded-xl border border-[rgba(var(--tint-rgb),0.08)] p-3">
+      <div className="mt-4">
         {n < 2 ? (
-          <p className="py-6 text-center text-[12.5px] text-muted-foreground">Mark at least two analyses as correct, partial or incorrect to see your accuracy over time.</p>
+          <p className="rounded-xl border border-dashed border-[rgba(var(--tint-rgb),0.14)] px-4 py-7 text-center text-[12.5px] text-muted-foreground">Mark at least two analyses as correct, partial or incorrect to see your accuracy over time.</p>
         ) : (
-          <>
-            <svg viewBox={`0 0 ${W} ${H}`} className="h-[112px] w-full" role="img" aria-label={`Accuracy over ${n} decided analyses, now ${Math.round(last.pct)} percent`}>
-              <defs>
-                <linearGradient id="acc-fill" x1="0" x2="0" y1="0" y2="1">
-                  <stop offset="0" style={{ stopColor: "var(--theme-metric-accent)", stopOpacity: 0.22 }} />
-                  <stop offset="1" style={{ stopColor: "var(--theme-metric-accent)", stopOpacity: 0 }} />
-                </linearGradient>
-              </defs>
-              {[0, 50, 100].map((g) => (
-                <line key={g} x1={PX} x2={W - PX} y1={y(g)} y2={y(g)} strokeWidth={1} vectorEffect="non-scaling-stroke" strokeDasharray={g === 50 ? "3 4" : undefined} style={{ stroke: `rgba(var(--tint-rgb), ${g === 50 ? 0.16 : 0.07})` }} />
-              ))}
-              <path d={area} fill="url(#acc-fill)" />
-              <path d={line} fill="none" strokeWidth={1.6} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ stroke: "var(--theme-metric-accent)" }} />
-              <circle cx={x(n - 1)} cy={y(last.pct)} r={3} style={{ fill: "var(--theme-metric-accent)" }} />
-            </svg>
-            <div className="mt-1 flex justify-between text-[10.5px] text-muted-foreground">
-              <span>{dayText(pts[0].day).replace(/, \d{4}$/, "")}</span>
-              <span>{n} decided</span>
-              <span>{dayText(last.day).replace(/, \d{4}$/, "")}</span>
-            </div>
-          </>
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            className="w-full touch-none select-none overflow-visible"
+            onPointerMove={onMove}
+            onPointerLeave={() => setHi(null)}
+            role="img"
+            aria-label={`Accuracy over ${n} decided analyses, now ${Math.round(last.pct)} percent`}
+          >
+            {/* scale */}
+            {[100, 50, 0].map((g) => (
+              <g key={g}>
+                <line x1={PL} x2={W - PR + 6} y1={y(g)} y2={y(g)} strokeWidth={1} vectorEffect="non-scaling-stroke" strokeDasharray={g === 50 ? "1 5" : undefined} strokeLinecap="round" style={{ stroke: `rgba(var(--tint-rgb), ${g === 50 ? 0.2 : 0.08})` }} />
+                <text x={W} y={y(g) + 3} textAnchor="end" fontSize={8} style={{ fill: "rgba(var(--tint-rgb),0.4)", fontFamily: '"JetBrains Mono", ui-monospace, monospace' }}>{g}</text>
+              </g>
+            ))}
+            {/* the line draws itself once */}
+            <path d={line} fill="none" pathLength={1} strokeWidth={1.4} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="acc-draw" style={{ stroke: "rgb(var(--theme-text-rgb))" }} />
+            {/* every call, as the dial ticks do: up for right, down for wrong, a dot for half */}
+            {pts.map((p, i) => (
+              p.status === "partial"
+                ? <circle key={i} cx={x(i)} cy={mid} r={1.5} style={{ fill: colour(p.status), opacity: hi == null || hi === i ? 1 : 0.35 }} />
+                : <line key={i} x1={x(i)} x2={x(i)} y1={mid} y2={mid + (p.status === "correct" ? -8 : 8)} strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ stroke: colour(p.status), opacity: hi == null || hi === i ? 1 : 0.3 }} />
+            ))}
+            <line x1={PL} x2={W - PR + 6} y1={mid} y2={mid} strokeWidth={1} vectorEffect="non-scaling-stroke" style={{ stroke: "rgba(var(--tint-rgb),0.1)" }} />
+            {/* readout */}
+            {hi != null && (
+              <line x1={x(hi)} x2={x(hi)} y1={TOP} y2={TOP + PLOT} strokeWidth={1} vectorEffect="non-scaling-stroke" strokeDasharray="2 3" style={{ stroke: "rgba(var(--tint-rgb),0.4)" }} />
+            )}
+            <circle cx={x(hi ?? n - 1)} cy={y(cur.pct)} r={hi != null ? 3.2 : 2.6} style={{ fill: "rgb(var(--bg-rgb))", stroke: "rgb(var(--theme-text-rgb))", strokeWidth: 1.4 }} />
+          </svg>
         )}
       </div>
     </section>
