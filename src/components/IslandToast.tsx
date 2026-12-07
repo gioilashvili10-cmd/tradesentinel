@@ -14,7 +14,7 @@ function Icon({ kind }: { kind: ToastItem["kind"] }) {
     <svg viewBox="0 0 28 28" aria-hidden className={`itoast-svg is-${kind}`}>
       <circle className="itoast-disc" cx="14" cy="14" r="12" />
       <circle className="itoast-ring" cx="14" cy="14" r="12" pathLength={1} />
-      {kind === "success" && <path className="itoast-mark" d="M8.6 14.4l3.6 3.6 7.2-8" pathLength={1} />}
+      {(kind === "success" || kind === "celebrate") && <path className="itoast-mark" d="M8.6 14.4l3.6 3.6 7.2-8" pathLength={1} />}
       {kind === "error" && <path className="itoast-mark" d="M9.6 9.6l8.8 8.8M18.4 9.6l-8.8 8.8" pathLength={1} />}
       {kind === "warning" && <path className="itoast-mark" d="M14 8.6v6.4M14 18.9v.1" pathLength={1} />}
       {(kind === "info" || kind === "default") && <path className="itoast-mark" d="M14 13v6M14 9.1v.1" pathLength={1} />}
@@ -66,6 +66,45 @@ export function IslandToast() {
   }, []);
 
   if (!item) return null;
+
+  if (item.kind === "celebrate") {
+    return (
+      <div role="status" aria-live="polite" className={`itoast ${open ? "is-open" : ""}`} data-kind="celebrate">
+        <div className="itoast-in itoast-cel" onClick={close}>
+          <div className="cel-head">
+            <div className="itoast-ic" key={item.n}>
+              <Icon kind="celebrate" />
+            </div>
+            <div className="itoast-text">
+              <div className="itoast-title cel-title">{item.title}</div>
+              {item.description ? <div className="itoast-desc cel-desc">{item.description}</div> : null}
+            </div>
+          </div>
+          {item.stats && item.stats.length > 0 && (
+            <div className="cel-stats">
+              {item.stats.map((s, i) => (
+                <div key={s.label} className="cel-stat" style={{ ["--i" as string]: i }}>
+                  <span className="cel-k">{s.label}</span>
+                  <span className={`cel-v ${s.tone ? `is-${s.tone}` : ""}`}>{s.value}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {item.progress && (
+            <div className="cel-prog">
+              <div className="cel-prog-row">
+                <span>{item.progress.label}</span>
+                <span>{Math.round(item.progress.value * 100)}%</span>
+              </div>
+              <div className="cel-bar">
+                <i style={{ ["--w" as string]: `${Math.max(0, Math.min(1, item.progress.value)) * 100}%` }} />
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div role="status" aria-live="polite" className={`itoast ${open ? "is-open" : ""}`} data-kind={item.kind}>

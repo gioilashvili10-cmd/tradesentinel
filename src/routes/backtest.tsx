@@ -52,6 +52,23 @@ export const Route = createFileRoute("/backtest")({
   component: BacktestGated,
 });
 
+/** Evaluation passed: the top bar celebrates with the figures that matter. */
+function celebratePass(s: State) {
+  const start = s.settings.startBalance;
+  const target = s.settings.rules?.target ?? 0;
+  const profit = s.balance - start;
+  const usd = (n: number, sign = false) => `${n < 0 ? "-" : sign ? "+" : ""}$${Math.abs(Math.round(n)).toLocaleString("en-US")}`;
+  toast.celebrate("Evaluation passed", {
+    description: "You reached the profit target without breaking a rule.",
+    stats: [
+      { label: "Profit", value: usd(profit, true), tone: "pos" },
+      { label: "Target", value: usd(target) },
+      { label: "Balance", value: usd(s.balance) },
+    ],
+    progress: { label: "Profit target", value: target > 0 ? Math.min(1, profit / target) : 1 },
+  });
+}
+
 function BacktestGated() {
   return (
     <ProGate
@@ -1108,6 +1125,7 @@ function BacktestPage() {
       if (rl?.enabled && rl.autoRestart && s.prop && (s.prop.status === "failed" || s.prop.status === "passed")) {
         // the attempt is over: record it, open a fresh account and (optionally) jump to a later date
         const was = s.prop.status, why = s.prop.reason;
+        if (was === "passed") celebratePass(s);
         let j = i;
         if (rl.restartSkip !== "none") {
           const k0 = dayKeyOf(all[i].t);
@@ -1128,6 +1146,7 @@ function BacktestPage() {
       // there is more data after the loaded end: keep going automatically as soon as it has been fetched
       if (extendableRef.current && !noMore.current && all[end].t < latestEndRef.current - 86_400_000) stalled.current = true;
     }
+    if (s0.prop?.status !== "passed" && s.prop?.status === "passed") celebratePass(s);
     stRef.current = s;
     curRef.current = i;
     setSt(s);

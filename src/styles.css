@@ -4400,3 +4400,45 @@ html .isl .isl-nav-item:active .isl-nav-icon { transform: scale(0.92); }
 /* No accidental text selection on double-click anywhere; real inputs and editable areas stay selectable */
 html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea, select, [contenteditable=""], [contenteditable="true"], [contenteditable="true"] *, .allow-select, .allow-select * { -webkit-user-select: text; user-select: text; }
+
+/* ---- Celebration: the island grows, a rainbow of light runs around its edge, the message drops in ---- */
+@property --rb { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+.isl:has(.itoast[data-kind="celebrate"].is-open)::before,
+.isl:has(.itoast[data-kind="celebrate"].is-open)::after {
+  content: ""; position: absolute; border-radius: inherit; pointer-events: none;
+  background: conic-gradient(from var(--rb), #ff3b6b, #ff9f1c, #ffe14d, #3ddc84, #2bd9ff, #5b6bff, #c24dff, #ff3b6b);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: cel-spin 3.4s linear infinite, cel-fade 700ms ease both;
+}
+.isl:has(.itoast[data-kind="celebrate"].is-open)::before { inset: -2px; padding: 2px; }
+.isl:has(.itoast[data-kind="celebrate"].is-open)::after { inset: -7px; padding: 7px; filter: blur(11px); opacity: 0.65; }
+@keyframes cel-spin { to { --rb: 360deg; } }
+@keyframes cel-fade { from { opacity: 0; } }
+.itoast-cel { flex-direction: column; align-items: stretch; gap: 12px; width: min(380px, calc(100vw - 40px)); }
+.itoast[data-kind="celebrate"].is-open .itoast-cel { padding: 16px 18px 17px; }
+.itoast[data-kind="celebrate"] .itoast-ic { --c: 255, 255, 255; }
+.cel-head { display: flex; align-items: center; gap: 13px; }
+.cel-title { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+.cel-desc { font-size: 12.5px; }
+.itoast.is-open .cel-title { animation: cel-drop 820ms cubic-bezier(.2, 1.25, .32, 1) 420ms both; }
+.itoast.is-open .cel-desc { animation: cel-drop 760ms cubic-bezier(.2, 1.1, .32, 1) 560ms both; }
+@keyframes cel-drop { from { opacity: 0; transform: translateY(-16px); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
+.cel-stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.cel-stat { display: flex; flex-direction: column; gap: 3px; padding: 9px 11px; border-radius: 12px; background: rgba(var(--tint-rgb), 0.06); border: 1px solid rgba(var(--tint-rgb), 0.08); }
+.itoast.is-open .cel-stat { animation: cel-drop 700ms cubic-bezier(.2, 1.15, .32, 1) calc(700ms + var(--i) * 90ms) both; }
+.cel-k { font-size: 9.5px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(var(--theme-text-rgb), 0.5); }
+.cel-v { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: rgb(var(--theme-text-rgb)); }
+.cel-v.is-pos { color: rgb(var(--theme-metric-accent, var(--theme-text-rgb))); }
+.cel-v.is-neg { color: rgb(var(--theme-neg-accent, var(--theme-text-rgb))); }
+.cel-prog { display: flex; flex-direction: column; gap: 6px; }
+.cel-prog-row { display: flex; justify-content: space-between; font-size: 10px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(var(--theme-text-rgb), 0.5); font-variant-numeric: tabular-nums; }
+.cel-bar { height: 5px; border-radius: 999px; background: rgba(var(--tint-rgb), 0.1); overflow: hidden; }
+.cel-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #ff3b6b, #ff9f1c, #ffe14d, #3ddc84, #2bd9ff, #5b6bff, #c24dff); }
+.itoast.is-open .cel-bar i { animation: cel-fill 1300ms cubic-bezier(.3, .7, .2, 1) 900ms forwards; }
+@keyframes cel-fill { to { width: var(--w); } }
+@media (prefers-reduced-motion: reduce) {
+  .isl:has(.itoast[data-kind="celebrate"].is-open)::before, .isl:has(.itoast[data-kind="celebrate"].is-open)::after { animation: none; }
+  .itoast.is-open .cel-title, .itoast.is-open .cel-desc, .itoast.is-open .cel-stat { animation: none; }
+  .itoast.is-open .cel-bar i { animation: none; width: var(--w); }
+}

@@ -4,6 +4,7 @@ import { firmById, DD_LABEL } from "@/lib/prop-firms";
 import { getActiveAccountId, isAllAccounts, loadAccounts, onAccountsChange, type Account } from "@/lib/accounts";
 import { computeRuleState, hasRules, type RuleState, type RuleStatus } from "@/lib/account-rules";
 import type { Trade } from "@/lib/trades";
+import { toast } from "@/lib/island-toast";
 
 const usd = (n: number, sign = false) => `${sign && n > 0 ? "+" : n < 0 ? "−" : ""}$${Math.abs(Math.round(n)).toLocaleString("en-US")}`;
 
@@ -37,6 +38,28 @@ export function EvaluationTracker({ trades }: { trades: Trade[] }) {
 
 export function EvaluationPanel({ account, trades }: { account: Account; trades: Trade[] }) {
   const state = useMemo(() => (hasRules(account) ? computeRuleState(account, trades) : null), [account, trades]);
+  // the first time this account's target is reached, the top bar celebrates (once per account on this device)
+  const passed = state?.status === "passed";
+  useEffect(() => {
+    if (!passed || !state) return;
+    const key = `essence:passed:${account.id}`;
+    try {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, "1");
+    } catch {
+      /* private mode: celebrate anyway */
+    }
+    toast.celebrate(`${account.stage ?? "Account"} passed`, {
+      description: `${account.name} reached its profit target.`,
+      stats: [
+        { label: "Profit", value: usd(state.profit, true), tone: "pos" },
+        { label: "Target", value: usd(state.target) },
+        { label: "Equity", value: usd(state.equity) },
+      ],
+      progress: { label: "Profit target", value: 1 },
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [passed, account.id]);
   if (!state) return null;
   const firm = firmById(account.firm);
   const st = STATUS[state.status];
