@@ -22,6 +22,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/lib/island-toast";
+import { useSubscription } from "@/hooks/useSubscription";
 
 type View = "graph" | "list" | "timeline";
 type Sort = "date" | "name" | "status";
@@ -140,6 +141,64 @@ function Section({ label, count, children, open, onToggle, onRename }: { label: 
   );
 }
 
+/** Prediction accuracy over time: the running success rate after each decided analysis (partial counts as half). */
+function AccuracyLine({ analyses }: { analyses: Analysis[] }) {
+  const sub = useSubscription();
+  const pts = useMemo(() => {
+    const decided = analyses
+      .filter((a) => a.status === "correct" || a.status === "incorrect" || a.status === "partial")
+      .sort((a, b) => (a.day === b.day ? (a.createdAt < b.createdAt ? -1 : 1) : a.day < b.day ? -1 : 1));
+    let score = 0;
+    return decided.map((a, i) => {
+      score += a.status === "correct" ? 1 : a.status === "partial" ? 0.5 : 0;
+      return { pct: (score / (i + 1)) * 100, day: a.day };
+    });
+  }, [analyses]);
+  if (!sub.hasProFeatures) return null;
+  const W = 300, H = 112, PX = 4, PY = 10;
+  const n = pts.length;
+  const x = (i: number) => PX + (n <= 1 ? 0 : (i / (n - 1)) * (W - PX * 2));
+  const y = (v: number) => PY + (1 - v / 100) * (H - PY * 2);
+  const line = pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.pct).toFixed(1)}`).join("");
+  const area = n > 1 ? `${line}L${x(n - 1).toFixed(1)},${H - PY}L${x(0).toFixed(1)},${H - PY}Z` : "";
+  const last = pts[n - 1];
+  return (
+    <section className="mt-7" aria-label="Prediction accuracy">
+      <div className="flex items-baseline justify-between">
+        <h3 className="text-[15px] font-semibold tracking-tight">Prediction accuracy</h3>
+        {last && <span className="metric-num text-[15px] font-semibold">{Math.round(last.pct)}%</span>}
+      </div>
+      <div className="mt-2 rounded-xl border border-[rgba(var(--tint-rgb),0.08)] p-3">
+        {n < 2 ? (
+          <p className="py-6 text-center text-[12.5px] text-muted-foreground">Mark at least two analyses as correct, partial or incorrect to see your accuracy over time.</p>
+        ) : (
+          <>
+            <svg viewBox={`0 0 ${W} ${H}`} className="h-[112px] w-full" role="img" aria-label={`Accuracy over ${n} decided analyses, now ${Math.round(last.pct)} percent`}>
+              <defs>
+                <linearGradient id="acc-fill" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0" style={{ stopColor: "var(--theme-metric-accent)", stopOpacity: 0.22 }} />
+                  <stop offset="1" style={{ stopColor: "var(--theme-metric-accent)", stopOpacity: 0 }} />
+                </linearGradient>
+              </defs>
+              {[0, 50, 100].map((g) => (
+                <line key={g} x1={PX} x2={W - PX} y1={y(g)} y2={y(g)} strokeWidth={1} vectorEffect="non-scaling-stroke" strokeDasharray={g === 50 ? "3 4" : undefined} style={{ stroke: `rgba(var(--tint-rgb), ${g === 50 ? 0.16 : 0.07})` }} />
+              ))}
+              <path d={area} fill="url(#acc-fill)" />
+              <path d={line} fill="none" strokeWidth={1.6} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ stroke: "var(--theme-metric-accent)" }} />
+              <circle cx={x(n - 1)} cy={y(last.pct)} r={3} style={{ fill: "var(--theme-metric-accent)" }} />
+            </svg>
+            <div className="mt-1 flex justify-between text-[10.5px] text-muted-foreground">
+              <span>{dayText(pts[0].day).replace(/, \d{4}$/, "")}</span>
+              <span>{n} decided</span>
+              <span>{dayText(last.day).replace(/, \d{4}$/, "")}</span>
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
 /** Monday-first week around today, with what was written or analysed on each day, and the latest files below. */
 function WeekPanel({ analyses, reviews, onOpen }: { analyses: Analysis[]; reviews: PeriodReview[]; onOpen: (id: string) => void }) {
   const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -196,6 +255,7 @@ function WeekPanel({ analyses, reviews, onOpen }: { analyses: Analysis[]; review
           </li>
         ))}
       </ul>
+      <AccuracyLine analyses={analyses} />
     </aside>
   );
 }
