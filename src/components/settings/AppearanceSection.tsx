@@ -113,11 +113,14 @@ function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
   const active = !disabled && (drag || hover || focus);
-  const v = drag ? local : value;
+  const vf = drag ? local : value; // continuous while dragging, so motion is smooth
+  const v = Math.round(vf);
+  const thumbEl = useRef<HTMLSpanElement>(null);
+  const fillEl = useRef<HTMLDivElement>(null);
   const level = gsLevel(v);
   const [prev, setPrev] = useState<string | null>(null);
   const lastLevel = useRef(level);
-  const sim = useRef({ x: -1, vx: 0, r: 0, vr: 0, e: 0, ve: 0, lax: -1 });
+  const sim = useRef({ x: -1, vx: 0, r: 0, vr: 0, e: 0, ve: 0, lax: -1, p: -1 });
   const rubber = useRef<HTMLDivElement>(null);
   const ptr = useRef<number | null>(null);
   const aim = useRef({ v, active, drag });
@@ -129,6 +132,7 @@ function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v
 
   // the page behind re-renders on every change, so push to it at most ~15x a second while dragging
   const push = (n: number, final = false) => {
+    n = Math.round(n);
     const s = sent.current;
     window.clearTimeout(s.timer);
     const now = performance.now();
@@ -151,7 +155,14 @@ function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v
     const w = el.clientWidth;
     const { v: val, active: on, drag: dragging } = aim.current;
     const s = sim.current;
-    const ax = 12 + (w - 24) * (val / 100); // anchor: under the handle (before the rubber stretch)
+    // the shown position glides after the pointer instead of jumping in steps
+    if (s.p < 0) s.p = val;
+    s.p += (val - s.p) * (1 - Math.exp(-(1 / 60) * 26));
+    if (Math.abs(val - s.p) < 0.005) s.p = val;
+    const tx = 12 + (w - 24) * (s.p / 100);
+    if (thumbEl.current) thumbEl.current.style.left = `${tx}px`;
+    if (fillEl.current) fillEl.current.style.width = `${tx + 12 * (s.p / 100)}px`;
+    const ax = tx; // anchor: under the handle (before the rubber stretch)
     const tr = on ? 1 : 0;
     if (s.x < 0) { s.x = ax; s.r = tr; }
     const dt = 1 / 60;
@@ -201,12 +212,12 @@ function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v
       face.current.style.transform = `translate(${bx - R}px, ${by - R}px) scale(${(rx / R).toFixed(3)}, ${(ry / R).toFixed(3)})`;
       face.current.style.opacity = String(Math.max(0, Math.min(1, (rise - 0.4) * 2.2)));
     }
-    const calm = !dragging && Math.abs(s.e) < 0.0004 && Math.abs(s.ve) < 0.002 && Math.abs(dx) < 0.04 && Math.abs(s.vx) < 0.04 && Math.abs(tr - s.r) < 0.002 && Math.abs(s.vr) < 0.002;
+    const calm = !dragging && Math.abs(val - s.p) < 0.005 && Math.abs(s.e) < 0.0004 && Math.abs(s.ve) < 0.002 && Math.abs(dx) < 0.04 && Math.abs(s.vx) < 0.04 && Math.abs(tr - s.r) < 0.002 && Math.abs(s.vr) < 0.002;
     if (!calm) raf.current = requestAnimationFrame(frame);
   };
   const kick = () => { if (!raf.current) raf.current = requestAnimationFrame(frame); };
   useEffect(() => {
-    aim.current = { v, active, drag };
+    aim.current = { v: vf, active, drag };
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) sim.current.x = -1;
     kick();
   });
@@ -215,7 +226,7 @@ function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v
   const at = (clientX: number) => {
     const r = wrap.current?.getBoundingClientRect();
     if (!r) return 0;
-    return clamp(((clientX - r.left - 12) / (r.width - 24)) * 100);
+    return Math.max(0, Math.min(100, ((clientX - r.left - 12) / (r.width - 24)) * 100));
   };
   const down = (e: RPointerEvent<HTMLDivElement>) => {
     if (disabled) return;
@@ -250,7 +261,6 @@ function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v
     else return;
     e.preventDefault();
   };
-  const pos = `calc(12px + (100% - 24px) * ${v / 100})`;
   const lit = v / 100;
 
   return (
@@ -295,7 +305,7 @@ function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v
         style={{ top: TOP, background: GS_SOLID }}
       >
         <div className="absolute inset-0 overflow-hidden rounded-full">
-          <div className="absolute inset-y-0 left-0" style={{ width: `calc(12px + (100% - 24px) * ${v / 100} + ${(12 * v) / 100}px)`, borderRadius: "0 999px 999px 0", background: `linear-gradient(90deg, rgba(var(--tint-rgb),0), rgba(var(--tint-rgb),${0.08 + lit * 0.26}))` }} />
+          <div ref={fillEl} className="absolute inset-y-0 left-0" style={{ borderRadius: "0 999px 999px 0", background: `linear-gradient(90deg, rgba(var(--tint-rgb),0), rgba(var(--tint-rgb),${0.08 + lit * 0.26}))` }} />
         </div>
         {Array.from({ length: 10 }, (_, i) => (
           <i key={i} className="absolute top-1/2 h-2 w-px -translate-y-1/2 bg-[rgba(var(--tint-rgb),0.22)]" style={{ left: `calc(12px + (100% - 24px) * ${i / 9})` }} />
@@ -303,7 +313,6 @@ function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v
         <span
           className="absolute top-1/2 h-5 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full"
           style={{
-            left: pos,
             background: "rgb(var(--theme-text-rgb))",
             opacity: 0.94,
             boxShadow: "0 2px 8px rgba(0,0,0,0.45)",
