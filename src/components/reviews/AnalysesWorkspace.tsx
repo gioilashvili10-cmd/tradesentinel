@@ -493,7 +493,7 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
   }, [sorted, reviews, analyses.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className={`grid gap-5 lg:h-[calc(100dvh-9.25rem)] lg:min-h-[420px] lg:grid-rows-1 ${view !== "graph" || !selected ? "lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)_300px]" : "lg:grid-cols-[320px_minmax(0,1fr)]"}`}>
+    <div className={`grid gap-5 lg:h-[calc(100dvh-9.25rem)] lg:[@media(hover:hover)]:h-[calc(100dvh-5.9rem)] lg:min-h-[420px] lg:grid-rows-1 ${view !== "graph" || !selected ? "lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)_300px]" : "lg:grid-cols-[320px_minmax(0,1fr)]"}`}>
       {explorer}
       <div className={`min-w-0 ${view === "graph" ? "lg:h-full lg:min-h-0" : "space-y-3 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain"}`}>
         {view === "graph" ? (

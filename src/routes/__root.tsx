@@ -311,6 +311,8 @@ function RootComponent() {
 function RootBody({ baseLoader, bare, session, pathname, kvVer }: { baseLoader: boolean; bare: boolean; session: Session | null; pathname: string; kvVer: number }) {
   const { cloudReady } = useThemePreferences();
   const showLoader = baseLoader || !cloudReady;
+  // Workspace pages give the top bar's space back: it tucks away and slides down when the pointer reaches the top edge.
+  const autoHideIsland = pathname.startsWith("/reviews");
   return (
     <>
         <Fragment key={kvVer}>
@@ -411,8 +413,9 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
         <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-x-clip">
           <SubscriptionGate />
           {/* the island is fixed to the viewport (not sticky): menus lock the body's scroll, which would break sticky and throw the island to the top of the page */}
-          <div className="h-14 shrink-0" aria-hidden />
-          <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex h-14 items-start justify-center px-3 pt-2">
+          <div className={`h-14 shrink-0 ${autoHideIsland ? "isl-spacer-hide" : ""}`} aria-hidden />
+          {autoHideIsland && <div className="isl-hot" aria-hidden />}
+          <header className={`pointer-events-none fixed inset-x-0 top-0 z-30 flex h-14 items-start justify-center px-3 pt-2 ${autoHideIsland ? "isl-hide" : ""}`}>
             <div
               className="isl pointer-events-auto"
               // Hovering opens the bar fully (data-open); after the pointer leaves it stays open for 2 s, then folds.
