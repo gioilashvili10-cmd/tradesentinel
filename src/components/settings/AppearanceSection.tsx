@@ -450,21 +450,6 @@ export function AppearanceSection() {
                 <span className="ap-mono w-9 text-right text-[11px] tabular-nums">{prefs.neonGlow ? `${prefs.glowIntensity}` : "—"}</span>
               </div>
             </Row>
-            <Row title="Quick levels" dim={!prefs.neonGlow}>
-              <div className="inline-flex gap-1 rounded-full border border-border/50 p-0.5 text-[11px] font-medium">
-                {[{ l: "Subtle", v: 25 }, { l: "Soft", v: 55 }, { l: "Vivid", v: 80 }, { l: "Full", v: 100 }].map((o) => (
-                  <button
-                    key={o.l}
-                    type="button"
-                    disabled={!prefs.neonGlow}
-                    onClick={() => setPrefs({ glowIntensity: o.v })}
-                    className={cn("rounded-full px-3 py-1 transition-colors disabled:cursor-not-allowed", prefs.glowIntensity === o.v ? "ap-solid bg-foreground" : "opacity-60 hover:opacity-100")}
-                  >
-                    {o.l}
-                  </button>
-                ))}
-              </div>
-            </Row>
             <Toggle title="Performance mode" desc="Stills ambient motion and thins the glow. Saved on this device only." checked={prefs.perfMode} onChange={(v) => setPrefs({ perfMode: v })} />
           </Section>
 
