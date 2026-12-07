@@ -311,6 +311,7 @@ function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v
           <i key={i} className="absolute top-1/2 h-2 w-px -translate-y-1/2 bg-[rgba(var(--tint-rgb),0.22)]" style={{ left: `calc(12px + (100% - 24px) * ${i / 9})` }} />
         ))}
         <span
+          ref={thumbEl}
           className="absolute top-1/2 h-5 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full"
           style={{
             background: "rgb(var(--theme-text-rgb))",
