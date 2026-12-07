@@ -1,5 +1,5 @@
 import { Loader2 } from "lucide-react";
-import { useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent, type ReactNode } from "react";
 import { Switch } from "@/components/ui/switch";
 import { canvasPatch, useThemePreferences } from "@/lib/theme-preferences";
 import { saveDisplayPrefs, useDisplayDirty, useDisplayPrefs } from "@/lib/display-prefs";
@@ -95,15 +95,72 @@ function Section({ n, title, children }: { n: string; title: string; children: R
 
 
 /**
- * The glow slider: a pill track with ticks and a grab handle. A round bubble floats above the handle and follows it a beat late,
- * glowing exactly as bright as the setting; at full the track fills and the bubble sinks into it. A level name sits under the handle.
+ * Glow slider. Track is a liquid pill (goo filter): a round bubble rises out of it above the handle, joined by a stretchy neck,
+ * and chases the handle on a spring so it lags, overshoots and tilts. The bubble shows the real glow at the current level,
+ * the level name under the track cross-fades through a blur when it changes.
  */
+const GS_LEVELS = ["Low", "Medium", "High", "Max"] as const;
+const gsLevel = (v: number) => GS_LEVELS[v < 25 ? 0 : v < 55 ? 1 : v < 85 ? 2 : 3];
+const GS_SOLID = "color-mix(in srgb, rgb(var(--theme-text-rgb)) 9%, rgb(var(--bg-elev-rgb)))";
+
 function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v: number) => void; disabled?: boolean }) {
-  const track = useRef<HTMLDivElement>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  const gooBubble = useRef<HTMLDivElement>(null);
+  const face = useRef<HTMLDivElement>(null);
+  const sim = useRef({ x: -1, vx: 0, r: 0, vr: 0 });
+  const raf = useRef(0);
   const [drag, setDrag] = useState(false);
+  const [hover, setHover] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const active = !disabled && (drag || hover || focus);
+  const level = gsLevel(value);
+  const [prev, setPrev] = useState<string | null>(null);
+  const lastLevel = useRef(level);
   const clamp = (v: number) => Math.max(0, Math.min(100, Math.round(v)));
+  const R = 23;
+  const TRACK_TOP = 58;
+
+  useEffect(() => {
+    if (lastLevel.current === level) return;
+    setPrev(lastLevel.current);
+    lastLevel.current = level;
+    const t = window.setTimeout(() => setPrev(null), 260);
+    return () => window.clearTimeout(t);
+  }, [level]);
+
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const step = () => {
+      const el = wrap.current;
+      if (!el) return;
+      const w = el.clientWidth;
+      const s = sim.current;
+      const tx = Math.max(R, Math.min(w - R, 14 + (w - 28) * (value / 100)));
+      const tr = active ? 1 : 0;
+      if (s.x < 0 || reduce) { s.x = tx; s.vx = 0; s.r = tr; s.vr = 0; }
+      const dt = 1 / 60;
+      // underdamped springs: x lags and overshoots, rise pops out and settles
+      s.vx += ((tx - s.x) * 190 - s.vx * 15) * dt;
+      s.x += s.vx * dt;
+      s.vr += ((tr - s.r) * 240 - s.vr * 15) * dt;
+      s.r += s.vr * dt;
+      const rise = s.r;
+      const cy = TRACK_TOP + 22 - rise * 28; // sunk: centre of the track; risen: floating above
+      const tilt = Math.max(-14, Math.min(14, s.vx * 0.03));
+      const sc = Math.max(0.0001, Math.min(1.12, 0.35 + rise * 0.65));
+      const tf = `translate(${s.x - R}px, ${cy - R}px) rotate(${tilt}deg) scale(${sc}, ${sc * (1 + Math.min(0.12, Math.abs(s.vx) * 0.0007))})`;
+      if (gooBubble.current) gooBubble.current.style.transform = tf;
+      if (face.current) { face.current.style.transform = tf; face.current.style.opacity = String(Math.max(0, Math.min(1, (rise - 0.35) * 2))); }
+      const calm = Math.abs(tx - s.x) < 0.05 && Math.abs(s.vx) < 0.05 && Math.abs(tr - s.r) < 0.002 && Math.abs(s.vr) < 0.002;
+      if (!calm) raf.current = requestAnimationFrame(step);
+    };
+    cancelAnimationFrame(raf.current);
+    raf.current = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf.current);
+  }, [value, active]);
+
   const set = (clientX: number) => {
-    const r = track.current?.getBoundingClientRect();
+    const r = wrap.current?.getBoundingClientRect();
     if (!r) return;
     onChange(clamp(((clientX - r.left - 14) / (r.width - 28)) * 100));
   };
@@ -123,80 +180,89 @@ function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v
     else return;
     e.preventDefault();
   };
-  const full = value >= 99;
-  const name = value < 15 ? "Faint" : value < 40 ? "Subtle" : value < 68 ? "Soft" : value < 92 ? "Vivid" : "Full";
-  // the thumb travels the inner width so it never leaves the pill
   const pos = `calc(14px + (100% - 28px) * ${value / 100})`;
+  const lit = value / 100;
+
   return (
-    <div className={cn("relative w-full select-none pb-7 pt-14 sm:w-[400px]", disabled && "pointer-events-none")}>
-      <div
-        className="pointer-events-none absolute top-1 z-10 flex h-11 w-11 -translate-x-1/2 items-center justify-center rounded-full border border-[rgba(var(--tint-rgb),0.16)] bg-[rgb(var(--bg-elev-rgb))] shadow-[0_8px_20px_-8px_rgba(0,0,0,0.8)] motion-reduce:transition-none"
-        style={{
-          left: pos,
-          transform: `translate(-50%, ${full ? 26 : drag ? -4 : 0}px) scale(${full ? 0.55 : 1})`,
-          opacity: full ? 0 : 1,
-          transition: `left ${drag ? 220 : 420}ms cubic-bezier(.34,1.4,.64,1), transform 360ms cubic-bezier(.34,1.4,.64,1), opacity 260ms ease`,
-        }}
-        aria-hidden
-      >
+    <div ref={wrap} className={cn("relative h-[118px] w-full select-none sm:w-[400px]", disabled && "pointer-events-none opacity-50")}>
+      <svg width="0" height="0" className="absolute" aria-hidden>
+        <defs>
+          <filter id="glow-goo" x="-5%" y="-10%" width="110%" height="120%" colorInterpolationFilters="sRGB">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b" />
+            <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" />
+          </filter>
+        </defs>
+      </svg>
+
+      {/* liquid layer: pill + bubble merge into one blob */}
+      <div className="pointer-events-none absolute inset-0" style={{ filter: "url(#glow-goo)" }} aria-hidden>
+        <div className="absolute inset-x-0 h-11 rounded-full" style={{ top: TRACK_TOP, background: GS_SOLID }} />
+        <div ref={gooBubble} className="absolute left-0 top-0 h-[46px] w-[46px] rounded-full" style={{ background: GS_SOLID, transform: `translate(0px, ${TRACK_TOP}px) scale(0.0001)` }} />
+      </div>
+
+      {/* bubble face: live glow dot */}
+      <div ref={face} className="pointer-events-none absolute left-0 top-0 flex h-[46px] w-[46px] items-center justify-center rounded-full" style={{ opacity: 0, transform: `translate(0px, ${TRACK_TOP}px) scale(0.0001)` }} aria-hidden>
         <i
           className="block h-3.5 w-3.5 rounded-full"
           style={{
             background: "rgb(var(--theme-text-rgb))",
-            opacity: 0.35 + value / 160,
-            boxShadow: `0 0 ${2 + value * 0.28}px ${value * 0.07}px rgba(var(--tint-rgb), ${0.25 + value / 160})`,
-            transition: "box-shadow 200ms ease, opacity 200ms ease",
+            opacity: 0.4 + lit * 0.6,
+            boxShadow: `0 0 ${3 + lit * 20}px ${lit * 5}px rgba(var(--tint-rgb), ${0.2 + lit * 0.7})`,
           }}
         />
       </div>
+
+      {/* interactive track */}
       <div
-        ref={track}
         role="slider"
         tabIndex={disabled ? -1 : 0}
         aria-label="Glow intensity"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={value}
-        aria-valuetext={`${name}, ${value}`}
+        aria-valuetext={`${level}, ${value}`}
         aria-disabled={disabled}
         onPointerDown={down}
         onPointerMove={(e) => { if (drag) set(e.clientX); }}
         onPointerUp={() => setDrag(false)}
         onPointerCancel={() => setDrag(false)}
+        onPointerEnter={() => setHover(true)}
+        onPointerLeave={() => setHover(false)}
+        onFocus={() => setFocus(true)}
+        onBlur={() => setFocus(false)}
         onKeyDown={key}
-        className="relative h-11 cursor-pointer touch-none overflow-hidden rounded-full border border-[rgba(var(--tint-rgb),0.1)] bg-[rgba(var(--tint-rgb),0.05)] shadow-[inset_0_2px_6px_rgba(0,0,0,0.4)] outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--tint-rgb),0.5)]"
+        className="absolute inset-x-0 h-11 cursor-pointer touch-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--tint-rgb),0.45)]"
+        style={{ top: TRACK_TOP }}
       >
-        <div
-          className="absolute inset-y-0 left-0 rounded-full"
-          style={{
-            width: `calc(14px + (100% - 28px) * ${value / 100} + 7px)`,
-            background: full ? "rgb(var(--theme-text-rgb))" : `linear-gradient(90deg, rgba(var(--tint-rgb),0.06), rgba(var(--tint-rgb),${0.14 + value / 400}))`,
-            transition: drag ? "background 200ms ease" : "width 260ms cubic-bezier(.34,1.2,.64,1), background 300ms ease",
-          }}
-        />
-        {Array.from({ length: 11 }, (_, i) => (
-          <i
-            key={i}
-            className="absolute top-1/2 h-3 w-px -translate-y-1/2"
-            style={{ left: `calc(14px + (100% - 28px) * ${i / 10})`, background: full ? "rgb(var(--bg-rgb))" : "rgba(var(--tint-rgb),0.22)", opacity: full ? 0.35 : 1 }}
+        <div className="absolute inset-0 overflow-hidden rounded-full">
+          <div
+            className="absolute inset-y-0 left-0"
+            style={{
+              width: pos,
+              background: `linear-gradient(90deg, rgba(var(--tint-rgb),0), rgba(var(--tint-rgb),${0.1 + lit * 0.34}))`,
+            }}
           />
+        </div>
+        {Array.from({ length: 10 }, (_, i) => (
+          <i key={i} className="absolute top-1/2 h-3 w-px -translate-y-1/2 bg-[rgba(var(--tint-rgb),0.22)]" style={{ left: `calc(14px + (100% - 28px) * ${i / 9})` }} />
         ))}
         <span
-          className="absolute top-1/2 h-8 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full"
+          className="absolute top-1/2 h-7 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full"
           style={{
             left: pos,
-            background: "linear-gradient(180deg, rgb(var(--theme-text-rgb)), rgba(var(--tint-rgb),0.72))",
-            boxShadow: "inset 0 1px 0 rgba(255,255,255,0.6), 0 2px 8px rgba(0,0,0,0.5)",
-            transform: `translate(-50%, -50%) scale(${drag ? 1.12 : 1})`,
-            transition: drag ? "transform 160ms ease" : "left 260ms cubic-bezier(.34,1.2,.64,1), transform 200ms ease",
+            background: "rgb(var(--theme-text-rgb))",
+            opacity: 0.94,
+            boxShadow: "0 2px 8px rgba(0,0,0,0.45)",
+            transform: `translate(-50%, -50%) scaleX(${drag ? 1.15 : 1})`,
+            transition: "transform 160ms ease",
           }}
         />
       </div>
-      <div
-        className="ap-mono pointer-events-none absolute bottom-0 -translate-x-1/2 text-[10.5px] uppercase tracking-[0.18em] opacity-60"
-        style={{ left: pos, transition: drag ? "none" : "left 260ms cubic-bezier(.34,1.2,.64,1)" }}
-      >
-        {name}
+
+      {/* level name, blurs between values */}
+      <div className="ap-mono pointer-events-none absolute inset-x-0 bottom-0 h-5 text-center text-[11px] uppercase tracking-[0.18em]">
+        {prev && <span className="gs-out absolute inset-x-0" key={`o-${prev}`}>{prev}</span>}
+        <span className={cn("absolute inset-x-0 opacity-70", prev && "gs-in")} key={level}>{level}</span>
       </div>
     </div>
   );
@@ -325,7 +391,7 @@ export function AppearanceSection() {
           <Section n="02" title="Light">
             <Toggle title="Neon glow" desc="Halos on text, charts and highlights." checked={prefs.neonGlow} onChange={(v) => setPrefs({ neonGlow: v })} />
             <Row title="Intensity" dim={!prefs.neonGlow}>
-              <div className="flex w-full items-center gap-4">
+              <div className="flex w-full items-center gap-3">
                 <GlowSlider value={prefs.glowIntensity} disabled={!prefs.neonGlow} onChange={(v) => setPrefs({ glowIntensity: v })} />
                 <span className="ap-mono w-9 text-right text-[11px] tabular-nums">{prefs.neonGlow ? `${prefs.glowIntensity}` : "—"}</span>
               </div>

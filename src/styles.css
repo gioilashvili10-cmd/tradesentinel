@@ -4388,3 +4388,11 @@ html .isl .isl-nav-item:active .isl-nav-icon { transform: scale(0.92); }
 @keyframes acc-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .acc-draw { stroke-dasharray: 1; animation: acc-draw 1100ms cubic-bezier(.4,0,.2,1) both; }
 @media (prefers-reduced-motion: reduce) { .acc-draw { animation: none; stroke-dasharray: none; } }
+
+/* Glow slider: level name blurs in/out */
+@keyframes gs-in { from { opacity: 0; filter: blur(6px); } to { opacity: .7; filter: blur(0); } }
+@keyframes gs-out { from { opacity: .7; filter: blur(0); } to { opacity: 0; filter: blur(6px); } }
+.gs-in { animation: gs-in 240ms ease both; }
+.gs-out { animation: gs-out 220ms ease both; }
+.gs-in, .gs-out { opacity: .7; }
+@media (prefers-reduced-motion: reduce) { .gs-in, .gs-out { animation: none; } }
