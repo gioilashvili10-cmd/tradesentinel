@@ -605,7 +605,7 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
   }, [sorted, reviews, analyses.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div style={{ ["--lib-w" as string]: `${libW}px` }} className={`relative grid gap-5 lg:h-[calc(100dvh-9.25rem)] lg:[@media(hover:hover)]:h-[calc(100dvh-5.9rem)] lg:min-h-[420px] lg:grid-rows-1 ${view !== "graph" || !selected ? "lg:grid-cols-[var(--lib-w)_minmax(0,1fr)] xl:grid-cols-[var(--lib-w)_minmax(0,1fr)_300px]" : "lg:grid-cols-[var(--lib-w)_minmax(0,1fr)]"}`}>
+    <div style={{ ["--lib-w" as string]: `${libW}px` }} className={`relative grid gap-5 lg:h-[calc(100dvh-9.25rem)] lg:[@media(hover:hover)]:h-[calc(100dvh-1.75rem)] lg:min-h-[420px] lg:grid-rows-1 ${view !== "graph" || !selected ? "lg:grid-cols-[var(--lib-w)_minmax(0,1fr)] xl:grid-cols-[var(--lib-w)_minmax(0,1fr)_300px]" : "lg:grid-cols-[var(--lib-w)_minmax(0,1fr)]"}`}>
       {explorer}
       <div
         role="separator"
