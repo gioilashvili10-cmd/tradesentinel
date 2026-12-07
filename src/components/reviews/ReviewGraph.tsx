@@ -45,6 +45,12 @@ const reduced = () => {
 };
 const dateText = (key: string) => fromKey(key).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 const TINT = "rgba(var(--tint-rgb),";
+const hashPhase = (id: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); }
+  const f = (k: number) => (((h >>> 0) >> k) % 1000) / 1000;
+  return { a: f(0), b: f(3), p: f(5) * Math.PI * 2, q: f(7) * Math.PI * 2 };
+};
 const MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
 
 function hay(n: GNode): string {
@@ -82,7 +88,15 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
   const [pos, setPos] = useState<Record<string, { x: number; y: number }>>(() => {
     try { return JSON.parse(localStorage.getItem(POS_KEY) || "{}"); } catch { return {}; }
   });
-  const place = useCallback((n: GNode) => pos[n.id] ?? n, [pos]);
+  // At rest the whole web breathes: every node drifts a few pixels on its own slow path.
+  const [drift, setDrift] = useState(0);
+  const driftOn = useRef(true);
+  const place = useCallback((n: GNode) => {
+    const p = pos[n.id] ?? n;
+    if (!drift) return p;
+    const h = hashPhase(n.id);
+    return { x: p.x + Math.sin(drift * (0.00062 + h.a * 0.00035) + h.p) * 3.4, y: p.y + Math.cos(drift * (0.00051 + h.b * 0.00035) + h.q) * 3.4 };
+  }, [pos, drift]);
   const posRef = useRef(pos);
   posRef.current = pos;
   // Live physics while a node is dragged: the nodes it is linked to follow, like a web being pulled.
@@ -118,6 +132,19 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
     st.raf = requestAnimationFrame(frame);
   }, []);
   useEffect(() => () => cancelAnimationFrame(sim.current.raf), []);
+  useEffect(() => {
+    if (reduced()) return;
+    let id = 0, last = 0;
+    const tick = (now: number) => {
+      if (now - last > 33 && driftOn.current && !document.hidden && !drag.current && !sim.current.raf) {
+        last = now;
+        setDrift(now);
+      }
+      id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, []);
 
   const [hidden, setHidden] = useState<Set<NodeKind>>(new Set());
   const [query, setQuery] = useState("");
@@ -237,7 +264,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
     e.stopPropagation();
     cancelAnimationFrame(raf.current);
     svgRef.current?.setPointerCapture(e.pointerId);
-    const p = place(n);
+    const p = posRef.current[n.id] ?? n;
     drag.current = { type: "node", id: n.id, sx: e.clientX, sy: e.clientY, ox: p.x, oy: p.y, moved: false };
     sim.current.fixed = n.id;
     sim.current.alpha = 0.3;
