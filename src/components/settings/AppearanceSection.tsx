@@ -295,7 +295,7 @@ function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v
         style={{ top: TOP, background: GS_SOLID }}
       >
         <div className="absolute inset-0 overflow-hidden rounded-full">
-          <div className="absolute inset-y-0 left-0" style={{ width: pos, borderRadius: "0 999px 999px 0", background: `linear-gradient(90deg, rgba(var(--tint-rgb),0), rgba(var(--tint-rgb),${0.08 + lit * 0.26}))` }} />
+          <div className="absolute inset-y-0 left-0" style={{ width: `calc(12px + (100% - 24px) * ${v / 100} + ${(12 * v) / 100}px)`, borderRadius: "0 999px 999px 0", background: `linear-gradient(90deg, rgba(var(--tint-rgb),0), rgba(var(--tint-rgb),${0.08 + lit * 0.26}))` }} />
         </div>
         {Array.from({ length: 10 }, (_, i) => (
           <i key={i} className="absolute top-1/2 h-2 w-px -translate-y-1/2 bg-[rgba(var(--tint-rgb),0.22)]" style={{ left: `calc(12px + (100% - 24px) * ${i / 9})` }} />
@@ -307,7 +307,7 @@ function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v
             background: "rgb(var(--theme-text-rgb))",
             opacity: 0.94,
             boxShadow: "0 2px 8px rgba(0,0,0,0.45)",
-            transform: `translate(-50%, -50%) scale(${drag ? 1.18 : 1}, ${drag ? 0.94 : 1})`,
+            transform: `scale(${drag ? 1.18 : 1}, ${drag ? 0.94 : 1})`,
             transition: "transform 180ms cubic-bezier(.34,1.5,.64,1)",
           }}
         />
