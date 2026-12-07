@@ -164,7 +164,7 @@ function SettingsPage() {
 
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 lg:py-12">
+    <div className="mx-auto w-full max-w-[1480px] px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
       <div className="mb-8">
         <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{t("Settings")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -197,7 +197,7 @@ function SettingsPage() {
 
 
 
-        <TabsContent value="profile" className="mt-0">
+        <TabsContent value="profile" className="mt-0 max-w-3xl">
 
       {/* Profile card */}
       <section className="rounded-2xl border border-border/60 bg-card/60 p-6 shadow-[0_0_0_1px_rgba(255,255,255,0.02)] backdrop-blur">
@@ -348,11 +348,11 @@ function SettingsPage() {
           </ProGate>
         </TabsContent>
 
-        <TabsContent value="archives" className="mt-0">
+        <TabsContent value="archives" className="mt-0 max-w-3xl">
           <ArchivesSection />
         </TabsContent>
 
-        <TabsContent value="billing" className="mt-0">
+        <TabsContent value="billing" className="mt-0 max-w-3xl">
           <BillingSection />
         </TabsContent>
       </Tabs>
