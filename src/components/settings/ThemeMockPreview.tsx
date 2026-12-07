@@ -196,12 +196,12 @@ export function ThemeMockPreview({ prefs }: { prefs: ThemePrefs }) {
         </div>
       </div>
 
-      <span
-        className="absolute bottom-2 right-3 text-[9px] font-semibold uppercase tracking-widest"
-        style={{ color: `${textColor}73` }}
+      <div
+        className="relative flex justify-end px-3.5 pb-2.5 pt-2 text-[9px] font-semibold uppercase tracking-widest"
+        style={{ color: `${textColor}73`, borderTop: `1px solid ${uiAccent}14` }}
       >
         {appGradient ? "Gradient active" : "Flat background"}
-      </span>
+      </div>
     </div>
   );
 }
