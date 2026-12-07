@@ -245,8 +245,12 @@ function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v
     push(n);
     kick();
   };
-  const up = () => {
+  const up = (e?: RPointerEvent<HTMLDivElement>) => {
     if (!drag) return;
+    if (e) {
+      const r = e.currentTarget.getBoundingClientRect();
+      setHover(e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom);
+    }
     ptr.current = null;
     setDrag(false);
     push(local, true);
@@ -294,10 +298,10 @@ function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
-        onPointerCancel={up}
+        onPointerCancel={() => { setHover(false); up(); }}
         onPointerEnter={() => setHover(true)}
         onPointerLeave={() => setHover(false)}
-        onFocus={() => setFocus(true)}
+        onFocus={(e) => setFocus(e.currentTarget.matches(":focus-visible"))}
         onBlur={() => setFocus(false)}
         onKeyDown={key}
         ref={rubber}
