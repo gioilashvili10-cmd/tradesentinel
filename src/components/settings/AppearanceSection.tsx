@@ -193,8 +193,8 @@ function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v
       const nw = Math.min(rx * 0.7, hw);
       const ly = by + ry * Math.sqrt(Math.max(0, 1 - (nw / rx) ** 2));
       const g = Math.max(2, ty - ly);
-      d += ` M ${axs - hw - 7} ${ty + 2} C ${axs - hw} ${ty}, ${bx - nw} ${ly + g * 0.6}, ${bx - nw} ${ly}` +
-           ` L ${bx + nw} ${ly} C ${bx + nw} ${ly + g * 0.6}, ${axs + hw} ${ty}, ${axs + hw + 7} ${ty + 2} L ${axs + hw + 7} ${ty + 10} L ${axs - hw - 7} ${ty + 10} Z`;
+      d += ` M ${Math.max(1, axs - hw - 7)} ${ty + 2} C ${axs - hw} ${ty}, ${bx - nw} ${ly + g * 0.6}, ${bx - nw} ${ly}` +
+           ` L ${bx + nw} ${ly} C ${bx + nw} ${ly + g * 0.6}, ${axs + hw} ${ty}, ${Math.min(w - 1, axs + hw + 7)} ${ty + 2} L ${Math.min(w - 1, axs + hw + 7)} ${ty + 10} L ${Math.max(1, axs - hw - 7)} ${ty + 10} Z`;
     }
     blob.current?.setAttribute("d", d);
     if (face.current) {

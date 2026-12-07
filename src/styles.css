@@ -4396,3 +4396,7 @@ html .isl .isl-nav-item:active .isl-nav-icon { transform: scale(0.92); }
 .gs-out { animation: gs-out 220ms ease both; }
 .gs-in, .gs-out { opacity: .7; }
 @media (prefers-reduced-motion: reduce) { .gs-in, .gs-out { animation: none; } }
+
+/* No accidental text selection on double-click anywhere; real inputs and editable areas stay selectable */
+html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, select, [contenteditable=""], [contenteditable="true"], [contenteditable="true"] *, .allow-select, .allow-select * { -webkit-user-select: text; user-select: text; }
