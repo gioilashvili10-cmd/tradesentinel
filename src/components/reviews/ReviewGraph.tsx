@@ -45,6 +45,9 @@ const reduced = () => {
 };
 const dateText = (key: string) => fromKey(key).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 const TINT = "rgba(var(--tint-rgb),";
+/** Greys only: a call that came true is bright, one still open is mid, one without a call is dim, a wrong one is hollow. */
+const TONE: Record<string, number> = { correct: 0.96, partial: 0.72, in_progress: 0.52, no_prediction: 0.32, incorrect: 0.3 };
+const toneOf = (status: string) => `${TINT}${TONE[status] ?? 0.4})`;
 const hashPhase = (id: string) => {
   let h = 2166136261;
   for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -379,9 +382,9 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
 
   const nodeFill = (n: GNode) =>
     n.kind === "analysis" && n.analysis
-      ? STATUS_META[n.analysis.status].color
+      ? toneOf(n.analysis.status)
       : n.kind === "trade"
-      ? n.tone === "pos" ? "var(--theme-metric-accent)" : n.tone === "neg" ? "var(--theme-neg-accent)" : `${TINT}0.5)`
+      ? n.tone === "pos" ? `${TINT}0.9)` : n.tone === "neg" ? `${TINT}0.3)` : `${TINT}0.5)`
       : `${TINT}0.92)`;
 
   const empty = built.nodes.length === 0;
@@ -481,7 +484,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
               <g transform={`translate(${cam.x} ${cam.y}) scale(${cam.k})`}>
                 <path d={edgePaths.dashed} fill="none" strokeWidth={1} strokeDasharray="3 4" vectorEffect="non-scaling-stroke" style={{ stroke: `${TINT}0.16)`, opacity: lit || matches ? 0.4 : 1 }} />
                 <path d={edgePaths.solid} fill="none" strokeWidth={1} vectorEffect="non-scaling-stroke" style={{ stroke: `${TINT}0.34)`, opacity: lit || matches ? 0.35 : 1 }} />
-                <path d={edgePaths.strong} fill="none" strokeWidth={1.6} strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ stroke: "var(--theme-ui-accent, rgb(var(--theme-text-rgb)))", opacity: 0.9 }} />
+                <path d={edgePaths.strong} fill="none" strokeWidth={1.6} strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ stroke: "rgb(var(--theme-text-rgb))", opacity: 0.85 }} />
                 {visible.map((n) => {
                   const p = place(n);
                   const isSel = n.id === focus;
@@ -505,7 +508,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
                       {(n.kind === "analysis" || n.kind === "review") && (
                         <circle r={r * (n.id === lit ? 4.2 : 2.9)} style={{ fill: nodeFill(n), opacity: n.id === lit ? 0.28 : isNb ? 0.2 : 0.13, pointerEvents: "none", transition: "opacity 200ms ease" }} />
                       )}
-                      {isSel && <circle r={r + 7} fill="none" strokeWidth={1.2} vectorEffect="non-scaling-stroke" style={{ stroke: "var(--theme-metric-accent)" }} />}
+                      {isSel && <circle r={r + 7} fill="none" strokeWidth={1.2} vectorEffect="non-scaling-stroke" style={{ stroke: "rgb(var(--theme-text-rgb))" }} />}
                       {n.kind === "review" && (
                         <>
                           <circle r={r + 4} fill="none" strokeWidth={1} vectorEffect="non-scaling-stroke" style={{ stroke: `${TINT}${n.weekly ? 0.4 : 0.22})` }} />
@@ -515,9 +518,9 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
                       )}
                       {n.kind === "trade" && <circle r={r} style={{ fill: nodeFill(n) }} />}
                       {n.kind === "analysis" && (
-                        <circle r={r} style={{ fill: nodeFill(n) }} />
+                        <circle r={r} style={n.analysis?.status === "incorrect" ? { fill: "rgb(var(--bg-rgb))", stroke: `${TINT}0.8)`, strokeWidth: 1.6 } : { fill: nodeFill(n) }} />
                       )}
-                      {n.kind === "shot" && <circle r={r} style={{ fill: n.analysis ? STATUS_META[n.analysis.status].color : `${TINT}0.4)`, opacity: 0.7 }} />}
+                      {n.kind === "shot" && <circle r={r} style={{ fill: n.analysis ? toneOf(n.analysis.status) : `${TINT}0.4)`, opacity: 0.75 }} />}
                       {showLabel && (
                         <text y={r + 13} textAnchor="middle" fontSize={10.5} style={{ fill: `${TINT}${isSel || isHov ? 0.98 : 0.62})`, fontFamily: "Inter, system-ui, sans-serif", pointerEvents: "none" }}>
                           {n.label.length > 22 ? `${n.label.slice(0, 21)}…` : n.label}
