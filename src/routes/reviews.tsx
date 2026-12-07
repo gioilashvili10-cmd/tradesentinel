@@ -51,13 +51,8 @@ export const Route = createFileRoute("/reviews")({
 
 
 function ReviewsPage() {
-  const [tab, setTab] = useState<"analyses" | "journal">(() => {
-    try {
-      return localStorage.getItem("ts-reviews-tab") === "journal" ? "journal" : "analyses";
-    } catch {
-      return "analyses";
-    }
-  });
+  // The Journal tab is switched off for now; its saved data is untouched.
+  const [tab, setTab] = useState<"analyses" | "journal">("analyses");
   const [analyses, setAnalyses] = useState<Analysis[]>([]);
   const [cloud, setCloud] = useState<CloudStatus>(getCloudStatus());
 
@@ -84,20 +79,7 @@ function ReviewsPage() {
 
   return (
     <div className={tab === "analyses" ? "w-full px-3 py-2 sm:px-4 sm:py-3" : "mx-auto max-w-[1240px] px-4 py-8 sm:px-6 sm:py-10"}>
-      <div className="rise-in mb-2 flex flex-wrap items-center justify-end gap-3">
-        <h1 className="sr-only">{tab === "analyses" ? "Chart analyses" : "Daily & weekly journal"}</h1>
-        <div className="flex rounded-full border border-white/10 bg-white/5 p-1">
-          {([["analyses", "Analyses"], ["journal", "Journal"]] as const).map(([id, label]) => (
-            <button
-              key={id}
-              onClick={() => pick(id)}
-              className={`rounded-full px-4 py-1.5 text-sm transition ${tab === id ? "bg-white/15 font-semibold" : "opacity-70 hover:opacity-100"}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <h1 className="sr-only">Chart analyses</h1>
 
       {tab === "analyses" ? (
         <div key="analyses" className="stagger space-y-5">

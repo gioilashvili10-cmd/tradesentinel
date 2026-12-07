@@ -168,14 +168,13 @@ function WeekPanel({ analyses, reviews, onOpen }: { analyses: Analysis[]; review
               <span className="text-[10px] text-muted-foreground">{d.toLocaleDateString(undefined, { weekday: "short" })}</span>
               <span className="metric-num mt-0.5 text-[15px] font-semibold">{d.getDate()}</span>
               <span className="mt-1.5 flex h-1.5 gap-0.5" aria-hidden>
-                {written.has(k) && <i className="h-1.5 w-1.5 rounded-full bg-foreground/80" />}
-                {n > 0 && <i className="h-1.5 w-1.5 rounded-sm bg-foreground/40" />}
+                                {n > 0 && <i className="h-1.5 w-1.5 rounded-sm bg-foreground/40" />}
               </span>
             </div>
           );
         })}
       </div>
-      <p className="mt-3 text-[12.5px] text-muted-foreground">{nR} {nR === 1 ? "journal day" : "journal days"} and {nA} {nA === 1 ? "analysis" : "analyses"} this week</p>
+      <p className="mt-3 text-[12.5px] text-muted-foreground">{nA} {nA === 1 ? "analysis" : "analyses"} this week</p>
 
       <div className="mt-7 flex items-baseline justify-between">
         <h3 className="text-[15px] font-semibold tracking-tight">Recent</h3>
@@ -500,7 +499,7 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
           <>
           <ReviewGraph
             reviews={reviews}
-            kinds={["review", "analysis", "shot"]}
+            kinds={["analysis", "shot"]}
             lead={<Switch view={view} onChange={setView} />}
             selected={selected}
             onSelect={setSelected}
