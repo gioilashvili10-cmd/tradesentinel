@@ -300,19 +300,6 @@ export const ShareableTradeCard = memo(
               "linear-gradient(180deg, rgba(6,9,8,0.82) 0%, rgba(6,9,8,0.50) 14%, rgba(6,9,8,0.30) 30%, rgba(6,9,8,0.46) 48%, rgba(6,9,8,0.80) 62%, rgba(5,7,6,0.92) 74%, rgba(4,6,5,0.97) 86%, #030504 100%)",
           }}
         />
-        {/* Accent aura behind the hero */}
-        <div
-          style={{
-            position: "absolute",
-            left: "-10%",
-            bottom: "18%",
-            width: "80%",
-            height: "34%",
-            background: `radial-gradient(closest-side, ${accentColor}22, transparent 72%)`,
-            opacity: pnl,
-          }}
-        />
-
         {/* Brand row */}
         <div
           data-g="brand"
@@ -459,26 +446,43 @@ export const ShareableTradeCard = memo(
               </div>
             </div>
 
-            <div
-              data-g="pill"
-              data-dyn="pnl"
-              style={{
-                position: "relative",
-                color: "#ffffff",
-                paddingBottom: px(18),
-                borderBottom: `${Math.max(2, px(3))}px solid ${accentColor}`,
-                fontSize: px(heroSize),
-                fontWeight: 700,
-                letterSpacing: "-0.05em",
-                lineHeight: 1,
-                fontVariantNumeric: "tabular-nums",
-                opacity: 0.15 + 0.85 * clamp01(pnl * 6),
-                transform: `scale(${0.96 + 0.04 * clamp01(heroPop)})`,
-                transformOrigin: "left center",
-                willChange: "transform, opacity",
-              }}
-            >
-              {options.hideAmount ? `${countedPct > 0 ? "+" : ""}${countedPct.toFixed(1)}%` : fmtMoney(counted)}
+            <div style={{ position: "relative", padding: `${px(76)}px ${px(56)}px ${px(34)}px` }}>
+              <div
+                data-g="frame"
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  borderRadius: px(38),
+                  backgroundColor: "rgba(7,9,9,0.58)",
+                  border: `${Math.max(2, px(2))}px solid ${accentColor}59`,
+                  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.09)",
+                  opacity: 0.15 + 0.85 * clamp01(pnl * 6),
+                }}
+              >
+                <div style={{ position: "absolute", top: 0, left: px(56), width: px(120), height: px(5), borderRadius: `0 0 ${px(5)}px ${px(5)}px`, backgroundColor: accentColor }} />
+                <div style={{ position: "absolute", top: px(26), left: px(56), fontSize: px(22), fontWeight: 700, letterSpacing: "0.24em", textTransform: "uppercase", color: "rgba(255,255,255,0.58)" }}>
+                  {options.hideAmount ? "Return" : "Net P&L"}
+                </div>
+              </div>
+              <div
+                data-g="pill"
+                data-dyn="pnl"
+                style={{
+                  position: "relative",
+                  color: "#ffffff",
+                  fontSize: px(heroSize),
+                  fontWeight: 700,
+                  letterSpacing: "-0.05em",
+                  lineHeight: 1,
+                  fontVariantNumeric: "tabular-nums",
+                  opacity: 0.15 + 0.85 * clamp01(pnl * 6),
+                  transform: `scale(${0.96 + 0.04 * clamp01(heroPop)})`,
+                  transformOrigin: "left center",
+                  willChange: "transform, opacity",
+                }}
+              >
+                {options.hideAmount ? `${countedPct > 0 ? "+" : ""}${countedPct.toFixed(1)}%` : fmtMoney(counted)}
+              </div>
             </div>
           </div>
 
@@ -491,23 +495,14 @@ export const ShareableTradeCard = memo(
               }}
             >
               <div
-                data-g="panel"
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  borderRadius: px(30),
-                  backgroundColor: "rgba(9,12,11,0.82)",
-                  border: "1px solid rgba(255,255,255,0.1)",
-                }}
-              />
-              <div
                 style={{
                   position: "relative",
                   display: "grid",
                   gridTemplateColumns: `repeat(${landscape ? 2 : 3}, minmax(0, 1fr))`,
                   columnGap: px(28),
                   rowGap: px(30),
-                  padding: `${px(38)}px ${px(44)}px`,
+                  padding: `${px(8)}px ${px(8)}px`,
+                  textShadow: "0 2px 22px rgba(0,0,0,0.7)",
                 }}
               >
                 {rows.map(([label, value, color], i) => {

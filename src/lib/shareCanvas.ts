@@ -239,29 +239,12 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
     });
     ctx.drawImage(layers.fade, 0, 0, W, H);
   }
-  /* accent aura behind the hero */
-  {
-    const aw = W * 0.8;
-    const ah = H * 0.34;
-    const cx = -W * 0.1 + aw / 2;
-    const cy = H - H * 0.18 - ah / 2;
-    ctx.save();
-    ctx.globalAlpha = pnl;
-    ctx.translate(cx, cy);
-    ctx.scale(aw / 2, ah / 2);
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-    g.addColorStop(0, `${accent}22`);
-    g.addColorStop(0.72, `${accent}00`);
-    ctx.fillStyle = g;
-    ctx.fillRect(-1.2, -1.2, 2.4, 2.4);
-    ctx.restore();
-  }
-
   /* animated groups */
   const groupAnim = (g: string): { a: number; dy: number; sc: number } => {
     if (g === "brand") return { a: brand, dy: (1 - brand) * -28, sc: 1 };
     if (g === "head") return { a: head, dy: (1 - head) * 36, sc: 1 };
     if (g === "pill") return { a: 0.15 + 0.85 * clamp01(pnl * 6), dy: 0, sc: 0.96 + 0.04 * clamp01(heroPop) };
+    if (g === "frame") return { a: 0.15 + 0.85 * clamp01(pnl * 6), dy: 0, sc: 1 };
     if (g === "footer") return { a: phase(p, 0.8, 1), dy: 0, sc: 1 };
     if (g === "panel") {
       const a = phase(p, 0.5, 0.74);
