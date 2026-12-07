@@ -343,16 +343,32 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
 
   const edgePaths = useMemo(() => {
     const strong: string[] = [], solid: string[] = [], dashed: string[] = [];
+    const pulses: { x: number; y: number; o: number; hot: boolean }[] = [];
+    const calm = reduced() || !!matches;
+    let n = 0;
     for (const e of built.edges) {
       if (!visibleIds.has(e.a) || !visibleIds.has(e.b)) continue;
       const a = built.byId.get(e.a)!, b = built.byId.get(e.b)!;
       const pa = place(a), pb = place(b);
-      const seg = `M${pa.x.toFixed(1)},${pa.y.toFixed(1)}L${pb.x.toFixed(1)},${pb.y.toFixed(1)}`;
-      if (lit && (e.a === lit || e.b === lit)) strong.push(seg);
+      // a gentle bow on every link, side picked by the ids so it stays put
+      const h = hashPhase(e.a + e.b);
+      const dx = pb.x - pa.x, dy = pb.y - pa.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const bow = (h.a > 0.5 ? 1 : -1) * Math.min(26, len * 0.14);
+      const cx = (pa.x + pb.x) / 2 - (dy / len) * bow, cy = (pa.y + pb.y) / 2 + (dx / len) * bow;
+      const seg = `M${pa.x.toFixed(1)},${pa.y.toFixed(1)}Q${cx.toFixed(1)},${cy.toFixed(1)} ${pb.x.toFixed(1)},${pb.y.toFixed(1)}`;
+      const hot = !!lit && (e.a === lit || e.b === lit);
+      if (hot) strong.push(seg);
       else (e.kind === "explicit" ? solid : dashed).push(seg);
+      // tiny lights travelling along some links: all of them on the focused node, a sparse few elsewhere
+      if (!calm && drift && (hot || (!lit && e.kind === "explicit" && n++ % 4 === 0 && pulses.length < 60))) {
+        const t = (drift * (hot ? 0.00028 : 0.00011) + h.b + h.a) % 1;
+        const u = 1 - t;
+        pulses.push({ x: u * u * pa.x + 2 * u * t * cx + t * t * pb.x, y: u * u * pa.y + 2 * u * t * cy + t * t * pb.y, o: Math.sin(Math.PI * t), hot });
+      }
     }
-    return { strong: strong.join(""), solid: solid.join(""), dashed: dashed.join("") };
-  }, [built, visibleIds, place, lit]);
+    return { strong: strong.join(""), solid: solid.join(""), dashed: dashed.join(""), pulses };
+  }, [built, visibleIds, place, lit, drift, matches]);
 
   const counts = useMemo(() => {
     const c: Record<NodeKind, number> = { review: 0, trade: 0, analysis: 0, shot: 0 };
@@ -386,6 +402,31 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
       : n.kind === "trade"
       ? n.tone === "pos" ? `${TINT}0.9)` : n.tone === "neg" ? `${TINT}0.3)` : `${TINT}0.5)`
       : `${TINT}0.92)`;
+
+  // Labels: hubs first, never on top of each other. The focused node and its neighbours always win a place.
+  const labelIds = useMemo(() => {
+    const out = new Set<string>();
+    const cand: { id: string; pri: number; x: number; y: number; w: number }[] = [];
+    for (const n of visible) {
+      const isSel = n.id === focus, isNb = !!neigh && neigh.has(n.id), isHov = n.id === hover, isMatch = matches?.has(n.id) ?? false;
+      const hub = n.kind === "analysis" || n.kind === "review";
+      const want = isSel || isHov || isNb || isMatch || (hub ? cam.k >= 0.5 : cam.k >= 1.7);
+      if (!want) continue;
+      const p = place(n);
+      const label = n.label.length > 22 ? 22 : n.label.length;
+      cand.push({ id: n.id, pri: (isSel || isHov ? 1e6 : 0) + (isNb || isMatch ? 1e4 : 0) + n.r * 10 + (built.adj.get(n.id)?.size ?? 0), x: p.x * cam.k + cam.x, y: p.y * cam.k + cam.y + (n.r + 13) * cam.k, w: label * 5.9 * cam.k });
+    }
+    cand.sort((a, b) => b.pri - a.pri);
+    const placed: { x: number; y: number; w: number }[] = [];
+    for (const c of cand) {
+      const h = 13 * cam.k;
+      const clash = c.pri < 1e6 && placed.some((q) => Math.abs(q.x - c.x) < (q.w + c.w) / 2 + 4 && Math.abs(q.y - c.y) < h + 2);
+      if (clash) continue;
+      placed.push(c);
+      out.add(c.id);
+    }
+    return out;
+  }, [visible, focus, neigh, hover, matches, cam, place, built]);
 
   const empty = built.nodes.length === 0;
 
@@ -471,6 +512,18 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
               </div>
             </div>
           ) : (
+            <>
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{
+                backgroundImage: "radial-gradient(rgba(var(--tint-rgb),0.16) 1px, transparent 1.3px)",
+                backgroundSize: "28px 28px",
+                backgroundPosition: `${cam.x * 0.35}px ${cam.y * 0.35}px`,
+                WebkitMaskImage: "radial-gradient(ellipse 72% 66% at 50% 48%, black, transparent 82%)",
+                maskImage: "radial-gradient(ellipse 72% 66% at 50% 48%, black, transparent 82%)",
+              }}
+              aria-hidden
+            />
             <svg
               ref={svgRef}
               className="absolute inset-0 h-full w-full cursor-grab touch-none select-none active:cursor-grabbing"
@@ -481,19 +534,31 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
               role="img"
               aria-label={`Graph of ${built.nodes.length} records`}
             >
+              <defs>
+                <radialGradient id="rg-halo">
+                  <stop offset="0%" style={{ stopColor: "rgb(var(--tint-rgb))", stopOpacity: 0.85 }} />
+                  <stop offset="45%" style={{ stopColor: "rgb(var(--tint-rgb))", stopOpacity: 0.22 }} />
+                  <stop offset="100%" style={{ stopColor: "rgb(var(--tint-rgb))", stopOpacity: 0 }} />
+                </radialGradient>
+                <radialGradient id="rg-orb" cx="36%" cy="30%" r="75%">
+                  <stop offset="0%" style={{ stopColor: "rgb(var(--tint-rgb))", stopOpacity: 0.55 }} />
+                  <stop offset="100%" style={{ stopColor: "rgb(var(--bg-rgb))", stopOpacity: 0.38 }} />
+                </radialGradient>
+              </defs>
               <g transform={`translate(${cam.x} ${cam.y}) scale(${cam.k})`}>
                 <path d={edgePaths.dashed} fill="none" strokeWidth={1} strokeDasharray="3 4" vectorEffect="non-scaling-stroke" style={{ stroke: `${TINT}0.16)`, opacity: lit || matches ? 0.4 : 1 }} />
-                <path d={edgePaths.solid} fill="none" strokeWidth={1} vectorEffect="non-scaling-stroke" style={{ stroke: `${TINT}0.34)`, opacity: lit || matches ? 0.35 : 1 }} />
-                <path d={edgePaths.strong} fill="none" strokeWidth={1.6} strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ stroke: "rgb(var(--theme-text-rgb))", opacity: 0.85 }} />
+                <path d={edgePaths.solid} fill="none" strokeWidth={1} vectorEffect="non-scaling-stroke" style={{ stroke: `${TINT}0.3)`, opacity: lit || matches ? 0.3 : 1 }} />
+                <path d={edgePaths.strong} fill="none" strokeWidth={1.6} strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ stroke: "rgb(var(--theme-text-rgb))", opacity: 0.9 }} />
+                {edgePaths.pulses.map((q, i) => (
+                  <circle key={i} cx={q.x} cy={q.y} r={q.hot ? 2 : 1.5} style={{ fill: "rgb(var(--theme-text-rgb))", opacity: q.o * (q.hot ? 0.95 : 0.55), pointerEvents: "none" }} />
+                ))}
                 {visible.map((n) => {
                   const p = place(n);
                   const isSel = n.id === focus;
                   const isNb = !!neigh && neigh.has(n.id);
                   const isHov = n.id === hover;
                   const dim = (matches && !matches.has(n.id)) || (lit && n.id !== lit && !isNb);
-                  const showLabel =
-                    isSel || isHov || isNb || (matches?.has(n.id) ?? false) ||
-                    (n.kind === "shot" ? cam.k >= 1.6 : cam.k >= 0.5);
+                  const showLabel = labelIds.has(n.id);
                   const r = n.r + (isHov ? 1.5 : 0);
                   return (
                     <g
@@ -506,7 +571,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
                     >
                       <circle r={n.r + 9} style={{ fill: "transparent" }} />
                       {(n.kind === "analysis" || n.kind === "review") && (
-                        <circle r={r * (n.id === lit ? 4.2 : 2.9)} style={{ fill: nodeFill(n), opacity: n.id === lit ? 0.28 : isNb ? 0.2 : 0.13, pointerEvents: "none", transition: "opacity 200ms ease" }} />
+                        <circle r={r * (n.id === lit ? 7 : 5)} style={{ fill: "url(#rg-halo)", opacity: (n.id === lit ? 0.7 : isNb ? 0.5 : 0.34) * (n.kind === "analysis" && n.analysis ? (TONE[n.analysis.status] ?? 0.4) : 0.9), pointerEvents: "none", transition: "opacity 200ms ease" }} />
                       )}
                       {isSel && <circle r={r + 7} fill="none" strokeWidth={1.2} vectorEffect="non-scaling-stroke" style={{ stroke: "rgb(var(--theme-text-rgb))" }} />}
                       {n.kind === "review" && (
@@ -514,15 +579,19 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
                           <circle r={r + 4} fill="none" strokeWidth={1} vectorEffect="non-scaling-stroke" style={{ stroke: `${TINT}${n.weekly ? 0.4 : 0.22})` }} />
                           {n.weekly && <circle r={r + 8} fill="none" strokeWidth={1} vectorEffect="non-scaling-stroke" style={{ stroke: `${TINT}0.14)` }} />}
                           <circle r={r} style={{ fill: nodeFill(n) }} />
+                          <circle r={r} style={{ fill: "url(#rg-orb)", pointerEvents: "none" }} />
                         </>
                       )}
                       {n.kind === "trade" && <circle r={r} style={{ fill: nodeFill(n) }} />}
                       {n.kind === "analysis" && (
-                        <circle r={r} style={n.analysis?.status === "incorrect" ? { fill: "rgb(var(--bg-rgb))", stroke: `${TINT}0.8)`, strokeWidth: 1.6 } : { fill: nodeFill(n) }} />
+                        <>
+                          <circle r={r} style={n.analysis?.status === "incorrect" ? { fill: "rgb(var(--bg-rgb))", stroke: `${TINT}0.8)`, strokeWidth: 1.6 } : { fill: nodeFill(n) }} />
+                          {n.analysis?.status !== "incorrect" && <circle r={r} style={{ fill: "url(#rg-orb)", pointerEvents: "none" }} />}
+                        </>
                       )}
                       {n.kind === "shot" && <circle r={r} style={{ fill: n.analysis ? toneOf(n.analysis.status) : `${TINT}0.4)`, opacity: 0.75 }} />}
                       {showLabel && (
-                        <text y={r + 13} textAnchor="middle" fontSize={10.5} style={{ fill: `${TINT}${isSel || isHov ? 0.98 : 0.62})`, fontFamily: "Inter, system-ui, sans-serif", pointerEvents: "none" }}>
+                        <text y={r + 13} textAnchor="middle" fontSize={10.5} style={{ fill: `${TINT}${isSel || isHov ? 1 : 0.7})`, fontFamily: "Inter, system-ui, sans-serif", fontWeight: isSel || isHov ? 600 : 500, letterSpacing: "0.01em", stroke: "rgb(var(--bg-rgb))", strokeWidth: 3.2, paintOrder: "stroke", strokeLinejoin: "round", pointerEvents: "none" }}>
                           {n.label.length > 22 ? `${n.label.slice(0, 21)}…` : n.label}
                         </text>
                       )}
@@ -531,6 +600,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
                 })}
               </g>
             </svg>
+            </>
           )}
 
           {/* hover tooltip: small, never a card */}
@@ -552,11 +622,11 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
 
           {!empty && (
             <>
-              <div className="pointer-events-none absolute bottom-2.5 left-3 flex items-center gap-3 text-[10px] text-muted-foreground" style={{ fontFamily: MONO }}>
+              <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-3 rounded-full border border-[rgba(var(--tint-rgb),0.1)] bg-[rgba(var(--bg-rgb),0.6)] px-3 py-1.5 text-[10px] text-muted-foreground backdrop-blur" style={{ fontFamily: MONO }}>
                 <span className="flex items-center gap-1.5"><i className="inline-block h-px w-4 bg-[rgba(var(--tint-rgb),0.4)]" />contains</span>
                 <span className="flex items-center gap-1.5"><i className="inline-block w-4 border-t border-dashed border-[rgba(var(--tint-rgb),0.4)]" />same day</span>
               </div>
-              <div className="pointer-events-none absolute bottom-2.5 right-3 text-[10px] text-muted-foreground" style={{ fontFamily: MONO }}>
+              <div className="pointer-events-none absolute bottom-3 right-3 rounded-full border border-[rgba(var(--tint-rgb),0.1)] bg-[rgba(var(--bg-rgb),0.6)] px-3 py-1.5 text-[10px] text-muted-foreground backdrop-blur" style={{ fontFamily: MONO }}>
                 {built.nodes.length} records{built.unlinked ? ` · ${built.unlinked} unlinked` : ""}
               </div>
             </>
