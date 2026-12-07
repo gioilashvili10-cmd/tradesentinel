@@ -104,10 +104,22 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
   );
 
   const { w: CW, h: CH } = RATIOS[options.ratio];
+  // The preview never grows past the space it sits in, so on a phone the whole card fits the screen width
+  const [previewBox, setPreviewBox] = useState<HTMLDivElement | null>(null);
+  const [availW, setAvailW] = useState(0);
+  useEffect(() => {
+    if (!previewBox) return;
+    const read = () => setAvailW(previewBox.clientWidth);
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(previewBox);
+    return () => ro.disconnect();
+  }, [previewBox]);
   const previewScale = useMemo(() => {
     const bounds = PREVIEW_BOUNDS[options.ratio];
-    return Math.min(bounds.w / CW, bounds.h / CH);
-  }, [CW, CH, options.ratio]);
+    const w = availW > 0 ? Math.min(bounds.w, availW) : bounds.w;
+    return Math.min(w / CW, bounds.h / CH);
+  }, [CW, CH, options.ratio, availW]);
 
   useEffect(() => () => previewAudioRef.current?.pause(), []);
   // The profile photo, fetched once as a data URL so the PNG/MP4 export can draw it
@@ -518,7 +530,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
                 </Button>
               </div>
             </div>
-            <div className="flex items-center justify-center overflow-auto py-1">
+            <div ref={setPreviewBox} className="flex items-center justify-center overflow-hidden py-1">
               <div
                 style={{
                   width: Math.round(CW * previewScale),
