@@ -95,7 +95,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
     const p = pos[n.id] ?? n;
     if (!drift) return p;
     const h = hashPhase(n.id);
-    return { x: p.x + Math.sin(drift * (0.00062 + h.a * 0.00035) + h.p) * 3.4, y: p.y + Math.cos(drift * (0.00051 + h.b * 0.00035) + h.q) * 3.4 };
+    return { x: p.x + Math.sin(drift * (0.00055 + h.a * 0.0003) + h.p) * 7, y: p.y + Math.cos(drift * (0.00047 + h.b * 0.0003) + h.q) * 7 };
   }, [pos, drift]);
   const posRef = useRef(pos);
   posRef.current = pos;
@@ -334,7 +334,9 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
   }, [q, visible]);
 
   const focus = selected && visibleIds.has(selected) ? selected : null;
-  const neigh = focus ? built.adj.get(focus) ?? new Set<string>() : null;
+  // What is lit: the selected node, or whichever node the pointer rests on. Its links and neighbours glow; the rest steps back.
+  const lit = focus ?? (hover && visibleIds.has(hover) ? hover : null);
+  const neigh = lit ? built.adj.get(lit) ?? new Set<string>() : null;
 
   const edgePaths = useMemo(() => {
     const strong: string[] = [], solid: string[] = [], dashed: string[] = [];
@@ -343,11 +345,11 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
       const a = built.byId.get(e.a)!, b = built.byId.get(e.b)!;
       const pa = place(a), pb = place(b);
       const seg = `M${pa.x.toFixed(1)},${pa.y.toFixed(1)}L${pb.x.toFixed(1)},${pb.y.toFixed(1)}`;
-      if (focus && (e.a === focus || e.b === focus)) strong.push(seg);
+      if (lit && (e.a === lit || e.b === lit)) strong.push(seg);
       else (e.kind === "explicit" ? solid : dashed).push(seg);
     }
     return { strong: strong.join(""), solid: solid.join(""), dashed: dashed.join("") };
-  }, [built, visibleIds, place, focus]);
+  }, [built, visibleIds, place, lit]);
 
   const counts = useMemo(() => {
     const c: Record<NodeKind, number> = { review: 0, trade: 0, analysis: 0, shot: 0 };
@@ -376,7 +378,9 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
   const hp = hov ? place(hov) : null;
 
   const nodeFill = (n: GNode) =>
-    n.kind === "trade"
+    n.kind === "analysis" && n.analysis
+      ? STATUS_META[n.analysis.status].color
+      : n.kind === "trade"
       ? n.tone === "pos" ? "var(--theme-metric-accent)" : n.tone === "neg" ? "var(--theme-neg-accent)" : `${TINT}0.5)`
       : `${TINT}0.92)`;
 
@@ -445,7 +449,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
           aria-label="Review graph"
           className={`relative min-w-0 flex-1 overflow-hidden ${fill ? "h-[60vh] min-h-[360px] lg:h-auto lg:min-h-0" : "h-[66vh] min-h-[420px]"} rounded-xl border border-[rgba(var(--tint-rgb),0.08)] outline-none focus-visible:border-[rgba(var(--tint-rgb),0.3)]`}
           style={{
-            background: "rgb(var(--bg-rgb))",
+            background: "radial-gradient(ellipse 65% 60% at 50% 45%, rgba(var(--tint-rgb),0.06), transparent 72%), rgb(var(--bg-rgb))",
           }}
         >
           {empty ? (
@@ -475,15 +479,15 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
               aria-label={`Graph of ${built.nodes.length} records`}
             >
               <g transform={`translate(${cam.x} ${cam.y}) scale(${cam.k})`}>
-                <path d={edgePaths.dashed} fill="none" strokeWidth={1} strokeDasharray="3 4" vectorEffect="non-scaling-stroke" style={{ stroke: `${TINT}0.16)`, opacity: focus || matches ? 0.5 : 1 }} />
-                <path d={edgePaths.solid} fill="none" strokeWidth={1} vectorEffect="non-scaling-stroke" style={{ stroke: `${TINT}0.3)`, opacity: focus || matches ? 0.5 : 1 }} />
-                <path d={edgePaths.strong} fill="none" strokeWidth={1.2} vectorEffect="non-scaling-stroke" style={{ stroke: `${TINT}0.7)` }} />
+                <path d={edgePaths.dashed} fill="none" strokeWidth={1} strokeDasharray="3 4" vectorEffect="non-scaling-stroke" style={{ stroke: `${TINT}0.16)`, opacity: lit || matches ? 0.4 : 1 }} />
+                <path d={edgePaths.solid} fill="none" strokeWidth={1} vectorEffect="non-scaling-stroke" style={{ stroke: `${TINT}0.34)`, opacity: lit || matches ? 0.35 : 1 }} />
+                <path d={edgePaths.strong} fill="none" strokeWidth={1.6} strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ stroke: "var(--theme-ui-accent, rgb(var(--theme-text-rgb)))", opacity: 0.9 }} />
                 {visible.map((n) => {
                   const p = place(n);
                   const isSel = n.id === focus;
                   const isNb = !!neigh && neigh.has(n.id);
                   const isHov = n.id === hover;
-                  const dim = (matches && !matches.has(n.id)) || (focus && !isSel && !isNb);
+                  const dim = (matches && !matches.has(n.id)) || (lit && n.id !== lit && !isNb);
                   const showLabel =
                     isSel || isHov || isNb || (matches?.has(n.id) ?? false) ||
                     (n.kind === "shot" ? cam.k >= 1.6 : cam.k >= 0.5);
@@ -498,6 +502,9 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
                       onPointerLeave={() => setHover((h) => (h === n.id ? null : h))}
                     >
                       <circle r={n.r + 9} style={{ fill: "transparent" }} />
+                      {(n.kind === "analysis" || n.kind === "review") && (
+                        <circle r={r * (n.id === lit ? 4.2 : 2.9)} style={{ fill: nodeFill(n), opacity: n.id === lit ? 0.28 : isNb ? 0.2 : 0.13, pointerEvents: "none", transition: "opacity 200ms ease" }} />
+                      )}
                       {isSel && <circle r={r + 7} fill="none" strokeWidth={1.2} vectorEffect="non-scaling-stroke" style={{ stroke: "var(--theme-metric-accent)" }} />}
                       {n.kind === "review" && (
                         <>
@@ -508,9 +515,9 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
                       )}
                       {n.kind === "trade" && <circle r={r} style={{ fill: nodeFill(n) }} />}
                       {n.kind === "analysis" && (
-                        <circle r={r} style={{ fill: "var(--theme-ui-accent, rgb(var(--theme-text-rgb)))" }} />
+                        <circle r={r} style={{ fill: nodeFill(n) }} />
                       )}
-                      {n.kind === "shot" && <circle r={r} style={{ fill: `${TINT}0.38)` }} />}
+                      {n.kind === "shot" && <circle r={r} style={{ fill: n.analysis ? STATUS_META[n.analysis.status].color : `${TINT}0.4)`, opacity: 0.7 }} />}
                       {showLabel && (
                         <text y={r + 13} textAnchor="middle" fontSize={10.5} style={{ fill: `${TINT}${isSel || isHov ? 0.98 : 0.62})`, fontFamily: "Inter, system-ui, sans-serif", pointerEvents: "none" }}>
                           {n.label.length > 22 ? `${n.label.slice(0, 21)}…` : n.label}
