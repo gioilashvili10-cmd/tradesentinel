@@ -385,7 +385,7 @@ export const ShareableTradeCard = memo(
             alignItems: landscape ? "end" : undefined,
             columnGap: px(72),
             rowGap: px(36),
-            marginBottom: px(landscape ? 34 : 44),
+            marginBottom: px(landscape ? 130 : 150),
           }}
         >
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: px(30), minWidth: 0 }}>
@@ -557,7 +557,6 @@ export const ShareableTradeCard = memo(
           data-g="footer"
           style={{
             position: "relative",
-            marginBottom: px(landscape ? 64 : 90),
             display: "flex",
             alignItems: "center",
             gap: px(22),
