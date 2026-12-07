@@ -122,6 +122,29 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
   }, [CW, CH, options.ratio, availW]);
 
   useEffect(() => () => previewAudioRef.current?.pause(), []);
+  // The chart screenshot as a data URL too: remote images are dropped by the PNG export on some browsers (phones)
+  const [chartData, setChartData] = useState<string | null>(null);
+  const chartUrl = trade?.chartImages?.[0] || trade?.chartImage || null;
+  useEffect(() => {
+    let alive = true;
+    setChartData(null);
+    if (!chartUrl || chartUrl.startsWith("data:")) return;
+    (async () => {
+      try {
+        const blob = await (await fetch(chartUrl)).blob();
+        const dataUrl = await new Promise<string>((res, rej) => {
+          const fr = new FileReader();
+          fr.onload = () => res(String(fr.result));
+          fr.onerror = () => rej(fr.error);
+          fr.readAsDataURL(blob);
+        });
+        if (alive) setChartData(dataUrl);
+      } catch {
+        /* keep the remote URL */
+      }
+    })();
+    return () => { alive = false; };
+  }, [chartUrl]);
   // The profile photo, fetched once as a data URL so the PNG/MP4 export can draw it
   const [avatarData, setAvatarData] = useState<string | null>(null);
   useEffect(() => {
@@ -235,13 +258,10 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
       await new Promise<void>((r) => setTimeout(r, 40));
     }
     try {
-      return await toPng(shareRef.current, {
-        pixelRatio,
-        cacheBust: true,
-        backgroundColor: "#050708",
-        width: CW,
-        height: CH,
-      });
+      const opts = { pixelRatio, cacheBust: true, backgroundColor: "#050708", width: CW, height: CH };
+      // First pass warms the image cache (Safari/phones skip images on the first render), second pass is the real one
+      await toPng(shareRef.current, opts).catch(() => undefined);
+      return await toPng(shareRef.current, opts);
     } finally {
       if (bgVideoRef.current) setBgFrame(undefined);
     }
@@ -330,7 +350,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
         await new Promise<void>((r) => { vid.onseeked = () => r(); setTimeout(r, 1000); });
         bg = { el: vid, w: vid.videoWidth || 1080, h: vid.videoHeight || 1920 };
       } else {
-        const src = bgImage ?? (options.showChart ? trade.chartImages?.[0] || trade.chartImage : undefined);
+        const src = bgImage ?? (options.showChart ? chartData || trade.chartImages?.[0] || trade.chartImage : undefined);
         if (src) {
           const img = new Image();
           img.src = src;
@@ -557,6 +577,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
                     displayName={displayName}
                     handle={handle}
                     avatarUrl={avatarData}
+                    chartSrc={chartData}
                     options={options}
                     progress={progress}
                     bgImage={bgImage}

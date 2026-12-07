@@ -124,6 +124,8 @@ interface Props {
   handle: string;
   /** profile photo as a data URL (so it can be exported); falls back to the initial */
   avatarUrl?: string | null;
+  /** the trade's chart screenshot as a data URL (survives the PNG export on every browser) */
+  chartSrc?: string | null;
   options: TradeShareOptions;
   /** 0 → 1 animation progress. 1 = fully settled (used for static export). */
   progress?: number;
@@ -155,7 +157,7 @@ export function pop(p: number, start: number, end: number) {
 
 export const ShareableTradeCard = memo(
   forwardRef<HTMLDivElement, Props>(function ShareableTradeCard(
-    { trade, entryPrice, exitPrice, size, displayName, handle, avatarUrl, options, progress = 1, bgImage, bgVideoUrl, bgFrame },
+    { trade, entryPrice, exitPrice, size, displayName, handle, avatarUrl, chartSrc, options, progress = 1, bgImage, bgVideoUrl, bgFrame },
     ref,
   ) {
     const p = clamp01(progress);
@@ -213,7 +215,7 @@ export const ShareableTradeCard = memo(
     const heroFinal = options.hideAmount ? `${pct > 0 ? "+" : ""}${pct.toFixed(1)}%` : fmtMoney(trade.returned);
     const heroSize = (compact ? 118 : 138) * (heroFinal.length > 11 ? 0.78 : heroFinal.length > 9 ? 0.88 : 1);
 
-    const bg = bgFrame ?? bgImage ?? (options.showChart ? trade.chartImages?.[0] || trade.chartImage : undefined);
+    const bg = bgFrame ?? bgImage ?? (options.showChart ? chartSrc || trade.chartImages?.[0] || trade.chartImage : undefined);
     const density = landscape ? 0.82 : square ? 0.8 : 1;
     const px = (n: number) => Math.round(n * density);
 
