@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, ChevronRight, FilePlus2, Folder, FolderOpen, FileText, Image as ImageIcon, Pin, PinOff, Search, Trash2, X } from "lucide-react";
 import { ReviewGraph } from "@/components/reviews/ReviewGraph";
 import {
@@ -331,6 +331,23 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
     try { const v = Number(localStorage.getItem(WIDTH_KEY)); return v >= LIB_MIN && v <= LIB_MAX ? v : LIB_DEFAULT; } catch { return LIB_DEFAULT; }
   });
   const saveW = (w: number) => { try { localStorage.setItem(WIDTH_KEY, String(Math.round(w))); } catch { /* ignore */ } };
+  // The workspace takes exactly the room left under it: measured, not guessed, so no gap stays at the bottom.
+  const wsRef = useRef<HTMLDivElement | null>(null);
+  const [wsH, setWsH] = useState<number | null>(null);
+  useEffect(() => {
+    const measure = () => {
+      const el = wsRef.current;
+      if (!el) return;
+      if (window.innerWidth < 1024) { setWsH(null); return; }
+      const top = el.getBoundingClientRect().top;
+      setWsH(Math.max(420, Math.floor(window.innerHeight - top - 10)));
+    };
+    measure();
+    const t1 = window.setTimeout(measure, 150);
+    const t2 = window.setTimeout(measure, 700);
+    window.addEventListener("resize", measure);
+    return () => { window.clearTimeout(t1); window.clearTimeout(t2); window.removeEventListener("resize", measure); };
+  }, []);
   const [resizing, setResizing] = useState(false);
   const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -605,7 +622,7 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
   }, [sorted, reviews, analyses.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div style={{ ["--lib-w" as string]: `${libW}px` }} className={`relative grid gap-5 lg:h-[calc(100dvh-9.25rem)] lg:[@media(hover:hover)]:h-[calc(100dvh-1.75rem)] lg:min-h-[420px] lg:grid-rows-1 ${view !== "graph" || !selected ? "lg:grid-cols-[var(--lib-w)_minmax(0,1fr)] xl:grid-cols-[var(--lib-w)_minmax(0,1fr)_300px]" : "lg:grid-cols-[var(--lib-w)_minmax(0,1fr)]"}`}>
+    <div ref={wsRef} style={{ ["--lib-w" as string]: `${libW}px`, ...(wsH ? { ["--ws-h" as string]: `${wsH}px` } : {}) }} className={`relative grid gap-5 lg:h-[var(--ws-h,calc(100dvh-9.25rem))] lg:min-h-[420px] lg:grid-rows-1 ${view !== "graph" || !selected ? "lg:grid-cols-[var(--lib-w)_minmax(0,1fr)] xl:grid-cols-[var(--lib-w)_minmax(0,1fr)_300px]" : "lg:grid-cols-[var(--lib-w)_minmax(0,1fr)]"}`}>
       {explorer}
       <div
         role="separator"
