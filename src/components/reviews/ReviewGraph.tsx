@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowUpRight, Maximize2, Minus, Plus, RotateCcw, Search, X } from "lucide-react";
-import { buildGraph, layoutGraph, type GNode, type NodeKind } from "@/lib/review-graph";
+import { buildGraph, forceLayout, stepForces, type Body, type GNode, type NodeKind } from "@/lib/review-graph";
 import { loadTrades, type Trade } from "@/lib/trades";
 import { fetchShotImage, loadAnalyses, onAnalysesChange, STATUS_META, type Analysis } from "@/lib/analyses";
 import { fromKey, type PeriodReview, type ReviewType } from "@/lib/reviews";
@@ -36,7 +36,7 @@ interface Cam {
   k: number;
 }
 
-const POS_KEY = "ts-review-graph-pos-v1";
+const POS_KEY = "ts-review-graph-pos-v2";
 const KIND_LABEL: Record<NodeKind, string> = { review: "Reviews", trade: "Trades", analysis: "Analyses", shot: "Screenshots" };
 const KIND_ONE: Record<NodeKind, string> = { review: "Review", trade: "Trade", analysis: "Analysis", shot: "Screenshot" };
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -74,7 +74,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
 
   const built = useMemo(() => {
     const g = buildGraph(reviews, kinds && !kinds.includes("trade") ? [] : trades, analyses);
-    layoutGraph(g);
+    forceLayout(g);
     return g;
   }, [reviews, trades, analyses, kinds]);
 
@@ -83,6 +83,41 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
     try { return JSON.parse(localStorage.getItem(POS_KEY) || "{}"); } catch { return {}; }
   });
   const place = useCallback((n: GNode) => pos[n.id] ?? n, [pos]);
+  const posRef = useRef(pos);
+  posRef.current = pos;
+  // Live physics while a node is dragged: the nodes it is linked to follow, like a web being pulled.
+  const sim = useRef<{ raf: number; alpha: number; fixed: string | null; vel: Map<string, { vx: number; vy: number }> }>({ raf: 0, alpha: 0, fixed: null, vel: new Map() });
+  const builtRef = useRef(built);
+  builtRef.current = built;
+  const runSim = useCallback(() => {
+    const st = sim.current;
+    if (st.raf) return;
+    const frame = () => {
+      const g = builtRef.current;
+      const idx = new Map<string, number>();
+      const bodies: Body[] = g.nodes.map((nd, i) => {
+        idx.set(nd.id, i);
+        const p = posRef.current[nd.id] ?? nd;
+        const v = st.vel.get(nd.id);
+        return { id: nd.id, x: p.x, y: p.y, vx: v?.vx ?? 0, vy: v?.vy ?? 0, fixed: nd.id === st.fixed, deg: g.adj.get(nd.id)?.size ?? 0 };
+      });
+      const links: [number, number][] = [];
+      for (const e of g.edges) { const a = idx.get(e.a), b = idx.get(e.b); if (a != null && b != null) links.push([a, b]); }
+      stepForces(bodies, links, st.alpha);
+      const next: Record<string, { x: number; y: number }> = { ...posRef.current };
+      for (const b of bodies) {
+        st.vel.set(b.id, { vx: b.vx, vy: b.vy });
+        if (!b.fixed) next[b.id] = { x: b.x, y: b.y };
+      }
+      posRef.current = next;
+      setPos(next);
+      st.alpha = st.fixed ? 0.3 : st.alpha * 0.95;
+      if (!st.fixed && st.alpha < 0.03) { st.raf = 0; st.vel.clear(); return; }
+      st.raf = requestAnimationFrame(frame);
+    };
+    st.raf = requestAnimationFrame(frame);
+  }, []);
+  useEffect(() => () => cancelAnimationFrame(sim.current.raf), []);
 
   const [hidden, setHidden] = useState<Set<NodeKind>>(new Set());
   const [query, setQuery] = useState("");
@@ -204,6 +239,8 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
     svgRef.current?.setPointerCapture(e.pointerId);
     const p = place(n);
     drag.current = { type: "node", id: n.id, sx: e.clientX, sy: e.clientY, ox: p.x, oy: p.y, moved: false };
+    sim.current.fixed = n.id;
+    sim.current.alpha = 0.3;
   };
   const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
     const d = drag.current;
@@ -212,23 +249,33 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
     if (!d.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
     d.moved = true;
     if (d.type === "pan") setCam({ ...camRef.current, x: d.ox + dx, y: d.oy + dy });
-    else if (d.id) setPos((p) => ({ ...p, [d.id as string]: { x: d.ox + dx / camRef.current.k, y: d.oy + dy / camRef.current.k } }));
+    else if (d.id) {
+      const np = { x: d.ox + dx / camRef.current.k, y: d.oy + dy / camRef.current.k };
+      posRef.current = { ...posRef.current, [d.id]: np };
+      setPos(posRef.current);
+      sim.current.fixed = d.id;
+      runSim();
+    }
   };
   const onUp = (e: React.PointerEvent<SVGSVGElement>) => {
     const d = drag.current;
     drag.current = null;
+    sim.current.fixed = null;
     try { svgRef.current?.releasePointerCapture(e.pointerId); } catch { /* already released */ }
     if (!d) return;
     if (d.type === "node" && d.id) {
       if (!d.moved) setSelected((s) => (s === d.id ? null : (d.id as string)));
       else {
-        try { localStorage.setItem(POS_KEY, JSON.stringify(pos)); } catch { /* storage blocked */ }
+        try { localStorage.setItem(POS_KEY, JSON.stringify(posRef.current)); } catch { /* storage blocked */ }
       }
     } else if (d.type === "pan" && !d.moved) setSelected(null);
   };
   // persist after the last drag state has landed
   useEffect(() => {
-    try { localStorage.setItem(POS_KEY, JSON.stringify(pos)); } catch { /* storage blocked */ }
+    const t = window.setTimeout(() => {
+      try { localStorage.setItem(POS_KEY, JSON.stringify(pos)); } catch { /* storage blocked */ }
+    }, 400);
+    return () => window.clearTimeout(t);
   }, [pos]);
 
   const resetLayout = () => {
@@ -372,9 +419,6 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
           className={`relative min-w-0 flex-1 overflow-hidden ${fill ? "h-[60vh] min-h-[360px] lg:h-auto lg:min-h-0" : "h-[66vh] min-h-[420px]"} rounded-xl border border-[rgba(var(--tint-rgb),0.08)] outline-none focus-visible:border-[rgba(var(--tint-rgb),0.3)]`}
           style={{
             background: "rgb(var(--bg-rgb))",
-            backgroundImage: `radial-gradient(${TINT}0.09) 1px, transparent 1.2px)`,
-            backgroundSize: `${24 * cam.k}px ${24 * cam.k}px`,
-            backgroundPosition: `${cam.x}px ${cam.y}px`,
           }}
         >
           {empty ? (
@@ -405,7 +449,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
             >
               <g transform={`translate(${cam.x} ${cam.y}) scale(${cam.k})`}>
                 <path d={edgePaths.dashed} fill="none" strokeWidth={1} strokeDasharray="3 4" vectorEffect="non-scaling-stroke" style={{ stroke: `${TINT}0.16)`, opacity: focus || matches ? 0.5 : 1 }} />
-                <path d={edgePaths.solid} fill="none" strokeWidth={1} vectorEffect="non-scaling-stroke" style={{ stroke: `${TINT}0.24)`, opacity: focus || matches ? 0.5 : 1 }} />
+                <path d={edgePaths.solid} fill="none" strokeWidth={1} vectorEffect="non-scaling-stroke" style={{ stroke: `${TINT}0.3)`, opacity: focus || matches ? 0.5 : 1 }} />
                 <path d={edgePaths.strong} fill="none" strokeWidth={1.2} vectorEffect="non-scaling-stroke" style={{ stroke: `${TINT}0.7)` }} />
                 {visible.map((n) => {
                   const p = place(n);
@@ -415,7 +459,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
                   const dim = (matches && !matches.has(n.id)) || (focus && !isSel && !isNb);
                   const showLabel =
                     isSel || isHov || isNb || (matches?.has(n.id) ?? false) ||
-                    (n.kind === "review" ? cam.k >= 0.45 : n.kind === "shot" ? cam.k >= 1.6 : cam.k >= 0.9);
+                    (n.kind === "shot" ? cam.k >= 1.6 : cam.k >= 0.5);
                   const r = n.r + (isHov ? 1.5 : 0);
                   return (
                     <g
@@ -437,11 +481,11 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
                       )}
                       {n.kind === "trade" && <circle r={r} style={{ fill: nodeFill(n) }} />}
                       {n.kind === "analysis" && (
-                        <rect x={-r * 0.85} y={-r * 0.85} width={r * 1.7} height={r * 1.7} rx={1.5} transform="rotate(45)" style={{ fill: "rgb(var(--bg-rgb))", stroke: `${TINT}0.85)`, strokeWidth: 1.4 }} />
+                        <circle r={r} style={{ fill: "var(--theme-ui-accent, rgb(var(--theme-text-rgb)))" }} />
                       )}
-                      {n.kind === "shot" && <rect x={-r} y={-r} width={r * 2} height={r * 2} rx={0.8} style={{ fill: `${TINT}0.4)` }} />}
+                      {n.kind === "shot" && <circle r={r} style={{ fill: `${TINT}0.38)` }} />}
                       {showLabel && (
-                        <text y={r + (n.kind === "review" ? 17 : 13)} textAnchor="middle" fontSize={10} style={{ fill: `${TINT}${isSel || isHov ? 0.95 : 0.55})`, fontFamily: MONO, pointerEvents: "none" }}>
+                        <text y={r + 13} textAnchor="middle" fontSize={10.5} style={{ fill: `${TINT}${isSel || isHov ? 0.98 : 0.62})`, fontFamily: "Inter, system-ui, sans-serif", pointerEvents: "none" }}>
                           {n.label.length > 22 ? `${n.label.slice(0, 21)}…` : n.label}
                         </text>
                       )}

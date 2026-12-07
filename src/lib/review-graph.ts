@@ -257,3 +257,80 @@ export function layoutGraph(g: Graph): Bounds {
   }
   return g.nodes.length ? { x0, y0, x1, y1 } : { x0: -100, y0: -100, x1: 100, y1: 100 };
 }
+
+/* ---------- force-directed layout (organic, like a knowledge graph) ---------- */
+
+export interface Body { id: string; x: number; y: number; vx: number; vy: number; fixed?: boolean; deg: number }
+
+const LINK_LEN = 64;
+const hash01 = (s: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return ((h >>> 0) % 10000) / 10000;
+};
+
+/** One physics step: nodes push apart, links pull together, everything is gently drawn to the centre. */
+export function stepForces(bodies: Body[], links: [number, number][], alpha: number) {
+  const n = bodies.length;
+  for (let i = 0; i < n; i++) {
+    const a = bodies[i];
+    for (let j = i + 1; j < n; j++) {
+      const b = bodies[j];
+      let dx = b.x - a.x, dy = b.y - a.y;
+      let d2 = dx * dx + dy * dy;
+      if (d2 > 160000) continue; // far apart: no push
+      if (d2 < 1) { dx = (hash01(a.id + b.id) - 0.5) || 0.1; dy = 0.1; d2 = 1; }
+      const d = Math.sqrt(d2);
+      const f = (520 + (a.deg + b.deg) * 40) / d2;
+      const fx = (dx / d) * f * alpha, fy = (dy / d) * f * alpha;
+      if (!a.fixed) { a.vx -= fx; a.vy -= fy; }
+      if (!b.fixed) { b.vx += fx; b.vy += fy; }
+    }
+  }
+  for (const [ia, ib] of links) {
+    const a = bodies[ia], b = bodies[ib];
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const d = Math.sqrt(dx * dx + dy * dy) || 1;
+    const len = LINK_LEN + Math.sqrt(Math.max(a.deg, b.deg)) * 8;
+    const k = ((d - len) / d) * 0.07 * alpha * 2.2;
+    const fx = dx * k, fy = dy * k;
+    if (!a.fixed) { a.vx += fx; a.vy += fy; }
+    if (!b.fixed) { b.vx -= fx; b.vy -= fy; }
+  }
+  for (const b of bodies) {
+    if (b.fixed) { b.vx = 0; b.vy = 0; continue; }
+    const g = (b.deg === 0 ? 0.012 : 0.0035) * alpha * 2;
+    b.vx -= b.x * g;
+    b.vy -= b.y * g;
+    b.vx *= 0.82; b.vy *= 0.82;
+    b.x += b.vx; b.y += b.vy;
+  }
+}
+
+/** Lays the graph out with the same forces, run to rest. Deterministic: the same records always settle the same way. Sets x, y and r (hubs are larger). */
+export function forceLayout(g: Graph): void {
+  const idx = new Map<string, number>();
+  const bodies: Body[] = g.nodes.map((nd, i) => {
+    idx.set(nd.id, i);
+    const deg = g.adj.get(nd.id)?.size ?? 0;
+    const ang = hash01(nd.id) * Math.PI * 2;
+    const rad = 40 + Math.sqrt(i + 1) * 26;
+    return { id: nd.id, x: Math.cos(ang) * rad, y: Math.sin(ang) * rad, vx: 0, vy: 0, deg };
+  });
+  const links: [number, number][] = [];
+  for (const e of g.edges) {
+    const a = idx.get(e.a), b = idx.get(e.b);
+    if (a != null && b != null) links.push([a, b]);
+  }
+  let alpha = 1;
+  for (let t = 0; t < 320; t++) {
+    stepForces(bodies, links, alpha);
+    alpha = Math.max(0.02, alpha * 0.985);
+  }
+  g.nodes.forEach((nd, i) => {
+    nd.x = bodies[i].x;
+    nd.y = bodies[i].y;
+    const deg = bodies[i].deg;
+    nd.r = nd.kind === "shot" ? 3.4 : Math.min(13, 4.6 + Math.sqrt(deg) * 1.5);
+  });
+}
