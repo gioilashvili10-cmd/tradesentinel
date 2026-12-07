@@ -29,6 +29,8 @@ type Group = "date" | "status";
 
 const PIN_KEY = "ts-analyses-pins-v1";
 const NAMES_KEY = "ts-folder-names-v1";
+const WIDTH_KEY = "ts-library-width-v1";
+const LIB_MIN = 220, LIB_MAX = 560, LIB_DEFAULT = 320;
 const VIEW_KEY = "ts-analyses-view-v1";
 const TINT = "rgba(var(--tint-rgb),";
 
@@ -238,6 +240,32 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
       try { localStorage.setItem(NAMES_KEY, JSON.stringify(next)); } catch { /* ignore */ }
       return next;
     });
+
+  // The library's width: drag the divider, double-click it to reset. Remembered on this device.
+  const [libW, setLibW] = useState<number>(() => {
+    try { const v = Number(localStorage.getItem(WIDTH_KEY)); return v >= LIB_MIN && v <= LIB_MAX ? v : LIB_DEFAULT; } catch { return LIB_DEFAULT; }
+  });
+  const saveW = (w: number) => { try { localStorage.setItem(WIDTH_KEY, String(Math.round(w))); } catch { /* ignore */ } };
+  const [resizing, setResizing] = useState(false);
+  const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId);
+    const x0 = e.clientX, w0 = libW;
+    let last = w0;
+    setResizing(true);
+    const move = (ev: PointerEvent) => { last = Math.min(LIB_MAX, Math.max(LIB_MIN, w0 + ev.clientX - x0)); setLibW(last); };
+    const up = () => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+      setResizing(false);
+      saveW(last);
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  };
 
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("date");
@@ -492,8 +520,31 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
   }, [sorted, reviews, analyses.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className={`grid gap-5 lg:h-[calc(100dvh-9.25rem)] lg:[@media(hover:hover)]:h-[calc(100dvh-5.9rem)] lg:min-h-[420px] lg:grid-rows-1 ${view !== "graph" || !selected ? "lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)_300px]" : "lg:grid-cols-[320px_minmax(0,1fr)]"}`}>
+    <div style={{ ["--lib-w" as string]: `${libW}px` }} className={`relative grid gap-5 lg:h-[calc(100dvh-9.25rem)] lg:[@media(hover:hover)]:h-[calc(100dvh-5.9rem)] lg:min-h-[420px] lg:grid-rows-1 ${view !== "graph" || !selected ? "lg:grid-cols-[var(--lib-w)_minmax(0,1fr)] xl:grid-cols-[var(--lib-w)_minmax(0,1fr)_300px]" : "lg:grid-cols-[var(--lib-w)_minmax(0,1fr)]"}`}>
       {explorer}
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize library"
+        aria-valuemin={LIB_MIN}
+        aria-valuemax={LIB_MAX}
+        aria-valuenow={libW}
+        tabIndex={0}
+        onPointerDown={startResize}
+        onDoubleClick={() => { setLibW(LIB_DEFAULT); saveW(LIB_DEFAULT); }}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          e.preventDefault();
+          const w = Math.min(LIB_MAX, Math.max(LIB_MIN, libW + (e.key === "ArrowRight" ? 24 : -24)));
+          setLibW(w);
+          saveW(w);
+        }}
+        style={{ left: "calc(var(--lib-w) + 0.625rem)" }}
+        className="group absolute bottom-0 top-0 z-20 hidden w-3 -translate-x-1/2 cursor-col-resize touch-none outline-none lg:block"
+      >
+        <i className={`absolute inset-y-2 left-1/2 w-px -translate-x-1/2 rounded-full transition-[background,width] duration-200 ${resizing ? "w-[2px] bg-foreground/70" : "bg-[rgba(var(--tint-rgb),0.12)] group-hover:w-[2px] group-hover:bg-foreground/45 group-focus-visible:bg-foreground/60"}`} />
+        <i className={`absolute left-1/2 top-1/2 h-9 w-[5px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground/50 transition-opacity duration-200 ${resizing ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"}`} />
+      </div>
       <div className={`min-w-0 ${view === "graph" ? "lg:h-full lg:min-h-0" : "space-y-3 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain"}`}>
         {view === "graph" ? (
           <>
