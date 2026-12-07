@@ -557,6 +557,7 @@ export const ShareableTradeCard = memo(
           data-g="footer"
           style={{
             position: "relative",
+            marginBottom: px(landscape ? 64 : 90),
             display: "flex",
             alignItems: "center",
             gap: px(22),
