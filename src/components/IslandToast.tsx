@@ -71,7 +71,7 @@ export function IslandToast() {
     return (
       <div role="status" aria-live="polite" className={`itoast ${open ? "is-open" : ""}`} data-kind="celebrate">
         <div className="cr" aria-hidden>
-          {["glow", "bloom", "dust", "line"].map((l) => (
+          {["glow", "dust2", "dust", "bloom", "line"].map((l) => (
             <i key={l} className={`cr-l cr-${l}`}>
               <b className="t" />
               <b className="u" />
