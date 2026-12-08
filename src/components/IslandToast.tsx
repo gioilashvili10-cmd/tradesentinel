@@ -61,6 +61,7 @@ export function IslandToast() {
   const timer = useRef<number | undefined>(undefined);
   const gone = useRef<number | undefined>(undefined);
   const openRaf = useRef<number | undefined>(undefined);
+  const [ringOn, setRingOn] = useState(false);
   const kindRef = useRef<string>("");
   const crRef = useRef<HTMLDivElement>(null);
 
@@ -100,12 +101,22 @@ export function IslandToast() {
   // the bright stretches of the celebration ring travel around the perimeter: advance the mask's start angle every frame
   const celebrating = item?.kind === "celebrate";
   useEffect(() => {
+    if (!celebrating) return setRingOn(false);
+    if (!open) return;
+    const h = window.setTimeout(() => setRingOn(true), 450);
+    return () => window.clearTimeout(h);
+  }, [celebrating, open, item?.n]);
+  useEffect(() => {
     if (!celebrating) return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     let raf = 0;
     const t0 = performance.now();
     const tick = (now: number) => {
-      crRef.current?.style.setProperty("--ca", `${(((now - t0) / 3100) * 360) % 360}deg`);
+      const el = crRef.current;
+      if (el) {
+        el.style.setProperty("--ca", `${(((now - t0) / 3100) * 360) % 360}deg`);
+        el.style.setProperty("--cb", `${(((now - t0) / 4600) * 360) % 360}deg`);
+      }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -118,12 +129,12 @@ export function IslandToast() {
     return (
       <div role="status" aria-live="polite" className={`itoast ${open ? "is-open" : ""}`} data-kind="celebrate">
         <div className="cr" aria-hidden ref={crRef}>
-          {["glow", "dust3", "dust2", "dust", "bloom", "line"].map((l) => (
-            <i key={l} className={`cr-l cr-${l}`}>
-              <b className="t" />
-              <b className="u" />
-            </i>
-          ))}
+          {ringOn &&
+            ["glow", "dust2", "dust", "line"].map((l) => (
+              <i key={l} className={`cr-l cr-${l}`}>
+                <b />
+              </i>
+            ))}
         </div>
         <div className="itoast-in itoast-cel" onClick={close}>
           <div className="cel-head">
