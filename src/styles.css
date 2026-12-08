@@ -4495,3 +4495,7 @@ input, textarea, select, [contenteditable=""], [contenteditable="true"], [conten
 .roll-t { display: flex; flex-direction: column; will-change: transform, filter; }
 .roll-t > span { display: block; height: var(--lh, 1.3em); }
 .isl { transition: border-color 400ms var(--isl-ease), box-shadow 500ms var(--isl-ease), border-radius 700ms var(--isl-ease); }
+
+/* while the celebration card is open the bar is wider than its row: spread the row across the full width (free space grows with the
+   island's width, so the items drift apart smoothly instead of staying packed to the left) */
+.isl:has(.itoast[data-kind="celebrate"]) .isl-row { justify-content: space-between; padding-right: 8px; }
