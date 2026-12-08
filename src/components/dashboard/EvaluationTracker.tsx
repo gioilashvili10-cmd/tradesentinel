@@ -38,17 +38,10 @@ export function EvaluationTracker({ trades }: { trades: Trade[] }) {
 
 export function EvaluationPanel({ account, trades }: { account: Account; trades: Trade[] }) {
   const state = useMemo(() => (hasRules(account) ? computeRuleState(account, trades) : null), [account, trades]);
-  // the first time this account's target is reached, the top bar celebrates (once per account on this device)
+  // The top bar celebrates when the target is reached: once each time the app is opened, and any time the "Target reached" badge is clicked
   const passed = state?.status === "passed";
-  useEffect(() => {
-    if (!passed || !state) return;
-    const key = `essence:passed:${account.id}`;
-    try {
-      if (localStorage.getItem(key)) return;
-      localStorage.setItem(key, "1");
-    } catch {
-      /* private mode: celebrate anyway */
-    }
+  const celebrate = () => {
+    if (!state) return;
     toast.celebrate(`${account.stage ?? "Account"} passed`, {
       description: `${account.name} reached its profit target.`,
       stats: [
@@ -58,6 +51,17 @@ export function EvaluationPanel({ account, trades }: { account: Account; trades:
       ],
       progress: { label: "Profit target", value: 1 },
     });
+  };
+  useEffect(() => {
+    if (!passed) return;
+    const key = `essence:passed:${account.id}`;
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {
+      /* private mode: celebrate anyway */
+    }
+    celebrate();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [passed, account.id]);
   if (!state) return null;
@@ -74,7 +78,11 @@ export function EvaluationPanel({ account, trades }: { account: Account; trades:
             {account.name}{state.mll ? ` · ${DD_LABEL[account.rules?.dd ?? "eod"]} max loss` : ""}
           </p>
         </div>
-        <span className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider ${st.cls}`}>{st.label}</span>
+        {passed ? (
+          <button type="button" onClick={celebrate} title="Replay the celebration" className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider transition-opacity hover:opacity-80 ${st.cls}`}>{st.label}</button>
+        ) : (
+          <span className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider ${st.cls}`}>{st.label}</span>
+        )}
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border/60 bg-border/40 lg:grid-cols-4">
