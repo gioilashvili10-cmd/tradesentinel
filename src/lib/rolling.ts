@@ -86,7 +86,7 @@ export function mountRolling(
       c.strip.style.transform = `translate3d(0,${(-c.target * e * LH).toFixed(3)}em,0)`;
       // px/s speed of the strip, mapped to a vertical-only blur
       const px = ((c.target * 4 * inv * inv * inv) / c.dur) * 1000 * LH * 15;
-      const s = Math.min(7, px / 150);
+      const s = Math.min(3.4, px / 230);
       if (s > 0.2 && t < 1) {
         c.blur.setAttribute("stdDeviation", `0 ${s.toFixed(2)}`);
         c.strip.style.filter = (c.strip as HTMLElement & { _f?: string })._f!;

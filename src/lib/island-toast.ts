@@ -47,7 +47,7 @@ export function registerIsland(l: Listener): () => void {
   };
 }
 
-const DURATION: Record<ToastKind, number> = { default: 4200, info: 4200, success: 3200, warning: 5600, error: 6500, loading: Infinity, celebrate: 9500 };
+const DURATION: Record<ToastKind, number> = { default: 4200, info: 4200, success: 3200, warning: 5600, error: 6500, loading: Infinity, celebrate: 11000 };
 
 function push(kind: ToastKind, title: ReactNode, opts?: ToastOptions): string | number {
   const id = opts?.id ?? `t${++seq}`;
