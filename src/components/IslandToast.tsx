@@ -70,7 +70,14 @@ export function IslandToast() {
   if (item.kind === "celebrate") {
     return (
       <div role="status" aria-live="polite" className={`itoast ${open ? "is-open" : ""}`} data-kind="celebrate">
-        <i className="cel-glow" aria-hidden />
+        <div className="cr" aria-hidden>
+          {["glow", "bloom", "dust", "line"].map((l) => (
+            <i key={l} className={`cr-l cr-${l}`}>
+              <b className="t" />
+              <b className="u" />
+            </i>
+          ))}
+        </div>
         <div className="itoast-in itoast-cel" onClick={close}>
           <div className="cel-head">
             <div className="itoast-ic" key={item.n}>
