@@ -3332,7 +3332,7 @@ html.perf-lite .name-shimmer { animation: none !important; background-position: 
 /* film grain over the whole page: takes the flat "digital black" look away */
 .lp::after {
   content: ""; position: fixed; inset: -50%; z-index: 70; pointer-events: none; opacity: 0.045; mix-blend-mode: screen;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.05' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   background-size: 220px 220px;
 }
 /* a slow vignette so the page feels lit from the hero, not evenly black */
@@ -4403,16 +4403,29 @@ input, textarea, select, [contenteditable=""], [contenteditable="true"], [conten
 
 /* ---- Celebration: the island grows, a rainbow of light runs around its edge, the message drops in ---- */
 @property --rb { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+/* thin neon line round the whole bar (pink > red > orange > yellow along the top, green at the right end, cyan > blue > violet along the bottom),
+   with a grain of coloured dust and a faint soft glow outside it */
 .isl:has(.itoast[data-kind="celebrate"].is-open)::before,
-.isl:has(.itoast[data-kind="celebrate"].is-open)::after {
+.isl:has(.itoast[data-kind="celebrate"].is-open)::after,
+.itoast[data-kind="celebrate"].is-open .cel-glow {
   content: ""; position: absolute; border-radius: inherit; pointer-events: none;
-  background: conic-gradient(from var(--rb), #ff3b6b, #ff9f1c, #ffe14d, #3ddc84, #2bd9ff, #5b6bff, #c24dff, #ff3b6b);
+  background: conic-gradient(from calc(var(--rb) + 270deg), #ff3dcb 0%, #ff4d4d 12%, #ff9f1c 25%, #ffe14d 37%, #46e06b 50%, #2de2e6 62%, #4f6bff 75%, #a24dff 88%, #ff3dcb 100%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor; mask-composite: exclude;
-  animation: cel-spin 3.4s linear infinite, cel-fade 700ms ease both;
+  animation: cel-spin 7s linear infinite, cel-fade 800ms ease both;
 }
-.isl:has(.itoast[data-kind="celebrate"].is-open)::before { inset: -2px; padding: 2px; }
-.isl:has(.itoast[data-kind="celebrate"].is-open)::after { inset: -7px; padding: 7px; filter: blur(11px); opacity: 0.65; }
+.isl:has(.itoast[data-kind="celebrate"].is-open)::before { inset: -1px; padding: 2px; }
+/* the dust: the same ring, but seen through a speckle texture, so it reads as sparks instead of a smooth blur */
+.isl:has(.itoast[data-kind="celebrate"].is-open)::after {
+  inset: -8px; padding: 8px; border-radius: 29px;
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.05' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 12 -6.3'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>") 0 0 / 160px 160px, linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.05' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 12 -6.3'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>") 0 0 / 160px 160px, linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: source-in, xor; mask-composite: intersect, exclude;
+  animation: cel-spin 7s linear infinite, cel-fade 800ms ease both, cel-twinkle 1.1s steps(4) infinite;
+}
+@keyframes cel-twinkle { 0% { -webkit-mask-position: 0 0, 0 0, 0 0; mask-position: 0 0, 0 0, 0 0; } 100% { -webkit-mask-position: 37px 21px, 0 0, 0 0; mask-position: 37px 21px, 0 0, 0 0; } }
+.itoast[data-kind="celebrate"] .cel-glow { display: none; }
+.itoast[data-kind="celebrate"].is-open .cel-glow { display: block; inset: -5px; padding: 5px; border-radius: 27px; filter: blur(9px); opacity: 0.6; }
 @keyframes cel-spin { to { --rb: 360deg; } }
 @keyframes cel-fade { from { opacity: 0; } }
 .itoast-cel { flex-direction: column; align-items: stretch; gap: 12px; width: min(380px, calc(100vw - 40px)); }
@@ -4438,7 +4451,7 @@ input, textarea, select, [contenteditable=""], [contenteditable="true"], [conten
 .itoast.is-open .cel-bar i { animation: cel-fill 1300ms cubic-bezier(.3, .7, .2, 1) 900ms forwards; }
 @keyframes cel-fill { to { width: var(--w); } }
 @media (prefers-reduced-motion: reduce) {
-  .isl:has(.itoast[data-kind="celebrate"].is-open)::before, .isl:has(.itoast[data-kind="celebrate"].is-open)::after { animation: none; }
+  .isl:has(.itoast[data-kind="celebrate"].is-open)::before, .isl:has(.itoast[data-kind="celebrate"].is-open)::after, .itoast[data-kind="celebrate"].is-open .cel-glow { animation: none; }
   .itoast.is-open .cel-title, .itoast.is-open .cel-desc, .itoast.is-open .cel-stat { animation: none; }
   .itoast.is-open .cel-bar i { animation: none; width: var(--w); }
 }

@@ -70,6 +70,7 @@ export function IslandToast() {
   if (item.kind === "celebrate") {
     return (
       <div role="status" aria-live="polite" className={`itoast ${open ? "is-open" : ""}`} data-kind="celebrate">
+        <i className="cel-glow" aria-hidden />
         <div className="itoast-in itoast-cel" onClick={close}>
           <div className="cel-head">
             <div className="itoast-ic" key={item.n}>
