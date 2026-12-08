@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { registerIsland, type ToastItem } from "@/lib/island-toast";
+import { RollingText } from "@/components/RollingText";
 
 function Icon({ kind }: { kind: ToastItem["kind"] }) {
   if (kind === "loading") {
@@ -37,7 +38,7 @@ export function IslandToast() {
     window.clearTimeout(timer.current);
     setOpen(false);
     window.clearTimeout(gone.current);
-    gone.current = window.setTimeout(() => setItem(null), 800);
+    gone.current = window.setTimeout(() => setItem(null), 1100);
   }, []);
 
   useEffect(() => {
@@ -93,7 +94,9 @@ export function IslandToast() {
               {item.stats.map((s, i) => (
                 <div key={s.label} className="cel-stat" style={{ ["--i" as string]: i }}>
                   <span className="cel-k">{s.label}</span>
-                  <span className={`cel-v ${s.tone ? `is-${s.tone}` : ""}`}>{s.value}</span>
+                  <span className={`cel-v ${s.tone ? `is-${s.tone}` : ""}`}>
+                    <RollingText key={item.n} text={s.value} play={open} delay={760 + i * 110} duration={1900} />
+                  </span>
                 </div>
               ))}
             </div>
