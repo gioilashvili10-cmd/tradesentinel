@@ -64,6 +64,10 @@ export function IslandToast() {
   const [ringOn, setRingOn] = useState(false);
   const kindRef = useRef<string>("");
   const crRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const widthAnim = useRef<Animation | null>(null);
+  const natural = useRef(0);
+  const wasOpen = useRef(false);
 
   const close = useCallback(() => {
     window.clearTimeout(timer.current);
@@ -100,6 +104,35 @@ export function IslandToast() {
 
   // the bright stretches of the celebration ring travel around the perimeter: advance the mask's start angle every frame
   const celebrating = item?.kind === "celebrate";
+  // The bar's width is animated here, in explicit px: natural row width ↔ card width (a child's width can't drive a shrink-to-fit parent reliably)
+  useEffect(() => {
+    const isl = cardRef.current?.closest(".isl") as HTMLElement | null;
+    if (!celebrating || !isl) {
+      widthAnim.current?.cancel();
+      widthAnim.current = null;
+      wasOpen.current = false;
+      return;
+    }
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || typeof isl.animate !== "function") return;
+    const target = Math.min(388, window.innerWidth - 24);
+    if (!open && !wasOpen.current) {
+      natural.current = isl.getBoundingClientRect().width; // mounted closed: the row's own width
+      return;
+    }
+    const from = isl.getBoundingClientRect().width;
+    const to = open ? target : natural.current;
+    if (!open && !wasOpen.current) return;
+    wasOpen.current = true;
+    if (natural.current >= target) return; // the row is already as wide as the card
+    widthAnim.current?.cancel();
+    widthAnim.current = isl.animate([{ width: `${from}px` }, { width: `${to}px` }], {
+      duration: open ? 950 : 950,
+      delay: open ? 0 : 700,
+      easing: "cubic-bezier(.22, 1, .36, 1)",
+      fill: "forwards",
+    });
+  }, [celebrating, open, item?.n]);
+
   useEffect(() => {
     if (!celebrating) return setRingOn(false);
     if (!open) return;
@@ -127,7 +160,7 @@ export function IslandToast() {
 
   if (item.kind === "celebrate") {
     return (
-      <div role="status" aria-live="polite" className={`itoast ${open ? "is-open" : ""}`} data-kind="celebrate">
+      <div role="status" aria-live="polite" className={`itoast ${open ? "is-open" : ""}`} data-kind="celebrate" ref={cardRef}>
         <div className="cr" aria-hidden ref={crRef}>
           {ringOn &&
             ["glow", "dust2", "dust", "line"].map((l) => (

@@ -4428,8 +4428,11 @@ input, textarea, select, [contenteditable=""], [contenteditable="true"], [conten
 
 /* ---- celebration card: it opens in a sequence (width -> height -> ring -> text written in -> figures roll -> bar fills)
    and closes in the reverse order. Every piece uses a transition with its own --od (open delay) / --cd (close delay). ---- */
-.itoast[data-kind="celebrate"] { align-self: center; width: 0; overflow: hidden; grid-template-columns: minmax(0, 1fr); transition: grid-template-rows 900ms var(--isl-ease) 560ms, width 900ms var(--isl-ease) 700ms; }
-.itoast[data-kind="celebrate"].is-open { width: min(380px, calc(100vw - 40px)); transition: grid-template-rows 1100ms cubic-bezier(.22, 1, .36, 1) 380ms, width 900ms cubic-bezier(.22, 1, .36, 1) 0ms; }
+/* The island's width is animated by IslandToast (explicit px via the Web Animations API): a child's width cannot drive a shrink-to-fit parent
+   reliably on every engine, which left the bar narrow-and-tall for a moment on phones. width:0 + min-width:100% = "fill the bar, but never
+   widen it by yourself". */
+.itoast[data-kind="celebrate"] { align-self: stretch; width: 0; min-width: 100%; overflow: hidden; grid-template-columns: minmax(0, 1fr); transition: grid-template-rows 900ms var(--isl-ease) 560ms; }
+.itoast[data-kind="celebrate"].is-open { transition: grid-template-rows 1100ms cubic-bezier(.22, 1, .36, 1) 380ms; }
 .itoast-cel { flex-direction: column; align-items: stretch; gap: 12px; width: min(380px, calc(100vw - 40px)); justify-self: center; }
 .itoast[data-kind="celebrate"] .itoast-in, .itoast[data-kind="celebrate"].is-open .itoast-in { opacity: 1; filter: none; transition: none; padding: 16px 18px 17px; }
 .itoast[data-kind="celebrate"] .itoast-ic { --c: 255, 255, 255; }
@@ -4476,3 +4479,5 @@ input, textarea, select, [contenteditable=""], [contenteditable="true"], [conten
 /* while the celebration card is open the bar is wider than its row: spread the row across the full width (free space grows with the
    island's width, so the items drift apart smoothly instead of staying packed to the left) */
 .isl:has(.itoast[data-kind="celebrate"]) .isl-row { justify-content: space-between; padding-right: 8px; }
+/* the blurred glass under a resizing bar is the costliest thing WebKit repaints: while the celebration is on, the bar is solid */
+.isl:has(.itoast[data-kind="celebrate"]) { -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(180deg, rgba(var(--tint-rgb), 0.07), rgba(var(--tint-rgb), 0.02)), rgb(var(--bg-rgb)); }
