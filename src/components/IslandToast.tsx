@@ -68,6 +68,9 @@ export function IslandToast() {
   const widthAnim = useRef<Animation | null>(null);
   const natural = useRef(0);
   const wasOpen = useRef(false);
+  const openRef = useRef(false);
+  const replayT = useRef<number | undefined>(undefined);
+  openRef.current = open;
 
   const close = useCallback(() => {
     window.clearTimeout(timer.current);
@@ -87,11 +90,19 @@ export function IslandToast() {
       }
       window.clearTimeout(gone.current);
       window.clearTimeout(timer.current);
+      // the celebration asked for again while it is still on screen: fade its content out and write it in again without folding the bar
+      const replay = t.kind === "celebrate" && kindRef.current === "celebrate" && openRef.current;
       kindRef.current = t.kind;
       setItem(t);
-      // mounted closed first, so opening is a transition
       cancelAnimationFrame(openRaf.current ?? 0);
-      openRaf.current = requestAnimationFrame(() => (openRaf.current = requestAnimationFrame(() => setOpen(true))));
+      window.clearTimeout(replayT.current);
+      if (replay) {
+        setOpen(false);
+        replayT.current = window.setTimeout(() => setOpen(true), 520);
+      } else {
+        // mounted closed first, so opening is a transition
+        openRaf.current = requestAnimationFrame(() => (openRaf.current = requestAnimationFrame(() => setOpen(true))));
+      }
       if (Number.isFinite(t.duration)) timer.current = window.setTimeout(close, t.duration);
     });
   }, [close]);
@@ -100,6 +111,7 @@ export function IslandToast() {
     window.clearTimeout(timer.current);
     window.clearTimeout(gone.current);
     cancelAnimationFrame(openRaf.current ?? 0);
+    window.clearTimeout(replayT.current);
   }, []);
 
   // the bright stretches of the celebration ring travel around the perimeter: advance the mask's start angle every frame
