@@ -4408,7 +4408,7 @@ input, textarea, select, [contenteditable=""], [contenteditable="true"], [conten
    Four layers, each drawn as a top half and a mirrored bottom half so the pattern runs continuously round the perimeter:
    soft glow, swelling core, grain dust, thin line. */
 .cr { --ca: 0deg; --cb: 0deg; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 520ms ease; }
-.itoast[data-kind="celebrate"].is-open .cr { opacity: 1; transition: opacity 1400ms ease 650ms; }
+.itoast[data-kind="celebrate"].is-open .cr { opacity: 1; transition: opacity 1300ms ease 450ms; }
 .cr-l { position: absolute; display: block; }
 .cr-l b { position: absolute; inset: 0; border-radius: inherit; padding: var(--th); background: conic-gradient(from var(--cb) at 50% 50%, #ff3dcb 0%, #ff4d4d 12.5%, #ff9f1c 25%, #ffe14d 37.5%, #46e06b 50%, #2de2e6 62.5%, #4f6bff 75%, #a24dff 87.5%, #ff3dcb 100%); }
 /* Four layers, one element each (cheap enough for a phone): wide soft glow, coarse grain, fine grain, hairline. The bright stretches are a
@@ -4431,19 +4431,18 @@ input, textarea, select, [contenteditable=""], [contenteditable="true"], [conten
 /* The island's width is animated by IslandToast (explicit px via the Web Animations API): a child's width cannot drive a shrink-to-fit parent
    reliably on every engine, which left the bar narrow-and-tall for a moment on phones. width:0 + min-width:100% = "fill the bar, but never
    widen it by yourself". */
-.itoast[data-kind="celebrate"] { align-self: stretch; width: 0; min-width: 100%; overflow: hidden; grid-template-columns: minmax(0, 1fr); transition: grid-template-rows 900ms var(--isl-ease) 560ms; }
-.itoast[data-kind="celebrate"].is-open { transition: grid-template-rows 1100ms cubic-bezier(.22, 1, .36, 1) 380ms; }
-.itoast-cel { flex-direction: column; align-items: stretch; gap: 12px; width: min(380px, calc(100vw - 40px)); justify-self: center; }
-.itoast[data-kind="celebrate"] .itoast-in, .itoast[data-kind="celebrate"].is-open .itoast-in { opacity: 1; filter: none; transition: none; padding: 16px 18px 17px; }
+.itoast[data-kind="celebrate"] { display: flex; justify-content: center; align-items: flex-start; align-self: stretch; width: 0; min-width: 100%; height: 0; overflow: hidden; transition: none; }
+.cel-pad { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px 17px; }
+.itoast[data-kind="celebrate"] .itoast-in, .itoast[data-kind="celebrate"].is-open .itoast-in { flex: none; display: block; padding: 0; opacity: 1; filter: none; transition: none; max-width: none; width: min(380px, calc(100vw - 40px)); }
 .itoast[data-kind="celebrate"] .itoast-ic { --c: 255, 255, 255; }
 .cel-head { display: flex; align-items: center; gap: 13px; }
 .cel-title { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
 .cel-desc { font-size: 12.5px; }
-.cel-rise { opacity: 0; transform: translateY(14px) scale(0.97); filter: blur(8px); transition: opacity 340ms ease var(--cd, 0ms), transform 340ms cubic-bezier(.4, 0, 1, 1) var(--cd, 0ms), filter 340ms ease var(--cd, 0ms); }
+.cel-rise { opacity: 0; transform: translateY(10px) scale(0.98); filter: blur(6px); transition: opacity 240ms ease var(--cd, 0ms), transform 240ms cubic-bezier(.4, 0, 1, 1) var(--cd, 0ms), filter 240ms ease var(--cd, 0ms); }
 .itoast.is-open .cel-rise { opacity: 1; transform: none; filter: blur(0); transition: opacity 700ms ease var(--od, 0ms), transform 950ms cubic-bezier(.2, 1.12, .3, 1) var(--od, 0ms), filter 700ms ease var(--od, 0ms); }
 /* text written in: every character (title) / word (description) rises out of a blur, one after another */
 .sp-nw { display: inline-block; white-space: nowrap; }
-.sp-w { display: inline-block; opacity: 0; transform: translateY(0.6em); filter: blur(6px); transition: opacity 260ms ease, transform 260ms ease, filter 260ms ease; }
+.sp-w { display: inline-block; opacity: 0; transform: translateY(0.6em); filter: blur(6px); transition: opacity 200ms ease, transform 200ms ease, filter 200ms ease; }
 .itoast.is-open .sp-w { opacity: 1; transform: none; filter: blur(0); transition: opacity 560ms ease var(--d), transform 820ms cubic-bezier(.2, 1.15, .3, 1) var(--d), filter 560ms ease var(--d); }
 .cel-stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 .cel-stat { display: flex; flex-direction: column; gap: 3px; padding: 9px 11px; border-radius: 12px; background: rgba(var(--tint-rgb), 0.06); border: 1px solid rgba(var(--tint-rgb), 0.08); }
@@ -4455,17 +4454,16 @@ input, textarea, select, [contenteditable=""], [contenteditable="true"], [conten
 .cel-prog-row { display: flex; justify-content: space-between; font-size: 10px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(var(--theme-text-rgb), 0.5); font-variant-numeric: tabular-nums; }
 .cel-bar { height: 5px; border-radius: 999px; background: rgba(var(--tint-rgb), 0.1); overflow: hidden; }
 .cel-bar i { display: block; height: 100%; width: var(--w); border-radius: inherit; background: linear-gradient(90deg, #ff3b6b, #ff9f1c, #ffe14d, #3ddc84, #2bd9ff, #5b6bff, #c24dff); }
-.itoast.is-open .cel-bar i { animation: cel-fill 1500ms cubic-bezier(.3, .7, .2, 1) 1650ms backwards; }
+.itoast.is-open .cel-bar i { animation: cel-fill 1400ms cubic-bezier(.3, .7, .2, 1) 1400ms backwards; }
 @keyframes cel-fill { from { width: 0; } to { width: var(--w); } }
 /* the check draws itself after the card is open; fill-mode forwards keeps it drawn while the card folds back */
-.itoast[data-kind="celebrate"] .itoast-disc { animation-delay: 640ms; }
-.itoast[data-kind="celebrate"] .itoast-ring { animation-delay: 600ms; animation-duration: 720ms; }
-.itoast[data-kind="celebrate"] .itoast-mark { animation-delay: 1100ms; }
+.itoast[data-kind="celebrate"] .itoast-disc { animation-delay: 470ms; }
+.itoast[data-kind="celebrate"] .itoast-ring { animation-delay: 430ms; animation-duration: 720ms; }
+.itoast[data-kind="celebrate"] .itoast-mark { animation-delay: 900ms; }
 @media (prefers-reduced-motion: reduce) {
   .cr-l b, .cr-l { animation: none !important; }
   .cel-rise, .sp-w, .itoast.is-open .cel-rise, .itoast.is-open .sp-w { opacity: 1; transform: none; filter: none; transition: none; }
   .itoast.is-open .cel-bar i { animation: none; }
-  .itoast[data-kind="celebrate"], .itoast[data-kind="celebrate"].is-open { transition: none; }
 }
 
 /* rolling figures (lib/rolling.ts) */
@@ -4478,6 +4476,7 @@ input, textarea, select, [contenteditable=""], [contenteditable="true"], [conten
 
 /* while the celebration card is open the bar is wider than its row: spread the row across the full width (free space grows with the
    island's width, so the items drift apart smoothly instead of staying packed to the left) */
-.isl:has(.itoast[data-kind="celebrate"]) .isl-row { justify-content: space-between; padding-right: 8px; }
+.isl:has(.itoast[data-kind="celebrate"]) .isl-row { justify-content: space-between; }
 /* the blurred glass under a resizing bar is the costliest thing WebKit repaints: while the celebration is on, the bar is solid */
 .isl:has(.itoast[data-kind="celebrate"]) { -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(180deg, rgba(var(--tint-rgb), 0.07), rgba(var(--tint-rgb), 0.02)), rgb(var(--bg-rgb)); }
+.isl { box-sizing: border-box; } /* IslandToast animates its width in px */

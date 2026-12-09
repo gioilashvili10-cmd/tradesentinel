@@ -65,7 +65,7 @@ export function IslandToast() {
   const kindRef = useRef<string>("");
   const crRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
-  const widthAnim = useRef<Animation | null>(null);
+  const anims = useRef<Animation[]>([]);
   const natural = useRef(0);
   const wasOpen = useRef(false);
   const openRef = useRef(false);
@@ -76,7 +76,7 @@ export function IslandToast() {
     window.clearTimeout(timer.current);
     setOpen(false);
     window.clearTimeout(gone.current);
-    gone.current = window.setTimeout(() => setItem(null), kindRef.current === "celebrate" ? 1900 : 1100);
+    gone.current = window.setTimeout(() => setItem(null), kindRef.current === "celebrate" ? 1500 : 1100);
   }, []);
 
   useEffect(() => {
@@ -116,39 +116,54 @@ export function IslandToast() {
 
   // the bright stretches of the celebration ring travel around the perimeter: advance the mask's start angle every frame
   const celebrating = item?.kind === "celebrate";
-  // The bar's width is animated here, in explicit px: natural row width ↔ card width (a child's width can't drive a shrink-to-fit parent reliably)
+  // The celebration morphs the bar like a Dynamic Island: width first, then the card drops open with a small spring; closing is the reverse
+  // (content writes out, card lifts, bar narrows). Explicit px sizes driven by the Web Animations API, measured from layout (offsetWidth/
+  // offsetHeight ignore the bar's entrance scale), so nothing depends on intrinsic-size transitions.
   useEffect(() => {
-    const isl = cardRef.current?.closest(".isl") as HTMLElement | null;
-    if (!celebrating || !isl) {
-      widthAnim.current?.cancel();
-      widthAnim.current = null;
+    const card = cardRef.current;
+    const isl = card?.closest(".isl") as HTMLElement | null;
+    const content = card?.querySelector(".itoast-in") as HTMLElement | null;
+    if (!celebrating || !card || !isl || !content) {
+      anims.current.forEach((a) => a.cancel());
+      anims.current = [];
       wasOpen.current = false;
       return;
     }
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || typeof isl.animate !== "function") return;
-    const target = Math.min(388, window.innerWidth - 24);
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || typeof card.animate !== "function";
     if (!open && !wasOpen.current) {
-      natural.current = isl.getBoundingClientRect().width; // mounted closed: the row's own width
+      natural.current = isl.offsetWidth; // mounted closed: the row's own width
       return;
     }
-    const from = isl.getBoundingClientRect().width;
-    const to = open ? target : natural.current;
-    if (!open && !wasOpen.current) return;
     wasOpen.current = true;
-    if (natural.current >= target) return; // the row is already as wide as the card
-    widthAnim.current?.cancel();
-    widthAnim.current = isl.animate([{ width: `${from}px` }, { width: `${to}px` }], {
-      duration: open ? 950 : 950,
-      delay: open ? 0 : 700,
-      easing: "cubic-bezier(.22, 1, .36, 1)",
-      fill: "forwards",
-    });
+    if (reduced) {
+      card.style.height = open ? "auto" : "0px";
+      return;
+    }
+    const target = Math.min(388, window.innerWidth - 24);
+    const curW = isl.offsetWidth;
+    const curH = card.offsetHeight;
+    anims.current.forEach((a) => a.cancel());
+    anims.current = [];
+    const run = (el: HTMLElement, from: string, to: string, o: KeyframeAnimationOptions) => {
+      const a = el.animate([{ [el === isl ? "width" : "height"]: from }, { [el === isl ? "width" : "height"]: to }], { fill: "both", ...o });
+      anims.current.push(a);
+      return a;
+    };
+    if (open) {
+      if (natural.current < target) run(isl, `${curW}px`, `${target}px`, { duration: 900, easing: "cubic-bezier(.22, 1, .36, 1)" });
+      const h = run(card, `${curH}px`, `${content.offsetHeight}px`, { duration: 1100, delay: 120, easing: "cubic-bezier(.3, 1.18, .42, 1)" });
+      h.finished.then(() => { card.style.height = "auto"; h.cancel(); }).catch(() => {});
+    } else {
+      const h = run(card, `${curH}px`, "0px", { duration: 760, delay: 300, easing: "cubic-bezier(.65, 0, .35, 1)" });
+      h.finished.then(() => { card.style.height = ""; }).catch(() => {});
+      if (natural.current < target) run(isl, `${curW}px`, `${natural.current}px`, { duration: 760, delay: 520, easing: "cubic-bezier(.65, 0, .35, 1)" });
+    }
   }, [celebrating, open, item?.n]);
 
   useEffect(() => {
     if (!celebrating) return setRingOn(false);
     if (!open) return;
-    const h = window.setTimeout(() => setRingOn(true), 450);
+    const h = window.setTimeout(() => setRingOn(true), 350);
     return () => window.clearTimeout(h);
   }, [celebrating, open, item?.n]);
   useEffect(() => {
@@ -182,17 +197,18 @@ export function IslandToast() {
             ))}
         </div>
         <div className="itoast-in itoast-cel" onClick={close}>
+          <div className="cel-pad">
           <div className="cel-head">
-            <div className="itoast-ic cel-rise" key={item.n} style={{ ["--od" as string]: "520ms", ["--cd" as string]: "300ms" }}>
+            <div className="itoast-ic cel-rise" key={item.n} style={{ ["--od" as string]: "400ms", ["--cd" as string]: "170ms" }}>
               <Icon kind="celebrate" />
             </div>
             <div className="itoast-text">
               <div className="itoast-title cel-title">
-                {typeof item.title === "string" ? <Split text={item.title} by="char" base={640} step={30} /> : item.title}
+                {typeof item.title === "string" ? <Split text={item.title} by="char" base={470} step={26} /> : item.title}
               </div>
               {item.description ? (
                 <div className="itoast-desc cel-desc">
-                  {typeof item.description === "string" ? <Split text={item.description} by="word" base={950} step={70} /> : item.description}
+                  {typeof item.description === "string" ? <Split text={item.description} by="word" base={760} step={60} /> : item.description}
                 </div>
               ) : null}
             </div>
@@ -203,18 +219,18 @@ export function IslandToast() {
                 <div
                   key={s.label}
                   className="cel-stat cel-rise"
-                  style={{ ["--od" as string]: `${1050 + i * 130}ms`, ["--cd" as string]: `${100 + (item.stats!.length - 1 - i) * 55}ms` }}
+                  style={{ ["--od" as string]: `${860 + i * 120}ms`, ["--cd" as string]: `${30 + (item.stats!.length - 1 - i) * 40}ms` }}
                 >
                   <span className="cel-k">{s.label}</span>
                   <span className={`cel-v ${s.tone ? `is-${s.tone}` : ""}`}>
-                    <RollingText key={item.n} text={s.value} play={open} delay={1200 + i * 130} duration={1900} />
+                    <RollingText key={item.n} text={s.value} play={open} delay={980 + i * 120} duration={1900} />
                   </span>
                 </div>
               ))}
             </div>
           )}
           {item.progress && (
-            <div className="cel-prog cel-rise" style={{ ["--od" as string]: "1500ms", ["--cd" as string]: "0ms" }}>
+            <div className="cel-prog cel-rise" style={{ ["--od" as string]: "1250ms", ["--cd" as string]: "0ms" }}>
               <div className="cel-prog-row">
                 <span>{item.progress.label}</span>
                 <span>{Math.round(item.progress.value * 100)}%</span>
@@ -224,6 +240,7 @@ export function IslandToast() {
               </div>
             </div>
           )}
+          </div>
         </div>
       </div>
     );

@@ -1,12 +1,11 @@
 /**
  * Odometer-style number roll: every digit is a tall strip (0‑9 repeated) that spins upward fast and brakes into its
- * place, with a vertical motion smear (stacked text-shadows — no SVG/CSS filters, which are too heavy on phones) that fades
- * with the speed. Built imperatively (no React re-renders) so the 60 fps writes go straight to the DOM. Digits stagger
+ * place, softened by a small blur on the digit window that fades with the speed. Built imperatively (no React re-renders) so the 60 fps writes go straight to the DOM. Digits stagger
  * left → right so the figure settles like a wave. `mountRolling` builds the DOM once; `play(delay)` starts the roll.
  */
 const LH = 1.3; // row height in em
 
-type Col = { strip: HTMLElement; target: number; dur: number };
+type Col = { col: HTMLElement; strip: HTMLElement; target: number; dur: number };
 
 export function mountRolling(
   host: HTMLElement,
@@ -45,7 +44,7 @@ export function mountRolling(
     host.appendChild(col);
     const target = spins * 10 + d;
     strip.style.transform = reduced ? `translate3d(0,${-target * LH}em,0)` : "translate3d(0,0,0)";
-    cols.push({ strip, target, dur: duration + k * 170 });
+    cols.push({ col, strip, target, dur: duration + k * 170 });
     k++;
   }
 
@@ -64,16 +63,13 @@ export function mountRolling(
         c.strip.style.transform = `translate3d(0,${(-c.target * e * LH).toFixed(3)}em,0)`;
         // speed in px/s → size of the vertical smear
         const px = ((c.target * 4 * inv * inv * inv) / c.dur) * 1000 * LH * 15;
-        const s = Math.min(5.5, px / 260);
-        if (s > 0.35 && t < 1) {
-          const a = (n: number) => `${(s * n).toFixed(1)}px`;
-          c.strip.style.textShadow =
-            `0 ${a(-0.34)} 0 rgb(255 255 255 / .3), 0 ${a(0.34)} 0 rgb(255 255 255 / .3), ` +
-            `0 ${a(-0.67)} 0 rgb(255 255 255 / .2), 0 ${a(0.67)} 0 rgb(255 255 255 / .2), ` +
-            `0 ${a(-1)} 0 rgb(255 255 255 / .1), 0 ${a(1)} 0 rgb(255 255 255 / .1)`;
-          c.strip.style.opacity = String(1 - Math.min(0.3, s * 0.05));
-        } else if (c.strip.style.textShadow) {
-          c.strip.style.textShadow = "";
+        // The blur sits on the small column window (cheap), not on the tall strip; it fades out as the digit brakes.
+        const s = Math.min(2.6, px / 520);
+        if (s > 0.25 && t < 1) {
+          c.col.style.filter = `blur(${s.toFixed(2)}px)`;
+          c.strip.style.opacity = String(1 - Math.min(0.2, s * 0.08));
+        } else if (c.col.style.filter) {
+          c.col.style.filter = "";
           c.strip.style.opacity = "";
         }
         if (t < 1) live = true;
