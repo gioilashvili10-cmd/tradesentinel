@@ -19,7 +19,7 @@ export function TradingGoalsCard() {
       setTrades(loadTrades(true));
     };
     sync();
-    void pullGoalsFromCloud().then(setGoals);
+    void pullGoalsFromCloud().then(setGoals).catch(() => {});
     const off = onGoalsChange(sync);
     const offAccounts = onAccountsChange(sync);
     window.addEventListener("ts-trades-change", sync);
@@ -72,8 +72,8 @@ export function TradingGoalsCard() {
         ) : (
           <ul className="mt-5 divide-y divide-white/[0.07]">
             {rows.map(({ goal, current, pct }, idx) => {
-              const p = Math.round(pct * 100);
-              const done = p >= 100;
+              const p = Math.floor(pct * 100);
+              const done = pct >= 1;
               return (
                 <li key={goal.id} className="goals-row py-3.5 first:pt-0 last:pb-0" style={{ animationDelay: `${idx * 60}ms` }}>
                   <div className="flex items-start justify-between gap-4">
@@ -124,7 +124,7 @@ export function TradingGoalsCard() {
 }
 
 function formatVal(n: number, type: Goal["type"]) {
-  if (type === "PnL Target" || type === "Max Drawdown") return `$${n.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+  if (type === "PnL Target" || type === "Max Drawdown") return `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
   if (type === "Win Rate") return `${n.toFixed(0)}%`;
   if (type === "Risk/Reward") return `${n.toFixed(2)}R`;
   return String(Math.round(n));

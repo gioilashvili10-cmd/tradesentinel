@@ -236,7 +236,7 @@ const LEGACY_SESSIONS = new Set(["Overlap"]);
  */
 function normalizeSession(t: Trade): Trade {
   const s = t.session as string | undefined;
-  if (!s) return t;
+  if (!s) return { ...t, session: detectSession(t.entryTime, t.datetime) };
   if (!LEGACY_SESSIONS.has(s) && SESSIONS.includes(s as Session)) return t;
   return { ...t, session: detectSession(t.entryTime, t.datetime) };
 }

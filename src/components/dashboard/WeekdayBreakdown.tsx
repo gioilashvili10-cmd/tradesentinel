@@ -35,7 +35,11 @@ export function WeekdayBreakdown({ trades }: { trades: Trade[] }) {
   const totalNet = data.reduce((s, d) => s + d.netPnL, 0);
   const totalN = data.reduce((s, d) => s + d.count, 0);
   const totalWR = (() => {
-    const c = trades.filter((t) => t.status === "Win" || t.status === "Loss");
+    // same population as the weekday buckets above (Mon–Fri), so the win rate and the trade count describe the same trades
+    const c = trades.filter((t) => {
+      const g = new Date(t.datetime).getDay();
+      return g >= 1 && g <= 5 && (t.status === "Win" || t.status === "Loss");
+    });
     return c.length ? (c.filter((t) => t.status === "Win").length / c.length) * 100 : 0;
   })();
 

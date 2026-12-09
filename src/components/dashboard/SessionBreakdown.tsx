@@ -120,7 +120,7 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
                   </span>
                   <div>
                     <div className="text-sm font-bold text-foreground">{s.session}</div>
-                    <div className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">{meta.window} ET</div>
+                    <div className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">{meta.window}{s.session === "Out of Session" ? "" : " ET"}</div>
                   </div>
                 </div>
                 {isBest && (

@@ -76,7 +76,7 @@ const usd = (n: number, signed = false) => {
   return `${sign}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 
-const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
+const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 /** Intraday equity curve: cumulative P&L trade by trade, green above the zero line, red below. */
 function SessionCurve({ trades }: { trades: Trade[] }) {
@@ -131,7 +131,7 @@ function SessionCurve({ trades }: { trades: Trade[] }) {
     <div className="gp-curve">
       <div className="gp-curve-head">
         <span className="gp-curve-read" aria-live="polite">
-          {hover != null && hover > 0 && (
+          {hover != null && hover > 0 && sorted[hover - 1] && (
             <>
               <span className="gp-dim">#{hover} · {hhmm(sorted[hover - 1].datetime)} · {sorted[hover - 1].ticker}</span>
               <span className={`metric-num ${cum[hover] >= 0 ? "neon-pos" : "neon-neg"}`}>{usd(cum[hover], true)}</span>
@@ -233,7 +233,7 @@ export function GroupPnLCard() {
       // trades from deleted accounts must not inflate totals.
       const trades = loadTrades().filter((t) => !!t.accountId && validIds.has(t.accountId));
       const todays = trades.filter((t) => isToday(t.datetime));
-      setTodayPnl(todays.reduce((s, t) => s + t.returned, 0));
+      setTodayPnl(Math.round(todays.reduce((s, t) => s + t.returned, 0) * 100) / 100);
       setTodayTrades(todays);
       setTotalBalance(
         accs.reduce((sum, a) => {
@@ -346,7 +346,7 @@ export function GroupPnLCard() {
           {showBalance && (
             <span className={`gp-chip gp-chip-${tone}`}>
               {todayPnl < 0 ? <ArrowDownRight className="h-3.5 w-3.5" /> : <ArrowUpRight className="h-3.5 w-3.5" />}
-              {`${pct > 0 ? "+" : pct < 0 ? "−" : ""}${Math.abs(pct).toFixed(2)}%`}
+              {`${Math.round(pct * 100) > 0 ? "+" : Math.round(pct * 100) < 0 ? "−" : ""}${Math.abs(pct).toFixed(2)}%`}
             </span>
           )}
         </div>

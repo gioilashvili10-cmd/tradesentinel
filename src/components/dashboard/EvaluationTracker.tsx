@@ -85,7 +85,10 @@ export function EvaluationPanel({ account, trades }: { account: Account; trades:
         )}
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border/60 bg-border/40 lg:grid-cols-4">
+      <div
+        className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border/60 bg-border/40 lg:[grid-template-columns:repeat(var(--n),minmax(0,1fr))] [&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1"
+        style={{ ["--n" as string]: 1 + (state.mll > 0 ? 1 : 0) + (state.dll > 0 ? 1 : 0) + (state.target > 0 ? 1 : 0) }}
+      >
         <Cell k="Equity" v={usd(state.equity)} sub={`${usd(state.profit, true)} from start`} tone={state.profit >= 0 ? "pos" : "neg"} />
         {state.mll > 0 && (
           <Cell
@@ -129,7 +132,7 @@ function Cell({ k, v, sub, tone, bar }: { k: string; v: string; sub: string; ton
   );
 }
 
-const W = 800, H = 250, PL = 8, PR = 86, PT = 16, PB = 22;
+const W = 800, H = 250, PL = 8, PR = 118, PT = 16, PB = 22;
 
 function RuleChart({ state }: { state: RuleState }) {
   const uid = useId().replace(/:/g, "");
@@ -173,7 +176,7 @@ function RuleChart({ state }: { state: RuleState }) {
 
   return (
     <div className="mt-4">
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Equity curve against the max loss floor">
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full overflow-visible" role="img" aria-label="Equity curve against the max loss floor">
         <defs>
           <linearGradient id={`${uid}a`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="rgb(var(--theme-ui-rgb))" stopOpacity="0.22" />

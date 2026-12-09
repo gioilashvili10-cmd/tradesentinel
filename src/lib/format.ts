@@ -1,6 +1,7 @@
 export function fmtMoney(n: number, options?: { signed?: boolean }): string {
-  const sign = n > 0 && options?.signed !== false ? "+" : n < 0 ? "-" : "";
-  return `${sign}$${Math.abs(n).toFixed(2)}`;
+  const r = Math.round(n * 100) / 100; // float residue (5e-17) must not print as "+$0.00" / "-$0.00"
+  const sign = r > 0 && options?.signed !== false ? "+" : r < 0 ? "-" : "";
+  return `${sign}$${Math.abs(r).toFixed(2)}`;
 }
 
 export function formatCurrency(n: number, options?: { prefix?: string }): string {

@@ -64,7 +64,7 @@ function buildStats(trades: Trade[], period: Period): RecapStats {
   const byDay = new Map<string, number>();
   for (const t of scoped) {
     const d = new Date(t.datetime);
-    const key = startOfDay(d).toISOString().slice(0, 10);
+    const key = dayKey(d);
     byDay.set(key, (byDay.get(key) ?? 0) + t.returned);
   }
 
@@ -73,7 +73,7 @@ function buildStats(trades: Trade[], period: Period): RecapStats {
     for (let i = 0; i < 7; i += 1) {
       const d = new Date(from);
       d.setDate(from.getDate() + i);
-      const key = startOfDay(d).toISOString().slice(0, 10);
+      const key = dayKey(d);
       bars.push({
         label: d.toLocaleDateString(undefined, { weekday: "short" }).slice(0, 3),
         value: byDay.get(key) ?? 0,
@@ -128,6 +128,9 @@ interface Props {
   open: boolean;
   onClose: () => void;
 }
+
+/** yyyy-mm-dd in LOCAL time (toISOString() is UTC and shifts the day east of Greenwich). */
+const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 export function RecapShareDialog({ trades, open, onClose }: Props) {
   const [period, setPeriod] = useState<Period>("this-week");
