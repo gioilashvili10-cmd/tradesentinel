@@ -46,7 +46,7 @@ const SESSION_COLORS: Record<Session, string> = {
 const STATUSES: TradeStatus[] = ["Win", "Loss", "Break-Even", "Partials"];
 
 /** Fields editable directly in the table, in Tab order. */
-const EDIT_FIELDS = ["ticker", "status", "session", "risked", "returned", "notes"] as const;
+const EDIT_FIELDS = ["ticker", "status", "session", "risked", "returned"] as const;
 type EditField = (typeof EDIT_FIELDS)[number];
 
 interface EditTarget {
@@ -215,8 +215,6 @@ export function TradesTable({ trades, onDelete, onUpdate, onDuplicate, onBulkDel
               <TableHead className="text-right text-foreground/80">Risked</TableHead>
               <TableHead className="text-right text-foreground/80">P/L</TableHead>
               <TableHead className="text-right text-foreground/80">R:R</TableHead>
-              <TableHead className="text-foreground/80">Psych Tags</TableHead>
-              <TableHead className="max-w-[240px] text-foreground/80">Notes</TableHead>
               <TableHead />
             </TableRow>
           </TableHeader>
@@ -383,33 +381,6 @@ export function TradesTable({ trades, onDelete, onUpdate, onDuplicate, onBulkDel
                   </TableCell>
                   <TableCell className={`text-right font-mono tabular-nums ${rr > 0 ? "text-primary" : rr < 0 ? "text-destructive" : "text-foreground/70"}`}>
                     {rr ? `${rr > 0 ? "+" : ""}${rr.toFixed(2)}R` : "—"}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      {t.psychTags?.map((tag) => (
-                        <span key={tag} className="rounded-full border border-border/60 bg-background/60 px-2 py-0.5 font-mono text-[10px] text-foreground/80">
-                          {tag}
-                        </span>
-                      ))}
-                      {!t.psychTags?.length && t.emotion && (
-                        <span className="text-xs text-foreground/70">{t.emotion}</span>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell
-                    className="max-w-[240px] truncate text-xs text-foreground/70"
-                    onDoubleClick={() => onUpdate && setCell({ id: t.id, field: "notes" })}
-                  >
-                    {editingField === "notes" ? (
-                      <InlineText
-                        initial={t.notes ?? ""}
-                        onCommit={(v) => commit(t, "notes", v)}
-                        onDone={(dir) => (dir ? advance(t.id, "notes", dir === "prev") : setCell(null))}
-                        className="w-56"
-                      />
-                    ) : (
-                      <span className={onUpdate ? cellShell : ""}>{t.notes || "—"}</span>
-                    )}
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-1">
