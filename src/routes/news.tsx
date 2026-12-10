@@ -604,14 +604,14 @@ function ToggleRow({ title, desc, checked, onChange, last }: { title: string; de
 
 /**
  * Every colour comes from the Appearance settings: --tint-rgb (flips on a light canvas), --theme-ui-rgb, --theme-neg-rgb,
- * --foreground and --glow. High impact uses the "negative" colour, Medium the UI accent, Low a quiet tint.
+ * --foreground and --glow. High impact uses the "negative" colour, Medium orange (--theme-warn-rgb), Low a quiet tint.
  */
 function NewsStyles() {
   return (
     <style>{`
       .nws{--line:rgba(var(--tint-rgb),.09);--soft:rgba(var(--tint-rgb),.04);--mute:color-mix(in oklab,var(--foreground) 58%,transparent);--dim:color-mix(in oklab,var(--foreground) 40%,transparent)}
       .nws-hi{--c:var(--theme-neg-rgb)}
-      .nws-med{--c:var(--theme-ui-rgb)}
+      .nws-med{--c:var(--theme-warn-rgb,255,159,28)}
       .nws-low{--c:var(--tint-rgb);--ca:.42}
       .nws-main{max-width:56rem;margin:0 auto;min-width:0}
       .nws-rail{display:none}
