@@ -46,13 +46,26 @@ export function useCountUp(target: number, go: boolean, duration = 1600, decimal
 /** adds .is-visible to [data-reveal] elements as they enter (CSS lives in styles.css) */
 export function useScrollReveal() {
   useEffect(() => {
+    // Lists reveal row by row (each row rises a beat after the one above), the footer block by block.
+    document.querySelectorAll<HTMLElement>(".lp-def-list, .lp-trust, .lp-faq").forEach((g) => {
+      if (!g.hasAttribute("data-reveal")) return;
+      g.removeAttribute("data-reveal");
+      Array.from(g.children).forEach((c, i) => {
+        (c as HTMLElement).setAttribute("data-reveal", "");
+        (c as HTMLElement).style.setProperty("--rv", `${Math.min(i, 8) * 90}ms`);
+      });
+    });
+    document.querySelectorAll<HTMLElement>(".lp-footer > :not(.lp-giant)").forEach((c, i) => {
+      c.setAttribute("data-reveal", "");
+      c.style.setProperty("--rv", `${i * 90}ms`);
+    });
     const els = document.querySelectorAll<HTMLElement>("[data-reveal]");
     if (!els.length) return;
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) if (e.isIntersecting) { e.target.classList.add("is-visible"); io.unobserve(e.target); }
       },
-      { threshold: 0.12, rootMargin: "0px 0px -50px 0px" },
+      { threshold: 0.08, rootMargin: "0px 0px -6% 0px" },
     );
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();

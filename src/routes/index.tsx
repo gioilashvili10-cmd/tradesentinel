@@ -406,7 +406,7 @@ function Landing() {
             <Kinetic as="h2" className="lp-h2 lp-disp lp-bright" text="Inside the" em="product." />
             <p className="lp-dim">The real app. Sample numbers.</p>
           </div>
-          <Tour />
+          <div data-reveal><Tour /></div>
         </div>
       </section>
 
