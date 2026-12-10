@@ -28,7 +28,7 @@ export const Manifesto = memo(function Manifesto() {
       });
       tl.fromTo(".lp-man-ring", { rotate: -40, scale: 0.78, opacity: 0 }, { rotate: 140, scale: 1, opacity: 1, ease: "none", duration: 1 }, 0)
         .fromTo(".lp-man-ring.is-b", { rotate: 60, scale: 1.25 }, { rotate: -100, scale: 0.9, ease: "none", duration: 1 }, 0)
-        .fromTo(words, { opacity: 0.12, yPercent: 30 }, { opacity: 1, yPercent: 0, ease: "none", stagger: 0.06, duration: 0.18 }, 0.04)
+        .fromTo(words, { opacity: 0.3, yPercent: 80, filter: "blur(5px)" }, { opacity: 1, yPercent: 0, filter: "blur(0px)", ease: "power2.out", stagger: 0.06, duration: 0.2 }, 0.04)
         .fromTo(".lp-man-body", { scale: 0.94 }, { scale: 1, ease: "none", duration: 1 }, 0)
         .fromTo(".lp-man-bar i", { scaleX: 0 }, { scaleX: 1, ease: "none", duration: 1 }, 0);
     }, el);

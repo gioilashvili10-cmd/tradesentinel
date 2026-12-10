@@ -4471,3 +4471,61 @@ input, textarea, select, [contenteditable=""], [contenteditable="true"], [conten
 /* the blurred glass under a resizing bar is the costliest thing WebKit repaints: while the celebration is on, the bar is solid */
 .isl:has(.itoast[data-kind="celebrate"]) { -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(180deg, rgba(var(--tint-rgb), 0.07), rgba(var(--tint-rgb), 0.02)), rgb(var(--bg-rgb)); }
 .isl { box-sizing: border-box; } /* IslandToast animates its width in px */
+
+/* Homepage: headings never break inside a word */
+.lp-kin .kw { white-space: nowrap; }
+.lp-faq-wrap .lp-h2 { font-size: clamp(2.5rem, 4.4vw, 4.4rem); }
+
+/* Pricing: 3D cards. Pro is the lit, raised one; Free stays flat and quiet. */
+.lp-cards { perspective: 1600px; gap: 22px; align-items: stretch; background: none; border: 0; }
+html .lp .lp-cards .lp-card { transform-style: preserve-3d; transition: translate .6s var(--lp-ease), rotate .6s var(--lp-ease), box-shadow .6s var(--lp-ease); }
+html .lp .lp-cards .lp-card:not(.is-pro) {
+  background: linear-gradient(180deg, #0a0a0b 0%, #050505 100%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 28px 36px -30px rgba(0, 0, 0, 0.9) !important;
+}
+html .lp .lp-cards .lp-card:not(.is-pro) .lp-card-amt { color: rgba(255, 255, 255, 0.82) !important; }
+html .lp .lp-cards .lp-card:not(.is-pro) li { color: rgba(255, 255, 255, 0.58); }
+html .lp .lp-cards .lp-card.is-pro {
+  position: relative; isolation: isolate; overflow: hidden;
+  background:
+    radial-gradient(120% 70% at 16% 0%, rgba(255, 255, 255, 0.17), transparent 56%),
+    radial-gradient(90% 60% at 100% 100%, rgba(255, 255, 255, 0.07), transparent 60%),
+    linear-gradient(165deg, #1c1d20 0%, #0d0d0f 55%, #060607 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -30px 44px -34px rgba(255, 255, 255, 0.1),
+    0 46px 80px -30px rgba(0, 0, 0, 0.95),
+    0 0 90px -26px rgba(255, 255, 255, 0.16) !important;
+}
+html .lp .lp-cards .lp-card.is-pro::before {
+  display: block !important; content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; padding: 1px;
+  background: conic-gradient(from 210deg, rgba(255,255,255,.7), rgba(255,255,255,.05) 24%, rgba(255,255,255,.42) 50%, rgba(255,255,255,.04) 76%, rgba(255,255,255,.7));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+}
+html .lp .lp-cards .lp-card.is-pro::after {
+  display: block !important; content: ""; position: absolute; inset: -20% -60%; z-index: 1; pointer-events: none;
+  background: linear-gradient(112deg, transparent 40%, rgba(255, 255, 255, 0.09) 48%, rgba(255, 255, 255, 0.02) 54%, transparent 60%);
+  transform: translateX(-60%); animation: lp-sheen 7s ease-in-out infinite;
+}
+@keyframes lp-sheen { 0%, 55% { transform: translateX(-60%); } 100% { transform: translateX(60%); } }
+html .lp .lp-cards .lp-card.is-pro > * { position: relative; z-index: 3; }
+html .lp .lp-cards .lp-card.is-pro .lp-card-amt { text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5), 0 0 38px rgba(255, 255, 255, 0.28); }
+html .lp .lp-cards .lp-card.is-pro li svg { filter: drop-shadow(0 0 6px rgba(70, 224, 107, 0.45)); }
+html .lp .lp-cards .lp-card.is-pro .lp-card-cta,
+html .lp .lp-cards .lp-card.is-pro .lp-card-cta * {
+  color: #0a0a0a !important; -webkit-text-fill-color: #0a0a0a !important;
+}
+html .lp .lp-cards .lp-card.is-pro .lp-card-cta {
+  background: linear-gradient(180deg, #ffffff 0%, #d4d4d6 100%) !important; border: 0 !important; font-weight: 600;
+  box-shadow: inset 0 1px 0 #fff, inset 0 -3px 6px rgba(0, 0, 0, 0.18), 0 10px 24px -8px rgba(255, 255, 255, 0.35), 0 4px 0 #8c8c90 !important;
+}
+@media (min-width: 760px) {
+  html .lp .lp-cards .lp-card:not(.is-pro) { rotate: y 5deg; translate: 0 6px; }
+  html .lp .lp-cards .lp-card.is-pro { rotate: y -3deg; translate: 0 -12px; }
+  html .lp .lp-cards:hover .lp-card:not(.is-pro), html .lp .lp-cards:hover .lp-card.is-pro { rotate: y 0deg; }
+}
+@media (prefers-reduced-motion: reduce) { html .lp .lp-cards .lp-card.is-pro::after { animation: none; } }
+
