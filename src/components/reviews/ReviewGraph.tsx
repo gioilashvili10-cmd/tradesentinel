@@ -397,9 +397,9 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
   const hp = hov ? place(hov) : null;
 
   /** Sphere lighting on top of the flat fill: terminator shade, bounced light underneath, soft specular. Light comes from the upper left. */
-  const orbLight = (r: number) => (
+  const orbLight = (r: number, dark = false) => (
     <g style={{ pointerEvents: "none" }}>
-      <circle r={r} style={{ fill: "url(#rg-orb)" }} />
+      <circle r={r} style={{ fill: dark ? "url(#rg-onyx)" : "url(#rg-orb)" }} />
       {r >= 3.5 && <circle r={r} style={{ fill: "url(#rg-bounce)" }} />}
       {r >= 4 && <ellipse cx={-r * 0.34} cy={-r * 0.4} rx={r * 0.38} ry={r * 0.24} transform={`rotate(-38 ${-r * 0.34} ${-r * 0.4})`} style={{ fill: "url(#rg-spec)", opacity: 0.95 }} />}
     </g>
@@ -555,6 +555,11 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
                   <stop offset="62%" style={{ stopColor: "rgb(var(--bg-rgb))", stopOpacity: 0.42 }} />
                   <stop offset="100%" style={{ stopColor: "rgb(var(--bg-rgb))", stopOpacity: 0.9 }} />
                 </radialGradient>
+                <radialGradient id="rg-onyx" cx="34%" cy="28%" r="85%">
+                  <stop offset="0%" style={{ stopColor: "rgb(var(--tint-rgb))", stopOpacity: 0.42 }} />
+                  <stop offset="45%" style={{ stopColor: "rgb(var(--tint-rgb))", stopOpacity: 0.07 }} />
+                  <stop offset="100%" style={{ stopColor: "rgb(var(--bg-rgb))", stopOpacity: 0.7 }} />
+                </radialGradient>
                 <radialGradient id="rg-bounce" cx="68%" cy="84%" r="46%">
                   <stop offset="0%" style={{ stopColor: "rgb(var(--tint-rgb))", stopOpacity: 0.34 }} />
                   <stop offset="100%" style={{ stopColor: "rgb(var(--tint-rgb))", stopOpacity: 0 }} />
@@ -611,7 +616,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
                       {n.kind === "analysis" && (
                         <>
                           <circle r={r} style={n.analysis?.status === "incorrect" ? { fill: "rgb(var(--bg-rgb))", stroke: `${TINT}0.8)`, strokeWidth: 1.6 } : { fill: nodeFill(n) }} />
-                          {n.analysis?.status !== "incorrect" && orbLight(r)}
+                          {orbLight(r, n.analysis?.status === "incorrect")}
                         </>
                       )}
                       {n.kind === "shot" && <circle r={r} style={{ fill: n.analysis ? toneOf(n.analysis.status) : `${TINT}0.4)`, opacity: 0.75 }} />}
