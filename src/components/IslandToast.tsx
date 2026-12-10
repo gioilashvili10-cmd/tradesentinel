@@ -149,7 +149,7 @@ export function IslandToast() {
     anims.current.forEach((a) => a.cancel());
     anims.current = [];
     const run = (el: HTMLElement, from: string, to: string, o: KeyframeAnimationOptions) => {
-      const a = el.animate([{ [el === isl ? "width" : "height"]: from }, { [el === isl ? "width" : "height"]: to }], { fill: "both", ...o });
+      const a = el.animate([{ [el === isl ? "minWidth" : "height"]: from }, { [el === isl ? "minWidth" : "height"]: to }], { fill: "both", ...o });
       anims.current.push(a);
       return a;
     };
@@ -165,7 +165,10 @@ export function IslandToast() {
       const h = run(card, `${curH}px`, "0px", { duration: 760, delay: 300, easing: "cubic-bezier(.65, 0, .35, 1)" });
       h.finished.then(() => { card.style.height = ""; }).catch(() => {});
       isl.style.minWidth = "";
-      if (natural.current < target) run(isl, `${curW}px`, `${natural.current}px`, { duration: 760, delay: 520, easing: "cubic-bezier(.65, 0, .35, 1)" });
+      if (natural.current < target) {
+        const w = run(isl, `${curW}px`, `${natural.current}px`, { duration: 760, delay: 520, easing: "cubic-bezier(.65, 0, .35, 1)" });
+        w.finished.then(() => w.cancel()).catch(() => {});
+      }
     }
   }, [celebrating, open, item?.n]);
 
