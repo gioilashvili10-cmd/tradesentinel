@@ -219,7 +219,7 @@ export function IslandToast() {
                 <div
                   key={s.label}
                   className="cel-stat cel-rise"
-                  style={{ ["--od" as string]: `${860 + i * 120}ms`, ["--cd" as string]: `${30 + (item.stats!.length - 1 - i) * 40}ms` }}
+                  style={{ ["--od" as string]: `${860 + i * 120}ms`, ["--cd" as string]: `${30 + (item.stats!.length - 1 - i) * 40}ms`, ["--ch" as string]: s.value.length }}
                 >
                   <span className="cel-k">{s.label}</span>
                   <span className={`cel-v ${s.tone ? `is-${s.tone}` : ""}`}>

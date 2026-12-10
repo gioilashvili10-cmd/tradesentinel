@@ -4432,8 +4432,8 @@ input, textarea, select, [contenteditable=""], [contenteditable="true"], [conten
    reliably on every engine, which left the bar narrow-and-tall for a moment on phones. width:0 + min-width:100% = "fill the bar, but never
    widen it by yourself". */
 .itoast[data-kind="celebrate"] { display: flex; justify-content: center; align-items: flex-start; align-self: stretch; width: 0; min-width: 100%; height: 0; overflow: hidden; transition: none; }
-.cel-pad { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px 17px; }
-.itoast[data-kind="celebrate"] .itoast-in, .itoast[data-kind="celebrate"].is-open .itoast-in { flex: none; display: block; padding: 0; opacity: 1; filter: none; transition: none; max-width: none; width: min(380px, calc(100vw - 40px)); }
+.cel-pad { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px 17px; min-width: 0; }
+.itoast[data-kind="celebrate"] .itoast-in, .itoast[data-kind="celebrate"].is-open .itoast-in { flex: none; display: block; padding: 0; opacity: 1; filter: none; transition: none; max-width: 100%; min-width: 0; width: 100%; }
 .itoast[data-kind="celebrate"] .itoast-ic { --c: 255, 255, 255; }
 .cel-head { display: flex; align-items: center; gap: 13px; }
 .cel-title { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
@@ -4444,10 +4444,10 @@ input, textarea, select, [contenteditable=""], [contenteditable="true"], [conten
 .sp-nw { display: inline-block; white-space: nowrap; }
 .sp-w { display: inline-block; opacity: 0; transform: translateY(0.6em); filter: blur(6px); transition: opacity 200ms ease, transform 200ms ease, filter 200ms ease; }
 .itoast.is-open .sp-w { opacity: 1; transform: none; filter: blur(0); transition: opacity 560ms ease var(--d), transform 820ms cubic-bezier(.2, 1.15, .3, 1) var(--d), filter 560ms ease var(--d); }
-.cel-stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
-.cel-stat { display: flex; flex-direction: column; gap: 3px; padding: 9px 11px; border-radius: 12px; background: rgba(var(--tint-rgb), 0.06); border: 1px solid rgba(var(--tint-rgb), 0.08); }
+.cel-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.cel-stat { display: flex; flex-direction: column; gap: 3px; min-width: 0; container-type: inline-size; padding: 9px 10px; border-radius: 12px; background: rgba(var(--tint-rgb), 0.06); border: 1px solid rgba(var(--tint-rgb), 0.08); }
 .cel-k { font-size: 9.5px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(var(--theme-text-rgb), 0.5); }
-.cel-v { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: rgb(var(--theme-text-rgb)); }
+.cel-v { font-size: clamp(11px, calc(100cqw / (var(--ch, 8) * 0.58)), 15px); white-space: nowrap; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: rgb(var(--theme-text-rgb)); }
 .cel-v.is-pos { color: rgb(var(--theme-metric-accent, var(--theme-text-rgb))); }
 .cel-v.is-neg { color: rgb(var(--theme-neg-accent, var(--theme-text-rgb))); }
 .cel-prog { display: flex; flex-direction: column; gap: 6px; }
