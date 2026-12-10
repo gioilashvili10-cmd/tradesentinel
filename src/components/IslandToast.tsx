@@ -119,6 +119,8 @@ export function IslandToast() {
   // The celebration morphs the bar like a Dynamic Island: width first, then the card drops open with a small spring; closing is the reverse
   // (content writes out, card lifts, bar narrows). Explicit px sizes driven by the Web Animations API, measured from layout (offsetWidth/
   // offsetHeight ignore the bar's entrance scale), so nothing depends on intrinsic-size transitions.
+  const islRef = useRef<HTMLElement | null>(null);
+  useEffect(() => () => { islRef.current?.style.removeProperty("min-width"); }, [celebrating]);
   useEffect(() => {
     const card = cardRef.current;
     const isl = card?.closest(".isl") as HTMLElement | null;
@@ -127,8 +129,10 @@ export function IslandToast() {
       anims.current.forEach((a) => a.cancel());
       anims.current = [];
       wasOpen.current = false;
+      isl?.style.removeProperty("min-width");
       return;
     }
+    islRef.current = isl;
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || typeof card.animate !== "function";
     if (!open && !wasOpen.current) {
       natural.current = isl.offsetWidth; // mounted closed: the row's own width
@@ -150,12 +154,17 @@ export function IslandToast() {
       return a;
     };
     if (open) {
-      if (natural.current < target) run(isl, `${curW}px`, `${target}px`, { duration: 900, easing: "cubic-bezier(.22, 1, .36, 1)" });
+      if (natural.current < target) {
+        // Once wide enough, hand the width back to the layout (min-width keeps it wide) so hover-expanding nav never clips.
+        const w = run(isl, `${curW}px`, `${target}px`, { duration: 900, easing: "cubic-bezier(.22, 1, .36, 1)" });
+        w.finished.then(() => { isl.style.minWidth = `${target}px`; w.cancel(); }).catch(() => {});
+      }
       const h = run(card, `${curH}px`, `${content.offsetHeight}px`, { duration: 1100, delay: 120, easing: "cubic-bezier(.3, 1.18, .42, 1)" });
       h.finished.then(() => { card.style.height = "auto"; h.cancel(); }).catch(() => {});
     } else {
       const h = run(card, `${curH}px`, "0px", { duration: 760, delay: 300, easing: "cubic-bezier(.65, 0, .35, 1)" });
       h.finished.then(() => { card.style.height = ""; }).catch(() => {});
+      isl.style.minWidth = "";
       if (natural.current < target) run(isl, `${curW}px`, `${natural.current}px`, { duration: 760, delay: 520, easing: "cubic-bezier(.65, 0, .35, 1)" });
     }
   }, [celebrating, open, item?.n]);
