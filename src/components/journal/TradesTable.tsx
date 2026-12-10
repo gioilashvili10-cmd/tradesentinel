@@ -10,7 +10,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { countsInRR, SESSIONS, type Session, type Trade, type TradeStatus } from "@/lib/trades";
-import { ImageIcon, Pencil, Trash2, TrendingDown, TrendingUp, X } from "lucide-react";
+import { Copy, ImageIcon, Pencil, Trash2, TrendingDown, TrendingUp, X } from "lucide-react";
 import { ChartModal } from "./ChartModal";
 import { EditTradeModal } from "./EditTradeModal";
 import { TradeDetailsModal } from "./TradeDetailsModal";
