@@ -143,9 +143,13 @@ export function IslandToast() {
       card.style.height = open ? "auto" : "0px";
       return;
     }
-    const target = Math.min(388, window.innerWidth - 24);
+    const target = Math.min(600, window.innerWidth - 24);
     const curW = isl.offsetWidth;
     const curH = card.offsetHeight;
+    // The card's end height is measured at the width it will end up with, not the bar's current (narrower) width.
+    content.style.width = `${target - 2}px`;
+    const endH = content.offsetHeight;
+    content.style.width = "";
     anims.current.forEach((a) => a.cancel());
     anims.current = [];
     const run = (el: HTMLElement, from: string, to: string, o: KeyframeAnimationOptions) => {
@@ -159,7 +163,7 @@ export function IslandToast() {
         const w = run(isl, `${curW}px`, `${target}px`, { duration: 900, easing: "cubic-bezier(.22, 1, .36, 1)" });
         w.finished.then(() => { isl.style.minWidth = `${target}px`; w.cancel(); }).catch(() => {});
       }
-      const h = run(card, `${curH}px`, `${content.offsetHeight}px`, { duration: 1100, delay: 120, easing: "cubic-bezier(.3, 1.18, .42, 1)" });
+      const h = run(card, `${curH}px`, `${endH}px`, { duration: 1100, delay: 120, easing: "cubic-bezier(.3, 1.18, .42, 1)" });
       h.finished.then(() => { card.style.height = "auto"; h.cancel(); }).catch(() => {});
     } else {
       const h = run(card, `${curH}px`, "0px", { duration: 760, delay: 300, easing: "cubic-bezier(.65, 0, .35, 1)" });
