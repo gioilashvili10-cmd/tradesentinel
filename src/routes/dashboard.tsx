@@ -12,6 +12,7 @@ import { TradingGoalsCard } from "@/components/dashboard/TradingGoalsCard";
 import { WeekdayBreakdown } from "@/components/dashboard/WeekdayBreakdown";
 import { SessionBreakdown } from "@/components/dashboard/SessionBreakdown";
 import { OutcomeDonut } from "@/components/dashboard/OutcomeDonut";
+import { RecentTradesCard } from "@/components/dashboard/RecentTradesCard";
 import { ProGate } from "@/components/ProGate";
 import { DisciplineStreakCard } from "@/components/discipline/DisciplineStreakCard";
 import { RuleBreakdown } from "@/components/discipline/RuleBreakdown";
@@ -140,7 +141,9 @@ function Index() {
           </div>
         </section>
 
-
+        <section className="mt-10 empty:hidden">
+          <RecentTradesCard trades={trades} />
+        </section>
       </div>
 
 

@@ -4529,3 +4529,21 @@ html .lp .lp-cards .lp-card.is-pro .lp-card-cta {
 }
 @media (prefers-reduced-motion: reduce) { html .lp .lp-cards .lp-card.is-pro::after { animation: none; } }
 
+
+/* Dashboard: recent trades card */
+@keyframes rt-in { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.rt-row { position: relative; animation: rt-in 640ms cubic-bezier(.16, .84, .28, 1) both; animation-delay: var(--d, 0ms); }
+.rt-btn { position: relative; border: 1px solid transparent; background: transparent; cursor: pointer; transition: background-color 260ms ease, border-color 260ms ease, transform 360ms cubic-bezier(.16, .84, .28, 1); }
+.rt-btn:hover { background: rgba(var(--tint-rgb), 0.045); border-color: rgba(var(--tint-rgb), 0.1); transform: translateY(-1px); }
+.rt-btn::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 2px; border-radius: 2px; background: rgba(var(--tint-rgb), 0.18); transform: scaleY(0.4); opacity: 0; transition: transform 360ms cubic-bezier(.16, .84, .28, 1), opacity 260ms ease; }
+.rt-row[data-tone="win"] .rt-btn::before { background: var(--primary); }
+.rt-row[data-tone="loss"] .rt-btn::before { background: var(--destructive); }
+.rt-btn:hover::before { transform: scaleY(1); opacity: 1; }
+.rt-thumb img { transition: transform 600ms cubic-bezier(.16, .84, .28, 1); }
+.rt-btn:hover .rt-thumb img { transform: scale(1.08); }
+.rt-bar { display: block; width: 100%; height: 2px; border-radius: 2px; background: rgba(var(--tint-rgb), 0.08); overflow: hidden; }
+.rt-bar b { display: block; height: 100%; border-radius: 2px; background: rgba(var(--tint-rgb), 0.4); transform-origin: left; animation: rt-grow 900ms cubic-bezier(.16, .84, .28, 1) both; animation-delay: calc(var(--d, 0ms) + 200ms); }
+.rt-row[data-tone="win"] .rt-bar b { background: color-mix(in srgb, var(--primary) 75%, transparent); }
+.rt-row[data-tone="loss"] .rt-bar b { background: color-mix(in srgb, var(--destructive) 75%, transparent); }
+@keyframes rt-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .rt-row, .rt-bar b { animation: none; } }
