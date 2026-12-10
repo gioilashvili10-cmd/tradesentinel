@@ -10,12 +10,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { countsInRR, SESSIONS, type Session, type Trade, type TradeStatus } from "@/lib/trades";
-import { Copy, ImageIcon, Pencil, Share2, Trash2, TrendingDown, TrendingUp, X } from "lucide-react";
+import { ImageIcon, Pencil, Trash2, TrendingDown, TrendingUp, X } from "lucide-react";
 import { ChartModal } from "./ChartModal";
 import { EditTradeModal } from "./EditTradeModal";
 import { TradeDetailsModal } from "./TradeDetailsModal";
 import { fmtMoney } from "@/lib/format";
-import { shareTradeToDiscord } from "@/lib/share-trade";
 
 interface Props {
   trades: Trade[];
@@ -384,28 +383,6 @@ export function TradesTable({ trades, onDelete, onUpdate, onDuplicate, onBulkDel
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-1">
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => void shareTradeToDiscord(t)}
-                        className="h-8 w-8 text-foreground/60 hover:text-primary"
-                        aria-label="Share setup"
-                        title="Share setup — copies a privacy-safe snippet"
-                      >
-                        <Share2 className="h-4 w-4" />
-                      </Button>
-                      {onDuplicate && (
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => onDuplicate(t)}
-                          className="h-8 w-8 text-foreground/60 hover:text-primary"
-                          aria-label="Duplicate trade"
-                          title="Duplicate trade (d)"
-                        >
-                          <Copy className="h-4 w-4" />
-                        </Button>
-                      )}
                       {onUpdate && (
                         <Button
                           size="icon"
