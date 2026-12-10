@@ -437,7 +437,7 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
             >
               <div className="isl-row">
                 <div className="isl-brand">
-                  <LogoMark className="h-4 w-4 text-foreground" />
+                  <LogoMark className="h-[30px] w-[30px] text-foreground" />
                   <span className="isl-x isl-x-word"><span className="isl-x-in isl-word">Essence</span></span>
                 </div>
                 <i className="isl-div" aria-hidden />
