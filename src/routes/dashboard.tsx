@@ -1,11 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useEffect, useMemo, useState } from "react";
 import { MetricCard } from "@/components/journal/MetricCard";
 import { WinRateCard } from "@/components/journal/WinRateCard";
 import { StatTile } from "@/components/journal/StatTile";
 import { useDisplayPrefs } from "@/lib/display-prefs";
-import { TradesTable } from "@/components/journal/TradesTable";
 import { PerformanceScore } from "@/components/journal/PerformanceScore";
 import { EquityCharts } from "@/components/journal/EquityCharts";
 import { EvaluationTracker } from "@/components/dashboard/EvaluationTracker";
@@ -20,11 +18,10 @@ import { RuleBreakdown } from "@/components/discipline/RuleBreakdown";
 import {
   computeMetrics,
   loadTrades,
-  saveTrades,
   type Trade,
 } from "@/lib/trades";
 import { fmtMoney } from "@/lib/format";
-import { getActiveAccountId, isAllAccounts, onAccountsChange } from "@/lib/accounts";
+import { onAccountsChange } from "@/lib/accounts";
 import {
   ArrowDownRight, ArrowUpRight, Compass, Scale, Wallet,
 } from "lucide-react";
@@ -42,18 +39,13 @@ export const Route = createFileRoute("/dashboard")({
 
 function Index() {
   const [trades, setTrades] = useState<Trade[]>([]);
-  const [allTrades, setAllTrades] = useState<Trade[]>([]);
-  const [hydrated, setHydrated] = useState(false);
-  const [logOpen, setLogOpen] = useState(false);
 
 
   useEffect(() => {
     const sync = () => {
       setTrades(loadTrades(true)); // active-account scoped
-      setAllTrades(loadTrades(false));
     };
     sync();
-    setHydrated(true);
     window.addEventListener("ts-trades-change", sync);
     const offAcc = onAccountsChange(sync);
     return () => {
@@ -61,27 +53,6 @@ function Index() {
       offAcc();
     };
   }, []);
-
-  const persistScopedTrades = useCallback((nextScopedTrades: Trade[]) => {
-    const activeId = getActiveAccountId();
-    const inActiveScope = (t: Trade) =>
-      activeId && !isAllAccounts(activeId) ? t.accountId === activeId : true;
-    const otherAccountTrades = allTrades.filter((t) => !inActiveScope(t));
-    const merged = [...nextScopedTrades, ...otherAccountTrades];
-    setTrades(nextScopedTrades);
-    setAllTrades(merged);
-    if (hydrated) saveTrades(merged);
-  }, [allTrades, hydrated]);
-
-  const handleDeleteTrade = useCallback((id: string) => {
-    persistScopedTrades(trades.filter((t) => t.id !== id));
-  }, [persistScopedTrades, trades]);
-
-  const handleUpdateTrade = useCallback((updated: Trade) => {
-    persistScopedTrades(trades.map((t) => (t.id === updated.id ? updated : t)));
-  }, [persistScopedTrades, trades]);
-
-
 
   const { prefs: displayPrefs } = useDisplayPrefs();
   const m = useMemo(() => computeMetrics(trades), [trades]);
@@ -169,87 +140,9 @@ function Index() {
           </div>
         </section>
 
-        <section className="mt-10">
-          <div
-            role={trades.length ? "button" : undefined}
-            tabIndex={trades.length ? 0 : -1}
-            aria-label={trades.length ? "Open full trade log" : undefined}
-            onClick={trades.length ? () => setLogOpen(true) : undefined}
-            onKeyDown={
-              trades.length
-                ? (e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      setLogOpen(true);
-                    }
-                  }
-                : undefined
-            }
-            className={`dashboard-widget rounded-2xl p-5 sm:p-6 ${trades.length ? "cursor-pointer" : ""}`}
-          >
-            <div className="flex items-baseline justify-between">
-              <div>
-                <h2 className="dashboard-section-title !px-0">Recent trades</h2>
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  {trades.length} entr{trades.length === 1 ? "y" : "ies"} · latest {Math.min(6, trades.length)} shown{trades.length ? " · tap to open the full log" : ""}
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-4 divide-y divide-[rgba(var(--tint-rgb),0.07)]">
-              {sorted.slice(0, 6).map((t) => {
-                const d = new Date(t.datetime);
-                const long = t.direction === "Long";
-                return (
-                  <div key={t.id} className="flex w-full items-center gap-3 py-3 text-left">
-                    <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-md border ${long ? "border-primary/30 text-primary" : "border-destructive/30 text-destructive"}`} title={t.direction}>
-                      {long ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate text-sm font-semibold text-foreground">{t.ticker}</span>
-                      <span className="metric-num truncate text-[11px] text-muted-foreground">
-                        {d.toLocaleDateString(undefined, { month: "short", day: "2-digit" })} · {d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}{t.session ? ` · ${t.session}` : ""}
-                      </span>
-                    </span>
-                    <span
-                      className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
-                        t.status === "Win"
-                          ? "border-primary/40 text-primary"
-                          : t.status === "Loss"
-                            ? "border-destructive/40 text-destructive"
-                            : "border-border text-muted-foreground"
-                      }`}
-                    >
-                      {t.status === "Break-Even" ? "BE" : t.status === "Partials" ? "PART" : t.status}
-                    </span>
-                    <span className={`metric-num w-24 shrink-0 text-right text-sm font-bold tabular-nums ${t.returned > 0 ? "text-primary" : t.returned < 0 ? "text-destructive" : "text-muted-foreground"}`}>
-                      {fmtMoney(t.returned)}
-                    </span>
-                  </div>
-                );
-              })}
-              {!trades.length && (
-                <p className="py-8 text-center text-xs text-muted-foreground">No trades logged yet. Your latest results will appear here.</p>
-              )}
-            </div>
-          </div>
-        </section>
 
       </div>
 
-      <Dialog open={logOpen} onOpenChange={setLogOpen}>
-        <DialogContent className="max-h-[92vh] w-[min(97vw,1200px)] max-w-none overflow-y-auto border-border/60 bg-card/95 p-6 backdrop-blur-xl sm:rounded-2xl">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-bold tracking-tight">
-              Trade Log
-              <span className="ml-2 text-xs font-normal text-muted-foreground">
-                {trades.length} entr{trades.length === 1 ? "y" : "ies"}
-              </span>
-            </DialogTitle>
-          </DialogHeader>
-          <TradesTable trades={sorted} onDelete={handleDeleteTrade} onUpdate={handleUpdateTrade} />
-        </DialogContent>
-      </Dialog>
 
 
     </div>
