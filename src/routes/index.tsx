@@ -14,7 +14,6 @@ import { Tour } from "@/components/landing/Tour";
 import { useScrollReveal, prefersReducedMotion } from "@/components/landing/hooks";
 import { Kinetic } from "@/components/landing/motion/Kinetic";
 import { ScrollRail } from "@/components/landing/motion/ScrollRail";
-import { Marquee } from "@/components/landing/motion/Marquee";
 import { Manifesto } from "@/components/landing/motion/Manifesto";
 import { ScrollStory } from "@/components/landing/motion/ScrollStory";
 import { FeatureTrack } from "@/components/landing/motion/FeatureTrack";
@@ -368,8 +367,7 @@ function Landing() {
         <div className="lp-hero-cue lp-mono lp-faint" aria-hidden><span>Scroll</span><i /></div>
       </section>
 
-      {/* Kinetic type band, then the pinned statement */}
-      <Marquee />
+      {/* Pinned statement */}
       <Manifesto />
 
       {/* Definition */}

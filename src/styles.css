@@ -3563,15 +3563,6 @@ html.lp-js .lp-h1 { opacity: 1; }
 .lp-rail-tick:hover span, .lp-rail-tick.is-on span { opacity: 1; transform: translate(0, -50%); }
 
 /* kinetic type band */
-.lp-mq { position: relative; overflow: hidden; display: grid; gap: clamp(2px, 1vw, 12px); padding: clamp(30px, 5vw, 76px) 0; border-block: 1px solid var(--lp-line); user-select: none; pointer-events: none; }
-.lp-mq-row { will-change: transform; }
-.lp-mq-track { display: flex; width: max-content; will-change: transform; }
-.lp-mq-set { display: flex; align-items: center; flex: none; }
-.lp-mq-item { display: flex; align-items: center; gap: clamp(20px, 3vw, 50px); padding-right: clamp(20px, 3vw, 50px); }
-.lp-mq-word { font-size: clamp(4.4rem, 13vw, 12.5rem); line-height: 0.96; letter-spacing: -0.045em; white-space: nowrap; padding-bottom: 0.06em; }
-.lp-mq-star { flex: none; width: clamp(22px, 3.3vw, 48px); height: auto; color: rgba(241, 239, 233, 0.9); }
-.lp-mq-row.is-outline .lp-mq-star { color: rgba(241, 239, 233, 0.5); }
-html .lp .lp-mq-row.is-outline .lp-mq-word { color: transparent !important; -webkit-text-stroke: 1px rgba(241, 239, 233, 0.52); }
 
 /* pinned statement */
 .lp-man-pin { position: relative; height: 100svh; min-height: 560px; display: grid; place-items: center; padding: 0 clamp(20px, 6vw, 96px); overflow: hidden; }
