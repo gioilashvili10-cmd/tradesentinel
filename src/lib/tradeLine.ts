@@ -18,6 +18,8 @@ export interface LineMark {
   price: number;
   /** B = buy, S = sell. Long: entry B / exit S. Short: entry S / exit B. */
   side: "B" | "S";
+  /** The price the trader logged, when `price` was snapped onto the candle line (so the marker sits on the line). */
+  fill?: number;
 }
 
 export interface TradeLine {
@@ -159,7 +161,7 @@ export async function loadMarketLine(
   let diff = b - a;
   if (diff < 0) diff += 24 * 60; // crossed midnight
   const exitT = entryT + diff * MIN;
-  const pad = Math.min(120 * MIN, Math.max(4 * MIN, Math.round((exitT - entryT) * 0.3)));
+  const pad = Math.min(120 * MIN, Math.max(12 * MIN, Math.round((exitT - entryT) * 0.6)));
   const t0 = entryT - pad;
   const t1 = exitT + pad;
 
@@ -186,18 +188,21 @@ export async function loadMarketLine(
   const xp = num(exitPrice ?? trade.exitPrice);
   // The logged prices must sit on the real candles (the continuous contract differs a little from a given expiry, hence
   // the tolerance). If they do not, these candles are not this trade's market, so they are not shown.
-  const tol = (p: number) => p * 0.0015;
+  const tol = (p: number) => p * 0.001;
   if (ep !== undefined && (ep < eb.l - tol(ep) || ep > eb.h + tol(ep))) return null;
   if (xp !== undefined && (xp < xb.l - tol(xp) || xp > xb.h + tol(xp))) return null;
 
   const [es, xs] = sides(trade);
   const raw: Array<[number, number]> = [[bars[0].t, bars[0].o]];
   for (const x of bars) raw.push([x.t + MIN, x.c]);
+  const pts = thin(raw, 260);
+  // The markers sit ON the line (time from the log, height from the line at that moment); the logged prices stay on the card.
+  const snap = (t: number) => interp(pts, t);
   return {
     kind: "market",
-    pts: thin(raw, 260),
-    entry: { t: entryT, price: ep ?? eb.c, side: es },
-    exit: { t: exitT, price: xp ?? xb.c, side: xs },
+    pts,
+    entry: { t: entryT, price: snap(entryT), side: es, fill: ep ?? snap(entryT) },
+    exit: { t: exitT, price: snap(exitT), side: xs, fill: xp ?? snap(exitT) },
   };
 }
 
@@ -284,8 +289,7 @@ export const markPop = (p: number, at: number, a = LINE_START, b = LINE_END) => 
 };
 
 /** Price on the line at time `t` (linear between samples). */
-function priceAt(line: TradeLine, t: number): number {
-  const pts = line.pts;
+function interp(pts: Array<[number, number]>, t: number): number {
   if (t <= pts[0][0]) return pts[0][1];
   for (let i = 1; i < pts.length; i++) {
     if (t <= pts[i][0]) {
@@ -296,6 +300,7 @@ function priceAt(line: TradeLine, t: number): number {
   }
   return pts[pts.length - 1][1];
 }
+const priceAt = (line: TradeLine, t: number) => interp(line.pts, t);
 
 /**
  * The trade's running result at the moment the drawing line is `frac` (0..1) across: 0 before the entry marker,
@@ -310,10 +315,14 @@ export function liveResult(line: TradeLine | null | undefined, frac: number, ret
   if (t < line.entry.t) return 0;
   if (t >= line.exit.t) return returned;
   const dir = long ? 1 : -1;
-  const den = (line.exit.price - line.entry.price) * dir;
   const span = line.exit.t - line.entry.t;
-  if (Math.abs(den) < 1e-9) return span > 0 ? returned * ((t - line.entry.t) / span) : returned;
-  const v = (returned / den) * (priceAt(line, t) - line.entry.price) * dir;
+  const u = span > 0 ? (t - line.entry.t) / span : 1;
+  const den = ((line.exit.fill ?? line.exit.price) - (line.entry.fill ?? line.entry.price)) * dir;
+  if (Math.abs(den) < 1e-9) return returned * u;
+  // running result on the real line, anchored on the line's own entry level and eased so it lands exactly on the real result at the exit
+  const k = returned / den;
+  const raw = (x: number) => k * (priceAt(line, x) - priceAt(line, line.entry.t)) * dir;
+  const v = raw(t) + (returned - raw(line.exit.t)) * u;
   const bound = Math.abs(returned) * 8 + 1;
   return Math.min(bound, Math.max(-bound, v)) || 0;
 }

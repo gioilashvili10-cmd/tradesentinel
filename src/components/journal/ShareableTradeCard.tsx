@@ -35,7 +35,7 @@ export const DEFAULT_SHARE_OPTIONS: TradeShareOptions = {
   showDate: true,
   showSetup: true,
   showChart: true,
-  showLine: true,
+  showLine: false,
   blurChart: false,
   hideAmount: false,
   ratio: "4:5",
