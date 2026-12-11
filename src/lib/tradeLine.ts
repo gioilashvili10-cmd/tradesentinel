@@ -8,6 +8,7 @@
  * "Illustrative" on the card itself, or to no line at all if even the two prices are missing.
  */
 import { csvToBars, databentoSymbol, hasDeepHistory, MICRO_START, MICRO_TWIN } from "@/lib/backtest/databento";
+import type { Bar } from "@/lib/backtest/core";
 import { etToUtc } from "@/lib/news-impact";
 import type { Trade } from "@/lib/trades";
 
@@ -130,11 +131,15 @@ async function fetchCsv(symbol: string, from: string, days: number, token: strin
  * Real candles around the trade, or null (then the caller uses `illustrativeLine`).
  * Needs the trade's day, entry time and exit time (Eastern wall-clock, as logged) and a supported futures root.
  */
+/** Recent 1-minute candles (the backtester's own live source, ~a month back): `range` is its 5d / 2w / 4w window. */
+export type RecentBars = (symbol: string, range: "5d" | "2w" | "4w") => Promise<Bar[] | null>;
+
 export async function loadMarketLine(
   trade: Trade,
   token: string | undefined,
   entryPrice?: number | string,
   exitPrice?: number | string,
+  recent?: RecentBars,
 ): Promise<TradeLine | null> {
   const symbol0 = lineSymbol(trade.ticker);
   const day = /^\d{4}-\d{2}-\d{2}/.exec(trade.datetime ?? "")?.[0];
@@ -142,10 +147,12 @@ export async function loadMarketLine(
   const b = toMinutes(trade.exitTime);
   if (!symbol0 || !day || a === null || b === null) return null;
   const dayMs = Date.parse(`${day}T00:00:00Z`);
-  // The provider serves history up to ~2 days ago, and a request needs a full day after the trade's day.
-  if (!Number.isFinite(dayMs) || dayMs > Date.now() - 3 * DAY) return null;
+  if (!Number.isFinite(dayMs)) return null;
+  // Databento serves history up to ~2 days ago (a request needs a full day after the trade's day); the last days of
+  // 1-minute candles come from the backtester's live source instead.
+  const old = dayMs <= Date.now() - 3 * DAY;
   const symbol = day < MICRO_START && MICRO_TWIN[symbol0] ? MICRO_TWIN[symbol0] : symbol0;
-  if (!databentoSymbol(symbol)) return null;
+  if (old && !databentoSymbol(symbol)) return null;
 
   const [h1, m1] = [Math.floor(a / 60), a % 60];
   const entryT = etToUtc(day, h1, m1);
@@ -156,9 +163,20 @@ export async function loadMarketLine(
   const t0 = entryT - pad;
   const t1 = exitT + pad;
 
-  const csv = await fetchCsv(symbol, day, 3, token);
-  if (!csv) return null;
-  const bars = csvToBars(csv, 1).filter((x) => x.t + MIN > t0 && x.t < t1);
+  const inWindow = (all: Bar[]) => all.filter((x) => x.t + MIN > t0 && x.t < t1);
+  let bars: Bar[] = [];
+  if (old) {
+    const csv = await fetchCsv(symbol, day, 3, token);
+    if (csv) bars = inWindow(csvToBars(csv, 1));
+  }
+  if (bars.length < 6 && recent) {
+    const age = Date.now() - entryT;
+    const range = age < 4.5 * DAY ? "5d" : age < 13 * DAY ? "2w" : age < 27 * DAY ? "4w" : null;
+    if (range) {
+      const got = await recent(symbol0, range).catch(() => null);
+      if (got) bars = inWindow(got);
+    }
+  }
   if (bars.length < 6) return null;
 
   const at = (t: number) => bars.find((x) => t >= x.t && t < x.t + MIN) ?? bars.reduce((best, x) => (Math.abs(x.t - t) < Math.abs(best.t - t) ? x : best), bars[0]);

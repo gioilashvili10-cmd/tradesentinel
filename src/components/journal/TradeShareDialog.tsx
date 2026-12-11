@@ -18,6 +18,8 @@ import { Copy, Download, ImagePlus, Loader2, Music, RotateCcw, Share2, Video, X 
 import { extractLayout, renderFrame, type RenderSpec } from "@/lib/shareCanvas";
 import { illustrativeLine, lineFrac, liveResult, loadMarketLine, type TradeLine } from "@/lib/tradeLine";
 import { RECAP, RecapTradeCard, recapText } from "./RecapTradeCard";
+import { useServerFn } from "@tanstack/react-start";
+import { fetchBacktestBars } from "@/lib/backtest.functions";
 import { fmtMoney } from "@/lib/format";
 import { getSession } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -151,6 +153,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
     return () => { alive = false; };
   }, [chartUrl]);
   // The price line: real 1-minute candles around the trade when we have them, else the labelled entry → exit line
+  const fetchRecent = useServerFn(fetchBacktestBars);
   const [priceLine, setPriceLine] = useState<TradeLine | null>(null);
   const [lineBusy, setLineBusy] = useState(false);
   const lineId = trade ? `${trade.id}|${trade.ticker}|${trade.datetime}|${trade.entryTime}|${trade.exitTime}|${trade.entryPrice}|${trade.exitPrice}` : "";
@@ -162,7 +165,10 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
     (async () => {
       try {
         const { data } = await supabase.auth.getSession();
-        const real = await loadMarketLine(trade, data.session?.access_token);
+        const real = await loadMarketLine(trade, data.session?.access_token, undefined, undefined, async (symbol, range) => {
+          const r = await fetchRecent({ data: { symbol, range } });
+          return r.ok ? r.bars : null;
+        });
         if (alive && real) setPriceLine(real);
       } catch {
         /* keep the illustrative line */
@@ -729,7 +735,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
                         ? "Loading the candles…"
                         : priceLine.kind === "market"
                           ? "Thin line from the real candles, with entry and exit markers"
-                          : "Entry to exit line, labelled illustrative (candles are not available for this trade yet)"
+                          : "Entry to exit line, labelled illustrative (no candle data for this trade: it needs entry and exit times, a supported futures contract and a trade from the last ~4 weeks or older than 3 days)"
                   }
                   on={options.showLine}
                   onChange={(v) => set("showLine", v)}
