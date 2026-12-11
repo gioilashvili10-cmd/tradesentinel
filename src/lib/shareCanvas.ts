@@ -5,11 +5,11 @@
  */
 import { THEMES, clamp01, phase, pop, type ShareRatio, type TradeShareOptions } from "@/components/journal/ShareableTradeCard";
 import { CHECK_PATH, LOGO_PATH, SEAL_PATH } from "@/lib/logo-path";
-import { MARK_COLORS, lineFrac, markPop, projectLine, visiblePoints, type LineGeom, type TradeLine } from "@/lib/tradeLine";
+import { LINE_END, LINE_START, MARK_COLORS, lineFrac, markPop, projectLine, visiblePoints, type LineGeom, type TradeLine } from "@/lib/tradeLine";
 
 export interface Item {
   g: string;
-  t: "text" | "rect" | "line" | "logo" | "check" | "img" | "chart";
+  t: "text" | "rect" | "line" | "logo" | "check" | "img" | "chart" | "flag" | "globe";
   img?: HTMLImageElement;
   x: number;
   y: number;
@@ -52,7 +52,7 @@ export function extractLayout(root: HTMLElement, W: number): Item[] {
       return;
     }
     if (el instanceof SVGSVGElement) {
-      out.push({ g, t: el.dataset.kind === "check" ? "check" : "logo", ...box });
+      out.push({ g, t: el.dataset.kind === "check" ? "check" : el.dataset.kind === "flag" ? "flag" : el.dataset.kind === "globe" ? "globe" : "logo", ...box });
       return;
     }
     if (el instanceof HTMLImageElement) {
@@ -116,6 +116,15 @@ export interface RenderSpec {
   pnlText: (pnlPhase: number) => string;
   /** the price line (real candles, or the labelled entry → exit line) */
   line?: TradeLine | null;
+  /** video-style recap layout: light overlay, results counting along the line, coloured badge */
+  recap?: {
+    lineA: number;
+    lineB: number;
+    /** badge text for the running result at card progress p */
+    text: (p: number) => string;
+    /** badge colours for the running result at card progress p */
+    badge: (p: number) => { fill: string; ink: string };
+  };
   /** backdrop: a still image, a playing <video>, or nothing (gradient) */
   bg: { el: CanvasImageSource; w: number; h: number } | null;
 }
@@ -156,11 +165,11 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
   ctx.rect(0, 0, W, H);
   ctx.clip();
   if (spec.bg) {
-    const z = 1.14 - 0.14 * chartA;
+    const z = spec.recap ? 1 : 1.14 - 0.14 * chartA;
     ctx.translate(W / 2, H / 2);
     ctx.scale(z, z);
     ctx.translate(-W / 2, -H / 2);
-    ctx.globalAlpha = (0.25 + 0.75 * chartA) * (1 - options.dim);
+    ctx.globalAlpha = (spec.recap ? 0.3 + 0.7 * phase(p, 0, 0.18) : 0.25 + 0.75 * chartA) * (1 - options.dim);
     if (options.blurChart) {
       // A full-resolution canvas blur is by far the most expensive thing in the loop (it drops the export to ~25fps).
       // Blurring a 1/BS-size copy and scaling it back up looks the same and costs a fraction.
@@ -190,7 +199,7 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
       ctx.drawImage(spec.bg.el, (W - dw) / 2, (H - dh) / 2, dw, dh);
     }
   } else {
-    const z = 1.1 - 0.1 * chartA;
+    const z = spec.recap ? 1 : 1.1 - 0.1 * chartA;
     ctx.translate(W / 2, H / 2);
     ctx.scale(z, z);
     ctx.translate(-W / 2, -H / 2);
@@ -223,6 +232,26 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
   ctx.restore();
 
   /* deep fade + bottom panel (static → pre-rendered once) */
+  if (spec.recap) {
+    const L = ((spec as RenderSpec & { _r?: HTMLCanvasElement })._r ??= (() => {
+      const c = document.createElement("canvas");
+      c.width = Math.round(W * S);
+      c.height = Math.round(H * S);
+      const x = c.getContext("2d")!;
+      x.scale(S, S);
+      const g = x.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, "rgba(0,0,0,0.5)");
+      g.addColorStop(0.2, "rgba(0,0,0,0.12)");
+      g.addColorStop(0.46, "rgba(0,0,0,0.1)");
+      g.addColorStop(0.66, "rgba(0,0,0,0.42)");
+      g.addColorStop(0.86, "rgba(0,0,0,0.74)");
+      g.addColorStop(1, "rgba(0,0,0,0.86)");
+      x.fillStyle = g;
+      x.fillRect(0, 0, W, H);
+      return c;
+    })());
+    ctx.drawImage(L, 0, 0, W, H);
+  } else {
   {
     const layers = ((spec as RenderSpec & { _l?: { fade: HTMLCanvasElement; shadow?: { c: HTMLCanvasElement; ox: number; oy: number } } })._l ??= {
       fade: (() => {
@@ -247,8 +276,25 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
     });
     ctx.drawImage(layers.fade, 0, 0, W, H);
   }
+  }
   /* animated groups */
   const groupAnim = (g: string): { a: number; dy: number; sc: number } => {
+    if (spec.recap) {
+      const r = phase;
+      if (g === "brand") return { a: r(p, 0, 0.12), dy: (1 - r(p, 0, 0.12)) * -24, sc: 1 };
+      if (g === "head") return { a: r(p, 0.03, 0.16), dy: (1 - r(p, 0.03, 0.16)) * 24, sc: 1 };
+      if (g === "badge") return { a: r(p, 0.05, 0.18), dy: (1 - r(p, 0.05, 0.18)) * 24, sc: 1 };
+      if (g === "line") return { a: r(p, 0.06, 0.14), dy: 0, sc: 1 };
+      if (g === "line-note") return { a: r(p, 0.5, 0.62), dy: 0, sc: 1 };
+      if (g === "footer") return { a: r(p, 0.14, 0.28), dy: 0, sc: 1 };
+      const mm = /^row-(\d+)$/.exec(g);
+      if (mm) {
+        const i = parseInt(mm[1], 10);
+        const a = r(p, 0.09 + i * 0.03, 0.22 + i * 0.03);
+        return { a, dy: (1 - a) * 24, sc: 1 };
+      }
+      return { a: 1, dy: 0, sc: 1 };
+    }
     if (g === "brand") return { a: brand, dy: (1 - brand) * -28, sc: 1 };
     if (g === "head") return { a: head, dy: (1 - head) * 36, sc: 1 };
     if (g === "pill") return { a: 0.15 + 0.85 * clamp01(pnl * 6), dy: 0, sc: 0.96 + 0.04 * clamp01(heroPop) };
@@ -289,6 +335,62 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
     } else ctx.translate(0, an.dy);
 
     for (const it of its) {
+      if (spec.recap && g === "badge") {
+        // the result badge: its colour follows the running result and it is only as wide as its text
+        const rc = spec.recap;
+        const txt = its.find((i) => i.t === "text");
+        if (it.t === "rect" && it.fill && txt) {
+          const padX = (it.w - txt.w) / 2;
+          ctx.font = txt.font!;
+          (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = txt.ls ?? "0px";
+          const tw = ctx.measureText(rc.text(p)).width;
+          ctx.fillStyle = rc.badge(p).fill;
+          roundRect(ctx, it.x, it.y, tw + padX * 2, it.h, it.radius ?? 0);
+          ctx.fill();
+        } else if (it.t === "text") {
+          ctx.font = it.font!;
+          ctx.fillStyle = rc.badge(p).ink;
+          ctx.textBaseline = "middle";
+          ctx.textAlign = "left";
+          (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = it.ls ?? "0px";
+          ctx.fillText(rc.text(p), it.x, it.y + it.h / 2 + 1);
+        }
+        (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "0px";
+        continue;
+      }
+      if (it.t === "globe") {
+        ctx.save();
+        ctx.translate(it.x, it.y);
+        ctx.scale(it.w / 24, it.h / 24);
+        ctx.strokeStyle = "rgba(255,255,255,0.85)";
+        ctx.lineWidth = 1.8;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.arc(12, 12, 8.8, 0, Math.PI * 2);
+        ctx.moveTo(15.8, 12);
+        ctx.ellipse(12, 12, 3.8, 8.8, 0, 0, Math.PI * 2);
+        ctx.moveTo(3.2, 12);
+        ctx.lineTo(20.8, 12);
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
+      if (it.t === "flag") {
+        const r = it.h / 26;
+        ctx.save();
+        ctx.translate(it.x, it.y);
+        ctx.scale(it.w / 38, r);
+        roundRect(ctx, 0, 0, 38, 26, 5);
+        ctx.clip();
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, 38, 26);
+        ctx.fillStyle = "#d9373f";
+        for (const i of [0, 2, 4, 6, 8, 10, 12]) ctx.fillRect(0, (i * 26) / 13, 38, 26 / 13);
+        ctx.fillStyle = "#2f3f86";
+        ctx.fillRect(0, 0, 17, (26 * 7) / 13);
+        ctx.restore();
+        continue;
+      }
       if (it.t === "rect") {
         if (it.fill) {
           if (g === "pill") {
@@ -372,7 +474,9 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
           gc.gk = key;
         }
         const geom = gc.geom;
-        const vis = visiblePoints(geom, lineFrac(p));
+        const A = spec.recap?.lineA ?? LINE_START;
+        const B = spec.recap?.lineB ?? LINE_END;
+        const vis = visiblePoints(geom, lineFrac(p, A, B));
         ctx.save();
         ctx.translate(it.x, it.y);
         if (vis.length > 1) {
@@ -380,10 +484,10 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
           ctx.lineCap = "round";
           ctx.beginPath();
           vis.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-          ctx.strokeStyle = "rgba(255,255,255,0.12)";
-          ctx.lineWidth = sw * 3.2;
+          ctx.strokeStyle = spec.recap ? "rgba(0,0,0,0.35)" : "rgba(255,255,255,0.12)";
+          ctx.lineWidth = sw * (spec.recap ? 2.6 : 3.2);
           ctx.stroke();
-          ctx.strokeStyle = "rgba(255,255,255,0.94)";
+          ctx.strokeStyle = spec.recap ? "#ffffff" : "rgba(255,255,255,0.94)";
           ctx.lineWidth = sw;
           ctx.stroke();
         }
@@ -392,17 +496,19 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
           [geom.exit, MARK_COLORS.exit, MARK_COLORS.exitInk],
         ] as const;
         for (const [m, col, ink] of marks) {
-          const mp = markPop(p, m.f);
+          const mp = markPop(p, m.f, A, B);
           if (mp <= 0.01) continue;
           ctx.save();
           ctx.translate(m.x, m.y);
           ctx.scale(0.4 + 0.6 * mp, 0.4 + 0.6 * mp);
           ctx.globalAlpha *= mp;
-          ctx.fillStyle = col;
-          ctx.globalAlpha *= 0.16 / 1;
-          ctx.beginPath();
-          ctx.arc(0, 0, r + r / 3, 0, Math.PI * 2);
-          ctx.fill();
+          if (!spec.recap) {
+            ctx.fillStyle = col;
+            ctx.globalAlpha *= 0.16;
+            ctx.beginPath();
+            ctx.arc(0, 0, r + r / 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
           ctx.globalAlpha = clamp01(an.a) * mp;
           ctx.beginPath();
           ctx.arc(0, 0, r, 0, Math.PI * 2);
@@ -435,7 +541,17 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
         ctx.textAlign = flushRight ? "right" : "left";
         (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = it.ls ?? "0px";
         const text = it.dyn === "pnl" ? spec.pnlText(pnl) : it.text!;
+        if (spec.recap) {
+          ctx.shadowColor = "rgba(0,0,0,0.6)";
+          ctx.shadowBlur = 16 * S;
+          ctx.shadowOffsetY = 2 * S;
+        }
         ctx.fillText(text, flushRight ? it.x + it.w : it.x, it.y + it.h / 2 + 1);
+        if (spec.recap) {
+          ctx.shadowColor = "transparent";
+          ctx.shadowBlur = 0;
+          ctx.shadowOffsetY = 0;
+        }
         (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "0px";
       }
     }

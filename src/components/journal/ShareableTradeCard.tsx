@@ -8,6 +8,8 @@ export type ShareRatio = "9:16" | "4:5" | "1:1" | "16:9";
 export type ShareTheme = "midnight" | "emerald" | "mono" | "sunset";
 
 export interface TradeShareOptions {
+  /** recap = the video-style recap (default); classic = the original glass-panel card */
+  style: "recap" | "classic";
   showPrices: boolean;
   showSize: boolean;
   showUsername: boolean;
@@ -25,6 +27,7 @@ export interface TradeShareOptions {
 }
 
 export const DEFAULT_SHARE_OPTIONS: TradeShareOptions = {
+  style: "recap",
   showPrices: true,
   showSize: true,
   showUsername: true,

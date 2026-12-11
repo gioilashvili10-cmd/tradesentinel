@@ -252,15 +252,57 @@ export const MARK_COLORS = { entry: "#2fbf86", exit: "#cf5a60", entryInk: "#0414
 /** Drawing schedule shared by both renderers: when the line draws and when each marker lands (card progress 0..1). */
 export const LINE_START = 0.05;
 export const LINE_END = 0.5;
-export const lineFrac = (p: number) => {
-  const t = Math.min(1, Math.max(0, (p - LINE_START) / (LINE_END - LINE_START)));
+export const lineFrac = (p: number, a = LINE_START, b = LINE_END) => {
+  const t = Math.min(1, Math.max(0, (p - a) / (b - a)));
   return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; // ease in-out
 };
 /** 0..1 pop of a marker, starting the moment the drawing line reaches its x fraction `at`. */
-export const markPop = (p: number, at: number) => {
+export const markPop = (p: number, at: number, a = LINE_START, b = LINE_END) => {
   const f = Math.min(1, Math.max(0, at));
   const t = f < 0.5 ? Math.sqrt(f / 2) : 1 - Math.sqrt((1 - f) / 2); // inverse of the ease in lineFrac
-  const pAt = LINE_START + t * (LINE_END - LINE_START);
+  const pAt = a + t * (b - a);
   const u = Math.min(1, Math.max(0, (p - pAt) / 0.07));
   return 1 - Math.pow(1 - u, 3);
 };
+
+/** Price on the line at time `t` (linear between samples). */
+function priceAt(line: TradeLine, t: number): number {
+  const pts = line.pts;
+  if (t <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) {
+    if (t <= pts[i][0]) {
+      const [t0, p0] = pts[i - 1];
+      const [t1, p1] = pts[i];
+      return t1 === t0 ? p1 : p0 + ((p1 - p0) * (t - t0)) / (t1 - t0);
+    }
+  }
+  return pts[pts.length - 1][1];
+}
+
+/**
+ * The trade's running result at the moment the drawing line is `frac` (0..1) across: 0 before the entry marker,
+ * the position's mark-to-market on the real line in between (scaled so that it lands exactly on the real result at the
+ * exit), and the final result after the exit.
+ */
+export function liveResult(line: TradeLine | null | undefined, frac: number, returned: number, long: boolean): number {
+  if (!line) return returned * frac;
+  const t0 = line.pts[0][0];
+  const t1 = line.pts[line.pts.length - 1][0];
+  const t = t0 + Math.min(1, Math.max(0, frac)) * (t1 - t0);
+  if (t < line.entry.t) return 0;
+  if (t >= line.exit.t) return returned;
+  const dir = long ? 1 : -1;
+  const den = (line.exit.price - line.entry.price) * dir;
+  const span = line.exit.t - line.entry.t;
+  if (Math.abs(den) < 1e-9) return span > 0 ? returned * ((t - line.entry.t) / span) : returned;
+  const v = (returned / den) * (priceAt(line, t) - line.entry.price) * dir;
+  const bound = Math.abs(returned) * 8 + 1;
+  return Math.min(bound, Math.max(-bound, v)) || 0;
+}
+
+/** $1,234.50 with the sign the recap shows ("+" for gains, "-" for losses, none at zero). */
+export function fmtRecap(v: number): string {
+  const r = Math.round(v * 100) / 100;
+  const abs = Math.abs(r).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${r > 0 ? "+" : r < 0 ? "-" : ""}$${abs}`;
+}

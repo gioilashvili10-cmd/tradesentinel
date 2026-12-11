@@ -9,13 +9,15 @@ import {
   DEFAULT_SHARE_OPTIONS,
   RATIOS,
   ShareableTradeCard,
+  THEMES,
   type ShareRatio,
   type ShareTheme,
   type TradeShareOptions,
 } from "./ShareableTradeCard";
 import { Copy, Download, ImagePlus, Loader2, Music, RotateCcw, Share2, Video, X } from "lucide-react";
 import { extractLayout, renderFrame, type RenderSpec } from "@/lib/shareCanvas";
-import { illustrativeLine, loadMarketLine, type TradeLine } from "@/lib/tradeLine";
+import { illustrativeLine, lineFrac, liveResult, loadMarketLine, type TradeLine } from "@/lib/tradeLine";
+import { RECAP, RecapTradeCard, recapText } from "./RecapTradeCard";
 import { fmtMoney } from "@/lib/format";
 import { getSession } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -52,6 +54,8 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
   const shareRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef<number | null>(null);
   const animMsRef = useRef(ANIM_BASE_MS);
+  // the recap lets the line (and the result along it) take its time
+  animMsRef.current = options.style === "recap" ? 7000 : ANIM_BASE_MS;
 
   // ── custom backdrop (photo / video) ──
   const [bgImage, setBgImage] = useState<string | undefined>();
@@ -412,6 +416,24 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
           return fmtMoney(v);
         },
         line: options.showLine ? priceLine : null,
+        recap:
+          options.style === "recap"
+            ? (() => {
+                const th = THEMES[options.theme] ?? THEMES.midnight;
+                const drawn = items.some((i) => i.t === "chart");
+                const long = trade.direction === "Long";
+                const live = (ph: number) =>
+                  drawn && priceLine
+                    ? liveResult(priceLine, lineFrac(ph, RECAP.lineA, RECAP.lineB), trade.returned, long)
+                    : trade.returned * Math.min(1, Math.max(0, (ph - RECAP.lineA) / (RECAP.lineB - RECAP.lineA)));
+                return {
+                  lineA: RECAP.lineA,
+                  lineB: RECAP.lineB,
+                  text: (ph: number) => recapText(live(ph), risk, options.hideAmount),
+                  badge: (ph: number) => ({ fill: live(ph) >= 0 ? th.pillPos : th.pillNeg, ink: th.ink }),
+                };
+              })()
+            : undefined,
         bg,
       };
       renderFrame(ctx, spec, 0);
@@ -593,6 +615,24 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
                     height: CH,
                   }}
                 >
+                  {options.style === "recap" ? (
+                  <RecapTradeCard
+                    ref={shareRef}
+                    trade={trade}
+                    entryPrice={entryPrice}
+                    exitPrice={exitPrice}
+                    size={size}
+                    displayName={displayName}
+                    handle={handle}
+                    chartSrc={chartData}
+                    options={options}
+                    progress={progress}
+                    bgImage={bgImage}
+                    bgVideoUrl={bgVideoUrl}
+                    bgFrame={bgFrame}
+                    line={priceLine}
+                  />
+                  ) : (
                   <ShareableTradeCard
                     ref={shareRef}
                     trade={trade}
@@ -610,6 +650,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
                     bgFrame={bgFrame}
                     line={priceLine}
                   />
+                  )}
                 </div>
               </div>
             </div>
@@ -620,6 +661,20 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
             {/* look */}
             <section className="space-y-2.5">
               <Cap>Look</Cap>
+              <div className="grid grid-cols-2 gap-1 rounded-xl border border-border/60 bg-foreground/[0.03] p-1">
+                {(["recap", "classic"] as const).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => set("style", st)}
+                    className={`rounded-lg py-1.5 text-[11px] font-semibold capitalize transition ${
+                      options.style === st ? "bg-primary/15 text-primary shadow-[inset_0_0_0_1px_rgba(var(--theme-ui-rgb),0.45)]" : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
               <div className="grid grid-cols-4 gap-1 rounded-xl border border-border/60 bg-foreground/[0.03] p-1">
                 {RATIO_LIST.map((r) => (
                   <button
