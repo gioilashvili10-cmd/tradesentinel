@@ -453,7 +453,9 @@ export const ShareableTradeCard = memo(
                   style={{
                     position: "absolute",
                     left: 0,
-                    bottom: (zone.h - boxH) / 2 - px(6),
+                    right: 0,
+                    textAlign: "center",
+                    bottom: (zone.h - boxH) / 2 + px(2),
                     fontSize: px(19),
                     fontWeight: 700,
                     letterSpacing: "0.2em",

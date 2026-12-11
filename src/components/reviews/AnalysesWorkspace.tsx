@@ -622,7 +622,7 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
   }, [sorted, reviews, analyses.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div ref={wsRef} style={{ ["--lib-w" as string]: `${libW}px`, ...(wsH ? { ["--ws-h" as string]: `${wsH}px` } : {}) }} className={`relative grid gap-5 lg:h-[var(--ws-h,calc(100dvh-9.25rem))] lg:min-h-[420px] lg:grid-rows-1 ${view !== "graph" || !selected ? "lg:grid-cols-[var(--lib-w)_minmax(0,1fr)] xl:grid-cols-[var(--lib-w)_minmax(0,1fr)_300px]" : "lg:grid-cols-[var(--lib-w)_minmax(0,1fr)]"}`}>
+    <div ref={wsRef} style={{ ["--lib-w" as string]: `${libW}px`, ...(wsH ? { ["--ws-h" as string]: `${wsH}px` } : {}) }} className={`jd-neutral relative grid gap-5 lg:h-[var(--ws-h,calc(100dvh-9.25rem))] lg:min-h-[420px] lg:grid-rows-1 ${view !== "graph" || !selected ? "lg:grid-cols-[var(--lib-w)_minmax(0,1fr)] xl:grid-cols-[var(--lib-w)_minmax(0,1fr)_300px]" : "lg:grid-cols-[var(--lib-w)_minmax(0,1fr)]"}`}>
       {explorer}
       <div
         role="separator"

@@ -4547,3 +4547,18 @@ html .lp .lp-cards .lp-card.is-pro .lp-card-cta {
 .rt-row[data-tone="loss"] .rt-bar b { background: color-mix(in srgb, var(--destructive) 75%, transparent); }
 @keyframes rt-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .rt-row, .rt-bar b { animation: none; } }
+
+/* Library / analyses: numbers stay neutral (white / muted) instead of taking the "numeric metric" accent colour. */
+html .jd-neutral .metric-num,
+html .jd-neutral .font-mono,
+html .jd-neutral .tabular-nums,
+html .jd-neutral [class*="tabular-nums"],
+html .jd-neutral [data-metric] {
+  color: rgb(var(--theme-text-rgb)) !important;
+  text-shadow: none !important;
+}
+html .jd-neutral .text-muted-foreground.metric-num,
+html .jd-neutral .text-muted-foreground.font-mono,
+html .jd-neutral .text-muted-foreground.tabular-nums {
+  color: var(--muted-foreground) !important;
+}
