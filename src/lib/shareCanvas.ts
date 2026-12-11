@@ -5,10 +5,11 @@
  */
 import { THEMES, clamp01, phase, pop, type ShareRatio, type TradeShareOptions } from "@/components/journal/ShareableTradeCard";
 import { CHECK_PATH, LOGO_PATH, SEAL_PATH } from "@/lib/logo-path";
+import { MARK_COLORS, lineFrac, markPop, projectLine, visiblePoints, type LineGeom, type TradeLine } from "@/lib/tradeLine";
 
 export interface Item {
   g: string;
-  t: "text" | "rect" | "line" | "logo" | "check" | "img";
+  t: "text" | "rect" | "line" | "logo" | "check" | "img" | "chart";
   img?: HTMLImageElement;
   x: number;
   y: number;
@@ -45,6 +46,11 @@ export function extractLayout(root: HTMLElement, W: number): Item[] {
   const walk = (el: Element, g: string, dyn?: string) => {
     const cs = getComputedStyle(el);
     const box = rel(el.getBoundingClientRect());
+    if (el instanceof HTMLElement && el.dataset.kind === "chart") {
+      // the price line: drawn from the trade's candles, not from the DOM
+      out.push({ g, t: "chart", ...box, radius: Number(el.dataset.r) || 21, strokeW: Number(el.dataset.sw) || 3 });
+      return;
+    }
     if (el instanceof SVGSVGElement) {
       out.push({ g, t: el.dataset.kind === "check" ? "check" : "logo", ...box });
       return;
@@ -108,6 +114,8 @@ export interface RenderSpec {
   rowCount: number;
   /** text for the hero counter */
   pnlText: (pnlPhase: number) => string;
+  /** the price line (real candles, or the labelled entry → exit line) */
+  line?: TradeLine | null;
   /** backdrop: a still image, a playing <video>, or nothing (gradient) */
   bg: { el: CanvasImageSource; w: number; h: number } | null;
 }
@@ -245,6 +253,8 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
     if (g === "head") return { a: head, dy: (1 - head) * 36, sc: 1 };
     if (g === "pill") return { a: 0.15 + 0.85 * clamp01(pnl * 6), dy: 0, sc: 0.96 + 0.04 * clamp01(heroPop) };
     if (g === "frame") return { a: 0.15 + 0.85 * clamp01(pnl * 6), dy: 0, sc: 1 };
+    if (g === "line") return { a: phase(p, 0.03, 0.12), dy: 0, sc: 1 };
+    if (g === "line-note") return { a: phase(p, 0.5, 0.62), dy: 0, sc: 1 };
     if (g === "footer") return { a: phase(p, 0.8, 1), dy: 0, sc: 1 };
     if (g === "panel") {
       const a = phase(p, 0.5, 0.74);
@@ -351,6 +361,63 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
         ctx.stroke(new Path2D(CHECK_PATH));
+        ctx.restore();
+      } else if (it.t === "chart" && spec.line) {
+        const r = it.radius ?? 21;
+        const sw = it.strokeW ?? 3;
+        const gc = cache as { geom?: LineGeom; gk?: string };
+        const key = `${it.w}|${it.h}|${r}`;
+        if (!gc.geom || gc.gk !== key) {
+          gc.geom = projectLine(spec.line, it.w, it.h, r);
+          gc.gk = key;
+        }
+        const geom = gc.geom;
+        const vis = visiblePoints(geom, lineFrac(p));
+        ctx.save();
+        ctx.translate(it.x, it.y);
+        if (vis.length > 1) {
+          ctx.lineJoin = "round";
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          vis.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+          ctx.strokeStyle = "rgba(255,255,255,0.12)";
+          ctx.lineWidth = sw * 3.2;
+          ctx.stroke();
+          ctx.strokeStyle = "rgba(255,255,255,0.94)";
+          ctx.lineWidth = sw;
+          ctx.stroke();
+        }
+        const marks = [
+          [geom.entry, MARK_COLORS.entry, MARK_COLORS.entryInk],
+          [geom.exit, MARK_COLORS.exit, MARK_COLORS.exitInk],
+        ] as const;
+        for (const [m, col, ink] of marks) {
+          const mp = markPop(p, m.f);
+          if (mp <= 0.01) continue;
+          ctx.save();
+          ctx.translate(m.x, m.y);
+          ctx.scale(0.4 + 0.6 * mp, 0.4 + 0.6 * mp);
+          ctx.globalAlpha *= mp;
+          ctx.fillStyle = col;
+          ctx.globalAlpha *= 0.16 / 1;
+          ctx.beginPath();
+          ctx.arc(0, 0, r + r / 3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = clamp01(an.a) * mp;
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fillStyle = col;
+          ctx.fill();
+          ctx.strokeStyle = "rgba(255,255,255,0.85)";
+          ctx.lineWidth = Math.max(1.5, r / 10);
+          ctx.stroke();
+          ctx.fillStyle = ink;
+          ctx.font = `800 ${(r * 24) / 21}px 'Plus Jakarta Sans','Inter',system-ui,sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(m.side, 0, r / 21 + 1);
+          ctx.restore();
+        }
         ctx.restore();
       } else if (it.t === "img" && it.img) {
         ctx.save();

@@ -15,6 +15,7 @@ import {
 } from "./ShareableTradeCard";
 import { Copy, Download, ImagePlus, Loader2, Music, RotateCcw, Share2, Video, X } from "lucide-react";
 import { extractLayout, renderFrame, type RenderSpec } from "@/lib/shareCanvas";
+import { illustrativeLine, loadMarketLine, type TradeLine } from "@/lib/tradeLine";
 import { fmtMoney } from "@/lib/format";
 import { getSession } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -145,6 +146,29 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
     })();
     return () => { alive = false; };
   }, [chartUrl]);
+  // The price line: real 1-minute candles around the trade when we have them, else the labelled entry → exit line
+  const [priceLine, setPriceLine] = useState<TradeLine | null>(null);
+  const [lineBusy, setLineBusy] = useState(false);
+  const lineId = trade ? `${trade.id}|${trade.ticker}|${trade.datetime}|${trade.entryTime}|${trade.exitTime}|${trade.entryPrice}|${trade.exitPrice}` : "";
+  useEffect(() => {
+    if (!open || !trade) return;
+    let alive = true;
+    setPriceLine(illustrativeLine(trade));
+    setLineBusy(true);
+    (async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const real = await loadMarketLine(trade, data.session?.access_token);
+        if (alive && real) setPriceLine(real);
+      } catch {
+        /* keep the illustrative line */
+      } finally {
+        if (alive) setLineBusy(false);
+      }
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, lineId]);
   // The profile photo, fetched once as a data URL so the PNG/MP4 export can draw it
   const [avatarData, setAvatarData] = useState<string | null>(null);
   useEffect(() => {
@@ -350,7 +374,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
         await new Promise<void>((r) => { vid.onseeked = () => r(); setTimeout(r, 1000); });
         bg = { el: vid, w: vid.videoWidth || 1080, h: vid.videoHeight || 1920 };
       } else {
-        const src = bgImage ?? (options.showChart ? chartData || trade.chartImages?.[0] || trade.chartImage : undefined);
+        const src = bgImage ?? (options.showChart && !(options.showLine && priceLine) ? chartData || trade.chartImages?.[0] || trade.chartImage : undefined);
         if (src) {
           const img = new Image();
           img.src = src;
@@ -387,6 +411,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
           }
           return fmtMoney(v);
         },
+        line: options.showLine ? priceLine : null,
         bg,
       };
       renderFrame(ctx, spec, 0);
@@ -583,6 +608,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
                     bgImage={bgImage}
                     bgVideoUrl={bgVideoUrl}
                     bgFrame={bgFrame}
+                    line={priceLine}
                   />
                 </div>
               </div>
@@ -639,6 +665,20 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
                 <Chip label="Username" hint={`${displayName} @${handle}`} on={options.showUsername} onChange={(v) => set("showUsername", v)} />
                 <Chip label="Logo" hint="Essence mark at the top" on={options.showLogo} onChange={(v) => set("showLogo", v)} />
                 <Chip label="% not $" hint="Show return on risk instead of the dollar amount" on={options.hideAmount} onChange={(v) => set("hideAmount", v)} />
+                <Chip
+                  label="Price line"
+                  hint={
+                    !priceLine
+                      ? "Needs entry and exit prices on the trade"
+                      : lineBusy
+                        ? "Loading the candles…"
+                        : priceLine.kind === "market"
+                          ? "Thin line from the real candles, with entry and exit markers"
+                          : "Entry to exit line, labelled illustrative (candles are not available for this trade yet)"
+                  }
+                  on={options.showLine}
+                  onChange={(v) => set("showLine", v)}
+                />
                 <Chip label="Chart" hint="Your chart screenshot as the backdrop" on={options.showChart} onChange={(v) => set("showChart", v)} />
                 {options.showChart && <Chip label="Blur chart" hint="Keep the vibe, hide the levels" on={options.blurChart} onChange={(v) => set("blurChart", v)} />}
               </div>

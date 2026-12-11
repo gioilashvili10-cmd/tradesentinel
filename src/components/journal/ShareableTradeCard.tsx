@@ -1,7 +1,8 @@
-import { forwardRef, memo, useMemo } from "react";
+import { forwardRef, memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CHECK_PATH, LOGO_PATH, SEAL_PATH } from "@/lib/logo-path";
 import { fmtMoney } from "@/lib/format";
 import type { Trade } from "@/lib/trades";
+import { MARK_COLORS, lineFrac, markPop, pointsToPath, projectLine, visiblePoints, type TradeLine } from "@/lib/tradeLine";
 
 export type ShareRatio = "9:16" | "4:5" | "1:1" | "16:9";
 export type ShareTheme = "midnight" | "emerald" | "mono" | "sunset";
@@ -14,6 +15,8 @@ export interface TradeShareOptions {
   showDate: boolean;
   showSetup: boolean;
   showChart: boolean;
+  /** thin price line with the entry / exit markers */
+  showLine: boolean;
   blurChart: boolean;
   hideAmount: boolean;
   ratio: ShareRatio;
@@ -29,6 +32,7 @@ export const DEFAULT_SHARE_OPTIONS: TradeShareOptions = {
   showDate: true,
   showSetup: true,
   showChart: true,
+  showLine: true,
   blurChart: false,
   hideAmount: false,
   ratio: "4:5",
@@ -133,6 +137,8 @@ interface Props {
   bgImage?: string;
   bgVideoUrl?: string;
   bgFrame?: string;
+  /** price line + entry/exit markers (real candles, or the labelled illustrative entry → exit line) */
+  line?: TradeLine | null;
 }
 
 function fmtPrice(v: number | string | undefined): string | undefined {
@@ -157,7 +163,7 @@ export function pop(p: number, start: number, end: number) {
 
 export const ShareableTradeCard = memo(
   forwardRef<HTMLDivElement, Props>(function ShareableTradeCard(
-    { trade, entryPrice, exitPrice, size, displayName, handle, avatarUrl, chartSrc, options, progress = 1, bgImage, bgVideoUrl, bgFrame },
+    { trade, entryPrice, exitPrice, size, displayName, handle, avatarUrl, chartSrc, options, progress = 1, bgImage, bgVideoUrl, bgFrame, line },
     ref,
   ) {
     const p = clamp01(progress);
@@ -178,8 +184,8 @@ export const ShareableTradeCard = memo(
       const exit = fmtPrice(exitPrice);
       const out: Array<[string, string, string?]> = [];
       if (options.showSize && size !== undefined && size !== "") out.push(["Contracts", String(size)]);
-      if (options.showPrices && entry) out.push(["Entry", entry]);
-      if (options.showPrices && exit) out.push(["Exit", exit]);
+      if (options.showPrices && entry) out.push(["Entry Price", entry]);
+      if (options.showPrices && exit) out.push(["Exit Price", exit]);
       if (trade.session) out.push(["Session", trade.session]);
       // The big number above already shows the result, so it is not repeated as a cell.
       if (rr) out.push(["R multiple", `${rr > 0 ? "+" : ""}${rr.toFixed(2)}R`, rr > 0 ? th.pos : th.neg]);
@@ -215,9 +221,35 @@ export const ShareableTradeCard = memo(
     const heroFinal = options.hideAmount ? `${pct > 0 ? "+" : ""}${pct.toFixed(1)}%` : fmtMoney(trade.returned);
     const heroSize = (compact ? 118 : 138) * (heroFinal.length > 11 ? 0.78 : heroFinal.length > 9 ? 0.88 : 1);
 
-    const bg = bgFrame ?? bgImage ?? (options.showChart ? chartSrc || trade.chartImages?.[0] || trade.chartImage : undefined);
+    // A screenshot of the trader's own chart would fight the price line, so the line replaces it as the backdrop.
+    const useLine = options.showLine && !!line;
+    const bg = bgFrame ?? bgImage ?? (options.showChart && !useLine ? chartSrc || trade.chartImages?.[0] || trade.chartImage : undefined);
     const density = landscape ? 0.82 : square ? 0.8 : 1;
     const px = (n: number) => Math.round(n * density);
+
+    // The price line lives in the free space between the brand row and the result block.
+    const zoneRef = useRef<HTMLDivElement>(null);
+    const [zone, setZone] = useState({ w: 0, h: 0 });
+    useLayoutEffect(() => {
+      const el = zoneRef.current;
+      if (!el) return;
+      const read = () => setZone((z) => (z.w === el.offsetWidth && z.h === el.offsetHeight ? z : { w: el.offsetWidth, h: el.offsetHeight }));
+      read();
+      const ro = new ResizeObserver(read);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }, []);
+    const markR = px(21);
+    const lineW = Math.max(2, px(3.2));
+    const boxH = Math.min(zone.h, landscape ? px(560) : Math.round(zone.w * 0.8));
+    const showLineBox = useLine && zone.w > 200 && boxH > 150;
+    const geom = useMemo(
+      () => (showLineBox && line ? projectLine(line, zone.w, boxH, markR) : null),
+      [showLineBox, line, zone.w, boxH, markR],
+    );
+    const lf = lineFrac(p);
+    const vis = geom ? visiblePoints(geom, lf) : [];
+    const lineAlpha = phase(p, 0.03, 0.12);
 
     const dateLabel = options.showDate
       ? new Date(trade.datetime).toLocaleDateString(undefined, {
@@ -377,6 +409,66 @@ export const ShareableTradeCard = memo(
           )}
         </div>
 
+        {/* Price line zone */}
+        <div ref={zoneRef} style={{ position: "relative", flex: 1, minHeight: 0, margin: `${px(18)}px 0` }}>
+          {geom && line && (
+            <>
+              <div
+                data-g="line"
+                data-kind="chart"
+                data-r={markR}
+                data-sw={lineW}
+                style={{ position: "absolute", left: 0, right: 0, top: (zone.h - boxH) / 2, height: boxH, opacity: lineAlpha }}
+              >
+                <svg width={zone.w} height={boxH} viewBox={`0 0 ${zone.w} ${boxH}`} style={{ display: "block", overflow: "visible" }}>
+                  {vis.length > 1 && (
+                    <>
+                      <path d={pointsToPath(vis)} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth={lineW * 3.2} strokeLinecap="round" strokeLinejoin="round" />
+                      <path d={pointsToPath(vis)} fill="none" stroke="#ffffff" strokeOpacity={0.94} strokeWidth={lineW} strokeLinecap="round" strokeLinejoin="round" />
+                    </>
+                  )}
+                  {(
+                    [
+                      ["entry", geom.entry, MARK_COLORS.entry, MARK_COLORS.entryInk],
+                      ["exit", geom.exit, MARK_COLORS.exit, MARK_COLORS.exitInk],
+                    ] as const
+                  ).map(([k, m, col, ink]) => {
+                    const mp = markPop(p, m.f);
+                    if (mp <= 0.01) return null;
+                    return (
+                      <g key={k} transform={`translate(${m.x} ${m.y}) scale(${0.4 + 0.6 * mp})`} opacity={mp}>
+                        <circle r={markR + px(7)} fill={col} opacity={0.16} />
+                        <circle r={markR} fill={col} stroke="rgba(255,255,255,0.85)" strokeWidth={Math.max(1.5, px(2))} />
+                        <text textAnchor="middle" dominantBaseline="central" y={px(1)} fill={ink} fontSize={px(24)} fontWeight={800} fontFamily="'Plus Jakarta Sans','Inter',system-ui,sans-serif">
+                          {m.side}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
+              {line.kind === "illustrative" && (
+                <div
+                  data-g="line-note"
+                  style={{
+                    position: "absolute",
+                    left: 0,
+                    bottom: (zone.h - boxH) / 2 - px(6),
+                    fontSize: px(19),
+                    fontWeight: 700,
+                    letterSpacing: "0.2em",
+                    textTransform: "uppercase",
+                    color: "rgba(255,255,255,0.42)",
+                    opacity: phase(p, 0.5, 0.62),
+                  }}
+                >
+                  Illustrative · entry to exit
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
         {/* Result on the left/top, every stat on ONE dark glass panel. Pinned to the bottom so the chart stays visible above. */}
         <div
           style={{
@@ -464,7 +556,7 @@ export const ShareableTradeCard = memo(
               >
                 <div style={{ position: "absolute", top: 0, left: px(56), width: px(120), height: px(5), borderRadius: `0 0 ${px(5)}px ${px(5)}px`, backgroundColor: accentColor }} />
                 <div style={{ position: "absolute", top: px(26), left: px(56), fontSize: px(22), fontWeight: 700, letterSpacing: "0.24em", textTransform: "uppercase", color: "rgba(255,255,255,0.58)" }}>
-                  {options.hideAmount ? "Return" : "Net P&L"}
+                  {options.hideAmount ? "Return" : "Total P&L"}
                 </div>
               </div>
               <div

@@ -232,7 +232,7 @@ export function MarketStyles() {
       .mk-h i{width:5px;height:5px;border-radius:99px;background:rgba(var(--tint-rgb),.25)}
       .mk-h i.is-live{background:rgb(var(--theme-metric-rgb));box-shadow:0 0 8px rgba(var(--theme-metric-rgb),calc(.7*var(--glow)))}
       .mk-list{list-style:none;margin:0;padding:0}
-      .mk-row{position:relative;display:grid;grid-template-columns:minmax(0,76px) minmax(30px,1fr) minmax(64px,auto);align-items:center;column-gap:10px;padding:13px 0 15px;border-top:1px solid var(--line)}
+      .mk-row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 64px auto;align-items:center;column-gap:10px;padding:13px 0 15px;border-top:1px solid var(--line)}
       .mk-id{min-width:0}
       .mk-id b{display:block;font-size:12px;font-weight:600;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .mk-id span{display:block;margin-top:2px;font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -242,7 +242,7 @@ export function MarketStyles() {
       .mk-val.is-up b{color:rgb(var(--theme-metric-rgb))}
       .mk-val.is-dn b{color:rgb(var(--theme-neg-rgb))}
       .mk-px{display:block;margin-top:4px;font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums}
-      .mk-spark{width:100%;max-width:64px;height:24px;justify-self:center;overflow:visible}
+      .mk-spark{width:64px;height:26px;flex:none;overflow:visible}
       .mk-base{stroke:rgba(var(--tint-rgb),.16);stroke-width:1;stroke-dasharray:2 3}
       .mk-line{stroke:rgba(var(--tint-rgb),.5);stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
       .mk-dot{fill:rgba(var(--tint-rgb),.7)}
