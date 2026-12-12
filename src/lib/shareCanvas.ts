@@ -5,7 +5,7 @@
  */
 import { THEMES, clamp01, phase, pop, type ShareRatio, type TradeShareOptions } from "@/components/journal/ShareableTradeCard";
 import { CHECK_PATH, LOGO_PATH, SEAL_PATH } from "@/lib/logo-path";
-import { LINE_END, LINE_START, MARK_COLORS, clipX, lineFrac, markPop, projectLine, visiblePoints, type LineGeom, type TradeLine } from "@/lib/tradeLine";
+import { LINE_END, LINE_START, MARK_COLORS, clipX, lineFrac, lineWarp, markPop, projectLine, visiblePoints, type LineGeom, type TradeLine } from "@/lib/tradeLine";
 
 export interface Item {
   g: string;
@@ -476,7 +476,8 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
         const geom = gc.geom;
         const A = spec.recap?.lineA ?? LINE_START;
         const B = spec.recap?.lineB ?? LINE_END;
-        const vis = visiblePoints(geom, lineFrac(p, A, B));
+        const warp = spec.recap ? lineWarp(spec.line) : undefined;
+        const vis = visiblePoints(geom, lineFrac(p, A, B, warp));
         ctx.save();
         ctx.translate(it.x, it.y);
         if (vis.length > 1) {
@@ -505,7 +506,7 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
           [geom.exit, MARK_COLORS.exit, MARK_COLORS.exitInk],
         ] as const;
         for (const [m, col, ink] of marks) {
-          const mp = markPop(p, m.f, A, B);
+          const mp = markPop(p, m.f, A, B, warp);
           if (mp <= 0.01) continue;
           ctx.save();
           ctx.translate(m.x, m.y);

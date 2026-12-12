@@ -296,14 +296,67 @@ export const MARK_COLORS = { entry: "#2fbf86", exit: "#cf5a60", entryInk: "#0414
 /** Drawing schedule shared by both renderers: when the line draws and when each marker lands (card progress 0..1). */
 export const LINE_START = 0.05;
 export const LINE_END = 0.5;
-export const lineFrac = (p: number, a = LINE_START, b = LINE_END) => {
-  const t = Math.min(1, Math.max(0, (p - a) / (b - a)));
-  return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; // ease in-out
+/** Where along the line (0..1) the entry and the exit sit: the draw slows down between them. */
+export function lineWarp(line: TradeLine | null | undefined): [number, number] | undefined {
+  if (!line) return undefined;
+  const t0 = line.pts[0][0];
+  const t1 = line.pts[line.pts.length - 1][0];
+  if (!(t1 > t0)) return undefined;
+  const c = (t: number) => Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
+  return [c(line.entry.t), c(line.exit.t)];
+}
+
+const WARP_N = 240;
+const warpTables = new Map<string, Float64Array>();
+/** Cumulative (normalised) time to reach each x step: quick before the entry, slow while the trade is open, quick after. */
+function warpTable(fe: number, fx: number): Float64Array {
+  const key = `${fe.toFixed(3)}|${fx.toFixed(3)}`;
+  const hit = warpTables.get(key);
+  if (hit) return hit;
+  const FAST = 1;
+  const SLOW = 0.3;
+  const w = 0.03;
+  const sm = (x: number, lo: number, hi: number) => {
+    const t = Math.min(1, Math.max(0, (x - lo) / (hi - lo)));
+    return t * t * (3 - 2 * t);
+  };
+  const T = new Float64Array(WARP_N + 1);
+  for (let i = 1; i <= WARP_N; i++) {
+    const x = (i - 0.5) / WARP_N;
+    const slow = sm(x, fe - w, fe + w) - sm(x, fx - w, fx + w);
+    const speed = FAST - (FAST - SLOW) * Math.min(1, Math.max(0, slow));
+    T[i] = T[i - 1] + 1 / WARP_N / speed;
+  }
+  for (let i = 0; i <= WARP_N; i++) T[i] /= T[WARP_N];
+  warpTables.set(key, T);
+  return T;
+}
+
+/** How far along the line (0..1) the drawing is at card progress `p`. With `warp` the pace changes around the trade. */
+export const lineFrac = (p: number, a = LINE_START, b = LINE_END, warp?: [number, number]) => {
+  const u = Math.min(1, Math.max(0, (p - a) / (b - a)));
+  if (!warp) return u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; // ease in-out
+  const T = warpTable(warp[0], warp[1]);
+  let lo = 0;
+  let hi = WARP_N;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (T[mid] <= u) lo = mid;
+    else hi = mid;
+  }
+  const span = T[hi] - T[lo] || 1;
+  return (lo + (u - T[lo]) / span) / WARP_N;
 };
 /** 0..1 pop of a marker, starting the moment the drawing line reaches its x fraction `at`. */
-export const markPop = (p: number, at: number, a = LINE_START, b = LINE_END) => {
+export const markPop = (p: number, at: number, a = LINE_START, b = LINE_END, warp?: [number, number]) => {
   const f = Math.min(1, Math.max(0, at));
-  const t = f < 0.5 ? Math.sqrt(f / 2) : 1 - Math.sqrt((1 - f) / 2); // inverse of the ease in lineFrac
+  let t: number;
+  if (warp) {
+    const T = warpTable(warp[0], warp[1]);
+    const i = f * WARP_N;
+    const lo = Math.floor(i);
+    t = lo >= WARP_N ? 1 : T[lo] + (T[lo + 1] - T[lo]) * (i - lo);
+  } else t = f < 0.5 ? Math.sqrt(f / 2) : 1 - Math.sqrt((1 - f) / 2); // inverse of the ease in lineFrac
   const pAt = a + t * (b - a);
   const u = Math.min(1, Math.max(0, (p - pAt) / 0.07));
   return 1 - Math.pow(1 - u, 3);

@@ -16,7 +16,7 @@ import {
 } from "./ShareableTradeCard";
 import { Copy, Download, ImagePlus, Loader2, Music, RotateCcw, Share2, Video, X } from "lucide-react";
 import { extractLayout, renderFrame, type RenderSpec } from "@/lib/shareCanvas";
-import { illustrativeLine, lineFrac, liveResult, loadMarketLine, type TradeLine } from "@/lib/tradeLine";
+import { illustrativeLine, lineFrac, lineWarp, liveResult, loadMarketLine, type TradeLine } from "@/lib/tradeLine";
 import { RECAP, RecapTradeCard, recapText } from "./RecapTradeCard";
 import { useServerFn } from "@tanstack/react-start";
 import { fetchBacktestBars } from "@/lib/backtest.functions";
@@ -57,7 +57,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
   const rafRef = useRef<number | null>(null);
   const animMsRef = useRef(ANIM_BASE_MS);
   // the recap lets the line (and the result along it) take its time
-  animMsRef.current = options.style === "recap" ? 7000 : ANIM_BASE_MS;
+  animMsRef.current = options.style === "recap" ? 9000 : ANIM_BASE_MS;
 
   // ── custom backdrop (photo / video) ──
   const [bgImage, setBgImage] = useState<string | undefined>();
@@ -430,7 +430,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
                 const long = trade.direction === "Long";
                 const live = (ph: number) =>
                   drawn && priceLine
-                    ? liveResult(priceLine, lineFrac(ph, RECAP.lineA, RECAP.lineB), trade.returned, long)
+                    ? liveResult(priceLine, lineFrac(ph, RECAP.lineA, RECAP.lineB, lineWarp(priceLine)), trade.returned, long)
                     : trade.returned * Math.min(1, Math.max(0, (ph - RECAP.lineA) / (RECAP.lineB - RECAP.lineA)));
                 return {
                   lineA: RECAP.lineA,

@@ -1,11 +1,11 @@
 import { forwardRef, memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { LOGO_PATH } from "@/lib/logo-path";
 import type { Trade } from "@/lib/trades";
-import { MARK_COLORS, clipX, fmtRecap, lineFrac, liveResult, markPop, pointsToPath, projectLine, visiblePoints, type TradeLine } from "@/lib/tradeLine";
+import { MARK_COLORS, clipX, fmtRecap, lineFrac, lineWarp, liveResult, markPop, pointsToPath, projectLine, visiblePoints, type TradeLine } from "@/lib/tradeLine";
 import { RATIOS, THEMES, clamp01, phase, tickerFlag, type TradeShareOptions } from "./ShareableTradeCard";
 
 /** The recap schedule (card progress 0..1): the line draws while the result counts along it, the rest is already in place. */
-export const RECAP = { lineA: 0.1, lineB: 0.66 } as const;
+export const RECAP = { lineA: 0.08, lineB: 0.78 } as const;
 
 /** Result text for the badge: dollars (with thousands separators) or % of the risk. */
 export const recapText = (v: number, risk: number, asPct: boolean) => {
@@ -97,7 +97,8 @@ export const RecapTradeCard = memo(
     const boxX = Math.round((zone.w - boxW) / 2);
     const showLineBox = useLine && boxW > 200 && boxH > 150;
     const geom = useMemo(() => (showLineBox && line ? projectLine(line, boxW, boxH, markR) : null), [showLineBox, line, boxW, boxH, markR]);
-    const lf = lineFrac(p, RECAP.lineA, RECAP.lineB);
+    const warp = lineWarp(line);
+    const lf = lineFrac(p, RECAP.lineA, RECAP.lineB, warp);
     const vis = geom ? visiblePoints(geom, lf) : [];
 
     // the result counts along the line (real candles) or simply ramps up when there is no line
@@ -271,7 +272,7 @@ export const RecapTradeCard = memo(
                       ["exit", geom.exit, MARK_COLORS.exit, MARK_COLORS.exitInk],
                     ] as const
                   ).map(([k, m, col, ink]) => {
-                    const mp = markPop(p, m.f, RECAP.lineA, RECAP.lineB);
+                    const mp = markPop(p, m.f, RECAP.lineA, RECAP.lineB, warp);
                     if (mp <= 0.01) return null;
                     return (
                       <g key={k} transform={`translate(${m.x} ${m.y}) scale(${0.4 + 0.6 * mp})`} opacity={mp}>
