@@ -245,10 +245,13 @@ export const ShareableTradeCard = memo(
     const markR = px(21);
     const lineW = Math.max(2, px(3.2));
     const boxH = Math.min(zone.h, landscape ? px(560) : Math.round(zone.w * 0.8));
-    const showLineBox = useLine && zone.w > 200 && boxH > 150;
+    // keep the line's proportions the same in every format: when the zone is wide and short the line gets narrower and centred, never stretched
+    const boxW = Math.min(zone.w, Math.round(boxH / (landscape ? 0.34 : 0.7)));
+    const boxX = Math.round((zone.w - boxW) / 2);
+    const showLineBox = useLine && boxW > 200 && boxH > 150;
     const geom = useMemo(
-      () => (showLineBox && line ? projectLine(line, zone.w, boxH, markR) : null),
-      [showLineBox, line, zone.w, boxH, markR],
+      () => (showLineBox && line ? projectLine(line, boxW, boxH, markR) : null),
+      [showLineBox, line, boxW, boxH, markR],
     );
     const lf = lineFrac(p);
     const vis = geom ? visiblePoints(geom, lf) : [];
@@ -421,9 +424,9 @@ export const ShareableTradeCard = memo(
                 data-kind="chart"
                 data-r={markR}
                 data-sw={lineW}
-                style={{ position: "absolute", left: 0, right: 0, top: (zone.h - boxH) / 2, height: boxH, opacity: lineAlpha }}
+                style={{ position: "absolute", left: boxX, width: boxW, top: (zone.h - boxH) / 2, height: boxH, opacity: lineAlpha }}
               >
-                <svg width={zone.w} height={boxH} viewBox={`0 0 ${zone.w} ${boxH}`} style={{ display: "block", overflow: "visible" }}>
+                <svg width={boxW} height={boxH} viewBox={`0 0 ${boxW} ${boxH}`} style={{ display: "block", overflow: "visible" }}>
                   {vis.length > 1 && (
                     <>
                       <path d={pointsToPath(vis)} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth={lineW * 3.2} strokeLinecap="round" strokeLinejoin="round" />

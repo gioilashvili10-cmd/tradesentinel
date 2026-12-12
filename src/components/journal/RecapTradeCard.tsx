@@ -92,8 +92,11 @@ export const RecapTradeCard = memo(
     const markR = px(20);
     const lineW = Math.max(2.5, px(4));
     const boxH = Math.min(zone.h, landscape ? px(640) : Math.round(zone.w * 0.95));
-    const showLineBox = useLine && zone.w > 200 && boxH > 150;
-    const geom = useMemo(() => (showLineBox && line ? projectLine(line, zone.w, boxH, markR) : null), [showLineBox, line, zone.w, boxH, markR]);
+    // keep the line's proportions the same in every format: when the zone is wide and short the line gets narrower and centred, never stretched
+    const boxW = Math.min(zone.w, Math.round(boxH / (landscape ? 0.34 : 0.7)));
+    const boxX = Math.round((zone.w - boxW) / 2);
+    const showLineBox = useLine && boxW > 200 && boxH > 150;
+    const geom = useMemo(() => (showLineBox && line ? projectLine(line, boxW, boxH, markR) : null), [showLineBox, line, boxW, boxH, markR]);
     const lf = lineFrac(p, RECAP.lineA, RECAP.lineB);
     const vis = geom ? visiblePoints(geom, lf) : [];
 
@@ -250,9 +253,9 @@ export const RecapTradeCard = memo(
                 data-kind="chart"
                 data-r={markR}
                 data-sw={lineW}
-                style={{ position: "absolute", left: 0, right: 0, top: (zone.h - boxH) / 2, height: boxH, opacity: lineAlpha }}
+                style={{ position: "absolute", left: boxX, width: boxW, top: (zone.h - boxH) / 2, height: boxH, opacity: lineAlpha }}
               >
-                <svg width={zone.w} height={boxH} viewBox={`0 0 ${zone.w} ${boxH}`} style={{ display: "block", overflow: "visible" }}>
+                <svg width={boxW} height={boxH} viewBox={`0 0 ${boxW} ${boxH}`} style={{ display: "block", overflow: "visible" }}>
                   {vis.length > 1 && (
                     <>
                       <path d={pointsToPath(vis)} fill="none" stroke="rgba(0,0,0,0.35)" strokeWidth={lineW * 2.6} strokeLinecap="round" strokeLinejoin="round" />
