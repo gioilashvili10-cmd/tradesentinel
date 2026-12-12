@@ -47,7 +47,7 @@ export interface ChartRead {
   sells: Arrow[];
 }
 
-const FG_DIST = 100;
+const FG_DIST = 34;
 
 const isBlue = (r: number, g: number, b: number) => b >= 130 && b - r >= 70 && b - g >= 40;
 const isRed = (r: number, g: number, b: number) => r >= 170 && r - g >= 85 && r - b >= 55;
@@ -73,12 +73,33 @@ export function readChart(img: ImgData): ChartRead | null {
 
   const fg = new Uint8Array(W * H);
   const colour = new Uint8Array(W * H); // 1 = blue-ish, 2 = red-ish (execution arrow candidates)
+  // Background colours: the chart itself plus every big flat area on it (position boxes, shaded zones). A colour is
+  // "background" when it covers a real share of the picture AND most of its pixels sit in flat patches. Candle colours cover
+  // thin strokes, so they never qualify, however many there are.
+  const same = (i: number, j: number) =>
+    Math.abs(d[i] - d[j]) <= 10 && Math.abs(d[i + 1] - d[j + 1]) <= 10 && Math.abs(d[i + 2] - d[j + 2]) <= 10;
+  const bins = new Map<number, { n: number; flat: number; r: number; g: number; b: number }>();
+  for (let y = 2; y < H - 2; y++)
+    for (let x = 2; x < W - 2; x++) {
+      const i = (y * W + x) * 4;
+      const key = ((d[i] >> 3) << 10) | ((d[i + 1] >> 3) << 5) | (d[i + 2] >> 3);
+      let e = bins.get(key);
+      if (!e) { e = { n: 0, flat: 0, r: 0, g: 0, b: 0 }; bins.set(key, e); }
+      e.n++;
+      e.r += d[i]; e.g += d[i + 1]; e.b += d[i + 2];
+      if (same(i, i - 8) && same(i, i + 8) && same(i, i - W * 8) && same(i, i + W * 8)) e.flat++;
+    }
+  const bgs: Array<[number, number, number]> = [];
+  for (const e of bins.values())
+    if (e.n >= W * H * 0.004 && e.flat >= e.n * 0.6) bgs.push([e.r / e.n, e.g / e.n, e.b / e.n]);
+  if (!bgs.length) bgs.push([bgR, bgG, bgB]);
   for (let i = 0; i < W * H; i++) {
     const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
-    const dist = Math.max(Math.abs(r - bgR), Math.abs(g - bgG), Math.abs(b - bgB));
-    if (dist >= FG_DIST) fg[i] = 1;
     if (isBlue(r, g, b)) colour[i] = 1;
     else if (isRed(r, g, b)) colour[i] = 2;
+    let dist = 1e9;
+    for (const [br, bg, bb] of bgs) dist = Math.min(dist, Math.max(Math.abs(r - br), Math.abs(g - bg), Math.abs(b - bb)));
+    if (dist >= FG_DIST) fg[i] = 1;
   }
 
   // ── execution arrows: small, hollow-ish blobs of blue (buy) and red (sell). Candle bodies are solid, so they fail the fill test.
@@ -141,9 +162,10 @@ export function readChart(img: ImgData): ChartRead | null {
   sells.sort((a, b) => a.x - b.x);
   if (arrowsOk) {
     // the arrows are not part of any candle
+    // (the whole icon box, its pale outline included, is cleared: the outline would otherwise glue the bars around it together)
     for (const [x0, x1, y0, y1] of claimed)
-      for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++)
-        for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x++) if (colour[y * W + x]) fg[y * W + x] = 0;
+      for (let y = Math.max(0, y0 - 1); y <= Math.min(H - 1, y1 + 1); y++)
+        for (let x = Math.max(0, x0 - 1); x <= Math.min(W - 1, x1 + 1); x++) fg[y * W + x] = 0;
   }
 
   // ── drawn lines are not candles: drop long horizontal runs (levels, trend lines) and long vertical ones (v-lines, crosshair)
@@ -197,33 +219,40 @@ export function readChart(img: ImgData): ChartRead | null {
   }
 
   // ── columns → candles
-  interface Raw { x0: number; x1: number; hi: number; lo: number; wick: number }
-  const raws: Raw[] = [];
+  // First the bar spacing, from the narrow, isolated groups of columns (a lone wick is 1-3 px wide).
+  const narrow: number[] = [];
   for (let x = 0; x < W; ) {
     if (top[x] < 0) { x++; continue; }
     let e = x;
-    while (e < W && top[e] >= 0) e++;
-    let hi = H, lo = 0, wick = x, wl = -1;
-    for (let k = x; k < e; k++) {
-      if (top[k] < hi) hi = top[k];
-      if (bot[k] > lo) lo = bot[k];
-      if (bot[k] - top[k] > wl) { wl = bot[k] - top[k]; wick = k; }
-    }
-    raws.push({ x0: x, x1: e - 1, hi, lo, wick });
+    let best = x;
+    while (e < W && top[e] >= 0) { if (bot[e] - top[e] > bot[best] - top[best]) best = e; e++; }
+    if (e - x <= 3) narrow.push(best);
     x = e;
   }
-  if (raws.length < 8) return null;
-
-  const centres = raws.map((r) => r.wick);
-  const diffs: number[] = [];
-  for (let i = 1; i < centres.length; i++) {
-    const dx = centres[i] - centres[i - 1];
-    if (dx >= 3 && dx <= 90) diffs.push(dx);
+  const spacing: number[] = [];
+  for (let i = 1; i < narrow.length; i++) {
+    const dx = narrow[i] - narrow[i - 1];
+    if (dx >= 3 && dx <= 90) spacing.push(dx);
   }
-  if (diffs.length < 5) return null;
-  diffs.sort((a, b) => a - b);
-  const pitch = diffs[Math.floor(diffs.length / 2)];
+  if (spacing.length < 5) return null;
+  spacing.sort((p, q) => p - q);
+  const pitch = spacing[Math.floor(spacing.length / 2)];
 
+  // Then one candle per tall column: the wick is the longest column of its bar, so every column within a bar's width of a
+  // taller one belongs to that bar's body. This keeps neighbouring bars apart even where something drawn across them
+  // (a box edge, a trend line) touches several of them.
+  const order: number[] = [];
+  for (let x = 0; x < W; x++) if (top[x] >= 0) order.push(x);
+  order.sort((p, q) => bot[q] - top[q] - (bot[p] - top[p]) || p - q);
+  const taken = new Uint8Array(W);
+  const R = Math.max(1, Math.round(pitch * 0.4));
+  const peaks: number[] = [];
+  for (const x of order) {
+    if (taken[x]) continue;
+    peaks.push(x);
+    for (let k = Math.max(0, x - R); k <= Math.min(W - 1, x + R); k++) taken[k] = 1;
+  }
+  peaks.sort((p, q) => p - q);
   const bgLuma = 0.299 * bgR + 0.587 * bgG + 0.114 * bgB;
   /** Up or down from the colours inside the body: green / hollow = up, red / black = down. */
   const classify = (x0: number, x1: number, y0: number, y1: number): boolean | null => {
@@ -248,24 +277,32 @@ export function readChart(img: ImgData): ChartRead | null {
   };
 
   const candles: Candle[] = [];
-  for (const r of raws) {
-    const width = r.x1 - r.x0 + 1;
-    if (width > pitch * 1.8 || r.lo - r.hi < 2) continue;
-    // body = the columns that are shorter than the wick column
-    const full = bot[r.wick] - top[r.wick];
-    const bodyCols: number[] = [];
-    for (let k = r.x0; k <= r.x1; k++) if (bot[k] - top[k] < full * 0.92 || (width >= 3 && (k === r.x0 || k === r.x1) && k !== r.wick)) bodyCols.push(k);
-    let bodyTop = r.hi;
-    let bodyBot = r.lo;
-    let up: boolean | null = null;
-    if (bodyCols.length) {
-      const tops = bodyCols.map((k) => top[k]).sort((a, b) => a - b);
-      const bots = bodyCols.map((k) => bot[k]).sort((a, b) => a - b);
-      bodyTop = tops[Math.floor(tops.length / 2)];
-      bodyBot = bots[Math.floor(bots.length / 2)];
+  for (const c of peaks) {
+    const hi = top[c];
+    const lo = bot[c];
+    if (lo - hi < 2) continue;
+    if (lo - hi > H * 0.45) continue; // the straight edge of a drawn box or zone, not a candle
+    // body: the shorter columns right next to the wick
+    const bt: number[] = [];
+    const bb: number[] = [];
+    for (let k = Math.max(0, c - R - 1); k <= Math.min(W - 1, c + R + 1); k++) {
+      if (k === c || top[k] < 0) continue;
+      if (bot[k] < hi - 1 || top[k] > lo + 1) continue; // not part of this bar
+      bt.push(top[k]);
+      bb.push(bot[k]);
     }
-    if (width >= 3) up = classify(r.x0, r.x1, bodyTop, bodyBot);
-    candles.push({ x: r.wick, hi: r.hi, lo: r.lo, bodyTop, bodyBot, up });
+    let bodyTop = hi;
+    let bodyBot = lo;
+    let up: boolean | null = null;
+    if (bt.length) {
+      bt.sort((p, q) => p - q);
+      bb.sort((p, q) => p - q);
+      bodyTop = Math.max(hi, bt[Math.floor(bt.length / 2)]);
+      bodyBot = Math.min(lo, bb[Math.floor(bb.length / 2)]);
+      if (bodyBot < bodyTop) { bodyTop = hi; bodyBot = lo; }
+      up = classify(Math.max(0, c - R - 1), Math.min(W - 1, c + R + 1), bodyTop, bodyBot);
+    }
+    candles.push({ x: c, hi, lo, bodyTop, bodyBot, up });
   }
   if (candles.length < 8) return null;
   return { width: W, height: H, pitch, candles, buys, sells };
@@ -341,40 +378,66 @@ export function lineFromChart(
   const idxAt = (x: number) => {
     let bi = 0;
     for (let i = 1; i < candles.length; i++) if (Math.abs(candles[i].x - x) < Math.abs(candles[bi].x - x)) bi = i;
-    return Math.abs(candles[bi].x - x) <= pitch * 1.4 ? bi : -1;
+    return Math.abs(candles[bi].x - x) <= pitch * 3 ? bi : -1; // the arrow icon hides the bar it points at, so allow a few bars of slack
   };
   const iE = idxAt(pair[0].x);
-  const iX = idxAt(pair[1].x);
+  let iX = idxAt(pair[1].x);
   if (iE < 0 || iX < 0 || iX < iE) return { fail: "no-candles" };
+  if (iX === iE && iE + 1 < candles.length) iX = iE + 1;
   const dur = iX - iE;
-  const pad = Math.min(40, Math.max(10, Math.round(dur * 0.6)));
-  const a = Math.max(0, iE - pad);
-  const b = Math.min(candles.length - 1, iX + pad);
+  const pad = Math.min(45, Math.max(24, Math.round(dur * 0.6)));
+  // the run of bars the trade sits in: stop at the first big gap (the price axis, the edge of the pane)
+  const gapMax = Math.max(pitch * 5, 30);
+  let lo = iE;
+  while (lo > 0 && candles[lo].x - candles[lo - 1].x <= gapMax) lo--;
+  let hi = iX;
+  while (hi < candles.length - 1 && candles[hi + 1].x - candles[hi].x <= gapMax) hi++;
+  const a = Math.max(lo, iE - pad);
+  const b = Math.min(hi, iX + pad);
   if (b - a < 8) return { fail: "short" };
+
+  // Drop anything that is not a bar of this run: text and drawn lines (a legend, a label) sit apart from the bars on both
+  // sides, while every real bar touches the one before or after it (each opens where the last closed).
+  const touches = (p: Candle | undefined, q: Candle | undefined) => {
+    if (!p || !q) return false;
+    const slack = 4 + 0.15 * Math.max(p.lo - p.hi, q.lo - q.hi);
+    return p.hi <= q.lo + slack && q.hi <= p.lo + slack;
+  };
+  let win = candles.slice(a, b + 1);
+  const keepA = candles[iE];
+  const keepB = candles[iX];
+  for (let pass = 0; pass < 3; pass++) {
+    const next = win.filter((c, i) => c === keepA || c === keepB || touches(c, win[i - 1]) || touches(c, win[i + 1]));
+    if (next.length === win.length) break;
+    win = next;
+  }
+  const wE = win.indexOf(keepA);
+  const wX = win.indexOf(keepB);
+  if (wE < 0 || wX < 0 || win.length < 8) return { fail: "short" };
 
   // pixel path, time = x position in bars
   const px2t = (x: number) => (x / pitch) * 60_000;
   const path: Array<[number, number]> = [];
   let prevY: number | null = null;
-  const bounds: Array<[number, number]> = []; // candle i → [first index in path, last]
-  for (let i = a; i <= b; i++) {
-    const p = candlePath(candles[i], prevY, pitch);
+  const bounds: Array<[number, number]> = []; // bar i → [first index in path, last]
+  for (let i = 0; i < win.length; i++) {
+    const p = candlePath(win[i], prevY, pitch);
     // times must increase: skip an opening that is not after the last point
     const from = path.length;
     for (const pt of p) if (!path.length || pt[0] > path[path.length - 1][0] + 0.01) path.push(pt);
-    bounds[i - a] = [from, path.length - 1];
+    bounds[i] = [from, path.length - 1];
     prevY = p[3][1];
   }
 
   // markers sit on the line: the point of the bar's own path closest to the execution arrow
   const place = (idx: number, arrow: Arrow) => {
-    const [f, l] = bounds[idx - a];
+    const [f, l] = bounds[idx];
     const sub = path.slice(f, l + 1);
     const hit = nearestOn(sub.length > 1 ? sub : [sub[0], sub[0]], arrow.x, arrow.tip);
     return { x: hit.x, y: hit.y, at: f + hit.seg };
   };
-  const pe = place(iE, pair[0]);
-  const px = place(iX, pair[1]);
+  const pe = place(wE, pair[0]);
+  const px = place(wX, pair[1]);
   // insert the two marker points into the path (later one first so the indexes stay valid)
   const ins: Array<{ at: number; x: number; y: number }> = [pe, px].sort((p, q) => q.at - p.at);
   for (const m of ins) {
