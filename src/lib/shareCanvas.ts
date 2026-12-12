@@ -496,6 +496,13 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
           if (open.length > 1) {
             ctx.beginPath();
             open.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+            // a very soft halo under the bright stretch, then the thin white line itself
+            ctx.strokeStyle = "rgba(255,255,255,0.07)";
+            ctx.lineWidth = sw * 5;
+            ctx.stroke();
+            ctx.strokeStyle = "rgba(255,255,255,0.1)";
+            ctx.lineWidth = sw * 2.4;
+            ctx.stroke();
             ctx.strokeStyle = "#ffffff";
             ctx.lineWidth = sw * 1.15;
             ctx.stroke();

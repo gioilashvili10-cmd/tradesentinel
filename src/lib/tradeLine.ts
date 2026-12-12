@@ -23,8 +23,8 @@ export interface LineMark {
 }
 
 export interface TradeLine {
-  /** "market" = real candles. "illustrative" = just entry → exit, shown with a label. */
-  kind: "market" | "illustrative";
+  /** "market" = real candles. "traced" = read off the trader's own chart screenshot. "illustrative" = invented, shown with a label. */
+  kind: "market" | "traced" | "illustrative";
   /** [time, price] samples, oldest first. */
   pts: Array<[number, number]>;
   entry: LineMark;
@@ -61,21 +61,108 @@ const num = (v: unknown): number | undefined => {
 
 const sides = (trade: Trade): ["B" | "S", "B" | "S"] => (trade.direction === "Long" ? ["B", "S"] : ["S", "B"]);
 
-/** The two-point line used when no candles can be shown. Null when a price is missing. */
+/* ── seeded randomness: the same trade always draws the same illustrative path (card, PNG and video agree) */
+function seedOf(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function mulberry(seed: number): () => number {
+  let a = seed | 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * The line used when there are neither real candles nor a readable chart screenshot: a made-up, market-like journey that
+ * starts before the entry, passes exactly through the entry price and the exit price, and carries on after the exit.
+ * It is NOT market data and the card says so ("Illustrative path"). Null when a price is missing.
+ */
 export function illustrativeLine(trade: Trade, entryPrice?: number | string, exitPrice?: number | string): TradeLine | null {
   const a = num(entryPrice ?? trade.entryPrice);
   const b = num(exitPrice ?? trade.exitPrice);
   if (a === undefined || b === undefined) return null;
   const [es, xs] = sides(trade);
+  const rnd = mulberry(seedOf(`${trade.id}|${trade.ticker}|${trade.datetime}|${a}|${b}`));
+  const N = 168;
+  const iE = 54;
+  const iX = 112;
+  const U = Math.abs(b - a) > 0 ? Math.abs(b - a) : Math.max(Math.abs(a) * 0.0004, 0.5);
+  const amp = U * 0.55;
+  // value noise at several scales: small chop, medium swings, a few larger legs
+  const octave = (wl: number, k: number) => {
+    const knots = Array.from({ length: Math.ceil(N / wl) + 3 }, () => rnd() * 2 - 1);
+    return (i: number) => {
+      const f = i / wl;
+      const j = Math.floor(f);
+      const u = f - j;
+      const e = (1 - Math.cos(u * Math.PI)) / 2;
+      return (knots[j] * (1 - e) + knots[j + 1] * e) * k;
+    };
+  };
+  const layers = [octave(2.3, 0.07), octave(4.2, 0.17), octave(8, 0.27), octave(17, 0.42), octave(34, 0.66), octave(70, 0.8)];
+  // a few sharp one-bar pokes, like wicks that take a high or a low
+  const pokes: Array<[number, number]> = [];
+  for (let k = 0; k < 7; k++) {
+    const at = 4 + Math.floor(rnd() * (N - 8));
+    const m = (rnd() < 0.5 ? -1 : 1) * (0.45 + rnd() * 0.5);
+    if (Math.abs(at - iE) > 5 && Math.abs(at - iX) > 5) pokes.push([at, m]); // the markers themselves stay on a clean bar
+  }
+  const noise = (i: number) => {
+    let v = 0;
+    for (const l of layers) v += l(i);
+    for (const [at, m] of pokes) {
+      const d = Math.abs(i - at);
+      if (d < 2.2) v += m * 0.9 * (1 - d / 2.2);
+    }
+    return v * amp;
+  };
+  const nE = noise(iE);
+  const nX = noise(iX);
+  const preSign = rnd() < 0.5 ? -1 : 1;
+  const postSign = rnd() < 0.5 ? -1 : 1;
+  const smooth = (u: number) => u * u * (3 - 2 * u);
+  const pts: Array<[number, number]> = [];
+  for (let i = 0; i < N; i++) {
+    let p: number;
+    if (i <= iE) {
+      p = a + (noise(i) - nE) + preSign * U * 0.6 * smooth((iE - i) / iE);
+    } else if (i <= iX) {
+      const u = (i - iE) / (iX - iE);
+      const blend = 0.65 * u + 0.35 * smooth(u);
+      p = a + (noise(i) - nE) - (nX - nE) * u + (b - a) * blend; // a bridge: noise is pulled back to zero at the exit
+    } else {
+      p = b + (noise(i) - nX) * 0.9 + postSign * U * 0.45 * smooth((i - iX) / (N - 1 - iX));
+    }
+    pts.push([i * MIN, p]);
+  }
+  pts[iE][1] = a;
+  pts[iX][1] = b;
   return {
     kind: "illustrative",
-    pts: [
-      [0, a],
-      [1, b],
-    ],
-    entry: { t: 0, price: a, side: es },
-    exit: { t: 1, price: b, side: xs },
+    pts,
+    entry: { t: iE * MIN, price: a, side: es },
+    exit: { t: iX * MIN, price: b, side: xs },
   };
+}
+
+/** Make sure the two markers are vertices of the line, so a smooth curve through the vertices passes exactly through them. */
+export function withMarks(pts: Array<[number, number]>, entry: LineMark, exit: LineMark): Array<[number, number]> {
+  const out = pts.slice();
+  for (const m of [entry, exit]) {
+    let i = 0;
+    while (i < out.length && out[i][0] < m.t) i++;
+    if (i < out.length && Math.abs(out[i][0] - m.t) < 1) out[i] = [out[i][0], m.price];
+    else out.splice(i, 0, [m.t, m.price]);
+  }
+  return out;
 }
 
 /** Keep the shape (every extreme) but at most ~`max` points. */
@@ -193,17 +280,21 @@ export async function loadMarketLine(
   if (xp !== undefined && (xp < xb.l - tol(xp) || xp > xb.h + tol(xp))) return null;
 
   const [es, xs] = sides(trade);
+  // Every bar is walked open → first extreme → second extreme → close (an up bar dips to its low before its high, a down bar
+  // pokes its high first), so each wick that took a high or a low is on the line, not just the closes.
   const raw: Array<[number, number]> = [[bars[0].t, bars[0].o]];
-  for (const x of bars) raw.push([x.t + MIN, x.c]);
-  const pts = thin(raw, 260);
+  for (const x of bars) {
+    const up = x.c >= x.o;
+    raw.push([x.t + MIN * 0.25, up ? x.l : x.h]);
+    raw.push([x.t + MIN * 0.7, up ? x.h : x.l]);
+    raw.push([x.t + MIN, x.c]);
+  }
+  const base = thin(raw, 520);
   // The markers sit ON the line (time from the log, height from the line at that moment); the logged prices stay on the card.
-  const snap = (t: number) => interp(pts, t);
-  return {
-    kind: "market",
-    pts,
-    entry: { t: entryT, price: snap(entryT), side: es, fill: ep ?? snap(entryT) },
-    exit: { t: exitT, price: snap(exitT), side: xs, fill: xp ?? snap(exitT) },
-  };
+  const snap = (t: number) => interp(base, t);
+  const entry: LineMark = { t: entryT, price: snap(entryT), side: es, fill: ep ?? snap(entryT) };
+  const exit: LineMark = { t: exitT, price: snap(exitT), side: xs, fill: xp ?? snap(exitT) };
+  return { kind: "market", pts: withMarks(base, entry, exit), entry, exit };
 }
 
 /* ───────────────────────── geometry shared by the DOM card and the canvas export ───────────────────────── */
@@ -214,6 +305,46 @@ export interface LineGeom {
   exit: { x: number; y: number; f: number; side: "B" | "S" };
   x0: number;
   x1: number;
+}
+
+/**
+ * A smooth curve through every vertex that never overshoots them (monotone cubic, Fritsch–Carlson): corners are rounded,
+ * but each high and each low stays exactly where it is, so a swept high still reaches its height.
+ */
+export function smoothCurve(p: Array<[number, number]>): Array<[number, number]> {
+  const n = p.length;
+  if (n < 3) return p;
+  const dx: number[] = [];
+  const m: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    dx[i] = Math.max(p[i + 1][0] - p[i][0], 1e-6);
+    m[i] = (p[i + 1][1] - p[i][1]) / dx[i];
+  }
+  const t: number[] = new Array(n);
+  t[0] = m[0];
+  t[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (2 * m[i - 1] * m[i]) / (m[i - 1] + m[i]);
+  for (let i = 0; i < n - 1; i++) {
+    if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; }
+    const a = t[i] / m[i];
+    const b = t[i + 1] / m[i];
+    const h = Math.hypot(a, b);
+    if (h > 3) { t[i] = (3 * a * m[i]) / h; t[i + 1] = (3 * b * m[i]) / h; }
+  }
+  const out: Array<[number, number]> = [p[0]];
+  for (let i = 0; i < n - 1; i++) {
+    const [x0, y0] = p[i];
+    const [x1, y1] = p[i + 1];
+    const steps = Math.min(8, Math.max(1, Math.ceil(dx[i] / 2.5)));
+    for (let k = 1; k <= steps; k++) {
+      const u = k / steps;
+      const u2 = u * u;
+      const u3 = u2 * u;
+      const y = (2 * u3 - 3 * u2 + 1) * y0 + (u3 - 2 * u2 + u) * dx[i] * t[i] + (-2 * u3 + 3 * u2) * y1 + (u3 - u2) * dx[i] * t[i + 1];
+      out.push([x0 + (x1 - x0) * u, y]);
+    }
+  }
+  return out;
 }
 
 /** Fit the line into a w×h box, leaving `r` + a margin around it so the markers never clip. */
@@ -233,7 +364,7 @@ export function projectLine(line: TradeLine, w: number, h: number, r: number): L
   const span = hi - lo || 1;
   const X = (t: number) => padX + ((t - t0) / (t1 - t0 || 1)) * (w - padX * 2);
   const Y = (p: number) => (hi === lo ? h / 2 : padY + (1 - (p - lo) / span) * (h - padY * 2));
-  const pts = line.pts.map(([t, p]) => [X(t), Y(p)] as [number, number]);
+  const pts = smoothCurve(line.pts.map(([t, p]) => [X(t), Y(p)] as [number, number]));
   const x0 = pts[0][0];
   const x1 = pts[pts.length - 1][0];
   const f = (x: number) => (x1 - x0 ? (x - x0) / (x1 - x0) : 0);

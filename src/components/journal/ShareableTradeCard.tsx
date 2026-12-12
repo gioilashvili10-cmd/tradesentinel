@@ -432,7 +432,11 @@ export const ShareableTradeCard = memo(
                       <path d={pointsToPath(vis)} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth={lineW * 3.2} strokeLinecap="round" strokeLinejoin="round" />
                       <path d={pointsToPath(vis)} fill="none" stroke="rgba(255,255,255,0.42)" strokeWidth={lineW} strokeLinecap="round" strokeLinejoin="round" />
                       {clipX(vis, geom.entry.x, geom.exit.x).length > 1 && (
-                        <path d={pointsToPath(clipX(vis, geom.entry.x, geom.exit.x))} fill="none" stroke="#ffffff" strokeWidth={lineW * 1.15} strokeLinecap="round" strokeLinejoin="round" />
+                        <>
+                          <path d={pointsToPath(clipX(vis, geom.entry.x, geom.exit.x))} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth={lineW * 5} strokeLinecap="round" strokeLinejoin="round" />
+                          <path d={pointsToPath(clipX(vis, geom.entry.x, geom.exit.x))} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth={lineW * 2.4} strokeLinecap="round" strokeLinejoin="round" />
+                          <path d={pointsToPath(clipX(vis, geom.entry.x, geom.exit.x))} fill="none" stroke="#ffffff" strokeWidth={lineW * 1.15} strokeLinecap="round" strokeLinejoin="round" />
+                        </>
                       )}
                     </>
                   )}
@@ -456,7 +460,7 @@ export const ShareableTradeCard = memo(
                   })}
                 </svg>
               </div>
-              {line.kind === "illustrative" && (
+              {line.kind !== "market" && (
                 <div
                   data-g="line-note"
                   style={{
@@ -473,7 +477,7 @@ export const ShareableTradeCard = memo(
                     opacity: phase(p, 0.5, 0.62),
                   }}
                 >
-                  Illustrative · entry to exit
+                  {line.kind === "traced" ? "Traced from your chart" : "Illustrative path"}
                 </div>
               )}
             </>

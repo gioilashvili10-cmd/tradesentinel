@@ -16,6 +16,7 @@ import {
 } from "./ShareableTradeCard";
 import { Copy, Download, ImagePlus, Loader2, Music, RotateCcw, Share2, Video, X } from "lucide-react";
 import { extractLayout, renderFrame, type RenderSpec } from "@/lib/shareCanvas";
+import { traceChartLine } from "@/lib/chartTrace";
 import { illustrativeLine, lineFrac, lineWarp, liveResult, loadMarketLine, type TradeLine } from "@/lib/tradeLine";
 import { RECAP, RecapTradeCard, recapText } from "./RecapTradeCard";
 import { useServerFn } from "@tanstack/react-start";
@@ -156,11 +157,14 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
   const fetchRecent = useServerFn(fetchBacktestBars);
   const [priceLine, setPriceLine] = useState<TradeLine | null>(null);
   const [lineBusy, setLineBusy] = useState(false);
+  // "none" = looked, no real candles; "pending" = still looking; "found" = real candles are on the card
+  const [candles, setCandles] = useState<"pending" | "found" | "none">("pending");
   const lineId = trade ? `${trade.id}|${trade.ticker}|${trade.datetime}|${trade.entryTime}|${trade.exitTime}|${trade.entryPrice}|${trade.exitPrice}` : "";
   useEffect(() => {
     if (!open || !trade) return;
     let alive = true;
     setPriceLine(illustrativeLine(trade));
+    setCandles("pending");
     setLineBusy(true);
     (async () => {
       try {
@@ -169,9 +173,13 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
           const r = await fetchRecent({ data: { symbol, range } });
           return r.ok ? r.bars : null;
         });
-        if (alive && real) setPriceLine(real);
+        if (!alive) return;
+        if (real) {
+          setPriceLine(real);
+          setCandles("found");
+        } else setCandles("none");
       } catch {
-        /* keep the illustrative line */
+        if (alive) setCandles("none");
       } finally {
         if (alive) setLineBusy(false);
       }
@@ -179,6 +187,21 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, lineId]);
+  // No real candles for this trade: read the line off the trader's own chart screenshot (every swing and swept high or low
+  // on the picture), with the buy / sell arrows the chart draws placing the B and S markers.
+  const traceSrc = chartData ?? chartUrl;
+  useEffect(() => {
+    if (!open || !trade || candles !== "none" || !traceSrc) return;
+    let alive = true;
+    setLineBusy(true);
+    (async () => {
+      const traced = await traceChartLine(traceSrc, trade, trade.entryPrice, trade.exitPrice);
+      if (alive && traced) setPriceLine(traced);
+      if (alive) setLineBusy(false);
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, lineId, candles, traceSrc]);
   // The profile photo, fetched once as a data URL so the PNG/MP4 export can draw it
   const [avatarData, setAvatarData] = useState<string | null>(null);
   useEffect(() => {
@@ -735,7 +758,9 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
                         ? "Loading the candles…"
                         : priceLine.kind === "market"
                           ? "Thin line from the real candles, with entry and exit markers"
-                          : "Entry to exit line, labelled illustrative (no candle data for this trade: it needs entry and exit times, a supported futures contract and a trade from the last ~4 weeks or older than 3 days)"
+                          : priceLine.kind === "traced"
+                            ? "Thin line read off your chart screenshot (every swing and wick), with the entry and exit markers from its buy / sell arrows"
+                            : "A made-up, market-like path through your entry and exit prices, labelled illustrative. Real candles need entry and exit times and a supported futures contract; a chart screenshot with buy / sell arrows works too"
                   }
                   on={options.showLine}
                   onChange={(v) => set("showLine", v)}

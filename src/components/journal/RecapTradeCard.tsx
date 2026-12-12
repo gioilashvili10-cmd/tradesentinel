@@ -262,7 +262,11 @@ export const RecapTradeCard = memo(
                       <path d={pointsToPath(vis)} fill="none" stroke="rgba(0,0,0,0.35)" strokeWidth={lineW * 2.6} strokeLinecap="round" strokeLinejoin="round" />
                       <path d={pointsToPath(vis)} fill="none" stroke="rgba(255,255,255,0.42)" strokeWidth={lineW} strokeLinecap="round" strokeLinejoin="round" />
                       {clipX(vis, geom.entry.x, geom.exit.x).length > 1 && (
-                        <path d={pointsToPath(clipX(vis, geom.entry.x, geom.exit.x))} fill="none" stroke="#ffffff" strokeWidth={lineW * 1.15} strokeLinecap="round" strokeLinejoin="round" />
+                        <>
+                          <path d={pointsToPath(clipX(vis, geom.entry.x, geom.exit.x))} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth={lineW * 5} strokeLinecap="round" strokeLinejoin="round" />
+                          <path d={pointsToPath(clipX(vis, geom.entry.x, geom.exit.x))} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth={lineW * 2.4} strokeLinecap="round" strokeLinejoin="round" />
+                          <path d={pointsToPath(clipX(vis, geom.entry.x, geom.exit.x))} fill="none" stroke="#ffffff" strokeWidth={lineW * 1.15} strokeLinecap="round" strokeLinejoin="round" />
+                        </>
                       )}
                     </>
                   )}
@@ -285,12 +289,12 @@ export const RecapTradeCard = memo(
                   })}
                 </svg>
               </div>
-              {line.kind === "illustrative" && (
+              {line.kind !== "market" && (
                 <div
                   data-g="line-note"
                   style={{ position: "absolute", left: 0, right: 0, textAlign: "center", bottom: (zone.h - boxH) / 2 + px(2), fontSize: px(19), fontWeight: 700, letterSpacing: "0.2em", textTransform: "uppercase", color: "rgba(255,255,255,0.5)", opacity: phase(p, 0.5, 0.62), textShadow: shadow }}
                 >
-                  Illustrative · entry to exit
+                  {line.kind === "traced" ? "Traced from your chart" : "Illustrative path"}
                 </div>
               )}
             </>
