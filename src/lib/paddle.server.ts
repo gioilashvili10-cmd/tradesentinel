@@ -10,6 +10,13 @@ export { EventName };
 
 export type PaddleEnv = "sandbox" | "live";
 
+export class InvalidWebhookError extends Error {
+  constructor() {
+    super("Invalid webhook request");
+    this.name = "InvalidWebhookError";
+  }
+}
+
 const GATEWAY_BASE_URL = "https://connector-gateway.lovable.dev/paddle";
 
 /** Real payments are on: sandbox (test) checkouts/webhooks must not be able to grant access. */
@@ -61,13 +68,42 @@ export function getWebhookSecret(env: PaddleEnv): string {
 
 export async function verifyWebhook(req: Request, env: PaddleEnv) {
   const signature = req.headers.get("paddle-signature");
-  const body = await req.text();
-  const secret = getWebhookSecret(env);
+  if (!signature || signature.length > 4096 || !req.body) throw new InvalidWebhookError();
 
-  if (!signature || !body) {
-    throw new Error("Missing signature or body");
+  const maxBytes = 1024 * 1024;
+  const contentLength = req.headers.get("content-length");
+  if (contentLength && (!/^\d+$/.test(contentLength) || Number(contentLength) > maxBytes)) {
+    throw new InvalidWebhookError();
   }
 
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > maxBytes) {
+      await reader.cancel().catch(() => undefined);
+      throw new InvalidWebhookError();
+    }
+    chunks.push(value);
+  }
+  if (size === 0) throw new InvalidWebhookError();
+
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  const body = new TextDecoder().decode(bytes);
+  const secret = getWebhookSecret(env);
+
   const paddle = getPaddleClient(env);
-  return await paddle.webhooks.unmarshal(body, secret, signature);
+  try {
+    return await paddle.webhooks.unmarshal(body, secret, signature);
+  } catch {
+    throw new InvalidWebhookError();
+  }
 }

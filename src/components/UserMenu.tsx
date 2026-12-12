@@ -18,7 +18,7 @@ import { triggerRenewFlow } from "@/components/SubscriptionGate";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
-const SIGNED_URL_TTL = 60 * 60 * 24 * 365;
+const SIGNED_URL_TTL = 60 * 60;
 
 function initials(name?: string, email?: string) {
   const src = (name || email || "T").trim();

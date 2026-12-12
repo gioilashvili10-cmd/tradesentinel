@@ -3,6 +3,7 @@
 // so the desktop shell loads the deployed site instead of static files.
 const { app, BrowserWindow, shell, Menu } = require("electron");
 const path = require("path");
+const { classifyNavigation, classifyWindowOpen } = require("./navigation-policy.cjs");
 
 const APP_URL = process.env.TS_DESKTOP_URL || "https://tradesentinel.co";
 const isDev = !app.isPackaged;
@@ -29,19 +30,23 @@ function createWindow() {
 
   mainWindow.loadURL(isDev ? DEV_URL : APP_URL);
 
+  mainWindow.webContents.on("will-navigate", (event, url) => {
+    const decision = classifyNavigation(url);
+    if (decision.action === "deny") event.preventDefault();
+    if (decision.action === "external") {
+      event.preventDefault();
+      void shell.openExternal(decision.url).catch(() => {});
+    }
+  });
+
   // Open external links (Paddle, docs, socials) in the system browser.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    try {
-      const target = new URL(url);
-      const current = new URL(isDev ? DEV_URL : APP_URL);
-      if (target.host !== current.host) {
-        shell.openExternal(url);
-        return { action: "deny" };
-      }
-    } catch {
+    const decision = classifyWindowOpen(url, isDev ? DEV_URL : APP_URL);
+    if (decision.action === "external") {
+      void shell.openExternal(decision.url).catch(() => {});
       return { action: "deny" };
     }
-    return { action: "allow" };
+    return { action: decision.action };
   });
 
   mainWindow.on("closed", () => {

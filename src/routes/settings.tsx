@@ -13,6 +13,7 @@ import { BillingSection } from "@/components/settings/BillingSection";
 import { AppearanceSection } from "@/components/settings/AppearanceSection";
 import { ProGate } from "@/components/ProGate";
 import { DesktopAppCard } from "@/components/settings/DesktopAppCard";
+import { isSafeRasterImage, safeRasterExtension } from "@/lib/upload-security.mjs";
 
 export const Route = createFileRoute("/settings")({
   validateSearch: (s: Record<string, unknown>) => {
@@ -44,7 +45,8 @@ export const Route = createFileRoute("/settings")({
 });
 
 
-const SIGNED_URL_TTL = 60 * 60 * 24 * 365;
+const SIGNED_URL_TTL = 60 * 60;
+const MAX_AVATAR_BYTES = 4 * 1024 * 1024;
 
 function initials(name?: string, email?: string) {
   const src = (name || email || "T").trim();
@@ -107,11 +109,14 @@ function SettingsPage() {
   const dirty = trimmed !== (session.fullName ?? "").trim();
 
   async function handleFile(file: File) {
-    if (!file.type.startsWith("image/")) { toast.error("Please choose an image file."); return; }
-    if (file.size > 4 * 1024 * 1024) { toast.error("Image must be under 4 MB."); return; }
+    if (!(await isSafeRasterImage(file, MAX_AVATAR_BYTES))) {
+      toast.error("Choose a valid PNG, JPEG, WebP, or GIF under 4 MB.");
+      return;
+    }
     setAvatarBusy(true);
     try {
-      const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
+      const ext = safeRasterExtension(file);
+      if (!ext) throw new Error("Unsupported image type.");
       const path = `${session!.userId}/avatar.${ext}`;
       const { error: upErr } = await supabase.storage
         .from("avatars")

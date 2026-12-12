@@ -131,13 +131,15 @@ export function deleteAccount(id: string) {
     // Route through cacheTrades so the in-memory mirror stays in sync and
     // every stats view updates instantly.
     cacheTrades(cleaned);
-    pushTrades(cleaned);
+    void pushTrades(cleaned).then(
+      () => pushAccounts(list),
+      () => pushAccounts(list),
+    );
     window.dispatchEvent(new Event(TRADES_EVT));
   } catch {
     /* ignore malformed legacy cache */
   }
 
-  pushAccounts(list);
   window.dispatchEvent(new Event(EVT));
 }
 

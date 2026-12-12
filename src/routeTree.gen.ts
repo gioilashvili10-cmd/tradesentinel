@@ -17,6 +17,7 @@ import { Route as BoardRouteImport } from './routes/board'
 import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DisciplineRouteImport } from './routes/discipline'
+import { Route as GalaxyRouteImport } from './routes/galaxy'
 import { Route as LogRouteImport } from './routes/log'
 import { Route as NewsRouteImport } from './routes/news'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -27,7 +28,6 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ThankYouRouteImport } from './routes/thank-you'
 import { Route as ZenRouteImport } from './routes/zen'
-import { Route as GalaxyRouteImport } from './routes/galaxy'
 import { Route as CheckoutCycleRouteImport } from './routes/checkout.$cycle'
 import { Route as TradeIdRouteImport } from './routes/trade.$id'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
@@ -70,6 +70,11 @@ const DashboardRoute = DashboardRouteImport.update({
 const DisciplineRoute = DisciplineRouteImport.update({
   id: '/discipline',
   path: '/discipline',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GalaxyRoute = GalaxyRouteImport.update({
+  id: '/galaxy',
+  path: '/galaxy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LogRoute = LogRouteImport.update({
@@ -117,11 +122,6 @@ const ThankYouRoute = ThankYouRouteImport.update({
   path: '/thank-you',
   getParentRoute: () => rootRouteImport,
 } as any)
-const GalaxyRoute = GalaxyRouteImport.update({
-  id: '/galaxy',
-  path: '/galaxy',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ZenRoute = ZenRouteImport.update({
   id: '/zen',
   path: '/zen',
@@ -153,6 +153,7 @@ export interface FileRoutesByFullPath {
   '/calendar': typeof CalendarRoute
   '/dashboard': typeof DashboardRoute
   '/discipline': typeof DisciplineRoute
+  '/galaxy': typeof GalaxyRoute
   '/log': typeof LogRoute
   '/news': typeof NewsRoute
   '/privacy': typeof PrivacyRoute
@@ -163,7 +164,6 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
   '/zen': typeof ZenRoute
-  '/galaxy': typeof GalaxyRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -177,6 +177,7 @@ export interface FileRoutesByTo {
   '/calendar': typeof CalendarRoute
   '/dashboard': typeof DashboardRoute
   '/discipline': typeof DisciplineRoute
+  '/galaxy': typeof GalaxyRoute
   '/log': typeof LogRoute
   '/news': typeof NewsRoute
   '/privacy': typeof PrivacyRoute
@@ -187,7 +188,6 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
   '/zen': typeof ZenRoute
-  '/galaxy': typeof GalaxyRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -202,6 +202,7 @@ export interface FileRoutesById {
   '/calendar': typeof CalendarRoute
   '/dashboard': typeof DashboardRoute
   '/discipline': typeof DisciplineRoute
+  '/galaxy': typeof GalaxyRoute
   '/log': typeof LogRoute
   '/news': typeof NewsRoute
   '/privacy': typeof PrivacyRoute
@@ -212,7 +213,6 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
   '/zen': typeof ZenRoute
-  '/galaxy': typeof GalaxyRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -228,6 +228,7 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/dashboard'
     | '/discipline'
+    | '/galaxy'
     | '/log'
     | '/news'
     | '/privacy'
@@ -238,7 +239,6 @@ export interface FileRouteTypes {
     | '/terms'
     | '/thank-you'
     | '/zen'
-    | '/galaxy'
     | '/checkout/$cycle'
     | '/trade/$id'
     | '/api/public/payments/webhook'
@@ -252,6 +252,7 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/dashboard'
     | '/discipline'
+    | '/galaxy'
     | '/log'
     | '/news'
     | '/privacy'
@@ -262,7 +263,6 @@ export interface FileRouteTypes {
     | '/terms'
     | '/thank-you'
     | '/zen'
-    | '/galaxy'
     | '/checkout/$cycle'
     | '/trade/$id'
     | '/api/public/payments/webhook'
@@ -276,6 +276,7 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/dashboard'
     | '/discipline'
+    | '/galaxy'
     | '/log'
     | '/news'
     | '/privacy'
@@ -286,7 +287,6 @@ export interface FileRouteTypes {
     | '/terms'
     | '/thank-you'
     | '/zen'
-    | '/galaxy'
     | '/checkout/$cycle'
     | '/trade/$id'
     | '/api/public/payments/webhook'
@@ -301,6 +301,7 @@ export interface RootRouteChildren {
   CalendarRoute: typeof CalendarRoute
   DashboardRoute: typeof DashboardRoute
   DisciplineRoute: typeof DisciplineRoute
+  GalaxyRoute: typeof GalaxyRoute
   LogRoute: typeof LogRoute
   NewsRoute: typeof NewsRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -311,7 +312,6 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   ThankYouRoute: typeof ThankYouRoute
   ZenRoute: typeof ZenRoute
-  GalaxyRoute: typeof GalaxyRoute
   CheckoutCycleRoute: typeof CheckoutCycleRoute
   TradeIdRoute: typeof TradeIdRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
@@ -373,6 +373,13 @@ declare module '@tanstack/react-router' {
       path: '/discipline'
       fullPath: '/discipline'
       preLoaderRoute: typeof DisciplineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/galaxy': {
+      id: '/galaxy'
+      path: '/galaxy'
+      fullPath: '/galaxy'
+      preLoaderRoute: typeof GalaxyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/log': {
@@ -438,13 +445,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ThankYouRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/galaxy': {
-      id: '/galaxy'
-      path: '/galaxy'
-      fullPath: '/galaxy'
-      preLoaderRoute: typeof GalaxyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/zen': {
       id: '/zen'
       path: '/zen'
@@ -485,6 +485,7 @@ const rootRouteChildren: RootRouteChildren = {
   CalendarRoute: CalendarRoute,
   DashboardRoute: DashboardRoute,
   DisciplineRoute: DisciplineRoute,
+  GalaxyRoute: GalaxyRoute,
   LogRoute: LogRoute,
   NewsRoute: NewsRoute,
   PrivacyRoute: PrivacyRoute,
@@ -495,7 +496,6 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   ThankYouRoute: ThankYouRoute,
   ZenRoute: ZenRoute,
-  GalaxyRoute: GalaxyRoute,
   CheckoutCycleRoute: CheckoutCycleRoute,
   TradeIdRoute: TradeIdRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,

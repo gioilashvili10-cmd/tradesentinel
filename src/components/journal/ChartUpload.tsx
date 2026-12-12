@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { fileToCompressedBase64 } from "@/lib/trades";
 import { ClipboardPaste, ImagePlus, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
+import { isSafeRasterImage } from "@/lib/upload-security.mjs";
+
+const MAX_CHART_IMAGE_BYTES = 12 * 1024 * 1024;
 
 interface Props {
   value: string[];
@@ -21,14 +24,18 @@ export function ChartUpload({ value, onChange }: Props) {
   }, [value]);
 
   async function handleFiles(files: File[]) {
-    const images = files.filter((f) => f.type.startsWith("image/"));
+    const images: File[] = [];
+    for (const file of files) {
+      if (await isSafeRasterImage(file, MAX_CHART_IMAGE_BYTES)) images.push(file);
+    }
     if (images.length === 0) {
-      toast.error("Only image files are supported");
+      toast.error("Use valid PNG, JPEG, WebP, or GIF files under 12 MB.");
       return;
     }
     setLoading(true);
     try {
-      const encoded = await Promise.all(images.map((f) => fileToCompressedBase64(f)));
+      const encoded: string[] = [];
+      for (const file of images) encoded.push(await fileToCompressedBase64(file));
       onChange([...(valueRef.current ?? []), ...encoded]);
       toast.success(
         encoded.length === 1 ? "Screenshot attached" : `${encoded.length} screenshots attached`,
@@ -132,7 +139,7 @@ export function ChartUpload({ value, onChange }: Props) {
         <input
           ref={inputRef}
           type="file"
-          accept="image/*"
+          accept="image/png,image/jpeg,image/webp,image/gif"
           multiple
           className="hidden"
           onChange={(e) => {

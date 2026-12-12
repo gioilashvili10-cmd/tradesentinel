@@ -1,7 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { assertEnvAllowed, verifyWebhook, EventName, getPaddleClient, type PaddleEnv } from "@/lib/paddle.server";
+import {
+  assertEnvAllowed,
+  verifyWebhook,
+  EventName,
+  getPaddleClient,
+  InvalidWebhookError,
+  type PaddleEnv,
+} from "@/lib/paddle.server";
 
 let _supabase: SupabaseClient<Database> | null = null;
 function getSupabase(): SupabaseClient<Database> {
@@ -12,6 +19,21 @@ function getSupabase(): SupabaseClient<Database> {
     );
   }
   return _supabase;
+}
+
+class WebhookPersistenceError extends Error {
+  constructor(operation: string) {
+    super(operation);
+    this.name = "WebhookPersistenceError";
+  }
+}
+
+function assertWebhookDb<T extends { error: { code?: string } | null }>(result: T, operation: string): T {
+  if (result.error) {
+    console.error("Paddle webhook database operation failed", operation, result.error.code ?? "unknown");
+    throw new WebhookPersistenceError(operation);
+  }
+  return result;
 }
 
 function addDays(iso: string | null | undefined, days: number) {
@@ -36,23 +58,23 @@ function getPeriodEnd(data: any) {
 async function handleSubscriptionCreated(data: any, env: PaddleEnv) {
   const { id, customerId, items, status, currentBillingPeriod, customData } = data;
   const userId = customData?.userId;
-  if (!userId) {
-    console.error("No userId in customData");
-    return;
+  if (typeof userId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
+    throw new InvalidWebhookError();
   }
-  const item = items[0];
+  const item = Array.isArray(items) ? items[0] : undefined;
+  if (!item) throw new InvalidWebhookError();
   const priceId = item.price?.importMeta?.externalId;
   const productId = item.product?.importMeta?.externalId ?? item.price?.productId;
   if (!priceId || !productId) {
-    console.warn("Skipping subscription: missing importMeta.externalId");
-    return;
+    throw new InvalidWebhookError();
   }
 
-  const { data: profile } = await getSupabase()
+  const profileResult = assertWebhookDb(await getSupabase()
     .from("profiles")
     .select("subscription_tier, has_used_trial")
     .eq("id", userId)
-    .maybeSingle();
+    .maybeSingle(), "load profile");
+  const profile = profileResult.data;
 
   const nextBilledAt = getNextBilledAt(data);
   const periodStart = currentBillingPeriod?.startsAt ?? getPeriodStart(data);
@@ -66,7 +88,7 @@ async function handleSubscriptionCreated(data: any, env: PaddleEnv) {
     } catch (e) {
       console.warn("Duplicate trial upstream cancel failed:", (e as Error).message);
     }
-    await getSupabase().from("subscriptions").upsert(
+    assertWebhookDb(await getSupabase().from("subscriptions").upsert(
       {
         user_id: userId,
         paddle_subscription_id: id,
@@ -82,11 +104,11 @@ async function handleSubscriptionCreated(data: any, env: PaddleEnv) {
         updated_at: new Date().toISOString(),
       },
       { onConflict: "paddle_subscription_id" },
-    );
+    ), "save blocked trial");
     return;
   }
 
-  await getSupabase().from("subscriptions").upsert(
+  assertWebhookDb(await getSupabase().from("subscriptions").upsert(
     {
       user_id: userId,
       paddle_subscription_id: id,
@@ -101,35 +123,36 @@ async function handleSubscriptionCreated(data: any, env: PaddleEnv) {
       updated_at: new Date().toISOString(),
     },
     { onConflict: "paddle_subscription_id" },
-  );
+  ), "save subscription");
 
   if (profile?.subscription_tier !== "lifetime_pro") {
-    await getSupabase()
+    assertWebhookDb(await getSupabase()
       .from("profiles")
       .update({
         subscription_tier: "pro",
         has_used_trial: status === "trialing" ? true : profile?.has_used_trial ?? false,
         updated_at: new Date().toISOString(),
       })
-      .eq("id", userId);
+      .eq("id", userId), "update subscription access");
   }
 }
 
 async function handleSubscriptionUpdated(data: any, env: PaddleEnv) {
   const { id, status, currentBillingPeriod, scheduledChange } = data;
-  const { data: existing } = await getSupabase()
+  const existingResult = assertWebhookDb(await getSupabase()
     .from("subscriptions")
     .select("user_id,status")
     .eq("paddle_subscription_id", id)
     .eq("environment", env)
-    .maybeSingle();
+    .maybeSingle(), "load subscription");
+  const existing = existingResult.data;
 
   const blockedDuplicateTrial = status === "trialing" && existing?.status === "canceled";
   const nextBilledAt = getNextBilledAt(data);
   const periodStart = currentBillingPeriod?.startsAt ?? getPeriodStart(data);
   const periodEnd = currentBillingPeriod?.endsAt ?? getPeriodEnd(data) ?? nextBilledAt;
 
-  await getSupabase()
+  assertWebhookDb(await getSupabase()
     .from("subscriptions")
     .update({
       status: blockedDuplicateTrial ? "canceled" : status,
@@ -140,10 +163,10 @@ async function handleSubscriptionUpdated(data: any, env: PaddleEnv) {
       updated_at: new Date().toISOString(),
     })
     .eq("paddle_subscription_id", id)
-    .eq("environment", env);
+    .eq("environment", env), "update subscription");
 
   if (existing?.user_id && !blockedDuplicateTrial && (status === "active" || status === "trialing" || status === "past_due")) {
-    await getSupabase()
+    assertWebhookDb(await getSupabase()
       .from("profiles")
       .update({
         subscription_tier: "pro",
@@ -151,14 +174,14 @@ async function handleSubscriptionUpdated(data: any, env: PaddleEnv) {
         updated_at: new Date().toISOString(),
       })
       .eq("id", existing.user_id)
-      .neq("subscription_tier", "lifetime_pro");
+      .neq("subscription_tier", "lifetime_pro"), "update subscription access");
   }
 }
 
 async function handleSubscriptionCanceled(data: any, env: PaddleEnv) {
   const { id } = data;
   const periodEnd = getPeriodEnd(data) ?? getNextBilledAt(data);
-  await getSupabase()
+  assertWebhookDb(await getSupabase()
     .from("subscriptions")
     .update({
       status: "canceled",
@@ -168,34 +191,40 @@ async function handleSubscriptionCanceled(data: any, env: PaddleEnv) {
       updated_at: new Date().toISOString(),
     })
     .eq("paddle_subscription_id", id)
-    .eq("environment", env);
+    .eq("environment", env), "cancel subscription");
 
   // `customData.userId` is supplied by the browser at checkout, so it can never be trusted to pick who
   // gets downgraded. Use the user we stored for this subscription, and only downgrade when they have
   // no other live subscription.
-  const { data: row } = await getSupabase()
+  const rowResult = assertWebhookDb(await getSupabase()
     .from("subscriptions")
     .select("user_id")
     .eq("paddle_subscription_id", id)
     .eq("environment", env)
-    .maybeSingle();
+    .maybeSingle(), "load canceled subscription");
+  const row = rowResult.data;
   const userId = row?.user_id;
   if (userId) {
-    const { data: stillLive } = await getSupabase()
+    const liveResult = assertWebhookDb(await getSupabase()
       .from("subscriptions")
       .select("id")
       .eq("user_id", userId)
       .neq("paddle_subscription_id", id)
       .in("status", ["active", "trialing", "past_due"])
-      .limit(1);
+      .limit(1), "check remaining subscriptions");
+    const stillLive = liveResult.data;
     if (stillLive && stillLive.length > 0) return;
-    const { data: profile } = await getSupabase()
+    const profileResult = assertWebhookDb(await getSupabase()
       .from("profiles")
       .select("subscription_tier")
       .eq("id", userId)
-      .maybeSingle();
+      .maybeSingle(), "load canceled profile");
+    const profile = profileResult.data;
     if (profile?.subscription_tier === "pro") {
-      await getSupabase().from("profiles").update({ subscription_tier: "free" }).eq("id", userId);
+      assertWebhookDb(
+        await getSupabase().from("profiles").update({ subscription_tier: "free" }).eq("id", userId),
+        "downgrade canceled subscription",
+      );
     }
   }
 }
@@ -222,14 +251,28 @@ export const Route = createFileRoute("/api/public/payments/webhook")({
     handlers: {
       POST: async ({ request }) => {
         const url = new URL(request.url);
-        const env = (url.searchParams.get("env") || "sandbox") as PaddleEnv;
+        const requestedEnv = url.searchParams.get("env") || "sandbox";
+        if (requestedEnv !== "sandbox" && requestedEnv !== "live") {
+          return new Response("Invalid payment environment", { status: 400 });
+        }
+        const env = requestedEnv as PaddleEnv;
         try {
           assertEnvAllowed(env);
+        } catch {
+          return new Response("Payment environment is unavailable", { status: 400 });
+        }
+        try {
           await handleWebhook(request, env);
           return Response.json({ received: true });
         } catch (e) {
-          console.error("Webhook error:", e);
-          return new Response("Webhook error", { status: 400 });
+          if (e instanceof InvalidWebhookError) {
+            return new Response("Invalid webhook", { status: 400 });
+          }
+          if (e instanceof WebhookPersistenceError) {
+            return new Response("Webhook processing failed", { status: 500 });
+          }
+          console.error("Paddle webhook configuration or processing failure");
+          return new Response("Webhook processing failed", { status: 500 });
         }
       },
     },

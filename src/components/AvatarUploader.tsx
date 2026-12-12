@@ -11,8 +11,10 @@ import {
 } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { isSafeRasterImage, safeRasterExtension } from "@/lib/upload-security.mjs";
 
-const SIGNED_URL_TTL = 60 * 60 * 24 * 365; // 1 year
+const SIGNED_URL_TTL = 60 * 60;
+const MAX_AVATAR_BYTES = 4 * 1024 * 1024;
 
 function initials(name?: string, email?: string) {
   const src = (name || email || "T").trim();
@@ -68,17 +70,14 @@ export function AvatarUploader({ session, onChanged, size = "sm" }: Props) {
   const pixel = size === "md" ? "h-10 w-10" : "h-8 w-8";
 
   async function handleFile(file: File) {
-    if (!file.type.startsWith("image/")) {
-      toast.error("Please choose an image file.");
-      return;
-    }
-    if (file.size > 4 * 1024 * 1024) {
-      toast.error("Image must be under 4 MB.");
+    if (!(await isSafeRasterImage(file, MAX_AVATAR_BYTES))) {
+      toast.error("Choose a valid PNG, JPEG, WebP, or GIF under 4 MB.");
       return;
     }
     setBusy(true);
     try {
-      const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
+      const ext = safeRasterExtension(file);
+      if (!ext) throw new Error("Unsupported image type.");
       const path = `${session.userId}/avatar.${ext}`;
       const { error: upErr } = await supabase.storage
         .from("avatars")

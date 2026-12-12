@@ -26,6 +26,24 @@ const TRADE_LIST_COLUMNS =
 const ACC_KEY = "ts-accounts-v1";
 const TRADES_KEY = "trading-journal-trades-v1";
 
+const CLOUD_PAGE_SIZE = 1000;
+
+async function fetchAllPages<T>(
+  fetchPage: (from: number, to: number) => PromiseLike<{
+    data: T[] | null;
+    error: { message: string } | null;
+  }>,
+): Promise<{ data: T[]; error: { message: string } | null }> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += CLOUD_PAGE_SIZE) {
+    const { data, error } = await fetchPage(from, from + CLOUD_PAGE_SIZE - 1);
+    if (error) return { data: [], error };
+    const page = data ?? [];
+    rows.push(...page);
+    if (page.length < CLOUD_PAGE_SIZE) return { data: rows, error: null };
+  }
+}
+
 let currentUserId: string | null = null;
 let prevAccountIds = new Set<string>();
 let prevTradeIds = new Set<string>();
@@ -316,11 +334,15 @@ function newestFirst(ids: Set<string>, trades: Trade[]): string[] {
 let imageStamps = new Map<string, string>();
 
 async function fetchImageFlags(userId: string): Promise<Set<string>> {
-  const { data, error } = await supabase
-    .from("trades")
-    .select("id,updated_at")
-    .eq("user_id", userId)
-    .not("chart_image", "is", null);
+  const { data, error } = await fetchAllPages((from, to) =>
+    supabase
+      .from("trades")
+      .select("id,updated_at")
+      .eq("user_id", userId)
+      .not("chart_image", "is", null)
+      .order("id")
+      .range(from, to),
+  );
   if (error) return new Set();
   imageStamps = new Map((data ?? []).map((r) => [r.id as string, String(r.updated_at)]));
   return new Set(imageStamps.keys());
@@ -439,17 +461,30 @@ export async function pullFromCloud(userId: string) {
   currentUserId = userId;
   try {
     const [accRes, trRes] = await Promise.all([
-      supabase.from("accounts").select("*").eq("user_id", userId),
-      supabase.from("trades").select(TRADE_LIST_COLUMNS).eq("user_id", userId),
+      fetchAllPages((from, to) =>
+        supabase.from("accounts").select("*").eq("user_id", userId).order("id").range(from, to),
+      ),
+      fetchAllPages((from, to) =>
+        supabase
+          .from("trades")
+          .select(TRADE_LIST_COLUMNS)
+          .eq("user_id", userId)
+          .order("id")
+          .range(from, to),
+      ),
     ]);
 
-    if (accRes.error) {
-      console.error("pull accounts", accRes.error);
-      toast.error("Couldn't load accounts from cloud");
-    }
-    if (trRes.error) {
-      console.error("pull trades", trRes.error);
-      toast.error("Couldn't load trades from cloud");
+    if (accRes.error || trRes.error) {
+      if (accRes.error) {
+        console.error("pull accounts", accRes.error);
+        toast.error("Couldn't load accounts from cloud");
+      }
+      if (trRes.error) {
+        console.error("pull trades", trRes.error);
+        toast.error("Couldn't load trades from cloud");
+      }
+      // Never replace a valid local cache with an incomplete result after one page fails.
+      return;
     }
 
     const cloudAccounts = filterTombstoned(((accRes.data ?? []) as AccountRow[]), deletedAccountIds);
@@ -525,9 +560,22 @@ export async function pullFromCloud(userId: string) {
 async function refetchSilent(userId: string) {
   try {
     const [accRes, trRes] = await Promise.all([
-      supabase.from("accounts").select("*").eq("user_id", userId),
-      supabase.from("trades").select(TRADE_LIST_COLUMNS).eq("user_id", userId),
+      fetchAllPages((from, to) =>
+        supabase.from("accounts").select("*").eq("user_id", userId).order("id").range(from, to),
+      ),
+      fetchAllPages((from, to) =>
+        supabase
+          .from("trades")
+          .select(TRADE_LIST_COLUMNS)
+          .eq("user_id", userId)
+          .order("id")
+          .range(from, to),
+      ),
     ]);
+    if (accRes.error || trRes.error) {
+      console.error("silent cloud refetch failed", accRes.error ?? trRes.error);
+      return;
+    }
     if (!accRes.error) {
       const accts = filterTombstoned(((accRes.data ?? []) as AccountRow[]), deletedAccountIds).map(rowToAccount);
       prevAccountIds = new Set(accts.map((a) => a.id));
@@ -592,13 +640,12 @@ export async function pushAccounts(list: Account[]) {
   const nextIds = new Set(list.map((a) => a.id));
   const toDelete = [...prevAccountIds].filter((id) => !nextIds.has(id));
   if (toDelete.length > 0) markDeleted(deletedAccountIds, toDelete);
-  prevAccountIds = nextIds;
   try {
     if (list.length > 0) {
       const { error } = await supabase
         .from("accounts")
         .upsert(list.map((a) => accountToRow(a, userId)));
-      if (error) { console.error("push accounts upsert", error); toast.error(`Cloud save failed: ${error.message}`); }
+      if (error) throw new Error(`Cloud save failed: ${error.message}`);
     }
     if (toDelete.length > 0) {
       // Detach trades first so deleting an account cannot leave broken foreign
@@ -608,14 +655,19 @@ export async function pushAccounts(list: Account[]) {
         .update({ account_id: null })
         .eq("user_id", userId)
         .in("account_id", toDelete);
-      if (detachErr) console.error("detach trades from deleted accounts", detachErr);
+      if (detachErr) throw new Error(`Could not detach trades: ${detachErr.message}`);
 
-      const { error } = await supabase.from("accounts").delete().in("id", toDelete);
-      if (error) { console.error("push accounts delete", error); toast.error(`Cloud delete failed: ${error.message}`); }
+      const { error } = await supabase
+        .from("accounts")
+        .delete()
+        .eq("user_id", userId)
+        .in("id", toDelete);
+      if (error) throw new Error(`Cloud delete failed: ${error.message}`);
     }
+    prevAccountIds = nextIds;
   } catch (e) {
     console.error("push accounts failed", e);
-    toast.error("Couldn't sync accounts to cloud");
+    toast.error(e instanceof Error ? e.message : "Couldn't sync accounts to cloud");
   }
 }
 
