@@ -1,7 +1,8 @@
 import { forwardRef, memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { LOGO_PATH } from "@/lib/logo-path";
 import type { Trade } from "@/lib/trades";
-import { MARK_COLORS, clipX, fmtRecap, lineFrac, lineWarp, liveResult, markPop, pointsToPath, projectLine, visiblePoints, type TradeLine } from "@/lib/tradeLine";
+import { SignalGem } from "@/components/journal/SignalGem";
+import { MARK_COLORS, clipX, fmtRecap, lineFrac, lineWarp, liveResult, markPop, pointsToPath, projectLine, tint, visiblePoints, withAlpha, type TradeLine } from "@/lib/tradeLine";
 import { RATIOS, THEMES, clamp01, phase, tickerFlag, type TradeShareOptions } from "./ShareableTradeCard";
 
 /** The recap schedule (card progress 0..1): the line draws while the result counts along it, the rest is already in place. */
@@ -161,16 +162,25 @@ export const RecapTradeCard = memo(
           data-dyn="pnl"
           style={{
             display: "inline-block",
-            backgroundColor: badgeFill,
-            color: th.ink,
-            borderRadius: px(30),
-            padding: `${px(10)}px ${px(34)}px ${px(14)}px`,
+            // a graphite plate with an outcome-coloured signal stripe on the left edge, a hairline rim, a soft glow and a tinted number
+            backgroundColor: "rgba(10,11,13,0.84)",
+            color: tint(badgeFill, 0.35),
+            borderRadius: px(26),
+            padding: `${px(10)}px ${px(36)}px ${px(14)}px ${px(46)}px`,
             fontSize: px(landscape ? 118 : 124),
             fontWeight: 700,
             letterSpacing: "-0.025em",
             lineHeight: 1.1,
             fontVariantNumeric: "tabular-nums",
             whiteSpace: "nowrap",
+            boxShadow: [
+              `inset ${px(6)}px 0 0 ${badgeFill}`,
+              `inset 0 0 0 ${Math.max(1, px(1.5))}px rgba(255,255,255,0.12)`,
+              `inset 0 ${Math.max(1, px(1.5))}px 0 rgba(255,255,255,0.2)`,
+              `0 ${px(16)}px ${px(44)}px rgba(0,0,0,0.55)`,
+              `0 0 ${px(52)}px ${withAlpha(badgeFill, 0.22)}`,
+            ].join(", "),
+            textShadow: `0 0 ${px(30)}px ${withAlpha(badgeFill, 0.3)}`,
             opacity: badge,
             transform: `translateY(${(1 - badge) * 24}px)`,
           }}
@@ -280,10 +290,7 @@ export const RecapTradeCard = memo(
                     if (mp <= 0.01) return null;
                     return (
                       <g key={k} transform={`translate(${m.x} ${m.y}) scale(${0.4 + 0.6 * mp})`} opacity={mp}>
-                        <circle r={markR} fill={col} stroke="rgba(255,255,255,0.9)" strokeWidth={Math.max(1.5, px(2))} />
-                        <text textAnchor="middle" dominantBaseline="central" y={px(1)} fill={ink} fontSize={px(24)} fontWeight={800} fontFamily="'Plus Jakarta Sans','Inter',system-ui,sans-serif">
-                          {m.side}
-                        </text>
+                        <SignalGem id={`rg-${k}`} r={markR} col={col} ink={ink} side={m.side} px={px} />
                       </g>
                     );
                   })}

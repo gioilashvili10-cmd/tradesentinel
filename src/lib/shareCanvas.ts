@@ -5,7 +5,7 @@
  */
 import { THEMES, clamp01, phase, pop, type ShareRatio, type TradeShareOptions } from "@/components/journal/ShareableTradeCard";
 import { CHECK_PATH, LOGO_PATH, SEAL_PATH } from "@/lib/logo-path";
-import { LINE_END, LINE_START, MARK_COLORS, clipX, lineFrac, lineWarp, markPop, projectLine, visiblePoints, type LineGeom, type TradeLine } from "@/lib/tradeLine";
+import { GEM, LINE_END, LINE_START, MARK_COLORS, clipX, lineFrac, lineWarp, markPop, projectLine, tint, visiblePoints, withAlpha, gemPath, type LineGeom, type TradeLine } from "@/lib/tradeLine";
 
 export interface Item {
   g: string;
@@ -127,6 +127,60 @@ export interface RenderSpec {
   };
   /** backdrop: a still image, a playing <video>, or nothing (gradient) */
   bg: { el: CanvasImageSource; w: number; h: number } | null;
+}
+
+/** The entry / exit marker: same shape as components/journal/SignalGem (rounded diamond, ring, reticle ticks, glow). */
+function drawGem(ctx: CanvasRenderingContext2D, r: number, col: string, ink: string, side: string, alpha: number) {
+  const h = GEM.half * r;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  // glow
+  const gl = ctx.createRadialGradient(0, 0, 0, 0, 0, r * GEM.glow);
+  gl.addColorStop(0, withAlpha(col, 0.42));
+  gl.addColorStop(0.45, withAlpha(col, 0.14));
+  gl.addColorStop(1, withAlpha(col, 0));
+  ctx.fillStyle = gl;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * GEM.glow, 0, Math.PI * 2);
+  ctx.fill();
+  // ring
+  ctx.strokeStyle = withAlpha(col, 0.42);
+  ctx.lineWidth = Math.max(1, r * 0.06);
+  ctx.beginPath();
+  ctx.arc(0, 0, r * GEM.ring, 0, Math.PI * 2);
+  ctx.stroke();
+  // reticle ticks
+  ctx.strokeStyle = tint(col, 0.25);
+  ctx.lineWidth = Math.max(1.3, r * 0.1);
+  ctx.lineCap = "round";
+  for (const [tx, ty] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+    ctx.beginPath();
+    ctx.moveTo(tx * r * GEM.tickA, ty * r * GEM.tickA);
+    ctx.lineTo(tx * r * GEM.tickB, ty * r * GEM.tickB);
+    ctx.stroke();
+  }
+  // body
+  const bg = ctx.createLinearGradient(0, -h, 0, h);
+  bg.addColorStop(0, tint(col, 0.42));
+  bg.addColorStop(0.5, col);
+  bg.addColorStop(1, tint(col, -0.42));
+  const body = new Path2D(gemPath(r));
+  ctx.fillStyle = bg;
+  ctx.fill(body);
+  ctx.strokeStyle = "rgba(255,255,255,0.78)";
+  ctx.lineWidth = Math.max(1.2, r * 0.07);
+  ctx.lineJoin = "round";
+  ctx.stroke(body);
+  ctx.strokeStyle = "rgba(255,255,255,0.22)";
+  ctx.lineWidth = Math.max(1, r * 0.05);
+  ctx.stroke(new Path2D(gemPath(r * 0.72)));
+  // letter
+  ctx.fillStyle = ink;
+  ctx.font = `800 ${r * 1.1}px 'Plus Jakarta Sans','Inter',system-ui,sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(side, 0, 1);
+  ctx.restore();
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -344,16 +398,48 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
           ctx.font = txt.font!;
           (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = txt.ls ?? "0px";
           const tw = ctx.measureText(rc.text(p)).width;
-          ctx.fillStyle = rc.badge(p).fill;
-          roundRect(ctx, it.x, it.y, tw + padX * 2, it.h, it.radius ?? 0);
+          const o = rc.badge(p).fill;
+          const u = (it.radius ?? 26) / 26; // one card "px"
+          const bw = tw + padX * 2;
+          const dpr = spec.S;
+          // drop shadow + outcome glow, then the graphite plate
+          ctx.save();
+          ctx.shadowColor = "rgba(0,0,0,0.55)";
+          ctx.shadowBlur = 44 * u * dpr;
+          ctx.shadowOffsetY = 16 * u * dpr;
+          ctx.fillStyle = it.fill!;
+          roundRect(ctx, it.x, it.y, bw, it.h, it.radius ?? 0);
           ctx.fill();
+          ctx.shadowColor = withAlpha(o, 0.22);
+          ctx.shadowBlur = 52 * u * dpr;
+          ctx.shadowOffsetY = 0;
+          ctx.fill();
+          ctx.restore();
+          // stripe, rim and top highlight, clipped to the plate
+          ctx.save();
+          roundRect(ctx, it.x, it.y, bw, it.h, it.radius ?? 0);
+          ctx.clip();
+          ctx.strokeStyle = "rgba(255,255,255,0.12)";
+          ctx.lineWidth = Math.max(1, 1.5 * u) * 2;
+          ctx.stroke();
+          ctx.fillStyle = "rgba(255,255,255,0.2)";
+          ctx.fillRect(it.x, it.y, bw, Math.max(1, 1.5 * u));
+          ctx.fillStyle = o;
+          ctx.fillRect(it.x, it.y, 6 * u, it.h);
+          ctx.restore();
         } else if (it.t === "text") {
           ctx.font = it.font!;
-          ctx.fillStyle = rc.badge(p).ink;
+          const o = rc.badge(p).fill;
+          const u = it.h / 150;
+          ctx.save();
+          ctx.shadowColor = withAlpha(o, 0.3);
+          ctx.shadowBlur = 30 * u * spec.S;
+          ctx.fillStyle = tint(o, 0.35);
           ctx.textBaseline = "middle";
           ctx.textAlign = "left";
           (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = it.ls ?? "0px";
           ctx.fillText(rc.text(p), it.x, it.y + it.h / 2 + 1);
+          ctx.restore();
         }
         (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "0px";
         continue;
@@ -519,26 +605,7 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
           ctx.translate(m.x, m.y);
           ctx.scale(0.4 + 0.6 * mp, 0.4 + 0.6 * mp);
           ctx.globalAlpha *= mp;
-          if (!spec.recap) {
-            ctx.fillStyle = col;
-            ctx.globalAlpha *= 0.16;
-            ctx.beginPath();
-            ctx.arc(0, 0, r + r / 3, 0, Math.PI * 2);
-            ctx.fill();
-          }
-          ctx.globalAlpha = clamp01(an.a) * mp;
-          ctx.beginPath();
-          ctx.arc(0, 0, r, 0, Math.PI * 2);
-          ctx.fillStyle = col;
-          ctx.fill();
-          ctx.strokeStyle = "rgba(255,255,255,0.85)";
-          ctx.lineWidth = Math.max(1.5, r / 10);
-          ctx.stroke();
-          ctx.fillStyle = ink;
-          ctx.font = `800 ${(r * 24) / 21}px 'Plus Jakarta Sans','Inter',system-ui,sans-serif`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(m.side, 0, r / 21 + 1);
+          drawGem(ctx, r, col, ink, m.side, clamp01(an.a) * mp);
           ctx.restore();
         }
         ctx.restore();

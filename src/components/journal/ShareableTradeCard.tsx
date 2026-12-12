@@ -2,6 +2,7 @@ import { forwardRef, memo, useLayoutEffect, useMemo, useRef, useState } from "re
 import { CHECK_PATH, LOGO_PATH, SEAL_PATH } from "@/lib/logo-path";
 import { fmtMoney } from "@/lib/format";
 import type { Trade } from "@/lib/trades";
+import { SignalGem } from "@/components/journal/SignalGem";
 import { MARK_COLORS, clipX, lineFrac, markPop, pointsToPath, projectLine, visiblePoints, type TradeLine } from "@/lib/tradeLine";
 
 export type ShareRatio = "9:16" | "4:5" | "1:1" | "16:9";
@@ -450,11 +451,7 @@ export const ShareableTradeCard = memo(
                     if (mp <= 0.01) return null;
                     return (
                       <g key={k} transform={`translate(${m.x} ${m.y}) scale(${0.4 + 0.6 * mp})`} opacity={mp}>
-                        <circle r={markR + px(7)} fill={col} opacity={0.16} />
-                        <circle r={markR} fill={col} stroke="rgba(255,255,255,0.85)" strokeWidth={Math.max(1.5, px(2))} />
-                        <text textAnchor="middle" dominantBaseline="central" y={px(1)} fill={ink} fontSize={px(24)} fontWeight={800} fontFamily="'Plus Jakarta Sans','Inter',system-ui,sans-serif">
-                          {m.side}
-                        </text>
+                        <SignalGem id={`sg-${k}`} r={markR} col={col} ink={ink} side={m.side} px={px} />
                       </g>
                     );
                   })}

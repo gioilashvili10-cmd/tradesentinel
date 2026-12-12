@@ -424,6 +424,63 @@ export const pointsToPath = (p: Array<[number, number]>) => p.map(([x, y], i) =>
 /** Colours of the two markers (fixed: green = entry, muted red = exit). */
 export const MARK_COLORS = { entry: "#2fbf86", exit: "#cf5a60", entryInk: "#04140d", exitInk: "#ffffff" } as const;
 
+/** "#rrggbb" -> [r,g,b] */
+function hexRgb(hex: string): [number, number, number] {
+  const h = hex.replace("#", "");
+  const n = parseInt(h.length === 3 ? h.split("").map((c) => c + c).join("") : h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+/** mix a colour toward white (t>0) or black (t<0); returns "rgb(r,g,b)" */
+export function tint(hex: string, t: number): string {
+  const [r, g, b] = hexRgb(hex);
+  const to = t >= 0 ? 255 : 0;
+  const k = Math.abs(t);
+  const m = (c: number) => Math.round(c + (to - c) * k);
+  return `rgb(${m(r)},${m(g)},${m(b)})`;
+}
+export function withAlpha(hex: string, a: number): string {
+  const [r, g, b] = hexRgb(hex);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+/**
+ * Geometry of the entry / exit marker ("signal gem"): a rounded diamond with a thin outer ring and four
+ * reticle ticks. Shared by the DOM cards (SVG) and the canvas export so the two cannot drift apart.
+ * Everything is in units of the marker radius r, centred on the point of the line.
+ */
+export const GEM = {
+  /** half-diagonal of the diamond */
+  half: 1.12,
+  /** corner rounding of the diamond */
+  round: 0.34,
+  /** ring radius */
+  ring: 1.78,
+  /** tick start / end radius */
+  tickA: 1.5,
+  tickB: 2.02,
+  /** glow radius */
+  glow: 2.7,
+} as const;
+
+/** SVG path of the rounded diamond, radius r */
+export function gemPath(r: number): string {
+  const h = GEM.half * r;
+  const c = GEM.round * r; // how far the rounding starts from each tip
+  // tips at (0,-h) (h,0) (0,h) (-h,0); round each tip with a quadratic curve
+  return [
+    `M ${-c * 0.7071} ${-h + c * 0.7071}`,
+    `Q 0 ${-h - c * 0.18} ${c * 0.7071} ${-h + c * 0.7071}`,
+    `L ${h - c * 0.7071} ${-c * 0.7071}`,
+    `Q ${h + c * 0.18} 0 ${h - c * 0.7071} ${c * 0.7071}`,
+    `L ${c * 0.7071} ${h - c * 0.7071}`,
+    `Q 0 ${h + c * 0.18} ${-c * 0.7071} ${h - c * 0.7071}`,
+    `L ${-h + c * 0.7071} ${c * 0.7071}`,
+    `Q ${-h - c * 0.18} 0 ${-h + c * 0.7071} ${-c * 0.7071}`,
+    "Z",
+  ].join(" ");
+}
+
+
 /** Drawing schedule shared by both renderers: when the line draws and when each marker lands (card progress 0..1). */
 export const LINE_START = 0.05;
 export const LINE_END = 0.5;
