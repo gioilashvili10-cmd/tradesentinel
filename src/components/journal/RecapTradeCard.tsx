@@ -1,7 +1,7 @@
 import { forwardRef, memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { LOGO_PATH } from "@/lib/logo-path";
 import type { Trade } from "@/lib/trades";
-import { MARK_COLORS, fmtRecap, lineFrac, liveResult, markPop, pointsToPath, projectLine, visiblePoints, type TradeLine } from "@/lib/tradeLine";
+import { MARK_COLORS, clipX, fmtRecap, lineFrac, liveResult, markPop, pointsToPath, projectLine, visiblePoints, type TradeLine } from "@/lib/tradeLine";
 import { RATIOS, THEMES, clamp01, phase, tickerFlag, type TradeShareOptions } from "./ShareableTradeCard";
 
 /** The recap schedule (card progress 0..1): the line draws while the result counts along it, the rest is already in place. */
@@ -256,7 +256,10 @@ export const RecapTradeCard = memo(
                   {vis.length > 1 && (
                     <>
                       <path d={pointsToPath(vis)} fill="none" stroke="rgba(0,0,0,0.35)" strokeWidth={lineW * 2.6} strokeLinecap="round" strokeLinejoin="round" />
-                      <path d={pointsToPath(vis)} fill="none" stroke="#ffffff" strokeWidth={lineW} strokeLinecap="round" strokeLinejoin="round" />
+                      <path d={pointsToPath(vis)} fill="none" stroke="rgba(255,255,255,0.42)" strokeWidth={lineW} strokeLinecap="round" strokeLinejoin="round" />
+                      {clipX(vis, geom.entry.x, geom.exit.x).length > 1 && (
+                        <path d={pointsToPath(clipX(vis, geom.entry.x, geom.exit.x))} fill="none" stroke="#ffffff" strokeWidth={lineW * 1.15} strokeLinecap="round" strokeLinejoin="round" />
+                      )}
                     </>
                   )}
                   {(

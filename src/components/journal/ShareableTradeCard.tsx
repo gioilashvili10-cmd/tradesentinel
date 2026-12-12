@@ -2,7 +2,7 @@ import { forwardRef, memo, useLayoutEffect, useMemo, useRef, useState } from "re
 import { CHECK_PATH, LOGO_PATH, SEAL_PATH } from "@/lib/logo-path";
 import { fmtMoney } from "@/lib/format";
 import type { Trade } from "@/lib/trades";
-import { MARK_COLORS, lineFrac, markPop, pointsToPath, projectLine, visiblePoints, type TradeLine } from "@/lib/tradeLine";
+import { MARK_COLORS, clipX, lineFrac, markPop, pointsToPath, projectLine, visiblePoints, type TradeLine } from "@/lib/tradeLine";
 
 export type ShareRatio = "9:16" | "4:5" | "1:1" | "16:9";
 export type ShareTheme = "midnight" | "emerald" | "mono" | "sunset";
@@ -35,7 +35,7 @@ export const DEFAULT_SHARE_OPTIONS: TradeShareOptions = {
   showDate: true,
   showSetup: true,
   showChart: true,
-  showLine: false,
+  showLine: true,
   blurChart: false,
   hideAmount: false,
   ratio: "4:5",
@@ -427,7 +427,10 @@ export const ShareableTradeCard = memo(
                   {vis.length > 1 && (
                     <>
                       <path d={pointsToPath(vis)} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth={lineW * 3.2} strokeLinecap="round" strokeLinejoin="round" />
-                      <path d={pointsToPath(vis)} fill="none" stroke="#ffffff" strokeOpacity={0.94} strokeWidth={lineW} strokeLinecap="round" strokeLinejoin="round" />
+                      <path d={pointsToPath(vis)} fill="none" stroke="rgba(255,255,255,0.42)" strokeWidth={lineW} strokeLinecap="round" strokeLinejoin="round" />
+                      {clipX(vis, geom.entry.x, geom.exit.x).length > 1 && (
+                        <path d={pointsToPath(clipX(vis, geom.entry.x, geom.exit.x))} fill="none" stroke="#ffffff" strokeWidth={lineW * 1.15} strokeLinecap="round" strokeLinejoin="round" />
+                      )}
                     </>
                   )}
                   {(

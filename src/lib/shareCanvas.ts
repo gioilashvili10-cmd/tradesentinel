@@ -5,7 +5,7 @@
  */
 import { THEMES, clamp01, phase, pop, type ShareRatio, type TradeShareOptions } from "@/components/journal/ShareableTradeCard";
 import { CHECK_PATH, LOGO_PATH, SEAL_PATH } from "@/lib/logo-path";
-import { LINE_END, LINE_START, MARK_COLORS, lineFrac, markPop, projectLine, visiblePoints, type LineGeom, type TradeLine } from "@/lib/tradeLine";
+import { LINE_END, LINE_START, MARK_COLORS, clipX, lineFrac, markPop, projectLine, visiblePoints, type LineGeom, type TradeLine } from "@/lib/tradeLine";
 
 export interface Item {
   g: string;
@@ -487,9 +487,18 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
           ctx.strokeStyle = spec.recap ? "rgba(0,0,0,0.35)" : "rgba(255,255,255,0.12)";
           ctx.lineWidth = sw * (spec.recap ? 2.6 : 3.2);
           ctx.stroke();
-          ctx.strokeStyle = spec.recap ? "#ffffff" : "rgba(255,255,255,0.94)";
+          // the whole price path is dimmer; the stretch where the trade was open is bright
+          ctx.strokeStyle = "rgba(255,255,255,0.42)";
           ctx.lineWidth = sw;
           ctx.stroke();
+          const open = clipX(vis, geom.entry.x, geom.exit.x);
+          if (open.length > 1) {
+            ctx.beginPath();
+            open.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = sw * 1.15;
+            ctx.stroke();
+          }
         }
         const marks = [
           [geom.entry, MARK_COLORS.entry, MARK_COLORS.entryInk],

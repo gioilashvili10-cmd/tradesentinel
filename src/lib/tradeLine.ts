@@ -267,6 +267,27 @@ export function visiblePoints(g: LineGeom, frac: number): Array<[number, number]
   return out;
 }
 
+/** The part of a polyline between x = xa and x = xb (the stretch where the trade was open). */
+export function clipX(pts: Array<[number, number]>, xa: number, xb: number): Array<[number, number]> {
+  const lo = Math.min(xa, xb);
+  const hi = Math.max(xa, xb);
+  const out: Array<[number, number]> = [];
+  const at = (a: [number, number], b: [number, number], x: number): [number, number] => [x, b[0] === a[0] ? b[1] : a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0])];
+  for (let i = 0; i < pts.length; i++) {
+    const c = pts[i];
+    const prev = pts[i - 1];
+    if (prev) {
+      if (prev[0] < lo && c[0] > lo) out.push(at(prev, c, lo));
+      if (prev[0] <= hi && c[0] > hi) {
+        out.push(at(prev, c, hi));
+        break;
+      }
+    }
+    if (c[0] >= lo && c[0] <= hi) out.push(c);
+  }
+  return out;
+}
+
 export const pointsToPath = (p: Array<[number, number]>) => p.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
 
 /** Colours of the two markers (fixed: green = entry, muted red = exit). */
