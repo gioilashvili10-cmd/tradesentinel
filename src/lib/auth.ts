@@ -99,7 +99,7 @@ function commitUser(user: { id: string; email?: string | null; created_at?: stri
         const cur = readCachedSession();
         if (cur && cur.userId === user.id && !sameSession(cur, next)) writeCachedSession(next);
       })
-      .catch(() => {});
+      .then(undefined, () => {});
   }, 0);
 }
 

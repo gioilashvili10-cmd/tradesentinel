@@ -87,7 +87,14 @@ let loaded = false;
 let syncState: BgSync = "idle";
 let syncNote = "";
 let quality: BgQuality = "4k";
-let snapshot = { prefs, fileUrl, fileError, syncState, syncNote, quality };
+let snapshot: {
+  prefs: AppBgPrefs;
+  fileUrl: string;
+  fileError: string;
+  syncState: BgSync;
+  syncNote: string;
+  quality: BgQuality;
+} = { prefs, fileUrl, fileError, syncState, syncNote, quality };
 
 function publish() {
   snapshot = { prefs, fileUrl, fileError, syncState, syncNote, quality };

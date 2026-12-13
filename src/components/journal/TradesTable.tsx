@@ -82,8 +82,6 @@ export function TradesTable({ trades, onDelete, onUpdate, onDuplicate, onBulkDel
         const v = raw.trim().toUpperCase();
         if (!v) return;
         next.ticker = v;
-      } else if (field === "notes") {
-        next.notes = raw;
       } else if (field === "risked") {
         const n = Number(raw);
         if (!Number.isFinite(n) || n < 0) return;

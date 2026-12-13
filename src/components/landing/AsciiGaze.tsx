@@ -48,6 +48,7 @@ export function AsciiGaze({ className = "", photo, plain = false }: { className?
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+    const canvasCtx: CanvasRenderingContext2D = ctx;
     const still = prefersReducedMotion();
     const coarse = window.matchMedia?.("(hover: none)").matches ?? false;
 
@@ -56,6 +57,8 @@ export function AsciiGaze({ className = "", photo, plain = false }: { className?
     const dith = document.createElement("canvas");             // the dither, three pixels per cell
     const dctx = dith.getContext("2d");
     if (!sctx || !dctx) return;
+    const sourceCtx: CanvasRenderingContext2D = sctx;
+    const ditherCtx: CanvasRenderingContext2D = dctx;
 
     // a soft round glow used for the sparkles
     const glow = document.createElement("canvas");
@@ -236,7 +239,7 @@ export function AsciiGaze({ className = "", photo, plain = false }: { className?
       }
 
       paintEye(T, open);
-      const data = sctx.getImageData(0, 0, cols, rows).data;
+      const data = sourceCtx.getImageData(0, 0, cols, rows).data;
       const out = img.data;
       const w3 = cols * S;
       const sparkles: number[] = [];
@@ -299,28 +302,28 @@ export function AsciiGaze({ className = "", photo, plain = false }: { className?
           }
         }
       }
-      dctx.putImageData(img, 0, 0);
+      ditherCtx.putImageData(img, 0, 0);
 
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, W, H);
-      ctx.globalCompositeOperation = "source-over";
-      ctx.globalAlpha = 1;
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(dith, 0, 0, cols * S, rows * S, 0, 0, cols * cell, rows * cell);
+      canvasCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      canvasCtx.clearRect(0, 0, W, H);
+      canvasCtx.globalCompositeOperation = "source-over";
+      canvasCtx.globalAlpha = 1;
+      canvasCtx.imageSmoothingEnabled = false;
+      canvasCtx.drawImage(dith, 0, 0, cols * S, rows * S, 0, 0, cols * cell, rows * cell);
       // a faint soft copy on top: the squares bloom a little
-      ctx.globalCompositeOperation = "lighter";
-      ctx.imageSmoothingEnabled = true;
-      ctx.globalAlpha = 0.12;
-      ctx.drawImage(dith, 0, 0, cols * S, rows * S, 0, 0, cols * cell, rows * cell);
+      canvasCtx.globalCompositeOperation = "lighter";
+      canvasCtx.imageSmoothingEnabled = true;
+      canvasCtx.globalAlpha = 0.12;
+      canvasCtx.drawImage(dith, 0, 0, cols * S, rows * S, 0, 0, cols * cell, rows * cell);
       // sparkle halos
       for (let k = 0; k < sparkles.length; k += 3) {
         const f = sparkles[k + 2];
         const sz = cell * (2.5 + 5 * f);
-        ctx.globalAlpha = (pic ? 0.14 : 0.22) * f;
-        ctx.drawImage(glow, (sparkles[k] + 0.5) * cell - sz / 2, (sparkles[k + 1] + 0.5) * cell - sz / 2, sz, sz);
+        canvasCtx.globalAlpha = (pic ? 0.14 : 0.22) * f;
+        canvasCtx.drawImage(glow, (sparkles[k] + 0.5) * cell - sz / 2, (sparkles[k + 1] + 0.5) * cell - sz / 2, sz, sz);
       }
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = "source-over";
+      canvasCtx.globalAlpha = 1;
+      canvasCtx.globalCompositeOperation = "source-over";
     }
 
     const onMove = (e: PointerEvent) => {
