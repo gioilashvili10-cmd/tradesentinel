@@ -156,7 +156,11 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
   // The price line: real 1-minute candles around the trade when we have them, else the labelled entry → exit line
   const fetchRecent = useServerFn(fetchBacktestBars);
   const [priceLine, setPriceLine] = useState<TradeLine | null>(null);
-  const [lineBusy, setLineBusy] = useState(false);
+  const [marketBusy, setMarketBusy] = useState(false);
+  const [traceBusy, setTraceBusy] = useState(false);
+  const lineBusy = marketBusy || traceBusy;
+  // the line was read off the trader's own chart screenshot: it wins over the market candles (what they see is the truth)
+  const tracedRef = useRef(false);
   // "none" = looked, no real candles; "pending" = still looking; "found" = real candles are on the card
   const [candles, setCandles] = useState<"pending" | "found" | "none">("pending");
   const lineId = trade ? `${trade.id}|${trade.ticker}|${trade.datetime}|${trade.entryTime}|${trade.exitTime}|${trade.entryPrice}|${trade.exitPrice}` : "";
@@ -165,7 +169,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
     let alive = true;
     setPriceLine(illustrativeLine(trade));
     setCandles("pending");
-    setLineBusy(true);
+    setMarketBusy(true);
     (async () => {
       try {
         const { data } = await supabase.auth.getSession();
@@ -175,33 +179,43 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
         });
         if (!alive) return;
         if (real) {
-          setPriceLine(real);
+          if (!tracedRef.current) setPriceLine(real);
           setCandles("found");
         } else setCandles("none");
       } catch {
         if (alive) setCandles("none");
       } finally {
-        if (alive) setLineBusy(false);
+        if (alive) setMarketBusy(false);
       }
     })();
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, lineId]);
-  // No real candles for this trade: read the line off the trader's own chart screenshot (every swing and swept high or low
-  // on the picture), with the buy / sell arrows the chart draws placing the B and S markers.
+  // Read the line off the trader's own chart screenshot (every swing and swept high or low on the picture), with the buy /
+  // sell arrows the chart draws placing the B and S markers. When it reads, it is used instead of the market candles, so the
+  // card shows exactly the chart the trader sees; when it does not, the market candles (or the labelled line) stay.
   const traceSrc = chartData ?? chartUrl;
   useEffect(() => {
-    if (!open || !trade || candles !== "none" || !traceSrc) return;
+    tracedRef.current = false;
+    if (!open || !trade || !traceSrc) { setTraceBusy(false); return; }
     let alive = true;
-    setLineBusy(true);
+    setTraceBusy(true);
     (async () => {
-      const traced = await traceChartLine(traceSrc, trade, trade.entryPrice, trade.exitPrice);
-      if (alive && traced) setPriceLine(traced);
-      if (alive) setLineBusy(false);
+      let traced: TradeLine | null = null;
+      try {
+        traced = await traceChartLine(traceSrc, trade, trade.entryPrice, trade.exitPrice);
+      } catch {
+        traced = null;
+      }
+      if (alive && traced) {
+        tracedRef.current = true;
+        setPriceLine(traced);
+      }
+      if (alive) setTraceBusy(false);
     })();
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, lineId, candles, traceSrc]);
+  }, [open, lineId, traceSrc]);
   // The profile photo, fetched once as a data URL so the PNG/MP4 export can draw it
   const [avatarData, setAvatarData] = useState<string | null>(null);
   useEffect(() => {

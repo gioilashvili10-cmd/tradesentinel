@@ -429,6 +429,17 @@ export function lineFromChart(
     if (next.length === win.length) break;
     win = next;
   }
+  // After the exit only bars that follow on from the last real one count. Axis labels sit far below the bars but are spaced
+  // like bars (and touch each other), so they are cut here: a bar that starts more than a few bar-heights away ends the run.
+  {
+    let i1 = win.indexOf(keepB);
+    const gapOk = (p: Candle, q: Candle) => {
+      const slack = Math.max(12, 0.5 * Math.max(p.lo - p.hi, q.lo - q.hi), read.height * 0.04);
+      return p.hi <= q.lo + slack && q.hi <= p.lo + slack;
+    };
+    while (i1 >= 0 && i1 < win.length - 1 && gapOk(win[i1], win[i1 + 1])) i1++;
+    if (i1 >= 0) win = win.slice(0, i1 + 1);
+  }
   const wE = win.indexOf(keepA);
   const wX = win.indexOf(keepB);
   if (wE < 0 || wX < 0 || win.length < 8) return { fail: "short" };
