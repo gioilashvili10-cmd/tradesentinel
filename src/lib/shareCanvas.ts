@@ -5,7 +5,7 @@
  */
 import { THEMES, clamp01, phase, pop, type ShareRatio, type TradeShareOptions } from "@/components/journal/ShareableTradeCard";
 import { CHECK_PATH, LOGO_PATH, SEAL_PATH } from "@/lib/logo-path";
-import { GEM, LINE_END, LINE_START, MARK_COLORS, clipX, lineFrac, lineWarp, markPop, projectLine, tint, visiblePoints, withAlpha, gemPath, type LineGeom, type TradeLine } from "@/lib/tradeLine";
+import { PIN, LINE_END, LINE_START, MARK_COLORS, clipX, lineFrac, lineWarp, markPop, projectLine, tint, visiblePoints, withAlpha, pinDir, pinPath, type LineGeom, type TradeLine } from "@/lib/tradeLine";
 
 export interface Item {
   g: string;
@@ -129,57 +129,59 @@ export interface RenderSpec {
   bg: { el: CanvasImageSource; w: number; h: number } | null;
 }
 
-/** The entry / exit marker: same shape as components/journal/SignalGem (rounded diamond, ring, reticle ticks, glow). */
-function drawGem(ctx: CanvasRenderingContext2D, r: number, col: string, ink: string, side: string, alpha: number) {
-  const h = GEM.half * r;
+/** The entry / exit marker: same shape as components/journal/SignalPin (a map pin whose tip is the point of the line). */
+function drawPin(ctx: CanvasRenderingContext2D, r: number, _col: string, side: string, alpha: number) {
+  const col = side === "B" ? MARK_COLORS.entry : MARK_COLORS.exit; // a buy is green and a sell is red
+  const R = r * PIN.k;
+  const dir = pinDir(side);
+  const cy = dir * PIN.d * R;
   ctx.save();
   ctx.globalAlpha = alpha;
-  // glow
-  const gl = ctx.createRadialGradient(0, 0, 0, 0, 0, r * GEM.glow);
-  gl.addColorStop(0, withAlpha(col, 0.42));
-  gl.addColorStop(0.45, withAlpha(col, 0.14));
+  // glow around the head
+  const gl = ctx.createRadialGradient(0, cy, 0, 0, cy, R * 2.4);
+  gl.addColorStop(0, withAlpha(col, 0.4));
+  gl.addColorStop(0.5, withAlpha(col, 0.12));
   gl.addColorStop(1, withAlpha(col, 0));
   ctx.fillStyle = gl;
   ctx.beginPath();
-  ctx.arc(0, 0, r * GEM.glow, 0, Math.PI * 2);
+  ctx.arc(0, cy, R * 2.4, 0, Math.PI * 2);
   ctx.fill();
-  // ring
-  ctx.strokeStyle = withAlpha(col, 0.42);
-  ctx.lineWidth = Math.max(1, r * 0.06);
+  // halo on the point
+  ctx.strokeStyle = withAlpha(col, 0.5);
+  ctx.lineWidth = Math.max(1, R * 0.07);
   ctx.beginPath();
-  ctx.arc(0, 0, r * GEM.ring, 0, Math.PI * 2);
+  ctx.arc(0, 0, R * 0.62, 0, Math.PI * 2);
   ctx.stroke();
-  // reticle ticks
-  ctx.strokeStyle = tint(col, 0.25);
-  ctx.lineWidth = Math.max(1.3, r * 0.1);
-  ctx.lineCap = "round";
-  for (const [tx, ty] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
-    ctx.beginPath();
-    ctx.moveTo(tx * r * GEM.tickA, ty * r * GEM.tickA);
-    ctx.lineTo(tx * r * GEM.tickB, ty * r * GEM.tickB);
-    ctx.stroke();
-  }
   // body
-  const bg = ctx.createLinearGradient(0, -h, 0, h);
-  bg.addColorStop(0, tint(col, 0.42));
-  bg.addColorStop(0.5, col);
-  bg.addColorStop(1, tint(col, -0.42));
-  const body = new Path2D(gemPath(r));
+  const bg = ctx.createLinearGradient(0, cy - R, 0, cy + R);
+  bg.addColorStop(0, tint(col, 0.4));
+  bg.addColorStop(0.55, col);
+  bg.addColorStop(1, tint(col, -0.4));
+  const body = new Path2D(pinPath(R, dir));
   ctx.fillStyle = bg;
   ctx.fill(body);
-  ctx.strokeStyle = "rgba(255,255,255,0.78)";
-  ctx.lineWidth = Math.max(1.2, r * 0.07);
+  ctx.strokeStyle = "rgba(255,255,255,0.82)";
+  ctx.lineWidth = Math.max(1.2, R * 0.08);
   ctx.lineJoin = "round";
   ctx.stroke(body);
-  ctx.strokeStyle = "rgba(255,255,255,0.22)";
-  ctx.lineWidth = Math.max(1, r * 0.05);
-  ctx.stroke(new Path2D(gemPath(r * 0.72)));
-  // letter
-  ctx.fillStyle = ink;
-  ctx.font = `800 ${r * 1.1}px 'Plus Jakarta Sans','Inter',system-ui,sans-serif`;
+  // dark disc + letter
+  ctx.fillStyle = "rgba(7,10,9,0.9)";
+  ctx.beginPath();
+  ctx.arc(0, cy, R * PIN.inner, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = tint(col, 0.5);
+  ctx.font = `800 ${R * 0.98}px 'Plus Jakarta Sans','Inter',system-ui,sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(side, 0, 1);
+  ctx.fillText(side, 0, cy + 1);
+  // the anchor dot on the line
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = col;
+  ctx.lineWidth = Math.max(1, R * 0.07);
+  ctx.beginPath();
+  ctx.arc(0, 0, Math.max(2, R * 0.16), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -605,7 +607,7 @@ export function renderFrame(ctx: CanvasRenderingContext2D, spec: RenderSpec, p: 
           ctx.translate(m.x, m.y);
           ctx.scale(0.4 + 0.6 * mp, 0.4 + 0.6 * mp);
           ctx.globalAlpha *= mp;
-          drawGem(ctx, r, col, ink, m.side, clamp01(an.a) * mp);
+          drawPin(ctx, r, col, m.side, clamp01(an.a) * mp);
           ctx.restore();
         }
         ctx.restore();

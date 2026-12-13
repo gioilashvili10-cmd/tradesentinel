@@ -1,7 +1,7 @@
 import { forwardRef, memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { LOGO_PATH } from "@/lib/logo-path";
 import type { Trade } from "@/lib/trades";
-import { SignalGem } from "@/components/journal/SignalGem";
+import { SignalPin } from "@/components/journal/SignalPin";
 import { MARK_COLORS, clipX, fmtRecap, lineFrac, lineWarp, liveResult, markPop, pointsToPath, projectLine, tint, visiblePoints, withAlpha, type TradeLine } from "@/lib/tradeLine";
 import { RATIOS, THEMES, clamp01, phase, tickerFlag, type TradeShareOptions } from "./ShareableTradeCard";
 
@@ -290,7 +290,7 @@ export const RecapTradeCard = memo(
                     if (mp <= 0.01) return null;
                     return (
                       <g key={k} transform={`translate(${m.x} ${m.y}) scale(${0.4 + 0.6 * mp})`} opacity={mp}>
-                        <SignalGem id={`rg-${k}`} r={markR} col={col} ink={ink} side={m.side} px={px} />
+                        <SignalPin id={`rg-${k}`} r={markR} col={col} side={m.side} />
                       </g>
                     );
                   })}

@@ -347,10 +347,51 @@ export function smoothCurve(p: Array<[number, number]>): Array<[number, number]>
   return out;
 }
 
+/**
+ * Organic curve through the swings of a noisy path: keep the turning points (every swept high / low above a small
+ * amplitude, plus the ends and the points in `keepX`), drop the pixel-level jitter between them and run a smooth,
+ * non-overshooting curve through what is left. The swings stay where they are; the staircase look of a read-off chart goes.
+ */
+function organicCurve(p: Array<[number, number]>, keepX: number[], thr: number): Array<[number, number]> {
+  const n = p.length;
+  if (n < 5) return smoothCurve(p);
+  const keep = new Set<number>([0, n - 1]);
+  for (const kx of keepX) {
+    let bi = 0;
+    for (let i = 1; i < n; i++) if (Math.abs(p[i][0] - kx) < Math.abs(p[bi][0] - kx)) bi = i;
+    keep.add(bi);
+  }
+  let pivot = 0;
+  let dir = 0; // +1 = y rising on screen (price falling), -1 = y falling
+  let cand = 0;
+  for (let i = 1; i < n; i++) {
+    const y = p[i][1];
+    if (dir === 0) {
+      if (Math.abs(y - p[pivot][1]) >= thr) { dir = y > p[pivot][1] ? 1 : -1; cand = i; }
+    } else if (dir === 1) {
+      if (y > p[cand][1]) cand = i;
+      else if (p[cand][1] - y >= thr) { keep.add(cand); pivot = cand; dir = -1; cand = i; }
+    } else {
+      if (y < p[cand][1]) cand = i;
+      else if (y - p[cand][1] >= thr) { keep.add(cand); pivot = cand; dir = 1; cand = i; }
+    }
+  }
+  const idx = Array.from(keep).sort((x, y) => x - y);
+  const ext: Array<[number, number]> = [];
+  for (const i of idx) {
+    // strictly increasing x for the curve: nudge a vertical move by a hair
+    const last = ext[ext.length - 1];
+    ext.push(last && p[i][0] <= last[0] ? [last[0] + 0.01, p[i][1]] : p[i]);
+  }
+  return smoothCurve(ext);
+}
+
 /** Fit the line into a w×h box, leaving `r` + a margin around it so the markers never clip. */
 export function projectLine(line: TradeLine, w: number, h: number, r: number): LineGeom {
   const padX = r + 8;
-  const padY = r + 14;
+  const padY = r * 2.5 + 14; // room for the pins above the highs and under the lows
+  const en = snapMark(line, line.entry);
+  const ex0 = snapMark(line, line.exit);
   const t0 = line.pts[0][0];
   const t1 = line.pts[line.pts.length - 1][0];
   let lo = Infinity;
@@ -359,21 +400,21 @@ export function projectLine(line: TradeLine, w: number, h: number, r: number): L
     if (p < lo) lo = p;
     if (p > hi) hi = p;
   }
-  lo = Math.min(lo, line.entry.price, line.exit.price);
-  hi = Math.max(hi, line.entry.price, line.exit.price);
+  lo = Math.min(lo, en.price, ex0.price);
+  hi = Math.max(hi, en.price, ex0.price);
   const span = hi - lo || 1;
   const X = (t: number) => padX + ((t - t0) / (t1 - t0 || 1)) * (w - padX * 2);
   const Y = (p: number) => (hi === lo ? h / 2 : padY + (1 - (p - lo) / span) * (h - padY * 2));
-  const pts = smoothCurve(line.pts.map(([t, p]) => [X(t), Y(p)] as [number, number]));
+  const pts = organicCurve(line.pts.map(([t, p]) => [X(t), Y(p)] as [number, number]), [X(en.t), X(ex0.t)], Math.max(1.1, h * 0.005));
   const x0 = pts[0][0];
   const x1 = pts[pts.length - 1][0];
   const f = (x: number) => (x1 - x0 ? (x - x0) / (x1 - x0) : 0);
-  const ex = X(line.entry.t);
-  const xx = X(line.exit.t);
+  const ex = X(en.t);
+  const xx = X(ex0.t);
   return {
     pts,
-    entry: { x: ex, y: Y(line.entry.price), f: f(ex), side: line.entry.side },
-    exit: { x: xx, y: Y(line.exit.price), f: f(xx), side: line.exit.side },
+    entry: { x: ex, y: Y(en.price), f: f(ex), side: en.side },
+    exit: { x: xx, y: Y(ex0.price), f: f(xx), side: ex0.side },
     x0,
     x1,
   };
@@ -444,40 +485,42 @@ export function withAlpha(hex: string, a: number): string {
 }
 
 /**
- * Geometry of the entry / exit marker ("signal gem"): a rounded diamond with a thin outer ring and four
- * reticle ticks. Shared by the DOM cards (SVG) and the canvas export so the two cannot drift apart.
- * Everything is in units of the marker radius r, centred on the point of the line.
+ * Geometry of the entry / exit marker: a map pin whose tip sits exactly on the point of the line. A sell (S) hangs above the
+ * point with the tip pointing down, a buy (B) sits below it with the tip pointing up, like the execution arrows a chart
+ * draws over the highs and under the lows. Shared by the DOM cards (SVG) and the canvas export.
+ * Units: R = radius of the pin's head; the marker radius `r` of the cards maps to R = PIN.k * r.
  */
-export const GEM = {
-  /** half-diagonal of the diamond */
-  half: 1.12,
-  /** corner rounding of the diamond */
-  round: 0.34,
-  /** ring radius */
-  ring: 1.78,
-  /** tick start / end radius */
-  tickA: 1.5,
-  tickB: 2.02,
-  /** glow radius */
-  glow: 2.7,
+export const PIN = {
+  k: 0.7,
+  /** head centre distance from the tip, in R */
+  d: 2.05,
+  /** the dark disc inside the head, in R */
+  inner: 0.64,
 } as const;
 
-/** SVG path of the rounded diamond, radius r */
-export function gemPath(r: number): string {
-  const h = GEM.half * r;
-  const c = GEM.round * r; // how far the rounding starts from each tip
-  // tips at (0,-h) (h,0) (0,h) (-h,0); round each tip with a quadratic curve
-  return [
-    `M ${-c * 0.7071} ${-h + c * 0.7071}`,
-    `Q 0 ${-h - c * 0.18} ${c * 0.7071} ${-h + c * 0.7071}`,
-    `L ${h - c * 0.7071} ${-c * 0.7071}`,
-    `Q ${h + c * 0.18} 0 ${h - c * 0.7071} ${c * 0.7071}`,
-    `L ${c * 0.7071} ${h - c * 0.7071}`,
-    `Q 0 ${h + c * 0.18} ${-c * 0.7071} ${h - c * 0.7071}`,
-    `L ${-h + c * 0.7071} ${c * 0.7071}`,
-    `Q ${-h - c * 0.18} 0 ${-h + c * 0.7071} ${-c * 0.7071}`,
-    "Z",
-  ].join(" ");
+/** Where the pin's head sits relative to its tip: -1 = above (sell), +1 = below (buy) */
+export const pinDir = (side: string): -1 | 1 => (side === "B" ? 1 : -1);
+
+/** SVG path of the pin (tip at 0,0, head `dir` away), head radius R */
+export function pinPath(R: number, dir: -1 | 1): string {
+  // tangent points from the tip to the head circle
+  const alpha = Math.acos(R / (PIN.d * R));
+  const tx = R * Math.sin(alpha);
+  const ty = dir * (PIN.d * R - R * Math.cos(alpha)) ;
+  const sweep = dir === -1 ? 1 : 0;
+  return `M 0 0 L ${-tx} ${ty} A ${R} ${R} 0 1 ${sweep} ${tx} ${ty} Z`;
+}
+
+/** The marker's anchor on the line: a buy snaps to the lowest point within a bar of its time, a sell to the highest one */
+function snapMark(line: TradeLine, m: LineMark): LineMark {
+  if (line.kind !== "market" || !line.pts.length) return m;
+  let bi = 0;
+  for (let i = 1; i < line.pts.length; i++) if (Math.abs(line.pts[i][0] - m.t) < Math.abs(line.pts[bi][0] - m.t)) bi = i;
+  let best = bi;
+  for (let i = Math.max(0, bi - 4); i <= Math.min(line.pts.length - 1, bi + 4); i++) {
+    if (m.side === "B" ? line.pts[i][1] < line.pts[best][1] : line.pts[i][1] > line.pts[best][1]) best = i;
+  }
+  return { ...m, t: line.pts[best][0], price: line.pts[best][1] };
 }
 
 
