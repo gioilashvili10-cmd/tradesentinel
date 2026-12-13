@@ -185,6 +185,19 @@ export function readChart(img: ImgData): ChartRead | null {
       x = e;
     }
   }
+  // A screenshot with a dark frame round the chart often has its axis line in the frame colour, which counts as background
+  // above and so was never seen as a line: find it as the first row under the plot that is entirely frame colour.
+  if (axisY === H) {
+    const near = (i: number, j: number) => Math.abs(d[i] - d[j]) <= 10 && Math.abs(d[i + 1] - d[j + 1]) <= 10 && Math.abs(d[i + 2] - d[j + 2]) <= 10;
+    const frameShare = (y: number) => {
+      let n = 0;
+      for (let x = 0; x < W; x++) if (near((y * W + x) * 4, 0)) n++;
+      return n / W;
+    };
+    for (let y = Math.max(1, Math.round(H * 0.7)); y < H; y++) {
+      if (frameShare(y) >= 0.85 && frameShare(y - 1) <= 0.2) { axisY = y; break; }
+    }
+  }
   const tallRun = Math.round(H * 0.8);
   const tallXs: number[] = [];
   for (let x = 0; x < W; x++) {
@@ -321,6 +334,21 @@ export function readChart(img: ImgData): ChartRead | null {
       up = classify(Math.max(0, c - R - 1), Math.min(W - 1, c + R + 1), bodyTop, bodyBot);
     }
     candles.push({ x: c, hi, lo, bodyTop, bodyBot, up });
+  }
+  // The row of time labels under the plot (its axis line is often too faint to see): its glyphs read as a long row of tiny,
+  // equally placed "bars" near the bottom of the picture. Find that row and drop everything from it down.
+  {
+    const small = candles.filter((k) => k.lo - k.hi <= 12 && k.hi > H * 0.85).map((k) => k.hi).sort((p, q) => p - q);
+    let bestN = 0;
+    let bestTop = 0;
+    for (let i = 0, j = 0; i < small.length; i++) {
+      while (small[i] - small[j] > 8) j++;
+      if (i - j + 1 > bestN) { bestN = i - j + 1; bestTop = small[j]; }
+    }
+    if (bestN >= 12) {
+      const cut = bestTop - 5;
+      for (let i = candles.length - 1; i >= 0; i--) if (candles[i].hi >= cut) candles.splice(i, 1);
+    }
   }
   if (candles.length < 8) return null;
   return { width: W, height: H, pitch, candles, buys, sells };
