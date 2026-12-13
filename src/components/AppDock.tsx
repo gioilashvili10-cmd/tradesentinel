@@ -10,7 +10,6 @@ const items = [
   { title: "Log Trade", url: "/log", icon: PencilLine },
   { title: "Calendar", url: "/calendar", icon: CalendarDays },
   { title: "News", url: "/news", icon: Newspaper },
-  { title: "Backtest", url: "/backtest", icon: FlaskConical },
   { title: "Discipline", url: "/discipline", icon: ListChecks },
   { title: "Reviews", url: "/reviews", icon: NotebookPen },
   { title: "Whiteboard", url: "/board", icon: PenTool },
@@ -39,7 +38,7 @@ function keyRest(e: React.PointerEvent<HTMLElement>) {
 function useNavItems() {
   const { isAdmin } = useIsAdmin();
   return useMemo(
-    () => (isAdmin ? [...items, { title: "Admin", url: "/admin", icon: ShieldCheck } as const] : items),
+    () => (isAdmin ? [...items, { title: "Backtest", url: "/backtest", icon: FlaskConical } as const, { title: "Admin", url: "/admin", icon: ShieldCheck } as const] : items),
     [isAdmin],
   );
 }

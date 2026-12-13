@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useIsAdmin } from "@/hooks/use-is-admin";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useServerFn } from "@tanstack/react-start";
@@ -40,7 +41,6 @@ import { TOOL_HOTKEY, TOOL_META } from "@/lib/backtest/drawings";
 import { scriptNeeds, type IndConfig } from "@/lib/backtest/indicators";
 import { nsGet, nsSet, syncedSet } from "@/lib/storage";
 import { cn } from "@/lib/utils";
-import { ProGate } from "@/components/ProGate";
 
 export const Route = createFileRoute("/backtest")({
   head: () => ({
@@ -69,16 +69,15 @@ function celebratePass(s: State) {
   });
 }
 
+/** The backtester is for the admin only: everyone else is sent back to the dashboard and the page shows nothing meanwhile. */
 function BacktestGated() {
-  return (
-    <ProGate
-      title="Replay backtesting"
-      blurb="Practise on real historical markets, candle by candle. Included in Pro."
-      points={["Replay futures, forex, stocks and crypto", "Prop-firm rules and drawdown tracking", "Saved sessions that follow your account"]}
-    >
-      <BacktestPage />
-    </ProGate>
-  );
+  const { isAdmin, ready } = useIsAdmin();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (ready && !isAdmin) void navigate({ to: "/dashboard", replace: true });
+  }, [ready, isAdmin, navigate]);
+  if (!ready || !isAdmin) return null;
+  return <BacktestPage />;
 }
 
 type Source = "market" | "csv";

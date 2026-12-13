@@ -8,12 +8,12 @@ import { DATABENTO_DATASET, databentoSymbol, windowFor } from "@/lib/backtest/da
  * browser as it arrives (moving bytes costs ~no CPU), and the browser parses it. Errors come back as JSON.
  * The Databento key lives only in the server environment and never reaches the browser.
  */
-type ErrCode = "no_key" | "bad_key" | "unsupported" | "bad_range" | "no_data" | "source_error" | "unauthorized";
+type ErrCode = "no_key" | "bad_key" | "unsupported" | "bad_range" | "no_data" | "source_error" | "unauthorized" | "forbidden";
 const json = (error: ErrCode, detail = "", status = 200) =>
   new Response(JSON.stringify({ ok: false, error, detail }), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
 /** Tokens already verified by this server instance (verifying a token costs CPU; a session reuses the same one for ~1 h). */
-const verified = new Map<string, number>();
+const verified = new Map<string, { exp: number; sub: string }>();
 function tokenExp(token: string): number {
   try {
     const p = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
@@ -22,21 +22,22 @@ function tokenExp(token: string): number {
     return 0;
   }
 }
-async function authorized(token: string): Promise<boolean> {
+async function authorized(token: string): Promise<string | null> {
   const hit = verified.get(token);
-  if (hit && hit > Date.now()) return true;
+  if (hit && hit.exp > Date.now()) return hit.sub;
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) return false;
+  if (!url || !key) return null;
   const sb = createClient(url, key, { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } });
   const { data, error } = await sb.auth.getClaims(token);
-  if (error || !data?.claims?.sub) return false;
+  const sub = data?.claims?.sub;
+  if (error || !sub) return null;
   const exp = Math.min(tokenExp(token), Date.now() + 10 * 60_000);
   if (exp > Date.now()) {
     if (verified.size > 500) verified.clear();
-    verified.set(token, exp);
+    verified.set(token, { exp, sub });
   }
-  return true;
+  return sub;
 }
 
 export const Route = createFileRoute("/api/bars")({
@@ -45,7 +46,11 @@ export const Route = createFileRoute("/api/bars")({
       POST: async ({ request }) => {
         const auth = request.headers.get("authorization") ?? "";
         const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-        if (!token || !(await authorized(token))) return json("unauthorized", "sign in again", 401);
+        const userId = token ? await authorized(token) : null;
+        if (!userId) return json("unauthorized", "sign in again", 401);
+        // Market candles from the paid data provider are for the admin only
+        const { isAdminUser } = await import("@/lib/admin-role.server");
+        if (!(await isAdminUser(userId))) return json("forbidden", "not available", 403);
 
         let b: { symbol?: unknown; from?: unknown; days?: unknown; tier?: unknown };
         try {

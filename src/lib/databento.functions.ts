@@ -45,7 +45,10 @@ export const fetchFuturesBars = createServerFn({ method: "POST" })
       tier: z.enum(["fine", "hour"]).optional(),
     }),
   )
-  .handler(async ({ data }): Promise<{ ok: true; csv: string; agg: number } | { ok: true; packed: string } | Fail> => {
+  .handler(async ({ data, context }): Promise<{ ok: true; csv: string; agg: number } | { ok: true; packed: string } | Fail> => {
+    // Candles from the paid data provider are for the admin only
+    const { isAdminUser } = await import("@/lib/admin-role.server");
+    if (!(await isAdminUser(context.userId))) throw new Error("Forbidden: admin role required");
     const key = process.env.DATABENTO_API_KEY;
     if (!key) return fail("no_key");
     const sym = databentoSymbol(data.symbol);

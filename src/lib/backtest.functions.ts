@@ -130,7 +130,10 @@ const dailyCache = new Map<string, { at: number; bars: Raw[] }>();
 export const fetchDailyHistory = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ symbol: z.string().regex(/^[A-Za-z0-9.=^_-]{1,20}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    // The backtester is admin-only
+    const { isAdminUser } = await import("@/lib/admin-role.server");
+    if (!(await isAdminUser(context.userId))) throw new Error("Forbidden: admin role required");
     const to = Date.parse(`${data.to}T00:00:00Z`);
     if (!Number.isFinite(to)) return { ok: false as const, error: "bad_range" as const };
     const key = `${data.symbol}|${data.to}`;

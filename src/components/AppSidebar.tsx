@@ -31,7 +31,6 @@ const items = [
   { title: "Log Trade", url: "/log", icon: PencilLine },
   { title: "Calendar", url: "/calendar", icon: CalendarDays },
   { title: "News", url: "/news", icon: Newspaper },
-  { title: "Backtest", url: "/backtest", icon: FlaskConical },
   { title: "Discipline", url: "/discipline", icon: ListChecks },
   { title: "Reviews", url: "/reviews", icon: NotebookPen },
 
@@ -48,7 +47,7 @@ function AppSidebarComponent() {
   const isActive = (url: string) => (url === "/" ? pathname === "/" : pathname.startsWith(url));
   const visibleItems = useMemo(
     () => isAdmin
-      ? [...items, { title: "Admin", url: "/admin", icon: ShieldCheck } as const]
+      ? [...items, { title: "Backtest", url: "/backtest", icon: FlaskConical } as const, { title: "Admin", url: "/admin", icon: ShieldCheck } as const]
       : items,
     [isAdmin],
   );
