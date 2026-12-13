@@ -186,7 +186,7 @@ export function readChart(img: ImgData): ChartRead | null {
     }
   }
   const tallRun = Math.round(H * 0.8);
-  let axisX = W;
+  const tallXs: number[] = [];
   for (let x = 0; x < W; x++) {
     let y = 0;
     while (y < H) {
@@ -195,12 +195,30 @@ export function readChart(img: ImgData): ChartRead | null {
       while (e < H && fg[e * W + x]) e++;
       if (e - y >= tallRun) {
         for (let k = y; k < e; k++) fg[k * W + x] = 0;
-        if (x > W * 0.6 && x < axisX) axisX = x;
+        tallXs.push(x);
       }
       y = e;
     }
   }
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (y >= axisY || x >= axisX) fg[y * W + x] = 0;
+  // The pane the trade is in: with two charts open side by side (the second symbol, a second timeframe) the bars of the
+  // other pane must not be read. The long vertical lines are the pane borders and price axes, so the pane runs from the
+  // nearest one left of the execution arrows to the nearest one right of them. Without arrows: the right axis as before.
+  let axisX = W;
+  let paneL = 0;
+  const arrows = [...buys, ...sells];
+  if (arrows.length) {
+    const ax0 = Math.min(...arrows.map((a) => a.x));
+    const ax1 = Math.max(...arrows.map((a) => a.x));
+    for (const x of tallXs) {
+      if (x > ax1 + 3) { axisX = x; break; }
+    }
+    for (let i = tallXs.length - 1; i >= 0; i--) {
+      if (tallXs[i] < ax0 - 3 && ax0 - tallXs[i] >= W * 0.1) { paneL = tallXs[i] + 1; break; }
+    }
+  } else {
+    for (const x of tallXs) if (x > W * 0.6) { axisX = x; break; }
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (y >= axisY || x >= axisX || x < paneL) fg[y * W + x] = 0;
 
   // ── per column: the longest vertical run (a candle is at least 3 px tall; thin diagonal lines are not)
   const top = new Int32Array(W).fill(-1);
