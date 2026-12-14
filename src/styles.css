@@ -4344,11 +4344,73 @@ html .isl .isl-nav-item:active .isl-nav-icon { transform: scale(0.92); }
 .pg-streaks i:nth-child(3) { left: 8%; bottom: 14%; transform: rotate(8deg); width: 190px; }
 .pg-streaks i:nth-child(4) { right: 6%; bottom: 10%; transform: rotate(-10deg); width: 210px; }
 .pg-streaks i:nth-child(5) { left: 38%; bottom: 6%; transform: rotate(24deg); width: 100px; opacity: .6; }
-.pg-card {
-  border-radius: 28px; background: linear-gradient(180deg, #f1f1f2, #e7e7e9); color: #0b0b0c;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 40px 90px -30px rgba(0,0,0,.95), 0 0 0 1px rgba(255,255,255,.08);
-  animation: pg-in 520ms cubic-bezier(.2,.8,.2,1) both;
+/* The Pro lock is a slab in real 3D: stage (perspective) > float (slow sway) > tilt (follows the pointer) > edge layers + face.
+   The chip, the words, the medal and the key sit at different depths, so they shift against each other when the card leans.
+   The CSS `translate` property carries the depth, so the rise-in animations (which use `transform`) never undo it. */
+.pg-stage { perspective: 1000px; perspective-origin: 50% 40%; animation: pg-in 620ms cubic-bezier(.2,.8,.2,1) both; }
+.pg-halo { position: absolute; inset: -14% -18%; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgba(255,255,255,.16), rgba(255,255,255,.04) 60%, transparent); filter: blur(20px); }
+.pg-float { transform-style: preserve-3d; animation: pg-sway 9s ease-in-out infinite; }
+.pg-field.is-live .pg-float { animation-play-state: paused; }
+.pg-tilt {
+  --rx: 0deg; --ry: 0deg; --gx: 26%; --gy: 6%; --sx: 0px; --sy: 7px;
+  position: relative; transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 420ms cubic-bezier(.2,.8,.2,1);
+  will-change: transform;
 }
+@keyframes pg-sway { 0%, 100% { transform: rotateY(-2.4deg) rotateX(1.2deg); } 50% { transform: rotateY(2.4deg) rotateX(-1.2deg); } }
+/* thickness: seven plates stacked behind the face, from pale ceramic at the face to a dark core at the back */
+.pg-edge { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
+.pg-edge i { position: absolute; inset: 0; border-radius: 28px; }
+.pg-edge i:nth-child(1) { translate: 0 0 -1.7px; background: #c4c4c9; }
+.pg-edge i:nth-child(2) { translate: 0 0 -3.4px; background: #b2b2b8; }
+.pg-edge i:nth-child(3) { translate: 0 0 -5.1px; background: #a0a0a6; }
+.pg-edge i:nth-child(4) { translate: 0 0 -6.8px; background: #8f8f95; }
+.pg-edge i:nth-child(5) { translate: 0 0 -8.5px; background: #808086; }
+.pg-edge i:nth-child(6) { translate: 0 0 -10.2px; background: #707076; }
+.pg-edge i:nth-child(7) { translate: 0 0 -11.9px; background: #616167; }
+.pg-edge i:nth-child(8) { translate: 0 0 -13.6px; background: #535358; }
+.pg-edge i:nth-child(9) { translate: 0 0 -15.3px; background: #46464b; }
+.pg-edge i:nth-child(10) { translate: 0 0 -17.0px; background: #3a3a3f; }
+.pg-edge i:nth-child(11) { translate: 0 0 -18.7px; background: #2f2f33; }
+.pg-edge i:nth-child(12) { translate: 0 0 -20.4px; background: #252529; }
+.pg-edge i:nth-child(12) { box-shadow: 0 34px 80px -18px rgba(0,0,0,.95), 0 0 0 1px rgba(255,255,255,.06); }
+.pg-card {
+  transform-style: preserve-3d;
+  border-radius: 28px; color: #0b0b0c;
+  background: linear-gradient(180deg, #f6f6f7 0%, #ececee 55%, #e1e1e4 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.78),
+    inset 0 2px 0 #fff,
+    inset 0 -3px 5px rgba(0,0,0,.07),
+    inset 0 0 40px rgba(255,255,255,.35);
+}
+/* the light on the face: a bright pool under the pointer, a faint shade on the far side and fine grain so it reads as a material */
+.pg-glare {
+  position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none;
+  background:
+    radial-gradient(360px circle at var(--gx) var(--gy), rgba(255,255,255,.95), rgba(255,255,255,0) 62%),
+    radial-gradient(520px circle at calc(100% - var(--gx)) calc(100% - var(--gy)), rgba(20,20,26,.11), rgba(20,20,26,0) 68%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E");
+  transition: background-position 300ms ease;
+}
+.pg-glare::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 1px 0 rgba(255,255,255,.9), inset 0 0 0 1px rgba(255,255,255,.35); }
+/* the medal that stands proud of the face, with its shadow cast on the card (the shadow slides as the light moves) */
+.pg-medal {
+  position: absolute; top: 18px; right: 18px; width: 44px; height: 44px; border-radius: 15px; display: grid; place-items: center; color: #f6f6f7;
+  translate: 0 0 52px;
+  background: radial-gradient(120% 100% at 30% 0%, #55555b 0%, #1d1d20 46%, #060607 100%);
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.5), inset 0 -3px 5px rgba(0,0,0,.65), 0 0 0 1px #000, 0 2px 0 #303034, 0 3px 0 #000;
+}
+.pg-medal::before { content: ""; position: absolute; inset: 2px 2px 52% 2px; border-radius: 13px 13px 40% 40%; background: linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,0)); pointer-events: none; }
+.pg-medal svg { position: relative; filter: drop-shadow(0 1px 0 rgba(0,0,0,.7)); }
+.pg-medal-shadow { position: absolute; top: 20px; right: 16px; width: 48px; height: 48px; border-radius: 16px; background: rgba(8,8,12,.55); filter: blur(11px); translate: var(--sx) var(--sy) 1px; transition: translate 420ms cubic-bezier(.2,.8,.2,1); pointer-events: none; }
+.pg-chip, .pg-title, .pg-blurb, .pg-pt { translate: 0 0 var(--z, 0px); }
+html body .pg-card .pg-chip { --z: 26px; }
+html body .pg-card .pg-title { --z: 20px; }
+html body .pg-card .pg-blurb { --z: 12px; }
+html body .pg-card .pg-pt { --z: 8px; }
+html body .pg-card .pg-key { translate: 0 0 30px; }
 /* The words on the light card. The global text-colour rule (html body :where(h3, p, li …)) paints every heading with the
    user's text colour, which on this pale card left the words washed out, so these win it by specificity. They rise in with a
    blur, then a soft glint travels over them from left to right every few seconds. */
@@ -4372,7 +4434,7 @@ html body .pg-card .pg-chip, html body .pg-card .pg-key { animation: none; }
   html body .pg-card .pg-pt { animation: none; }
 }
 @keyframes pg-in { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
-.pg-chip { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; background: #0b0b0c; color: #f4f4f5; padding: 5px 11px; font: 600 11.5px/1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .04em; box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 2px 6px -2px rgba(0,0,0,.5); }
+.pg-chip { position: relative; display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; background: linear-gradient(180deg, #38383c, #0c0c0d 55%, #000); color: #f4f4f5; padding: 5px 11px; font: 600 11.5px/1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .04em; box-shadow: inset 0 1px 0 rgba(255,255,255,.34), inset 0 -2px 3px rgba(0,0,0,.55), 0 0 0 1px #000, 0 2px 0 #000, 0 8px 12px -6px rgba(0,0,0,.6); }
 .pg-key {
   position: relative; overflow: hidden; display: flex; width: 100%; align-items: center; justify-content: center; height: 54px; border-radius: 999px; border: 1px solid #000;
   color: #f4f4f5; font-weight: 600; font-size: 16px; letter-spacing: -.005em;
@@ -4385,7 +4447,7 @@ html body .pg-card .pg-chip, html body .pg-card .pg-key { animation: none; }
 .pg-key:hover::after { transform: translateX(120%); }
 .pg-key:active { transform: translateY(4px); transition-duration: 70ms; box-shadow: inset 0 2px 6px rgba(0,0,0,.7), 0 0 0 #000, 0 4px 8px -4px rgba(0,0,0,.6); }
 .pg-key:focus-visible { outline: 2px solid #0b0b0c; outline-offset: 3px; }
-@media (prefers-reduced-motion: reduce) { .pg-card { animation: none; } .pg-key, .pg-key::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pg-stage, .pg-float { animation: none; } .pg-tilt, .pg-medal-shadow { transition: none; } .pg-key, .pg-key::after { transition: none; } }
 
 /* Workspace pages (Reviews): on devices with a mouse the top bar tucks away and slides down when the pointer reaches the top edge. */
 .isl-hot { display: none; }
