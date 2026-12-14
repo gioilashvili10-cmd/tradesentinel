@@ -103,6 +103,8 @@ export interface CardBackdrop {
   el: CanvasImageSource;
   w: number;
   h: number;
+  /** blur it (the chart screenshot with "Blur chart" on) */
+  blur?: boolean;
 }
 
 /** Everything the renderer needs, as plain data. */

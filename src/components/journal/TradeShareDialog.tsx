@@ -1,29 +1,27 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { toPng } from "html-to-image";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { toast } from "@/lib/island-toast";
 import type { Trade } from "@/lib/trades";
+import { Copy, Download, ImagePlus, Loader2, Music, RotateCcw, Share2, Video, X } from "lucide-react";
+import { traceChartLine } from "@/lib/chartTrace";
+import { illustrativeLine, loadMarketLine, type TradeLine } from "@/lib/tradeLine";
+import { useServerFn } from "@tanstack/react-start";
+import { fetchBacktestBars } from "@/lib/backtest.functions";
+import { getSession } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
 import {
+  CARD_ANIM_MS,
   DEFAULT_SHARE_OPTIONS,
   RATIOS,
-  ShareableTradeCard,
-  THEMES,
+  buildCardSpec,
+  type CardBackdrop,
   type ShareRatio,
   type ShareTheme,
   type TradeShareOptions,
-} from "./ShareableTradeCard";
-import { Copy, Download, ImagePlus, Loader2, Music, RotateCcw, Share2, Video, X } from "lucide-react";
-import { extractLayout, renderFrame, type RenderSpec } from "@/lib/shareCanvas";
-import { traceChartLine } from "@/lib/chartTrace";
-import { illustrativeLine, lineFrac, lineWarp, liveResult, loadMarketLine, type TradeLine } from "@/lib/tradeLine";
-import { RECAP, RecapTradeCard, recapText } from "./RecapTradeCard";
-import { useServerFn } from "@tanstack/react-start";
-import { fetchBacktestBars } from "@/lib/backtest.functions";
-import { fmtMoney } from "@/lib/format";
-import { getSession } from "@/lib/auth";
-import { supabase } from "@/integrations/supabase/client";
+} from "@/lib/shareCard/model";
+import { drawCard, renderCardCanvas } from "@/lib/shareCard/draw";
 
 interface Props {
   trade: Trade | null;
@@ -31,7 +29,6 @@ interface Props {
   onClose: () => void;
 }
 
-const ANIM_BASE_MS = 2600;
 const RATIO_LIST: ShareRatio[] = ["4:5", "1:1", "9:16", "16:9"];
 const THEME_LIST: Array<{ id: ShareTheme; label: string; swatch: string }> = [
   { id: "midnight", label: "Midnight", swatch: "#5ce39a" },
@@ -47,23 +44,31 @@ const PREVIEW_BOUNDS: Record<ShareRatio, { w: number; h: number }> = {
   "16:9": { w: 720, h: 440 },
 };
 
+const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+
+/** Move a video to a time and wait until that frame is ready to draw. */
+async function seekVideo(v: HTMLVideoElement, t: number) {
+  if (v.readyState < 2) await new Promise<void>((r) => { v.onloadeddata = () => r(); setTimeout(r, 2500); });
+  const dur = v.duration && Number.isFinite(v.duration) ? v.duration : 1;
+  v.currentTime = Math.min(dur - 0.05, Math.max(0, t));
+  await new Promise<void>((r) => { v.onseeked = () => r(); setTimeout(r, 1500); });
+}
+
 export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
   const trade = tradeIn;
 
   const [options, setOptions] = useState<TradeShareOptions>(DEFAULT_SHARE_OPTIONS);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
-  const [progress, setProgress] = useState(1);
-  const shareRef = useRef<HTMLDivElement>(null);
+  // The card is one canvas drawing: the preview, the PNG and every frame of the video come from the same code.
+  const [canvasEl, setCanvasEl] = useState<HTMLCanvasElement | null>(null);
+  const progressRef = useRef(1);
   const rafRef = useRef<number | null>(null);
-  const animMsRef = useRef(ANIM_BASE_MS);
-  // the recap lets the line (and the result along it) take its time
-  animMsRef.current = options.style === "recap" ? 9000 : ANIM_BASE_MS;
+  const specRef = useRef<ReturnType<typeof buildCardSpec> | null>(null);
 
   // ── custom backdrop (photo / video) ──
   const [bgImage, setBgImage] = useState<string | undefined>();
   const [bgVideoUrl, setBgVideoUrl] = useState<string | undefined>();
-  const [bgFrame, setBgFrame] = useState<string | undefined>();
   const bgFileRef = useRef<HTMLInputElement>(null);
   const bgVideoRef = useRef<HTMLVideoElement | null>(null);
   // ── sound (music file, or the backdrop video's own audio) ──
@@ -83,27 +88,8 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
     void a.play().catch(() => {});
     window.setTimeout(() => {
       if (previewAudioRef.current === a) a.pause();
-    }, animMsRef.current + 1200);
+    }, CARD_ANIM_MS + 1200);
   }
-
-  const play = useCallback(() => {
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    const start = performance.now();
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / animMsRef.current);
-      setProgress(t);
-      if (t < 1) rafRef.current = requestAnimationFrame(tick);
-    };
-    setProgress(0);
-    rafRef.current = requestAnimationFrame(tick);
-  }, []);
-
-  useEffect(() => {
-    if (open) play();
-    return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    };
-  }, [open, play]);
 
   const set = useCallback(
     <K extends keyof TradeShareOptions>(key: K, value: TradeShareOptions[K]) =>
@@ -128,15 +114,18 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
     const w = availW > 0 ? Math.min(bounds.w, availW) : bounds.w;
     return Math.min(w / CW, bounds.h / CH);
   }, [CW, CH, options.ratio, availW]);
+  const dpr = typeof window === "undefined" ? 1 : Math.min(2, window.devicePixelRatio || 1);
+  const canvasW = Math.max(1, Math.round(CW * previewScale));
+  const canvasH = Math.max(1, Math.round(CH * previewScale));
 
   useEffect(() => () => previewAudioRef.current?.pause(), []);
-  // The chart screenshot as a data URL too: remote images are dropped by the PNG export on some browsers (phones)
+  // The chart screenshot as a data URL: a canvas that has drawn a remote image cannot be exported
   const [chartData, setChartData] = useState<string | null>(null);
   const chartUrl = trade?.chartImages?.[0] || trade?.chartImage || null;
   useEffect(() => {
     let alive = true;
     setChartData(null);
-    if (!chartUrl || chartUrl.startsWith("data:")) return;
+    if (!chartUrl || chartUrl.startsWith("data:")) { if (chartUrl) setChartData(chartUrl); return; }
     (async () => {
       try {
         const blob = await (await fetch(chartUrl)).blob();
@@ -148,12 +137,12 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
         });
         if (alive) setChartData(dataUrl);
       } catch {
-        /* keep the remote URL */
+        /* keep going without it */
       }
     })();
     return () => { alive = false; };
   }, [chartUrl]);
-  // The price line: real 1-minute candles around the trade when we have them, else the labelled entry → exit line
+  // The price line: the trader's own chart screenshot first, else real 1-minute candles around the trade, else the labelled entry → exit line
   const fetchRecent = useServerFn(fetchBacktestBars);
   const [priceLine, setPriceLine] = useState<TradeLine | null>(null);
   const [marketBusy, setMarketBusy] = useState(false);
@@ -161,8 +150,8 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
   const lineBusy = marketBusy || traceBusy;
   // the line was read off the trader's own chart screenshot: it wins over the market candles (what they see is the truth)
   const tracedRef = useRef(false);
-  // "none" = looked, no real candles; "pending" = still looking; "found" = real candles are on the card
   const [candles, setCandles] = useState<"pending" | "found" | "none">("pending");
+  void candles;
   const lineId = trade ? `${trade.id}|${trade.ticker}|${trade.datetime}|${trade.entryTime}|${trade.exitTime}|${trade.entryPrice}|${trade.exitPrice}` : "";
   useEffect(() => {
     if (!open || !trade) return;
@@ -192,8 +181,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, lineId]);
   // Read the line off the trader's own chart screenshot (every swing and swept high or low on the picture), with the buy /
-  // sell arrows the chart draws placing the B and S markers. When it reads, it is used instead of the market candles, so the
-  // card shows exactly the chart the trader sees; when it does not, the market candles (or the labelled line) stay.
+  // sell arrows the chart draws placing the B and S markers.
   const traceSrc = chartData ?? chartUrl;
   useEffect(() => {
     tracedRef.current = false;
@@ -216,51 +204,25 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, lineId, traceSrc]);
-  // The profile photo, fetched once as a data URL so the PNG/MP4 export can draw it
-  const [avatarData, setAvatarData] = useState<string | null>(null);
-  useEffect(() => {
-    let alive = true;
-    const stored = getSession()?.avatarUrl ?? null;
-    if (!stored) { setAvatarData(null); return; }
-    (async () => {
-      try {
-        let url = stored;
-        if (!/^https?:\/\//i.test(url)) {
-          const { data } = await supabase.storage.from("avatars").createSignedUrl(url, 3600);
-          if (!data?.signedUrl) return;
-          url = data.signedUrl;
-        }
-        const blob = await (await fetch(url)).blob();
-        const dataUrl = await new Promise<string>((res, rej) => {
-          const fr = new FileReader();
-          fr.onload = () => res(String(fr.result));
-          fr.onerror = () => rej(fr.error);
-          fr.readAsDataURL(blob);
-        });
-        if (alive) setAvatarData(dataUrl);
-      } catch {
-        if (alive) setAvatarData(null);
-      }
-    })();
-    return () => { alive = false; };
-  }, []);
   useEffect(() => {
     if (!open) previewAudioRef.current?.pause();
   }, [open]);
 
   function pickBackground(file: File) {
     if (bgVideoUrl) URL.revokeObjectURL(bgVideoUrl);
+    if (bgImage) URL.revokeObjectURL(bgImage);
     setBgVideoUrl(undefined);
     setBgImage(undefined);
     const url = URL.createObjectURL(file);
     if (file.type.startsWith("video/")) {
-      setBgVideoUrl(url);
       const v = document.createElement("video");
       v.src = url;
       v.muted = true;
+      v.loop = true;
       v.playsInline = true;
       v.preload = "auto";
       bgVideoRef.current = v;
+      setBgVideoUrl(url);
     } else {
       bgVideoRef.current = null;
       setBgImage(url);
@@ -277,85 +239,140 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
     bgVideoRef.current = null;
     setBgVideoUrl(undefined);
     setBgImage(undefined);
-    setBgFrame(undefined);
   }
 
-  /** Seek the hidden copy of the backdrop video and return that frame as a JPEG, cropped like object-fit: cover. */
-  async function grabVideoFrame(timeSec: number): Promise<string | undefined> {
-    const v = bgVideoRef.current;
-    if (!v) return undefined;
-    if (v.readyState < 2) await new Promise<void>((r) => { v.onloadeddata = () => r(); setTimeout(r, 2500); });
-    const dur = v.duration && Number.isFinite(v.duration) ? v.duration : 1;
-    v.currentTime = Math.min(dur - 0.05, Math.max(0, timeSec % dur));
-    await new Promise<void>((r) => { v.onseeked = () => r(); setTimeout(r, 1500); });
-    const vw = v.videoWidth || 1080;
-    const vh = v.videoHeight || 1920;
-    const c = document.createElement("canvas");
-    c.width = CW;
-    c.height = CH;
-    const g = c.getContext("2d");
-    if (!g) return undefined;
-    const k = Math.max(CW / vw, CH / vh);
-    const dw = vw * k;
-    const dh = vh * k;
-    g.drawImage(v, (CW - dw) / 2, (CH - dh) / 2, dw, dh);
-    return c.toDataURL("image/jpeg", 0.88);
-  }
-
-  if (!trade) return null;
+  // The backdrop as something the canvas can draw: the picked video or photo, else the trade's own chart screenshot
+  // (but not while the price line is on: the line IS the chart then).
+  const [bgEl, setBgEl] = useState<(CardBackdrop & { kind: "custom" | "video" | "chart" }) | null>(null);
+  const chartBackdrop = options.showChart && !(options.showLine && priceLine) ? chartData : null;
+  useEffect(() => {
+    let alive = true;
+    if (bgVideoUrl && bgVideoRef.current) {
+      const v = bgVideoRef.current;
+      const ready = () => {
+        if (!alive) return;
+        v.currentTime = Math.min(0.05, v.duration || 0);
+        setBgEl({ el: v, w: v.videoWidth || 1080, h: v.videoHeight || 1920, kind: "video" });
+      };
+      if (v.readyState >= 2) ready();
+      else v.addEventListener("loadeddata", ready, { once: true });
+      return () => { alive = false; };
+    }
+    const src = bgImage ?? chartBackdrop;
+    if (!src) { setBgEl(null); return; }
+    const img = new Image();
+    img.onload = () => alive && setBgEl({ el: img, w: img.naturalWidth, h: img.naturalHeight, kind: bgImage ? "custom" : "chart" });
+    img.onerror = () => alive && setBgEl(null);
+    img.src = src;
+    return () => { alive = false; };
+  }, [bgImage, bgVideoUrl, chartBackdrop]);
 
   const sess = getSession();
   const username = sess?.fullName || "Trader";
   const handle = username.toLowerCase().replace(/\s+/g, "");
   const displayName = username.toUpperCase();
 
-  const t = trade as Trade & { size?: number | string; contracts?: number };
+  const t = (trade ?? {}) as Trade & { size?: number | string; contracts?: number };
   const entryPrice = t.entryPrice;
   const exitPrice = t.exitPrice;
   const size = t.quantity ?? t.size ?? t.contracts;
 
-  const settle = () => {
+  const spec = useMemo(() => {
+    if (!trade) return null;
+    return buildCardSpec({
+      trade,
+      options,
+      entryPrice,
+      exitPrice,
+      size,
+      displayName,
+      handle,
+      line: priceLine,
+      bg: bgEl ? { el: bgEl.el, w: bgEl.w, h: bgEl.h, blur: bgEl.kind === "chart" && options.blurChart } : null,
+    });
+  }, [trade, options, entryPrice, exitPrice, size, displayName, handle, priceLine, bgEl]);
+  specRef.current = spec;
+
+  const paint = useCallback(() => {
+    const c = canvasEl;
+    const sp = specRef.current;
+    if (!c || !sp) return;
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
+    drawCard(ctx, sp, progressRef.current, c.width / CW);
+  }, [canvasEl, CW]);
+
+  // the card is redrawn whenever anything it shows changes (this also keeps a resized canvas from going blank)
+  useLayoutEffect(() => {
+    paint();
+  }, [paint, spec, canvasW, canvasH, dpr]);
+
+  const play = useCallback(() => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    setProgress(1);
-    return new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+    const v = bgVideoRef.current;
+    if (v) {
+      v.muted = true;
+      v.currentTime = 0;
+      void v.play().catch(() => {});
+    }
+    const start = performance.now();
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / CARD_ANIM_MS);
+      progressRef.current = p;
+      paint();
+      if (p < 1) rafRef.current = requestAnimationFrame(tick);
+      else bgVideoRef.current?.pause();
+    };
+    progressRef.current = 0;
+    rafRef.current = requestAnimationFrame(tick);
+  }, [paint]);
+
+  useEffect(() => {
+    if (!open || !canvasEl) return;
+    let alive = true;
+    // wait for the webfonts so the first frames use the final type
+    void (document.fonts?.ready ?? Promise.resolve()).then(() => alive && play());
+    return () => {
+      alive = false;
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      bgVideoRef.current?.pause();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, canvasEl]);
+
+  // one picture of the finished card (PNG / clipboard)
+  const renderPng = async (): Promise<Blob> => {
+    if (!specRef.current) throw new Error("no card");
+    await (document.fonts?.ready ?? Promise.resolve());
+    const v = bgVideoRef.current;
+    if (v && specRef.current.bg?.el === v) await seekVideo(v, 1);
+    const c = renderCardCanvas(specRef.current, 1, 2);
+    const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/png"));
+    if (!blob) throw new Error("no image");
+    return blob;
   };
 
-  const capture = async (pixelRatio = 2) => {
-    if (!shareRef.current) return null;
-    // <video> can't be rasterised by the DOM-to-image step — swap in a still frame first.
-    if (bgVideoRef.current) {
-      setBgFrame(await grabVideoFrame(1));
-      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-      await new Promise<void>((r) => setTimeout(r, 40));
-    }
-    try {
-      const opts = { pixelRatio, cacheBust: true, backgroundColor: "#050708", width: CW, height: CH };
-      // First pass warms the image cache (Safari/phones skip images on the first render), second pass is the real one
-      await toPng(shareRef.current, opts).catch(() => undefined);
-      return await toPng(shareRef.current, opts);
-    } finally {
-      if (bgVideoRef.current) setBgFrame(undefined);
-    }
-  };
+  if (!trade || !spec) return null;
 
   const fileBase = `trade-${trade.ticker}-${Date.now()}`;
+  const saveBlob = (blob: Blob, name: string) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
 
   const handleCopy = async () => {
     if (busy) return;
     setBusy(true);
     try {
-      await settle();
-      const dataUrl = await capture();
-      if (!dataUrl) throw new Error("no image");
-      const blob = await (await fetch(dataUrl)).blob();
+      const blob = await renderPng();
       try {
         await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
         toast.success("Copied to clipboard!", { description: "Paste it into Discord, X, or anywhere." });
       } catch {
-        const a = document.createElement("a");
-        a.href = dataUrl;
-        a.download = `${fileBase}.png`;
-        a.click();
+        saveBlob(blob, `${fileBase}.png`);
         toast.success("Downloaded share card");
       }
     } catch (e) {
@@ -370,13 +387,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
     if (busy) return;
     setBusy(true);
     try {
-      await settle();
-      const dataUrl = await capture();
-      if (!dataUrl) throw new Error("no image");
-      const a = document.createElement("a");
-      a.href = dataUrl;
-      a.download = `${fileBase}.png`;
-      a.click();
+      saveBlob(await renderPng(), `${fileBase}.png`);
       toast.success("Downloaded share card");
     } catch (e) {
       console.error(e);
@@ -398,36 +409,22 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
     const OUT_FPS = 60;
     const HOLD_MS = 1200;
     const SCALE = CW >= 1080 ? 1 : 1.5;
-    const animMs = animMsRef.current;
+    const animMs = CARD_ANIM_MS;
     let audioCtx: AudioContext | null = null;
     let audioSrc: AudioBufferSourceNode | null = null;
 
     try {
       setStatus("Preparing…");
-      setProgress(1);
       await (document.fonts?.ready ?? Promise.resolve());
-      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-      if (!shareRef.current) throw new Error("no card");
-      const items = extractLayout(shareRef.current, CW);
+      const sp = specRef.current;
+      if (!sp) throw new Error("no card");
 
-      // backdrop: playing video, still image, or none
-      let bg: { el: CanvasImageSource; w: number; h: number } | null = null;
-      const vid = bgVideoRef.current;
+      // a backdrop video plays from the start while it records
+      const vid = bgVideoRef.current && sp.bg?.el === bgVideoRef.current ? bgVideoRef.current : null;
       if (vid) {
         vid.muted = true;
         vid.loop = true;
-        if (vid.readyState < 2) await new Promise<void>((r) => { vid.onloadeddata = () => r(); setTimeout(r, 3000); });
-        vid.currentTime = 0;
-        await new Promise<void>((r) => { vid.onseeked = () => r(); setTimeout(r, 1000); });
-        bg = { el: vid, w: vid.videoWidth || 1080, h: vid.videoHeight || 1920 };
-      } else {
-        const src = bgImage ?? (options.showChart && !(options.showLine && priceLine) ? chartData || trade.chartImages?.[0] || trade.chartImage : undefined);
-        if (src) {
-          const img = new Image();
-          img.src = src;
-          await img.decode();
-          bg = { el: img, w: img.naturalWidth, h: img.naturalHeight };
-        }
+        await seekVideo(vid, 0);
       }
 
       const canvas = document.createElement("canvas");
@@ -436,50 +433,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
       const ctx = canvas.getContext("2d", { alpha: false })!;
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
-
-      const positive = trade.returned >= 0;
-      const risk = trade.risked > 0 ? trade.risked : 0;
-      const spec: RenderSpec = {
-        W: CW,
-        H: CH,
-        S: SCALE,
-        ratio: options.ratio,
-        options,
-        items,
-        positive,
-        long: trade.direction === "Long",
-        returned: trade.returned,
-        rowCount: items.filter((i) => i.g.startsWith("row-")).length,
-        pnlText: (ph) => {
-          const v = trade.returned * ph;
-          if (options.hideAmount) {
-            const pc = risk ? (v / risk) * 100 : 0;
-            return `${pc > 0 ? "+" : ""}${pc.toFixed(1)}%`;
-          }
-          return fmtMoney(v);
-        },
-        line: options.showLine ? priceLine : null,
-        recap:
-          options.style === "recap"
-            ? (() => {
-                const th = THEMES[options.theme] ?? THEMES.midnight;
-                const drawn = items.some((i) => i.t === "chart");
-                const long = trade.direction === "Long";
-                const live = (ph: number) =>
-                  drawn && priceLine
-                    ? liveResult(priceLine, lineFrac(ph, RECAP.lineA, RECAP.lineB, lineWarp(priceLine)), trade.returned, long)
-                    : trade.returned * Math.min(1, Math.max(0, (ph - RECAP.lineA) / (RECAP.lineB - RECAP.lineA)));
-                return {
-                  lineA: RECAP.lineA,
-                  lineB: RECAP.lineB,
-                  text: (ph: number) => recapText(live(ph), risk, options.hideAmount),
-                  badge: (ph: number) => ({ fill: live(ph) >= 0 ? th.pillPos : th.pillNeg, ink: th.ink }),
-                };
-              })()
-            : undefined,
-        bg,
-      };
-      renderFrame(ctx, spec, 0);
+      drawCard(ctx, sp, 0, SCALE);
 
       const stream = canvas.captureStream(OUT_FPS);
 
@@ -568,7 +522,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
             return;
           }
           lastDraw = el;
-          renderFrame(ctx, spec, Math.min(1, el / animMs));
+          drawCard(ctx, sp, Math.min(1, el / animMs), SCALE);
           if (el - lastStatus > 300) {
             lastStatus = el;
             setStatus(`Recording… ${Math.min(100, Math.round((el / TOTAL_MS) * 100))}%`);
@@ -590,11 +544,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
       }
 
       const blob = new Blob(chunks, { type: mime });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `${fileBase}.${mime.includes("mp4") ? "mp4" : "webm"}`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      saveBlob(blob, `${fileBase}.${mime.includes("mp4") ? "mp4" : "webm"}`);
       toast.success(mime.includes("mp4") ? "Downloaded 60fps HD video" : "Downloaded 60fps HD video (WebM)", {
         description: mime.includes("mp4") ? undefined : "Your browser doesn't support MP4 recording.",
       });
@@ -610,7 +560,8 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
       }
       setStatus(null);
       setBusy(false);
-      setProgress(1);
+      progressRef.current = 1;
+      paint();
     }
   };
 
@@ -641,61 +592,12 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
               </div>
             </div>
             <div ref={setPreviewBox} className="flex items-center justify-center overflow-hidden py-1">
-              <div
-                style={{
-                  width: Math.round(CW * previewScale),
-                  height: Math.round(CH * previewScale),
-                  overflow: "hidden",
-                  borderRadius: 14,
-                  border: "1px solid rgba(255,255,255,0.06)",
-                }}
-              >
-                <div
-                  style={{
-                    transform: `scale(${previewScale})`,
-                    transformOrigin: "top left",
-                    width: CW,
-                    height: CH,
-                  }}
-                >
-                  {options.style === "recap" ? (
-                  <RecapTradeCard
-                    ref={shareRef}
-                    trade={trade}
-                    entryPrice={entryPrice}
-                    exitPrice={exitPrice}
-                    size={size}
-                    displayName={displayName}
-                    handle={handle}
-                    chartSrc={chartData}
-                    options={options}
-                    progress={progress}
-                    bgImage={bgImage}
-                    bgVideoUrl={bgVideoUrl}
-                    bgFrame={bgFrame}
-                    line={priceLine}
-                  />
-                  ) : (
-                  <ShareableTradeCard
-                    ref={shareRef}
-                    trade={trade}
-                    entryPrice={entryPrice}
-                    exitPrice={exitPrice}
-                    size={size}
-                    displayName={displayName}
-                    handle={handle}
-                    avatarUrl={avatarData}
-                    chartSrc={chartData}
-                    options={options}
-                    progress={progress}
-                    bgImage={bgImage}
-                    bgVideoUrl={bgVideoUrl}
-                    bgFrame={bgFrame}
-                    line={priceLine}
-                  />
-                  )}
-                </div>
-              </div>
+              <canvas
+                ref={setCanvasEl}
+                width={Math.round(canvasW * dpr)}
+                height={Math.round(canvasH * dpr)}
+                style={{ width: canvasW, height: canvasH, borderRadius: 14, border: "1px solid rgba(255,255,255,0.06)", display: "block" }}
+              />
             </div>
           </div>
 
@@ -704,20 +606,6 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
             {/* look */}
             <section className="space-y-2.5">
               <Cap>Look</Cap>
-              <div className="grid grid-cols-2 gap-1 rounded-xl border border-border/60 bg-foreground/[0.03] p-1">
-                {(["recap", "classic"] as const).map((st) => (
-                  <button
-                    key={st}
-                    type="button"
-                    onClick={() => set("style", st)}
-                    className={`rounded-lg py-1.5 text-[11px] font-semibold capitalize transition ${
-                      options.style === st ? "bg-primary/15 text-primary shadow-[inset_0_0_0_1px_rgba(var(--theme-ui-rgb),0.45)]" : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {st}
-                  </button>
-                ))}
-              </div>
               <div className="grid grid-cols-4 gap-1 rounded-xl border border-border/60 bg-foreground/[0.03] p-1">
                 {RATIO_LIST.map((r) => (
                   <button
@@ -758,7 +646,6 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
               <div className="grid grid-cols-2 gap-1.5">
                 <Chip label="Prices" hint="Entry & exit levels" on={options.showPrices} onChange={(v) => set("showPrices", v)} />
                 <Chip label="Size" hint="Contracts / position size" on={options.showSize} onChange={(v) => set("showSize", v)} />
-                <Chip label="Setup tags" hint="Confluences used on this trade" on={options.showSetup} onChange={(v) => set("showSetup", v)} />
                 <Chip label="Date" hint="Execution date in the header" on={options.showDate} onChange={(v) => set("showDate", v)} />
                 <Chip label="Username" hint={`${displayName} @${handle}`} on={options.showUsername} onChange={(v) => set("showUsername", v)} />
                 <Chip label="Logo" hint="Essence mark at the top" on={options.showLogo} onChange={(v) => set("showLogo", v)} />

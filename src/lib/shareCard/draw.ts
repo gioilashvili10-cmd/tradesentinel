@@ -206,7 +206,7 @@ export function drawCard(ctx0: CanvasRenderingContext2D, spec: CardSpec, pIn: nu
   if (spec.bg) {
     ctx.save();
     ctx.globalAlpha = (0.3 + 0.7 * bgA) * (1 - o.dim);
-    if (o.blurChart && "filter" in ctx) ctx.filter = "blur(14px)";
+    if (spec.bg.blur && "filter" in ctx) ctx.filter = "blur(14px)";
     drawCover(ctx, spec.bg.el, spec.bg.w, spec.bg.h, W, H);
     ctx.restore();
   } else {
