@@ -36,12 +36,12 @@ export function ProLock({
       <div aria-hidden className="pg-streaks"><i /><i /><i /><i /><i /></div>
       <div className={cn("pg-card relative", compact ? "w-full max-w-[400px] p-6" : "w-full max-w-[440px] p-8")}>
         <span className="pg-chip"><Lock className="h-3 w-3" strokeWidth={2.2} />Pro</span>
-        <h3 className={cn("mt-4 font-semibold tracking-tight text-[#0b0b0c]", compact ? "text-[21px]" : "text-[26px]")}>{title}</h3>
-        <p className="mt-2 text-[14.5px] leading-relaxed text-[#6b6b70]">{blurb}</p>
+        <h3 className={cn("pg-title mt-4 w-fit max-w-full font-semibold tracking-tight", compact ? "text-[21px]" : "text-[26px]")} style={{ ["--d" as string]: "120ms" }}>{title}</h3>
+        <p className="pg-blurb mt-2 text-[14.5px] leading-relaxed" style={{ ["--d" as string]: "260ms" }}>{blurb}</p>
         {points && points.length > 0 && !compact && (
-          <ul className="mt-5 space-y-2 text-[13.5px] text-[#303034]">
-            {points.map((p) => (
-              <li key={p} className="flex items-center gap-2.5">
+          <ul className="mt-5 space-y-2 text-[13.5px]">
+            {points.map((p, i) => (
+              <li key={p} className="pg-pt flex items-center gap-2.5" style={{ ["--d" as string]: `${400 + i * 110}ms` }}>
                 <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[#0b0b0c]/70" />
                 {p}
               </li>

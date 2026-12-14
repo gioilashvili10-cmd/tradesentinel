@@ -4349,6 +4349,28 @@ html .isl .isl-nav-item:active .isl-nav-icon { transform: scale(0.92); }
   box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 40px 90px -30px rgba(0,0,0,.95), 0 0 0 1px rgba(255,255,255,.08);
   animation: pg-in 520ms cubic-bezier(.2,.8,.2,1) both;
 }
+/* The words on the light card. The global text-colour rule (html body :where(h3, p, li …)) paints every heading with the
+   user's text colour, which on this pale card left the words washed out, so these win it by specificity. They rise in with a
+   blur, then a soft glint travels over them from left to right every few seconds. */
+html body .pg-card .pg-title,
+html body .pg-card .pg-blurb {
+  --pg-base: #0b0b0c; --pg-hi: #9c9ca4;
+  color: var(--pg-base) !important;
+  -webkit-text-fill-color: transparent;
+  background-image: linear-gradient(100deg, var(--pg-base) 0%, var(--pg-base) 40%, var(--pg-hi) 50%, var(--pg-base) 60%, var(--pg-base) 100%);
+  background-size: 260% 100%; background-position: 100% 0; background-repeat: no-repeat;
+  -webkit-background-clip: text; background-clip: text;
+  animation: pg-rise 760ms cubic-bezier(.2,.8,.2,1) both var(--d, 0ms), pg-glint 5.2s cubic-bezier(.5,.05,.3,1) infinite calc(var(--d, 0ms) + 1100ms);
+}
+html body .pg-card .pg-blurb { --pg-base: #5d5d63; --pg-hi: #0b0b0c; }
+html body .pg-card .pg-pt { color: #303034 !important; animation: pg-rise 700ms cubic-bezier(.2,.8,.2,1) both var(--d, 0ms); }
+html body .pg-card .pg-chip, html body .pg-card .pg-key { animation: none; }
+@keyframes pg-rise { from { opacity: 0; transform: translateY(12px); filter: blur(7px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes pg-glint { 0% { background-position: 100% 0; } 58%, 100% { background-position: 0% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  html body .pg-card .pg-title, html body .pg-card .pg-blurb { animation: none; -webkit-text-fill-color: currentColor; background: none; }
+  html body .pg-card .pg-pt { animation: none; }
+}
 @keyframes pg-in { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
 .pg-chip { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; background: #0b0b0c; color: #f4f4f5; padding: 5px 11px; font: 600 11.5px/1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .04em; box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 2px 6px -2px rgba(0,0,0,.5); }
 .pg-key {
