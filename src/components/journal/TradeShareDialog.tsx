@@ -22,6 +22,7 @@ import {
   type TradeShareOptions,
 } from "@/lib/shareCard/model";
 import { drawCard, renderCardCanvas } from "@/lib/shareCard/draw";
+import { pickQuality } from "@/lib/shareCard/record";
 
 interface Props {
   trade: Trade | null;
@@ -406,9 +407,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     setBusy(true);
 
-    const OUT_FPS = 60;
     const HOLD_MS = 1200;
-    const SCALE = CW >= 1080 ? 1 : 1.5;
     const animMs = CARD_ANIM_MS;
     let audioCtx: AudioContext | null = null;
     let audioSrc: AudioBufferSourceNode | null = null;
@@ -426,6 +425,16 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
         vid.loop = true;
         await seekVideo(vid, 0);
       }
+
+      // Recording happens in real time: if this device cannot draw and encode 1080p60 fast enough the video glitches, so the
+      // card is test-recorded for a moment first and the best quality that keeps up is used.
+      setStatus("Checking this device…");
+      const probeMime = ["video/mp4;codecs=avc1.64002A", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m));
+      const quality = probeMime ? await pickQuality(sp, CW, CH, probeMime) : { scale: 1, fps: 60 };
+      const OUT_FPS = quality.fps;
+      const SCALE = quality.scale;
+      if (vid) await seekVideo(vid, 0);
+      setStatus("Preparing…");
 
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(CW * SCALE);

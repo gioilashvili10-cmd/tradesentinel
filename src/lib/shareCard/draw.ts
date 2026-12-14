@@ -17,6 +17,7 @@ import {
 } from "@/lib/tradeLine";
 import { RATIOS, RECAP, THEMES, clamp01, phase, tickerFlag, type CardSpec } from "./model";
 
+const LOGO = typeof Path2D === "undefined" ? (null as unknown as Path2D) : new Path2D(LOGO_PATH);
 const FONT = "'Plus Jakarta Sans','Inter',system-ui,sans-serif";
 
 /** Result text: dollars (with thousands separators) or the % of the risk. */
@@ -40,6 +41,16 @@ function roundRect(ctx: Ctx, x: number, y: number, w: number, h: number, r: numb
   ctx.closePath();
 }
 
+type Geom = ReturnType<typeof projectLine>;
+let geomKey: { line: unknown; w: number; h: number; r: number; geom: Geom } | null = null;
+/** projecting the line is the heaviest bit of a frame and its result never changes while the card plays */
+function projected(line: Parameters<typeof projectLine>[0], w: number, h: number, r: number): Geom {
+  if (geomKey && geomKey.line === line && geomKey.w === w && geomKey.h === h && geomKey.r === r) return geomKey.geom;
+  const geom = projectLine(line, w, h, r);
+  geomKey = { line, w, h, r, geom };
+  return geom;
+}
+
 interface TextOpts {
   font: string;
   color: string;
@@ -51,6 +62,8 @@ interface TextOpts {
 }
 
 /** Draw a line of text; returns its width. */
+let SHADOWS = true;
+
 function text(ctx: Ctx, S: number, str: string, x: number, y: number, o: TextOpts): number {
   ctx.save();
   ctx.font = o.font;
@@ -59,7 +72,7 @@ function text(ctx: Ctx, S: number, str: string, x: number, y: number, o: TextOpt
   ctx.textBaseline = o.base ?? "alphabetic";
   ctx.globalAlpha *= o.alpha ?? 1;
   if ("letterSpacing" in ctx) ctx.letterSpacing = `${o.ls ?? 0}px`;
-  if (o.shadow) {
+  if (o.shadow && SHADOWS) {
     ctx.shadowColor = "rgba(0,0,0,0.65)";
     ctx.shadowBlur = 18 * S;
     ctx.shadowOffsetY = 2 * S;
@@ -188,6 +201,7 @@ export function drawCard(ctx0: CanvasRenderingContext2D, spec: CardSpec, pIn: nu
   const ctx = ctx0 as Ctx;
   const p = clamp01(pIn);
   const o = spec.options;
+  SHADOWS = !!spec.bg;
   const th = THEMES[o.theme] ?? THEMES.midnight;
   const { w: W, h: H } = RATIOS[o.ratio] ?? RATIOS["4:5"];
   const landscape = o.ratio === "16:9";
@@ -298,11 +312,13 @@ export function drawCard(ctx0: CanvasRenderingContext2D, spec: CardSpec, pIn: nu
       ctx.save();
       ctx.translate(x, cy - ls / 2);
       ctx.scale(ls / 100, ls / 100);
-      ctx.shadowColor = "rgba(0,0,0,0.65)";
-      ctx.shadowBlur = 18 * S;
-      ctx.shadowOffsetY = 2 * S;
+      if (SHADOWS) {
+        ctx.shadowColor = "rgba(0,0,0,0.65)";
+        ctx.shadowBlur = 18 * S;
+        ctx.shadowOffsetY = 2 * S;
+      }
       ctx.fillStyle = "#ffffff";
-      ctx.fill(new Path2D(LOGO_PATH), "evenodd");
+      ctx.fill(LOGO, "evenodd");
       ctx.restore();
       x += ls + px(20);
       x += text(ctx, S, "ESSENCE", x, cy + 1, { font: `800 ${px(44)}px ${FONT}`, color: "#ffffff", base: "middle", shadow: true, ls: -0.02 * px(44) }) + px(20);
@@ -325,7 +341,7 @@ export function drawCard(ctx0: CanvasRenderingContext2D, spec: CardSpec, pIn: nu
     if (boxW > 200 && boxH > 150) {
       const boxX = padX + Math.round((cw - boxW) / 2);
       const boxY = zoneTop + (zoneH - boxH) / 2;
-      const geom = projectLine(line, boxW, boxH, markR);
+      const geom = projected(line, boxW, boxH, markR);
       const warp = lineWarp(line);
       const lf = lineFrac(p, RECAP.lineA, RECAP.lineB, warp);
       live = liveResult(line, lf, spec.returned, spec.long);
@@ -461,9 +477,11 @@ export function drawCard(ctx0: CanvasRenderingContext2D, spec: CardSpec, pIn: nu
       x += text(ctx, S, "|", x, cy + 1, { font, color: "rgba(255,255,255,0.35)", base: "middle", shadow: true }) + gap;
     }
     ctx.save();
-    ctx.shadowColor = "rgba(0,0,0,0.65)";
-    ctx.shadowBlur = 18 * S;
-    ctx.shadowOffsetY = 2 * S;
+    if (SHADOWS) {
+      ctx.shadowColor = "rgba(0,0,0,0.65)";
+      ctx.shadowBlur = 18 * S;
+      ctx.shadowOffsetY = 2 * S;
+    }
     drawGlobe(ctx, x, cy - fs / 2, fs);
     ctx.restore();
     x += fs + gap * 0.4;
