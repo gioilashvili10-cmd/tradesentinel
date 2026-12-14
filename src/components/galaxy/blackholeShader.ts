@@ -31,7 +31,7 @@ const float BCRIT = 5.196152;   // 3*sqrt(3): shadow radius in units of GM/c^2
 const float RIN = 6.0;          // ISCO
 const float ROUT = 27.0;
 const float RS = 46.0;          // where the ray integration starts
-const int NSTEP = 340;
+const int NSTEP = 560;
 
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vnoise(vec2 p) {
@@ -89,11 +89,13 @@ void main() {
     float r = 1.0 / u;
     if (r < 2.04) { T = 0.0; break; }           // fell through the horizon
     if (du < 0.0 && r > RS * 0.995) break;      // escaped
-    float h = mix(0.028, 0.085, smoothstep(9.0, 42.0, r));
+    // fine steps near the photon sphere, where rays wind round the hole several times; coarse steps far away
+    float h = mix(0.03, 0.09, smoothstep(9.0, 42.0, r));
+    h = min(h, mix(0.016, h, smoothstep(2.6, 5.4, r)));
     // position and height above the disc plane
     float cp = cos(phi), sp = sin(phi);
     vec3 pos = r * (cp * e1 + sp * th);
-    float H = 0.05 * r + 0.12;
+    float H = 0.026 * r + 0.07;
     if (r > RIN - 1.2 && r < ROUT + 2.0 && abs(pos.y) < 3.4 * H) {
       float ang = atan(pos.z, pos.x);
       float om = pow(r, -1.5);
@@ -101,20 +103,20 @@ void main() {
       vec2 pr2 = vec2(pos.x * ca + pos.z * sa, -pos.x * sa + pos.z * ca);   // co-rotating coordinates (shear gives the spiral structure)
       float big = fbm(pr2 * 0.34 + 3.7);
       float fine = fbm(pr2 * 1.15 + vec2(8.3, 1.9));
-      float lane = vnoise(vec2(log(r) * 9.0, 1.7)) ;                       // concentric density lanes
-      float tur = clamp(0.22 + 1.25 * big * (0.55 + 0.9 * fine) , 0.0, 2.4) * (0.72 + 0.5 * lane);
+      float lane = 0.55 * vnoise(vec2(log(r) * 9.0, 1.7)) + 0.45 * vnoise(vec2(log(r) * 23.0, 6.1));   // concentric density lanes
+      float tur = clamp(0.12 + 1.5 * big * (0.4 + 1.1 * fine), 0.0, 2.6) * (0.55 + 0.9 * lane);
       float radial = smoothstep(RIN - 0.9, RIN + 1.1, r) * (1.0 - smoothstep(ROUT - 9.0, ROUT, r));
       float vert = exp(-0.5 * (pos.y * pos.y) / (H * H * 0.5));
       float dens = radial * vert * tur;
       if (dens > 0.004) {
         float g = sqrt(max(0.02, 1.0 - 3.0 / r)) / (1.0 - om * Lz * 1.0);
         g = clamp(g, 0.25, 2.4);
-        float T0 = pow(RIN / r, 0.75) * 1.1;
-        float em = pow(RIN / r, 2.4) * 3.2 * (0.45 + 0.8 * tur);
+        float T0 = pow(RIN / r, 0.75) * 1.35;
+        float em = pow(RIN / r, 2.2) * 7.5 * (0.4 + 0.9 * tur);
         float I = em * g * g * g;
         vec3 col = tcol(T0 * g) * I;
         float ds = r * h;
-        float a = 1.0 - exp(-2.4 * dens * ds / H);
+        float a = 1.0 - exp(-3.2 * dens * ds / H);
         acc += T * a * col;
         T *= 1.0 - a;
         if (T < 0.02) break;
@@ -128,8 +130,16 @@ void main() {
     phi += h;
   }
 
+  // the photon ring: light that has circled the hole once or more piles up on the critical curve as one thin, hot thread all
+  // the way round. Rays that graze it are cut short by the step budget, so its brightness (strongest on the approaching side,
+  // where the Doppler boost is) is added analytically; it is stable in time, only the lighting along it changes.
+  float ang = atan(v0, u0);
+  float beam = 0.5 - 0.5 * cos(ang);
+  float ring = exp(-pow((pr - 1.012) / 0.014, 2.0));
+  acc += tcol(0.9 + 1.1 * beam) * ring * (0.35 + 1.6 * beam * beam) * 1.5;
+
   // exposure: soft shoulder so the hottest regions go white without clipping the whole disc
-  vec3 c = vec3(1.0) - exp(-acc * 0.55 * uBoost);
+  vec3 c = vec3(1.0) - exp(-acc * 0.5 * uBoost);
   c = pow(c, vec3(0.92));
   // a little dither against banding in the dark gradients
   c += (hash(gl_FragCoord.xy + uTime) - 0.5) / 255.0;

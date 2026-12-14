@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createBlackHoleGL } from "./blackholeShader";
 import type { Trade } from "@/lib/trades";
 
 /* A trading journal as a galaxy: every trade is a star (size = how much it made or lost, colour = win / loss),
@@ -238,6 +239,11 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
     const bhc = bh.getContext("2d")!;
     const bhImg = bhc.createImageData(BH_W, BH_H);
     const bhd = bhImg.data;
+    // The real thing: a null-geodesic ray tracer on the GPU (blackholeShader.ts). The CPU renderer below stays as the fallback
+    // for browsers without WebGL.
+    const GL_W = 704, GL_H = 352;
+    const bhGL = createBlackHoleGL(GL_W, GL_H, BH_U);
+    if (bhGL) { bh.width = GL_W; bh.height = GL_H; }
     const mkSmall = (w: number, h: number) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
     const bl1 = mkSmall(96, 48), bl2 = mkSmall(24, 12);
     const bl1c = bl1.getContext("2d")!, bl2c = bl2.getContext("2d")!;
@@ -585,7 +591,13 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
         flare *= Math.exp(-dt * 1.0);
         if (e.ripple !== lastRipple) { lastRipple = e.ripple; flare = Math.max(flare, 0.6); }
         if ((bhFrame++ % every) === 0) {
-          renderBH(bhPhase, Math.max(Math.abs(sp), 0.04), e.pitch >= 0 ? 1 : -1);
+          if (bhGL) {
+            const sAbs = Math.max(Math.abs(sp), 0.04);
+            bhS = sAbs;
+            bhGL.render(bhPhase, (e.pitch >= 0 ? 1 : -1) * Math.asin(Math.min(0.999, sAbs)), 3.1 + 2.9 * sAbs, 1);
+            bhc.clearRect(0, 0, GL_W, GL_H);
+            bhc.drawImage(bhGL.canvas, 0, 0);
+          } else renderBH(bhPhase, Math.max(Math.abs(sp), 0.04), e.pitch >= 0 ? 1 : -1);
           bl1c.clearRect(0, 0, 96, 48); bl1c.drawImage(bh, 0, 0, 96, 48);
           bl2c.clearRect(0, 0, 24, 12); bl2c.drawImage(bl1, 0, 0, 24, 12);
         }
@@ -711,7 +723,7 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
       ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
     };
     raf = requestAnimationFrame(draw);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); window.clearInterval(themeTimer); };
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); window.clearInterval(themeTimer); bhGL?.dispose(); };
   }, []);
 
   /* ---------- input ---------- */
