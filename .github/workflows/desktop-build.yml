@@ -1,11 +1,13 @@
 name: Build Essence Desktop (Windows)
 
-# Manual or tag-triggered only: pushes to the website branch must never build or publish the desktop app.
-# The result is an UNSIGNED TEST installer uploaded as a workflow artifact. Signing and publishing come in a later phase
+# Runs only when something under desktop/ (or this file) changes, on a desktop-v* tag, or by hand once the file is on the default branch.
+# It never publishes anything: the result is an UNSIGNED TEST installer uploaded as a workflow artifact. Signing and publishing come in a later phase
 # (see documentation/desktop-architecture.md); no signing key is used or needed here.
 on:
   workflow_dispatch:
   push:
+    branches: [migrate-off-lovable]
+    paths: ["desktop/**", ".github/workflows/desktop-build.yml"]
     tags: ["desktop-v*"]
 
 permissions:
