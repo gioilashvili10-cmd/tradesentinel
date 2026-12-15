@@ -150,14 +150,15 @@ function roundedTag(path: Path2D, pts: Array<[number, number]>, rad: number[]) {
 }
 
 /**
- * The B / S marker: a tag with a pointed end, solid green (buy) or red (sell) with a white letter. The point sits exactly on the
+ * The B / S marker: a flat tag with a rounded point, solid green (buy) or red (sell) and a bold white letter. Proportions are
+ * taken from the design reference: 45-degree shoulders, a tall body, softly rounded corners. The point sits exactly on the
  * price line; the tag hangs below it for a buy (point up) and stands above it for a sell (point down).
  */
 function drawPin(ctx: Ctx, r: number, side: string, alpha: number) {
   const col = side === "B" ? MARK_COLORS.entry : MARK_COLORS.exit;
-  const R = r * PIN.k * 1.75; // half the tag's width
+  const R = r * PIN.k * 1.6; // half the tag's width
   const dir = pinDir(side);
-  const tipH = 0.95 * R, bodyH = 1.85 * R;
+  const tipH = 1.1 * R, bodyH = 2.5 * R;
   const pts: Array<[number, number]> = [
     [0, 0],
     [R, dir * tipH],
@@ -166,54 +167,31 @@ function drawPin(ctx: Ctx, r: number, side: string, alpha: number) {
     [-R, dir * tipH],
   ];
   const body = new Path2D();
-  roundedTag(body, pts, [R * 0.2, R * 0.3, R * 0.42, R * 0.42, R * 0.3]);
+  roundedTag(body, pts, [R * 0.2, R * 0.62, R * 0.48, R * 0.48, R * 0.62]);
   const cy = dir * (tipH + bodyH * 0.5);
   ctx.save();
   ctx.globalAlpha *= alpha;
-  // the glow the tag throws on the card
-  const gl = ctx.createRadialGradient(0, cy, 0, 0, cy, R * 2.6);
-  gl.addColorStop(0, withAlpha(col, 0.34));
-  gl.addColorStop(0.5, withAlpha(col, 0.1));
+  // a faint glow so the tag lifts off the card, then the flat tag itself
+  const gl = ctx.createRadialGradient(0, cy, 0, 0, cy, R * 2.8);
+  gl.addColorStop(0, withAlpha(col, 0.26));
+  gl.addColorStop(0.55, withAlpha(col, 0.07));
   gl.addColorStop(1, withAlpha(col, 0));
   ctx.fillStyle = gl;
   ctx.beginPath();
-  ctx.arc(0, cy, R * 2.6, 0, Math.PI * 2);
+  ctx.arc(0, cy, R * 2.8, 0, Math.PI * 2);
   ctx.fill();
-  // a soft contact shadow, then the tag with a gentle top light
-  for (const [dy, a, grow] of [[0.2, 0.16, 0.16], [0.14, 0.2, 0.08], [0.08, 0.26, 0]] as const) {
-    ctx.save();
-    ctx.translate(0, R * dy);
-    ctx.fillStyle = `rgba(0,0,0,${a})`;
-    ctx.strokeStyle = `rgba(0,0,0,${a})`;
-    ctx.lineWidth = R * grow * 2;
-    ctx.lineJoin = "round";
-    ctx.fill(body);
-    if (grow) ctx.stroke(body);
-    ctx.restore();
-  }
-  const g = ctx.createLinearGradient(0, cy - R * 1.5, 0, cy + R * 1.5);
-  g.addColorStop(0, tint(col, 0.16));
-  g.addColorStop(0.55, col);
-  g.addColorStop(1, tint(col, -0.22));
-  ctx.fillStyle = g;
+  ctx.save();
+  ctx.translate(0, R * 0.12);
+  ctx.fillStyle = "rgba(0,0,0,0.3)";
   ctx.fill(body);
-  ctx.strokeStyle = "rgba(255,255,255,0.5)";
-  ctx.lineWidth = Math.max(1, R * 0.05);
-  ctx.lineJoin = "round";
-  ctx.stroke(body);
+  ctx.restore();
+  ctx.fillStyle = col;
+  ctx.fill(body);
   ctx.fillStyle = "#ffffff";
-  ctx.font = `800 ${R * 1.28}px ${FONT}`;
+  ctx.font = `800 ${R * 1.55}px ${FONT}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(side, 0, cy + R * 0.04);
-  // the exact spot on the line
-  ctx.fillStyle = "#ffffff";
-  ctx.strokeStyle = col;
-  ctx.lineWidth = Math.max(1, R * 0.08);
-  ctx.beginPath();
-  ctx.arc(0, 0, Math.max(2, R * 0.15), 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
+  ctx.fillText(side, 0, cy + R * 0.05);
   ctx.restore();
 }
 
