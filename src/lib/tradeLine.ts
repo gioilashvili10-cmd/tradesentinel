@@ -463,7 +463,7 @@ export function clipX(pts: Array<[number, number]>, xa: number, xb: number): Arr
 export const pointsToPath = (p: Array<[number, number]>) => p.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
 
 /** Colours of the two markers (fixed: green = entry, muted red = exit). */
-export const MARK_COLORS = { entry: "#2fbf86", exit: "#cf5a60", entryInk: "#04140d", exitInk: "#ffffff" } as const;
+export const MARK_COLORS = { entry: "#22c55e", exit: "#ee3f43", entryInk: "#04140d", exitInk: "#ffffff" } as const;
 
 /** "#rrggbb" -> [r,g,b] */
 function hexRgb(hex: string): [number, number, number] {

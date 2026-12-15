@@ -9,7 +9,6 @@ import {
   liveResult,
   markPop,
   pinDir,
-  pinPath,
   projectLine,
   tint,
   visiblePoints,
@@ -137,51 +136,82 @@ function drawGlobe(ctx: Ctx, x: number, y: number, s: number) {
 }
 
 /** The entry / exit marker: a map pin whose tip is the point of the line (a buy below it, a sell above it). */
+/** A rounded polygon through `pts`, each corner rounded by its own radius (a tag: one pointed end, three soft corners). */
+function roundedTag(path: Path2D, pts: Array<[number, number]>, rad: number[]) {
+  const n = pts.length;
+  const mid = (a: [number, number], b: [number, number]): [number, number] => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const start = mid(pts[n - 1], pts[0]);
+  path.moveTo(start[0], start[1]);
+  for (let i = 0; i < n; i++) {
+    const c = pts[i], nx = pts[(i + 1) % n];
+    path.arcTo(c[0], c[1], nx[0], nx[1], rad[i]);
+  }
+  path.closePath();
+}
+
+/**
+ * The B / S marker: a tag with a pointed end, solid green (buy) or red (sell) with a white letter. The point sits exactly on the
+ * price line; the tag hangs below it for a buy (point up) and stands above it for a sell (point down).
+ */
 function drawPin(ctx: Ctx, r: number, side: string, alpha: number) {
-  const col = side === "B" ? MARK_COLORS.entry : MARK_COLORS.exit; // a buy is green and a sell is red
-  const R = r * PIN.k;
+  const col = side === "B" ? MARK_COLORS.entry : MARK_COLORS.exit;
+  const R = r * PIN.k * 1.75; // half the tag's width
   const dir = pinDir(side);
-  const cy = dir * PIN.d * R;
+  const tipH = 0.95 * R, bodyH = 1.85 * R;
+  const pts: Array<[number, number]> = [
+    [0, 0],
+    [R, dir * tipH],
+    [R, dir * (tipH + bodyH)],
+    [-R, dir * (tipH + bodyH)],
+    [-R, dir * tipH],
+  ];
+  const body = new Path2D();
+  roundedTag(body, pts, [R * 0.2, R * 0.3, R * 0.42, R * 0.42, R * 0.3]);
+  const cy = dir * (tipH + bodyH * 0.5);
   ctx.save();
   ctx.globalAlpha *= alpha;
-  const gl = ctx.createRadialGradient(0, cy, 0, 0, cy, R * 2.4);
-  gl.addColorStop(0, withAlpha(col, 0.4));
-  gl.addColorStop(0.5, withAlpha(col, 0.12));
+  // the glow the tag throws on the card
+  const gl = ctx.createRadialGradient(0, cy, 0, 0, cy, R * 2.6);
+  gl.addColorStop(0, withAlpha(col, 0.34));
+  gl.addColorStop(0.5, withAlpha(col, 0.1));
   gl.addColorStop(1, withAlpha(col, 0));
   ctx.fillStyle = gl;
   ctx.beginPath();
-  ctx.arc(0, cy, R * 2.4, 0, Math.PI * 2);
+  ctx.arc(0, cy, R * 2.6, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = withAlpha(col, 0.5);
-  ctx.lineWidth = Math.max(1, R * 0.07);
-  ctx.beginPath();
-  ctx.arc(0, 0, R * 0.62, 0, Math.PI * 2);
-  ctx.stroke();
-  const bg = ctx.createLinearGradient(0, cy - R, 0, cy + R);
-  bg.addColorStop(0, tint(col, 0.4));
-  bg.addColorStop(0.55, col);
-  bg.addColorStop(1, tint(col, -0.4));
-  const body = new Path2D(pinPath(R, dir));
-  ctx.fillStyle = bg;
+  // a soft contact shadow, then the tag with a gentle top light
+  for (const [dy, a, grow] of [[0.2, 0.16, 0.16], [0.14, 0.2, 0.08], [0.08, 0.26, 0]] as const) {
+    ctx.save();
+    ctx.translate(0, R * dy);
+    ctx.fillStyle = `rgba(0,0,0,${a})`;
+    ctx.strokeStyle = `rgba(0,0,0,${a})`;
+    ctx.lineWidth = R * grow * 2;
+    ctx.lineJoin = "round";
+    ctx.fill(body);
+    if (grow) ctx.stroke(body);
+    ctx.restore();
+  }
+  const g = ctx.createLinearGradient(0, cy - R * 1.5, 0, cy + R * 1.5);
+  g.addColorStop(0, tint(col, 0.16));
+  g.addColorStop(0.55, col);
+  g.addColorStop(1, tint(col, -0.22));
+  ctx.fillStyle = g;
   ctx.fill(body);
-  ctx.strokeStyle = "rgba(255,255,255,0.82)";
-  ctx.lineWidth = Math.max(1.2, R * 0.08);
+  ctx.strokeStyle = "rgba(255,255,255,0.5)";
+  ctx.lineWidth = Math.max(1, R * 0.05);
   ctx.lineJoin = "round";
   ctx.stroke(body);
-  ctx.fillStyle = "rgba(7,10,9,0.9)";
-  ctx.beginPath();
-  ctx.arc(0, cy, R * PIN.inner, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = tint(col, 0.5);
-  ctx.font = `800 ${R * 0.98}px ${FONT}`;
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `800 ${R * 1.28}px ${FONT}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(side, 0, cy + 1);
+  ctx.fillText(side, 0, cy + R * 0.04);
+  // the exact spot on the line
   ctx.fillStyle = "#ffffff";
   ctx.strokeStyle = col;
-  ctx.lineWidth = Math.max(1, R * 0.07);
+  ctx.lineWidth = Math.max(1, R * 0.08);
   ctx.beginPath();
-  ctx.arc(0, 0, Math.max(2, R * 0.16), 0, Math.PI * 2);
+  ctx.arc(0, 0, Math.max(2, R * 0.15), 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   ctx.restore();
