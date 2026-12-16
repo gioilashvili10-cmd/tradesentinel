@@ -29,6 +29,8 @@ import { DEFAULT_RULES, dayKeyOf, type PropRules } from "@/lib/backtest/prop";
 import { FirmRulesPicker } from "@/components/backtest/FirmRules";
 import { setChartTz, tzLabel, wallDate } from "@/lib/backtest/axis";
 import { deleteSession, deleteSessionRec, loadSessionRecs, loadSessions, restoreSessionRecs, saveSessionRec, type SavedSession, type SessionRec } from "@/lib/backtest/sessions";
+import { libraryBars } from "@/lib/backtest/library";
+import { LibraryPanel } from "@/components/backtest/LibraryPanel";
 import { deleteSessionBars, getSessionBars, getSessionBarsLoose, putSessionBars } from "@/lib/backtest/barsCache";
 import { supabase } from "@/integrations/supabase/client";
 import { SessionsHub } from "@/components/backtest/SessionsHub";
@@ -152,6 +154,12 @@ function BacktestPage() {
     const d = (args as { data: { symbol: string; from: string; days: number; tier?: "fine" | "hour"; aggMin?: number } }).data;
     const hour = d.tier === "hour";
     const agg = post ?? d.aggMin ?? 1; // the server sends 1-minute candles; coarser ones are merged here
+    // 0) the admin's own library (parquet files kept in this browser): no network and no provider needed
+    try {
+      const f0 = Date.parse(d.from + "T00:00:00Z");
+      const lib = await libraryBars(d.symbol, f0, f0 + d.days * 86_400_000, hour ? 60 : agg);
+      if (lib && lib.length >= (hour ? 20 : 100)) return { ok: true, bars: tidyBars(lib) };
+    } catch { /* library unreadable: use the provider */ }
     // 1) the browser's own copy
     let store: Cache | null = null;
     const ck = barsCacheUrl(d);
@@ -1911,6 +1919,7 @@ function BacktestPage() {
                 </button>
               </div>
             </NwPanel>
+            <LibraryPanel />
           </>
         )}
         {picker?.mode === "setup" && <SymbolSearch mode="multi" selected={[symbol, ...others]} primary={symbol} seed={picker.seed} customs={customs} onPick={togglePick} onClose={() => setPicker(null)} />}
