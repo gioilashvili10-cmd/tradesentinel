@@ -39,14 +39,14 @@ export function LibraryPanel() {
     <div className="nw" style={{ marginTop: 16 }}>
       <NwSection title="My data library" aside={
         files.length > 0 ? (
-          <button type="button" className="nw-link" disabled={!!busy} onClick={async () => { if (confirm("Remove all imported files from this browser?")) { await clearLibrary(); await refresh(); } }}>
-            <Trash2 className="mr-1 inline h-3.5 w-3.5" />Clear
+          <button type="button" className="nw-link" disabled={!!busy} onClick={async () => { if (confirm("Remove the copies kept in this browser? The files saved in the cloud stay, and are downloaded again when needed.")) { await clearLibrary(); await refresh(); } }}>
+            <Trash2 className="mr-1 inline h-3.5 w-3.5" />Clear this browser
           </button>
         ) : undefined
       }>
         <p className="nw-hint" style={{ marginBottom: 10 }}>
-          Import your 1-minute parquet files (<code>es_1min_2011.parquet</code>, <code>nq_…</code>, <code>gc_…</code>). They stay in this browser only, and the replay uses them
-          before any paid data source. Times are read as UTC.
+          Import your 1-minute parquet files (<code>es_1min_2011.parquet</code>, <code>nq_…</code>, <code>gc_…</code>). Each one is saved to your private cloud storage
+          (admin only), so it is there on any device and after any cache clean; the replay uses it before any paid data source. Times are read as UTC.
         </p>
         <input ref={input} type="file" accept=".parquet" multiple hidden onChange={(e) => void add(e.target.files)} />
         <button type="button" className="nw-link" disabled={!!busy} onClick={() => input.current?.click()}>
@@ -65,7 +65,7 @@ export function LibraryPanel() {
                 <div className="min-w-0">
                   <div className="font-medium text-foreground">{NAMES[r]}</div>
                   <div className="text-muted-foreground">
-                    {f.length} {f.length === 1 ? "year" : "years"} · {day(f[0].from)} → {day(f[f.length - 1].to)} · {f.reduce((n, x) => n + x.bars, 0).toLocaleString()} candles · {mb(f.reduce((n, x) => n + x.size, 0))}
+                    {f.length} {f.length === 1 ? "year" : "years"} · {day(f[0].from)} → {day(f[f.length - 1].to)} · {mb(f.reduce((n, x) => n + x.size, 0))} · {f.every((x) => x.cloud) ? "saved in the cloud" : f.some((x) => x.cloud) ? "partly in the cloud" : "this browser only"}
                   </div>
                   <div className="text-muted-foreground">{f.map((x) => x.year).join(", ")}</div>
                 </div>

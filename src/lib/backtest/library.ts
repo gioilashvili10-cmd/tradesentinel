@@ -1,4 +1,5 @@
 import type { Bar } from "./core";
+import { supabase } from "@/integrations/supabase/client";
 
 /**
  * The admin's own market-data library: 1-minute futures candles (ES, NQ, GC) imported from per-year parquet files
@@ -8,11 +9,13 @@ import type { Bar } from "./core";
  * The files hold naive `Date` ("YYYY-MM-DD") and `Time` ("HH:MM:SS") strings in UTC, plus Open/High/Low/Close/Volume.
  */
 export type LibRoot = "es" | "nq" | "gc";
-export type LibFile = { key: string; root: LibRoot; year: number; name: string; size: number; bars: number; from: number; to: number; addedAt: number };
+export type LibFile = { key: string; root: LibRoot; year: number; name: string; size: number; bars: number; from: number; to: number; addedAt: number; /** saved in the cloud bucket */ cloud?: boolean; /** a copy is in this browser */ local?: boolean };
 
 const DB = "ts-market-library";
 const META = "meta";
 const BLOB = "blobs";
+/** Private Supabase Storage bucket (admin-only policies): the permanent home of the files; this browser keeps a fast copy. */
+const BUCKET = "market-data";
 
 /** Yahoo-style symbols used by the backtest -> library root (micros track the full-size contract's price). */
 const ROOT_OF: Record<string, LibRoot> = { "ES=F": "es", "MES=F": "es", "NQ=F": "nq", "MNQ=F": "nq", "GC=F": "gc", "MGC=F": "gc" };
@@ -40,18 +43,45 @@ const wrap = <T,>(r: IDBRequest<T>): Promise<T | undefined> => new Promise((res)
 
 let metaCache: LibFile[] | null = null;
 
-export async function libraryIndex(force = false): Promise<LibFile[]> {
-  if (metaCache && !force) return metaCache;
+async function localIndex(): Promise<LibFile[]> {
   const db = await open();
-  if (!db) return (metaCache = []);
+  if (!db) return [];
   try {
-    const all = (await wrap(db.transaction(META, "readonly").objectStore(META).getAll())) as LibFile[] | undefined;
-    metaCache = (all ?? []).sort((a, b) => a.root.localeCompare(b.root) || a.year - b.year);
+    return ((await wrap(db.transaction(META, "readonly").objectStore(META).getAll())) as LibFile[] | undefined) ?? [];
   } catch {
-    metaCache = [];
+    return [];
   } finally {
     db.close();
   }
+}
+
+/** Files that live in the cloud bucket (name + size only; the year's span is a safe estimate until it is opened here). */
+async function remoteIndex(): Promise<LibFile[]> {
+  try {
+    const { data, error } = await supabase.storage.from(BUCKET).list("", { limit: 1000 });
+    if (error || !data) return [];
+    const out: LibFile[] = [];
+    for (const o of data) {
+      const id = parseFileName(o.name);
+      if (!id) continue;
+      const size = Number((o.metadata as { size?: number } | null)?.size ?? 0);
+      out.push({ key: `${id.root}_${id.year}`, root: id.root, year: id.year, name: o.name, size, bars: 0, from: Date.UTC(id.year, 0, 1), to: Date.UTC(id.year + 1, 0, 1) - 1, addedAt: Date.parse(o.created_at ?? "") || 0, cloud: true });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+/** Everything the library holds: the cloud files, with the exact figures where this browser has already read them. */
+export async function libraryIndex(force = false): Promise<LibFile[]> {
+  if (metaCache && !force) return metaCache;
+  const [loc, rem] = await Promise.all([localIndex(), remoteIndex()]);
+  const map = new Map<string, LibFile>();
+  for (const r of rem) map.set(r.key, r);
+  for (const l of loc) map.set(l.key, { ...l, cloud: map.has(l.key) || l.cloud, local: true });
+  for (const r of rem) { const m = map.get(r.key)!; if (!m.local) m.local = false; }
+  metaCache = [...map.values()].sort((a, b) => a.root.localeCompare(b.root) || a.year - b.year);
   return metaCache;
 }
 
@@ -107,6 +137,11 @@ export async function importParquet(file: File): Promise<LibFile> {
   const key = `${id.root}_${id.year}`;
   const meta: LibFile = { key, root: id.root, year: id.year, name: file.name, size: file.size, bars: bars.length, from: bars[0].t, to: bars[bars.length - 1].t, addedAt: Date.now() };
   try { void navigator.storage?.persist?.(); } catch { /* ignore */ }
+  // the permanent copy first (so it is there from any device), then the fast copy in this browser
+  let cloudErr = "";
+  const up = await supabase.storage.from(BUCKET).upload(`${id.root}_1min_${id.year}.parquet`, new Blob([buf]), { upsert: true, contentType: "application/octet-stream" });
+  if (up.error) cloudErr = up.error.message;
+  else meta.cloud = true;
   await new Promise<void>((resolve, reject) => {
     try {
       const tx = db.transaction([META, BLOB], "readwrite");
@@ -120,13 +155,15 @@ export async function importParquet(file: File): Promise<LibFile> {
   }).finally(() => db.close());
   parsed.delete(key);
   metaCache = null;
+  if (cloudErr) throw new Error(`kept in this browser only; the cloud save failed (${cloudErr})`);
   return meta;
 }
 
+/** Removes this browser's copies only. The files in the cloud bucket are never touched here. */
 export async function clearLibrary(root?: LibRoot): Promise<void> {
   const db = await open();
   if (!db) return;
-  const keys = (await libraryIndex(true)).filter((f) => !root || f.root === root).map((f) => f.key);
+  const keys = (await localIndex()).filter((f) => !root || f.root === root).map((f) => f.key);
   await new Promise<void>((resolve) => {
     try {
       const tx = db.transaction([META, BLOB], "readwrite");
@@ -138,6 +175,22 @@ export async function clearLibrary(root?: LibRoot): Promise<void> {
   metaCache = null;
 }
 
+/** Keep a downloaded file in this browser (with its exact figures) so the next replay doesn't download it again. */
+async function keepLocal(f: LibFile, buf: ArrayBuffer, bars: Bar[]): Promise<void> {
+  const db = await open();
+  if (!db) return;
+  const meta: LibFile = { ...f, bars: bars.length, from: bars[0].t, to: bars[bars.length - 1].t, cloud: true, local: true };
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction([META, BLOB], "readwrite");
+      tx.objectStore(BLOB).put(buf, f.key);
+      tx.objectStore(META).put(meta, f.key);
+      tx.oncomplete = tx.onerror = tx.onabort = () => resolve();
+    } catch { resolve(); }
+  }).finally(() => db.close());
+  metaCache = null;
+}
+
 /** The last few decoded years stay in memory (a replay walks forward through one or two of them). */
 const parsed = new Map<string, Bar[]>();
 async function yearBars(f: LibFile): Promise<Bar[] | null> {
@@ -146,9 +199,16 @@ async function yearBars(f: LibFile): Promise<Bar[] | null> {
   const db = await open();
   if (!db) return null;
   try {
-    const buf = (await wrap(db.transaction(BLOB, "readonly").objectStore(BLOB).get(f.key))) as ArrayBuffer | undefined;
-    if (!buf) return null;
+    let buf = (await wrap(db.transaction(BLOB, "readonly").objectStore(BLOB).get(f.key))) as ArrayBuffer | undefined;
+    let fromCloud = false;
+    if (!buf) {
+      const dl = await supabase.storage.from(BUCKET).download(`${f.root}_1min_${f.year}.parquet`);
+      if (dl.error || !dl.data) return null;
+      buf = await dl.data.arrayBuffer();
+      fromCloud = true;
+    }
     const bars = await parseParquet(buf);
+    if (fromCloud) await keepLocal(f, buf, bars);
     parsed.set(f.key, bars);
     while (parsed.size > 3) parsed.delete(parsed.keys().next().value as string);
     return bars;
