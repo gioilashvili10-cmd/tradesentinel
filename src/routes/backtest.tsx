@@ -2201,7 +2201,7 @@ function BacktestPage() {
 
         <div style={{ position: "relative" }} onPointerDown={stop}>
           <button type="button" className="bt-tbtn" aria-label="Time zone" title="Chart time zone" aria-expanded={menu === "tz"} onClick={() => setMenu(menu === "tz" ? null : "tz")}>
-            <Clock className="h-4 w-4" /> <span className="metric-num" style={{ fontSize: 12 }}>{tzLabel(cstyle.tz || "local", now || Date.now())}</span>
+            <Clock className="h-4 w-4" /> <span className="metric-num bt-plain" style={{ fontSize: 12 }}>{tzLabel(cstyle.tz || "local", now || Date.now())}</span>
           </button>
           {menu === "tz" && (
             <div className="bt-menu" style={{ padding: 6, maxHeight: 360, overflowY: "auto" }}>
@@ -2220,7 +2220,7 @@ function BacktestPage() {
         <button type="button" className="bt-tbtn" onClick={redo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><Redo2 className="h-4 w-4" /></button>
 
         <div style={{ flex: 1 }} />
-        <div className="bt-clock metric-num">{fmtDT(now)} <span style={{ opacity: 0.55 }}>{tzLabel(cstyle.tz || "local", now)}</span></div>
+        <div className="bt-clock metric-num bt-plain">{fmtDT(now)} <span style={{ opacity: 0.55 }}>{tzLabel(cstyle.tz || "local", now)}</span></div>
         <button type="button" className="bt-tbtn" onClick={shot} aria-label="Screenshot" title="Save screenshot"><Camera className="h-4 w-4" /></button>
         <button type="button" className="bt-tbtn" onClick={toggleFullscreen} aria-label="Fullscreen" title="Fullscreen"><Maximize className="h-4 w-4" /></button>
       </div>
@@ -2347,7 +2347,7 @@ function BacktestPage() {
         <div style={{ flex: 1, minWidth: 8 }} />
         <div className="bt-sep" />
         <div className="bt-bal">
-          <span className="metric-num">{money((st?.balance ?? 0) + live)}</span>
+          <span className="metric-num bt-plain">{money((st?.balance ?? 0) + live)}</span>
           {pos && <span className={cn("metric-num", live >= 0 ? "text-primary" : "text-destructive")} style={{ fontSize: 11.5 }}>{money(live, { signed: true })}</span>}
         </div>
       </div>
@@ -2529,6 +2529,7 @@ function Styles() {
       .bt-tbtn:disabled{opacity:.3;cursor:not-allowed}
       .bt-tbtn[aria-expanded=true]{background:rgba(255,255,255,.12);opacity:1}
       .bt-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:rgba(255,255,255,.18);font-size:11px;font-weight:600}
+      html .bt-plain,html .bt-plain.metric-num{color:var(--foreground) !important;text-shadow:none !important}
       .bt-clock{font-size:12px;opacity:.6;margin-right:8px;white-space:nowrap}
       .bt-left{width:48px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:2px;background:rgba(10,10,12,.98);border-right:1px solid rgba(255,255,255,.08)}
       .bt-tool{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:9px;opacity:.7;transition:background .15s,opacity .15s}
