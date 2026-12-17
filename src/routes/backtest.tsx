@@ -2322,8 +2322,6 @@ function BacktestPage() {
 
         <div className="bt-rail">
           {([
-            ["order", Wallet, "Order"],
-            ["objects", ListTree, "Objects"],
             ["journal", NotebookPen, "Journal"],
           ] as const).map(([k, Ico, label]) => (
             <button key={k} type="button" aria-label={label} aria-pressed={panel === k} className="bt-rbtn" onClick={() => setPanel(panel === k ? null : k)}>
