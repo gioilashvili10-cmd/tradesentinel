@@ -131,11 +131,17 @@ export async function importParquet(file: File): Promise<LibFile> {
   const id = parseFileName(file.name);
   if (!id) throw new Error("name must look like es_1min_2011.parquet");
   const buf = await file.arrayBuffer();
-  const bars = await parseParquet(buf);
+  // quick check of the file's footer (columns + row count) instead of decoding every candle: a year is decoded only when a replay needs it
+  const { parquetMetadata } = await import("hyparquet");
+  const md = parquetMetadata(buf) as { num_rows: bigint | number; schema: { name: string }[] };
+  const cols = new Set(md.schema.map((c) => c.name));
+  for (const c of ["Date", "Time", "Open", "High", "Low", "Close"]) if (!cols.has(c)) throw new Error(`column "${c}" is missing`);
+  const rowsN = Number(md.num_rows);
+  if (!(rowsN > 0)) throw new Error("the file has no rows");
   const db = await open();
   if (!db) throw new Error("this browser can't store the library (IndexedDB is unavailable)");
   const key = `${id.root}_${id.year}`;
-  const meta: LibFile = { key, root: id.root, year: id.year, name: file.name, size: file.size, bars: bars.length, from: bars[0].t, to: bars[bars.length - 1].t, addedAt: Date.now() };
+  const meta: LibFile = { key, root: id.root, year: id.year, name: file.name, size: file.size, bars: rowsN, from: Date.UTC(id.year, 0, 1), to: Date.UTC(id.year + 1, 0, 1) - 1, addedAt: Date.now() };
   try { void navigator.storage?.persist?.(); } catch { /* ignore */ }
   // the permanent copy first (so it is there from any device), then the fast copy in this browser
   let cloudErr = "";

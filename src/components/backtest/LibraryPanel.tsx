@@ -21,12 +21,17 @@ export function LibraryPanel() {
     if (!list?.length) return;
     const all = Array.from(list).sort((a, b) => a.name.localeCompare(b.name));
     const bad: string[] = [];
-    for (let i = 0; i < all.length; i++) {
-      const f = all[i];
-      if (!parseFileName(f.name)) { bad.push(`${f.name}: name must look like es_1min_2011.parquet`); continue; }
-      setBusy(`Importing ${f.name} (${i + 1}/${all.length})…`);
-      try { await importParquet(f); } catch (e) { bad.push(`${f.name}: ${e instanceof Error ? e.message : "failed"}`); }
-    }
+    const todo = all.filter((f) => { if (parseFileName(f.name)) return true; bad.push(`${f.name}: name must look like es_1min_2011.parquet`); return false; });
+    let next = 0, done = 0;
+    setBusy(`Importing 0/${todo.length}…`);
+    // several files at once: the upload to the cloud is network-bound, so this is several times faster than one by one
+    await Promise.all(Array.from({ length: Math.min(4, todo.length) }, async () => {
+      while (next < todo.length) {
+        const f = todo[next++];
+        try { await importParquet(f); } catch (e) { bad.push(`${f.name}: ${e instanceof Error ? e.message : "failed"}`); }
+        setBusy(`Importing ${++done}/${todo.length}…`);
+      }
+    }));
     setBusy("");
     setErrs(bad);
     if (input.current) input.current.value = "";
