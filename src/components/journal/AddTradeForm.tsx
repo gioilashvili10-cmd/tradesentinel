@@ -328,20 +328,9 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
   const err = (k: string) => (errs[k] ? <p className="tf-err mt-1 text-[11px] font-medium text-destructive">{errs[k]}</p> : null);
   const clearErr = (k: string) => setErrs((o) => (o[k] ? { ...o, [k]: "" } : o));
   const bad = (k: string) => (errs[k] ? "border-destructive/70 focus-visible:ring-destructive/40" : "");
-  const chip = (on: boolean) =>
-    `rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium transition-all duration-150 active:scale-95 ${
-      on ? "border-primary bg-primary/15 text-primary shadow-[0_0_10px_rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))]" : "border-border bg-muted/40 text-foreground/70 hover:border-primary/40 hover:text-foreground"
-    }`;
+  const chip = (on: boolean) => `tf-chip tf-up rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold ${on ? "is-on" : ""}`;
   const seg = (on: boolean, tone: "up" | "down" | "flat") =>
-    `flex h-11 items-center justify-center gap-1.5 rounded-xl border text-sm font-semibold transition-all duration-200 active:scale-[0.98] ${
-      on
-        ? tone === "up"
-          ? "border-primary/60 bg-primary/15 text-primary shadow-[0_0_18px_rgba(var(--theme-ui-rgb),calc(0.28*var(--glow)))]"
-          : tone === "down"
-            ? "border-destructive/60 bg-destructive/15 text-destructive shadow-[0_0_18px_rgba(239,68,68,0.25)]"
-            : "border-foreground/40 bg-foreground/10 text-foreground"
-        : "border-border/70 bg-foreground/[0.03] text-foreground/60 hover:border-foreground/30 hover:text-foreground"
-    }`;
+    `tf-key tf-${tone} flex h-12 items-center justify-center gap-2 rounded-xl text-sm font-bold tracking-wide ${on ? "is-on" : ""}`;
   const pickStatus = (st: TradeStatus) => {
     setStatus(st);
     setStatusTouched(true);
@@ -357,7 +346,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
           formRef.current?.requestSubmit();
         }
       }}
-      className="lg:grid lg:grid-cols-[minmax(0,1fr)_296px] lg:items-start lg:gap-6"
+      className="tf-form lg:grid lg:grid-cols-[minmax(0,1fr)_296px] lg:items-start lg:gap-6"
     >
       <div className="space-y-4">
         {/* 1 · Setup */}
@@ -382,7 +371,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
                 <Label>Trading Session</Label>
                 <span className="text-[10px] font-mono uppercase tracking-wider text-primary/80">Auto · entry time</span>
               </div>
-              <div className="flex h-10 items-center justify-between rounded-md border border-border/60 bg-muted/30 px-3">
+              <div className="tf-well flex h-10 items-center justify-between rounded-md border border-white/[0.06] px-3">
                 <span className="text-sm font-semibold text-foreground">{session}</span>
                 <span className="text-xs text-muted-foreground">
                   {SESSION_WINDOWS_ET.find((w) => w.session === session)?.label ?? "Any time"}
@@ -501,7 +490,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
           <div className="grid gap-4 sm:grid-cols-2">
         {/* Narrative Validation */}
         <div className="sm:col-span-2">
-          <div className="flex items-start justify-between gap-3 rounded-lg border border-border/60 bg-background/40 p-3">
+          <div className="tf-raise flex items-start justify-between gap-3 rounded-xl p-3">
             <div className="min-w-0">
               <Label className="cursor-pointer">Was the initial narrative/direction correct?</Label>
               <p className="mt-1 text-[11px] text-muted-foreground">
@@ -515,8 +504,8 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
         {/* News event */}
         <div className="sm:col-span-2">
           <div
-            className={`flex items-start justify-between gap-3 rounded-lg border p-3 transition-colors ${
-              news ? "border-primary/50 bg-primary/[0.06]" : "border-border/60 bg-background/40"
+            className={`tf-raise flex items-start justify-between gap-3 rounded-xl p-3 transition-colors ${
+              news ? "ring-1 ring-primary/50" : ""
             }`}
           >
             <div className="min-w-0">
@@ -562,11 +551,8 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
                   key={tag}
                   type="button"
                   onClick={() => togglePsych(tag)}
-                  className={`rounded-full border px-3 py-1 font-mono text-[11px] font-medium transition-colors ${
-                    active
-                      ? "border-primary bg-primary/15 text-primary shadow-[0_0_10px_rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))]"
-                      : "border-border bg-muted/40 text-foreground/70 hover:border-primary/40 hover:text-foreground"
-                  }`}
+                  aria-pressed={active}
+                  className={chip(active)}
                 >
                   {tag}
                 </button>
@@ -620,11 +606,8 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
                 key={em}
                 type="button"
                 onClick={() => setEmotion(em)}
-                className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                  emotion === em
-                    ? "border-primary bg-primary/15 text-primary"
-                    : "border-border bg-muted/40 text-foreground/70 hover:border-primary/40 hover:text-foreground"
-                }`}
+                aria-pressed={emotion === em}
+                className={`${chip(emotion === em)} !px-3 !text-xs`}
               >
                 {em}
               </button>
@@ -643,7 +626,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
         {/* Copy Trading (only on create) */}
         {!isEdit && onAddMulti && accounts.length > 1 && (
           <div className="sm:col-span-2">
-            <div className="rounded-lg border border-border/60 bg-background/40 p-3">
+            <div className="tf-raise rounded-xl p-3">
               <div className="flex items-center justify-between">
                 <div>
                   <Label className="cursor-pointer">Copy-Trading?</Label>
@@ -703,7 +686,8 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
         )}
         </div>
 
-        <div className="sticky bottom-0 z-10 -mx-1 flex items-center gap-3 rounded-2xl border border-border/60 bg-card/90 p-2 pl-4 shadow-[0_-12px_30px_-18px_rgba(0,0,0,.8)] backdrop-blur-xl">
+        <div className="tf-bar">
+          <div className="tf-bar-in">
           <div className="min-w-0 flex-1 lg:hidden">
             <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Result</div>
             <div className={`truncate font-mono text-lg font-bold ${signedResult === undefined || signedResult === 0 ? "text-foreground/70" : signedResult > 0 ? "text-primary" : "text-destructive"}`}>
@@ -714,10 +698,11 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
           <p className="hidden min-w-0 flex-1 text-[11px] text-muted-foreground lg:block">
             <kbd className="rounded border border-border/70 bg-muted/40 px-1 font-mono text-[10px]">Ctrl</kbd> + <kbd className="rounded border border-border/70 bg-muted/40 px-1 font-mono text-[10px]">Enter</kbd> to save
           </p>
-          <Button type="submit" className="h-11 gap-2 px-6 font-semibold">
+          <Button type="submit" className="h-12 gap-2 px-7 text-[15px] font-bold">
             {isEdit ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
             {submitLabel ?? (isEdit ? "Save Changes" : "Log Trade")}
           </Button>
+          </div>
         </div>
       </div>
 
@@ -736,9 +721,9 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
 /** One numbered card of the form; it glows while a field inside it has focus. */
 function FormSection({ n, icon, title, delay, children }: { n: number; icon: React.ReactNode; title: string; delay: number; children: React.ReactNode }) {
   return (
-    <section className="tf-sec rise-in rounded-2xl border border-border/50 bg-foreground/[0.02] p-4" style={{ animationDelay: `${delay}ms` }}>
+    <section className="tf-sec rise-in rounded-2xl p-4" style={{ animationDelay: `${delay}ms` }}>
       <header className="mb-3 flex items-center gap-2.5">
-        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/15 text-primary">{icon}</span>
+        <span className="tf-badge">{icon}</span>
         <h3 className="text-[13px] font-semibold tracking-wide text-foreground">{title}</h3>
         <span className="ml-auto font-mono text-[10px] uppercase tracking-widest text-muted-foreground">{n}/4</span>
       </header>

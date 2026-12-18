@@ -4647,12 +4647,93 @@ html .jd-neutral .text-muted-foreground.tabular-nums {
   color: var(--muted-foreground) !important;
 }
 
-/* Log Trade form: a section glows while one of its fields has focus */
-.tf-sec { transition: border-color 260ms ease, box-shadow 260ms ease; }
+/* =====================================================================================================================
+   Log Trade form: physical controls. Keys sit proud of the panel on a dark underside, press down when chosen and light up in
+   the trade's colour; fields are sunk into the panel; the panels themselves are raised slabs. Colours come from the theme
+   (--theme-btn-accent for gains, --theme-neg-accent for losses), so the Appearance settings still win.
+   ===================================================================================================================== */
+.tf-sec {
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012) 40%, rgba(0, 0, 0, 0.1));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 0 rgba(0, 0, 0, 0.7), 0 22px 36px -26px rgba(0, 0, 0, 0.9);
+  transition: border-color 260ms ease, box-shadow 260ms ease;
+}
 .tf-sec:focus-within {
   border-color: rgba(var(--theme-ui-rgb), 0.42);
-  box-shadow: 0 0 0 1px rgba(var(--theme-ui-rgb), 0.12), 0 0 28px rgba(var(--theme-ui-rgb), calc(0.1 * var(--glow)));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 1px 0 rgba(0, 0, 0, 0.7), 0 22px 36px -26px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(var(--theme-ui-rgb), 0.12), 0 0 30px rgba(var(--theme-ui-rgb), calc(0.11 * var(--glow)));
 }
+.tf-badge {
+  display: flex; height: 30px; width: 30px; align-items: center; justify-content: center; border-radius: 10px;
+  color: var(--theme-btn-accent, #2fc25c);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02) 50%, rgba(0, 0, 0, 0.25)), var(--card);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -2px 3px rgba(0, 0, 0, 0.35), 0 3px 0 rgba(0, 0, 0, 0.6), 0 8px 14px -6px rgba(0, 0, 0, 0.7);
+}
+.tf-raise {
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(0, 0, 0, 0.12)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 2px 0 rgba(0, 0, 0, 0.55), 0 14px 22px -16px rgba(0, 0, 0, 0.9);
+}
+/* fields are sunk into the slab */
+.tf-form input:not([type="checkbox"]):not([type="radio"]):not(:focus-visible),
+.tf-form textarea:not(:focus-visible) {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.12));
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6), inset 0 -1px 0 rgba(255, 255, 255, 0.05), 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.tf-well {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.12)) !important;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6), inset 0 -1px 0 rgba(255, 255, 255, 0.05), 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* key: raised, presses down, lights up */
+.tf-key, .tf-chip {
+  --k: var(--theme-btn-accent, #2fc25c);
+  --d: 4px;
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0, rgba(255, 255, 255, 0.03) 46%, rgba(0, 0, 0, 0.22) 100%), var(--card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -2px 3px rgba(0, 0, 0, 0.32), 0 var(--d) 0 rgba(0, 0, 0, 0.7), 0 calc(var(--d) + 6px) 12px -4px rgba(0, 0, 0, 0.7);
+  transform: translateY(0);
+  transition: transform 110ms cubic-bezier(.2, .9, .3, 1), box-shadow 110ms ease, background 200ms ease, filter 160ms ease;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+.tf-chip { --d: 2px; }
+.tf-key.tf-up, .tf-chip.tf-up { --k: var(--theme-btn-accent, #2fc25c); }
+.tf-key.tf-down { --k: var(--theme-neg-accent, #d06767); }
+.tf-key.tf-flat { --k: color-mix(in oklab, var(--foreground) 55%, #6b7280); }
+html body .tf-key:not(.is-on):not([aria-pressed="true"]), html body .tf-chip:not(.is-on):not([aria-pressed="true"]) {
+  color: color-mix(in oklab, var(--foreground) 74%, transparent) !important;
+}
+.tf-key:hover:not(.is-on):not([aria-pressed="true"]), .tf-chip:hover:not(.is-on):not([aria-pressed="true"]) { transform: translateY(-1px); filter: brightness(1.12); }
+.tf-key:active, .tf-chip:active { transform: translateY(calc(var(--d) - 1px)); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(0, 0, 0, 0.7); }
+/* chosen = pushed in and lit */
+.tf-key.is-on, .tf-key[aria-pressed="true"], .tf-chip.is-on, .tf-chip[aria-pressed="true"] {
+  transform: translateY(calc(var(--d) - 1px));
+  border-color: color-mix(in oklab, var(--k) 62%, #000);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0, rgba(255, 255, 255, 0.05) 46%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(180deg, color-mix(in oklab, var(--k) 72%, #fff) 0%, var(--k) 55%, color-mix(in oklab, var(--k) 78%, #000) 100%);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.5), inset 0 -2px 3px rgba(0, 0, 0, 0.22), 0 1px 0 color-mix(in oklab, var(--k) 40%, #000), 0 0 22px -2px color-mix(in oklab, var(--k) 55%, transparent);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
+}
+html body .tf-key.is-on, html body .tf-key[aria-pressed="true"], html body .tf-chip.is-on, html body .tf-chip[aria-pressed="true"],
+html body .tf-key.is-on *, html body .tf-key[aria-pressed="true"] * { color: var(--theme-btn-ink, #fff) !important; -webkit-text-fill-color: var(--theme-btn-ink, #fff); }
+.tf-key:focus-visible, .tf-chip:focus-visible { outline: 2px solid color-mix(in oklab, var(--k) 60%, #fff); outline-offset: 3px; }
+
+/* the ticket tilts toward the pointer and its contents float above the paper */
+.tf-tilt { perspective: 950px; }
+.tf-ticket { transform-style: preserve-3d; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 220ms cubic-bezier(.2, .9, .3, 1); will-change: transform;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 0 rgba(0, 0, 0, 0.7), 0 3px 0 rgba(255, 255, 255, 0.04), 0 34px 50px -30px rgba(0, 0, 0, 0.95); }
+.tf-ticket.is-live { transition: transform 60ms linear; }
+.tf-z1 { transform: translateZ(18px); }
+.tf-z2 { transform: translateZ(34px); }
+.tf-glare { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(260px circle at var(--gx, 50%) var(--gy, 0%), rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 62%); opacity: var(--go, 0); transition: opacity 220ms ease; mix-blend-mode: soft-light; }
+
+/* sticky action bar: solid, with a fade above it so nothing shows through */
+.tf-bar { position: sticky; bottom: -1.5rem; z-index: 10; margin: 0 -1.5rem -1.5rem; padding: 1.4rem 1.5rem 1.5rem; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0, var(--card) 38%); }
+.tf-bar-in { display: flex; align-items: center; gap: .75rem; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.08); background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.18)), var(--card); padding: .5rem .5rem .5rem 1rem; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 2px 0 rgba(0, 0, 0, 0.6), 0 -10px 30px -16px rgba(0, 0, 0, 0.8); }
 .tf-err { animation: tf-shake 360ms cubic-bezier(.36,.07,.19,.97) both; }
 @keyframes tf-shake { 10%,90% { transform: translateX(-1px); } 20%,80% { transform: translateX(2px); } 30%,50%,70% { transform: translateX(-3px); } 40%,60% { transform: translateX(3px); } }
-@media (prefers-reduced-motion: reduce) { .tf-err, .tf-sec { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tf-err, .tf-sec, .tf-key, .tf-chip, .tf-ticket { animation: none; transition: none; } .tf-ticket { transform: none; } }
