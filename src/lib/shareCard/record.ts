@@ -57,10 +57,18 @@ async function probe(spec: CardSpec, CW: number, CH: number, q: RecordQuality, m
  * Real-time recording drops frames when the device cannot draw and encode fast enough, which looks like glitching.
  * So the card is first test-recorded for a moment at each quality, from best to cheapest, and the best one that keeps up wins.
  */
+const picked = new Map<string, RecordQuality>();
+
 export async function pickQuality(spec: CardSpec, CW: number, CH: number, mime: string): Promise<RecordQuality> {
+  // the device does not change between two exports: the answer is kept, so the next export starts at once
+  const key = `${CW}x${CH}|${mime}`;
+  const known = picked.get(key);
+  if (known) return known;
+  let best = LEVELS[LEVELS.length - 1];
   for (const q of LEVELS) {
-    const got = await probe(spec, CW, CH, q, mime, 650);
-    if (got >= q.fps * 0.8) return q;
+    const got = await probe(spec, CW, CH, q, mime, 500);
+    if (got >= q.fps * 0.8) { best = q; break; }
   }
-  return LEVELS[LEVELS.length - 1];
+  picked.set(key, best);
+  return best;
 }

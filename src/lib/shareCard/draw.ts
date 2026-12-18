@@ -201,6 +201,112 @@ function strokePath(ctx: Ctx, pts: Array<[number, number]>) {
   ctx.stroke();
 }
 
+/* ───────────── static layers (painted once per card, blitted every frame) ───────────── */
+interface Layers {
+  sig: string;
+  bgEl: CanvasImageSource | null;
+  overlay: HTMLCanvasElement;
+  grad?: HTMLCanvasElement;
+  /** a still (or blurred) screenshot, already cover-fitted to the card */
+  still?: HTMLCanvasElement;
+  /** reusable small canvas for the per-frame blur of a playing backdrop video */
+  small?: HTMLCanvasElement;
+}
+const LAYERS = new WeakMap<object, Layers>();
+
+function paintLayer(W: number, H: number, S: number, paint: (x: CanvasRenderingContext2D) => void): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(W * S));
+  c.height = Math.max(1, Math.round(H * S));
+  const x = c.getContext("2d")!;
+  x.scale(S, S);
+  paint(x);
+  return c;
+}
+
+/** A playing <video> backdrop changes every frame, so it cannot be cached. */
+const isLive = (el: CanvasImageSource) => typeof HTMLVideoElement !== "undefined" && el instanceof HTMLVideoElement;
+
+function layersFor(spec: CardSpec, th: (typeof THEMES)[keyof typeof THEMES], W: number, H: number, S: number): Layers {
+  const bg = spec.bg;
+  const sig = `${S}|${spec.options.theme}|${spec.options.ratio}|${bg ? `${bg.w}x${bg.h}|${bg.blur ? 1 : 0}` : "none"}`;
+  const have = LAYERS.get(spec);
+  if (have && have.sig === sig && have.bgEl === (bg?.el ?? null)) return have;
+
+  const overlay = paintLayer(W, H, S, (x) => {
+    const ov = x.createLinearGradient(0, 0, 0, H);
+    ov.addColorStop(0, "rgba(0,0,0,0.5)");
+    ov.addColorStop(0.2, "rgba(0,0,0,0.12)");
+    ov.addColorStop(0.46, "rgba(0,0,0,0.1)");
+    ov.addColorStop(0.66, "rgba(0,0,0,0.42)");
+    ov.addColorStop(0.86, "rgba(0,0,0,0.74)");
+    ov.addColorStop(1, "rgba(0,0,0,0.86)");
+    x.fillStyle = ov;
+    x.fillRect(0, 0, W, H);
+  });
+  const L: Layers = { sig, bgEl: bg?.el ?? null, overlay };
+  if (!bg) {
+    L.grad = paintLayer(W, H, S, (x) => {
+      const lg = x.createLinearGradient(0, 0, 0, H);
+      lg.addColorStop(0, "#0e1312");
+      lg.addColorStop(0.55, "#090c0b");
+      lg.addColorStop(1, "#050706");
+      x.fillStyle = lg;
+      x.fillRect(0, 0, W, H);
+      x.save();
+      const rx = W * 0.75;
+      const ry = H * 0.4;
+      x.translate(W * 0.5, H * 0.24);
+      x.scale(rx, ry);
+      const rg = x.createRadialGradient(0, 0, 0, 0, 0, 1);
+      rg.addColorStop(0, th.glow);
+      rg.addColorStop(0.7, "rgba(0,0,0,0)");
+      x.fillStyle = rg;
+      x.fillRect((-W * 0.5) / rx, (-H * 0.24) / ry, W / rx, H / ry);
+      x.restore();
+    });
+  } else if (!isLive(bg.el)) {
+    L.still = paintLayer(W, H, S, (x) => {
+      const c = x as Ctx;
+      if (bg.blur && "filter" in c) c.filter = `blur(${14 * S}px)`;
+      drawCover(c, bg.el, bg.w, bg.h, W, H);
+      if ("filter" in c) c.filter = "none";
+    });
+  }
+  LAYERS.set(spec, L);
+  return L;
+}
+
+/** Free the cached layers of a card (after an export): they are a few canvases the size of the video frame. */
+export function releaseCardLayers(spec: CardSpec) {
+  LAYERS.delete(spec);
+}
+
+/**
+ * Backdrop that is a playing video. A blur at full size is the most expensive thing a frame can ask for, so it is done on a
+ * copy 1/6 of the size and scaled back up, which looks the same.
+ */
+function drawLiveBackdrop(ctx: Ctx, L: Layers, bg: NonNullable<CardSpec["bg"]>, W: number, H: number) {
+  if (!bg.blur) return drawCover(ctx, bg.el, bg.w, bg.h, W, H);
+  const BS = 6;
+  const M = 4;
+  const sw = Math.ceil(W / BS);
+  const sh = Math.ceil(H / BS);
+  let small = L.small;
+  if (!small) {
+    small = L.small = document.createElement("canvas");
+    small.width = sw + M * 2;
+    small.height = sh + M * 2;
+  }
+  const sx = small.getContext("2d") as Ctx | null;
+  if (!sx || !bg.w || !bg.h) return;
+  sx.clearRect(0, 0, small.width, small.height);
+  if ("filter" in sx) sx.filter = `blur(${14 / BS}px)`;
+  drawCover(sx, bg.el, bg.w, bg.h, small.width, small.height);
+  if ("filter" in sx) sx.filter = "none";
+  ctx.drawImage(small, M, M, sw, sh, 0, 0, W, H);
+}
+
 /**
  * Draw the share card at animation progress `p` (0..1). The canvas is `W*S × H*S`; everything below is in card units
  * (1080 wide for the portrait ratios), so the preview, the PNG and every frame of the video are the same drawing.
@@ -222,43 +328,22 @@ export function drawCard(ctx0: CanvasRenderingContext2D, spec: CardSpec, pIn: nu
   ctx.shadowColor = "transparent";
 
   // ── backdrop ──
+  // Everything below that never changes between frames (the gradient, a still or blurred screenshot, the dark fade) is painted
+  // once into a canvas and then only blitted; redoing the gradients and the blur on every frame is what made the export lag.
+  const L = layersFor(spec, th, W, H, S);
   ctx.fillStyle = th.base;
   ctx.fillRect(0, 0, W, H);
   const bgA = phase(p, 0, 0.18);
   if (spec.bg) {
     ctx.save();
     ctx.globalAlpha = (0.3 + 0.7 * bgA) * (1 - o.dim);
-    if (spec.bg.blur && "filter" in ctx) ctx.filter = "blur(14px)";
-    drawCover(ctx, spec.bg.el, spec.bg.w, spec.bg.h, W, H);
+    if (L.still) ctx.drawImage(L.still, 0, 0, W, H);
+    else drawLiveBackdrop(ctx, L, spec.bg, W, H);
     ctx.restore();
-  } else {
-    const lg = ctx.createLinearGradient(0, 0, 0, H);
-    lg.addColorStop(0, "#0e1312");
-    lg.addColorStop(0.55, "#090c0b");
-    lg.addColorStop(1, "#050706");
-    ctx.fillStyle = lg;
-    ctx.fillRect(0, 0, W, H);
-    ctx.save();
-    const rx = W * 0.75;
-    const ry = H * 0.4;
-    ctx.translate(W * 0.5, H * 0.24);
-    ctx.scale(rx, ry);
-    const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-    rg.addColorStop(0, th.glow);
-    rg.addColorStop(0.7, "rgba(0,0,0,0)");
-    ctx.fillStyle = rg;
-    ctx.fillRect(-W * 0.5 / rx, -H * 0.24 / ry, W / rx, H / ry);
-    ctx.restore();
+  } else if (L.grad) {
+    ctx.drawImage(L.grad, 0, 0, W, H);
   }
-  const ov = ctx.createLinearGradient(0, 0, 0, H);
-  ov.addColorStop(0, "rgba(0,0,0,0.5)");
-  ov.addColorStop(0.2, "rgba(0,0,0,0.12)");
-  ov.addColorStop(0.46, "rgba(0,0,0,0.1)");
-  ov.addColorStop(0.66, "rgba(0,0,0,0.42)");
-  ov.addColorStop(0.86, "rgba(0,0,0,0.74)");
-  ov.addColorStop(1, "rgba(0,0,0,0.86)");
-  ctx.fillStyle = ov;
-  ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(L.overlay, 0, 0, W, H);
 
   // ── layout ──
   const padX = landscape ? 80 : square ? 64 : 72;

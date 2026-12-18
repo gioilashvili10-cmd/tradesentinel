@@ -21,7 +21,7 @@ import {
   type ShareTheme,
   type TradeShareOptions,
 } from "@/lib/shareCard/model";
-import { drawCard, renderCardCanvas } from "@/lib/shareCard/draw";
+import { drawCard, releaseCardLayers, renderCardCanvas } from "@/lib/shareCard/draw";
 import { pickQuality } from "@/lib/shareCard/record";
 
 interface Props {
@@ -567,6 +567,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
       } catch {
         /* ignore */
       }
+      if (specRef.current) releaseCardLayers(specRef.current);
       setStatus(null);
       setBusy(false);
       progressRef.current = 1;
