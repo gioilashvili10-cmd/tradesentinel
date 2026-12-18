@@ -1,5 +1,5 @@
 import { toast } from "@/lib/island-toast";
-import { countsInRR, type Trade } from "./trades";
+import { countsInRR, tradeStrategy, type Trade } from "./trades";
 import { fmtMoney } from "./format";
 
 /** Build a privacy-safe, Discord-ready markdown block for a single trade. */
@@ -7,7 +7,7 @@ export function buildShareText(t: Trade): string {
   const rr = t.risked > 0 && countsInRR(t.status) ? t.returned / t.risked : 0;
   const resultEmoji = t.status === "Win" ? "🟢" : t.status === "Loss" ? "🔴" : "⚪";
   const dirLabel = t.direction === "Long" ? "BUY" : "SELL";
-  const setup = t.confluences?.[0] || "Setup";
+  const setup = tradeStrategy(t) || "Setup";
   const lines = [
     "⚡ TRADE EXECUTION · ESSENCE",
     "",

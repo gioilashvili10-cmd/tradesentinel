@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Trade } from "@/lib/trades";
-import { countsInRR } from "@/lib/trades";
+import { countsInRR, tradeStrategy, tradeTimeframe } from "@/lib/trades";
 import { fmtMoney } from "@/lib/format";
 import { ArrowUpRight, ArrowDownRight, Copy, ImageIcon, Pencil, Trash2 } from "lucide-react";
 import { TradeDetailsModal } from "./TradeDetailsModal";
@@ -33,7 +33,7 @@ export function TradesGrid({ trades, onDelete, onUpdate, onDuplicate }: Props) {
       <div className="stagger grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
         {trades.map((t) => {
           const chartSrc = t.chartImage || t.chartUrl;
-          const setup = t.confluences?.[0];
+          const setup = [tradeStrategy(t), tradeTimeframe(t)].filter(Boolean).join(" · ");
           const isWin = t.returned > 0;
           const isLoss = t.returned < 0;
           const pnlTone = isWin ? "neon-pos" : isLoss ? "neon-neg" : "";

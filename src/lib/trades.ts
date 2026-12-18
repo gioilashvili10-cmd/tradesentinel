@@ -94,6 +94,26 @@ export const CONFLUENCES = [
 ] as const;
 export type Confluence = (typeof CONFLUENCES)[number];
 
+/**
+ * Strategy and timeframe live in the trade's existing `confluences` list (a nullable text[] column), so no database change is needed:
+ * the strategy is the first plain entry (this is what every "Setup" label in the app already reads), the timeframe is one entry
+ * tagged `tf:` (e.g. `tf:5m`).
+ */
+const TF_TAG = "tf:";
+export const TIMEFRAMES = ["15s", "30s", "1m", "2m", "3m", "5m", "15m", "30m", "1H", "2H", "4H", "Daily"] as const;
+export const isTfTag = (c: string) => c.startsWith(TF_TAG);
+export const tradeStrategy = (t: { confluences?: readonly string[] }): string | undefined => t.confluences?.find((c) => !isTfTag(c));
+export const tradeTimeframe = (t: { confluences?: readonly string[] }): string | undefined => t.confluences?.find(isTfTag)?.slice(TF_TAG.length) || undefined;
+/** The tags worth showing as chips: everything except the timeframe entry. */
+export const plainConfluences = (t: { confluences?: readonly string[] }): string[] => (t.confluences ?? []).filter((c) => !isTfTag(c));
+/** Rebuild the list with a new strategy and timeframe, keeping any other entries the trade already had. */
+export function withStrategyTimeframe(existing: readonly string[] | undefined, strategy: string, timeframe: string): Confluence[] | undefined {
+  const plain = (existing ?? []).filter((c) => !isTfTag(c));
+  const others = plain.slice(1);
+  const out = [strategy.trim(), ...others, timeframe ? `${TF_TAG}${timeframe}` : ""].filter(Boolean);
+  return out.length ? (out as Confluence[]) : undefined;
+}
+
 export interface Trade {
   id: string;
   datetime: string;
@@ -267,6 +287,18 @@ export function loadTrades(filterByActiveAccount = false): Trade[] {
   } catch {
     return [];
   }
+}
+
+/** Strategy names already used in the journal, most used first (suggestions for the Strategy field). */
+export function knownStrategies(limit = 12): string[] {
+  const n = new Map<string, number>();
+  try {
+    for (const t of loadTrades()) {
+      const s = tradeStrategy(t);
+      if (s) n.set(s, (n.get(s) ?? 0) + 1);
+    }
+  } catch { /* no trades yet */ }
+  return [...n.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([s]) => s);
 }
 
 export function saveTrades(trades: Trade[]) {

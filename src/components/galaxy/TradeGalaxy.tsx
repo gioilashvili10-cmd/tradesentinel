@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createBlackHoleGL } from "./blackholeShader";
-import type { Trade } from "@/lib/trades";
+import { plainConfluences, tradeStrategy, type Trade } from "@/lib/trades";
 
 /* A trading journal as a galaxy: every trade is a star (size = how much it made or lost, colour = win / loss),
    grouped into clusters that orbit a black hole that stands for the account. Pure canvas, no dependencies. */
@@ -19,7 +19,7 @@ const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", 
 const keyOf = (t: Trade, m: Mode): string => {
   switch (m) {
     case "session": return t.session ?? "No session";
-    case "setup": return t.confluences?.[0] ?? "No setup";
+    case "setup": return tradeStrategy(t) ?? "No setup";
     case "day": { const d = new Date(t.datetime); return Number.isNaN(d.getTime()) ? "Unknown" : DAYS[d.getDay()]; }
     case "symbol": return t.ticker || "Unknown";
     case "emotion": return t.emotion ?? "Not tagged";
@@ -908,9 +908,9 @@ export function TradeGalaxy({ trades, onOpenTrade, onExit }: { trades: Trade[]; 
             <div><div className={label}>R</div><div className="mt-1.5 tabular-nums text-[rgba(255,255,255,.90)]">{selTrade.risked > 0 ? `${(selTrade.returned / selTrade.risked).toFixed(2)}R` : "—"}</div></div>
             <div><div className={label}>Mood</div><div className="mt-1.5 text-[rgba(255,255,255,.90)]">{selTrade.emotion ?? "—"}</div></div>
           </div>
-          {!!selTrade.confluences?.length && (
+          {plainConfluences(selTrade).length > 0 && (
             <div className="mt-4 flex flex-wrap gap-1.5">
-              {selTrade.confluences.map((c) => <span key={c} className="rounded-full border border-white/10 bg-white/[.03] px-2.5 py-0.5 text-[11px] text-[rgba(255,255,255,.65)]">{c}</span>)}
+              {plainConfluences(selTrade).map((c) => <span key={c} className="rounded-full border border-white/10 bg-white/[.03] px-2.5 py-0.5 text-[11px] text-[rgba(255,255,255,.65)]">{c}</span>)}
             </div>
           )}
           {selTrade.notes ? <p className="mt-4 line-clamp-3 text-[12px] leading-relaxed text-[rgba(255,255,255,.50)]">{selTrade.notes}</p> : null}

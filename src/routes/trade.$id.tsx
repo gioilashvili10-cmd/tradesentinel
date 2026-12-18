@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { countsInRR, loadTrades, saveTrades, type Trade } from "@/lib/trades";
+import { countsInRR, loadTrades, saveTrades, tradeStrategy, tradeTimeframe, type Trade } from "@/lib/trades";
 import { loadAccounts } from "@/lib/accounts";
 import { fmtMoney } from "@/lib/format";
 import { shareTradeToDiscord } from "@/lib/share-trade";
@@ -100,7 +100,8 @@ function TradeDetailsPage() {
     t.direction === "Long"
       ? "border-primary/40 bg-primary/15 text-primary"
       : "border-destructive/40 bg-destructive/15 text-destructive";
-  const strategy = t.confluences?.[0] || "—";
+  const strategy = tradeStrategy(t) || "—";
+  const timeframe = tradeTimeframe(t);
   const tags = t.psychTags ?? [];
 
   function handleDelete() {
@@ -243,7 +244,7 @@ function TradeDetailsPage() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <MetaField icon={<BarChart3 className="h-3.5 w-3.5 text-primary" />} label="Setup" value={strategy} />
+              <MetaField icon={<BarChart3 className="h-3.5 w-3.5 text-primary" />} label="Setup" value={timeframe ? `${strategy} · ${timeframe}` : strategy} />
               <MetaField
                 icon={<MapPin className="h-3.5 w-3.5 text-primary" />}
                 label="Session"

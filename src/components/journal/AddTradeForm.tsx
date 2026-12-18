@@ -18,6 +18,11 @@ import {
   SESSIONS,
   detectSession,
   SESSION_WINDOWS_ET,
+  TIMEFRAMES,
+  knownStrategies,
+  tradeStrategy,
+  tradeTimeframe,
+  withStrategyTimeframe,
   type Direction,
   type Emotion,
   type Session,
@@ -77,6 +82,8 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
   const [exitPrice, setExitPrice] = useState(initial?.exitPrice != null ? String(initial.exitPrice) : prefill?.exitPrice != null ? String(prefill.exitPrice) : "");
   const [quantity, setQuantity] = useState(initial?.quantity != null ? String(initial.quantity) : prefill?.quantity != null ? String(prefill.quantity) : "");
   const [notes, setNotes] = useState(initial?.notes ?? prefill?.notes ?? "");
+  const [strategy, setStrategy] = useState(tradeStrategy(initial ?? prefill ?? {}) ?? "");
+  const [timeframe, setTimeframe] = useState(tradeTimeframe(initial ?? prefill ?? {}) ?? "");
   const [emotion, setEmotion] = useState<Emotion>(initial?.emotion ?? prefill?.emotion ?? "Disciplined");
   const [chartImages, setChartImages] = useState<string[]>(
     initial?.chartImages ?? (initial?.chartImage ? [initial.chartImage] : prefill?.chartImages ?? (prefill?.chartImage ? [prefill.chartImage] : [])),
@@ -191,6 +198,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
       exitPrice: exitPrice.trim() !== "" && !Number.isNaN(parseFloat(exitPrice)) ? parseFloat(exitPrice) : undefined,
       quantity: quantity.trim() !== "" && !Number.isNaN(parseFloat(quantity)) ? parseFloat(quantity) : undefined,
       notes: notes.trim() || undefined,
+      confluences: withStrategyTimeframe((initial ?? prefill)?.confluences, strategy, timeframe),
       emotion,
       chartImage: chartImages[0],
       chartImages: chartImages.length ? chartImages : undefined,
@@ -264,6 +272,24 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
               {SESSION_WINDOWS_ET.find((w) => w.session === session)?.label ?? "Any time"}
             </span>
           </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="strategy">Strategy</Label>
+          <Input id="strategy" placeholder="e.g. Liquidity Sweep + FVG" value={strategy} onChange={(e) => setStrategy(e.target.value)} maxLength={60} list="strategy-suggestions" autoComplete="off" />
+          <datalist id="strategy-suggestions">
+            {knownStrategies().map((s) => <option key={s} value={s} />)}
+          </datalist>
+        </div>
+        <div className="space-y-2">
+          <Label>Timeframe</Label>
+          <Select value={timeframe || "none"} onValueChange={(v) => setTimeframe(v === "none" ? "" : v)}>
+            <SelectTrigger><SelectValue placeholder="Chart it was opened on" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">Not set</SelectItem>
+              {TIMEFRAMES.map((tf) => <SelectItem key={tf} value={tf}>{tf}</SelectItem>)}
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="space-y-2">

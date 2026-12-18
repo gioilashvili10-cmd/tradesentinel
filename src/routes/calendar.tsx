@@ -17,7 +17,7 @@ import {
   Share2,
 } from "lucide-react";
 import { CalendarShareDialog } from "@/components/calendar/CalendarShareDialog";
-import { computeMetrics, countsInRR, loadTrades, type Trade } from "@/lib/trades";
+import { computeMetrics, countsInRR, loadTrades, tradeStrategy, type Trade } from "@/lib/trades";
 
 export const Route = createFileRoute("/calendar")({
   head: () => ({
@@ -517,9 +517,9 @@ function TradeRow({ trade, index = 0 }: { trade: Trade; index?: number }) {
           <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${sideColor}`}>
             {side} {trade.ticker}
           </span>
-          {trade.confluences?.[0] && (
+          {tradeStrategy(trade) && (
             <span className="rounded-md border border-border/60 bg-background/60 px-2 py-0.5 text-[10px] text-muted-foreground">
-              {trade.confluences[0]}
+              {tradeStrategy(trade)}
             </span>
           )}
           {trade.session && (

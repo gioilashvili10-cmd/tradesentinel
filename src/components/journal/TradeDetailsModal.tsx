@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { countsInRR, type Trade } from "@/lib/trades";
+import { countsInRR, plainConfluences, tradeStrategy, tradeTimeframe, type Trade } from "@/lib/trades";
 import { loadAccounts } from "@/lib/accounts";
 import { fmtMoney } from "@/lib/format";
 import { shareTradeToDiscord } from "@/lib/share-trade";
@@ -141,7 +141,8 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
     t.direction === "Long"
       ? "border-primary/40 bg-primary/15 text-primary"
       : "border-destructive/40 bg-destructive/15 text-destructive";
-  const strategy = t.confluences?.[0] || "—";
+  const strategy = tradeStrategy(t) || "—";
+  const timeframe = tradeTimeframe(t);
   const weekday = t.datetime ? new Date(t.datetime).toLocaleDateString(undefined, { weekday: "long" }) : "—";
   const duration = holdDuration(t.entryTime, t.exitTime);
   const moved =
@@ -366,9 +367,9 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                   <ReviewCell icon={<Clock className="h-4 w-4" />} label="Day & session" value={`${weekday}${t.session ? " · " + t.session : ""}`} />
                   <ReviewCell icon={<Info className="h-4 w-4" />} label="Emotion" value={t.emotion ?? "—"} />
                 </div>
-                {(t.confluences?.length ?? 0) > 0 && (
+                {plainConfluences(t).length > 0 && (
                   <div className="mt-3 flex flex-wrap gap-2">
-                    {t.confluences!.map((c) => (
+                    {plainConfluences(t).map((c) => (
                       <span key={c} className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[12px] font-medium text-primary">{c}</span>
                     ))}
                   </div>
@@ -406,6 +407,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                   <TicketRow k="Account" v={accountName || "—"} />
                   <TicketRow k="Setup" v={strategy} />
                   <TicketRow k="Session" v={t.session ?? "—"} />
+                  {timeframe ? <TicketRow k="Timeframe" v={timeframe} /> : null}
                   {t.quantity ? <TicketRow k="Contracts" v={String(t.quantity)} /> : null}
                   <TicketRow k="Risk" v={fmtMoney(t.risked, { signed: false })} />
                   <TicketRow k="News" v={t.news ? "ON" : "OFF"} />
