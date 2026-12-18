@@ -526,6 +526,39 @@ export function lineFromChart(
 }
 
 /** Browser entry point: loads the screenshot, reads it, builds the line (null when it cannot be done reliably). */
+let worker: Worker | null = null;
+let jobId = 0;
+const pending = new Map<number, (line: TradeLine | null) => void>();
+
+/** Ask the worker to read the pixels. Resolves `undefined` when workers are unavailable, so the caller can fall back. */
+function readInWorker(img: ImageData, direction: string, entry?: number | string, exit?: number | string): Promise<TradeLine | null | undefined> {
+  return new Promise((resolve) => {
+    try {
+      if (typeof Worker === "undefined") return resolve(undefined);
+      if (!worker) {
+        worker = new Worker(new URL("./chartTrace.worker.ts", import.meta.url), { type: "module" });
+        worker.onmessage = (e: MessageEvent<{ id: number; line: TradeLine | null }>) => {
+          const done = pending.get(e.data.id);
+          pending.delete(e.data.id);
+          done?.(e.data.line);
+        };
+        worker.onerror = () => {
+          for (const done of pending.values()) done(undefined as never);
+          pending.clear();
+          worker?.terminate();
+          worker = null;
+        };
+      }
+      const id = ++jobId;
+      pending.set(id, (line) => resolve(line));
+      const buf = img.data.buffer.slice(0) as ArrayBuffer;
+      worker.postMessage({ id, buf, w: img.width, h: img.height, direction, entry, exit }, [buf]);
+    } catch {
+      resolve(undefined);
+    }
+  });
+}
+
 export async function traceChartLine(
   src: string,
   trade: Pick<Trade, "direction">,
@@ -550,7 +583,11 @@ export async function traceChartLine(
     const ctx = cv.getContext("2d", { willReadFrequently: true });
     if (!ctx) return null;
     ctx.drawImage(img, 0, 0, w, h);
-    const read = readChart(ctx.getImageData(0, 0, w, h));
+    const data = ctx.getImageData(0, 0, w, h);
+    // the slow part (reading every pixel) runs in a worker; only if that is impossible does it run here
+    const viaWorker = await readInWorker(data, trade.direction, entryPrice, exitPrice);
+    if (viaWorker !== undefined) return viaWorker;
+    const read = readChart(data);
     if (!read) return null;
     const out = lineFromChart(read, trade, entryPrice, exitPrice);
     return "line" in out ? out.line : null;

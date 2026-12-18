@@ -308,8 +308,44 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
     paint();
   }, [paint, spec, canvasW, canvasH, dpr]);
 
+  // A backdrop video keeps playing in the preview after the intro. A frame is drawn only when the video has a new one
+  // (at most ~30 a second), so a heavy clip costs no more than playing it.
+  const liveRef = useRef<{ v: HTMLVideoElement; id: number; raf: boolean } | null>(null);
+  const stopLive = useCallback(() => {
+    const l = liveRef.current;
+    if (!l) return;
+    if (l.raf) cancelAnimationFrame(l.id);
+    else (l.v as HTMLVideoElement & { cancelVideoFrameCallback?: (n: number) => void }).cancelVideoFrameCallback?.(l.id);
+    liveRef.current = null;
+  }, []);
+  const followBackdropVideo = useCallback(() => {
+    stopLive();
+    const v = bgVideoRef.current;
+    if (!v) return;
+    v.muted = true;
+    v.loop = true;
+    if (v.paused) void v.play().catch(() => {});
+    const rv = v as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number };
+    let last = 0;
+    const frame = () => {
+      const now = performance.now();
+      if (now - last >= 30) {
+        last = now;
+        progressRef.current = 1;
+        paint();
+      }
+      schedule();
+    };
+    const schedule = () => {
+      if (rv.requestVideoFrameCallback) liveRef.current = { v, id: rv.requestVideoFrameCallback(frame), raf: false };
+      else liveRef.current = { v, id: requestAnimationFrame(frame), raf: true };
+    };
+    schedule();
+  }, [paint, stopLive]);
+
   const play = useCallback(() => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    stopLive();
     const v = bgVideoRef.current;
     if (v) {
       v.muted = true;
@@ -322,11 +358,20 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
       progressRef.current = p;
       paint();
       if (p < 1) rafRef.current = requestAnimationFrame(tick);
+      else if (specRef.current?.bg?.el === bgVideoRef.current && bgVideoRef.current) followBackdropVideo();
       else bgVideoRef.current?.pause();
     };
     progressRef.current = 0;
     rafRef.current = requestAnimationFrame(tick);
-  }, [paint]);
+  }, [paint, stopLive, followBackdropVideo]);
+
+
+  // choosing a backdrop video starts it right away in the preview
+  const liveVideoEl = bgEl?.kind === "video" ? bgEl.el : null;
+  useEffect(() => {
+    if (open && canvasEl && liveVideoEl && !busy) play();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveVideoEl, open, canvasEl]);
 
   useEffect(() => {
     if (!open || !canvasEl) return;
@@ -336,6 +381,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
     return () => {
       alive = false;
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      stopLive();
       bgVideoRef.current?.pause();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -405,6 +451,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
   const handleVideo = async () => {
     if (busy) return;
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    stopLive();
     setBusy(true);
 
     const HOLD_MS = 1200;
@@ -572,6 +619,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
       setBusy(false);
       progressRef.current = 1;
       paint();
+      if (specRef.current?.bg?.el && specRef.current.bg.el === bgVideoRef.current) followBackdropVideo();
     }
   };
 
