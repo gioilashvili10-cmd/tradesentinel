@@ -4646,3 +4646,13 @@ html .jd-neutral .text-muted-foreground.font-mono,
 html .jd-neutral .text-muted-foreground.tabular-nums {
   color: var(--muted-foreground) !important;
 }
+
+/* Log Trade form: a section glows while one of its fields has focus */
+.tf-sec { transition: border-color 260ms ease, box-shadow 260ms ease; }
+.tf-sec:focus-within {
+  border-color: rgba(var(--theme-ui-rgb), 0.42);
+  box-shadow: 0 0 0 1px rgba(var(--theme-ui-rgb), 0.12), 0 0 28px rgba(var(--theme-ui-rgb), calc(0.1 * var(--glow)));
+}
+.tf-err { animation: tf-shake 360ms cubic-bezier(.36,.07,.19,.97) both; }
+@keyframes tf-shake { 10%,90% { transform: translateX(-1px); } 20%,80% { transform: translateX(2px); } 30%,50%,70% { transform: translateX(-3px); } 40%,60% { transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) { .tf-err, .tf-sec { animation: none; transition: none; } }

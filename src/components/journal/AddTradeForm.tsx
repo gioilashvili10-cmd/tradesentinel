@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Glyph } from "@/components/Glyph";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +20,8 @@ import {
   SESSION_WINDOWS_ET,
   TIMEFRAMES,
   knownStrategies,
+  loadTrades,
+  countsInRR,
   tradeStrategy,
   tradeTimeframe,
   withStrategyTimeframe,
@@ -30,7 +32,9 @@ import {
   type TradeStatus,
 } from "@/lib/trades";
 import { loadAccounts, getLoggingAccountId, type Account } from "@/lib/accounts";
-import { Check, Newspaper, Plus, X } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Brain, Check, Crosshair, Gauge, Newspaper, Plus, Wallet, X } from "lucide-react";
+import { TradeTicket, ticketMoney } from "./TradeTicket";
+import { calcPnl } from "@/lib/tradeCalc";
 import { ChartUpload } from "./ChartUpload";
 import { DateTimePickerField } from "./DateTimePickerField";
 import { TimeField } from "./TimeField";
@@ -111,6 +115,39 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
 
 
 
+  // what the user has typed by hand (so the automatic figures never overwrite it)
+  const [statusTouched, setStatusTouched] = useState(isEdit);
+  const [returnedTouched, setReturnedTouched] = useState(isEdit);
+  const [errs, setErrs] = useState<Record<string, string>>({});
+  const formRef = useRef<HTMLFormElement>(null);
+  const recentTickers = useMemo(() => {
+    const out: string[] = [];
+    try {
+      for (const t of [...loadTrades()].sort((a, b) => (a.datetime < b.datetime ? 1 : -1))) {
+        const k = t.ticker.toUpperCase();
+        if (k && !out.includes(k)) out.push(k);
+        if (out.length >= 5) break;
+      }
+    } catch { /* none yet */ }
+    for (const d of ["MNQ", "NQ", "ES", "GC", "MES"]) if (out.length < 5 && !out.includes(d)) out.push(d);
+    return out;
+  }, []);
+  const strategyChips = useMemo(() => knownStrategies(5), []);
+
+  // Profit or loss from the prices (futures only; Partials is always typed by hand)
+  const calc = useMemo(
+    () => calcPnl(ticker, direction, parseFloat(entryPrice), parseFloat(exitPrice), parseFloat(quantity)),
+    [ticker, direction, entryPrice, exitPrice, quantity],
+  );
+  useEffect(() => {
+    if (!calc || isEdit || status === "Partials") return;
+    if (!statusTouched) {
+      const next: TradeStatus = calc.pnl > 0 ? "Win" : calc.pnl < 0 ? "Loss" : "Break-Even";
+      if (next !== status) setStatus(next);
+    }
+    if (!returnedTouched) setReturned(String(Math.abs(calc.pnl)));
+  }, [calc, isEdit, status, statusTouched, returnedTouched]);
+
   // Copy-trading
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [copyMode, setCopyMode] = useState(false);
@@ -122,6 +159,11 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
 
   function reset() {
     setTicker("");
+    setStrategy("");
+    setTimeframe("");
+    setStatusTouched(false);
+    setReturnedTouched(false);
+    setErrs({});
     setRisked("");
     setReturned("");
     setEntryPrice("");
@@ -173,11 +215,20 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!ticker.trim()) return toast.error("Ticker is required");
     const r = parseFloat(risked);
     const ret = parseFloat(returned);
-    if (Number.isNaN(r) || r < 0) return toast.error("Enter a valid risked amount");
-    if (Number.isNaN(ret)) return toast.error("Enter a valid return amount");
+    const errors: Record<string, string> = {};
+    if (!ticker.trim()) errors.ticker = "Enter the asset you traded";
+    if (Number.isNaN(r) || r < 0) errors.risked = "Enter the amount you risked";
+    if (Number.isNaN(ret)) errors.returned = "Enter the result";
+    setErrs(errors);
+    const bad = Object.keys(errors)[0];
+    if (bad) {
+      const el = document.getElementById(bad);
+      el?.scrollIntoView({ block: "center", behavior: "smooth" });
+      el?.focus({ preventScroll: true });
+      return;
+    }
     // Win is always positive, Loss always negative. Partials keeps the amount
     // exactly as typed (positive = banked profit, e.g. -20 for a small net loss).
     // Only Break-Even is forced to zero.
@@ -250,101 +301,204 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
     }
   }
 
+  const retNum = parseFloat(returned);
+  const riskNum = parseFloat(risked);
+  const signedResult: number | undefined = Number.isNaN(retNum)
+    ? undefined
+    : status === "Win" ? Math.abs(retNum) : status === "Loss" ? -Math.abs(retNum) : status === "Break-Even" ? 0 : retNum;
+  const rrNow = signedResult !== undefined && riskNum > 0 && countsInRR(status) ? signedResult / riskNum : undefined;
+  const autoShown = !!calc && !returnedTouched && status !== "Partials";
+  const num = (v: string) => (v.trim() !== "" && !Number.isNaN(parseFloat(v)) ? parseFloat(v) : undefined);
+  const ticket = (
+    <TradeTicket
+      ticker={ticker}
+      direction={direction}
+      status={status}
+      pnl={signedResult}
+      rr={rrNow}
+      entry={num(entryPrice)}
+      exit={num(exitPrice)}
+      qty={num(quantity)}
+      strategy={strategy.trim() || undefined}
+      timeframe={timeframe || undefined}
+      session={session}
+      auto={autoShown}
+    />
+  );
+  const err = (k: string) => (errs[k] ? <p className="tf-err mt-1 text-[11px] font-medium text-destructive">{errs[k]}</p> : null);
+  const clearErr = (k: string) => setErrs((o) => (o[k] ? { ...o, [k]: "" } : o));
+  const bad = (k: string) => (errs[k] ? "border-destructive/70 focus-visible:ring-destructive/40" : "");
+  const chip = (on: boolean) =>
+    `rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium transition-all duration-150 active:scale-95 ${
+      on ? "border-primary bg-primary/15 text-primary shadow-[0_0_10px_rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))]" : "border-border bg-muted/40 text-foreground/70 hover:border-primary/40 hover:text-foreground"
+    }`;
+  const seg = (on: boolean, tone: "up" | "down" | "flat") =>
+    `flex h-11 items-center justify-center gap-1.5 rounded-xl border text-sm font-semibold transition-all duration-200 active:scale-[0.98] ${
+      on
+        ? tone === "up"
+          ? "border-primary/60 bg-primary/15 text-primary shadow-[0_0_18px_rgba(var(--theme-ui-rgb),calc(0.28*var(--glow)))]"
+          : tone === "down"
+            ? "border-destructive/60 bg-destructive/15 text-destructive shadow-[0_0_18px_rgba(239,68,68,0.25)]"
+            : "border-foreground/40 bg-foreground/10 text-foreground"
+        : "border-border/70 bg-foreground/[0.03] text-foreground/60 hover:border-foreground/30 hover:text-foreground"
+    }`;
+  const pickStatus = (st: TradeStatus) => {
+    setStatus(st);
+    setStatusTouched(true);
+  };
+
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2 sm:col-span-2">
-          <Label>Date / Time</Label>
-          <DateTimePickerField value={datetime} onChange={setDatetime} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="ticker">Asset / Ticker</Label>
-          <Input id="ticker" placeholder="EURUSD, BTC, AAPL" value={ticker} onChange={(e) => setTicker(e.target.value)} maxLength={16} />
-        </div>
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label>Trading Session</Label>
-            <span className="text-[10px] font-mono uppercase tracking-wider text-primary/80">Auto · entry time</span>
+    <form
+      ref={formRef}
+      onSubmit={submit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+          e.preventDefault();
+          formRef.current?.requestSubmit();
+        }
+      }}
+      className="lg:grid lg:grid-cols-[minmax(0,1fr)_296px] lg:items-start lg:gap-6"
+    >
+      <div className="space-y-4">
+        {/* 1 · Setup */}
+        <FormSection n={1} icon={<Crosshair className="h-4 w-4" />} title="Setup" delay={0}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2 sm:col-span-2">
+              <Label>Date / Time</Label>
+              <DateTimePickerField value={datetime} onChange={setDatetime} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="ticker">Asset / Ticker</Label>
+              <Input id="ticker" className={bad("ticker")} placeholder="e.g. MNQ, EURUSD, AAPL" value={ticker} onChange={(e) => { setTicker(e.target.value); clearErr("ticker"); }} maxLength={16} autoComplete="off" />
+              {err("ticker")}
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                {recentTickers.map((t) => (
+                  <button key={t} type="button" onClick={() => { setTicker(t); clearErr("ticker"); }} className={chip(ticker.trim().toUpperCase() === t)}>{t}</button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label>Trading Session</Label>
+                <span className="text-[10px] font-mono uppercase tracking-wider text-primary/80">Auto · entry time</span>
+              </div>
+              <div className="flex h-10 items-center justify-between rounded-md border border-border/60 bg-muted/30 px-3">
+                <span className="text-sm font-semibold text-foreground">{session}</span>
+                <span className="text-xs text-muted-foreground">
+                  {SESSION_WINDOWS_ET.find((w) => w.session === session)?.label ?? "Any time"}
+                </span>
+              </div>
+            </div>
+            <div className="space-y-2 sm:col-span-2">
+              <Label>Direction</Label>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button type="button" aria-pressed={direction === "Long"} onClick={() => setDirection("Long")} className={seg(direction === "Long", "up")}>
+                  <ArrowUpRight className="h-4 w-4" /> Long
+                </button>
+                <button type="button" aria-pressed={direction === "Short"} onClick={() => setDirection("Short")} className={seg(direction === "Short", "down")}>
+                  <ArrowDownRight className="h-4 w-4" /> Short
+                </button>
+              </div>
+            </div>
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="strategy">Strategy</Label>
+              <Input id="strategy" placeholder="e.g. Liquidity Sweep + FVG" value={strategy} onChange={(e) => setStrategy(e.target.value)} maxLength={60} autoComplete="off" />
+              {strategyChips.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {strategyChips.map((st) => (
+                    <button key={st} type="button" onClick={() => setStrategy(st)} className={chip(strategy.trim() === st)}>{st}</button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="space-y-2 sm:col-span-2">
+              <Label>Timeframe <span className="font-normal text-muted-foreground">· chart it was opened on</span></Label>
+              <div className="flex flex-wrap gap-1.5">
+                {TIMEFRAMES.map((tf) => (
+                  <button key={tf} type="button" aria-pressed={timeframe === tf} onClick={() => setTimeframe(timeframe === tf ? "" : tf)} className={chip(timeframe === tf)}>{tf}</button>
+                ))}
+              </div>
+            </div>
           </div>
-          <div className="flex h-10 items-center justify-between rounded-md border border-border/60 bg-muted/30 px-3">
-            <span className="text-sm font-semibold text-foreground">{session}</span>
-            <span className="text-xs text-muted-foreground">
-              {SESSION_WINDOWS_ET.find((w) => w.session === session)?.label ?? "Any time"}
-            </span>
+        </FormSection>
+
+        {/* 2 · Execution */}
+        <FormSection n={2} icon={<Gauge className="h-4 w-4" />} title="Execution" delay={60}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="entryTime">Entry Time</Label>
+              <TimeField id="entryTime" value={entryTime} onChange={setEntryTime} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="exitTime">Exit Time</Label>
+              <TimeField id="exitTime" value={exitTime} onChange={setExitTime} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="entryPrice">Entry Price</Label>
+              <Input id="entryPrice" type="number" inputMode="decimal" step="any" placeholder="e.g. 27261.50" value={entryPrice} onChange={(e) => setEntryPrice(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="exitPrice">Exit Price</Label>
+              <Input id="exitPrice" type="number" inputMode="decimal" step="any" placeholder="e.g. 27085.25" value={exitPrice} onChange={(e) => setExitPrice(e.target.value)} />
+            </div>
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="quantity">Size / Contracts</Label>
+              <Input id="quantity" type="number" inputMode="decimal" step="any" placeholder="e.g. 2" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+            </div>
           </div>
-        </div>
+        </FormSection>
 
-        <div className="space-y-2">
-          <Label htmlFor="strategy">Strategy</Label>
-          <Input id="strategy" placeholder="e.g. Liquidity Sweep + FVG" value={strategy} onChange={(e) => setStrategy(e.target.value)} maxLength={60} list="strategy-suggestions" autoComplete="off" />
-          <datalist id="strategy-suggestions">
-            {knownStrategies().map((s) => <option key={s} value={s} />)}
-          </datalist>
-        </div>
-        <div className="space-y-2">
-          <Label>Timeframe</Label>
-          <Select value={timeframe || "none"} onValueChange={(v) => setTimeframe(v === "none" ? "" : v)}>
-            <SelectTrigger><SelectValue placeholder="Chart it was opened on" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">Not set</SelectItem>
-              {TIMEFRAMES.map((tf) => <SelectItem key={tf} value={tf}>{tf}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
+        {/* 3 · Result */}
+        <FormSection n={3} icon={<Wallet className="h-4 w-4" />} title="Result" delay={120}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2 sm:col-span-2">
+              <Label>Status</Label>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {(["Win", "Loss", "Break-Even", "Partials"] as TradeStatus[]).map((st) => (
+                  <button key={st} type="button" aria-pressed={status === st} onClick={() => pickStatus(st)} className={seg(status === st, st === "Win" ? "up" : st === "Loss" ? "down" : "flat")}>
+                    {st}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="risked">Risked Amount ($)</Label>
+              <Input id="risked" className={bad("risked")} type="number" inputMode="decimal" step="0.01" placeholder="e.g. 100" value={risked} onChange={(e) => { setRisked(e.target.value); clearErr("risked"); }} />
+              {err("risked")}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="returned">Return Amount ($)</Label>
+              <Input
+                id="returned"
+                className={bad("returned")}
+                type="number"
+                inputMode="decimal"
+                step="0.01"
+                placeholder={status === "Partials" ? "e.g. -20 or 45" : "e.g. 250"}
+                value={returned}
+                onChange={(e) => { setReturned(e.target.value); setReturnedTouched(e.target.value !== ""); clearErr("returned"); }}
+              />
+              {err("returned")}
+              {calc && status !== "Partials" && (
+                <p className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-muted-foreground">
+                  <span>
+                    {calc.points >= 0 ? "+" : ""}{Math.round(calc.points * 100) / 100} pts × {parseFloat(quantity)} × ${calc.pointValue} = <span className="font-mono text-foreground/90">{ticketMoney(calc.pnl)}</span>
+                  </span>
+                  {String(Math.abs(calc.pnl)) !== returned && (
+                    <button type="button" className="font-semibold text-primary underline-offset-2 hover:underline" onClick={() => { setReturned(String(Math.abs(calc.pnl))); setReturnedTouched(false); if (!isEdit && !statusTouched) setStatus(calc.pnl > 0 ? "Win" : calc.pnl < 0 ? "Loss" : "Break-Even"); }}>
+                      Use
+                    </button>
+                  )}
+                </p>
+              )}
+              {status === "Partials" && <p className="text-[11px] text-muted-foreground">Partials is entered by hand: positive = banked profit, negative = small net loss.</p>}
+            </div>
+          </div>
+        </FormSection>
 
-        <div className="space-y-2">
-          <Label htmlFor="entryTime">Entry Time</Label>
-          <TimeField id="entryTime" value={entryTime} onChange={setEntryTime} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="exitTime">Exit Time</Label>
-          <TimeField id="exitTime" value={exitTime} onChange={setExitTime} />
-        </div>
-
-        <div className="space-y-2">
-          <Label>Direction</Label>
-          <Select value={direction} onValueChange={(v) => setDirection(v as Direction)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Long">Long</SelectItem>
-              <SelectItem value="Short">Short</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-2">
-          <Label>Status</Label>
-          <Select value={status} onValueChange={(v) => setStatus(v as TradeStatus)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Win">Win</SelectItem>
-              <SelectItem value="Loss">Loss</SelectItem>
-              <SelectItem value="Break-Even">Break-Even</SelectItem>
-              <SelectItem value="Partials">Partials</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="risked">Risked Amount ($)</Label>
-          <Input id="risked" type="number" inputMode="decimal" step="0.01" placeholder="100" value={risked} onChange={(e) => setRisked(e.target.value)} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="returned">Return Amount ($)</Label>
-          <Input id="returned" type="number" inputMode="decimal" step="0.01" placeholder="250" value={returned} onChange={(e) => setReturned(e.target.value)} />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="entryPrice">Entry Price</Label>
-          <Input id="entryPrice" type="number" inputMode="decimal" step="any" placeholder="1.0850" value={entryPrice} onChange={(e) => setEntryPrice(e.target.value)} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="exitPrice">Exit Price</Label>
-          <Input id="exitPrice" type="number" inputMode="decimal" step="any" placeholder="1.0920" value={exitPrice} onChange={(e) => setExitPrice(e.target.value)} />
-        </div>
-        <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor="quantity">Size / Contracts</Label>
-          <Input id="quantity" type="number" inputMode="decimal" step="any" placeholder="2" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
-        </div>
-
+        {/* 4 · Review */}
+        <FormSection n={4} icon={<Brain className="h-4 w-4" />} title="Review" delay={180}>
+          <div className="grid gap-4 sm:grid-cols-2">
         {/* Narrative Validation */}
         <div className="sm:col-span-2">
           <div className="flex items-start justify-between gap-3 rounded-lg border border-border/60 bg-background/40 p-3">
@@ -482,6 +636,10 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
           <Textarea id="notes" placeholder="Order Block, Liquidity Sweep, Tape Reading..." value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={500} />
         </div>
 
+          </div>
+        </FormSection>
+
+        <div className="grid gap-4 sm:grid-cols-2">
         {/* Copy Trading (only on create) */}
         {!isEdit && onAddMulti && accounts.length > 1 && (
           <div className="sm:col-span-2">
@@ -543,11 +701,48 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
             </div>
           </div>
         )}
+        </div>
+
+        <div className="sticky bottom-0 z-10 -mx-1 flex items-center gap-3 rounded-2xl border border-border/60 bg-card/90 p-2 pl-4 shadow-[0_-12px_30px_-18px_rgba(0,0,0,.8)] backdrop-blur-xl">
+          <div className="min-w-0 flex-1 lg:hidden">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Result</div>
+            <div className={`truncate font-mono text-lg font-bold ${signedResult === undefined || signedResult === 0 ? "text-foreground/70" : signedResult > 0 ? "text-primary" : "text-destructive"}`}>
+              {signedResult === undefined ? "$—" : ticketMoney(signedResult)}
+              {rrNow !== undefined && <span className="ml-2 text-xs font-semibold opacity-80">{rrNow >= 0 ? "+" : ""}{rrNow.toFixed(2)}R</span>}
+            </div>
+          </div>
+          <p className="hidden min-w-0 flex-1 text-[11px] text-muted-foreground lg:block">
+            <kbd className="rounded border border-border/70 bg-muted/40 px-1 font-mono text-[10px]">Ctrl</kbd> + <kbd className="rounded border border-border/70 bg-muted/40 px-1 font-mono text-[10px]">Enter</kbd> to save
+          </p>
+          <Button type="submit" className="h-11 gap-2 px-6 font-semibold">
+            {isEdit ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+            {submitLabel ?? (isEdit ? "Save Changes" : "Log Trade")}
+          </Button>
+        </div>
       </div>
-      <Button type="submit" className="w-full gap-2 font-semibold">
-        {isEdit ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-        {submitLabel ?? (isEdit ? "Save Changes" : "Log Trade")}
-      </Button>
+
+      <aside className="hidden lg:block">
+        <div className="sticky top-2 space-y-3">
+          {ticket}
+          <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
+            The ticket updates as you type. For futures the result is worked out from the prices; Partials and every other market stay manual.
+          </p>
+        </div>
+      </aside>
     </form>
+  );
+}
+
+/** One numbered card of the form; it glows while a field inside it has focus. */
+function FormSection({ n, icon, title, delay, children }: { n: number; icon: React.ReactNode; title: string; delay: number; children: React.ReactNode }) {
+  return (
+    <section className="tf-sec rise-in rounded-2xl border border-border/50 bg-foreground/[0.02] p-4" style={{ animationDelay: `${delay}ms` }}>
+      <header className="mb-3 flex items-center gap-2.5">
+        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/15 text-primary">{icon}</span>
+        <h3 className="text-[13px] font-semibold tracking-wide text-foreground">{title}</h3>
+        <span className="ml-auto font-mono text-[10px] uppercase tracking-widest text-muted-foreground">{n}/4</span>
+      </header>
+      {children}
+    </section>
   );
 }

@@ -541,7 +541,7 @@ function LogTradePage() {
 
       {/* Add Trade modal */}
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent className="max-h-[92vh] w-[min(96vw,760px)] max-w-none overflow-y-auto border-border/60 bg-card/95 p-6 backdrop-blur-xl sm:rounded-2xl">
+        <DialogContent className="max-h-[92vh] w-[min(96vw,1040px)] max-w-none overflow-y-auto border-border/60 bg-card/95 p-6 backdrop-blur-xl sm:rounded-2xl">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold tracking-tight">
               Log Trade
