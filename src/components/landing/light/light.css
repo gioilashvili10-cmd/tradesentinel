@@ -42,9 +42,15 @@ html body .es .on-dark, html body .es .on-dark * { color: #fff !important; }
 .es-value .es-eyebrow, .es-price-head .es-eyebrow { justify-self: center; }
 .es .lead { font-size: clamp(1.05rem, 1.5vw, 1.25rem); line-height: 1.55; color: var(--ink2) !important; max-width: 34em; }
 
-/* reveal: hidden only while scripts run and motion is allowed */
-html.es-anim .es [data-rv] { opacity: 0; transform: translateY(22px); transition: opacity .6s var(--ease-out), transform .6s var(--ease-out); transition-delay: var(--d, 0ms); will-change: opacity, transform; }
-html.es-anim .es [data-rv].is-in { opacity: 1; transform: none; will-change: auto; }
+/* reveal: blur + rise, hidden only while scripts run and motion is allowed */
+html.es-anim .es [data-rv] { opacity: 0; transform: translateY(26px) scale(.985); filter: blur(14px); transition: opacity .9s var(--ease-out), transform 1s var(--ease-out), filter .9s var(--ease-out); transition-delay: var(--d, 0ms); will-change: opacity, transform, filter; }
+html.es-anim .es [data-rv].is-in { opacity: 1; transform: none; filter: none; will-change: auto; }
+/* headings: the words blur in one after another instead of the whole line at once */
+html.es-anim .es [data-rv].es-split { opacity: 1; transform: none; filter: none; transition: none; will-change: auto; }
+html.es-anim .es .es-split .es-w { display: inline-block; opacity: 0; transform: translateY(.38em); filter: blur(12px); transition: opacity .85s var(--ease-out), transform .95s var(--ease-out), filter .85s var(--ease-out); transition-delay: calc(var(--d, 0ms) + var(--i, 0) * 55ms); will-change: opacity, transform, filter; }
+html.es-anim .es .es-split.is-in .es-w { opacity: 1; transform: none; filter: none; will-change: auto; }
+/* Lenis drives the scrolling, so the browser's own smooth-scroll has to stay out of the way */
+html.es-light.lenis, html.es-light.lenis body { scroll-behavior: auto !important; }
 
 /* ---------- buttons ---------- */
 .es-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 22px; border-radius: 999px; font-weight: 600; font-size: 15px; letter-spacing: -0.01em; border: 1px solid transparent; transition: transform .14s var(--ease), background-color .14s var(--ease), box-shadow .18s var(--ease), border-color .14s var(--ease); white-space: nowrap; user-select: none; }
