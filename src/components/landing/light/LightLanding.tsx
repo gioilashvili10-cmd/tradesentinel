@@ -106,6 +106,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
 
   return (
     <div className="es" ref={root}>
+      <div className="es-winter" aria-hidden />
       {/* ───────── nav ───────── */}
       <header className={`es-nav${scrolled ? " is-scrolled" : ""}`}>
         <div className="es-nav-in">

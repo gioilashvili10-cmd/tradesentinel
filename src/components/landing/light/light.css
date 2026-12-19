@@ -410,3 +410,33 @@ html body .es .es-how-label { color: #111 !important; }
   .es-how { position: relative; left: auto; bottom: auto; margin-top: 22px; }
   .es-plus { display: none; }
 }
+
+/* ---------- winter photo: page wash, hero backdrop, closing fade ---------- */
+.es { background: transparent; isolation: isolate; }
+.es-winter { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.es-winter::before { content: ""; position: absolute; inset: -48px; background: url(/landing/winter.webp) center 60% / cover no-repeat; filter: blur(16px) saturate(1.12); opacity: .62; }
+.es-winter::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,.08) 0%, rgba(255,255,255,.5) 42%, rgba(255,255,255,.86) 100%); }
+.es-sec.is-tint { background: rgba(246,245,255,.45); }
+.es-foot { background: rgba(255,255,255,.9); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+
+.es-hero-panel {
+  background:
+    linear-gradient(90deg, rgba(74,78,242,.93) 0%, rgba(78,82,243,.86) 38%, rgba(92,96,245,.46) 64%, rgba(108,112,247,.1) 100%),
+    linear-gradient(180deg, rgba(58,60,208,.55) 0%, rgba(58,60,208,0) 36%),
+    url(/landing/winter.webp) 62% 72% / cover no-repeat;
+}
+.es-hero-panel::after { content: ""; position: absolute; inset: auto 0 0 0; height: 28%; z-index: -1; background: linear-gradient(180deg, transparent, rgba(255,255,255,.34)); pointer-events: none; }
+
+.es-close { background: transparent; }
+.es-close::before { content: ""; position: absolute; inset: 0; z-index: 0; background: url(/landing/winter.webp) 50% 80% / cover no-repeat; -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0,0,0,.5) 34%, #000 74%, #000 90%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0%, rgba(0,0,0,.5) 34%, #000 74%, #000 90%, transparent 100%); }
+.es-close::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(62% 58% at 50% 44%, rgba(255,255,255,.88), rgba(255,255,255,.4) 55%, rgba(255,255,255,0) 82%); }
+html body .es .es-close .lead { color: #44445a !important; }
+
+@media (max-width: 820px) {
+  .es-hero-panel {
+    background:
+      linear-gradient(180deg, rgba(74,78,242,.95) 0%, rgba(78,82,243,.88) 46%, rgba(92,96,245,.34) 76%, rgba(108,112,247,.04) 100%),
+      url(/landing/winter.webp) 66% 100% / cover no-repeat;
+  }
+  .es-close::before { background-position: 62% 82%; }
+}
