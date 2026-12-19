@@ -61,11 +61,11 @@ const fbm = (x: number, ph: number[]) =>
  */
 function buildSnowBand(
   THREE: typeof T, seed: number, side: "top" | "bottom",
-  rect: { left: number; right: number; y: number; r: number; H: number }, hMin: number, hMax: number,
+  rect: { left: number; right: number; y: number; r: number }, hMin: number, hMax: number,
 ) {
   const rnd = mulberry32(seed);
   const ph = [0, 1, 2, 3, 4].map(() => rnd() * 6.28), ph2 = [0, 1, 2].map(() => rnd() * 6.28);
-  const { left, right, y, r, H } = rect;
+  const { left, right, y, r } = rect;
   const sgn = side === "top" ? -1 : 1; // css y direction of the outward normal
   const phi = 1.15; // how far the snow wraps round each rounded end (radians)
   const arc = r * phi, straight = Math.max(1, right - left - 2 * r), L = 2 * arc + straight;
@@ -102,7 +102,7 @@ function buildSnowBand(
       const off = h * (side === "top" ? 0.42 : 0.5) + Math.cos(th) * h * 0.5 * fine * (side === "top" && Math.cos(th) < 0 ? 0.6 : 1);
       const o = (i * SR + j) * 3;
       pos[o] = f.x + f.nx * off;
-      pos[o + 1] = H - (f.yy + f.ny * off);
+      pos[o + 1] = -(f.yy + f.ny * off); // css-y flipped; the mesh is lifted by the viewport height at layout time
       pos[o + 2] = Math.sin(th) * d * fine * 0.5;
     }
   }
@@ -381,11 +381,12 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
       c.cap.position.set(c.ax, c.ay - 0.5 * k, c.z + 1);
       c.cap.scale.set(c.r0 * 2.1 * k * s, c.r0 * 1.0 * k, c.r0 * 1.6 * k);
     }
+    snowBottom.position.y = H; snowTop.position.y = H; // viewport height can change without the nav changing
     const key = [r.left, r.top, r.width, r.height, br].map((v) => Math.round(v)).join(",");
     if (key !== snowKey) {
       snowKey = key;
       const rr = Math.min(br, r.height / 2);
-      const rect = (y: number) => ({ left: r.left, right: r.right, y, r: rr, H });
+      const rect = (y: number) => ({ left: r.left, right: r.right, y, r: rr });
       snowBottom.geometry.dispose();
       snowTop.geometry.dispose();
       snowBottom.geometry = buildSnowBand(THREE, 7, "bottom", rect(r.bottom - 1), 5 * k, 11 * k);
