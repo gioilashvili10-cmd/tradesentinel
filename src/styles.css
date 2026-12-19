@@ -4831,6 +4831,10 @@ html.light-canvas .metric-num.gp-hero-num {
   text-shadow: none !important;
   filter: drop-shadow(-2px -2px 1.5px rgba(255, 255, 255, 0.95)) drop-shadow(3px 5px 5px rgba(var(--sh-rgb), 0.3));
   animation: gp-flow 11s ease-in-out infinite alternate;
+  /* the clipped-text paint area is the element box, and tight letter-spacing lets the last glyph (and the shadow) spill past it:
+     pad the box on every side and pull the layout back with the same negative margin */
+  padding: 0.08em 0.16em 0.14em 0.06em;
+  margin: -0.08em -0.16em -0.14em -0.06em;
 }
 html.light-canvas .metric-num.gp-hero-num.neon-neg {
   --gp-c1: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 80%, black);
