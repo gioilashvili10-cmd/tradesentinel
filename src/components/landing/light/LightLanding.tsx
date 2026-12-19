@@ -140,7 +140,9 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
       <main id="top">
         {/* ───────── hero ───────── */}
         <section className="es-hero" aria-labelledby="es-h1">
-          <div className="es-wrap">
+          <div className="es-frame">
+            <div className="es-hero-panel">
+              <i className="es-plus p1" aria-hidden /><i className="es-plus p2" aria-hidden /><i className="es-plus p3" aria-hidden />
             <div className="es-hero-grid">
               <div className="es-hero-copy">
                 <span className="es-eyebrow" data-rv><i />The trading journal for disciplined traders</span>
@@ -163,6 +165,11 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
                 </div>
                 <div className="es-chip c2" aria-hidden><span className="es-label">Average R</span><b className="is-pos">+0.46R</b><small>sample</small></div>
               </div>
+            </div>
+              <button type="button" className="es-how" onClick={() => go("how")}>
+                <span className="es-how-ring" aria-hidden><span className="es-how-dot"><svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3v10M3.5 8.5L8 13l4.5-4.5" /></svg></span></span>
+                <span className="es-how-label">How it works</span>
+              </button>
             </div>
           </div>
         </section>
