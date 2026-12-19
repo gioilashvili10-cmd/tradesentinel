@@ -4940,7 +4940,15 @@ html.light-canvas.perf-lite .metric-num.gp-hero-num { animation: none; --gp-s: 1
   transition: filter 220ms ease;
 }
 .mp-col[data-neg] .mp-fill { background: linear-gradient(180deg, rgb(var(--theme-neg-rgb)) 0%, color-mix(in srgb, rgb(var(--theme-neg-rgb)) 55%, white) 100%); }
-.mp-col[data-empty] .mp-fill { --min: 18px; background: rgba(var(--theme-ui-rgb), 0.16); }
+/* a month with no trades: a small dot sitting inside the well, never a squashed bar */
+.mp-dot {
+  position: absolute; left: 50%; bottom: 14px;
+  width: 12px; height: 12px; margin-left: -6px;
+  border-radius: 999px;
+  background: rgba(var(--theme-ui-rgb), 0.3);
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.18), 1px 1px 1px rgba(var(--tint-rgb), 0.12);
+  animation: mp-fade 600ms ease calc(460ms + var(--i) * 85ms) backwards;
+}
 .mp-col:hover .mp-fill { filter: brightness(1.12) saturate(1.1); }
 .mp-label {
   font-size: 11px;
@@ -4980,7 +4988,6 @@ html.light-canvas.perf-lite .metric-num.gp-hero-num { animation: none; --gp-s: 1
 :is(html[data-cards="solid"], html:not([data-cards])).light-canvas .premium-card.mp-card:not(.cs-stage *) { border-radius: 2.75rem; corner-shape: round; }
 html.light-canvas .mp-track { background: #eef2fb; box-shadow: var(--well-shadow); overflow: hidden; }
 html.light-canvas .mp-fill { box-shadow: 0 5px 7px -4px rgba(var(--sh-rgb), 0.4), inset 1px 1px 2px rgba(255, 255, 255, 0.28), inset -1px -2px 3px rgba(0, 0, 0, 0.18); }
-html.light-canvas .mp-col[data-empty] .mp-fill { box-shadow: none; }
 html.light-canvas .mp-chev { border: none; background: linear-gradient(145deg, #ffffff, #eef2fb); box-shadow: var(--raise-shadow); }
 html.light-canvas .mp-chev:hover { transform: none; box-shadow: -2px -2px 5px rgba(255,255,255,1), 2px 3px 7px rgba(var(--sh-rgb), 0.22), inset 0 0 0 1px rgba(var(--theme-ui-rgb), 0.12); }
 html.light-canvas .mp-chev:active { box-shadow: var(--well-shadow); }

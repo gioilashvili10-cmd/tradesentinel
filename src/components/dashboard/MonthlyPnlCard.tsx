@@ -149,7 +149,7 @@ export function MonthlyPnlCard({ trades }: { trades: Trade[] }) {
               title={`${MONTHS[r.month]} ${r.year}: ${r.pnl < 0 ? "−" : ""}$${Math.abs(r.pnl).toLocaleString("en-US", { minimumFractionDigits: 2 })} · ${r.n} trade${r.n === 1 ? "" : "s"}`}
             >
               <div className="mp-track">
-                <div className="mp-fill" style={{ ["--h" as string]: `${(frac * 100).toFixed(1)}%` }} />
+                {r.n === 0 ? <div className="mp-dot" /> : <div className="mp-fill" style={{ ["--h" as string]: `${(frac * 100).toFixed(1)}%` }} />}
               </div>
               <div className="mp-label"><span className="mp-l-full">{MONTHS[r.month]}</span><span className="mp-l-short">{MONTHS[r.month][0]}</span></div>
             </div>
