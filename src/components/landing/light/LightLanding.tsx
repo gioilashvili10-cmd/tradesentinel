@@ -143,7 +143,6 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
         <section className="es-hero" aria-labelledby="es-h1">
           <div className="es-frame">
             <div className="es-hero-panel">
-              <i className="es-plus p1" aria-hidden /><i className="es-plus p2" aria-hidden /><i className="es-plus p3" aria-hidden />
             <div className="es-hero-grid">
               <div className="es-hero-copy">
                 <span className="es-eyebrow" data-rv><i />The trading journal for disciplined traders</span>
