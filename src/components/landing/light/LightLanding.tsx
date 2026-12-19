@@ -7,6 +7,7 @@ import {
   SessionVisual, SetupVisual, ShareVisual, WinRing,
 } from "./Preview";
 import { reducedMotion, useInView, useReveal } from "./hooks";
+import { Icicles } from "./Icicles";
 import "./light.css";
 
 export interface FaqItem { q: string; a: string }
@@ -130,6 +131,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
             )}
           </div>
           <button className="es-burger" aria-label={menu ? "Close menu" : "Open menu"} aria-expanded={menu} aria-controls="es-sheet" onClick={() => setMenu((m) => !m)}><span /></button>
+          <Icicles hidden={menu} />
         </div>
       </header>
       <div id="es-sheet" className={`es-sheet${menu ? " is-open" : ""}`} aria-hidden={!menu} inert={!menu}>
