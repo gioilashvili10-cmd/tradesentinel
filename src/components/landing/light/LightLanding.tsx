@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { CARD_TRIAL_DAYS, PRICES, YEARLY_PER_MONTH, YEARLY_SAVING_PCT, money } from "@/lib/billing";
 import {
-  DashboardPreview, DisciplineVisual, DistributionVisual, EquityChart, JournalVisual, MiniCalendar, ReviewVisual,
+  DashboardPreview, DisciplineVisual, DistributionVisual, JournalVisual, MiniCalendar, ReviewVisual,
   SessionVisual, SetupVisual, ShareVisual, WinRing,
 } from "./Preview";
 import { reducedMotion, useInView, useReveal } from "./hooks";
@@ -94,7 +94,6 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
 
   const [featRef, featSeen] = useInView<HTMLDivElement>(0.2);
   const [anRef, anSeen] = useInView<HTMLDivElement>(0.3);
-  const [heroRef, heroSeen] = useInView<HTMLDivElement>(0.2);
 
   const jump = (id: string) => { setMenu(false); go(id); };
   const whole = Math.floor(proShown + 0.0001);
@@ -159,13 +158,6 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
                   <span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 8.5l3 3 6-7" /></svg>No card needed</span>
                   <span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 8.5l3 3 6-7" /></svg>Futures, forex, stocks &amp; crypto</span>
                 </div>
-              </div>
-              <div className="es-stage" data-rv style={{ ["--d" as string]: "120ms" }}>
-                <div className="es-chip c1" aria-hidden><span className="es-label">Win rate</span><b>58.3%</b><small>sample</small></div>
-                <div className="es-hero-card" ref={heroRef} role="img" aria-label="Illustrative equity curve with sample data">
-                  <EquityChart run={heroSeen} />
-                </div>
-                <div className="es-chip c2" aria-hidden><span className="es-label">Average R</span><b className="is-pos">+0.46R</b><small>sample</small></div>
               </div>
             </div>
               <button type="button" className="es-how" onClick={() => go("how")}>
