@@ -475,13 +475,6 @@ export function AppearanceSection() {
           </Section>
 
           <Section n="02" title="Light">
-            <Toggle title="Neon glow" desc="Halos on text, charts and highlights." checked={prefs.neonGlow} onChange={(v) => setPrefs({ neonGlow: v })} />
-            <Row title="Intensity" dim={!prefs.neonGlow}>
-              <div className="flex w-full items-center gap-3">
-                <GlowSlider value={prefs.glowIntensity} disabled={!prefs.neonGlow} onChange={(v) => setPrefs({ glowIntensity: v })} />
-                <span className="ap-mono w-9 text-right text-[11px] tabular-nums">{prefs.neonGlow ? `${prefs.glowIntensity}` : "—"}</span>
-              </div>
-            </Row>
             <Toggle title="Performance mode" desc="Stills ambient motion and thins the glow. Saved on this device only." checked={prefs.perfMode} onChange={(v) => setPrefs({ perfMode: v })} />
           </Section>
 
