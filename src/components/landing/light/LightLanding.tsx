@@ -2,9 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { CARD_TRIAL_DAYS, PRICES, YEARLY_PER_MONTH, YEARLY_SAVING_PCT, money } from "@/lib/billing";
-import { Mascot, type MascotState } from "./Mascot";
 import {
-  DashboardPreview, DisciplineVisual, DistributionVisual, JournalVisual, MiniCalendar, ReviewVisual,
+  DashboardPreview, DisciplineVisual, DistributionVisual, EquityChart, JournalVisual, MiniCalendar, ReviewVisual,
   SessionVisual, SetupVisual, ShareVisual, WinRing,
 } from "./Preview";
 import { reducedMotion, useInView, useReveal } from "./hooks";
@@ -59,17 +58,6 @@ function useTween(target: number, ms = 600) {
   return v;
 }
 
-const STATES: { k: MascotState; label: string }[] = [
-  { k: "idle", label: "Idle" },
-  { k: "curious", label: "Curious" },
-  { k: "focused", label: "Focused" },
-  { k: "thinking", label: "Thinking" },
-  { k: "happy", label: "Happy" },
-  { k: "surprised", label: "Surprised" },
-  { k: "celebrating", label: "Celebrating" },
-  { k: "sleeping", label: "Sleeping" },
-];
-
 export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onStart, onLogin, onStartTrial }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -77,7 +65,6 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
   const [active, setActive] = useState("");
   const [cycle, setCycle] = useState<"monthly" | "yearly">("monthly");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [mood, setMood] = useState<MascotState>("idle");
   const proShown = useTween(cycle === "monthly" ? PRICES.monthly : PRICES.yearly);
 
   // page-level switches: light canvas for the whole document, reveal hiding only while motion is allowed
@@ -106,6 +93,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
 
   const [featRef, featSeen] = useInView<HTMLDivElement>(0.2);
   const [anRef, anSeen] = useInView<HTMLDivElement>(0.3);
+  const [heroRef, heroSeen] = useInView<HTMLDivElement>(0.2);
 
   const jump = (id: string) => { setMenu(false); go(id); };
   const whole = Math.floor(proShown + 0.0001);
@@ -170,7 +158,9 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
               </div>
               <div className="es-stage" data-rv style={{ ["--d" as string]: "120ms" }}>
                 <div className="es-chip c1" aria-hidden><span className="es-label">Win rate</span><b>58.3%</b><small>sample</small></div>
-                <Mascot src="/landing/essence/hero.webp" width={537} height={672} eyes priority alt="Essence, the hooded trading companion with a glowing halo" />
+                <div className="es-hero-card" ref={heroRef} role="img" aria-label="Illustrative equity curve with sample data">
+                  <EquityChart run={heroSeen} />
+                </div>
                 <div className="es-chip c2" aria-hidden><span className="es-label">Average R</span><b className="is-pos">+0.46R</b><small>sample</small></div>
               </div>
             </div>
@@ -292,24 +282,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
                 <WinRing run={anSeen} />
               </div>
               <div className="es-an-panel2"><span className="es-label">Setups · sample data</span><SetupVisual run={anSeen} /></div>
-              <div className="es-an-mascot"><Mascot src="/landing/essence/pose-laptop.webp" width={450} height={492} alt="" label="Essence at work on a laptop. Press to say hello." state="focused" /></div>
             </div>
-          </div>
-        </section>
-
-        {/* ───────── mascot brand moment ───────── */}
-        <section className="es-sec es-brand-sec" aria-labelledby="es-meet">
-          <div className="es-wrap es-brand-in">
-            <span className="es-eyebrow" data-rv><i />Your trading companion</span>
-            <h2 id="es-meet" data-rv>Meet <em className="ser">Essence.</em></h2>
-            <p className="lead" data-rv style={{ margin: "0 auto" }}>Calm, precise and always paying attention. Move your cursor, or pick a mood.</p>
-            <div className="es-play" data-rv>
-              <Mascot src="/landing/essence/hero.webp" width={537} height={672} eyes state={mood} alt="Essence" label="Essence. Press to say hello." />
-            </div>
-            <div className="es-states" role="group" aria-label="Essence moods" data-rv>
-              {STATES.map((s) => <button key={s.k} type="button" aria-pressed={mood === s.k} onClick={() => setMood(s.k)}>{s.label}</button>)}
-            </div>
-            <p className="es-brand-sub">Tip: click Essence for a surprise.</p>
           </div>
         </section>
 
@@ -369,7 +342,6 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
                 ))}
               </div>
               <p className="es-legal">Run by Sentinel Ltd. · <Link to="/terms">Terms</Link> · <Link to="/privacy">Privacy</Link> · <Link to="/refunds">Refunds</Link></p>
-              <div className="es-think" data-rv><Mascot src="/landing/essence/pose-think.webp" width={472} height={332} alt="" state="thinking" label="Essence thinking. Press to say hello." /></div>
             </div>
             <div>
               <h2 data-rv style={{ marginBottom: 28 }}>Straight <em className="ser">answers.</em></h2>
@@ -402,7 +374,6 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
               <button className="es-btn es-btn-light" onClick={() => go("pricing")}>Compare plans</button>
             </div>
           </div>
-          <div className="es-close-m" data-rv><Mascot src="/landing/essence/pose-wave.webp" width={448} height={420} alt="" state="happy" label="Essence waving. Press to say hello." /></div>
         </section>
       </main>
 
