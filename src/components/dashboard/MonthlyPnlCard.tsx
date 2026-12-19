@@ -80,25 +80,19 @@ export function MonthlyPnlCard({ trades }: { trades: Trade[] }) {
       return { ...m, pnl: Math.round((r?.pnl ?? 0) * 100) / 100, n: r?.n ?? 0 };
     });
     const total = Math.round(rows.reduce((s, r) => s + r.pnl, 0) * 100) / 100;
-    // the same number of months immediately before, for the "vs previous" pill
-    const firstKey = months[0].key;
-    let prev = 0;
-    let prevTrades = 0;
-    for (let i = 1; i <= months.length; i++) {
-      const r = byKey.get(firstKey - i);
-      if (r) { prev += r.pnl; prevTrades += r.n; }
-    }
     const traded = rows.filter((r) => r.n > 0);
-    let change: number | null = prevTrades > 0 && prev !== 0 ? ((total - prev) / Math.abs(prev)) * 100 : null;
-    let versus = `vs previous ${months.length === 7 ? "7 months" : months.length === 12 ? "12 months" : "period"}`;
-    if (change === null && traded.length >= 2) {
-      // nothing earlier to compare with: the latest traded month against the average of the others
-      const last = traded[traded.length - 1];
-      const others = traded.slice(0, -1);
-      const avg = others.reduce((s2, r) => s2 + r.pnl, 0) / others.length;
-      if (avg !== 0) {
-        change = ((last.pnl - avg) / Math.abs(avg)) * 100;
-        versus = `${MONTHS[last.month]} vs your monthly average`;
+    // the pill: the latest traded month against the month right before it
+    let change: number | null = null;
+    let versus = "No trades in the month before to compare";
+    const endKey = months[months.length - 1].key;
+    const lastKey = [...byKey.keys()].filter((k) => k <= endKey).sort((x, y) => y - x)[0];
+    if (lastKey !== undefined) {
+      const cur = byKey.get(lastKey)!;
+      const before = byKey.get(lastKey - 1);
+      const name = (k: number) => MONTHS[((k % 12) + 12) % 12];
+      if (before && before.pnl !== 0) {
+        change = ((cur.pnl - before.pnl) / Math.abs(before.pnl)) * 100;
+        versus = `${name(lastKey)} vs ${name(lastKey - 1)}`;
       }
     }
     const best = traded.length ? traded.reduce((a, b) => (b.pnl > a.pnl ? b : a)) : null;
@@ -174,7 +168,7 @@ export function MonthlyPnlCard({ trades }: { trades: Trade[] }) {
             <span className="mp-muted">{data.versus}</span>
           </>
         ) : (
-          <span className="mp-muted">Trade in two or more months to see a comparison</span>
+          <span className="mp-muted">{data.versus}</span>
         )}
         {data.best && (
           <span className="mp-best">
