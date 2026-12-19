@@ -10,6 +10,7 @@ import { TangentField } from "@/components/landing/TangentField";
 import { EquityInstrument } from "@/components/landing/EquityInstrument";
 import { Tour } from "@/components/landing/Tour";
 import { useScrollReveal } from "@/components/landing/hooks";
+import { Snowfall } from "@/components/landing/Snowfall";
 
 const FAQ: { q: string; a: string }[] = [
             {
@@ -235,6 +236,7 @@ function Landing() {
 
   return (
     <div className="lp">
+      <Snowfall />
       {/* Nav */}
       <header className={cn("lp-nav", scrolled && "is-scrolled")}>
         <button className="lp-brand" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Velocity">
