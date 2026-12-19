@@ -4811,6 +4811,38 @@ html.light-canvas .gp-hero-num.neon-pos {
   filter: drop-shadow(0 6px 14px rgba(var(--theme-ui-rgb), 0.2));
 }
 
+/* ==================== Daily P&L hero: embossed (neumorphic) figure with a slow diagonal colour flow ====================
+   Like an animated name gradient: ink, indigo and lavender drift from the top-left corner to the bottom-right and back.
+   Raised look comes from a white highlight (top-left) and a soft shade (bottom-right) via drop-shadow, which works with clipped text. */
+@keyframes gp-flow {
+  0%   { background-position: 0% 0%; }
+  100% { background-position: 100% 100%; }
+}
+html.light-canvas .metric-num.gp-hero-num {
+  --gp-c1: rgb(var(--theme-metric-rgb));
+  --gp-c2: color-mix(in srgb, rgb(var(--theme-ui-rgb)) 55%, #3d5afe);
+  --gp-c3: color-mix(in srgb, rgb(var(--theme-ui-rgb)) 72%, white);
+  color: transparent !important;
+  background-image: linear-gradient(135deg, var(--gp-c1) 0%, var(--gp-c2) 22%, var(--gp-c3) 44%, var(--gp-c1) 66%, var(--gp-c2) 84%, var(--gp-c3) 100%);
+  background-size: 300% 300%;
+  background-position: 0% 0%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  text-shadow: none !important;
+  filter: drop-shadow(-2px -2px 1.5px rgba(255, 255, 255, 0.95)) drop-shadow(3px 5px 5px rgba(var(--sh-rgb), 0.3));
+  animation: gp-flow 11s ease-in-out infinite alternate;
+}
+html.light-canvas .metric-num.gp-hero-num.neon-neg {
+  --gp-c1: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 80%, black);
+  --gp-c2: rgb(var(--theme-neg-rgb));
+  --gp-c3: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 55%, white);
+}
+html.light-canvas .gp-hero-num .gp-cur,
+html.light-canvas .gp-hero-num .gp-dec { opacity: 0.8; }
+@media (prefers-reduced-motion: reduce) {
+  html.light-canvas .metric-num.gp-hero-num { animation: none; }
+}
+
 /* ==================== Monthly P&L card (pill bars) ==================== */
 .mp-card {
   --mp-up: 23, 162, 79;
