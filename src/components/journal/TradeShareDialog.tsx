@@ -63,6 +63,8 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const statusElRef = useRef<HTMLDivElement>(null);
+  // how much of a long backdrop video goes into the export (the card is a short clip: a minute of 1080p60 is slow for nothing)
+  const [clipSec, setClipSec] = useState(15);
   // The card is one canvas drawing: the preview, the PNG and every frame of the video come from the same code.
   const [canvasEl, setCanvasEl] = useState<HTMLCanvasElement | null>(null);
   const progressRef = useRef(1);
@@ -493,7 +495,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
               toast.warning("Couldn't read that audio — exporting without sound.");
             }
           }
-          const durMs = vid && Number.isFinite(vid.duration) && vid.duration > 0 ? Math.min(60_000, vid.duration * 1000) : 0;
+          const durMs = vid && Number.isFinite(vid.duration) && vid.duration > 0 ? Math.min(clipSec * 1000, vid.duration * 1000) : 0;
           setStatus("Rendering…");
           // if no frame has been finished for 20 s the export is abandoned and the standard recorder takes over
           let beat = performance.now();
@@ -537,7 +539,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
         } catch (err) {
           // never leave the person without a video: fall back to the real-time recorder below
           console.error(err);
-          toast.info("Switching to the standard recorder…");
+          toast.info("Switching to the standard recorder…", { description: err instanceof Error && err.message ? err.message : undefined });
           vid?.pause();
           if (vid) await seekVideo(vid, 0);
         }
@@ -569,7 +571,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
       const stream = canvas.captureStream(OUT_FPS);
 
       // optional soundtrack
-      const vidDurMs = vid && Number.isFinite(vid.duration) && vid.duration > 0 ? Math.min(60_000, vid.duration * 1000) : 0;
+      const vidDurMs = vid && Number.isFinite(vid.duration) && vid.duration > 0 ? Math.min(clipSec * 1000, vid.duration * 1000) : 0;
       const TOTAL_MS = Math.max(animMs + HOLD_MS, vidDurMs);
       const totalSec = TOTAL_MS / 1000;
       let audioReady = false;
@@ -682,7 +684,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
       });
     } catch (e) {
       console.error(e);
-      toast.error("Couldn't render the video");
+      toast.error("Couldn't render the video", { description: e instanceof Error && e.message ? e.message : undefined });
     } finally {
       try {
         audioSrc?.stop();
@@ -847,6 +849,24 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
                   onChange={(e) => { const f = e.target.files?.[0]; if (f) pickAudio(f); e.target.value = ""; }} />
               </div>
               {bgVideoUrl && !audioFile && <Chip label="Use the video's sound" on={useVideoSound} onChange={setUseVideoSound} />}
+              {bgVideoUrl && (
+                <div className="flex items-center gap-1.5" title="How much of the backdrop video is exported. Shorter exports finish much faster.">
+                  <span className="shrink-0 text-[11px] text-muted-foreground">Length</span>
+                  {[10, 15, 30, 60].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      aria-pressed={clipSec === n}
+                      onClick={() => setClipSec(n)}
+                      className={`h-8 flex-1 rounded-lg border text-xs font-medium transition ${
+                        clipSec === n ? "border-primary/50 bg-primary/10 text-foreground" : "border-border/50 bg-foreground/[0.02] text-muted-foreground hover:border-border hover:text-foreground"
+                      }`}
+                    >
+                      {n}s
+                    </button>
+                  ))}
+                </div>
+              )}
               {(options.showChart || bgImage || bgVideoUrl) && (
                 <Meter label="Backdrop dim" value={Math.round(options.dim * 100)}>
                   <Slider value={[options.dim * 100]} min={0} max={80} step={5} onValueChange={([v]) => set("dim", v / 100)} />
