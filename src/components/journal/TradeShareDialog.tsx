@@ -23,6 +23,7 @@ import {
 } from "@/lib/shareCard/model";
 import { drawCard, releaseCardLayers, renderCardCanvas } from "@/lib/shareCard/draw";
 import { pickQuality } from "@/lib/shareCard/record";
+import { offlineAudioSupported, offlineSupported, renderOffline } from "@/lib/shareCard/offline";
 
 interface Props {
   trade: Trade | null;
@@ -472,6 +473,43 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
         vid.muted = true;
         vid.loop = true;
         await seekVideo(vid, 0);
+      }
+
+      // Preferred path: every frame is drawn and encoded one by one (WebCodecs) with its exact time, so nothing can be dropped and
+      // the file is smooth on any computer — a slow one only takes longer. Real-time recording below is the fallback.
+      if ((await offlineSupported(CW, CH, 60)) && (!soundUrl || (await offlineAudioSupported()))) {
+        vid?.pause();
+        let audio: { buffer: AudioBuffer; volume: number; loop: boolean } | null = null;
+        if (soundUrl) {
+          try {
+            setStatus("Preparing sound…");
+            const actx = new AudioContext({ sampleRate: 48000 });
+            const buffer = await actx.decodeAudioData(await (await fetch(soundUrl)).arrayBuffer());
+            void actx.close();
+            audio = { buffer, volume, loop: !!audioFile }; // music loops; a video's own sound plays once
+          } catch (err) {
+            console.error(err);
+            toast.warning("Couldn't read that audio — exporting without sound.");
+          }
+        }
+        const durMs = vid && Number.isFinite(vid.duration) && vid.duration > 0 ? Math.min(60_000, vid.duration * 1000) : 0;
+        setStatus("Rendering…");
+        const blob = await renderOffline({
+          spec: sp,
+          width: CW,
+          height: CH,
+          fps: 60,
+          totalMs: Math.max(animMs + HOLD_MS, durMs),
+          animMs,
+          video: vid,
+          audio,
+          onProgress: (f) => {
+            if (statusElRef.current) statusElRef.current.textContent = `Rendering… ${Math.round(f * 100)}%`;
+          },
+        });
+        saveBlob(blob, `${fileBase}.mp4`);
+        toast.success("Downloaded 60fps HD video");
+        return;
       }
 
       // Recording happens in real time: if this device cannot draw and encode 1080p60 fast enough the video glitches, so the

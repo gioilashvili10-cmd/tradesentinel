@@ -285,6 +285,12 @@ function layersFor(spec: CardSpec, th: (typeof THEMES)[keyof typeof THEMES], W: 
   return L;
 }
 
+/** A backdrop video was moved to a new time by hand: the next frame must copy it even if no frame callback has fired yet. */
+export function markBackdropStale(spec: CardSpec) {
+  const l = LAYERS.get(spec);
+  if (l) l.liveStale = true;
+}
+
 /** Free the cached layers of a card (after an export): they are a few canvases the size of the video frame. */
 export function releaseCardLayers(spec: CardSpec) {
   LAYERS.get(spec)?.liveStop?.();
