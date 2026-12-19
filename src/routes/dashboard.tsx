@@ -108,8 +108,12 @@ function Index() {
           </div>
         </section>
 
-        <section aria-label="Monthly P&L" className="mt-10">
+        <section aria-label="Monthly P&L" className="mt-10 grid items-stretch gap-4 lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)]">
           <MonthlyPnlCard trades={trades} />
+          <div className="space-y-4">
+            <DisciplineStreakCard trades={trades} />
+            <TradingGoalsCard />
+          </div>
         </section>
 
         <section className="mt-10 empty:hidden">
@@ -138,12 +142,8 @@ function Index() {
         </section>
 
 
-        <section className="mt-10 grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <section className="mt-10">
           <PerformanceScore trades={trades} />
-          <div className="space-y-4">
-            <DisciplineStreakCard trades={trades} />
-            <TradingGoalsCard />
-          </div>
         </section>
 
         <section className="mt-10 empty:hidden">

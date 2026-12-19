@@ -5,9 +5,9 @@ import type { Trade } from "@/lib/trades";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-type Range = "6m" | "12m" | "ytd";
+type Range = "7m" | "12m" | "ytd";
 const RANGES: Array<{ id: Range; label: string; title: string }> = [
-  { id: "6m", label: "Last 6 months", title: "P&L, last 6 months" },
+  { id: "7m", label: "Last 7 months", title: "P&L, last 7 months" },
   { id: "12m", label: "Last 12 months", title: "P&L, last 12 months" },
   { id: "ytd", label: "This year", title: "P&L this year" },
 ];
@@ -45,7 +45,7 @@ const monthKey = (y: number, m: number) => y * 12 + m;
 
 function buildMonths(range: Range, now: Date) {
   const endKey = monthKey(now.getFullYear(), now.getMonth());
-  const n = range === "6m" ? 6 : range === "12m" ? 12 : now.getMonth() + 1;
+  const n = range === "7m" ? 7 : range === "12m" ? 12 : now.getMonth() + 1;
   return Array.from({ length: n }, (_, i) => {
     const key = endKey - (n - 1 - i);
     return { key, month: ((key % 12) + 12) % 12, year: Math.floor(key / 12) };
@@ -56,9 +56,9 @@ export function MonthlyPnlCard({ trades }: { trades: Trade[] }) {
   const [range, setRange] = useState<Range>(() => {
     try {
       const v = localStorage.getItem("ts-monthly-range");
-      return v === "6m" || v === "ytd" ? v : "12m";
+      return v === "12m" || v === "ytd" ? v : "7m";
     } catch {
-      return "12m";
+      return "7m";
     }
   });
 
@@ -160,7 +160,7 @@ export function MonthlyPnlCard({ trades }: { trades: Trade[] }) {
               {up ? "+" : "−"}
               {Math.abs(data.change).toFixed(1)}%
             </span>
-            <span className="mp-muted">vs previous {range === "6m" ? "6 months" : range === "12m" ? "12 months" : "period"}</span>
+            <span className="mp-muted">vs previous {range === "7m" ? "7 months" : range === "12m" ? "12 months" : "period"}</span>
           </>
         ) : (
           <span className="mp-muted">No earlier months to compare yet</span>

@@ -4812,7 +4812,7 @@ html.light-canvas .gp-hero-num.neon-pos {
   position: relative;
   display: grid;
   gap: 22px 40px;
-  padding: 26px 24px 24px;
+  padding: 28px 26px 26px;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas: "head chev" "bars bars" "foot foot";
   align-items: start;
@@ -4826,7 +4826,7 @@ html.light-canvas .gp-hero-num.neon-pos {
   margin-top: 6px;
   padding: 0 0.06em 0.1em 0;
   white-space: nowrap;
-  font-size: clamp(32px, 9.6vw, 52px);
+  font-size: clamp(34px, 10vw, 54px);
   font-weight: 800;
   line-height: 1.02;
   letter-spacing: -0.035em;
@@ -4865,7 +4865,7 @@ html.light-canvas .gp-hero-num.neon-pos {
   position: relative;
   width: 100%;
   max-width: 64px;
-  height: clamp(150px, 22vw, 210px);
+  height: clamp(150px, 46vw, 230px);
   border-radius: 999px;
   background: rgba(var(--theme-ui-rgb), 0.075);
   overflow: hidden;
@@ -4923,18 +4923,6 @@ html.light-canvas .mp-pill { background: rgba(var(--mp-up), 0.09); }
 /* the page gradient runs corner to corner on light canvases: pale at the left, deeper blue at the right */
 html.light-canvas.app-gradient, html.light-canvas.app-gradient body {
   background-image: linear-gradient(108deg, var(--app-bg-ascent, var(--color-background)) 0%, var(--app-bg-descent, var(--color-background)) 100%);
-}
-
-@media (min-width: 1024px) {
-  .mp-num { font-size: 50px; }
-  .mp-card {
-    padding: 32px 36px;
-    grid-template-columns: minmax(0, 330px) 44px minmax(0, 1fr);
-    grid-template-areas: "head chev bars" "foot foot bars";
-    grid-template-rows: auto 1fr;
-  }
-  .mp-foot { flex-direction: column; align-items: flex-start; align-self: end; }
-  .mp-best { margin-left: 0; }
 }
 
 @keyframes mp-card-in {
