@@ -4811,41 +4811,50 @@ html.light-canvas .gp-hero-num.neon-pos {
   filter: drop-shadow(0 6px 14px rgba(var(--theme-ui-rgb), 0.2));
 }
 
-/* ==================== Daily P&L hero: embossed (neumorphic) figure with a slow diagonal colour flow ====================
-   Like an animated name gradient: ink, indigo and lavender drift from the top-left corner to the bottom-right and back.
-   Raised look comes from a white highlight (top-left) and a soft shade (bottom-right) via drop-shadow, which works with clipped text. */
+/* ==================== Daily P&L hero: embossed (neumorphic) figure, black flowing corner to corner forever ====================
+   One seamless tile (black on both ends) is twice the size of the figure and slides exactly one tile per cycle, linearly,
+   so the black runs from the top-left to the bottom-right with no reset or reverse. Relief = white highlight on the
+   top-left, soft shade on the bottom-right (drop-shadow works with clipped text) plus a hair-thin light rim. */
 @keyframes gp-flow {
-  0%   { background-position: 0% 0%; }
-  100% { background-position: 100% 100%; }
+  from { background-position: 200% 200%; }
+  to   { background-position: 0% 0%; }
 }
 html.light-canvas .metric-num.gp-hero-num {
-  --gp-c1: rgb(var(--theme-metric-rgb));
-  --gp-c2: color-mix(in srgb, rgb(var(--theme-ui-rgb)) 55%, #3d5afe);
-  --gp-c3: color-mix(in srgb, rgb(var(--theme-ui-rgb)) 72%, white);
+  --gp-c1: #07090e;
+  --gp-c2: #2b3244;
+  --gp-c3: #98a2bd;
   color: transparent !important;
-  background-image: linear-gradient(135deg, var(--gp-c1) 0%, var(--gp-c2) 22%, var(--gp-c3) 44%, var(--gp-c1) 66%, var(--gp-c2) 84%, var(--gp-c3) 100%);
-  background-size: 300% 300%;
-  background-position: 0% 0%;
+  background-image: linear-gradient(135deg, var(--gp-c1) 0%, var(--gp-c1) 30%, var(--gp-c2) 50%, var(--gp-c3) 63%, var(--gp-c2) 78%, var(--gp-c1) 100%);
+  background-size: 200% 200%;
+  background-repeat: repeat;
+  background-position: 200% 200%;
   -webkit-background-clip: text;
   background-clip: text;
+  -webkit-text-stroke: 0.6px rgba(255, 255, 255, 0.35);
   text-shadow: none !important;
-  filter: drop-shadow(-2px -2px 1.5px rgba(255, 255, 255, 0.95)) drop-shadow(3px 5px 5px rgba(var(--sh-rgb), 0.3));
-  animation: gp-flow 11s ease-in-out infinite alternate;
+  filter:
+    drop-shadow(-3px -3px 2px rgba(255, 255, 255, 1))
+    drop-shadow(-1px -1px 1px rgba(255, 255, 255, 0.9))
+    drop-shadow(2px 3px 2px rgba(var(--sh-rgb), 0.3))
+    drop-shadow(6px 9px 9px rgba(var(--sh-rgb), 0.32));
+  animation: gp-flow 7s linear infinite;
+  will-change: background-position;
   /* the clipped-text paint area is the element box, and tight letter-spacing lets the last glyph (and the shadow) spill past it:
      pad the box on every side and pull the layout back with the same negative margin */
   padding: 0.08em 0.16em 0.14em 0.06em;
   margin: -0.08em -0.16em -0.14em -0.06em;
 }
 html.light-canvas .metric-num.gp-hero-num.neon-neg {
-  --gp-c1: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 80%, black);
-  --gp-c2: rgb(var(--theme-neg-rgb));
+  --gp-c1: #2a0709;
+  --gp-c2: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 75%, black);
   --gp-c3: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 55%, white);
 }
 html.light-canvas .gp-hero-num .gp-cur,
-html.light-canvas .gp-hero-num .gp-dec { opacity: 0.8; }
+html.light-canvas .gp-hero-num .gp-dec { opacity: 0.85; }
 @media (prefers-reduced-motion: reduce) {
-  html.light-canvas .metric-num.gp-hero-num { animation: none; }
+  html.light-canvas .metric-num.gp-hero-num { animation: none; background-position: 60% 60%; }
 }
+html.light-canvas.perf-lite .metric-num.gp-hero-num { animation: none; background-position: 60% 60%; will-change: auto; }
 
 /* ==================== Monthly P&L card (pill bars) ==================== */
 .mp-card {
