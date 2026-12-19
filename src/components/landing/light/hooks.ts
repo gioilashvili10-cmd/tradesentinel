@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export const reducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -40,13 +40,63 @@ export function useCountUp(target: number, run: boolean, ms = 1100) {
   return run ? v : 0;
 }
 
-/** Adds `.is-in` to every [data-rv] inside `root` as it scrolls into view. Only hides things while `html.es-anim` is set. */
+/** Parts of the page that get the blur-in reveal automatically (inside <main> only). */
+const AUTO_REVEAL = [
+  ".es-sec h2", ".es-sec h3", ".es-sec .lead", ".es-sec .es-eyebrow",
+  ".es-card", ".es-plan", ".es-step", ".es-pillar", ".es-also", ".es-guar", ".es-cycle",
+  ".es-an-copy", ".es-an-vis", ".es-show .es-wrap > *",
+].join(",");
+
+/** Splits a heading into words (each wrapped in .es-w) so they can blur in one after another. Only touches headings that hold plain text, <em>, <span> or <br>. */
+function splitWords(h: HTMLElement) {
+  const safe = Array.from(h.querySelectorAll("*")).every((n) => ["EM", "SPAN", "B", "I", "STRONG", "BR"].includes(n.tagName) && !n.querySelector("*:not(br)"));
+  if (!safe || h.classList.contains("es-split")) return;
+  let i = 0;
+  const walk = (node: Node) => {
+    for (const c of Array.from(node.childNodes)) {
+      if (c.nodeType === 3) {
+        const parts = (c.textContent ?? "").split(/(\s+)/);
+        if (parts.length === 1 && !parts[0]) continue;
+        const frag = document.createDocumentFragment();
+        for (const p of parts) {
+          if (!p) continue;
+          if (/^\s+$/.test(p)) { frag.appendChild(document.createTextNode(p)); continue; }
+          const s = document.createElement("span");
+          s.className = "es-w"; s.style.setProperty("--i", String(i++)); s.textContent = p;
+          frag.appendChild(s);
+        }
+        c.parentNode?.replaceChild(frag, c);
+      } else if (c.nodeType === 1 && (c as Element).tagName !== "BR") walk(c);
+    }
+  };
+  walk(h);
+  h.classList.add("es-split");
+}
+
+/**
+ * Blur-in reveal. Adds `.is-in` to every [data-rv] inside `root` as it scrolls into view. Headings and the main blocks of the page
+ * are tagged automatically (with a small stagger between siblings) and headings are split into words. Runs before paint so nothing
+ * flashes. Elements are only hidden while `html.es-anim` is set, i.e. never for people who asked for reduced motion.
+ */
 export function useReveal(root: React.RefObject<HTMLElement | null>) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const host = root.current;
     if (!host) return;
+    const motion = typeof IntersectionObserver !== "undefined" && !reducedMotion();
+    const main = host.querySelector("main") ?? host;
+    if (motion) {
+      const used = new Map<Element, number>();
+      main.querySelectorAll<HTMLElement>(AUTO_REVEAL).forEach((el) => {
+        if (el.hasAttribute("data-rv") || el.parentElement?.closest("[data-rv]")) return;
+        el.setAttribute("data-rv", "");
+        const parent = el.parentElement as Element;
+        const n = used.get(parent) ?? 0; used.set(parent, n + 1);
+        if (!el.style.getPropertyValue("--d")) el.style.setProperty("--d", `${Math.min(n * 80, 400)}ms`);
+      });
+      main.querySelectorAll<HTMLElement>("h1, h2").forEach((h) => { if (h.hasAttribute("data-rv")) splitWords(h); });
+    }
     const els = Array.from(host.querySelectorAll<HTMLElement>("[data-rv]"));
-    if (typeof IntersectionObserver === "undefined" || reducedMotion()) { els.forEach((e) => e.classList.add("is-in")); return; }
+    if (!motion) { els.forEach((e) => e.classList.add("is-in")); return; }
     const io = new IntersectionObserver(
       (es) => {
         for (const e of es) if (e.isIntersecting) { (e.target as HTMLElement).classList.add("is-in"); io.unobserve(e.target); }
