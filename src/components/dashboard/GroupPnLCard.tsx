@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, Share2 } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ChevronDown, Share2 } from "lucide-react";
 import { toPng } from "html-to-image";
 import { toast } from "sonner";
 
@@ -84,7 +84,7 @@ function SessionCurve({ trades }: { trades: Trade[] }) {
   const [w, setW] = useState(640);
   const [hover, setHover] = useState<number | null>(null);
   const PT = 16, PB = 16, PX = 2;
-  const H = trades.length > 0 ? 112 : 64;
+  const H = trades.length > 0 ? 220 : 110;
 
   useEffect(() => {
     const el = wrap.current;
@@ -158,7 +158,7 @@ function SessionCurve({ trades }: { trades: Trade[] }) {
               <stop offset="100%" style={{ stopColor: "rgba(var(--theme-neg-rgb),0)" }} />
             </linearGradient>
             <clipPath id="gp-clip-pos"><rect x="0" y="0" width={w} height={Math.max(0, y0)} /></clipPath>
-            <clipPath id="gp-clip-neg"><rect x="0" y={y0} width={w} height={Math.max(0, H - y0)} /></clipPath>
+            <clipPath id="gp-clip-neg"><rect x="0" y={y0 + 1.2} width={w} height={Math.max(0, H - y0 - 1.2)} /></clipPath>
           </defs>
 
           {/* faint horizontal rails */}
@@ -169,6 +169,20 @@ function SessionCurve({ trades }: { trades: Trade[] }) {
 
           {has ? (
             <>
+              {pts.slice(1).map((p, i) => {
+                const bw = Math.max(3, Math.min(14, (w / pts.length) * 0.3));
+                return (
+                  <rect
+                    key={`bar-${i}`}
+                    x={p.x - bw / 2}
+                    y={Math.min(p.y, y0)}
+                    width={bw}
+                    height={Math.max(1, Math.abs(p.y - y0))}
+                    rx={1.5}
+                    className={cum[i + 1] >= 0 ? "gp-bar gp-bar-pos" : "gp-bar gp-bar-neg"}
+                  />
+                );
+              })}
               <g clipPath="url(#gp-clip-pos)">
                 <path d={area} fill="url(#gp-fill-pos)" />
                 <path d={line} className="gp-line gp-line-pos" pathLength={1} />
@@ -267,6 +281,14 @@ export function GroupPnLCard() {
   const dateLabel = new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 
   const shareRef = useRef<HTMLDivElement>(null);
+
+  /** Brings the statistics section (the block right after this card's section) to the top of the screen. */
+  const scrollToStats = () => {
+    const behavior = reducedMotion() ? "auto" : "smooth";
+    const next = shareRef.current?.closest("section")?.nextElementSibling;
+    if (next) next.scrollIntoView({ behavior, block: "start" });
+    else window.scrollBy({ top: Math.round(window.innerHeight * 0.8), behavior });
+  };
   const [sharing, setSharing] = useState(false);
 
   const handleShare = async () => {
@@ -298,7 +320,7 @@ export function GroupPnLCard() {
   };
 
   return (
-    <div className="premium-card dashboard-widget gp-card overflow-hidden p-0" data-tone={tone}>
+    <div className="gp-card gp-hero" data-tone={tone}>
       {/* Off-screen shareable card */}
       <div aria-hidden style={{ position: "fixed", left: -99999, top: 0, pointerEvents: "none", opacity: 0 }}>
         <ShareablePnLCard
@@ -317,10 +339,7 @@ export function GroupPnLCard() {
 
       <div className="gp-head">
         <div className="gp-title">
-          <span className="signal-dot h-3 w-3 shrink-0">
-            <span className="signal-core h-1.5 w-1.5" />
-          </span>
-          <span className="gp-eyebrow">Today</span>
+          <span className="gp-eyebrow">Daily P&amp;L</span>
           <span className="gp-sep" aria-hidden />
           <span className="gp-date">{dateLabel}</span>
         </div>
@@ -336,22 +355,30 @@ export function GroupPnLCard() {
       </div>
 
       <section className="gp-main" aria-label="Today's profit and loss">
-        <div className="gp-figure-row">
+        <div className="gp-figure">
           <div className={`metric-num gp-hero-num ${todayPnl > 0 ? "neon-pos" : todayPnl < 0 ? "neon-neg" : "gp-flat"}`} aria-label={usd(todayPnl, true)}>
             <span className="gp-sign">{heroSign}</span>
             <span className="gp-cur">$</span>
             {heroInt}
             <span className="gp-dec">.{heroDec}</span>
           </div>
-          {showBalance && (
-            <span className={`gp-chip gp-chip-${tone}`}>
-              {todayPnl < 0 ? <ArrowDownRight className="h-3.5 w-3.5" /> : <ArrowUpRight className="h-3.5 w-3.5" />}
-              {`${pct > 0 ? "+" : pct < 0 ? "−" : ""}${Math.abs(pct).toFixed(2)}%`}
-            </span>
-          )}
+          <div className="gp-sub">
+            <span className="gp-caption">Today's P&amp;L</span>
+            {showBalance && (
+              <span className={`gp-chip gp-chip-${tone}`}>
+                {todayPnl < 0 ? <ArrowDownRight className="h-3.5 w-3.5" /> : <ArrowUpRight className="h-3.5 w-3.5" />}
+                {`${pct > 0 ? "+" : pct < 0 ? "−" : ""}${Math.abs(pct).toFixed(2)}%`}
+              </span>
+            )}
+          </div>
         </div>
         <SessionCurve trades={todayTrades} />
       </section>
+
+      <button type="button" className="gp-scroll" onClick={scrollToStats} aria-label="Scroll to statistics">
+        <span>Statistics</span>
+        <ChevronDown className="h-4 w-4" />
+      </button>
     </div>
   );
 }

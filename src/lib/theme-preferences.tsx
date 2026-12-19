@@ -19,16 +19,17 @@ export type ThemePrefs = {
   perfMode: boolean;
 };
 
-/* Default look: quiet black & white. Gains/losses keep a soft sage / salmon so numbers stay readable;
-   everything else is neutral. People can recolour the app in Settings → Appearance. */
+/* Default look: clean white canvas with black text. Gains keep a readable green and losses a red so numbers stay
+   clear on white; everything else is neutral. Anyone can recolour the app in Settings → Appearance, and
+   people who already saved a look keep it. */
 const DEFAULTS: ThemePrefs = {
-  uiAccent: "#f2f2ee",
-  metricAccent: "#9be3b4",
-  negColor: "#ee8b8b",
-  textColor: "#f1f1ee",
-  bgColor: "#000000",
-  bgAscent: "#0c0c0c",
-  bgDescent: "#030303",
+  uiAccent: "#141414",
+  metricAccent: "#0a0a0a",
+  negColor: "#d92d20",
+  textColor: "#0a0a0a",
+  bgColor: "#ffffff",
+  bgAscent: "#ffffff",
+  bgDescent: "#f1f1f1",
   appGradient: true,
   neonGlow: false,
   glowIntensity: 30,
@@ -196,6 +197,10 @@ function apply(prefs: ThemePrefs) {
   root.style.setProperty("--theme-ui-rgb", uiRgb);
   root.style.setProperty("--accent-rgb", uiRgb);
   root.style.setProperty("--primary", prefs.uiAccent);
+  // Text on top of the accent (primary buttons, badges, tooltips): white on a dark accent, near-black on a light one.
+  const onAccent = luminance(prefs.uiAccent) > 0.35 ? "#0a0a0a" : "#ffffff";
+  root.style.setProperty("--primary-foreground", onAccent);
+  root.style.setProperty("--sidebar-primary-foreground", onAccent);
   root.style.setProperty("--ring", prefs.uiAccent);
   root.style.setProperty("--sidebar-primary", prefs.uiAccent);
   root.style.setProperty("--sidebar-ring", prefs.uiAccent);

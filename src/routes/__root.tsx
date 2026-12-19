@@ -15,6 +15,7 @@ import {
 import { Fragment, lazy, memo, useCallback, useEffect, useRef, useState } from "react";
 
 import appCss from "../styles.css?url";
+import lightThemeCss from "../light-theme.css?url";
 import { AppDock } from "@/components/AppDock";
 import { TiltLockOverlay } from "@/components/TiltLockOverlay";
 import { Toaster } from "@/components/ui/sonner";
@@ -97,7 +98,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     scripts: [
       {
         children:
-          '(function(){try{var p=JSON.parse(localStorage.getItem("ts:theme-prefs:v9")||"null");if(p&&/^#[0-9a-f]{6}$/i.test(p.bgColor)){var r=document.documentElement;r.style.setProperty("--background",p.bgColor);r.style.backgroundColor=p.bgColor}}catch(e){}})();',
+          '(function(){try{var c="#ffffff";var p=JSON.parse(localStorage.getItem("ts:theme-prefs:v9")||"null");if(p&&/^#[0-9a-f]{6}$/i.test(p.bgColor))c=p.bgColor;var r=document.documentElement;r.style.setProperty("--background",c);r.style.backgroundColor=c}catch(e){}})();',
       },
     ],
     meta: [
@@ -111,7 +112,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:image", content: "https://tradesentinel.co/og-image.png" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image", content: "https://tradesentinel.co/og-image.png" },
-      { name: "theme-color", content: "#000000" },
+      { name: "theme-color", content: "#ffffff" },
     ],
     links: [
       { rel: "manifest", href: "/manifest.webmanifest" },
@@ -130,6 +131,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&display=swap" },
       { rel: "stylesheet", href: appCss },
+      { rel: "stylesheet", href: lightThemeCss },
     ],
   }),
   shellComponent: RootShell,

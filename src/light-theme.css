@@ -1,0 +1,127 @@
+/* Light default theme, Daily P&L hero and raised (3D) buttons.
+   Loaded after styles.css (see __root.tsx), so it overrides it; everything is scoped to .gp-hero or html.light-canvas. */
+
+/* ==========================================================================
+   DAILY P&L HERO — one calm first screen: the day's figure, centred and large, the curve under it,
+   and the statistics a scroll away. Colours come from the theme tokens, so any saved look still works.
+   ========================================================================== */
+.gp-hero {
+  display: flex; flex-direction: column;
+  min-height: min(720px, calc(100svh - 120px));
+  border: 0; background: transparent; box-shadow: none; backdrop-filter: none;
+}
+.gp-hero:hover { transform: none; }
+.gp-hero .gp-head { border-bottom: 0; padding: 4px 4px 0; }
+.gp-hero .gp-eyebrow { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 650; opacity: 0.9; }
+.gp-hero .gp-date { font-size: 13px; font-weight: 500; letter-spacing: 0; opacity: 0.5; }
+.gp-hero .gp-main { flex: 1; justify-content: center; gap: 28px; padding: 24px 4px 8px; }
+.gp-figure { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.gp-hero .gp-hero-num { font-size: clamp(52px, 11vw, 144px); justify-content: center; letter-spacing: -0.06em; line-height: 0.94; }
+.gp-sub { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+.gp-caption { font-size: 13px; font-weight: 500; opacity: 0.55; }
+.gp-scroll {
+  align-self: center; display: inline-flex; align-items: center; gap: 4px; margin: 8px 0 4px; padding: 6px 12px;
+  font-size: 12px; font-weight: 600; color: rgba(var(--theme-text-rgb), 0.6); border-radius: 999px;
+  transition: color 160ms ease, transform 200ms ease;
+}
+.gp-scroll:hover { color: rgb(var(--theme-text-rgb)); }
+.gp-scroll svg { transition: transform 200ms ease; }
+.gp-scroll:hover svg { transform: translateY(2px); }
+.gp-bar { opacity: 0.22; }
+.gp-bar-pos { fill: rgb(var(--theme-text-rgb)); }
+.gp-bar-neg { fill: rgb(var(--theme-neg-rgb)); opacity: 0.3; }
+@media (max-width: 560px) { .gp-hero { min-height: calc(100svh - 150px); } .gp-hero .gp-main { gap: 20px; } }
+
+/* ==========================================================================
+   LIGHT CANVAS — white page, black text, raised (3D) buttons.
+   Everything here only applies while the canvas is light, so dark looks stay exactly as they were.
+   ========================================================================== */
+html.light-canvas {
+  --pos-ink: #15803d;      /* gains: readable green on white */
+  --key-top: #ffffff;
+  --key-bottom: #eeeef0;
+  --key-edge: rgba(0, 0, 0, 0.11);
+  --key-lift: 0 1px 0 #fff inset, 0 -1px 0 rgba(0, 0, 0, 0.07) inset, 0 1px 1px rgba(0, 0, 0, 0.1), 0 6px 12px -6px rgba(0, 0, 0, 0.22);
+  --key-press: 0 2px 4px rgba(0, 0, 0, 0.18) inset, 0 1px 0 #fff;
+}
+
+/* numbers: pos/neg tones need to be darker than the dark-mode pastels */
+html.light-canvas .neon-pos,
+html.light-canvas .metric-num.neon-pos,
+html.light-canvas [data-metric].neon-pos { color: var(--pos-ink) !important; text-shadow: none !important; }
+html.light-canvas .neon-neg,
+html.light-canvas .metric-num.neon-neg,
+html.light-canvas [data-metric].neon-neg,
+html.light-canvas [class*="text-destructive"],
+html.light-canvas [class*="text-red"],
+html.light-canvas [class*="text-rose"] { color: var(--theme-neg-accent) !important; text-shadow: none !important; }
+html.light-canvas .metric-num { text-shadow: none; }
+/* the big figure stays black; the sign shows in the chip and the curve */
+html.light-canvas .gp-hero-num.neon-pos,
+html.light-canvas .gp-hero-num.neon-neg { color: rgb(var(--theme-text-rgb)) !important; }
+
+html.light-canvas .gp-card[data-tone="pos"] { --gp-rgb: 21, 128, 61; }
+html.light-canvas .gp-card[data-tone="neg"] { --gp-rgb: 217, 45, 32; }
+html.light-canvas .gp-chip { color: rgb(var(--gp-rgb)); background: rgba(var(--gp-rgb), 0.12); border-color: rgba(var(--gp-rgb), 0.28); }
+html.light-canvas .gp-chip-flat { color: rgba(var(--theme-text-rgb), 0.6); background: rgba(0, 0, 0, 0.04); border-color: rgba(0, 0, 0, 0.1); }
+html.light-canvas .gp-glow { display: none; }
+html.light-canvas .gp-line-pos { stroke: rgb(var(--theme-text-rgb)); filter: none; }
+html.light-canvas .gp-line-neg { stroke: rgb(var(--theme-neg-rgb)); filter: none; }
+html.light-canvas .gp-node-pos { stroke: rgb(var(--theme-text-rgb)); }
+html.light-canvas .gp-head-pos { fill: rgb(var(--theme-text-rgb)); }
+html.light-canvas .gp-ping-pos { fill: rgba(var(--theme-text-rgb), 0.35); }
+
+/* cards: white, hairline edge, soft shadow (the dark-mode shadows are far too heavy on white) */
+html.light-canvas .premium-card,
+html.light-canvas .dashboard-widget,
+html.light-canvas .glass-card {
+  background: rgb(var(--bg-rgb));
+  border-color: rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 14px 30px -20px rgba(0, 0, 0, 0.18);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+html.light-canvas .premium-card:hover,
+html.light-canvas .dashboard-widget:hover {
+  border-color: rgba(0, 0, 0, 0.16);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 18px 34px -20px rgba(0, 0, 0, 0.24);
+}
+html.light-canvas .premium-card::before { opacity: 0.18; }
+html.light-canvas .dashboard-metric-featured { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 14px 30px -20px rgba(0, 0, 0, 0.18); }
+html.light-canvas .gp-hero { background: transparent; border: 0; box-shadow: none; }
+
+/* 3D keys */
+html.light-canvas .gp-btn,
+html.light-canvas .dk .dk-tile {
+  background: linear-gradient(180deg, var(--key-top), var(--key-bottom));
+  border: 1px solid var(--key-edge);
+  box-shadow: var(--key-lift);
+  color: rgb(var(--theme-text-rgb));
+}
+html.light-canvas .gp-btn { height: 34px; padding: 0 14px; border-radius: 12px; }
+html.light-canvas .gp-btn:hover { transform: translateY(-1px); border-color: rgba(0, 0, 0, 0.2); background: linear-gradient(180deg, #fff, #f3f3f5); }
+html.light-canvas .gp-btn:active { transform: translateY(1px); box-shadow: var(--key-press); background: linear-gradient(180deg, #e9e9ec, #f2f2f4); }
+html.light-canvas .gp-btn-hi,
+html.light-canvas .dk .dk-item.is-active .dk-tile {
+  background: linear-gradient(180deg, #2c2c2f, #0a0a0b);
+  border-color: #000;
+  color: #fff;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22) inset, 0 -2px 0 rgba(0, 0, 0, 0.5) inset, 0 8px 14px -8px rgba(0, 0, 0, 0.55);
+}
+html.light-canvas .gp-btn-hi,
+html.light-canvas .gp-btn-hi * { color: #fff !important; }  /* a global rule forces text colour with !important */
+html.light-canvas .gp-btn-hi:hover { background: linear-gradient(180deg, #38383c, #131315); border-color: #000; }
+html.light-canvas .gp-btn-hi:active { box-shadow: 0 3px 6px rgba(0, 0, 0, 0.6) inset; background: linear-gradient(180deg, #0a0a0b, #1d1d20); }
+
+/* dock */
+html.light-canvas .dk {
+  background: rgba(255, 255, 255, 0.82);
+  border-color: rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 0 #fff inset, 0 18px 40px -16px rgba(0, 0, 0, 0.3);
+}
+html.light-canvas .dk .dk-item:hover .dk-tile { background: linear-gradient(180deg, #fff, #f3f3f5); border-color: rgba(0, 0, 0, 0.2); }
+html.light-canvas .dk .dk-item.is-active .dk-tile { border-color: #000; }
+html.light-canvas .dk .dk-item:active .dk-tile { box-shadow: var(--key-press); }
+html.light-canvas .dk .dk-dot { display: none; }
+html.light-canvas .dk .dk-item { color: rgba(var(--theme-text-rgb), 0.72) !important; }
+html.light-canvas .dk .dk-item.is-active,
+html.light-canvas .dk .dk-item.is-active:hover { color: #fff !important; }
