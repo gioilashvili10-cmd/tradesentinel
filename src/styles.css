@@ -4865,6 +4865,7 @@ html.light-canvas.perf-lite .metric-num.gp-hero-num { animation: none; --gp-s: 1
 /* ==================== Monthly P&L card (pill bars) ==================== */
 .mp-card {
   --mp-up: 23, 162, 79;
+  --th: clamp(150px, 42vw, 215px);
   position: relative;
   display: grid;
   gap: 40px 24px;
@@ -4916,13 +4917,14 @@ html.light-canvas.perf-lite .metric-num.gp-hero-num { animation: none; --gp-s: 1
 .mp-chev svg { transition: transform 260ms ease; }
 
 .mp-bars { grid-area: bars; display: grid; gap: 4px; align-items: end; }
-.mp-col { display: flex; flex-direction: column; align-items: center; gap: 16px; min-width: 0; }
+.mp-col { position: relative; display: flex; flex-direction: column; align-items: center; gap: 16px; min-width: 0; outline: none; }
+.mp-col:hover, .mp-col:focus-visible { z-index: 6; }
 .mp-track {
   position: relative;
   width: 52%;
   min-width: 14px;
   max-width: 66px;
-  height: clamp(150px, 42vw, 215px);
+  height: var(--th);
   border-radius: 999px;
   background: rgba(var(--theme-ui-rgb), 0.075);
   overflow: hidden;
@@ -4940,6 +4942,45 @@ html.light-canvas.perf-lite .metric-num.gp-hero-num { animation: none; --gp-s: 1
   transition: filter 220ms ease;
 }
 .mp-col[data-neg] .mp-fill { background: linear-gradient(180deg, rgb(var(--theme-neg-rgb)) 0%, color-mix(in srgb, rgb(var(--theme-neg-rgb)) 55%, white) 100%); }
+/* Hover card for a month: a small raised bubble above the bar with the P&L in a recessed frame. */
+.mp-tip {
+  position: absolute;
+  z-index: 8;
+  left: 50%; translate: -50% 0;
+  /* label row (16px gap + 20px line) + the bar's height + breathing room */
+  bottom: calc(36px + 3px + max(calc(var(--frac) * var(--th)), 52px) + 12px);
+  min-width: 108px;
+  padding: 7px 8px 8px;
+  border-radius: 16px;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(8px) scale(0.94);
+  transition: opacity 180ms ease, transform 260ms cubic-bezier(.2, .9, .25, 1.15);
+  background: rgb(var(--bg-elev-rgb));
+  border: 1px solid rgba(var(--tint-rgb), 0.1);
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.55);
+}
+.mp-col:first-child .mp-tip { left: -4px; translate: 0 0; }
+.mp-col:last-child .mp-tip { left: auto; right: -4px; translate: 0 0; }
+.mp-col:hover .mp-tip, .mp-col:focus-visible .mp-tip { opacity: 1; transform: none; }
+.mp-tip b {
+  display: block;
+  padding: 5px 10px;
+  border-radius: 11px;
+  font-size: 15px; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums;
+  background: rgba(var(--tint-rgb), 0.05);
+  color: rgb(var(--theme-text-rgb));
+}
+.mp-tip[data-tone="pos"] b { color: rgb(var(--mp-up)); }
+.mp-tip[data-tone="neg"] b { color: rgb(var(--theme-neg-rgb)); }
+.mp-tip small { display: block; margin-top: 6px; font-size: 11px; font-weight: 500; color: rgba(var(--theme-text-rgb), 0.5); }
+html.light-canvas .mp-tip { border: none; background: linear-gradient(145deg, #ffffff, #eef2fb); box-shadow: -5px -5px 11px rgba(255, 255, 255, 0.95), 6px 9px 18px rgba(var(--sh-rgb), 0.24); }
+html.light-canvas .mp-tip b { background: #eef2fb; box-shadow: var(--well-shadow); }
+html.light-canvas .mp-col:hover .mp-track { box-shadow: inset 3px 4px 9px rgba(var(--sh-rgb), 0.2), inset -3px -3px 7px rgba(255, 255, 255, 1); }
+@media (prefers-reduced-motion: reduce) { .mp-tip { transition: opacity 120ms ease; transform: none; } }
+
 /* a month with no trades: a small dot sitting inside the well, never a squashed bar */
 .mp-dot {
   position: absolute; left: 50%; bottom: 14px;
@@ -4951,6 +4992,7 @@ html.light-canvas.perf-lite .metric-num.gp-hero-num { animation: none; --gp-s: 1
 }
 .mp-col:hover .mp-fill { filter: brightness(1.12) saturate(1.1); }
 .mp-label {
+  line-height: 20px;
   font-size: 11px;
   font-weight: 500;
   color: rgba(var(--theme-text-rgb), 0.45);

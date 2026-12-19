@@ -43,6 +43,9 @@ function useCountUp(target: number, delay = 380, ms = 1100) {
 
 const monthKey = (y: number, m: number) => y * 12 + m;
 
+const money = (n: number) =>
+  `${n > 0 ? "+" : n < 0 ? "−" : ""}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
 function buildMonths(range: Range, now: Date) {
   const endKey = monthKey(now.getFullYear(), now.getMonth());
   const n = range === "7m" ? 7 : range === "12m" ? 12 : now.getMonth() + 1;
@@ -142,12 +145,19 @@ export function MonthlyPnlCard({ trades }: { trades: Trade[] }) {
             <div
               key={r.key}
               className="mp-col"
+              tabIndex={0}
+              aria-label={`${MONTHS[r.month]} ${r.year}: ${money(r.pnl)}, ${r.n} trade${r.n === 1 ? "" : "s"}`}
               data-neg={r.pnl < 0 ? "1" : undefined}
               data-empty={r.n === 0 ? "1" : undefined}
               data-best={isBest ? "1" : undefined}
-              style={{ ["--i" as string]: i }}
-              title={`${MONTHS[r.month]} ${r.year}: ${r.pnl < 0 ? "−" : ""}$${Math.abs(r.pnl).toLocaleString("en-US", { minimumFractionDigits: 2 })} · ${r.n} trade${r.n === 1 ? "" : "s"}`}
+              style={{ ["--i" as string]: i, ["--frac" as string]: frac.toFixed(3) }}
             >
+              <div className="mp-tip" data-tone={r.pnl > 0 ? "pos" : r.pnl < 0 ? "neg" : "zero"} role="tooltip">
+                <b>{r.n === 0 ? "$0.00" : money(r.pnl)}</b>
+                <small>
+                  {MONTHS[r.month]} {r.year} · {r.n === 0 ? "no trades" : `${r.n} trade${r.n === 1 ? "" : "s"}`}
+                </small>
+              </div>
               <div className="mp-track">
                 {r.n === 0 ? <div className="mp-dot" /> : <div className="mp-fill" style={{ ["--h" as string]: `${(frac * 100).toFixed(1)}%` }} />}
               </div>
