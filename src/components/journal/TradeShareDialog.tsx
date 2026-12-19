@@ -479,37 +479,68 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
       // the file is smooth on any computer — a slow one only takes longer. Real-time recording below is the fallback.
       if ((await offlineSupported(CW, CH, 60)) && (!soundUrl || (await offlineAudioSupported()))) {
         vid?.pause();
-        let audio: { buffer: AudioBuffer; volume: number; loop: boolean } | null = null;
-        if (soundUrl) {
-          try {
-            setStatus("Preparing sound…");
-            const actx = new AudioContext({ sampleRate: 48000 });
-            const buffer = await actx.decodeAudioData(await (await fetch(soundUrl)).arrayBuffer());
-            void actx.close();
-            audio = { buffer, volume, loop: !!audioFile }; // music loops; a video's own sound plays once
-          } catch (err) {
-            console.error(err);
-            toast.warning("Couldn't read that audio — exporting without sound.");
+        try {
+          let audio: { buffer: AudioBuffer; volume: number; loop: boolean } | null = null;
+          if (soundUrl) {
+            try {
+              setStatus("Preparing sound…");
+              const actx = new AudioContext({ sampleRate: 48000 });
+              const buffer = await actx.decodeAudioData(await (await fetch(soundUrl)).arrayBuffer());
+              void actx.close();
+              audio = { buffer, volume, loop: !!audioFile }; // music loops; a video's own sound plays once
+            } catch (err) {
+              console.error(err);
+              toast.warning("Couldn't read that audio — exporting without sound.");
+            }
           }
+          const durMs = vid && Number.isFinite(vid.duration) && vid.duration > 0 ? Math.min(60_000, vid.duration * 1000) : 0;
+          setStatus("Rendering…");
+          // if no frame has been finished for 20 s the export is abandoned and the standard recorder takes over
+          let beat = performance.now();
+          let abandon = false;
+          let stopWatch = () => {};
+          const stuck = new Promise<never>((_, reject) => {
+            const id = window.setInterval(() => {
+              if (performance.now() - beat > 20_000) {
+                abandon = true;
+                window.clearInterval(id);
+                reject(new Error("export stalled"));
+              }
+            }, 2000);
+            stopWatch = () => window.clearInterval(id);
+          });
+          const job = renderOffline({
+            spec: sp,
+            width: CW,
+            height: CH,
+            fps: 60,
+            totalMs: Math.max(animMs + HOLD_MS, durMs),
+            animMs,
+            video: vid,
+            audio,
+            isCancelled: () => abandon,
+            onProgress: (f) => {
+              beat = performance.now();
+              if (statusElRef.current) statusElRef.current.textContent = `Rendering… ${Math.round(f * 100)}%`;
+            },
+          });
+          job.catch(() => {});
+          let blob: Blob;
+          try {
+            blob = await Promise.race([job, stuck]);
+          } finally {
+            stopWatch();
+          }
+          saveBlob(blob, `${fileBase}.mp4`);
+          toast.success("Downloaded 60fps HD video");
+          return;
+        } catch (err) {
+          // never leave the person without a video: fall back to the real-time recorder below
+          console.error(err);
+          toast.info("Switching to the standard recorder…");
+          vid?.pause();
+          if (vid) await seekVideo(vid, 0);
         }
-        const durMs = vid && Number.isFinite(vid.duration) && vid.duration > 0 ? Math.min(60_000, vid.duration * 1000) : 0;
-        setStatus("Rendering…");
-        const blob = await renderOffline({
-          spec: sp,
-          width: CW,
-          height: CH,
-          fps: 60,
-          totalMs: Math.max(animMs + HOLD_MS, durMs),
-          animMs,
-          video: vid,
-          audio,
-          onProgress: (f) => {
-            if (statusElRef.current) statusElRef.current.textContent = `Rendering… ${Math.round(f * 100)}%`;
-          },
-        });
-        saveBlob(blob, `${fileBase}.mp4`);
-        toast.success("Downloaded 60fps HD video");
-        return;
       }
 
       // Recording happens in real time: if this device cannot draw and encode 1080p60 fast enough the video glitches, so the

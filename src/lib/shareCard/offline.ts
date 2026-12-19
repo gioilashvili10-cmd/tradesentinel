@@ -201,6 +201,20 @@ async function seek(v: HTMLVideoElement, t: number) {
 }
 
 export async function renderOffline(a: OfflineArgs): Promise<Blob> {
+  try {
+    return await run(a);
+  } finally {
+    // the backdrop video was parked in the page for the export: take it out again, whatever happened
+    if (a.video?.dataset.parkedByExport) {
+      delete a.video.dataset.parkedByExport;
+      a.video.remove();
+      a.video.removeAttribute("style");
+    }
+  }
+}
+
+async function run(a: OfflineArgs): Promise<Blob> {
+  a.onProgress?.(0);
   const { spec, width, height, fps, totalMs, animMs, video, audio } = a;
   const codec = await offlineSupported(width, height, fps);
   if (!codec) throw new Error("no encoder");
@@ -305,12 +319,21 @@ export async function renderOffline(a: OfflineArgs): Promise<Blob> {
   let wake: (() => void) | null = null;
   const rate = 2;
   let stopFrames = () => {};
+  // a video that is not part of the page is never "presented", so it reports no frames: park it in the page, invisibly
+  const parked = !!video && !video.isConnected;
+  if (video && parked) {
+    video.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none";
+    video.dataset.parkedByExport = "1";
+    document.body.appendChild(video);
+  }
+  let seekMode = !video || typeof video.requestVideoFrameCallback !== "function";
+  let stalls = 0;
   if (video && vidDur) {
     video.muted = true;
     video.loop = false;
     await seek(video, 0);
     markBackdropStale(spec);
-    if (typeof video.requestVideoFrameCallback === "function") {
+    if (!seekMode) {
       let id = 0;
       let alive = true;
       const onFrame = (_now: number, meta: { mediaTime: number }) => {
@@ -346,14 +369,22 @@ export async function renderOffline(a: OfflineArgs): Promise<Blob> {
     if (encError) throw encError;
     const tMs = (i * 1000) / fps;
     if (video && vidDur && tMs / 1000 < vidDur - 0.05 && !video.ended) {
-      if (typeof video.requestVideoFrameCallback === "function") {
+      if (!seekMode) {
         const tSec = tMs / 1000;
         // the video only plays while it is behind this frame's time, and is held as soon as it gets ahead
         if (video.paused && !video.ended && video.currentTime < tSec + 0.01) void video.play().catch(() => {});
         while (shown < tSec - 0.002 && !video.ended) {
           const before = shown;
           await waitFrame();
-          if (shown === before) break; // the video stalled: carry on with the last frame
+          if (shown === before) {
+            // no frame arrived for a while: after two such stalls this video is stepped by seeking instead of by playing
+            if (++stalls >= 2) {
+              seekMode = true;
+              stopFrames();
+              video.pause();
+            }
+            break;
+          }
         }
         if (!video.paused && video.currentTime - tSec > 0.05) video.pause();
       } else {
