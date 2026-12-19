@@ -46,59 +46,6 @@ function mulberry32(a: number) {
   };
 }
 
-/* ------------------------------------------------------------------ sound (procedural, user-gesture only) */
-function makeAudio() {
-  let ctx: AudioContext | null = null;
-  let noise: AudioBuffer | null = null;
-  const ensure = () => {
-    if (ctx) return ctx;
-    try {
-      const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      ctx = new AC();
-      noise = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
-      const d = noise.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    } catch { ctx = null; }
-    return ctx;
-  };
-  const burst = (at: number, dur: number, type: BiquadFilterType, freq: number, gain: number, q = 0.8) => {
-    const c = ctx; if (!c || !noise) return;
-    const s = c.createBufferSource(); s.buffer = noise;
-    s.playbackRate.value = 0.8 + Math.random() * 0.5;
-    const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
-    const g = c.createGain();
-    g.gain.setValueAtTime(0.0001, c.currentTime + at);
-    g.gain.exponentialRampToValueAtTime(gain, c.currentTime + at + 0.004);
-    g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + at + dur);
-    s.connect(f); f.connect(g); g.connect(c.destination);
-    s.start(c.currentTime + at, Math.random() * 0.1, dur + 0.05);
-  };
-  const tone = (at: number, dur: number, f0: number, f1: number, gain: number) => {
-    const c = ctx; if (!c) return;
-    const o = c.createOscillator(); o.type = "sine";
-    o.frequency.setValueAtTime(f0, c.currentTime + at);
-    o.frequency.exponentialRampToValueAtTime(f1, c.currentTime + at + dur);
-    const g = c.createGain();
-    g.gain.setValueAtTime(gain, c.currentTime + at);
-    g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + at + dur);
-    o.connect(g); g.connect(c.destination); o.start(c.currentTime + at); o.stop(c.currentTime + at + dur + 0.02);
-  };
-  return {
-    crack() {
-      if (!ensure()) return;
-      for (let i = 0; i < 3; i++) burst(i * 0.13 + Math.random() * 0.04, 0.05, "highpass", 2600 + Math.random() * 1800, 0.07);
-      tone(0, 0.05, 2200, 900, 0.015);
-    },
-    snap() { if (!ensure()) return; burst(0, 0.09, "bandpass", 3200, 0.1, 1.4); tone(0, 0.08, 1800, 600, 0.02); },
-    impact(size: number) {
-      if (!ensure()) return;
-      burst(0, 0.14, "lowpass", 520, 0.1 * size);
-      tone(0, 0.16, 130, 48, 0.06 * size);
-      for (let i = 0; i < 9; i++) burst(0.02 + i * 0.022 + Math.random() * 0.02, 0.05, "highpass", 4500 + Math.random() * 3500, 0.045, 1.2);
-    },
-  };
-}
-
 /* ------------------------------------------------------------------ icicle shape */
 const lobe = (c: Ice, a: number, u: number) => 1 + 0.1 * Math.sin(a * 3 + c.p1 + u * 5) + 0.06 * Math.sin(a * 5 + c.p2 - u * 7);
 const rad = (c: Ice, u: number) => {
@@ -218,6 +165,9 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
     transparent: true, opacity: 0.42, envMapIntensity: 1.4, depthWrite: false, flatShading: true,
   });
   shardMat.onBeforeCompile = fresnelShard;
+  const snowMat = new THREE.MeshStandardMaterial({
+    color: 0xfbfdff, roughness: 0.95, metalness: 0, transparent: true, opacity: 0.97, depthWrite: false, envMapIntensity: 0.5,
+  });
   const frostMat = new THREE.MeshPhysicalMaterial({
     color: 0xeef8ff, roughness: 0.5, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.35,
     transparent: true, opacity: 0.82, envMapIntensity: 0.8, depthWrite: false,
@@ -244,6 +194,17 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
   const bumpSeed = Array.from({ length: BUMPS }, () => [rnd(), 0.5 + rnd() * 0.9, 0.5 + rnd() * 0.8] as const);
   bumps.renderOrder = 6;
   scene.add(bumps);
+  // snow: a drift along the bottom lip (where the ice grows from) and a heavier one on the top edge of the pill
+  const SNOW = 120;
+  const drifts = new THREE.InstancedMesh(capGeo, snowMat, SNOW);
+  const driftSeed = Array.from({ length: SNOW }, (_, n) => ({
+    u: (n + rnd()) / SNOW, sw: 0.6 + rnd() * 1.3, sh: 0.5 + rnd() * 1.1, top: n % 3 === 0, z: rnd() * 6,
+  }));
+  drifts.renderOrder = 7;
+  scene.add(drifts);
+  const snowTop = new THREE.Mesh(stripGeo, snowMat);
+  snowTop.renderOrder = 7;
+  scene.add(snowTop);
 
   const aoCanvas = document.createElement("canvas");
   aoCanvas.width = 4; aoCanvas.height = 64;
@@ -294,8 +255,8 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
       m.renderOrder = 3;
       c.group.add(m);
     }
-    c.cap = new THREE.Mesh(capGeo, frostMat);
-    c.cap.scale.set(c.r0 * 1.55, c.r0 * 0.72, c.r0 * 1.3);
+    c.cap = new THREE.Mesh(capGeo, snowMat);
+    c.cap.scale.set(c.r0 * 2.1, c.r0 * 1.0, c.r0 * 1.6);
     c.cap.renderOrder = 6;
     scene.add(c.group, c.cap);
     ices.push(c);
@@ -318,7 +279,7 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
     mobile = W < 640;
     const k = clamp(r.width / 1400, 0.62, 1);
     const ay = H - (r.bottom - 1);
-    groundY = H - Math.min(H - 28, r.bottom + clamp(H * 0.5, 250, 520));
+    groundY = 10; // the floor is the bottom edge of the window
 
     for (const c of ices) {
       c.k = k; c.ax = left + c.u * span; c.ay = ay;
@@ -327,7 +288,7 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
       c.cap.visible = !c.hidden || c.state === "broken";
       const s = c.state === "broken" ? 1 : 1;
       c.cap.position.set(c.ax, c.ay - 0.5 * k, c.z + 1);
-      c.cap.scale.set(c.r0 * 1.55 * k * s, c.r0 * 0.72 * k, c.r0 * 1.3 * k);
+      c.cap.scale.set(c.r0 * 2.1 * k * s, c.r0 * 1.0 * k, c.r0 * 1.6 * k);
     }
     strip.position.set(left + span / 2, ay - 1.2 * k, 2);
     strip.scale.set(span / 3, 3 * k, 2.4 * k);
@@ -342,6 +303,18 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
       bumps.setMatrixAt(b, m);
     }
     bumps.instanceMatrix.needsUpdate = true;
+    const top = H - r.top;
+    snowTop.position.set(left + span / 2, top + 0.6 * k, 3);
+    snowTop.scale.set(span / 3, 3.6 * k, 3 * k);
+    for (let n = 0; n < SNOW; n++) {
+      const d = driftSeed[n];
+      const y = d.top ? top + (1.2 + d.sh * 1.4) * k : ay - (1.4 + d.sh * 1.2) * k;
+      p.set(left + d.u * span, y, 4 + d.z);
+      sc.set((d.top ? 8 : 5.5) * d.sw * k, (d.top ? 4.2 : 3) * d.sh * k, 4 * d.sw * k);
+      m.compose(p, q, sc);
+      drifts.setMatrixAt(n, m);
+    }
+    drifts.instanceMatrix.needsUpdate = true;
     if (reduce) render();
   };
 
@@ -356,7 +329,6 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
 
   /* ---- fx: fragments, dust, ring */
   const fx: Fx[] = [];
-  const audio = makeAudio();
 
   const spawnShard = (x: number, y: number, size: number, vx: number, vy: number, life: number, spark = false) => {
     const m = new THREE.Mesh(shardGeos[Math.floor(Math.random() * shardGeos.length)], shardMat);
@@ -469,7 +441,6 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
     }
     spawnDust(ix, iy, 34);
     spawnRing(ix, iy, clamp(size / 70, 0.6, 1.3));
-    audio.impact(clamp(size / 80, 0.6, 1.2));
     c.state = "broken";
     scene.remove(c.group);
     (c.front.material as T.Material).dispose();
@@ -502,7 +473,6 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
     lines.renderOrder = 5; lines.frustumCulled = false;
     c.group.add(lines);
     c.crack = { lines, n: segs.length / 3, t: 0, vib: Math.random() * 6 };
-    audio.crack();
   };
 
   const detach = (c: Ice, t: number) => {
@@ -512,12 +482,11 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
     const phi = c.amp * Math.sin(t * c.w + c.ph + c.tOff) + c.wobA;
     const cc = c.com * c.k;
     c.x = c.ax + cc * Math.sin(phi); c.y = c.ay - cc * Math.cos(phi);
-    c.vx = (Math.random() - 0.5) * 60; c.vy = -12;
+    c.vx = (Math.random() - 0.5) * 60; c.vy = -40;
     c.rx = 0; c.ry = 0; c.rz = phi;
     c.wz = (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 1.6);
     c.wx = (Math.random() - 0.5) * 1.8; c.wy = (Math.random() - 0.5) * 1.6;
     c.state = "falling";
-    audio.snap();
     for (let s = 0; s < 3; s++) spawnShard(c.ax + (Math.random() - 0.5) * 6, c.ay - 2, 1.4 + Math.random(), (Math.random() - 0.5) * 140, 40 + Math.random() * 90, 0.9, true);
   };
 
@@ -562,7 +531,7 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
     if (reduce) {
       h.state = "broken"; h.group.visible = false;
       h.cap.scale.set(h.r0 * 1.7 * h.k, h.r0 * 1.1 * h.k, h.r0 * 1.4 * h.k);
-      audio.snap(); render();
+      render();
       return;
     }
     startCrack(h);
@@ -599,10 +568,10 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
         if (c.state === "cracking" && c.crack) {
           const k = c.crack;
           k.t += dt;
-          const p = clamp(k.t / 0.5, 0, 1);
+          const p = clamp(k.t / 0.05, 0, 1);
           k.lines.geometry.setDrawRange(0, Math.floor((k.n * p) / 2) * 2);
           vib = Math.sin(k.t * 90 + k.vib) * 0.02 * p * (1 - 0.2 * Math.sin(k.t * 31));
-          if (k.t >= 0.62) { place(c, t, vib); detach(c, t); continue; }
+          if (k.t >= 0.07) { place(c, t, vib); detach(c, t); continue; }
         }
         place(c, t, vib);
         if (c.state === "cracking") c.group.position.x += Math.sin(t * 140) * 0.5 * c.k;
@@ -671,8 +640,9 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
       const geos = new Set<T.BufferGeometry>();
       for (const c of ices) { geos.add(c.front.geometry); (c.front.material as T.Material).dispose(); if (c.crack) geos.add(c.crack.lines.geometry); }
       geos.forEach((g) => g.dispose());
+      drifts.dispose();
       [bubbleGeo, capGeo, ringGeo, stripGeo, aoGeo, ...shardGeos].forEach((g) => g.dispose());
-      [backMat, shardMat, frostMat, bubbleMat, crackMat, aoMat].forEach((m) => m.dispose());
+      [snowMat, backMat, shardMat, frostMat, bubbleMat, crackMat, aoMat].forEach((m) => m.dispose());
       aoTex.dispose(); bumps.dispose(); envTex.dispose(); pmrem.dispose();
       renderer.dispose();
       canvas.remove();
