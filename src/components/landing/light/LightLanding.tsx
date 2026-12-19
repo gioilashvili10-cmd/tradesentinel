@@ -27,7 +27,6 @@ interface Props {
 const NAV = [
   { id: "product", label: "Product" },
   { id: "features", label: "Features" },
-  { id: "how", label: "How it works" },
   { id: "pricing", label: "Pricing" },
 ] as const;
 
@@ -147,7 +146,6 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
             <div className="es-hero-panel">
             <div className="es-hero-grid">
               <div className="es-hero-copy">
-                <span className="es-eyebrow" data-rv><i />The trading journal for disciplined traders</span>
                 <h1 id="es-h1" data-rv style={{ ["--d" as string]: "60ms" }}>Trade with <em className="ser">clarity.</em></h1>
                 <p className="lead" data-rv style={{ ["--d" as string]: "140ms" }}>Your trading performance, decisions and progress, organized in one intelligent journal.</p>
                 <div className="es-hero-cta" data-rv style={{ ["--d" as string]: "220ms" }}>
@@ -161,10 +159,6 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
                 </div>
               </div>
             </div>
-              <button type="button" className="es-how" onClick={() => go("how")}>
-                <span className="es-how-ring" aria-hidden><span className="es-how-dot"><svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3v10M3.5 8.5L8 13l4.5-4.5" /></svg></span></span>
-                <span className="es-how-label">How it works</span>
-              </button>
             </div>
           </div>
         </section>
@@ -237,31 +231,6 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
               <span className="es-label">Also included</span>
               {["Multiple accounts", "Market news", "Whiteboard", "Cloud sync", "Appearance studio"].map((t) => <span key={t}>{t}</span>)}
             </div>
-          </div>
-        </section>
-
-        {/* ───────── how it works ───────── */}
-        <section id="how" className="es-sec" aria-labelledby="es-how">
-          <div className="es-wrap">
-            <div className="es-head">
-              <span className="es-eyebrow" data-rv><i />How it works</span>
-              <h2 id="es-how" data-rv>From a single trade to a <em className="ser">repeatable</em> edge.</h2>
-            </div>
-            <ol className="es-steps" style={{ listStyle: "none", padding: 0, margin: 0 }}>
-              {[
-                { t: "Log every trade", d: "Enter the instrument, side, entry, exit and risk, then add screenshots and notes.", v: <div className="es-mini-lines"><i /><i /><i /></div> },
-                { t: "Add the context", d: "Tag the session, the setup and your state of mind while the trade is fresh.", v: <div className="es-mini-tags"><span>Opening drive</span><span>A+ setup</span><span>Calm</span></div> },
-                { t: "Review the numbers", d: "Your dashboard, calendar and analytics update the moment you save.", v: <div className="es-mini-bars">{[38, 62, 44, 80, 58, 92].map((h, i) => <i key={i} style={{ height: `${h}%` }} />)}</div> },
-                { t: "Improve with discipline", d: "Turn what you learn into rules, and follow them with a daily checklist.", v: <div className="es-mini-check"><span>Risk defined</span><span>Only A+ setups</span><span>No revenge trades</span></div> },
-              ].map((s, i) => (
-                <li key={s.t} className="es-step" data-rv style={{ ["--d" as string]: `${i * 90}ms` }}>
-                  <span className="es-step-n">{String(i + 1).padStart(2, "0")}</span>
-                  <h3>{s.t}</h3>
-                  <p>{s.d}</p>
-                  <div className="es-step-v" aria-hidden>{s.v}</div>
-                </li>
-              ))}
-            </ol>
           </div>
         </section>
 
