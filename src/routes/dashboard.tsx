@@ -81,6 +81,10 @@ function Index() {
           <GroupPnLCard />
         </section>
 
+        <section aria-label="Monthly P&L" className="mx-auto mb-10 w-full max-w-[580px] rise-in" style={{ animationDelay: "100ms" }}>
+          <MonthlyPnlCard trades={trades} />
+        </section>
+
         <section aria-label="Analytics" className="rise-in" style={{ animationDelay: "120ms" }}>
           <div className="space-y-3">
             {/* Anchor row: Net P/L is structurally dominant (6 of 12 columns). */}
@@ -105,14 +109,6 @@ function Index() {
               <MetricCard label="Max Loss" value={fmtMoney(m.maxLoss)} sub="Largest single loss" tone="negative" icon={<ArrowDownRight className="h-4 w-4" />} />
               <MetricCard label="Avg Win R" value={`+${m.avgWinRR.toFixed(2)}R`} sub="Winning trades only" tone="positive" icon={<ArrowUpRight className="h-4 w-4" />} />
             </div>
-          </div>
-        </section>
-
-        <section aria-label="Monthly P&L" className="mt-10 grid items-stretch gap-4 lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)]">
-          <MonthlyPnlCard trades={trades} />
-          <div className="space-y-4">
-            <DisciplineStreakCard trades={trades} />
-            <TradingGoalsCard />
           </div>
         </section>
 
@@ -142,8 +138,12 @@ function Index() {
         </section>
 
 
-        <section className="mt-10">
+        <section className="mt-10 grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
           <PerformanceScore trades={trades} />
+          <div className="space-y-4">
+            <DisciplineStreakCard trades={trades} />
+            <TradingGoalsCard />
+          </div>
         </section>
 
         <section className="mt-10 empty:hidden">
