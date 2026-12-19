@@ -4773,7 +4773,7 @@ html.light-canvas .premium-card,
 html.light-canvas .dashboard-widget {
   background: linear-gradient(180deg, rgba(var(--card-white), 0.98) 0%, rgba(var(--card-white), 0.9) 100%);
   border: 1px solid rgba(255, 255, 255, 0.85);
-  border-radius: 1.5rem;
+  border-radius: 2rem;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   box-shadow: var(--card-shadow);
@@ -4831,11 +4831,13 @@ html.light-canvas .gp-hero-num.neon-pos {
   line-height: 1.02;
   letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
+  font-family: "Plus Jakarta Sans", var(--font-sans), system-ui, sans-serif;
   color: transparent;
-  background-image: linear-gradient(180deg, rgb(var(--theme-metric-rgb)) 30%, color-mix(in srgb, rgb(var(--theme-ui-rgb)) 70%, white) 125%);
+  /* ink on the left easing to soft slate on the right, like the reference */
+  background-image: linear-gradient(90deg, rgb(var(--theme-metric-rgb)) 0%, rgb(var(--theme-metric-rgb)) 18%, color-mix(in srgb, rgb(var(--theme-ui-rgb)) 62%, white) 100%);
   -webkit-background-clip: text;
   background-clip: text;
-  filter: drop-shadow(0 8px 18px rgba(var(--theme-ui-rgb), 0.22));
+  filter: drop-shadow(0 10px 18px rgba(var(--theme-ui-rgb), 0.26));
 }
 .mp-dec { opacity: 0.78; }
 .mp-l-short { display: none; }
@@ -4912,7 +4914,15 @@ html.light-canvas .gp-hero-num.neon-pos {
   width: 40px; height: 40px; border-radius: 999px;
   color: rgb(var(--mp-up));
   background: rgba(var(--mp-up), 0.1);
-  box-shadow: 0 0 0 3px rgba(var(--mp-up), 0.08);
+  border: 2px solid rgba(var(--mp-up), 0.16);
+  box-shadow: 0 0 0 4px rgba(var(--mp-up), 0.07);
+}
+html.light-canvas .mp-card { border-radius: 2.75rem; }
+html.light-canvas .mp-track { background: #f3f6ff; }
+html.light-canvas .mp-pill { background: rgba(var(--mp-up), 0.09); }
+/* the page gradient runs corner to corner on light canvases: pale at the left, deeper blue at the right */
+html.light-canvas.app-gradient, html.light-canvas.app-gradient body {
+  background-image: linear-gradient(108deg, var(--app-bg-ascent, var(--color-background)) 0%, var(--app-bg-descent, var(--color-background)) 100%);
 }
 
 @media (min-width: 1024px) {
