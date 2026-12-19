@@ -4815,19 +4815,27 @@ html.light-canvas .gp-hero-num.neon-pos {
    One seamless tile (black on both ends) is twice the size of the figure and slides exactly one tile per cycle, linearly,
    so the black runs from the top-left to the bottom-right with no reset or reverse. Relief = white highlight on the
    top-left, soft shade on the bottom-right (drop-shadow works with clipped text) (no text-stroke: it exposes the overlapping contours inside + and $). */
+/* The flow is a repeating gradient whose stops are shifted by an animated length, so there are no tiles (and no seams):
+   shifting by exactly one period lands on an identical frame. */
+@property --gp-s { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @keyframes gp-flow {
-  from { background-position: 200% 200%; }
-  to   { background-position: 0% 0%; }
+  from { --gp-s: 0em; }
+  to   { --gp-s: 6em; }
 }
 html.light-canvas .metric-num.gp-hero-num {
   --gp-c1: #07090e;
   --gp-c2: #2b3244;
   --gp-c3: #98a2bd;
   color: transparent !important;
-  background-image: linear-gradient(135deg, var(--gp-c1) 0%, var(--gp-c1) 30%, var(--gp-c2) 50%, var(--gp-c3) 63%, var(--gp-c2) 78%, var(--gp-c1) 100%);
-  background-size: 200% 200%;
-  background-repeat: repeat;
-  background-position: 200% 200%;
+  background-image: repeating-linear-gradient(135deg,
+    var(--gp-c1) calc(var(--gp-s) + 0em),
+    var(--gp-c1) calc(var(--gp-s) + 2.4em),
+    var(--gp-c2) calc(var(--gp-s) + 3.5em),
+    var(--gp-c3) calc(var(--gp-s) + 4.3em),
+    var(--gp-c2) calc(var(--gp-s) + 5.1em),
+    var(--gp-c1) calc(var(--gp-s) + 6em));
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
   -webkit-background-clip: text;
   background-clip: text;
   text-shadow: none !important;
@@ -4837,7 +4845,6 @@ html.light-canvas .metric-num.gp-hero-num {
     drop-shadow(2px 3px 2px rgba(var(--sh-rgb), 0.3))
     drop-shadow(6px 9px 9px rgba(var(--sh-rgb), 0.32));
   animation: gp-flow 7s linear infinite;
-  will-change: background-position;
   /* the clipped-text paint area is the element box, and tight letter-spacing lets the last glyph (and the shadow) spill past it:
      pad the box on every side and pull the layout back with the same negative margin */
   padding: 0.08em 0.16em 0.14em 0.06em;
@@ -4851,9 +4858,9 @@ html.light-canvas .metric-num.gp-hero-num.neon-neg {
 html.light-canvas .gp-hero-num .gp-cur,
 html.light-canvas .gp-hero-num .gp-dec { opacity: 0.85; }
 @media (prefers-reduced-motion: reduce) {
-  html.light-canvas .metric-num.gp-hero-num { animation: none; background-position: 60% 60%; }
+  html.light-canvas .metric-num.gp-hero-num { animation: none; --gp-s: 1.2em; }
 }
-html.light-canvas.perf-lite .metric-num.gp-hero-num { animation: none; background-position: 60% 60%; will-change: auto; }
+html.light-canvas.perf-lite .metric-num.gp-hero-num { animation: none; --gp-s: 1.2em; }
 
 /* ==================== Monthly P&L card (pill bars) ==================== */
 .mp-card {
