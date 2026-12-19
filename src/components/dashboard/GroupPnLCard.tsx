@@ -7,13 +7,7 @@ import { accountEquity, loadAccounts } from "@/lib/accounts";
 import { loadTrades, type Trade } from "@/lib/trades";
 import { getSession } from "@/lib/auth";
 import { ShareablePnLCard, type ShareVariant } from "./ShareablePnLCard";
-
-
-function isToday(iso: string) {
-  const d = new Date(iso);
-  const n = new Date();
-  return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
-}
+import { DailyPnlTimeline, RANGES, buildDays, dayKey, monotonePath } from "./DailyPnlTimeline";
 
 
 const reducedMotion = () => {
@@ -40,35 +34,6 @@ function useTween(target: number, ms = 800) {
     return () => cancelAnimationFrame(raf);
   }, [target, ms]);
   return v;
-}
-
-type Pt = { x: number; y: number };
-
-/** Monotone cubic (Fritsch–Carlson): smooth, but never overshoots a real value. */
-function monotonePath(pts: Pt[]): string {
-  const n = pts.length;
-  if (n === 0) return "";
-  if (n === 1) return `M${pts[0].x},${pts[0].y}`;
-  if (n === 2) return `M${pts[0].x},${pts[0].y}L${pts[1].x},${pts[1].y}`;
-  const dx: number[] = [], m: number[] = [];
-  for (let i = 0; i < n - 1; i++) {
-    dx[i] = pts[i + 1].x - pts[i].x || 1e-6;
-    m[i] = (pts[i + 1].y - pts[i].y) / dx[i];
-  }
-  const t: number[] = [m[0]];
-  for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
-  t[n - 1] = m[n - 2];
-  for (let i = 0; i < n - 1; i++) {
-    if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; }
-    const a = t[i] / m[i], b = t[i + 1] / m[i], q = a * a + b * b;
-    if (q > 9) { const k = 3 / Math.sqrt(q); t[i] = k * a * m[i]; t[i + 1] = k * b * m[i]; }
-  }
-  let d = `M${pts[0].x},${pts[0].y}`;
-  for (let i = 0; i < n - 1; i++) {
-    const h = dx[i] / 3;
-    d += `C${pts[i].x + h},${pts[i].y + t[i] * h},${pts[i + 1].x - h},${pts[i + 1].y - t[i + 1] * h},${pts[i + 1].x},${pts[i + 1].y}`;
-  }
-  return d;
 }
 
 const usd = (n: number, signed = false) => {
@@ -213,9 +178,17 @@ function SessionCurve({ trades }: { trades: Trade[] }) {
 }
 
 export function GroupPnLCard() {
-  const [todayPnl, setTodayPnl] = useState(0);
-  const [todayTrades, setTodayTrades] = useState<Trade[]>([]);
+  const [allTrades, setAllTrades] = useState<Trade[]>([]);
   const [totalBalance, setTotalBalance] = useState(0);
+  const [selKey, setSelKey] = useState<string | null>(null); // null = today
+  const [range, setRange] = useState<number>(() => {
+    try {
+      const v = Number(localStorage.getItem("ts-dp-range"));
+      return RANGES.some((r) => r.days === v) ? v : 30;
+    } catch {
+      return 30;
+    }
+  });
   const showBalance = true;
   const showUsername = true;
   const [variant] = useState<ShareVariant>(() => {
@@ -232,9 +205,7 @@ export function GroupPnLCard() {
       // Only trades belonging to existing accounts count toward balances;
       // trades from deleted accounts must not inflate totals.
       const trades = loadTrades().filter((t) => !!t.accountId && validIds.has(t.accountId));
-      const todays = trades.filter((t) => isToday(t.datetime));
-      setTodayPnl(Math.round(todays.reduce((s, t) => s + t.returned, 0) * 100) / 100);
-      setTodayTrades(todays);
+      setAllTrades(trades);
       setTotalBalance(
         accs.reduce((sum, a) => {
           const net = trades.filter((t) => t.accountId === a.id).reduce((s, t) => s + t.returned, 0);
@@ -258,13 +229,29 @@ export function GroupPnLCard() {
   const username = sess?.fullName || "Username";
   const handle = username.toLowerCase().replace(/\s+/g, "");
   const displayName = username.toUpperCase();
+  const todayK = dayKey(new Date());
+  const selK = selKey ?? todayK;
+  const isTodaySel = selK === todayK;
+  const days = useMemo(() => buildDays(allTrades, range), [allTrades, range]);
+  const selTrades = useMemo(() => allTrades.filter((t) => dayKey(t.datetime) === selK), [allTrades, selK]);
+  const todayPnl = Math.round(selTrades.reduce((s, t) => s + t.returned, 0) * 100) / 100; // the chosen day (today by default)
+  const rangeTotal = Math.round(days.reduce((s, d) => s + d.pnl, 0) * 100) / 100;
+  const wins = selTrades.filter((t) => t.returned > 0).length;
+  const best = selTrades.length ? Math.max(...selTrades.map((t) => t.returned)) : 0;
+  const worst = selTrades.length ? Math.min(...selTrades.map((t) => t.returned)) : 0;
   const shown = useTween(todayPnl);
   const tone = todayPnl > 0 ? "pos" : todayPnl < 0 ? "neg" : "flat";
-  const startBal = totalBalance - todayPnl;
+  // balance at the start of the chosen day: today's balance minus everything made on and after that day
+  const laterSum = allTrades.filter((t) => dayKey(t.datetime) >= selK).reduce((s, t) => s + t.returned, 0);
+  const startBal = totalBalance - laterSum;
   const pct = startBal > 0 ? (todayPnl / startBal) * 100 : 0;
   const [heroInt, heroDec] = Math.abs(shown).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).split(".");
   const heroSign = shown > 0.004 ? "+" : shown < -0.004 ? "−" : "";
-  const dateLabel = new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  const selDate = useMemo(() => {
+    const [y, mo, d] = selK.split("-").map(Number);
+    return new Date(y, mo - 1, d);
+  }, [selK]);
+  const dateLabel = selDate.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 
   const shareRef = useRef<HTMLDivElement>(null);
   const [sharing, setSharing] = useState(false);
@@ -320,12 +307,36 @@ export function GroupPnLCard() {
           <span className="signal-dot h-3 w-3 shrink-0">
             <span className="signal-core h-1.5 w-1.5" />
           </span>
-          <span className="gp-eyebrow">Today</span>
+          <span className="gp-eyebrow">{isTodaySel ? "Today" : "Daily P&L"}</span>
           <span className="gp-sep" aria-hidden />
           <span className="gp-date">{dateLabel}</span>
         </div>
 
         <div className="gp-controls">
+          {!isTodaySel && (
+            <button type="button" className="gp-btn" onClick={() => setSelKey(null)}>
+              <span>Back to today</span>
+            </button>
+          )}
+          <div className="dp-tabs" role="group" aria-label="Range">
+            {RANGES.map((r) => (
+              <button
+                key={r.days}
+                type="button"
+                aria-pressed={range === r.days}
+                onClick={() => {
+                  setRange(r.days);
+                  try {
+                    localStorage.setItem("ts-dp-range", String(r.days));
+                  } catch {
+                    /* ignore */
+                  }
+                }}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
           <PillButton
             label={sharing ? "Generating…" : "Share card"}
             icon={<Share2 className="h-3.5 w-3.5" />}
@@ -350,7 +361,37 @@ export function GroupPnLCard() {
             </span>
           )}
         </div>
-        <SessionCurve trades={todayTrades} />
+        <div className="dp-range-line">
+          <span>Last {range === 14 ? "2 weeks" : range === 30 ? "month" : range === 90 ? "3 months" : "6 months"}</span>
+          <span className={`metric-num ${rangeTotal > 0 ? "neon-pos" : rangeTotal < 0 ? "neon-neg" : ""}`}>{usd(rangeTotal, true)}</span>
+        </div>
+        <DailyPnlTimeline days={days} selected={selK} onSelect={(k) => setSelKey(k === todayK ? null : k)} />
+
+        <div className="dp-stats">
+          <div className="dp-stat">
+            <span>Trades</span>
+            <b className="metric-num">{selTrades.length || "—"}</b>
+          </div>
+          <div className="dp-stat">
+            <span>Win rate</span>
+            <b className="metric-num">{selTrades.length ? `${Math.round((wins / selTrades.length) * 100)}%` : "—"}</b>
+          </div>
+          <div className="dp-stat">
+            <span>Best trade</span>
+            <b className={`metric-num ${selTrades.length && best > 0 ? "neon-pos" : ""}`}>{selTrades.length ? usd(best, true) : "—"}</b>
+          </div>
+          <div className="dp-stat">
+            <span>Worst trade</span>
+            <b className={`metric-num ${selTrades.length && worst < 0 ? "neon-neg" : ""}`}>{selTrades.length ? usd(worst, true) : "—"}</b>
+          </div>
+        </div>
+
+        {selTrades.length >= 2 && (
+          <div className="dp-intraday">
+            <span className="gp-eyebrow">Intraday</span>
+            <SessionCurve trades={selTrades} />
+          </div>
+        )}
       </section>
     </div>
   );
