@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ChevronDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 import { accountEquity, loadAccounts } from "@/lib/accounts";
@@ -96,14 +95,12 @@ export function GroupPnLCard() {
 
   const inRange = useMemo(() => trades.filter((t) => inPeriod(t.datetime, period)), [trades, period]);
   const pnl = Math.round(inRange.reduce((s, t) => s + t.returned, 0) * 100) / 100;
-  const wins = inRange.filter((t) => t.returned > 0).length;
-  const losses = inRange.filter((t) => t.returned < 0).length;
   const shown = useTween(pnl);
   const tone = pnl > 0 ? "pos" : pnl < 0 ? "neg" : "flat";
   // balance at the start of the period: today's balance minus what the period made
   const startBal = totalBalance - pnl;
   const pct = startBal > 0 ? (pnl / startBal) * 100 : 0;
-  const [heroInt, heroDec] = Math.abs(shown).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).split(".");
+  const heroInt = Math.abs(shown).toLocaleString("en-US", { maximumFractionDigits: 0 });
   const heroSign = shown > 0.004 ? "+" : shown < -0.004 ? "−" : "";
   const label = PERIODS.find((p) => p.id === period)!.label;
 
@@ -137,25 +134,17 @@ export function GroupPnLCard() {
           <span className="gp-sign">{heroSign}</span>
           <span className="gp-cur">$</span>
           {heroInt}
-          <span className="gp-dec">.{heroDec}</span>
         </div>
       </div>
 
-      <div className="gp-pills">
-        <span className="gp-pill metric-num">
-          {wins}W / {losses}L
-        </span>
-        {inRange.length > 0 && (
+      {inRange.length > 0 && (
+        <div className="gp-pills">
           <span className={`gp-pill gp-pill-${tone} metric-num`}>
             {pnl < 0 ? <ArrowDownRight className="h-3.5 w-3.5" /> : <ArrowUpRight className="h-3.5 w-3.5" />}
             {`${Math.round(pct * 100) > 0 ? "+" : Math.round(pct * 100) < 0 ? "−" : ""}${Math.abs(pct).toFixed(2)}%`}
           </span>
-        )}
-        <Link to="/log" className="gp-pill gp-pill-cta">
-          Log a trade
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
-      </div>
+        </div>
+      )}
       <div className="gp-rule" aria-hidden />
     </section>
   );
