@@ -88,11 +88,22 @@ export function MonthlyPnlCard({ trades }: { trades: Trade[] }) {
       const r = byKey.get(firstKey - i);
       if (r) { prev += r.pnl; prevTrades += r.n; }
     }
-    const change = prevTrades > 0 && prev !== 0 ? ((total - prev) / Math.abs(prev)) * 100 : null;
     const traded = rows.filter((r) => r.n > 0);
+    let change: number | null = prevTrades > 0 && prev !== 0 ? ((total - prev) / Math.abs(prev)) * 100 : null;
+    let versus = `vs previous ${months.length === 7 ? "7 months" : months.length === 12 ? "12 months" : "period"}`;
+    if (change === null && traded.length >= 2) {
+      // nothing earlier to compare with: the latest traded month against the average of the others
+      const last = traded[traded.length - 1];
+      const others = traded.slice(0, -1);
+      const avg = others.reduce((s2, r) => s2 + r.pnl, 0) / others.length;
+      if (avg !== 0) {
+        change = ((last.pnl - avg) / Math.abs(avg)) * 100;
+        versus = `${MONTHS[last.month]} vs your monthly average`;
+      }
+    }
     const best = traded.length ? traded.reduce((a, b) => (b.pnl > a.pnl ? b : a)) : null;
     const maxAbs = Math.max(1, ...rows.map((r) => Math.abs(r.pnl)));
-    return { rows, total, change, best, maxAbs, multiYear: rows[0].year !== rows[rows.length - 1].year };
+    return { rows, total, change, versus, best, maxAbs, multiYear: rows[0].year !== rows[rows.length - 1].year };
   }, [trades, range]);
 
   const shown = useCountUp(data.total);
@@ -160,10 +171,10 @@ export function MonthlyPnlCard({ trades }: { trades: Trade[] }) {
               {up ? "+" : "−"}
               {Math.abs(data.change).toFixed(1)}%
             </span>
-            <span className="mp-muted">vs previous {range === "7m" ? "7 months" : range === "12m" ? "12 months" : "period"}</span>
+            <span className="mp-muted">{data.versus}</span>
           </>
         ) : (
-          <span className="mp-muted">No earlier months to compare yet</span>
+          <span className="mp-muted">Trade in two or more months to see a comparison</span>
         )}
         {data.best && (
           <span className="mp-best">
