@@ -57,24 +57,31 @@ function buildMonths(range: Range, now: Date) {
 
 /** The hover card's figure counts up from zero each time the card appears. */
 function CountMoney({ value, active }: { value: number; active: boolean }) {
-  const [v, setV] = useState(Math.abs(value));
+  const target = Math.abs(value);
+  const [p, setP] = useState(1); // 0 → 1 progress of the count; the fade-in rides on it so it works even with CSS motion disabled
   useEffect(() => {
-    const target = Math.abs(value);
     if (!active) return;
-    if (reducedMotion()) { setV(target); return; }
+    if (reducedMotion()) { setP(1); return; }
     let raf = 0;
     const t0 = performance.now();
     const tick = (t: number) => {
-      const k = Math.min(1, (t - t0) / 700);
-      setV(target * (1 - Math.pow(1 - k, 3)));
+      const k = Math.min(1, (t - t0) / 800);
+      setP(k);
       if (k < 1) raf = requestAnimationFrame(tick);
     };
-    setV(0);
+    setP(0);
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [active, value]);
+  const ease = 1 - Math.pow(1 - p, 3);
+  const fade = Math.min(1, p * 3);
   const sign = value > 0 ? "+" : value < 0 ? "−" : "";
-  return <>{`${sign}$${(Math.round(v * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</>;
+  const shown = Math.round(target * ease * 100) / 100;
+  return (
+    <span style={{ display: "inline-block", opacity: fade, transform: `translateY(${((1 - fade) * 6).toFixed(2)}px)`, filter: fade < 1 ? `blur(${((1 - fade) * 5).toFixed(2)}px)` : undefined }}>
+      {`${sign}$${shown.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+    </span>
+  );
 }
 
 export function MonthlyPnlCard({ trades }: { trades: Trade[] }) {
@@ -180,7 +187,7 @@ export function MonthlyPnlCard({ trades }: { trades: Trade[] }) {
               style={{ ["--i" as string]: i, ["--frac" as string]: frac.toFixed(3) }}
             >
               <div className="mp-tip" data-tone={r.pnl > 0 ? "pos" : r.pnl < 0 ? "neg" : "zero"} role="tooltip">
-                <b>{r.n === 0 ? "$0.00" : <CountMoney value={r.pnl} active={hot === i} />}</b>
+                <b>{r.n === 0 ? <span>$0.00</span> : <CountMoney value={r.pnl} active={hot === i} />}</b>
                 <small>
                   {MONTHS[r.month]} {r.year} · {r.n === 0 ? "no trades" : `${r.n} trade${r.n === 1 ? "" : "s"}`}
                 </small>
