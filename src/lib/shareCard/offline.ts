@@ -297,17 +297,69 @@ export async function renderOffline(a: OfflineArgs): Promise<Blob> {
   }
 
   // ── the picture ──
-  // A card with a backdrop video moves the video to each frame's own time. Seeking is what costs time, so the backdrop is
-  // refreshed at most 30 times a second; the card itself still animates at the full frame rate.
-  const vidStep = video ? Math.max(1, Math.round(fps / 30)) : 1;
+  // A backdrop video plays (muted) while the frames are made, and each frame waits until the video has shown that moment.
+  // Playing is far cheaper than seeking to every frame. The speed adapts: when drawing/encoding falls behind the video it
+  // plays slower, when the video is the slow part it plays faster, so every frame still gets the backdrop of its own time.
   const vidDur = video && Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+  let shown = -1; // media time of the newest frame the video has presented
+  let wake: (() => void) | null = null;
+  const rate = 2;
+  let stopFrames = () => {};
+  if (video && vidDur) {
+    video.muted = true;
+    video.loop = false;
+    await seek(video, 0);
+    markBackdropStale(spec);
+    if (typeof video.requestVideoFrameCallback === "function") {
+      let id = 0;
+      let alive = true;
+      const onFrame = (_now: number, meta: { mediaTime: number }) => {
+        if (!alive) return;
+        shown = meta.mediaTime;
+        wake?.();
+        id = video.requestVideoFrameCallback(onFrame);
+      };
+      id = video.requestVideoFrameCallback(onFrame);
+      stopFrames = () => {
+        alive = false;
+        try {
+          video.cancelVideoFrameCallback(id);
+        } catch {
+          /* ignore */
+        }
+      };
+    }
+    video.playbackRate = rate;
+  }
+  const waitFrame = () =>
+    new Promise<void>((resolve) => {
+      const t = setTimeout(resolve, 400);
+      wake = () => {
+        clearTimeout(t);
+        wake = null;
+        resolve();
+      };
+    });
   let sliceStart = performance.now();
   for (let i = 0; i < frames; i++) {
     if (a.isCancelled?.()) throw new Error("cancelled");
     if (encError) throw encError;
     const tMs = (i * 1000) / fps;
-    if (video && vidDur && i % vidStep === 0) {
-      await seek(video, (tMs / 1000) % vidDur);
+    if (video && vidDur && tMs / 1000 < vidDur - 0.05 && !video.ended) {
+      if (typeof video.requestVideoFrameCallback === "function") {
+        const tSec = tMs / 1000;
+        // the video only plays while it is behind this frame's time, and is held as soon as it gets ahead
+        if (video.paused && !video.ended && video.currentTime < tSec + 0.01) void video.play().catch(() => {});
+        while (shown < tSec - 0.002 && !video.ended) {
+          const before = shown;
+          await waitFrame();
+          if (shown === before) break; // the video stalled: carry on with the last frame
+        }
+        if (!video.paused && video.currentTime - tSec > 0.05) video.pause();
+      } else {
+        // no frame callbacks in this browser: step the video by seeking instead
+        await seek(video, tMs / 1000);
+      }
       markBackdropStale(spec);
     }
     drawCard(ctx, spec, Math.min(1, tMs / animMs), S);
@@ -322,6 +374,8 @@ export async function renderOffline(a: OfflineArgs): Promise<Blob> {
     }
     if (i % 6 === 0) a.onProgress?.((i + 1) / frames);
   }
+  stopFrames();
+  video?.pause();
   await venc.flush();
   venc.close();
   if (encError) throw encError;
