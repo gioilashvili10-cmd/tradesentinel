@@ -61,6 +61,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
   const [options, setOptions] = useState<TradeShareOptions>(DEFAULT_SHARE_OPTIONS);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  const statusElRef = useRef<HTMLDivElement>(null);
   // The card is one canvas drawing: the preview, the PNG and every frame of the video come from the same code.
   const [canvasEl, setCanvasEl] = useState<HTMLCanvasElement | null>(null);
   const progressRef = useRef(1);
@@ -477,7 +478,10 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
       // card is test-recorded for a moment first and the best quality that keeps up is used.
       setStatus("Checking this device…");
       const probeMime = ["video/mp4;codecs=avc1.64002A", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m));
-      const quality = probeMime ? await pickQuality(sp, CW, CH, probeMime) : { scale: 1, fps: 60 };
+      // a backdrop video must be playing during the test, otherwise the test never sees what decoding it costs
+      if (vid) void vid.play().catch(() => {});
+      const quality = probeMime ? await pickQuality(sp, CW, CH, probeMime, vid ? `video${sp.bg?.w}x${sp.bg?.h}` : "") : { scale: 1, fps: 60 };
+      vid?.pause();
       const OUT_FPS = quality.fps;
       const SCALE = quality.scale;
       if (vid) await seekVideo(vid, 0);
@@ -489,6 +493,8 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
       const ctx = canvas.getContext("2d", { alpha: false })!;
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
+      // paint the finished card once up front, so the layer used after the intro is ready before the first frame
+      drawCard(ctx, sp, 1, SCALE);
       drawCard(ctx, sp, 0, SCALE);
 
       const stream = canvas.captureStream(OUT_FPS);
@@ -567,21 +573,22 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
 
       const started = performance.now();
       let lastStatus = 0;
-      let lastDraw = -1000;
+      let due = 0;
       const FRAME_MS = 1000 / OUT_FPS;
       await new Promise<void>((resolve) => {
         const tick = () => {
           const el = performance.now() - started;
-          // 120/144Hz screens call us more often than the 60fps recording can use — skip the surplus draws.
-          if (el < TOTAL_MS && el - lastDraw < FRAME_MS - 2) {
+          // 120/144Hz screens call us more often than the recording can use: draw on a fixed schedule, not on every screen refresh.
+          if (el < TOTAL_MS && el < due - 2) {
             requestAnimationFrame(tick);
             return;
           }
-          lastDraw = el;
+          due = el - due > FRAME_MS ? el + FRAME_MS : due + FRAME_MS;
           drawCard(ctx, sp, Math.min(1, el / animMs), SCALE);
-          if (el - lastStatus > 300) {
+          // the percentage goes straight into the text node: a React state update here re-rendered this whole dialog mid-recording
+          if (el - lastStatus > 500) {
             lastStatus = el;
-            setStatus(`Recording… ${Math.min(100, Math.round((el / TOTAL_MS) * 100))}%`);
+            if (statusElRef.current) statusElRef.current.textContent = `Recording… ${Math.min(100, Math.round((el / TOTAL_MS) * 100))}%`;
           }
           if (el >= TOTAL_MS) resolve();
           else requestAnimationFrame(tick);
@@ -797,7 +804,11 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
                   {busy && status ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Video className="h-3.5 w-3.5" />} MP4 video
                 </Button>
               </div>
-              {status && <div className="text-center text-[11px] text-muted-foreground">{status}</div>}
+              {status && (
+                <div ref={statusElRef} className="text-center text-[11px] text-muted-foreground">
+                  {status}
+                </div>
+              )}
             </section>
           </div>
         </div>

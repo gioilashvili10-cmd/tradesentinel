@@ -211,6 +211,13 @@ interface Layers {
   still?: HTMLCanvasElement;
   /** reusable small canvas for the per-frame blur of a playing backdrop video */
   small?: HTMLCanvasElement;
+  /** the finished card text/price line on a transparent canvas (used once the intro animation is over) */
+  fg?: HTMLCanvasElement;
+  /** the latest decoded frame of a playing backdrop video, already cover-fitted to the card */
+  live?: HTMLCanvasElement;
+  /** true when the video has shown a frame that `live` does not have yet */
+  liveStale?: boolean;
+  liveStop?: () => void;
 }
 const LAYERS = new WeakMap<object, Layers>();
 
@@ -232,6 +239,7 @@ function layersFor(spec: CardSpec, th: (typeof THEMES)[keyof typeof THEMES], W: 
   const sig = `${S}|${spec.options.theme}|${spec.options.ratio}|${bg ? `${bg.w}x${bg.h}|${bg.blur ? 1 : 0}` : "none"}`;
   const have = LAYERS.get(spec);
   if (have && have.sig === sig && have.bgEl === (bg?.el ?? null)) return have;
+  have?.liveStop?.();
 
   const overlay = paintLayer(W, H, S, (x) => {
     const ov = x.createLinearGradient(0, 0, 0, H);
@@ -279,6 +287,7 @@ function layersFor(spec: CardSpec, th: (typeof THEMES)[keyof typeof THEMES], W: 
 
 /** Free the cached layers of a card (after an export): they are a few canvases the size of the video frame. */
 export function releaseCardLayers(spec: CardSpec) {
+  LAYERS.get(spec)?.liveStop?.();
   LAYERS.delete(spec);
 }
 
@@ -286,8 +295,48 @@ export function releaseCardLayers(spec: CardSpec) {
  * Backdrop that is a playing video. A blur at full size is the most expensive thing a frame can ask for, so it is done on a
  * copy 1/6 of the size and scaled back up, which looks the same.
  */
-function drawLiveBackdrop(ctx: Ctx, L: Layers, bg: NonNullable<CardSpec["bg"]>, W: number, H: number) {
-  if (!bg.blur) return drawCover(ctx, bg.el, bg.w, bg.h, W, H);
+function drawLiveBackdrop(ctx: Ctx, L: Layers, bg: NonNullable<CardSpec["bg"]>, W: number, H: number, S: number) {
+  if (!bg.blur) {
+    // Pulling a frame out of a <video> (decode hand-off, colour conversion, scaling) is the costly part, and a 30fps clip does not
+    // need it 60 times a second. So a frame is copied into a card-sized canvas only when the video has really shown a new one;
+    // every other recorded frame just blits that canvas.
+    const v = bg.el as HTMLVideoElement;
+    if (!L.live) {
+      L.live = document.createElement("canvas");
+      L.live.width = Math.max(1, Math.round(W * S));
+      L.live.height = Math.max(1, Math.round(H * S));
+      L.liveStale = true;
+      if (typeof v.requestVideoFrameCallback === "function") {
+        let id = 0;
+        let alive = true;
+        const onFrame = () => {
+          if (!alive) return;
+          L.liveStale = true;
+          id = v.requestVideoFrameCallback(onFrame);
+        };
+        id = v.requestVideoFrameCallback(onFrame);
+        L.liveStop = () => {
+          alive = false;
+          try {
+            v.cancelVideoFrameCallback(id);
+          } catch {
+            /* ignore */
+          }
+        };
+      }
+    }
+    // without frame callbacks every frame counts as new
+    if (L.liveStale || !L.liveStop) {
+      const lx = L.live.getContext("2d") as Ctx | null;
+      if (lx && bg.w && bg.h) {
+        lx.setTransform(S, 0, 0, S, 0, 0);
+        drawCover(lx, bg.el, bg.w, bg.h, W, H);
+        L.liveStale = v.readyState < 2;
+      }
+    }
+    ctx.drawImage(L.live, 0, 0, W, H);
+    return;
+  }
   const BS = 6;
   const M = 4;
   const sw = Math.ceil(W / BS);
@@ -308,42 +357,16 @@ function drawLiveBackdrop(ctx: Ctx, L: Layers, bg: NonNullable<CardSpec["bg"]>, 
 }
 
 /**
- * Draw the share card at animation progress `p` (0..1). The canvas is `W*S × H*S`; everything below is in card units
- * (1080 wide for the portrait ratios), so the preview, the PNG and every frame of the video are the same drawing.
+ * Everything drawn on top of the backdrop: brand row, price line, result, table and footer. At p = 1 it never changes, so the
+ * export paints it once into a transparent layer and only blits it for the rest of the video.
  */
-export function drawCard(ctx0: CanvasRenderingContext2D, spec: CardSpec, pIn: number, S: number) {
-  const ctx = ctx0 as Ctx;
-  const p = clamp01(pIn);
+function paintForeground(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (typeof THEMES)[keyof typeof THEMES]) {
   const o = spec.options;
-  SHADOWS = !!spec.bg;
-  const th = THEMES[o.theme] ?? THEMES.midnight;
   const { w: W, h: H } = RATIOS[o.ratio] ?? RATIOS["4:5"];
   const landscape = o.ratio === "16:9";
   const square = o.ratio === "1:1";
   const density = landscape ? 0.82 : square ? 0.8 : 1;
   const px = (n: number) => Math.round(n * density);
-
-  ctx.setTransform(S, 0, 0, S, 0, 0);
-  ctx.globalAlpha = 1;
-  ctx.shadowColor = "transparent";
-
-  // ── backdrop ──
-  // Everything below that never changes between frames (the gradient, a still or blurred screenshot, the dark fade) is painted
-  // once into a canvas and then only blitted; redoing the gradients and the blur on every frame is what made the export lag.
-  const L = layersFor(spec, th, W, H, S);
-  ctx.fillStyle = th.base;
-  ctx.fillRect(0, 0, W, H);
-  const bgA = phase(p, 0, 0.18);
-  if (spec.bg) {
-    ctx.save();
-    ctx.globalAlpha = (0.3 + 0.7 * bgA) * (1 - o.dim);
-    if (L.still) ctx.drawImage(L.still, 0, 0, W, H);
-    else drawLiveBackdrop(ctx, L, spec.bg, W, H);
-    ctx.restore();
-  } else if (L.grad) {
-    ctx.drawImage(L.grad, 0, 0, W, H);
-  }
-  ctx.drawImage(L.overlay, 0, 0, W, H);
 
   // ── layout ──
   const padX = landscape ? 80 : square ? 64 : 72;
@@ -580,6 +603,53 @@ export function drawCard(ctx0: CanvasRenderingContext2D, spec: CardSpec, pIn: nu
     x += fs + gap * 0.4;
     text(ctx, S, "tradesentinel.co", x, cy + 1, { font, color: "rgba(255,255,255,0.85)", base: "middle", shadow: true });
     ctx.restore();
+  }
+}
+
+/**
+ * Draw the share card at animation progress `p` (0..1). The canvas is `W*S × H*S`; everything below is in card units
+ * (1080 wide for the portrait ratios), so the preview, the PNG and every frame of the video are the same drawing.
+ */
+export function drawCard(ctx0: CanvasRenderingContext2D, spec: CardSpec, pIn: number, S: number) {
+  const ctx = ctx0 as Ctx;
+  const p = clamp01(pIn);
+  const o = spec.options;
+  SHADOWS = !!spec.bg;
+  const th = THEMES[o.theme] ?? THEMES.midnight;
+  const { w: W, h: H } = RATIOS[o.ratio] ?? RATIOS["4:5"];
+  const landscape = o.ratio === "16:9";
+  const square = o.ratio === "1:1";
+  const density = landscape ? 0.82 : square ? 0.8 : 1;
+  const px = (n: number) => Math.round(n * density);
+
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.shadowColor = "transparent";
+
+  // ── backdrop ──
+  // Everything below that never changes between frames (the gradient, a still or blurred screenshot, the dark fade) is painted
+  // once into a canvas and then only blitted; redoing the gradients and the blur on every frame is what made the export lag.
+  const L = layersFor(spec, th, W, H, S);
+  ctx.fillStyle = th.base;
+  ctx.fillRect(0, 0, W, H);
+  const bgA = phase(p, 0, 0.18);
+  if (spec.bg) {
+    ctx.save();
+    ctx.globalAlpha = (0.3 + 0.7 * bgA) * (1 - o.dim);
+    if (L.still) ctx.drawImage(L.still, 0, 0, W, H);
+    else drawLiveBackdrop(ctx, L, spec.bg, W, H, S);
+    ctx.restore();
+  } else if (L.grad) {
+    ctx.drawImage(L.grad, 0, 0, W, H);
+  }
+  ctx.drawImage(L.overlay, 0, 0, W, H);
+
+  if (p >= 1) {
+    // after the intro the card is static: one blit instead of redrawing every text, shadow and the price line
+    L.fg ??= paintLayer(W, H, S, (x) => paintForeground(x as Ctx, spec, 1, S, th));
+    ctx.drawImage(L.fg, 0, 0, W, H);
+  } else {
+    paintForeground(ctx, spec, p, S, th);
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }

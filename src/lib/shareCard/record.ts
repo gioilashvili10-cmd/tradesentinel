@@ -59,9 +59,9 @@ async function probe(spec: CardSpec, CW: number, CH: number, q: RecordQuality, m
  */
 const picked = new Map<string, RecordQuality>();
 
-export async function pickQuality(spec: CardSpec, CW: number, CH: number, mime: string): Promise<RecordQuality> {
+export async function pickQuality(spec: CardSpec, CW: number, CH: number, mime: string, tag = ""): Promise<RecordQuality> {
   // the device does not change between two exports: the answer is kept, so the next export starts at once
-  const key = `${CW}x${CH}|${mime}`;
+  const key = `${CW}x${CH}|${mime}|${tag}`;
   const known = picked.get(key);
   if (known) return known;
   let best = LEVELS[LEVELS.length - 1];
