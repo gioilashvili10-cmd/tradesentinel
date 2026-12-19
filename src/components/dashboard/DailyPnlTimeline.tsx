@@ -167,6 +167,7 @@ export function DailyPnlTimeline({ days, selected, onSelect }: { days: DayRow[];
 
   const hd = hover != null ? days[hover] : null;
   const path = monotonePath(m.line);
+  const tradedDays = days.filter((d) => d.count > 0).length;
   const labelIdx = n <= 1 ? [0] : [0, Math.round((n - 1) / 2), n - 1];
 
   return (
@@ -189,17 +190,11 @@ export function DailyPnlTimeline({ days, selected, onSelect }: { days: DayRow[];
       <svg width={w} height={H} viewBox={`0 0 ${w} ${H}`} className="dp-svg" aria-hidden>
         <line x1="0" x2={w} y1={m.y0} y2={m.y0} className="dp-zero" />
 
-        {/* highlighted column of the chosen day */}
-        {sel >= 0 && <rect x={m.cx(sel) - m.slot / 2 + 1} y={PT - 14} width={Math.max(6, m.slot - 2)} height={H - PT - PB + 28} rx={Math.min(10, m.slot / 2)} className="dp-col" />}
-        {hover != null && hover !== sel && <rect x={m.cx(hover) - m.slot / 2 + 1} y={PT - 14} width={Math.max(6, m.slot - 2)} height={H - PT - PB + 28} rx={Math.min(10, m.slot / 2)} className="dp-col dp-col-hover" />}
-
         <g key={`${n}-${days[0]?.key ?? ""}`}>
           {days.map((d, i) => {
             const x = m.cx(i) - m.bw / 2;
             const on = i === sel || i === hover;
-            if (d.count === 0) {
-              return <rect key={d.key} x={x} y={m.y0 - 1} width={m.bw} height={2} rx={1} className="dp-empty" style={{ opacity: on ? 0.7 : 0.32 }} />;
-            }
+            if (d.count === 0) return null; // days without trades stay blank
             const top = d.pnl >= 0 ? m.y(d.pnl) : m.y0;
             const h = Math.max(3, Math.abs(m.y(d.pnl) - m.y0));
             return (
@@ -217,8 +212,8 @@ export function DailyPnlTimeline({ days, selected, onSelect }: { days: DayRow[];
           })}
         </g>
 
-        {n > 1 && <path d={path} className="dp-line" pathLength={1} key={`l-${n}-${days[0]?.key ?? ""}`} />}
-        {n > 0 && <circle cx={m.line[n - 1].x} cy={m.line[n - 1].y} r="3.2" className="dp-line-dot" />}
+        {tradedDays >= 3 && <path d={path} className="dp-line" pathLength={1} key={`l-${n}-${days[0]?.key ?? ""}`} />}
+        {sel >= 0 && <circle cx={m.cx(sel)} cy={H - PB + 6} r="2.2" className="dp-sel-dot" />}
 
         {/* value of the chosen day, above its column */}
         {sel >= 0 && days[sel].count > 0 && (

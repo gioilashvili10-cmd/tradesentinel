@@ -354,7 +354,7 @@ export function GroupPnLCard() {
             {heroInt}
             <span className="gp-dec">.{heroDec}</span>
           </div>
-          {showBalance && (
+          {showBalance && selTrades.length > 0 && (
             <span className={`gp-chip gp-chip-${tone}`}>
               {todayPnl < 0 ? <ArrowDownRight className="h-3.5 w-3.5" /> : <ArrowUpRight className="h-3.5 w-3.5" />}
               {`${Math.round(pct * 100) > 0 ? "+" : Math.round(pct * 100) < 0 ? "−" : ""}${Math.abs(pct).toFixed(2)}%`}

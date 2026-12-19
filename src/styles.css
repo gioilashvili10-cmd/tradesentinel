@@ -3133,15 +3133,15 @@ html .metric-num.gp-flat { color: var(--theme-text-accent) !important; text-shad
 .dp-plot { position: relative; width: 100%; margin-top: 4px; cursor: crosshair; touch-action: pan-y; outline: none; border-radius: 14px; }
 .dp-plot:focus-visible { box-shadow: 0 0 0 2px rgba(var(--theme-ui-rgb), 0.45); }
 .dp-svg { display: block; max-width: 100%; overflow: visible; }
-.dp-zero { stroke: rgba(var(--tint-rgb), 0.22); stroke-width: 1; stroke-dasharray: 2 6; }
+.dp-zero { stroke: rgba(var(--tint-rgb), 0.1); stroke-width: 1; }
 .dp-col { fill: rgba(var(--tint-rgb), 0.07); stroke: rgba(var(--tint-rgb), 0.12); stroke-width: 1; }
 .dp-col-hover { fill: rgba(var(--tint-rgb), 0.04); stroke: none; }
 .dp-bar { transform-box: fill-box; transition: opacity 160ms ease; animation: dp-grow 560ms cubic-bezier(.2,.9,.2,1) both; }
-.dp-bar-pos { fill: rgb(var(--theme-metric-rgb)); transform-origin: center bottom; filter: drop-shadow(0 0 5px rgba(var(--theme-metric-rgb), calc(0.35 * var(--glow)))); }
-.dp-bar-neg { fill: rgb(var(--theme-neg-rgb)); transform-origin: center top; filter: drop-shadow(0 0 5px rgba(var(--theme-neg-rgb), calc(0.35 * var(--glow)))); }
+.dp-bar-pos { fill: rgb(var(--theme-metric-rgb)); transform-origin: center bottom; }
+.dp-bar-neg { fill: rgb(var(--theme-neg-rgb)); transform-origin: center top; }
 .dp-empty { fill: rgb(var(--tint-rgb)); }
-.dp-line { fill: none; stroke: rgba(var(--tint-rgb), 0.6); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; animation: gp-draw 1.2s cubic-bezier(.2,.8,.2,1) 120ms both; pointer-events: none; }
-.dp-line-dot { fill: rgb(var(--bg-rgb)); stroke: rgba(var(--tint-rgb), 0.8); stroke-width: 1.5; pointer-events: none; }
+.dp-line { fill: none; stroke: rgba(var(--tint-rgb), 0.38); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; animation: gp-draw 1.2s cubic-bezier(.2,.8,.2,1) 120ms both; pointer-events: none; }
+.dp-sel-dot { fill: rgba(var(--tint-rgb), 0.7); pointer-events: none; }
 .dp-val { font-size: 12px; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .dp-val-pos { fill: rgb(var(--theme-metric-rgb)); }
 .dp-val-neg { fill: rgb(var(--theme-neg-rgb)); }
@@ -3150,12 +3150,13 @@ html .metric-num.gp-flat { color: var(--theme-text-accent) !important; text-shad
 .dp-tip-date { font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.55; }
 .dp-tip-val { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
 .dp-tip-sub { font-size: 10px; opacity: 0.55; }
-.dp-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
-.dp-stat { display: flex; flex-direction: column; gap: 4px; padding: 10px 14px; border-radius: 14px; border: 1px solid rgba(var(--tint-rgb), 0.09); background: rgba(var(--tint-rgb), 0.03); }
+.dp-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(var(--tint-rgb), 0.07); }
+.dp-stat { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 2px 10px; }
+.dp-stat + .dp-stat { border-left: 1px solid rgba(var(--tint-rgb), 0.07); }
 .dp-stat > span { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.5; }
 .dp-stat > b { font-size: 18px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
 .dp-intraday { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding-top: 12px; border-top: 1px solid rgba(var(--tint-rgb), 0.07); }
-@media (max-width: 560px) { .dp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dp-tabs button { padding: 5px 8px; } }
+@media (max-width: 560px) { .dp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; } .dp-stat:nth-child(3) { border-left: 0; } .dp-tabs button { padding: 5px 8px; } }
 @keyframes dp-grow { from { transform: scaleY(0); opacity: 0; } to { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) { .dp-bar, .dp-line { animation: none; } }
 @keyframes gp-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
