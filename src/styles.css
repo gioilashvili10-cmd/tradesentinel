@@ -3121,10 +3121,20 @@ html .metric-num.gp-flat { color: var(--theme-text-accent) !important; text-shad
 .gp-ping-neg { fill: rgba(var(--theme-neg-rgb), 0.55); }
 .gp-cross { stroke: rgba(var(--tint-rgb), 0.28); stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; }
 .gp-idle-note { position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; font-size: 11px; font-weight: 500; letter-spacing: 0.02em; opacity: 0.42; pointer-events: none; }
-/* ───── Daily P&L (dashboard hero): the figure alone, no frame ───── */
-.gp-bare { padding: 30px 0 14px; text-align: center; }
+/* ───── Daily P&L (dashboard hero): no frame, a label that picks the period, the figure, a row of pills ───── */
+.gp-bare { padding: 26px 0 0; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.gp-label { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.6; transition: opacity 200ms; outline: none; }
+.gp-label:hover, .gp-label[data-state="open"] { opacity: 1; }
+.gp-label svg { color: rgb(var(--theme-ui-rgb)); }
 .gp-figure-row { justify-content: center; }
-.gp-hero-num { font-size: clamp(52px, 8vw, 96px); }
+.gp-hero-num { font-size: clamp(56px, 9vw, 108px); }
+.gp-pills { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 4px; }
+.gp-pill { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 16px; border-radius: 999px; background: rgba(var(--tint-rgb), 0.07); font-size: 13px; font-weight: 600; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; }
+.gp-pill-pos { background: rgba(var(--theme-metric-rgb), 0.12); color: rgb(var(--theme-metric-rgb)); }
+.gp-pill-neg { background: rgba(var(--theme-neg-rgb), 0.12); color: rgb(var(--theme-neg-rgb)); }
+html body .gp-pill-cta { font-weight: 700; transition: background 200ms, transform 200ms; }
+.gp-pill-cta:hover { background: rgba(var(--theme-ui-rgb), 0.16); transform: translateY(-1px); }
+.gp-rule { width: 100%; height: 1px; margin-top: 18px; background: linear-gradient(90deg, transparent, rgba(var(--tint-rgb), 0.14) 20%, rgba(var(--tint-rgb), 0.14) 80%, transparent); }
 @keyframes gp-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes gp-ping { 0% { transform: scale(0.8); opacity: 0.9; } 100% { transform: scale(3.2); opacity: 0; } }
 
