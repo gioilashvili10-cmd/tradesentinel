@@ -129,7 +129,7 @@ export function MonthlyPnlCard({ trades }: { trades: Trade[] }) {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <div className="mp-bars" key={range} style={{ gridTemplateColumns: `repeat(${data.rows.length}, minmax(0, 1fr))` }}>
+      <div className="mp-bars" data-n={data.rows.length} key={range} style={{ gridTemplateColumns: `repeat(${data.rows.length}, minmax(0, 1fr))` }}>
         {data.rows.map((r, i) => {
           const frac = r.n === 0 ? 0.05 : Math.max(0.12, Math.abs(r.pnl) / data.maxAbs);
           const isBest = data.best?.key === r.key;
