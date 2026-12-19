@@ -4769,8 +4769,8 @@ html.light-canvas {
     0 14px 28px -10px rgba(var(--sh-rgb), 0.16),
     0 40px 74px -26px rgba(var(--sh-rgb), 0.30);
 }
-html.light-canvas .premium-card,
-html.light-canvas .dashboard-widget {
+:is(html[data-cards="solid"], html:not([data-cards])).light-canvas .premium-card:not(.cs-stage *),
+:is(html[data-cards="solid"], html:not([data-cards])).light-canvas .dashboard-widget:not(.cs-stage *) {
   background: linear-gradient(180deg, rgba(var(--card-white), 0.98) 0%, rgba(var(--card-white), 0.9) 100%);
   border: 1px solid rgba(255, 255, 255, 0.85);
   border-radius: 2rem;
@@ -4779,15 +4779,15 @@ html.light-canvas .dashboard-widget {
   box-shadow: var(--card-shadow);
 }
 html.light-canvas .premium-card::before { opacity: 0; }
-html.light-canvas .premium-card:hover,
-html.light-canvas .dashboard-widget:hover {
+:is(html[data-cards="solid"], html:not([data-cards])).light-canvas .premium-card:not(.cs-stage *):hover,
+:is(html[data-cards="solid"], html:not([data-cards])).light-canvas .dashboard-widget:not(.cs-stage *):hover {
   border-color: rgba(255, 255, 255, 1);
   box-shadow: var(--card-shadow-hover);
 }
-html.light-canvas .dashboard-metric-featured,
-html.light-canvas .dashboard-metric-hero { box-shadow: var(--card-shadow); }
-html.light-canvas .dashboard-metric-featured:hover,
-html.light-canvas .dashboard-metric-hero:hover { box-shadow: var(--card-shadow-hover); }
+:is(html[data-cards="solid"], html:not([data-cards])).light-canvas .dashboard-metric-featured:not(.cs-stage *),
+:is(html[data-cards="solid"], html:not([data-cards])).light-canvas .dashboard-metric-hero:not(.cs-stage *) { box-shadow: var(--card-shadow); }
+:is(html[data-cards="solid"], html:not([data-cards])).light-canvas .dashboard-metric-featured:not(.cs-stage *):hover,
+:is(html[data-cards="solid"], html:not([data-cards])).light-canvas .dashboard-metric-hero:not(.cs-stage *):hover { box-shadow: var(--card-shadow-hover); }
 html.light-canvas .dashboard-action { box-shadow: 0 10px 24px -14px rgba(var(--sh-rgb), 0.3); }
 html.light-canvas .icon-halo {
   background: rgba(var(--theme-ui-rgb), 0.08);
@@ -4874,7 +4874,7 @@ html.light-canvas .gp-hero-num.neon-pos {
 }
 .mp-fill {
   position: absolute; left: 0; right: 0; bottom: 0;
-  height: max(var(--h), 52px);
+  height: max(var(--h), var(--min, 52px));
   border-radius: 999px;
   background: linear-gradient(180deg, rgb(var(--theme-metric-rgb)) 0%, color-mix(in srgb, rgb(var(--theme-ui-rgb)) 88%, white) 100%);
   box-shadow: 0 -1px 0 rgba(255,255,255,0.18) inset;
@@ -4883,7 +4883,7 @@ html.light-canvas .gp-hero-num.neon-pos {
   transition: filter 220ms ease;
 }
 .mp-col[data-neg] .mp-fill { background: linear-gradient(180deg, rgb(var(--theme-neg-rgb)) 0%, color-mix(in srgb, rgb(var(--theme-neg-rgb)) 55%, white) 100%); }
-.mp-col[data-empty] .mp-fill { background: rgba(var(--theme-ui-rgb), 0.22); }
+.mp-col[data-empty] .mp-fill { --min: 18px; background: rgba(var(--theme-ui-rgb), 0.16); }
 .mp-col:hover .mp-fill { filter: brightness(1.12) saturate(1.1); }
 .mp-label {
   font-size: 11px;
@@ -4920,7 +4920,7 @@ html.light-canvas .gp-hero-num.neon-pos {
   border: 2px solid rgba(var(--mp-up), 0.16);
   box-shadow: 0 0 0 4px rgba(var(--mp-up), 0.07);
 }
-html.light-canvas .mp-card { border-radius: 2.75rem; }
+:is(html[data-cards="solid"], html:not([data-cards])).light-canvas .premium-card.mp-card:not(.cs-stage *) { border-radius: 2.75rem; corner-shape: round; }
 html.light-canvas .mp-track { background: #f3f6ff; }
 html.light-canvas .mp-pill { background: rgba(var(--mp-up), 0.09); }
 /* the page gradient runs corner to corner on light canvases: pale at the left, deeper blue at the right */
@@ -4940,7 +4940,7 @@ html.light-canvas.app-gradient, html.light-canvas.app-gradient body {
 @keyframes mp-grow {
   from { height: 0; opacity: 0; }
   12% { opacity: 1; }
-  to { height: max(var(--h), 52px); opacity: 1; }
+  to { height: max(var(--h), var(--min, 52px)); opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mp-card, .mp-head, .mp-chev, .mp-track, .mp-fill, .mp-label, .mp-foot { animation: none !important; }
