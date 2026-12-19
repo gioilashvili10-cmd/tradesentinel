@@ -54,34 +54,63 @@ const fbm = (x: number, ph: number[]) =>
   Math.sin(x * 117 + ph[3]) * 0.12 + Math.sin(x * 263 + ph[4]) * 0.08;
 
 /**
- * A continuous, lumpy snow bank along the nav edge (x normalised 0..1, scaled to the nav width at layout).
+ * A continuous, lumpy snow bank that follows the real outline of the nav pill: along the straight edge,
+ * then curving round the rounded ends, thinning out to nothing (no hard cut-offs). Built in world pixels.
  * Height / depth vary like real drifts, the cross-section is a soft rounded mound, and every vertex is
  * tinted by how much it faces the sky so crevices read blue-grey and crests read white.
  */
-function buildSnowBand(THREE: typeof T, rnd: () => number, side: "top" | "bottom", hMin: number, hMax: number) {
-  const SX = 520, SR = 18;
+function buildSnowBand(
+  THREE: typeof T, seed: number, side: "top" | "bottom",
+  rect: { left: number; right: number; y: number; r: number; H: number }, hMin: number, hMax: number,
+) {
+  const rnd = mulberry32(seed);
   const ph = [0, 1, 2, 3, 4].map(() => rnd() * 6.28), ph2 = [0, 1, 2].map(() => rnd() * 6.28);
-  const pos = new Float32Array(SX * 0 + (SX + 1) * SR * 3);
+  const { left, right, y, r, H } = rect;
+  const sgn = side === "top" ? -1 : 1; // css y direction of the outward normal
+  const phi = 1.15; // how far the snow wraps round each rounded end (radians)
+  const arc = r * phi, straight = Math.max(1, right - left - 2 * r), L = 2 * arc + straight;
+  const SX = clamp(Math.round(L / 3.2), 80, 640), SR = 16;
+  const cyc = y - sgn * r; // y of the centre of the rounded ends
+  // centre line + outward normal for arc length s
+  const frame = (s: number) => {
+    let x: number, yy: number, nx: number, ny: number;
+    if (s < arc) {
+      const al = phi - s / r;
+      nx = -Math.sin(al); ny = sgn * Math.cos(al);
+      x = left + r + r * nx; yy = cyc + r * ny;
+    } else if (s <= arc + straight) {
+      nx = 0; ny = sgn; x = left + r + (s - arc); yy = y;
+    } else {
+      const al = (s - arc - straight) / r;
+      nx = Math.sin(al); ny = sgn * Math.cos(al);
+      x = right - r + r * nx; yy = cyc + r * ny;
+    }
+    return { x, yy, nx, ny };
+  };
+  const pos = new Float32Array((SX + 1) * SR * 3);
   for (let i = 0; i <= SX; i++) {
-    const x = i / SX;
-    const lump = clamp(0.5 + fbm(x, ph) * 0.75, 0, 1);
-    const taper = Math.min(1, Math.sin(Math.min(1, x * 40) * Math.PI * 0.5)) * Math.min(1, Math.sin(Math.min(1, (1 - x) * 40) * Math.PI * 0.5));
-    const h = (hMin + (hMax - hMin) * lump * lump) * (0.15 + 0.85 * taper);
+    const s = (i / SX) * L;
+    const f = frame(s);
+    const lump = clamp(0.5 + fbm(s / 1400, ph) * 0.75, 0, 1);
+    const e = Math.min(s, L - s);
+    const taper = clamp(e / 46, 0, 1), tp = taper * taper * (3 - 2 * taper);
+    const h = (hMin + (hMax - hMin) * lump * lump) * (0.05 + 0.95 * tp);
     const d = h * (side === "top" ? 1.1 : 0.85);
     for (let j = 0; j < SR; j++) {
       const th = (j / SR) * Math.PI * 2;
-      const fine = 1 + 0.1 * Math.sin(th * 3 + x * 170 + ph2[0]) + 0.07 * Math.sin(th * 2 - x * 330 + ph2[1]) + 0.05 * Math.sin(x * 640 + th * 5 + ph2[2]);
-      const cy = side === "top" ? h * 0.42 : -h * 0.5;
+      const fine = 1 + 0.1 * Math.sin(th * 3 + s * 0.12 + ph2[0]) + 0.07 * Math.sin(th * 2 - s * 0.23 + ph2[1]) + 0.05 * Math.sin(s * 0.46 + th * 5 + ph2[2]);
+      const off = h * (side === "top" ? 0.42 : 0.5) + Math.cos(th) * h * 0.5 * fine * (side === "top" && Math.cos(th) < 0 ? 0.6 : 1);
       const o = (i * SR + j) * 3;
-      pos[o] = x;
-      pos[o + 1] = cy + Math.cos(th) * h * 0.5 * fine * (side === "top" && Math.cos(th) < 0 ? 0.6 : 1);
-      pos[o + 2] = Math.sin(th) * d * fine * 0.5 + (side === "top" ? 0 : 0.5);
+      pos[o] = f.x + f.nx * off;
+      pos[o + 1] = H - (f.yy + f.ny * off);
+      pos[o + 2] = Math.sin(th) * d * fine * 0.5;
     }
   }
   const idx: number[] = [];
+  const flip = side === "bottom"; // mirrored basis -> flip winding so faces point outwards
   for (let i = 0; i < SX; i++) for (let j = 0; j < SR; j++) {
     const a = i * SR + j, b = i * SR + ((j + 1) % SR), c = (i + 1) * SR + j, d = (i + 1) * SR + ((j + 1) % SR);
-    idx.push(a, c, b, b, c, d);
+    if (flip) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
@@ -91,7 +120,7 @@ function buildSnowBand(THREE: typeof T, rnd: () => number, side: "top" | "bottom
   const col = new Float32Array(pos.length);
   for (let v = 0; v < n.count; v++) {
     const sky = clamp(n.getY(v) * 0.55 + n.getZ(v) * 0.45 + 0.42, 0, 1);
-    const k = 0.72 + 0.28 * sky * sky;
+    const k = 0.74 + 0.26 * sky * sky;
     col[v * 3] = k * (0.9 + 0.1 * sky); col[v * 3 + 1] = k * (0.94 + 0.06 * sky); col[v * 3 + 2] = Math.min(1, k * 1.04);
   }
   g.setAttribute("color", new THREE.BufferAttribute(col, 3));
@@ -255,7 +284,7 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
     transparent: true, opacity: 0.42, envMapIntensity: 1.4, depthWrite: false, flatShading: true,
   });
   shardMat.onBeforeCompile = fresnelShard;
-  const snowMat = new THREE.MeshStandardMaterial({ color: 0xe9eff8, roughness: 0.92, metalness: 0, vertexColors: true, envMapIntensity: 0.55 });
+  const snowMat = new THREE.MeshStandardMaterial({ color: 0xe9eff8, roughness: 0.92, metalness: 0, vertexColors: true, envMapIntensity: 0.55, side: THREE.DoubleSide });
   snowMat.onBeforeCompile = snowPatch;
   const clumpMat = new THREE.MeshStandardMaterial({ color: 0xeef3fa, roughness: 0.92, metalness: 0, envMapIntensity: 0.55 });
   clumpMat.onBeforeCompile = snowPatch;
@@ -269,33 +298,15 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
   const shardGeos = [0, 1, 2, 3, 4].map(() => buildShard(THREE, rnd));
   const ringGeo = new THREE.RingGeometry(0.92, 1, 40);
 
-  /* ---- snow banks along the pill edges + soft contact shade */
-  const snowBottomGeo = buildSnowBand(THREE, rnd, "bottom", 3, 8.5);
-  const snowTopGeo = buildSnowBand(THREE, rnd, "top", 4, 12);
-  const snowBottom = new THREE.Mesh(snowBottomGeo, snowMat);
-  const snowTop = new THREE.Mesh(snowTopGeo, snowMat);
+  /* ---- snow banks hugging the pill outline (geometry is rebuilt whenever the nav size changes) */
+  const snowBottom = new THREE.Mesh(new THREE.BufferGeometry(), snowMat);
+  const snowTop = new THREE.Mesh(new THREE.BufferGeometry(), snowMat);
   snowBottom.renderOrder = 6; snowTop.renderOrder = 6;
+  snowBottom.position.z = 3; snowTop.position.z = 3;
+  snowBottom.frustumCulled = false; snowTop.frustumCulled = false;
   scene.add(snowBottom, snowTop);
+  let snowKey = "";
   const clumpGeos = [0, 1, 2, 3].map(() => buildClump(THREE, rnd));
-
-  const aoCanvas = document.createElement("canvas");
-  aoCanvas.width = 4; aoCanvas.height = 64;
-  {
-    const g = aoCanvas.getContext("2d");
-    if (g) {
-      const gr = g.createLinearGradient(0, 0, 0, 64);
-      gr.addColorStop(0, "rgba(46,84,140,0.26)"); gr.addColorStop(1, "rgba(46,84,140,0)");
-      g.fillStyle = gr; g.fillRect(0, 0, 4, 64);
-    }
-  }
-  const aoTex = new THREE.CanvasTexture(aoCanvas);
-  const aoMat = new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, depthWrite: false });
-  const aoGeo = new THREE.PlaneGeometry(1, 1);
-  const ao = new THREE.Mesh(aoGeo, aoMat);
-  ao.renderOrder = 0;
-  const ao2 = new THREE.Mesh(aoGeo, aoMat);
-  ao2.renderOrder = 0;
-  scene.add(ao, ao2);
 
   /* ---- icicles */
   const N = 15;
@@ -338,13 +349,18 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
   }
 
   /* ---- layout from the real nav rectangle */
+  let lastDpr = 0, lastW = 0, lastH = 0;
   let W = 1, H = 1, groundY = 0, navBottom = 0, span = 1, left = 0, mobile = false;
   const layout = () => {
     W = window.innerWidth; H = window.innerHeight;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(W, H, false);
-    camera.left = 0; camera.right = W; camera.top = H; camera.bottom = 0;
-    camera.updateProjectionMatrix();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (dpr !== lastDpr || W !== lastW || H !== lastH) {
+      lastDpr = dpr; lastW = W; lastH = H;
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(W, H, false);
+      camera.left = 0; camera.right = W; camera.top = H; camera.bottom = 0;
+      camera.updateProjectionMatrix();
+    }
 
     const r = nav.getBoundingClientRect();
     const br = parseFloat(getComputedStyle(nav).borderTopLeftRadius) || r.height / 2;
@@ -365,15 +381,16 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
       c.cap.position.set(c.ax, c.ay - 0.5 * k, c.z + 1);
       c.cap.scale.set(c.r0 * 2.1 * k * s, c.r0 * 1.0 * k, c.r0 * 1.6 * k);
     }
-    const top = H - r.top;
-    snowBottom.position.set(left, ay + 0.5 * k, 3);
-    snowBottom.scale.set(span, k, k);
-    snowTop.position.set(left, top - 0.5 * k, 3);
-    snowTop.scale.set(span, k, k);
-    ao.position.set(left + span / 2, ay - 6 * k, -4);
-    ao.scale.set(span + 24, 16 * k, 1);
-    ao2.position.set(left + span / 2, top - 7 * k, -4);
-    ao2.scale.set(span + 24, 14 * k, 1);
+    const key = [r.left, r.top, r.width, r.height, br].map((v) => Math.round(v)).join(",");
+    if (key !== snowKey) {
+      snowKey = key;
+      const rr = Math.min(br, r.height / 2);
+      const rect = (y: number) => ({ left: r.left, right: r.right, y, r: rr, H });
+      snowBottom.geometry.dispose();
+      snowTop.geometry.dispose();
+      snowBottom.geometry = buildSnowBand(THREE, 7, "bottom", rect(r.bottom - 1), 5 * k, 11 * k);
+      snowTop.geometry = buildSnowBand(THREE, 11, "top", rect(r.top + 1), 7 * k, 17 * k);
+    }
     if (reduce) render();
   };
 
@@ -676,7 +693,6 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
   window.addEventListener("resize", layout);
   const ro = new ResizeObserver(layout);
   ro.observe(nav);
-  window.addEventListener("scroll", layout, { passive: true });
   if (reduce) render(); else start();
 
   const api: IceHandle = {
@@ -691,7 +707,6 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("resize", layout);
-      window.removeEventListener("scroll", layout);
       document.removeEventListener("visibilitychange", onVis);
       ro.disconnect(); setCursor(false);
       for (const f of fx) f.dispose();
@@ -699,9 +714,10 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
       const geos = new Set<T.BufferGeometry>();
       for (const c of ices) { geos.add(c.front.geometry); (c.front.material as T.Material).dispose(); if (c.crack) geos.add(c.crack.lines.geometry); }
       geos.forEach((g) => g.dispose());
-      [bubbleGeo, ringGeo, aoGeo, snowBottomGeo, snowTopGeo, ...clumpGeos, ...shardGeos].forEach((g) => g.dispose());
-      [snowMat, clumpMat, backMat, shardMat, bubbleMat, crackMat, aoMat].forEach((m) => m.dispose());
-      aoTex.dispose(); envTex.dispose(); pmrem.dispose();
+      snowBottom.geometry.dispose(); snowTop.geometry.dispose();
+      [bubbleGeo, ringGeo, ...clumpGeos, ...shardGeos].forEach((g) => g.dispose());
+      [snowMat, clumpMat, backMat, shardMat, bubbleMat, crackMat].forEach((m) => m.dispose());
+      envTex.dispose(); pmrem.dispose();
       renderer.dispose();
       canvas.remove();
     },
