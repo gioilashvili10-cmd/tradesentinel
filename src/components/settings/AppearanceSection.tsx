@@ -1,7 +1,7 @@
 import { Loader2 } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent, type ReactNode } from "react";
 import { Switch } from "@/components/ui/switch";
-import { canvasPatch, useThemePreferences } from "@/lib/theme-preferences";
+import { CLASSIC_DARK_LOOK, FROST_LOOK, canvasPatch, useThemePreferences } from "@/lib/theme-preferences";
 import { saveDisplayPrefs, useDisplayDirty, useDisplayPrefs } from "@/lib/display-prefs";
 import { ThemeMockPreview } from "@/components/settings/ThemeMockPreview";
 import { SavedThemes } from "@/components/settings/SavedThemes";
@@ -448,6 +448,24 @@ export function AppearanceSection() {
       <div className="grid gap-10 @[1040px]:grid-cols-[minmax(0,1fr)_440px] @[1040px]:gap-12">
         <div className="min-w-0 order-last @[1040px]:order-first">
           <Section n="01" title="Palette">
+            <Row title="Look" desc="One tap sets the whole palette. Fine-tune below.">
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { name: "Frost", look: FROST_LOOK, swatch: "linear-gradient(135deg,#f6f9ff,#cfdcf6)" },
+                  { name: "Classic dark", look: CLASSIC_DARK_LOOK, swatch: "linear-gradient(135deg,#1a1a1a,#000)" },
+                ].map((l) => (
+                  <button
+                    key={l.name}
+                    type="button"
+                    onClick={() => setPrefs({ ...l.look })}
+                    className="inline-flex h-9 items-center gap-2 rounded-full border border-foreground/15 px-3.5 text-[12.5px] font-semibold outline-none transition-transform hover:scale-[1.03] focus-visible:ring-2 focus-visible:ring-foreground/50"
+                  >
+                    <span className="h-4 w-4 rounded-full ring-1 ring-inset ring-black/10" style={{ background: l.swatch }} />
+                    {l.name}
+                  </button>
+                ))}
+              </div>
+            </Row>
             <Colour title="Interface" desc="Outlines, chart frames, navigation." value={prefs.uiAccent} onChange={(hex) => setPrefs({ uiAccent: hex })} presets={ACCENT_PRESETS} />
             <Colour title="Buttons" desc="The one loud colour: main call-to-action buttons only." value={prefs.btnAccent} onChange={(hex) => setPrefs({ btnAccent: hex })} presets={BTN_PRESETS} />
             <Colour title="Numbers" desc="P&L, percentages and every stat readout." value={prefs.metricAccent} onChange={(hex) => setPrefs({ metricAccent: hex })} presets={ACCENT_PRESETS} />

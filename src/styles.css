@@ -4751,3 +4751,196 @@ html body .tf-key.is-on *, html body .tf-key[aria-pressed="true"] * { color: var
 .tf-err { animation: tf-shake 360ms cubic-bezier(.36,.07,.19,.97) both; }
 @keyframes tf-shake { 10%,90% { transform: translateX(-1px); } 20%,80% { transform: translateX(2px); } 30%,50%,70% { transform: translateX(-3px); } 40%,60% { transform: translateX(3px); } }
 @media (prefers-reduced-motion: reduce) { .tf-err, .tf-sec, .tf-key, .tf-chip, .tf-ticket { animation: none; transition: none; } .tf-ticket { transform: none; } }
+
+/* ==================== FROST: soft light cards with real depth ====================
+   Applies whenever the canvas is light (Frost is the default). White surfaces, big radius, layered blue-tinted
+   shadows so every card visibly sits above the page. All colours still come from the Appearance variables. */
+html.light-canvas {
+  --sh-rgb: 40, 58, 112;
+  --card-white: 255, 255, 255;
+  --card-shadow:
+    0 1px 0 rgba(255,255,255,0.95) inset,
+    0 1px 2px rgba(var(--sh-rgb), 0.06),
+    0 8px 18px -8px rgba(var(--sh-rgb), 0.12),
+    0 26px 54px -24px rgba(var(--sh-rgb), 0.24);
+  --card-shadow-hover:
+    0 1px 0 rgba(255,255,255,1) inset,
+    0 2px 4px rgba(var(--sh-rgb), 0.07),
+    0 14px 28px -10px rgba(var(--sh-rgb), 0.16),
+    0 40px 74px -26px rgba(var(--sh-rgb), 0.30);
+}
+html.light-canvas .premium-card,
+html.light-canvas .dashboard-widget {
+  background: linear-gradient(180deg, rgba(var(--card-white), 0.98) 0%, rgba(var(--card-white), 0.9) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 1.5rem;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--card-shadow);
+}
+html.light-canvas .premium-card::before { opacity: 0; }
+html.light-canvas .premium-card:hover,
+html.light-canvas .dashboard-widget:hover {
+  border-color: rgba(255, 255, 255, 1);
+  box-shadow: var(--card-shadow-hover);
+}
+html.light-canvas .dashboard-metric-featured,
+html.light-canvas .dashboard-metric-hero { box-shadow: var(--card-shadow); }
+html.light-canvas .dashboard-metric-featured:hover,
+html.light-canvas .dashboard-metric-hero:hover { box-shadow: var(--card-shadow-hover); }
+html.light-canvas .dashboard-action { box-shadow: 0 10px 24px -14px rgba(var(--sh-rgb), 0.3); }
+html.light-canvas .icon-halo {
+  background: rgba(var(--theme-ui-rgb), 0.08);
+  border-color: rgba(var(--theme-ui-rgb), 0.14);
+  box-shadow: none;
+}
+
+/* Gradient numerals on light canvases: ink at the top easing into slate, with a faint soft glow. */
+html.light-canvas .metric-value.neon-pos,
+html.light-canvas .gp-hero-num.neon-pos {
+  color: transparent;
+  background-image: linear-gradient(180deg, rgb(var(--theme-metric-rgb)) 25%, color-mix(in srgb, rgb(var(--theme-ui-rgb)) 78%, white) 120%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  text-shadow: none;
+  filter: drop-shadow(0 6px 14px rgba(var(--theme-ui-rgb), 0.2));
+}
+
+/* ==================== Monthly P&L card (pill bars) ==================== */
+.mp-card {
+  --mp-up: 23, 162, 79;
+  position: relative;
+  display: grid;
+  gap: 22px 40px;
+  padding: 26px 24px 24px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "head chev" "bars bars" "foot foot";
+  align-items: start;
+  animation: mp-card-in 760ms cubic-bezier(.16,.9,.3,1) backwards;
+}
+.mp-head { grid-area: head; min-width: 0; animation: mp-rise 700ms cubic-bezier(.16,.9,.3,1) 160ms backwards; }
+.mp-title { font-size: 15px; font-weight: 500; color: rgba(var(--theme-text-rgb), 0.5); letter-spacing: 0.005em; }
+.mp-num {
+  display: inline-block;
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 0 0.06em 0.1em 0;
+  white-space: nowrap;
+  font-size: clamp(32px, 9.6vw, 52px);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  color: transparent;
+  background-image: linear-gradient(180deg, rgb(var(--theme-metric-rgb)) 30%, color-mix(in srgb, rgb(var(--theme-ui-rgb)) 70%, white) 125%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 8px 18px rgba(var(--theme-ui-rgb), 0.22));
+}
+.mp-dec { opacity: 0.78; }
+.mp-l-short { display: none; }
+@media (max-width: 639px) { .mp-l-full { display: none; } .mp-l-short { display: inline; } }
+.mp-chev {
+  grid-area: chev;
+  display: grid; place-items: center;
+  width: 44px; height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--tint-rgb), 0.1);
+  background: rgba(var(--card-white, 255,255,255), 0.6);
+  color: rgb(var(--theme-text-rgb));
+  outline: none;
+  animation: mp-rise 700ms cubic-bezier(.16,.9,.3,1) 260ms backwards;
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+}
+.mp-chev:hover { transform: scale(1.06); box-shadow: 0 8px 18px -8px rgba(var(--theme-ui-rgb), 0.4); border-color: rgba(var(--theme-ui-rgb), 0.3); }
+.mp-chev:focus-visible { box-shadow: 0 0 0 2px rgba(var(--theme-ui-rgb), 0.5); }
+.mp-chev[data-state="open"] svg { transform: rotate(180deg); }
+.mp-chev svg { transition: transform 260ms ease; }
+
+.mp-bars { grid-area: bars; display: grid; gap: clamp(6px, 1.6vw, 18px); align-items: end; }
+.mp-col { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; }
+.mp-track {
+  position: relative;
+  width: 100%;
+  max-width: 64px;
+  height: clamp(150px, 22vw, 210px);
+  border-radius: 999px;
+  background: rgba(var(--theme-ui-rgb), 0.075);
+  overflow: hidden;
+  animation: mp-fade 600ms ease calc(300ms + var(--i) * 60ms) backwards;
+}
+.mp-fill {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  height: max(var(--h), 52px);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgb(var(--theme-metric-rgb)) 0%, color-mix(in srgb, rgb(var(--theme-ui-rgb)) 88%, white) 100%);
+  box-shadow: 0 -1px 0 rgba(255,255,255,0.18) inset;
+  transform-origin: bottom;
+  animation: mp-grow 1000ms cubic-bezier(.2,.9,.25,1) calc(460ms + var(--i) * 85ms) backwards;
+  transition: filter 220ms ease;
+}
+.mp-col[data-neg] .mp-fill { background: linear-gradient(180deg, rgb(var(--theme-neg-rgb)) 0%, color-mix(in srgb, rgb(var(--theme-neg-rgb)) 55%, white) 100%); }
+.mp-col[data-empty] .mp-fill { background: rgba(var(--theme-ui-rgb), 0.22); }
+.mp-col:hover .mp-fill { filter: brightness(1.12) saturate(1.1); }
+.mp-label {
+  font-size: clamp(11px, 1.5vw, 15px);
+  font-weight: 500;
+  color: rgba(var(--theme-text-rgb), 0.45);
+  animation: mp-fade 600ms ease calc(760ms + var(--i) * 70ms) backwards;
+}
+.mp-col[data-best] .mp-label { color: rgb(var(--theme-text-rgb)); font-weight: 700; }
+
+.mp-foot {
+  grid-area: foot;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+  animation: mp-rise 700ms cubic-bezier(.16,.9,.3,1) 1250ms backwards;
+}
+.mp-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 40px; padding: 0 18px;
+  border-radius: 999px;
+  font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums;
+  background: rgba(var(--mp-up), 0.12);
+  color: rgb(var(--mp-up));
+}
+.mp-pill[data-dir="down"] { background: rgba(var(--theme-neg-rgb), 0.12); color: rgb(var(--theme-neg-rgb)); }
+.mp-muted { font-size: 15px; color: rgba(var(--theme-text-rgb), 0.5); }
+.mp-best { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; }
+.mp-best b { font-weight: 700; color: rgb(var(--theme-text-rgb)); }
+.mp-star {
+  display: grid; place-items: center;
+  width: 40px; height: 40px; border-radius: 999px;
+  color: rgb(var(--mp-up));
+  background: rgba(var(--mp-up), 0.1);
+  box-shadow: 0 0 0 3px rgba(var(--mp-up), 0.08);
+}
+
+@media (min-width: 1024px) {
+  .mp-num { font-size: 50px; }
+  .mp-card {
+    padding: 32px 36px;
+    grid-template-columns: minmax(0, 330px) 44px minmax(0, 1fr);
+    grid-template-areas: "head chev bars" "foot foot bars";
+    grid-template-rows: auto 1fr;
+  }
+  .mp-foot { flex-direction: column; align-items: flex-start; align-self: end; }
+  .mp-best { margin-left: 0; }
+}
+
+@keyframes mp-card-in {
+  from { opacity: 0; transform: translateY(22px) scale(0.975); filter: blur(10px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes mp-rise {
+  from { opacity: 0; transform: translateY(14px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes mp-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mp-grow {
+  from { height: 0; opacity: 0; }
+  12% { opacity: 1; }
+  to { height: max(var(--h), 52px); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mp-card, .mp-head, .mp-chev, .mp-track, .mp-fill, .mp-label, .mp-foot { animation: none !important; }
+}

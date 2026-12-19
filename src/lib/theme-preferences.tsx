@@ -22,7 +22,23 @@ export type ThemePrefs = {
 
 /* Default look: quiet black & white. Interface is a soft grey, numbers/text are near-white, losses a muted red,
    the canvas is pure black with a gentle depth gradient. People can recolour the app in Settings → Appearance. */
-const DEFAULTS: ThemePrefs = {
+/** The soft "Frost" look: pale blue canvas, white cards, ink text, slate-lavender accents. The default for new accounts. */
+export const FROST_LOOK: Omit<ThemePrefs, "perfMode"> = {
+  uiAccent: "#6f7aa0",
+  metricAccent: "#1b2030",
+  btnAccent: "#1b2030",
+  negColor: "#e5484d",
+  textColor: "#161a22",
+  bgColor: "#e9f0fc",
+  bgAscent: "#f6f9ff",
+  bgDescent: "#cfdcf6",
+  appGradient: true,
+  neonGlow: false,
+  glowIntensity: 12,
+  showGrid: false,
+};
+/** The earlier quiet black-and-white look, kept as a one-click option. */
+export const CLASSIC_DARK_LOOK: Omit<ThemePrefs, "perfMode"> = {
   uiAccent: "#808080",
   metricAccent: "#f2f2f2",
   btnAccent: "#2fc25c",
@@ -35,8 +51,8 @@ const DEFAULTS: ThemePrefs = {
   neonGlow: false,
   glowIntensity: 12,
   showGrid: false,
-  perfMode: false,
 };
+const DEFAULTS: ThemePrefs = { ...FROST_LOOK, perfMode: false };
 const STORAGE_KEY = "ts:theme-prefs:v9";
 /** Whose cloud look this device last confirmed. Same account + a stored look = show the app at once; otherwise wait for the cloud. */
 // v2: older devices may hold a stale copy of the look (it used to be stored only when saved on THAT device), so they re-read the account once.
@@ -189,8 +205,8 @@ export function canvasPatch(prefs: ThemePrefs, bg: string): Partial<ThemePrefs> 
     if (luminance(prefs.textColor) > 0.35) patch.textColor = "#0a0a0a";
     if (luminance(prefs.uiAccent) > 0.55) patch.uiAccent = "#141414";
   } else {
-    if (luminance(prefs.textColor) < 0.25) patch.textColor = DEFAULTS.textColor;
-    if (luminance(prefs.uiAccent) < 0.12) patch.uiAccent = DEFAULTS.uiAccent;
+    if (luminance(prefs.textColor) < 0.25) patch.textColor = CLASSIC_DARK_LOOK.textColor;
+    if (luminance(prefs.uiAccent) < 0.12) patch.uiAccent = CLASSIC_DARK_LOOK.uiAccent;
   }
   return patch;
 }
