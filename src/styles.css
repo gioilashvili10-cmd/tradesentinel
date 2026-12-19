@@ -4956,15 +4956,19 @@ html.light-canvas.perf-lite .metric-num.gp-hero-num { animation: none; --gp-s: 1
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
-  transform: translateY(8px) scale(0.94);
-  transition: opacity 180ms ease, transform 260ms cubic-bezier(.2, .9, .25, 1.15);
+  transform: translateY(6px);
+  transition: opacity 180ms ease, transform 200ms ease;
   background: rgb(var(--bg-elev-rgb));
   border: 1px solid rgba(var(--tint-rgb), 0.1);
   box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.55);
 }
 .mp-col:first-child .mp-tip { left: -4px; translate: 0 0; }
 .mp-col:last-child .mp-tip { left: auto; right: -4px; translate: 0 0; }
-.mp-col:hover .mp-tip, .mp-col:focus-visible .mp-tip { opacity: 1; transform: none; }
+.mp-col:hover .mp-tip, .mp-col:focus-visible .mp-tip {
+  opacity: 1; transform: none;
+  /* a slow, soft arrival: no overshoot, a short beat before it starts */
+  transition: opacity 420ms ease 60ms, transform 620ms cubic-bezier(.22, .7, .3, 1) 60ms;
+}
 .mp-tip b {
   display: block;
   padding: 5px 10px;
@@ -5028,7 +5032,7 @@ html.light-canvas .mp-col:hover .mp-track { box-shadow: inset 3px 4px 9px rgba(v
   box-shadow: 0 0 0 4px rgba(var(--mp-up), 0.07);
 }
 :is(html[data-cards="solid"], html:not([data-cards])).light-canvas .premium-card.mp-card:not(.cs-stage *) { border-radius: 2.75rem; corner-shape: round; }
-html.light-canvas .mp-track { background: #eef2fb; box-shadow: var(--well-shadow); overflow: hidden; }
+html.light-canvas .mp-track { background: #eef2fb; box-shadow: var(--well-shadow); overflow: hidden; transition: box-shadow 500ms ease; }
 html.light-canvas .mp-fill { box-shadow: 0 5px 7px -4px rgba(var(--sh-rgb), 0.4), inset 1px 1px 2px rgba(255, 255, 255, 0.28), inset -1px -2px 3px rgba(0, 0, 0, 0.18); }
 html.light-canvas .mp-chev { border: none; background: linear-gradient(145deg, #ffffff, #eef2fb); box-shadow: var(--raise-shadow); }
 html.light-canvas .mp-chev:hover { transform: none; box-shadow: -2px -2px 5px rgba(255,255,255,1), 2px 3px 7px rgba(var(--sh-rgb), 0.22), inset 0 0 0 1px rgba(var(--theme-ui-rgb), 0.12); }

@@ -55,7 +55,30 @@ function buildMonths(range: Range, now: Date) {
   });
 }
 
+/** The hover card's figure counts up from zero each time the card appears. */
+function CountMoney({ value, active }: { value: number; active: boolean }) {
+  const [v, setV] = useState(Math.abs(value));
+  useEffect(() => {
+    const target = Math.abs(value);
+    if (!active) return;
+    if (reducedMotion()) { setV(target); return; }
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - t0) / 700);
+      setV(target * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    setV(0);
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [active, value]);
+  const sign = value > 0 ? "+" : value < 0 ? "−" : "";
+  return <>{`${sign}$${(Math.round(v * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</>;
+}
+
 export function MonthlyPnlCard({ trades }: { trades: Trade[] }) {
+  const [hot, setHot] = useState<number | null>(null);
   const [range, setRange] = useState<Range>(() => {
     try {
       const v = localStorage.getItem("ts-monthly-range");
@@ -146,6 +169,10 @@ export function MonthlyPnlCard({ trades }: { trades: Trade[] }) {
               key={r.key}
               className="mp-col"
               tabIndex={0}
+              onMouseEnter={() => setHot(i)}
+              onMouseLeave={() => setHot((h) => (h === i ? null : h))}
+              onFocus={() => setHot(i)}
+              onBlur={() => setHot((h) => (h === i ? null : h))}
               aria-label={`${MONTHS[r.month]} ${r.year}: ${money(r.pnl)}, ${r.n} trade${r.n === 1 ? "" : "s"}`}
               data-neg={r.pnl < 0 ? "1" : undefined}
               data-empty={r.n === 0 ? "1" : undefined}
@@ -153,7 +180,7 @@ export function MonthlyPnlCard({ trades }: { trades: Trade[] }) {
               style={{ ["--i" as string]: i, ["--frac" as string]: frac.toFixed(3) }}
             >
               <div className="mp-tip" data-tone={r.pnl > 0 ? "pos" : r.pnl < 0 ? "neg" : "zero"} role="tooltip">
-                <b>{r.n === 0 ? "$0.00" : money(r.pnl)}</b>
+                <b>{r.n === 0 ? "$0.00" : <CountMoney value={r.pnl} active={hot === i} />}</b>
                 <small>
                   {MONTHS[r.month]} {r.year} · {r.n === 0 ? "no trades" : `${r.n} trade${r.n === 1 ? "" : "s"}`}
                 </small>
