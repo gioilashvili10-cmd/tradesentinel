@@ -46,6 +46,96 @@ function mulberry32(a: number) {
   };
 }
 
+
+/* ------------------------------------------------------------------ snow */
+/** smooth 1D value noise from a few sines (deterministic, no textures) */
+const fbm = (x: number, ph: number[]) =>
+  Math.sin(x * 9 + ph[0]) * 0.34 + Math.sin(x * 23 + ph[1]) * 0.26 + Math.sin(x * 51 + ph[2]) * 0.2 +
+  Math.sin(x * 117 + ph[3]) * 0.12 + Math.sin(x * 263 + ph[4]) * 0.08;
+
+/**
+ * A continuous, lumpy snow bank along the nav edge (x normalised 0..1, scaled to the nav width at layout).
+ * Height / depth vary like real drifts, the cross-section is a soft rounded mound, and every vertex is
+ * tinted by how much it faces the sky so crevices read blue-grey and crests read white.
+ */
+function buildSnowBand(THREE: typeof T, rnd: () => number, side: "top" | "bottom", hMin: number, hMax: number) {
+  const SX = 520, SR = 18;
+  const ph = [0, 1, 2, 3, 4].map(() => rnd() * 6.28), ph2 = [0, 1, 2].map(() => rnd() * 6.28);
+  const pos = new Float32Array(SX * 0 + (SX + 1) * SR * 3);
+  for (let i = 0; i <= SX; i++) {
+    const x = i / SX;
+    const lump = clamp(0.5 + fbm(x, ph) * 0.75, 0, 1);
+    const taper = Math.min(1, Math.sin(Math.min(1, x * 40) * Math.PI * 0.5)) * Math.min(1, Math.sin(Math.min(1, (1 - x) * 40) * Math.PI * 0.5));
+    const h = (hMin + (hMax - hMin) * lump * lump) * (0.15 + 0.85 * taper);
+    const d = h * (side === "top" ? 1.1 : 0.85);
+    for (let j = 0; j < SR; j++) {
+      const th = (j / SR) * Math.PI * 2;
+      const fine = 1 + 0.1 * Math.sin(th * 3 + x * 170 + ph2[0]) + 0.07 * Math.sin(th * 2 - x * 330 + ph2[1]) + 0.05 * Math.sin(x * 640 + th * 5 + ph2[2]);
+      const cy = side === "top" ? h * 0.42 : -h * 0.5;
+      const o = (i * SR + j) * 3;
+      pos[o] = x;
+      pos[o + 1] = cy + Math.cos(th) * h * 0.5 * fine * (side === "top" && Math.cos(th) < 0 ? 0.6 : 1);
+      pos[o + 2] = Math.sin(th) * d * fine * 0.5 + (side === "top" ? 0 : 0.5);
+    }
+  }
+  const idx: number[] = [];
+  for (let i = 0; i < SX; i++) for (let j = 0; j < SR; j++) {
+    const a = i * SR + j, b = i * SR + ((j + 1) % SR), c = (i + 1) * SR + j, d = (i + 1) * SR + ((j + 1) % SR);
+    idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const n = g.getAttribute("normal") as T.BufferAttribute;
+  const col = new Float32Array(pos.length);
+  for (let v = 0; v < n.count; v++) {
+    const sky = clamp(n.getY(v) * 0.55 + n.getZ(v) * 0.45 + 0.42, 0, 1);
+    const k = 0.72 + 0.28 * sky * sky;
+    col[v * 3] = k * (0.9 + 0.1 * sky); col[v * 3 + 1] = k * (0.94 + 0.06 * sky); col[v * 3 + 2] = Math.min(1, k * 1.04);
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  return g;
+}
+
+/** An irregular clump of snow (no two alike) for the root of each icicle. */
+function buildClump(THREE: typeof T, rnd: () => number) {
+  const g = new THREE.SphereGeometry(1, 22, 14);
+  const pos = g.getAttribute("position") as T.BufferAttribute;
+  const ph = [0, 1, 2, 3].map(() => rnd() * 6.28);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const n = Math.sin(x * 3.1 + ph[0]) * Math.sin(y * 2.7 + ph[1]) * 0.22 + Math.sin(z * 4.3 + x * 2 + ph[2]) * 0.12 + Math.sin(x * 9 + y * 7 + z * 8 + ph[3]) * 0.05;
+    const flat = y < 0 ? 0.55 : 1; // soft underside, domed top
+    pos.setXYZ(i, x * (1 + n), y * (1 + n * 0.8) * flat, z * (1 + n));
+  }
+  return g;
+}
+
+/** Grainy, sparkling snow shading patched into a standard material. */
+function snowPatch(shader: { vertexShader: string; fragmentShader: string }) {
+  shader.vertexShader = shader.vertexShader
+    .replace("#include <common>", "#include <common>\nvarying vec3 vSnowP;")
+    .replace("#include <begin_vertex>", "#include <begin_vertex>\nvSnowP = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+  shader.fragmentShader = shader.fragmentShader
+    .replace("#include <common>", `#include <common>
+      varying vec3 vSnowP;
+      float snH(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }`)
+    .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+      {
+        vec2 sc = floor(vSnowP.xy * 2.2);
+        vec3 gr = vec3(snH(sc) - 0.5, snH(sc + 7.3) - 0.5, snH(sc + 13.1) - 0.5);
+        normal = normalize(normal + gr * 0.42);
+      }`)
+    .replace("#include <opaque_fragment>", `
+      {
+        vec2 sp = floor(vSnowP.xy * 1.35);
+        float glint = step(0.972, snH(sp + 3.7));
+        outgoingLight += vec3(0.55, 0.62, 0.7) * glint * (0.5 + 0.5 * snH(sp + 9.1));
+      }
+      #include <opaque_fragment>`);
+}
+
 /* ------------------------------------------------------------------ icicle shape */
 const lobe = (c: Ice, a: number, u: number) => 1 + 0.1 * Math.sin(a * 3 + c.p1 + u * 5) + 0.06 * Math.sin(a * 5 + c.p2 - u * 7);
 const rad = (c: Ice, u: number) => {
@@ -165,46 +255,28 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
     transparent: true, opacity: 0.42, envMapIntensity: 1.4, depthWrite: false, flatShading: true,
   });
   shardMat.onBeforeCompile = fresnelShard;
-  const snowMat = new THREE.MeshStandardMaterial({
-    color: 0xfbfdff, roughness: 0.95, metalness: 0, transparent: true, opacity: 0.97, depthWrite: false, envMapIntensity: 0.5,
-  });
-  const frostMat = new THREE.MeshPhysicalMaterial({
-    color: 0xeef8ff, roughness: 0.5, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.35,
-    transparent: true, opacity: 0.82, envMapIntensity: 0.8, depthWrite: false,
-  });
+  const snowMat = new THREE.MeshStandardMaterial({ color: 0xe9eff8, roughness: 0.92, metalness: 0, vertexColors: true, envMapIntensity: 0.55 });
+  snowMat.onBeforeCompile = snowPatch;
+  const clumpMat = new THREE.MeshStandardMaterial({ color: 0xeef3fa, roughness: 0.92, metalness: 0, envMapIntensity: 0.55 });
+  clumpMat.onBeforeCompile = snowPatch;
   const bubbleMat = new THREE.MeshStandardMaterial({
     color: 0xffffff, roughness: 0.15, transparent: true, opacity: 0.5, depthWrite: false, envMapIntensity: 1.2,
   });
   const crackMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false });
   const bubbleGeo = new THREE.SphereGeometry(1, 10, 8);
-  const capGeo = new THREE.SphereGeometry(1, 16, 10);
 
   const rnd = mulberry32(2026);
   const shardGeos = [0, 1, 2, 3, 4].map(() => buildShard(THREE, rnd));
   const ringGeo = new THREE.RingGeometry(0.92, 1, 40);
 
-  /* ---- frozen accumulation along the pill edge + soft contact shade */
-  const stripGeo = new THREE.CapsuleGeometry(1, 1, 4, 12);
-  stripGeo.rotateZ(Math.PI / 2);
-  const strip = new THREE.Mesh(stripGeo, frostMat);
-  strip.renderOrder = 6;
-  scene.add(strip);
-  const BUMPS = 46;
-  const bumps = new THREE.InstancedMesh(capGeo, frostMat, BUMPS);
-  const bumpSeed = Array.from({ length: BUMPS }, () => [rnd(), 0.5 + rnd() * 0.9, 0.5 + rnd() * 0.8] as const);
-  bumps.renderOrder = 6;
-  scene.add(bumps);
-  // snow: a drift along the bottom lip (where the ice grows from) and a heavier one on the top edge of the pill
-  const SNOW = 120;
-  const drifts = new THREE.InstancedMesh(capGeo, snowMat, SNOW);
-  const driftSeed = Array.from({ length: SNOW }, (_, n) => ({
-    u: (n + rnd()) / SNOW, sw: 0.6 + rnd() * 1.3, sh: 0.5 + rnd() * 1.1, top: n % 3 === 0, z: rnd() * 6,
-  }));
-  drifts.renderOrder = 7;
-  scene.add(drifts);
-  const snowTop = new THREE.Mesh(stripGeo, snowMat);
-  snowTop.renderOrder = 7;
-  scene.add(snowTop);
+  /* ---- snow banks along the pill edges + soft contact shade */
+  const snowBottomGeo = buildSnowBand(THREE, rnd, "bottom", 3, 8.5);
+  const snowTopGeo = buildSnowBand(THREE, rnd, "top", 4, 12);
+  const snowBottom = new THREE.Mesh(snowBottomGeo, snowMat);
+  const snowTop = new THREE.Mesh(snowTopGeo, snowMat);
+  snowBottom.renderOrder = 6; snowTop.renderOrder = 6;
+  scene.add(snowBottom, snowTop);
+  const clumpGeos = [0, 1, 2, 3].map(() => buildClump(THREE, rnd));
 
   const aoCanvas = document.createElement("canvas");
   aoCanvas.width = 4; aoCanvas.height = 64;
@@ -221,7 +293,9 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
   const aoGeo = new THREE.PlaneGeometry(1, 1);
   const ao = new THREE.Mesh(aoGeo, aoMat);
   ao.renderOrder = 0;
-  scene.add(ao);
+  const ao2 = new THREE.Mesh(aoGeo, aoMat);
+  ao2.renderOrder = 0;
+  scene.add(ao, ao2);
 
   /* ---- icicles */
   const N = 15;
@@ -255,7 +329,8 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
       m.renderOrder = 3;
       c.group.add(m);
     }
-    c.cap = new THREE.Mesh(capGeo, snowMat);
+    c.cap = new THREE.Mesh(clumpGeos[i % clumpGeos.length], clumpMat);
+    c.cap.rotation.y = rnd() * 6.28;
     c.cap.scale.set(c.r0 * 2.1, c.r0 * 1.0, c.r0 * 1.6);
     c.cap.renderOrder = 6;
     scene.add(c.group, c.cap);
@@ -290,31 +365,15 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
       c.cap.position.set(c.ax, c.ay - 0.5 * k, c.z + 1);
       c.cap.scale.set(c.r0 * 2.1 * k * s, c.r0 * 1.0 * k, c.r0 * 1.6 * k);
     }
-    strip.position.set(left + span / 2, ay - 1.2 * k, 2);
-    strip.scale.set(span / 3, 3 * k, 2.4 * k);
-    ao.position.set(left + span / 2, ay - 6 * k, -4);
-    ao.scale.set(span + 24, 14 * k, 1);
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
-    for (let b = 0; b < BUMPS; b++) {
-      const [u, sw, sh] = bumpSeed[b];
-      p.set(left + u * span, ay - (1.8 + sh * 1.2) * k, 3);
-      sc.set(5 * sw * k, 2.6 * sh * k, 3 * sw * k);
-      m.compose(p, q, sc);
-      bumps.setMatrixAt(b, m);
-    }
-    bumps.instanceMatrix.needsUpdate = true;
     const top = H - r.top;
-    snowTop.position.set(left + span / 2, top + 0.6 * k, 3);
-    snowTop.scale.set(span / 3, 3.6 * k, 3 * k);
-    for (let n = 0; n < SNOW; n++) {
-      const d = driftSeed[n];
-      const y = d.top ? top + (1.2 + d.sh * 1.4) * k : ay - (1.4 + d.sh * 1.2) * k;
-      p.set(left + d.u * span, y, 4 + d.z);
-      sc.set((d.top ? 8 : 5.5) * d.sw * k, (d.top ? 4.2 : 3) * d.sh * k, 4 * d.sw * k);
-      m.compose(p, q, sc);
-      drifts.setMatrixAt(n, m);
-    }
-    drifts.instanceMatrix.needsUpdate = true;
+    snowBottom.position.set(left, ay + 0.5 * k, 3);
+    snowBottom.scale.set(span, k, k);
+    snowTop.position.set(left, top - 0.5 * k, 3);
+    snowTop.scale.set(span, k, k);
+    ao.position.set(left + span / 2, ay - 6 * k, -4);
+    ao.scale.set(span + 24, 16 * k, 1);
+    ao2.position.set(left + span / 2, top - 7 * k, -4);
+    ao2.scale.set(span + 24, 14 * k, 1);
     if (reduce) render();
   };
 
@@ -640,10 +699,9 @@ export async function mountIce3D(getNav: () => HTMLElement | null, onError?: (e:
       const geos = new Set<T.BufferGeometry>();
       for (const c of ices) { geos.add(c.front.geometry); (c.front.material as T.Material).dispose(); if (c.crack) geos.add(c.crack.lines.geometry); }
       geos.forEach((g) => g.dispose());
-      drifts.dispose();
-      [bubbleGeo, capGeo, ringGeo, stripGeo, aoGeo, ...shardGeos].forEach((g) => g.dispose());
-      [snowMat, backMat, shardMat, frostMat, bubbleMat, crackMat, aoMat].forEach((m) => m.dispose());
-      aoTex.dispose(); bumps.dispose(); envTex.dispose(); pmrem.dispose();
+      [bubbleGeo, ringGeo, aoGeo, snowBottomGeo, snowTopGeo, ...clumpGeos, ...shardGeos].forEach((g) => g.dispose());
+      [snowMat, clumpMat, backMat, shardMat, bubbleMat, crackMat, aoMat].forEach((m) => m.dispose());
+      aoTex.dispose(); envTex.dispose(); pmrem.dispose();
       renderer.dispose();
       canvas.remove();
     },
