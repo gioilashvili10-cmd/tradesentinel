@@ -7,6 +7,7 @@ import {
   SessionVisual, SetupVisual, ShareVisual, WinRing,
 } from "./Preview";
 import { reducedMotion, useInView, useReveal } from "./hooks";
+import { scrollToId, startSmoothScroll } from "../motion/smooth";
 import { IceScene } from "./IceScene";
 import "./light.css";
 
@@ -34,9 +35,8 @@ const Tick = () => <svg viewBox="0 0 16 16" aria-hidden><path d="M3.5 8.5l3 3 6-
 const Plus = () => <svg viewBox="0 0 16 16" aria-hidden><path d="M8 2.5v11M2.5 8h11" /></svg>;
 
 function go(id: string) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+  if (!document.getElementById(id)) return;
+  scrollToId(id, -84); // Lenis glide (falls back to the browser's smooth scroll)
 }
 
 /** Eases a displayed number toward `target`, so switching billing period counts instead of jumping. */
@@ -76,6 +76,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
     return () => html.classList.remove("es-light", "es-anim");
   }, []);
   useReveal(root);
+  useEffect(() => startSmoothScroll(), []); // inertial smooth scrolling; plain native scroll for reduced motion
 
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 12);
@@ -110,7 +111,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
       {/* ───────── nav ───────── */}
       <header className={`es-nav${scrolled ? " is-scrolled" : ""}`}>
         <div className="es-nav-in">
-          <a href="#top" className="es-brand" aria-label="Essence, back to top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" }); }}>
+          <a href="#top" className="es-brand" aria-label="Essence, back to top" onClick={(e) => { e.preventDefault(); scrollToId(null); }}>
             <span className="es-brand-mark" aria-hidden><svg width="15" height="15" viewBox="0 0 24 24"><path d="M12 1.5c.9 7.6 4.9 11 10.5 10.5-5.6.5-9.6 3.9-10.5 10.5C11.1 15.9 7.1 12.5 1.5 12 7.1 12.5 11.1 9.1 12 1.5z" fill="currentColor" /></svg></span>
             Essence
           </a>
@@ -133,7 +134,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
           <IceScene hidden={menu} />
         </div>
       </header>
-      <div id="es-sheet" className={`es-sheet${menu ? " is-open" : ""}`} aria-hidden={!menu} inert={!menu}>
+      <div id="es-sheet" data-lenis-prevent className={`es-sheet${menu ? " is-open" : ""}`} aria-hidden={!menu} inert={!menu}>
         {NAV.map((n) => <a key={n.id} href={`#${n.id}`} onClick={(e) => { e.preventDefault(); jump(n.id); }}>{n.label}</a>)}
         {!signedIn && <button className="es-sheet-l" onClick={() => { setMenu(false); onLogin(); }}>Log in</button>}
         <button className="es-btn es-btn-dark" onClick={() => { setMenu(false); onStart(); }}>{signedIn ? "Open app" : "Get started"} <ArrowRight size={16} /></button>
