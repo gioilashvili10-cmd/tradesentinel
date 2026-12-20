@@ -740,26 +740,26 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="share-silver max-h-[95vh] w-[96vw] max-w-5xl overflow-y-auto p-0 lg:overflow-hidden">
-        <DialogHeader className="border-b border-white/5 px-6 py-4">
+      <DialogContent className="share-silver max-h-[92vh] w-[96vw] max-w-5xl overflow-y-auto p-0">
+        <DialogHeader className="ss-head px-6 pb-0 pt-6 sm:px-9">
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
             <Share2 className="h-4 w-4 text-primary" />
             {pnl ? "Share P&L Card" : "Share Trade Card"}
           </DialogTitle>
         </DialogHeader>
 
-        <div className="grid items-start gap-4 p-4 lg:h-[calc(95vh-64px)] lg:grid-cols-[1fr_320px]">
+        <div className="grid items-start gap-6 p-5 pb-8 sm:p-9 sm:pt-5 sm:pb-10 lg:grid-cols-[1fr_320px]">
           {/* Preview */}
-          <div className="glass-card min-w-0 overflow-hidden rounded-2xl p-3 lg:self-center">
+          <div className="ss-preview min-w-0 overflow-hidden p-3 lg:sticky lg:top-5">
             <div className="mb-2 flex items-center justify-between gap-2">
               <div className="text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
                 {options.ratio} · {CW}×{CH}
               </div>
               <div className="flex items-center gap-1">
-                <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => { play(); playPreviewSound(); }} className="h-7 gap-1.5 px-2 text-xs text-muted-foreground">
+                <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => { play(); playPreviewSound(); }} className="ss-ghost h-7 gap-1.5 px-2 text-xs">
                   <RotateCcw className="h-3.5 w-3.5" /> Replay
                 </Button>
-                <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setOptions(baseOptions)} className="h-7 px-2 text-xs text-muted-foreground">
+                <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setOptions(baseOptions)} className="ss-ghost h-7 px-2 text-xs">
                   Reset
                 </Button>
               </div>
@@ -769,31 +769,30 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
                 ref={setCanvasEl}
                 width={Math.round(canvasW * dpr)}
                 height={Math.round(canvasH * dpr)}
-                style={{ width: canvasW, height: canvasH, borderRadius: 14, border: "1px solid rgba(255,255,255,0.06)", display: "block" }}
+                style={{ width: canvasW, height: canvasH, borderRadius: 14, display: "block" }}
               />
             </div>
           </div>
 
           {/* Settings */}
-          <div className="space-y-4 lg:h-full lg:overflow-y-auto lg:pr-1">
+          <div className="space-y-6">
             {/* look */}
             <section className="space-y-2.5">
               <Cap>Look</Cap>
-              <div className="grid grid-cols-4 gap-1 rounded-xl border border-border/60 bg-foreground/[0.03] p-1">
+              <div className="grid grid-cols-4 gap-2">
                 {RATIO_LIST.map((r) => (
                   <button
                     key={r}
                     type="button"
                     onClick={() => set("ratio", r)}
-                    className={`rounded-lg py-1.5 text-[11px] font-semibold tabular-nums transition ${
-                      options.ratio === r ? "bg-primary/15 text-primary shadow-[inset_0_0_0_1px_rgba(var(--theme-ui-rgb),0.45)]" : "text-muted-foreground hover:text-foreground"
-                    }`}
+                    aria-pressed={options.ratio === r}
+                    className="ss-opt h-8 text-[11px] font-semibold tabular-nums"
                   >
                     {r}
                   </button>
                 ))}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 {THEME_LIST.map((th) => (
                   <button
                     key={th.id}
@@ -802,11 +801,9 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
                     aria-label={th.label}
                     aria-pressed={options.theme === th.id}
                     onClick={() => set("theme", th.id)}
-                    className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg border py-1.5 text-[11px] font-medium transition ${
-                      options.theme === th.id ? "border-primary/50 bg-primary/10 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground"
-                    }`}
+                    className="ss-opt h-8 justify-center gap-1.5 text-[11px] font-medium"
                   >
-                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: th.swatch, boxShadow: options.theme === th.id ? `0 0 8px ${th.swatch}` : undefined }} />
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: th.swatch, boxShadow: "inset 0 0 0 1px rgba(35,39,58,.18)" }} />
                     {th.label}
                   </button>
                 ))}
@@ -859,18 +856,18 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
               <Cap>Backdrop &amp; sound</Cap>
               <div className="grid grid-cols-2 gap-1.5">
                 <div className="flex min-w-0 items-center gap-1">
-                  <Button type="button" variant="outline" size="sm" onClick={() => bgFileRef.current?.click()} className="h-9 min-w-0 flex-1 gap-1.5 border-border/60 px-2.5 text-xs" title="A video plays behind the card and is baked into the MP4">
+                  <Button type="button" variant="outline" size="sm" onClick={() => bgFileRef.current?.click()} className="ss-btn h-9 min-w-0 flex-1 gap-1.5 px-2.5 text-xs" title="A video plays behind the card and is baked into the MP4">
                     <ImagePlus className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">{bgImage || bgVideoUrl ? "Change" : "Photo / video"}</span>
                   </Button>
                   {(bgImage || bgVideoUrl) && (
-                    <Button type="button" variant="ghost" size="icon" onClick={clearBackground} aria-label="Remove background" className="h-9 w-8 shrink-0">
+                    <Button type="button" variant="ghost" size="icon" onClick={clearBackground} aria-label="Remove background" className="ss-ghost h-9 w-8 shrink-0">
                       <X className="h-3.5 w-3.5" />
                     </Button>
                   )}
                 </div>
                 <div className="flex min-w-0 items-center gap-1">
-                  <Button type="button" variant="outline" size="sm" onClick={() => audioFileRef.current?.click()} className="h-9 min-w-0 flex-1 gap-1.5 border-border/60 px-2.5 text-xs" title="Music is mixed into the MP4 and fades out at the end">
+                  <Button type="button" variant="outline" size="sm" onClick={() => audioFileRef.current?.click()} className="ss-btn h-9 min-w-0 flex-1 gap-1.5 px-2.5 text-xs" title="Music is mixed into the MP4 and fades out at the end">
                     <Music className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">{audioFile ? audioFile.name : "Music"}</span>
                   </Button>
@@ -880,7 +877,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
                       variant="ghost"
                       size="icon"
                       aria-label="Remove audio"
-                      className="h-9 w-8 shrink-0"
+                      className="ss-ghost h-9 w-8 shrink-0"
                       onClick={() => {
                         URL.revokeObjectURL(audioFile.url);
                         setAudioFile(undefined);
@@ -898,16 +895,14 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
               {bgVideoUrl && !audioFile && <Chip label="Use the video's sound" on={useVideoSound} onChange={setUseVideoSound} />}
               {bgVideoUrl && (
                 <div className="flex items-center gap-1.5" title="How much of the backdrop video is exported. Shorter exports finish much faster.">
-                  <span className="shrink-0 text-[11px] text-muted-foreground">Length</span>
+                  <span className="ss-lab shrink-0 text-[11px]">Length</span>
                   {[10, 15, 30, 60].map((n) => (
                     <button
                       key={n}
                       type="button"
                       aria-pressed={clipSec === n}
                       onClick={() => setClipSec(n)}
-                      className={`h-8 flex-1 rounded-lg border text-xs font-medium transition ${
-                        clipSec === n ? "border-primary/50 bg-primary/10 text-foreground" : "border-border/50 bg-foreground/[0.02] text-muted-foreground hover:border-border hover:text-foreground"
-                      }`}
+                      className="ss-opt h-8 flex-1 text-xs font-medium"
                     >
                       {n}s
                     </button>
@@ -927,21 +922,21 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
             </section>
 
             {/* export */}
-            <section className="space-y-2 border-t border-border/50 pt-4">
-              <Button onClick={handleCopy} disabled={busy} className="auth-cta h-10 w-full justify-center gap-2">
+            <section className="ss-export space-y-2.5 pt-5">
+              <Button onClick={handleCopy} disabled={busy} className="ss-primary h-11 w-full justify-center gap-2">
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Copy className="h-4 w-4" />}
                 Copy image
               </Button>
               <div className="grid grid-cols-2 gap-2">
-                <Button onClick={handleDownload} disabled={busy} variant="outline" className="h-9 justify-center gap-1.5 border-border/60 text-xs">
+                <Button onClick={handleDownload} disabled={busy} variant="outline" className="ss-btn h-9 justify-center gap-1.5 text-xs">
                   <Download className="h-3.5 w-3.5" /> PNG
                 </Button>
-                <Button onClick={handleVideo} disabled={busy} variant="outline" className="h-9 justify-center gap-1.5 border-primary/40 text-xs text-primary hover:bg-primary/10" title="60fps HD video with your sound">
+                <Button onClick={handleVideo} disabled={busy} variant="outline" className="ss-btn h-9 justify-center gap-1.5 text-xs" title="60fps HD video with your sound">
                   {busy && status ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Video className="h-3.5 w-3.5" />} MP4 video
                 </Button>
               </div>
               <div className="flex items-center gap-1.5" title="Video quality. Pick Fast if exporting is slow or the video stutters.">
-                <span className="shrink-0 text-[11px] text-muted-foreground">Video</span>
+                <span className="ss-lab shrink-0 text-[11px]">Video</span>
                 {(Object.keys(EXPORT_QUALITY) as ExportQuality[]).map((k) => (
                   <button
                     key={k}
@@ -950,16 +945,14 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
                     aria-pressed={exportQ === k}
                     title={EXPORT_QUALITY[k].hint}
                     onClick={() => setExportQ(k)}
-                    className={`h-8 flex-1 rounded-lg border text-xs font-medium transition ${
-                      exportQ === k ? "border-primary/50 bg-primary/10 text-foreground" : "border-border/50 bg-foreground/[0.02] text-muted-foreground hover:border-border hover:text-foreground"
-                    }`}
+                    className="ss-opt h-8 flex-1 text-xs font-medium"
                   >
                     {EXPORT_QUALITY[k].label}
                   </button>
                 ))}
               </div>
               {status && (
-                <div ref={statusElRef} className="text-center text-[11px] text-muted-foreground">
+                <div ref={statusElRef} className="ss-lab text-center text-[11px]">
                   {status}
                 </div>
               )}
@@ -972,7 +965,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
 }
 
 function Cap({ children }: { children: ReactNode }) {
-  return <div className="text-[10px] font-semibold uppercase tracking-[0.24em] text-muted-foreground">{children}</div>;
+  return <div className="ss-cap text-[10px] font-semibold uppercase tracking-[0.24em]">{children}</div>;
 }
 
 /** One on/off choice as a compact pill. */
@@ -983,11 +976,9 @@ function Chip({ label, hint, on, onChange }: { label: string; hint?: string; on:
       title={hint}
       aria-pressed={on}
       onClick={() => onChange(!on)}
-      className={`flex h-9 items-center gap-2 rounded-lg border px-2.5 text-left text-xs font-medium transition ${
-        on ? "border-primary/50 bg-primary/10 text-foreground" : "border-border/50 bg-foreground/[0.02] text-muted-foreground hover:border-border hover:text-foreground"
-      }`}
+      className="ss-opt h-9 justify-start gap-2 px-3 text-left text-xs font-medium"
     >
-      <span className={`h-1.5 w-1.5 shrink-0 rounded-full transition ${on ? "bg-primary shadow-[0_0_6px_rgb(var(--theme-ui-rgb))]" : "bg-muted-foreground/30"}`} />
+      <span className="ss-dot h-1.5 w-1.5 shrink-0 rounded-full" />
       <span className="truncate">{label}</span>
     </button>
   );
@@ -995,10 +986,10 @@ function Chip({ label, hint, on, onChange }: { label: string; hint?: string; on:
 
 function Meter({ label, value, children }: { label: string; value: number; children: ReactNode }) {
   return (
-    <div className="space-y-2 rounded-lg border border-border/50 bg-foreground/[0.02] px-3 py-2.5">
+    <div className="ss-meter space-y-2 px-3 py-2.5">
       <div className="flex items-center justify-between text-xs">
-        <span className="font-medium text-foreground/90">{label}</span>
-        <span className="tabular-nums text-muted-foreground">{value}%</span>
+        <span className="font-medium">{label}</span>
+        <span className="ss-lab tabular-nums">{value}%</span>
       </div>
       {children}
     </div>

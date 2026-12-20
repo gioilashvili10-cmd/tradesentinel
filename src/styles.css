@@ -5221,17 +5221,23 @@ html.light-canvas.app-gradient, html.light-canvas.app-gradient body {
 
 /* ---------- Share card dialog: brushed-silver neumorphic frame (same finish as the homepage slab) ---------- */
 .share-silver.share-silver {
-  --sv-lo: rgba(104, 110, 134, .34);
-  --sv-hi: rgba(255, 255, 255, .5);
+  --nm-hi: rgba(255, 255, 255, .55);
+  --nm-lo: rgba(96, 100, 120, .34);
+  --ss-ink: #23273a;
+  --ss-ink2: #5a6076;
+  --ss-face: linear-gradient(145deg, #e9ebf0, #d6d9e0);
+  --ss-raise: 4px 4px 9px var(--nm-lo), -3px -3px 8px var(--nm-hi);
+  --ss-raise-lg: 6px 7px 13px var(--nm-lo), -4px -4px 10px var(--nm-hi);
+  --ss-inset: inset 3px 3px 7px var(--nm-lo), inset -3px -3px 7px var(--nm-hi);
   /* readable ink on light silver: remap the theme tokens for everything inside the dialog */
-  --background: #e6e8ec; --foreground: #23273a; --card: #eceef2; --card-foreground: #23273a;
-  --popover: #eceef2; --popover-foreground: #23273a;
-  --muted: rgba(35, 39, 58, .06); --muted-foreground: #5d6378;
-  --secondary: rgba(35, 39, 58, .07); --secondary-foreground: #23273a;
+  --background: #e6e8ec; --foreground: var(--ss-ink); --card: #eceef2; --card-foreground: var(--ss-ink);
+  --popover: #eceef2; --popover-foreground: var(--ss-ink);
+  --muted: rgba(35, 39, 58, .06); --muted-foreground: var(--ss-ink2);
+  --secondary: rgba(35, 39, 58, .07); --secondary-foreground: var(--ss-ink);
   --border: rgba(84, 88, 104, .26); --input: rgba(84, 88, 104, .3);
-  --primary: #2c3150; --primary-foreground: #f4f5f8; --accent: rgba(35, 39, 58, .08); --accent-foreground: #23273a;
-  --ring: #5d6378;
-  color: #23273a; color-scheme: light;
+  --primary: #2c3150; --primary-foreground: #f4f5f8; --accent: rgba(35, 39, 58, .08); --accent-foreground: var(--ss-ink);
+  --ring: var(--ss-ink2);
+  color: var(--ss-ink); color-scheme: light;
   isolation: isolate; border: 0 !important; border-radius: 34px !important;
   background:
     radial-gradient(ellipse 34% 30% at 46% 54%, rgba(255, 255, 255, .92) 0%, rgba(255, 255, 255, 0) 100%),
@@ -5252,22 +5258,65 @@ html.light-canvas.app-gradient, html.light-canvas.app-gradient body {
     repeating-linear-gradient(0deg, rgba(255, 255, 255, .22) 0 1px, rgba(0, 0, 0, .12) 1px 2px, rgba(255, 255, 255, 0) 2px 3px, rgba(0, 0, 0, .07) 3px 4px),
     repeating-linear-gradient(0deg, rgba(0, 0, 0, .05) 0 1px, rgba(255, 255, 255, .08) 1px 3px);
 }
-/* soft bevel near the edge */
-.share-silver::after {
-  content: ""; position: absolute; inset: 12px; border-radius: 24px; pointer-events: none; z-index: 0;
-  box-shadow: inset 5px 5px 12px rgba(96, 100, 120, .2), inset -5px -5px 12px rgba(255, 255, 255, .5);
-}
 .share-silver > * { position: relative; z-index: 1; }
-.share-silver > button[class*="absolute"] { position: absolute; z-index: 2; }
-.share-silver [class*="border-white/"] { border-color: rgba(84, 88, 104, .2) !important; }
-/* the preview panel: sunken silver tray instead of the dark glass card */
-.share-silver .glass-card {
-  background: linear-gradient(180deg, rgba(120, 126, 150, .16), rgba(255, 255, 255, .18));
-  backdrop-filter: none; border: 0; border-radius: 22px;
-  box-shadow: inset 4px 4px 10px rgba(96, 100, 120, .28), inset -4px -4px 10px rgba(255, 255, 255, .7);
+
+/* close button: small raised disc inside the frame */
+.share-silver > button.absolute {
+  position: absolute; z-index: 2; right: 22px; top: 20px; width: 34px; height: 34px; display: grid; place-items: center;
+  border-radius: 50%; opacity: 1; color: var(--ss-ink2); background: var(--ss-face); box-shadow: var(--ss-raise); transition: box-shadow .2s, color .2s;
 }
-.share-silver .glass-card:hover { border: 0; box-shadow: inset 4px 4px 10px rgba(96, 100, 120, .28), inset -4px -4px 10px rgba(255, 255, 255, .7); }
+.share-silver > button.absolute:hover { color: var(--ss-ink); box-shadow: var(--ss-raise-lg); }
+.share-silver > button.absolute:active { box-shadow: var(--ss-inset); }
+.share-silver .ss-head { border: 0; padding-right: 64px; }
+.share-silver .ss-head svg { color: var(--ss-ink2); }
+
+/* preview: sunken tray */
+.share-silver .ss-preview { border-radius: 22px; background: rgba(120, 126, 150, .12); box-shadow: var(--ss-inset); }
+
+/* captions + small labels */
+.share-silver .ss-cap, .share-silver .ss-lab { color: var(--ss-ink2); }
+
+/* choices (ratio, looks, toggles, lengths, quality): raised when off, pressed in when on */
+.ss-opt { display: flex; align-items: center; }
+:where(.ss-opt) { justify-content: center; }
+.share-silver .ss-opt {
+  min-width: 0; border: 0; border-radius: 12px; color: var(--ss-ink2); background: var(--ss-face); box-shadow: var(--ss-raise);
+  transition: box-shadow .2s ease, color .2s ease, background .2s ease; cursor: pointer;
+}
+.share-silver .ss-opt:hover:not(:disabled) { color: var(--ss-ink); box-shadow: var(--ss-raise-lg); }
+.share-silver .ss-opt[aria-pressed="true"] { color: var(--ss-ink); background: rgba(120, 126, 150, .1); box-shadow: var(--ss-inset); }
+.share-silver .ss-opt:disabled { opacity: .55; cursor: default; }
+.share-silver .ss-dot { background: rgba(90, 96, 118, .3); box-shadow: inset 1px 1px 1.5px rgba(35, 39, 58, .25); transition: background .2s; }
+.share-silver .ss-opt[aria-pressed="true"] .ss-dot { background: var(--ss-ink); box-shadow: none; }
+
+/* action buttons + ghost buttons */
+.share-silver .ss-btn.ss-btn {
+  border: 0; border-radius: 12px; color: var(--ss-ink); background: var(--ss-face); box-shadow: var(--ss-raise); transition: box-shadow .2s ease;
+}
+.share-silver .ss-btn.ss-btn:hover:not(:disabled) { color: var(--ss-ink); background: var(--ss-face); box-shadow: var(--ss-raise-lg); }
+.share-silver .ss-btn.ss-btn:active:not(:disabled) { box-shadow: var(--ss-inset); }
+.share-silver .ss-ghost.ss-ghost { color: var(--ss-ink2); background: transparent; border-radius: 10px; transition: box-shadow .2s, color .2s; }
+.share-silver .ss-ghost.ss-ghost:hover:not(:disabled) { color: var(--ss-ink); background: transparent; box-shadow: 3px 3px 7px var(--nm-lo), -2px -2px 6px var(--nm-hi); }
+.share-silver .ss-ghost.ss-ghost:active:not(:disabled) { box-shadow: inset 2px 2px 5px var(--nm-lo), inset -2px -2px 5px var(--nm-hi); }
+.share-silver .ss-primary.ss-primary {
+  border: 0; border-radius: 14px; color: #f4f5f8 !important; font-weight: 600; letter-spacing: .01em; opacity: 1;
+  background: linear-gradient(160deg, #474d6e, #23273a) !important;
+  box-shadow: 5px 6px 12px rgba(60, 66, 90, .45), -3px -3px 8px var(--nm-hi), inset 1px 1px 1px rgba(255, 255, 255, .22) !important;
+  transition: filter .2s ease, box-shadow .2s ease;
+}
+.share-silver .ss-primary.ss-primary:hover:not(:disabled) { filter: brightness(1.08); }
+.share-silver .ss-primary.ss-primary:active:not(:disabled) { box-shadow: inset 3px 3px 8px rgba(0, 0, 0, .45), inset -2px -2px 6px rgba(255, 255, 255, .08) !important; }
+.share-silver .ss-primary.ss-primary:disabled, .share-silver .ss-btn.ss-btn:disabled { opacity: .55; }
+.share-silver :is(.ss-opt, .ss-btn, .ss-ghost, .ss-primary):focus-visible, .share-silver > button.absolute:focus-visible { outline: 2px solid rgba(90, 96, 118, .55); outline-offset: 2px; }
+
+/* sliders */
+.share-silver .ss-meter { border-radius: 14px; background: rgba(120, 126, 150, .1); box-shadow: var(--ss-inset); }
+.share-silver [role="slider"] { width: 18px; height: 18px; border: 0; background: var(--ss-face); box-shadow: 2px 2px 5px var(--nm-lo), -2px -2px 5px var(--nm-hi); }
+
+/* export block: engraved divider */
+.share-silver .ss-export { border-top: 1px solid rgba(84, 88, 104, .18); box-shadow: 0 -1px 0 rgba(255, 255, 255, .55); }
+
 @media (max-width: 600px) {
-  .share-silver.share-silver { border-radius: 24px !important; box-shadow: 0 24px 50px -16px rgba(0, 0, 0, .7), inset 1.5px 1.5px 1px rgba(255, 255, 255, .9), inset -1.5px -1.5px 2px rgba(84, 88, 104, .28) !important; }
-  .share-silver::after { inset: 8px; border-radius: 17px; }
+  .share-silver.share-silver { border-radius: 24px !important; }
+  .share-silver > button.absolute { right: 14px; top: 14px; }
 }
