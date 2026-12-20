@@ -663,3 +663,14 @@ html body .es .es-hero-panel .es-how-label { color: #23265a !important; backgrou
 
 /* guarantee line: verified seal (green scalloped badge, white check) with a soft neumorphic lift */
 .es .es-guar-seal { flex: none; width: 22px; height: 22px; color: #16a36a !important; filter: drop-shadow(2px 3px 3px rgba(22, 120, 80, .28)) drop-shadow(-1px -1px 1px rgba(255, 255, 255, .7)); }
+
+/* ---------- hero: fills the whole screen, photo slowly drifts closer ---------- */
+.es-hero-panel { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; background: none; }
+.es-hero-panel::before { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none; transform-origin: 56% 72%;
+  background: url(/landing/winter-2k.webp) 62% 70% / cover no-repeat;
+  background-image: -webkit-image-set(url(/landing/winter-2k.webp) 1x, url(/landing/winter-4k.webp) 2x);
+  background-image: image-set(url(/landing/winter-2k.webp) 1x, url(/landing/winter-4k.webp) 2x);
+  animation: es-drift 34s ease-in-out infinite alternate; will-change: transform; }
+@keyframes es-drift { from { transform: scale(1.02); } to { transform: scale(1.13); } }
+@media (max-width: 820px) { .es-hero-panel::before { background-position: 66% 100%; } }
+@media (prefers-reduced-motion: reduce) { .es-hero-panel::before { animation: none; transform: scale(1.04); } }
