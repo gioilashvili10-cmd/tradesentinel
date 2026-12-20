@@ -268,7 +268,7 @@ function layersFor(spec: CardSpec, th: (typeof THEMES)[keyof typeof THEMES], W: 
       x.translate(W * 0.5, H * gy);
       x.scale(rx, ry);
       const rg = x.createRadialGradient(0, 0, 0, 0, 0, 1);
-      rg.addColorStop(0, spec.pnl && spec.pnl.amount < 0 ? withAlpha(th.pillNeg, 0.2) : th.glow);
+      rg.addColorStop(0, spec.pnl ? "rgba(0,0,0,0)" : th.glow); // the P&L card has no glow at all
       rg.addColorStop(0.7, "rgba(0,0,0,0)");
       x.fillStyle = rg;
       x.fillRect((-W * 0.5) / rx, (-H * gy) / ry, W / rx, H / ry);
@@ -626,15 +626,12 @@ function paintPnl(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (typeof TH
   const density = landscape ? 0.82 : square ? 0.8 : 1;
   const px = (n: number) => Math.round(n * density);
   const padX = landscape ? 80 : square ? 64 : 72;
-  const padTop = landscape || square ? 56 : 84;
   const padBottom = landscape || square ? 52 : 72;
   const cw = W - padX * 2;
-  const brandH = px(52);
   const footH = px(42);
 
   const brand = phase(p, 0, 0.12);
   const titleA = phase(p, 0.03, 0.16);
-  const rangeA = phase(p, 0.06, 0.2);
   const figA = phase(p, 0.08, 0.24);
   const badgeA = phase(p, 0.5, 0.64);
   const footer = phase(p, 0.14, 0.28);
@@ -656,13 +653,12 @@ function paintPnl(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (typeof TH
   const ls = (fs: number) => -0.02 * fs;
   const baseFs = px(landscape ? 230 : 214);
   const fontAt = (fs: number) => `800 ${fs}px ${FONT}`;
-  const widthAt = (fs: number) => tabularWidth(ctx, finalStr, fontAt(fs), ls(fs)) + fs * 0.48;
+  const widthAt = (fs: number) => tabularWidth(ctx, finalStr, fontAt(fs), ls(fs)) + 2 * (fs * 0.34 + fs * 0.14);
   const fs = Math.min(baseFs, Math.floor((baseFs * cw * 0.96) / widthAt(baseFs)));
   const triW = fs * 0.34;
   const triH = fs * 0.3;
   const gap = fs * 0.14;
   const textW = tabularWidth(ctx, finalStr, fontAt(fs), ls(fs));
-  const groupW = triW + gap + textW;
 
   const titleFs = px(landscape ? 30 : 32);
   const badgeFs = px(landscape ? 26 : 28);
@@ -683,9 +679,7 @@ function paintPnl(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (typeof TH
   const sigRoom = W / 2 - sig.width / 2 - (padX + siteW) >= px(36);
   const sigLift = sig.parts.length && !sigRoom ? px(58) : 0;
   const blockH = titleFs * 1.2 + gFig + fs * 0.96 + (badgeText ? gBadge + badgeH : 0);
-  const zoneTop = padTop + brandH;
-  const zoneBottom = H - padBottom - footH - sigLift;
-  let y = zoneTop + (zoneBottom - zoneTop - blockH) / 2 - px(10);
+  let y = (H - blockH) / 2 - sigLift / 2;
 
   // title + range
   ctx.save();
@@ -706,20 +700,12 @@ function paintPnl(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (typeof TH
   // figure
   {
     const cy = y + fs * 0.48;
-    const x0 = (W - groupW) / 2;
+    const x0 = (W - textW) / 2; // the digits sit on the exact centre line; the arrow hangs off to their left
     ctx.save();
     ctx.globalAlpha = figA;
     ctx.translate(0, (1 - figA) * 28);
-    ctx.save();
-    ctx.shadowColor = withAlpha(col, 0.5);
-    ctx.shadowBlur = 56 * density * S;
-    drawTriangle(ctx, x0 + triW / 2, cy + fs * 0.02, triW, triH, pos, col);
-    ctx.restore();
-    ctx.save();
-    ctx.shadowColor = withAlpha(col, 0.42);
-    ctx.shadowBlur = 64 * density * S;
-    drawTabular(ctx, S, str, x0 + triW + gap, cy, { font: fontAt(fs), color: tint(col, 0.18), ls: ls(fs) });
-    ctx.restore();
+    drawTriangle(ctx, x0 - gap - triW / 2, cy + fs * 0.02, triW, triH, pos, col);
+    drawTabular(ctx, S, str, x0, cy, { font: fontAt(fs), color: tint(col, 0.1), ls: ls(fs) });
     ctx.restore();
   }
   y += fs * 0.96;
@@ -748,8 +734,8 @@ function paintPnl(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (typeof TH
     ctx.restore();
   }
 
-  // date chip, top right
-  if (o.showDate && d.range) drawDateChip(ctx, S, d.range, W - padX, padTop + brandH / 2, px, rangeA);
+  // the date mirrors the site: same row, same distance from the edge
+  if (o.showDate && d.range) drawDateChip(ctx, S, d.range, W - padX, H - padBottom - footH / 2, px, footer);
 
   drawFooterRow(ctx, spec, S, { H, padX, padBottom, footH, px, siteOnly: true }, footer);
 
