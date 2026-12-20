@@ -10,6 +10,7 @@ import { reducedMotion, useInView, useReveal } from "./hooks";
 import { scrollToId, startSmoothScroll } from "../motion/smooth";
 import { IceScene } from "./IceScene";
 import { Snowfall } from "../Snowfall";
+import { VerifiedSeal } from "@/components/VerifiedSeal";
 import "./light.css";
 
 export interface FaqItem { q: string; a: string }
@@ -288,7 +289,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
               </div>
             </div>
             <p className="es-guar" data-rv>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z" /><path d="M9 12l2 2 4-4" /></svg>
+              <VerifiedSeal size={22} checkColor="#fff" className="es-guar-seal" />
               7-day money-back guarantee · Secure checkout
             </p>
           </div>
