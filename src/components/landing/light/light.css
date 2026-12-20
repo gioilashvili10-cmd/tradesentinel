@@ -674,3 +674,31 @@ html body .es .es-hero-panel .es-how-label { color: #23265a !important; backgrou
 @keyframes es-drift { from { transform: scale(1.02); } to { transform: scale(1.13); } }
 @media (max-width: 820px) { .es-hero-panel::before { background-position: 66% 100%; } }
 @media (prefers-reduced-motion: reduce) { .es-hero-panel::before { animation: none; transform: scale(1.04); } }
+
+/* ---------- guarantee line: "!" info button + trust panel ---------- */
+.es .es-guar-wrap { position: relative; display: flex; justify-content: center; }
+.es .es-info {
+  flex: none; width: 24px; height: 24px; margin-left: 2px; display: inline-grid; place-items: center; border-radius: 50%;
+  background: var(--nm); box-shadow: var(--nm-raise-xs); color: var(--nm-ink) !important; -webkit-tap-highlight-color: transparent;
+  transition: box-shadow .25s var(--ease), color .2s;
+}
+.es .es-guar .es-info svg { width: 14px; height: 14px; color: inherit !important; fill: currentColor; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+.es .es-info:hover { box-shadow: 4px 4px 9px var(--nm-lo), -4px -4px 9px var(--nm-hi); }
+.es .es-info[aria-expanded="true"] { box-shadow: var(--nm-inset-sm); color: var(--nm-ink) !important; }
+.es .es-info:focus-visible { outline: 2px solid rgba(42, 46, 66, .28); outline-offset: 3px; }
+.es .es-sec-pop {
+  position: absolute; z-index: 30; left: 50%; top: calc(100% + 16px); width: min(440px, calc(100vw - 32px)); transform: translateX(-50%);
+  padding: 22px 22px 18px; border-radius: 24px; text-align: left; background: var(--nm); box-shadow: var(--nm-raise);
+  color: var(--nm-ink2) !important; animation: es-pop .28s var(--ease-out);
+}
+@keyframes es-pop { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+html body .es .es-sec-pop h3 { color: var(--nm-ink) !important; font-size: 1.05rem; margin: 0 0 14px; letter-spacing: -0.02em; }
+.es .es-sec-pop ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.es .es-sec-pop li { position: relative; padding-left: 26px; font-size: 13.5px; line-height: 1.5; }
+.es .es-sec-pop li::before { content: ""; position: absolute; left: 0; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--nm); box-shadow: var(--nm-inset-sm); }
+.es .es-sec-pop li::after { content: ""; position: absolute; left: 5px; top: 8px; width: 6px; height: 3px; border-left: 2px solid #16a36a; border-bottom: 2px solid #16a36a; transform: rotate(-45deg); }
+html body .es .es-sec-pop b { color: var(--nm-ink) !important; font-weight: 600; }
+.es .es-sec-pop-foot { margin-top: 16px; padding-top: 14px; font-size: 12.5px; box-shadow: 0 -1px 0 rgba(143, 151, 184, .28); }
+html body .es .es-sec-pop-foot a { text-decoration: underline; text-underline-offset: 3px; color: var(--nm-ink) !important; }
+@media (prefers-reduced-motion: reduce) { .es .es-sec-pop { animation: none; } }
+

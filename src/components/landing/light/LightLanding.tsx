@@ -67,6 +67,21 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
   const [active, setActive] = useState("");
   const [cycle, setCycle] = useState<"monthly" | "yearly">("monthly");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [secOpen, setSecOpen] = useState(false);
+  const secRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!secOpen) return;
+    const onDown = (e: PointerEvent) => { if (secRef.current && !secRef.current.contains(e.target as Node)) setSecOpen(false); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setSecOpen(false);
+      secRef.current?.querySelector<HTMLButtonElement>(".es-info")?.focus();
+    };
+    const raf = requestAnimationFrame(() => document.getElementById("es-sec-pop")?.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" }));
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => { cancelAnimationFrame(raf); document.removeEventListener("pointerdown", onDown); document.removeEventListener("keydown", onKey); };
+  }, [secOpen]);
   const proShown = useTween(cycle === "monthly" ? PRICES.monthly : PRICES.yearly);
 
   // page-level switches: light canvas for the whole document, reveal hiding only while motion is allowed
@@ -288,10 +303,28 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
                 <button className="es-btn es-btn-dark es-btn-block" disabled={loading} onClick={() => onStartTrial(planId)}>{loading ? "Opening checkout…" : "Get Pro"}</button>
               </div>
             </div>
-            <p className="es-guar" data-rv>
-              <VerifiedSeal size={22} checkColor="#fff" className="es-guar-seal" />
-              7-day money-back guarantee · Secure checkout
-            </p>
+            <div className="es-guar-wrap" ref={secRef}>
+              <p className="es-guar" data-rv>
+                <VerifiedSeal size={22} checkColor="#fff" className="es-guar-seal" />
+                7-day money-back guarantee · Secure checkout
+                <button type="button" className="es-info" aria-label="Why is checkout secure?" aria-expanded={secOpen} aria-controls="es-sec-pop" onClick={() => setSecOpen((o) => !o)}>
+                  <svg viewBox="0 0 16 16" aria-hidden><path d="M8 3.6v5.2" /><circle cx="8" cy="11.9" r="1" /></svg>
+                </button>
+              </p>
+              {secOpen && (
+                <div id="es-sec-pop" className="es-sec-pop" role="dialog" aria-label="Why your payment is safe">
+                  <h3>Why your payment is safe</h3>
+                  <ul>
+                    <li><b>Handled by Whop.</b> Payments are processed by our payment partner, Whop. They handle the transaction and send your receipt.</li>
+                    <li><b>Your card never touches us.</b> Card details go straight into the payment partner's checkout. We never see or store them.</li>
+                    <li><b>7-day money-back guarantee.</b> Request a full refund within 7 days of your order. It goes back to your original payment method, with no questions about trading results.</li>
+                    <li><b>Cancel any time.</b> From your account settings, and you keep access until the end of the period you paid for. New accounts try Pro free for {CARD_TRIAL_DAYS} days: a card is required, nothing is charged during the trial, and cancelling before it ends costs nothing.</li>
+                    <li><b>Your journal stays private.</b> Encrypted in transit, isolated per account with row-level access control. We do not sell personal data and use no advertising cookies or cross-site tracking.</li>
+                  </ul>
+                  <p className="es-sec-pop-foot">Run by Sentinel Ltd. · <Link to="/terms">Terms</Link> · <Link to="/privacy">Privacy</Link> · <Link to="/refunds">Refunds</Link></p>
+                </div>
+              )}
+            </div>
           </div>
         </section>
 
