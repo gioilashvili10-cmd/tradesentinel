@@ -696,10 +696,8 @@ html body .es .es-sec-pop-foot a { text-decoration: underline; text-underline-of
 /* ---------- landing figures: heavy deep-ink numerals ----------
    Reference: the dashboard P&L. A near-black ink that eases from #070707 on the left to a soft charcoal on the right, set in an
    extra-bold geometric face with tight tracking, lifted off the surface by a wide, faint diffuse shadow (a drop-shadow filter,
-   because text-shadow would show through clipped text). Covers every figure on the page: prices, KPIs, equity value, review stats,
+   because text-shadow would show through clipped text). Covers the figures on the page except the pricing amounts (those keep their embossed neumorphic look): KPIs, equity value, review stats,
    session / setup / trade-list numbers, journal fields, calendar days, streak, win ring and the share card. */
-html body .es .es-amt b,
-html body .es #pricing .es-amt b,
 html body .es .es-eq-val,
 html body .es .es-num,
 html body .es .es-s-top b,
@@ -714,7 +712,6 @@ html body .es .es-dist-head b {
   filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .14)) drop-shadow(0 14px 26px rgba(0, 0, 0, .12)) !important;
   padding: .06em .14em .12em .04em; margin: -.06em -.14em -.12em -.04em; -webkit-font-smoothing: antialiased;
 }
-html body .es #pricing .es-amt b, html body .es .es-amt b { font-size: clamp(3rem, 5.6vw, 4.2rem); }
 html body .es .es-num { font-size: clamp(1.7rem, 3vw, 2.4rem); }
 
 /* smaller numerals (lists, fields, calendar): same ink, a tighter shadow so rows stay crisp */
