@@ -4840,8 +4840,8 @@ html.light-canvas {
 }
 
 /* Daily P&L hero figure: heavy digits that read as dark glass. A static soft gloss sits on the top of the glyphs, and every few seconds a
-   slow glass reflection drifts across them diagonally (top-left to bottom-right): one broad translucent pane of light plus a thin bright
-   edge line just ahead of it, like light sliding over a polished slab. It is translucent (alpha, not an opaque white band), so the body of
+   slow glass reflection drifts across them diagonally (top-left to bottom-right): one broad translucent pane of light with a thin bright
+   edge line inside it, like light sliding over a polished slab. It is translucent (alpha, not an opaque white band), so the body of
    each digit stays visible underneath. Three layered cool shadows give weight and lift. Drop-shadow filter because text-shadow would show
    through clipped text. !important: html.no-glow strips filter/text-shadow from every .metric-num. */
 @property --gp-s { syntax: "<length>"; inherits: false; initial-value: 0px; }
@@ -4856,11 +4856,11 @@ html .metric-num.gp-hero-num.gp-hero-num {
   --gp-sh: 20, 24, 48; --gp-a1: .30; --gp-a2: .20; --gp-a3: .17;
   color: transparent !important;
   background-image:
-    /* thin bright edge of the reflection, slightly ahead of the pane */
+    /* thin bright edge of the reflection: it sits INSIDE the pane (not ahead of it), so the eye reads one single pass */
     linear-gradient(135deg,
-      rgba(var(--gp-sheen), 0) calc(var(--gp-s) + 0.42em),
-      rgba(var(--gp-sheen), calc(var(--gp-sheen-a) * .5)) calc(var(--gp-s) + 0.52em),
-      rgba(var(--gp-sheen), 0) calc(var(--gp-s) + 0.62em)),
+      rgba(var(--gp-sheen), 0) calc(var(--gp-s) + 0.06em),
+      rgba(var(--gp-sheen), calc(var(--gp-sheen-a) * .42)) calc(var(--gp-s) + 0.17em),
+      rgba(var(--gp-sheen), 0) calc(var(--gp-s) + 0.28em)),
     /* broad translucent pane of light */
     linear-gradient(135deg,
       rgba(var(--gp-sheen), 0) calc(var(--gp-s) - 1.15em),
