@@ -4756,8 +4756,8 @@ html body .tf-key.is-on *, html body .tf-key[aria-pressed="true"] * { color: var
    Applies whenever the canvas is light (Frost is the default). White surfaces, big radius, layered blue-tinted
    shadows so every card visibly sits above the page. All colours still come from the Appearance variables. */
 html.light-canvas {
-  --sh-rgb: 40, 58, 112;
-  --card-white: 255, 255, 255;
+  --sh-rgb: 76, 92, 124;
+  --card-white: 247, 249, 252;
   --card-shadow:
     inset 0 1px 0 rgba(255,255,255,1),
     inset 0 -1px 0 rgba(var(--sh-rgb), 0.05),
@@ -4825,8 +4825,8 @@ html {
 }
 html.light-canvas {
   --rl-hi: 255, 255, 255; --rl-hi-a: 0.9;
-  --rl-lo: 40, 58, 112;   --rl-lo-a: 0.2;
-  --rl-surface: color-mix(in srgb, rgb(var(--bg-rgb)) 55%, white);
+  --rl-lo: 76, 92, 124;   --rl-lo-a: 0.22;
+  --rl-surface: color-mix(in srgb, rgb(var(--bg-rgb)) 35%, white);
   --rl-surface-hi: #ffffff;
 }
 

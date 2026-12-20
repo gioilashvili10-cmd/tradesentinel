@@ -24,14 +24,14 @@ export type ThemePrefs = {
    the canvas is pure black with a gentle depth gradient. People can recolour the app in Settings → Appearance. */
 /** The soft "Frost" look: pale blue canvas, white cards, ink text, slate-lavender accents. The default for new accounts. */
 export const FROST_LOOK: Omit<ThemePrefs, "perfMode"> = {
-  uiAccent: "#6f7aa0",
-  metricAccent: "#1b2030",
-  btnAccent: "#1b2030",
+  uiAccent: "#8592a5",
+  metricAccent: "#202a3a",
+  btnAccent: "#202a3a",
   negColor: "#e5484d",
-  textColor: "#161a22",
-  bgColor: "#e9f0fc",
-  bgAscent: "#f6f9ff",
-  bgDescent: "#cfdcf6",
+  textColor: "#202a3a",
+  bgColor: "#e9eef5",
+  bgAscent: "#f0f4fa",
+  bgDescent: "#e1e7f0",
   appGradient: true,
   neonGlow: false,
   glowIntensity: 12,
