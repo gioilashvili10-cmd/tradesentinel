@@ -467,15 +467,15 @@ html body .es .es-close .lead { color: #44445a !important; }
    depth comes from a light shadow (top-left) and a dark shadow (bottom-right). Raised = idle, inset = pressed/selected. */
 #pricing {
   --nm: #e9ecf4;
-  --nm-hi: rgba(255, 255, 255, .95);
-  --nm-lo: rgba(143, 151, 184, .46);
+  --nm-hi: rgba(255, 255, 255, .78);
+  --nm-lo: rgba(143, 151, 184, .38);
   --nm-ink: #2a2e42;
   --nm-ink2: #4a4f68;
-  --nm-raise: 12px 12px 26px var(--nm-lo), -12px -12px 26px var(--nm-hi);
-  --nm-raise-sm: 6px 6px 14px var(--nm-lo), -6px -6px 14px var(--nm-hi);
-  --nm-raise-xs: 3px 3px 8px var(--nm-lo), -3px -3px 8px var(--nm-hi);
-  --nm-inset: inset 6px 6px 13px var(--nm-lo), inset -6px -6px 13px var(--nm-hi);
-  --nm-inset-sm: inset 3px 3px 7px var(--nm-lo), inset -3px -3px 7px var(--nm-hi);
+  --nm-raise: 9px 9px 20px var(--nm-lo), -9px -9px 20px var(--nm-hi);
+  --nm-raise-sm: 5px 5px 11px var(--nm-lo), -5px -5px 11px var(--nm-hi);
+  --nm-raise-xs: 3px 3px 7px var(--nm-lo), -3px -3px 7px var(--nm-hi);
+  --nm-inset: inset 5px 5px 11px var(--nm-lo), inset -5px -5px 11px var(--nm-hi);
+  --nm-inset-sm: inset 3px 3px 6px var(--nm-lo), inset -3px -3px 6px var(--nm-hi);
   background: linear-gradient(180deg, rgba(233, 236, 244, 0) 0, var(--nm) 64px, var(--nm) calc(100% - 64px), rgba(233, 236, 244, 0) 100%);
 }
 /* soft embossed lettering (the global reset forces text-shadow:none, so these use the id to win) */
@@ -489,15 +489,23 @@ html body .es #pricing .es-guar { color: var(--nm-ink2) !important; text-shadow:
 /* small "Pricing" pill */
 #pricing .es-eyebrow { background: var(--nm); border: 0; box-shadow: var(--nm-raise-xs); }
 html body .es #pricing .es-eyebrow { color: var(--nm-ink2) !important; text-shadow: 1px 1px 1px var(--nm-hi) !important; }
-/* billing switch: pressed-in track, raised selected thumb */
-#pricing .es-cycle .es-seg { background: var(--nm); box-shadow: var(--nm-inset-sm); padding: 5px; }
-#pricing .es-seg button { color: var(--nm-ink2) !important; transition: background-color .2s, box-shadow .2s, color .2s; }
-#pricing .es-seg button.is-on { background: var(--nm); color: var(--nm-ink) !important; box-shadow: var(--nm-raise-xs); }
-#pricing .es-cycle em { background: transparent; box-shadow: var(--nm-inset-sm); }
+/* billing switch: pressed-in track, one raised thumb that glides between the two options */
+#pricing .es-cycle .es-seg { position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 5px; background: var(--nm); box-shadow: var(--nm-inset-sm); }
+#pricing .es-cycle .es-seg::before {
+  content: ""; position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc((100% - 10px) / 2); border-radius: 999px;
+  background: var(--nm); box-shadow: var(--nm-raise-xs);
+  transition: transform .5s cubic-bezier(.3, 1.25, .45, 1), box-shadow .3s ease;
+}
+#pricing .es-cycle .es-seg[data-cycle="yearly"]::before { transform: translateX(100%); }
+#pricing .es-cycle .es-seg:active::before { box-shadow: 2px 2px 5px var(--nm-lo), -2px -2px 5px var(--nm-hi); }
+#pricing .es-seg button { position: relative; z-index: 1; background: transparent; box-shadow: none; white-space: nowrap; color: var(--nm-ink2) !important; transition: color .3s ease; }
+#pricing .es-seg button.is-on { background: transparent; box-shadow: none; color: var(--nm-ink) !important; }
+#pricing .es-cycle em { background: transparent; box-shadow: var(--nm-inset-sm); transition: color .3s ease; }
+#pricing .es-seg :focus-visible, #pricing .es-btn:focus-visible { outline: 2px solid rgba(42, 46, 66, .28); outline-offset: 3px; }
 /* plan cards: raised slabs */
 #pricing .es-plan { background: var(--nm); border: 0; box-shadow: var(--nm-raise); }
-#pricing .es-plan:hover { transform: translateY(-3px); box-shadow: 16px 16px 34px var(--nm-lo), -16px -16px 34px var(--nm-hi); }
-#pricing .es-plan.is-pro { background: linear-gradient(145deg, #eef0f7, #e2e6f0); border: 0; box-shadow: 14px 14px 30px var(--nm-lo), -14px -14px 30px var(--nm-hi); }
+#pricing .es-plan:hover { transform: translateY(-2px); box-shadow: 11px 11px 24px var(--nm-lo), -11px -11px 24px var(--nm-hi); }
+#pricing .es-plan.is-pro { background: linear-gradient(145deg, #eef0f7, #e2e6f0); border: 0; box-shadow: 10px 10px 22px var(--nm-lo), -10px -10px 22px var(--nm-hi); }
 /* "Best value" badge: pressed in; turns green-tinted when yearly is on */
 #pricing .es-badge { background: var(--nm); box-shadow: var(--nm-inset-sm); padding: 6px 12px; }
 html body .es #pricing .es-badge { color: var(--nm-ink2) !important; text-shadow: 1px 1px 1px var(--nm-hi) !important; }
@@ -509,16 +517,20 @@ html body .es #pricing .es-badge.is-on { color: #0f7a4f !important; }
 #pricing .es-btn { border: 0; transition: transform .14s var(--ease), box-shadow .18s var(--ease), background-color .18s; }
 #pricing .es-btn-light { background: var(--nm); box-shadow: var(--nm-raise-sm); }
 html body .es #pricing .es-btn-light { color: var(--nm-ink) !important; text-shadow: 1px 1px 1px var(--nm-hi) !important; }
-#pricing .es-btn-light:hover { background: var(--nm); box-shadow: 8px 8px 18px var(--nm-lo), -8px -8px 18px var(--nm-hi); }
+#pricing .es-btn-light:hover { background: var(--nm); box-shadow: 7px 7px 15px var(--nm-lo), -7px -7px 15px var(--nm-hi); }
 #pricing .es-btn-light:active { transform: none; box-shadow: var(--nm-inset-sm); }
 #pricing .es-btn-dark { background: linear-gradient(145deg, #23252f, #0d0e12); box-shadow: var(--nm-raise-sm); }
-#pricing .es-btn-dark:hover { background: linear-gradient(145deg, #2a2c38, #111218); box-shadow: 8px 8px 18px var(--nm-lo), -8px -8px 18px var(--nm-hi); }
+#pricing .es-btn-dark:hover { background: linear-gradient(145deg, #2a2c38, #111218); box-shadow: 7px 7px 15px var(--nm-lo), -7px -7px 15px var(--nm-hi); }
 #pricing .es-btn-dark:active { transform: none; box-shadow: inset 4px 4px 9px rgba(0, 0, 0, .55), inset -3px -3px 7px rgba(255, 255, 255, .08); }
 /* guarantee line: a pressed-in strip */
 #pricing .es-guar { width: fit-content; max-width: 100%; margin-inline: auto; padding: 11px 20px; border-radius: 999px; background: var(--nm); box-shadow: var(--nm-inset-sm); }
 @media (max-width: 600px) {
-  #pricing { --nm-raise: 8px 8px 18px var(--nm-lo), -8px -8px 18px var(--nm-hi); }
+  #pricing { --nm-raise: 6px 6px 14px var(--nm-lo), -6px -6px 14px var(--nm-hi); }
   #pricing .es-plan:hover { box-shadow: var(--nm-raise); transform: none; }
   #pricing .es-plan.is-pro { box-shadow: var(--nm-raise); }
 }
 @media (prefers-reduced-motion: reduce) { #pricing .es-plan:hover { transform: none; } }
+#pricing .es-swap { animation: nm-swap .5s cubic-bezier(.22, .8, .24, 1); }
+@keyframes nm-swap { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+#pricing .es-badge { transition: color .3s ease, box-shadow .3s ease; }
+@media (prefers-reduced-motion: reduce) { #pricing .es-cycle .es-seg::before, #pricing .es-swap { transition: none; animation: none; } }

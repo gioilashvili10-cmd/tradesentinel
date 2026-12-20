@@ -266,7 +266,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
               <p className="lead" data-rv>Start free, with no card. When you want more, try Pro for {CARD_TRIAL_DAYS} days on the monthly plan, then continue or cancel any time.</p>
             </div>
             <div className="es-cycle" data-rv>
-              <div className="es-seg" role="tablist" aria-label="Billing period">
+              <div className="es-seg" role="tablist" aria-label="Billing period" data-cycle={cycle}>
                 <button role="tab" aria-selected={cycle === "monthly"} className={cycle === "monthly" ? "is-on" : ""} onClick={() => setCycle("monthly")}>Monthly</button>
                 <button role="tab" aria-selected={cycle === "yearly"} className={cycle === "yearly" ? "is-on" : ""} onClick={() => setCycle("yearly")}>Yearly <em>Save {YEARLY_SAVING_PCT}%</em></button>
               </div>
