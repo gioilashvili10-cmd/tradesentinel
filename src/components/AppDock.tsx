@@ -1,7 +1,7 @@
 import { useLang } from "@/lib/i18n";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { GalaxyIcon } from "@/components/icons/GalaxyIcon";
-import { memo, useMemo } from "react";
+import { memo, useLayoutEffect, useMemo, useRef } from "react";
 import { CalendarDays, Newspaper, FlaskConical, LayoutDashboard, ListChecks, NotebookPen, PencilLine, PenTool, ShieldCheck } from "lucide-react";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 
@@ -50,12 +50,70 @@ function IslandNavComponent() {
   const { t } = useLang();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const visible = useNavItems();
+  const navRef = useRef<HTMLElement>(null);
+  const thumbRef = useRef<HTMLSpanElement>(null);
+  const lastUrl = useRef<string | null>(null);
+  const anim = useRef<Animation | null>(null);
+
+  /**
+   * When the page changes, a "liquid" thumb glides from the old key to the new one: it stretches across both, blurs a touch in
+   * flight, then settles into the new key (which only shows its own background once the thumb has landed).
+   */
+  const activeUrl = visible.find((i) => pathname.startsWith(i.url))?.url ?? null;
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const thumb = thumbRef.current;
+    const prevUrl = lastUrl.current;
+    lastUrl.current = activeUrl;
+    if (!nav || !thumb || !activeUrl || !prevUrl || prevUrl === activeUrl) return;
+    if (typeof thumb.animate !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const next = nav.querySelector<HTMLElement>(`[data-url="${activeUrl}"]`);
+    const prev = nav.querySelector<HTMLElement>(`[data-url="${prevUrl}"]`);
+    if (!next || !prev) return;
+    const nr = nav.getBoundingClientRect();
+    const a = anim.current ? thumb.getBoundingClientRect() : prev.getBoundingClientRect();
+    const b = next.getBoundingClientRect();
+    if (!b.width || !a.width) return;
+    const from = { l: a.left - nr.left, w: a.width };
+    const to = { l: b.left - nr.left, w: b.width };
+    const lo = Math.min(from.l, to.l);
+    const hi = Math.max(from.l + from.w, to.l + to.w);
+    anim.current?.cancel();
+    nav.dataset.sliding = "";
+    thumb.style.opacity = "1";
+    const run = thumb.animate(
+      [
+        { left: `${from.l}px`, width: `${from.w}px`, transform: "scale(1, 1)", filter: "blur(0px)", offset: 0 },
+        { left: `${lo}px`, width: `${hi - lo}px`, transform: "scale(1, .84)", filter: "blur(1.4px)", offset: 0.4 },
+        { left: `${to.l}px`, width: `${to.w}px`, transform: "scale(1, 1)", filter: "blur(0px)", offset: 1 },
+      ],
+      { duration: 620, easing: "cubic-bezier(.32,.72,.24,1)", fill: "forwards" },
+    );
+    anim.current = run;
+    const done = () => {
+      if (anim.current !== run) return;
+      anim.current = null;
+      delete nav.dataset.sliding;
+      thumb.style.opacity = "0";
+      run.cancel();
+    };
+    run.onfinish = done;
+    run.oncancel = () => {
+      if (anim.current === run) {
+        anim.current = null;
+        delete nav.dataset.sliding;
+        thumb.style.opacity = "0";
+      }
+    };
+  }, [activeUrl]);
+
   return (
-    <nav aria-label="Main" className="isl-nav">
+    <nav ref={navRef} aria-label="Main" className="isl-nav">
+      <span ref={thumbRef} className="isl-thumb" aria-hidden />
       {visible.map((item) => {
         const active = pathname.startsWith(item.url);
         return (
-          <Link key={item.url} to={item.url} title={t(item.title)} aria-label={t(item.title)} aria-current={active ? "page" : undefined} className={`isl-nav-item ${active ? "is-active" : ""}`} onPointerMove={keyTilt} onPointerLeave={keyRest}>
+          <Link key={item.url} to={item.url} data-url={item.url} title={t(item.title)} aria-label={t(item.title)} aria-current={active ? "page" : undefined} className={`isl-nav-item ${active ? "is-active" : ""}`} onPointerMove={keyTilt} onPointerLeave={keyRest}>
             <item.icon className="isl-nav-icon" strokeWidth={1.7} />
           </Link>
         );

@@ -5336,3 +5336,26 @@ html.light-canvas.app-gradient, html.light-canvas.app-gradient body {
   .share-silver.share-silver { border-radius: 24px !important; }
   .share-silver > button.absolute { right: 14px; top: 14px; }
 }
+
+/* ---------- Top bar: liquid thumb (a raised light key glides between pages, stretching and blurring in flight) ---------- */
+.isl .isl-nav { position: relative; }
+.isl .isl-thumb {
+  position: absolute; left: 0; top: 50%; width: 32px; height: 32px; margin-top: -16px; border-radius: 999px; pointer-events: none; opacity: 0; z-index: 0;
+  transform-origin: 50% 50%; will-change: left, width, transform, filter;
+  background: linear-gradient(180deg, color-mix(in oklab, rgb(var(--theme-text-rgb)) 100%, #fff) 0%, rgb(var(--theme-text-rgb)) 55%, color-mix(in oklab, rgb(var(--theme-text-rgb)) 82%, #000) 100%);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .7), inset 0 -2px 3px rgba(0, 0, 0, .22), 0 8px 16px -8px rgba(0, 0, 0, .85);
+}
+.isl .isl-nav-item { z-index: 1; }
+/* while the thumb is in flight the landing key shows no background of its own and keeps the resting icon colour */
+html .isl .isl-nav[data-sliding] .isl-nav-item.is-active { background: transparent !important; box-shadow: none !important; color: rgba(var(--theme-text-rgb), 0.48) !important; }
+html .isl .isl-nav[data-sliding] .isl-nav-item.is-active::before { opacity: 0 !important; }
+
+/* light themes: the key is a soft white raised pill with dark ink, like the reference */
+html.light-canvas .isl .isl-thumb,
+html.light-canvas .isl .isl-nav-item.is-active {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f3f8 100%) !important;
+  box-shadow: inset 0 1px 0 #fff, 3px 5px 10px -2px rgba(88, 96, 128, .38), -2px -2px 6px rgba(255, 255, 255, .85) !important;
+}
+html.light-canvas .isl .isl-nav-item.is-active { color: rgb(var(--theme-text-rgb)) !important; }
+html.light-canvas .isl .isl-nav[data-sliding] .isl-nav-item.is-active { background: transparent !important; box-shadow: none !important; color: rgba(var(--theme-text-rgb), 0.48) !important; }
+@media (prefers-reduced-motion: reduce) { .isl .isl-thumb { display: none; } }
