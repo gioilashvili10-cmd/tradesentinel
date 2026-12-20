@@ -3094,6 +3094,8 @@ html .metric-num.gp-flat { color: var(--theme-text-accent) !important; text-shad
 @media (max-width: 560px) { .gp-main { padding: 24px 20px 20px; } .gp-head { padding: 14px 20px; } }
 .gp-figure-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
 .gp-hero-num { display: flex; align-items: baseline; font-size: clamp(40px, 5vw, 64px); font-weight: 800; letter-spacing: -0.055em; line-height: 0.96; white-space: nowrap; }
+.gp-aff { display: flex; align-items: baseline; align-self: stretch; }
+.gp-aff-ghost { visibility: hidden; }
 .gp-sign { font-size: 0.6em; margin-right: 0.08em; align-self: center; letter-spacing: 0; }
 .gp-cur { font-size: 0.46em; margin-right: 0.07em; opacity: 0.5; align-self: flex-start; margin-top: 0.1em; letter-spacing: 0; }
 .gp-dec { font-size: 0.46em; opacity: 0.45; letter-spacing: -0.02em; margin-left: 0.04em; }

@@ -131,9 +131,16 @@ export function GroupPnLCard() {
 
       <div className="gp-figure-row">
         <div className={`metric-num gp-hero-num ${pnl > 0 ? "neon-pos" : pnl < 0 ? "neon-neg" : "gp-flat"}`} aria-label={usd(pnl, true)}>
-          <span className="gp-sign">{heroSign}</span>
-          <span className="gp-cur">$</span>
+          <span className="gp-aff">
+            <span className="gp-sign">{heroSign}</span>
+            <span className="gp-cur">$</span>
+          </span>
           {heroInt}
+          {/* invisible twin of the sign + $ on the right, so the digits themselves sit at the exact centre at any length */}
+          <span className="gp-aff gp-aff-ghost" aria-hidden>
+            <span className="gp-sign">{heroSign}</span>
+            <span className="gp-cur">$</span>
+          </span>
         </div>
       </div>
 
