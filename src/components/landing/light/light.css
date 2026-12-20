@@ -522,7 +522,7 @@ html body .es #pricing .es-btn-light { color: var(--nm-ink) !important; text-sha
 #pricing .es-btn-dark:hover { background: linear-gradient(145deg, #2a2c38, #111218); box-shadow: 7px 7px 15px var(--nm-lo), -7px -7px 15px var(--nm-hi); }
 #pricing .es-btn-dark:active { transform: none; box-shadow: inset 4px 4px 9px rgba(0, 0, 0, .55), inset -3px -3px 7px rgba(255, 255, 255, .08); }
 /* guarantee line: a pressed-in strip */
-#pricing .es-guar { width: fit-content; max-width: 100%; margin-inline: auto; padding: 11px 20px; border-radius: 999px; background: var(--nm); box-shadow: var(--nm-inset-sm); }
+#pricing .es-guar { width: fit-content; max-width: 100%; margin-inline: auto; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; gap: 10px; }
 @media (max-width: 600px) {
   #pricing { --nm-raise: 6px 6px 14px var(--nm-lo), -6px -6px 14px var(--nm-hi); }
   #pricing .es-plan:hover { box-shadow: var(--nm-raise); transform: none; }
@@ -660,3 +660,6 @@ html body .es .es-hero-panel .es-how-label { color: #23265a !important; backgrou
   transform: none; scale: none; translate: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
 }
 #pricing .es-seg button:active { box-shadow: none; background: transparent; }
+
+/* guarantee line: verified seal (green scalloped badge, white check) with a soft neumorphic lift */
+.es .es-guar-seal { flex: none; width: 22px; height: 22px; color: #16a36a !important; filter: drop-shadow(2px 3px 3px rgba(22, 120, 80, .28)) drop-shadow(-1px -1px 1px rgba(255, 255, 255, .7)); }
