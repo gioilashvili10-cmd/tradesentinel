@@ -667,14 +667,16 @@ html body .es .es-hero-panel .es-hero-note svg { color: #1f7a63 !important; }
 /* ---------- guarantee line: "!" info button + trust panel ---------- */
 .es .es-guar-wrap { position: relative; display: flex; justify-content: center; }
 .es .es-info {
-  flex: none; width: 24px; height: 24px; margin-left: 2px; display: inline-grid; place-items: center; border-radius: 50%;
-  background: var(--nm); box-shadow: var(--nm-raise-xs); color: var(--nm-ink) !important; -webkit-tap-highlight-color: transparent;
-  transition: box-shadow .25s var(--ease), color .2s;
+  flex: none; width: 28px; height: 28px; margin-left: 2px; display: inline-grid; place-items: center; border-radius: 50%;
+  background: none; box-shadow: none; color: #7b8196 !important; -webkit-tap-highlight-color: transparent;
+  transition: color .2s ease, filter .2s ease;
 }
-.es .es-guar .es-info svg { width: 14px; height: 14px; color: inherit !important; fill: currentColor; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
-.es .es-info:hover { box-shadow: 4px 4px 9px var(--nm-lo), -4px -4px 9px var(--nm-hi); }
-.es .es-info[aria-expanded="true"] { box-shadow: var(--nm-inset-sm); color: var(--nm-ink) !important; }
-.es .es-info:focus-visible { outline: 2px solid rgba(42, 46, 66, .28); outline-offset: 3px; }
+.es .es-guar .es-info svg { width: 22px; height: 22px; color: inherit !important; fill: none; stroke: currentColor; overflow: visible; filter: drop-shadow(1px 1px 0 rgba(255, 255, 255, .85)) drop-shadow(-.5px -.5px 0 rgba(143, 151, 184, .25)); }
+.es .es-info .es-info-ring { stroke-width: 1.5; }
+.es .es-info .es-info-bar { stroke-width: 1.9; stroke-linecap: round; }
+.es .es-info .es-info-dot { fill: currentColor; stroke: none; }
+.es .es-info:hover, .es .es-info[aria-expanded="true"] { color: var(--nm-ink) !important; }
+.es .es-info:focus-visible { outline: 2px solid rgba(42, 46, 66, .28); outline-offset: 2px; }
 .es .es-sec-pop {
   position: absolute; z-index: 30; left: 50%; top: calc(100% + 16px); width: min(440px, calc(100vw - 32px)); transform: translateX(-50%);
   padding: 22px 22px 18px; border-radius: 24px; text-align: left; background: var(--nm); box-shadow: var(--nm-raise);

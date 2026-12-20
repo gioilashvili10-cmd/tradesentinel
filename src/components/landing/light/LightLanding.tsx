@@ -308,7 +308,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
                 <VerifiedSeal size={22} checkColor="#fff" className="es-guar-seal" />
                 7-day money-back guarantee · Secure checkout
                 <button type="button" className="es-info" aria-label="Why is checkout secure?" aria-expanded={secOpen} aria-controls="es-sec-pop" onClick={() => setSecOpen((o) => !o)}>
-                  <svg viewBox="0 0 16 16" aria-hidden><path d="M8 3.6v5.2" /><circle cx="8" cy="11.9" r="1" /></svg>
+                  <svg viewBox="0 0 24 24" aria-hidden><circle className="es-info-ring" cx="12" cy="12" r="9.4" /><path className="es-info-bar" d="M12 7.3v5.1" /><circle className="es-info-dot" cx="12" cy="16.3" r="1.15" /></svg>
                 </button>
               </p>
               {secOpen && (
