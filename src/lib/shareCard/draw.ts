@@ -555,29 +555,12 @@ function brandParts(ctx: Ctx, spec: CardSpec, px: (n: number) => number) {
   return { parts, gap, width };
 }
 
-/** The date as a small frosted-glass chip (top right): translucent fill, a hairline edge and a bright upper rim. */
+/** The date, top right: plain translucent text, no frame. */
 function drawDateChip(ctx: Ctx, S: number, label: string, right: number, cy: number, px: (n: number) => number, alpha: number) {
   const fs = px(26);
-  const font = `600 ${fs}px ${FONT}`;
-  const w = measure(ctx, label, font, 0.02 * fs) + px(44);
-  const h = px(50);
-  const x = right - w;
-  const y = cy - h / 2;
   ctx.save();
   ctx.globalAlpha = alpha;
-  const fill = ctx.createLinearGradient(0, y, 0, y + h);
-  fill.addColorStop(0, "rgba(255,255,255,0.16)");
-  fill.addColorStop(1, "rgba(255,255,255,0.05)");
-  ctx.fillStyle = fill;
-  roundRect(ctx, x, y, w, h, h / 2);
-  ctx.fill();
-  const edge = ctx.createLinearGradient(0, y, 0, y + h);
-  edge.addColorStop(0, "rgba(255,255,255,0.34)");
-  edge.addColorStop(1, "rgba(255,255,255,0.08)");
-  ctx.strokeStyle = edge;
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-  text(ctx, S, label, x + w / 2, cy + 1, { font, color: "rgba(255,255,255,0.6)", align: "center", base: "middle", ls: 0.02 * fs });
+  text(ctx, S, label, right, cy + 1, { font: `500 ${fs}px ${FONT}`, color: "rgba(255,255,255,0.46)", align: "right", base: "middle", ls: 0.02 * fs });
   ctx.restore();
 }
 
@@ -664,8 +647,10 @@ function paintPnl(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (typeof TH
   const flat = Math.round(target * 100) === 0;
   const col = flat ? "#C9CFDB" : pos ? th.pillPos : th.pillNeg;
   const cur = target * count;
-  const str = asPct ? `${Math.abs(cur).toFixed(2)}%` : money(cur);
-  const finalStr = asPct ? `${Math.abs(target).toFixed(2)}%` : money(target);
+  // a flat day reads "$0", not "$0.00"
+  const flatTarget = Math.round(target * 100) === 0;
+  const str = flatTarget ? (asPct ? "0%" : "$0") : asPct ? `${Math.abs(cur).toFixed(2)}%` : money(cur);
+  const finalStr = flatTarget ? (asPct ? "0%" : "$0") : asPct ? `${Math.abs(target).toFixed(2)}%` : money(target);
 
   // the figure: as large as the card allows, never wider than the content
   const ls = (fs: number) => -0.02 * fs;
