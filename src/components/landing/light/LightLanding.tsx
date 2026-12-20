@@ -8,6 +8,7 @@ import {
 } from "./Preview";
 import { reducedMotion, useInView, useReveal } from "./hooks";
 import { scrollToId, startSmoothScroll } from "../motion/smooth";
+import { PnlClips } from "./PnlClips";
 import { IceScene } from "./IceScene";
 import { Garland } from "./Garland";
 import { Snowfall } from "../Snowfall";
@@ -271,6 +272,9 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
             </div>
           </div>
         </section>
+
+        {/* ───────── P&L clips ───────── */}
+        <PnlClips signedIn={signedIn} onStart={onStart} />
 
         {/* ───────── pricing ───────── */}
         <section id="pricing" className="es-sec" aria-labelledby="es-pr">
