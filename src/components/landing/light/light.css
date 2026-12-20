@@ -497,7 +497,6 @@ html body .es #pricing .es-eyebrow { color: var(--nm-ink2) !important; text-shad
   transition: transform .5s cubic-bezier(.3, 1.25, .45, 1), box-shadow .3s ease;
 }
 #pricing .es-cycle .es-seg[data-cycle="yearly"]::before { transform: translateX(100%); }
-#pricing .es-cycle .es-seg:active::before { box-shadow: 2px 2px 5px var(--nm-lo), -2px -2px 5px var(--nm-hi); }
 #pricing .es-seg button { position: relative; z-index: 1; background: transparent; box-shadow: none; white-space: nowrap; color: var(--nm-ink2) !important; transition: color .3s ease; }
 #pricing .es-seg button.is-on { background: transparent; box-shadow: none; color: var(--nm-ink) !important; }
 #pricing .es-cycle em { background: transparent; box-shadow: var(--nm-inset-sm); transition: color .3s ease; }
@@ -640,3 +639,8 @@ html body .es .es-foot-col button { color: var(--nm-ink2) !important; text-shado
   .es-show .es-slab::after { inset: 10px; border-radius: 16px; }
 }
 
+/* billing switch: pressing an option must not move or squash anything (the thumb simply glides) */
+#pricing .es-seg, #pricing .es-seg button, #pricing .es-seg button:active, #pricing .es-seg button:focus {
+  transform: none; scale: none; translate: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+}
+#pricing .es-seg button:active { box-shadow: none; background: transparent; }
