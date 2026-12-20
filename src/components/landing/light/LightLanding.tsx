@@ -9,6 +9,7 @@ import {
 import { reducedMotion, useInView, useReveal } from "./hooks";
 import { scrollToId, startSmoothScroll } from "../motion/smooth";
 import { IceScene } from "./IceScene";
+import { Garland } from "./Garland";
 import { Snowfall } from "../Snowfall";
 import { VerifiedSeal } from "@/components/VerifiedSeal";
 import "./light.css";
@@ -295,7 +296,8 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
                 </ul>
                 <button className="es-btn es-btn-light es-btn-block" onClick={onStart}>{signedIn ? "Open app" : "Start free"}</button>
               </div>
-              <div className="es-plan is-pro">
+              <div className="es-plan is-pro" style={{ position: "relative" }}>
+                <Garland />
                 <div className="es-plan-top"><span>Pro</span><span className={`es-badge${cycle === "yearly" ? " is-on" : ""}`}>Best value · Save {YEARLY_SAVING_PCT}%</span></div>
                 <div className="es-amt"><b>${whole}<small>.{cents}</small></b><span>/ {cycle === "monthly" ? "mo" : "yr"}</span>{cycle === "yearly" && <s>{money(PRICES.monthly * 12)}</s>}</div>
                 <p key={cycle} className="es-plan-sub es-swap">{cycle === "monthly" ? `${CARD_TRIAL_DAYS}-day free trial for new accounts (card required). Cancel anytime.` : `Equivalent to ${money(YEARLY_PER_MONTH)}/month, billed once a year.`}</p>
