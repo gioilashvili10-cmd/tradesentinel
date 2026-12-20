@@ -4839,52 +4839,38 @@ html.light-canvas {
   --rl-surface-hi: #ffffff;
 }
 
-/* Daily P&L hero figure: ink (light canvas) or silver (dark canvas) flowing corner to corner forever.
-   One repeating gradient whose stops are shifted by an animated length: no tiles, no seams, and shifting by exactly
-   one period lands on an identical frame. Relief via two soft drop-shadows (drop-shadow works with clipped text). */
-@property --gp-s { syntax: "<length>"; inherits: false; initial-value: 0px; }
-@keyframes gp-flow {
-  from { --gp-s: 0em; }
-  to   { --gp-s: 6em; }
-}
+/* Daily P&L hero figure: solid deep ink (near-black on the light canvas, near-white on dark) lifted off the surface by a soft,
+   diffuse, layered shadow. No gradient, no metallic fill, no outline or glow; the glyph edges stay razor sharp.
+   !important is needed because html.no-glow strips text-shadow/filter from every .metric-num. */
 html .metric-num.gp-hero-num.gp-hero-num {
-  --gp-c1: #f3f5f9; --gp-c2: #9ca6bb; --gp-c3: #566077;
-  --gp-ext: 14, 17, 24;
-  color: transparent !important;
-  background-image: repeating-linear-gradient(135deg,
-    var(--gp-c1) calc(var(--gp-s) + 0em),
-    var(--gp-c1) calc(var(--gp-s) + 2.4em),
-    var(--gp-c2) calc(var(--gp-s) + 3.5em),
-    var(--gp-c3) calc(var(--gp-s) + 4.3em),
-    var(--gp-c2) calc(var(--gp-s) + 5.1em),
-    var(--gp-c1) calc(var(--gp-s) + 6em));
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
-  -webkit-background-clip: text;
-  background-clip: text;
-  text-shadow: none !important;
-  /* !important: html.no-glow (the default) strips filter from every .metric-num, which would erase the relief */
-  /* three hard 1px steps down-right = a thin extruded edge (the "3D" depth), then the soft light and shade on top */
-  filter:
-    drop-shadow(1px 1px 0 rgba(var(--gp-ext), 0.9))
-    drop-shadow(1px 1px 0 rgba(var(--gp-ext), 0.9))
-    drop-shadow(1px 1px 0 rgba(var(--gp-ext), 0.9))
-    drop-shadow(-2px -2px 3px rgba(var(--rl-hi), var(--rl-hi-a)))
-    drop-shadow(3px 6px 6px rgba(var(--rl-lo), var(--rl-lo-a))) !important;
-  animation: gp-flow 7s linear infinite;
-  /* the clipped-text paint area is the element box: pad it so the last glyph and the shadows are never cut off,
-     and pull the layout back with the same negative margin */
-  padding: 0.08em 0.16em 0.14em 0.06em;
-  margin: -0.08em -0.16em -0.14em -0.06em;
+  --gp-ink: #111111;
+  --gp-sh: 0, 0, 0; --gp-a1: .08; --gp-a2: .12; --gp-a3: .09;
+  color: var(--gp-ink) !important;
+  background: none !important;
+  -webkit-background-clip: border-box; background-clip: border-box;
+  filter: none !important;
+  animation: none;
+  font-weight: 850;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  /* fluid, but never wider than the screen: --gp-n is the glyph count of the figure (set by the component) */
+  font-size: max(34px, min(clamp(64px, 7vw, 112px), calc(80vw / (var(--gp-n, 8) * 0.66))));
+  padding: 0; margin: 0;
+  text-shadow:
+    0 3px 5px rgba(var(--gp-sh), var(--gp-a1)),
+    0 9px 14px rgba(var(--gp-sh), var(--gp-a2)),
+    0 18px 28px rgba(var(--gp-sh), var(--gp-a3)) !important;
+  -webkit-font-smoothing: antialiased;
 }
-html.light-canvas .metric-num.gp-hero-num { --gp-c1: #07090e; --gp-c2: #2b3244; --gp-c3: #98a2bd; --gp-ext: 150, 163, 188; }
-html .metric-num.gp-hero-num.neon-neg { --gp-c1: #ffb3b6; --gp-c2: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 88%, white); --gp-c3: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 60%, black); }
-html.light-canvas .metric-num.gp-hero-num.neon-neg { --gp-c1: #2a0709; --gp-c2: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 75%, black); --gp-c3: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 55%, white); }
-.gp-hero-num .gp-cur, .gp-hero-num .gp-dec { opacity: 0.85; }
-@media (prefers-reduced-motion: reduce) {
-  html .metric-num.gp-hero-num { animation: none; --gp-s: 1.2em; }
-}
-html.perf-lite .metric-num.gp-hero-num { animation: none; --gp-s: 1.2em; }
+/* loss: same treatment in a deep, desaturated red-black (still no neon) */
+html .metric-num.gp-hero-num.gp-hero-num.neon-neg { --gp-ink: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 62%, #111111); }
+/* dark canvas: near-white ink, deeper shadow */
+html:not(.light-canvas) .metric-num.gp-hero-num.gp-hero-num { --gp-ink: #f6f7fb; --gp-a1: .34; --gp-a2: .46; --gp-a3: .36; }
+html:not(.light-canvas) .metric-num.gp-hero-num.gp-hero-num.neon-neg { --gp-ink: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 78%, white); }
+/* the sign and the currency symbol are full, heavy glyphs like the digits (not a tiny raised $) */
+.gp-hero-num .gp-sign { font-size: 0.82em; margin-right: 0.03em; letter-spacing: 0; }
+.gp-hero-num .gp-cur { font-size: 1em; opacity: 1; margin: 0 0.02em 0 0; align-self: auto; letter-spacing: -0.02em; }
+.gp-hero-num .gp-dec { opacity: 1; }
 
 /* Hero controls: the period switch and the CTA are raised, the % pill is sunk into the surface, type is letterpressed. */
 .gp-label, .gp-pill, .gp-menu-item, .gp-menu-title {

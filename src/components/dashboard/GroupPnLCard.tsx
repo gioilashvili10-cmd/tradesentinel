@@ -130,7 +130,7 @@ export function GroupPnLCard() {
       </DropdownMenu>
 
       <div className="gp-figure-row">
-        <div className={`metric-num gp-hero-num ${pnl > 0 ? "neon-pos" : pnl < 0 ? "neon-neg" : "gp-flat"}`} aria-label={usd(pnl, true)}>
+        <div className={`metric-num gp-hero-num ${pnl > 0 ? "neon-pos" : pnl < 0 ? "neon-neg" : "gp-flat"}`} aria-label={usd(pnl, true)} style={{ ["--gp-n" as string]: heroSign.length + 1 + heroInt.length }}>
           <span className="gp-aff">
             <span className="gp-sign">{heroSign}</span>
             <span className="gp-cur">$</span>
