@@ -120,9 +120,9 @@ export function GroupPnLCard() {
           {label}
           <ChevronDown className="h-3.5 w-3.5" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="center">
+        <DropdownMenuContent align="center" sideOffset={10} className="gp-menu">
           {PERIODS.map((p) => (
-            <DropdownMenuItem key={p.id} onSelect={() => pick(p.id)} className={p.id === period ? "font-semibold" : ""}>
+            <DropdownMenuItem key={p.id} onSelect={() => pick(p.id)} className="gp-menu-item" data-active={p.id === period ? "true" : undefined}>
               {p.label}
             </DropdownMenuItem>
           ))}
