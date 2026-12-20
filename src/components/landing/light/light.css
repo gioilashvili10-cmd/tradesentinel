@@ -534,3 +534,74 @@ html body .es #pricing .es-btn-light { color: var(--nm-ink) !important; text-sha
 @keyframes nm-swap { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 #pricing .es-badge { transition: color .3s ease, box-shadow .3s ease; }
 @media (prefers-reduced-motion: reduce) { #pricing .es-cycle .es-seg::before, #pricing .es-swap { transition: none; animation: none; } }
+
+/* ---------- neumorphism for every button (same tokens as the pricing section) ----------
+   One soft surface colour; depth = light shadow top-left + dark shadow bottom-right. Raised = idle, inset = pressed / selected. */
+.es {
+  --nm: #e9ecf4; --nm-hi: rgba(255, 255, 255, .88); --nm-lo: rgba(143, 151, 184, .42);
+  --nm-ink: #2a2e42; --nm-ink2: #4a4f68;
+  --nm-face: linear-gradient(145deg, #f2f4fa, #e5e8f1);
+  --nm-raise-sm: 5px 5px 11px var(--nm-lo), -5px -5px 11px var(--nm-hi);
+  --nm-raise-xs: 3px 3px 7px var(--nm-lo), -3px -3px 7px var(--nm-hi);
+  --nm-raise-hov: 7px 7px 15px var(--nm-lo), -7px -7px 15px var(--nm-hi);
+  --nm-inset-sm: inset 3px 3px 6px var(--nm-lo), inset -3px -3px 6px var(--nm-hi);
+  --nm-dark: linear-gradient(145deg, #2b2d39, #0c0d11);
+  --nm-dark-sh: 5px 5px 12px var(--nm-lo), -5px -5px 11px var(--nm-hi), inset 1px 1px 1px rgba(255, 255, 255, .14);
+}
+/* nav: a slightly tinted capsule so the raised buttons read on it (no brand mark any more, links start at the left) */
+.es-nav-in, .es-nav.is-scrolled .es-nav-in { background: rgba(233, 236, 244, .82); }
+.es-nav-in { padding-left: 10px; }
+.es-nav .es-links { margin-left: 0; gap: 8px; }
+.es .es-link, .es .es-login {
+  padding: 9px 17px; border: 0; background: var(--nm-face); box-shadow: var(--nm-raise-xs);
+  transition: box-shadow .2s var(--ease), transform .14s var(--ease), background-color .2s;
+}
+html body .es .es-link, html body .es .es-login { color: var(--nm-ink2) !important; text-shadow: 1px 1px 1px var(--nm-hi) !important; }
+.es .es-link:hover, .es .es-login:hover { background: var(--nm-face); box-shadow: var(--nm-raise-sm); }
+html body .es .es-link:hover, html body .es .es-login:hover { color: var(--nm-ink) !important; }
+.es .es-link.is-active, .es .es-link:active, .es .es-login:active { background: var(--nm); box-shadow: var(--nm-inset-sm); }
+html body .es .es-link.is-active { color: var(--nm-ink) !important; }
+/* main buttons */
+.es .es-btn { border: 0; transition: transform .14s var(--ease), box-shadow .2s var(--ease), background-color .2s; }
+.es .es-btn-light { background: var(--nm-face); box-shadow: var(--nm-raise-sm); }
+html body .es .es-btn-light { color: var(--nm-ink) !important; text-shadow: 1px 1px 1px var(--nm-hi) !important; }
+.es .es-btn-light:hover { background: var(--nm-face); box-shadow: var(--nm-raise-hov); }
+.es .es-btn-light:active { transform: none; background: var(--nm); box-shadow: var(--nm-inset-sm); }
+.es .es-btn-dark { background: var(--nm-dark); box-shadow: var(--nm-dark-sh); }
+.es .es-btn-dark:hover { background: linear-gradient(145deg, #333646, #11121a); box-shadow: 7px 7px 15px var(--nm-lo), -7px -7px 15px var(--nm-hi), inset 1px 1px 1px rgba(255, 255, 255, .16); }
+.es .es-btn-dark:active { transform: none; box-shadow: inset 4px 4px 9px rgba(0, 0, 0, .55), inset -3px -3px 7px rgba(255, 255, 255, .08); }
+.es .es-btn:focus-visible, .es .es-link:focus-visible, .es .es-login:focus-visible, .es .es-burger:focus-visible, .es .es-how:focus-visible, .es .es-fq-q:focus-visible { outline: 2px solid rgba(42, 46, 66, .32); outline-offset: 3px; }
+/* "How it works": a raised well with a dark pearl inside, and a raised label */
+.es .es-how-ring { border: 0; background: var(--nm-face); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--nm-raise-sm); transition: box-shadow .2s var(--ease); }
+.es .es-how:hover .es-how-ring { transform: none; box-shadow: var(--nm-raise-hov); }
+.es .es-how:active .es-how-ring { box-shadow: var(--nm-inset-sm); }
+.es .es-how-dot { background: var(--nm-dark); box-shadow: inset 1px 1px 1px rgba(255, 255, 255, .16), 3px 3px 7px var(--nm-lo); }
+.es .es-how-label { background: var(--nm-face); box-shadow: var(--nm-raise-xs); }
+html body .es .es-how-label { color: var(--nm-ink) !important; text-shadow: 1px 1px 1px var(--nm-hi) !important; }
+/* mobile menu */
+.es .es-burger { border: 0; background: var(--nm-face); box-shadow: var(--nm-raise-xs); transition: box-shadow .2s var(--ease); }
+.es .es-burger[aria-expanded="true"], .es .es-burger:active { background: var(--nm); box-shadow: var(--nm-inset-sm); }
+.es .es-sheet { background: rgba(233, 236, 244, .97); gap: 12px; padding-top: 16px; }
+.es .es-sheet a, .es .es-sheet button.es-sheet-l { padding: 14px 20px; border: 0; border-radius: 16px; background: var(--nm-face); box-shadow: var(--nm-raise-xs); }
+html body .es .es-sheet a, html body .es .es-sheet button.es-sheet-l { color: var(--nm-ink) !important; text-shadow: 1px 1px 1px var(--nm-hi) !important; }
+.es .es-sheet a:active, .es .es-sheet button.es-sheet-l:active { background: var(--nm); box-shadow: var(--nm-inset-sm); }
+/* tab switches (preview): pressed-in track, raised selected thumb */
+.es .es-seg { background: var(--nm); box-shadow: var(--nm-inset-sm); padding: 4px; }
+.es .es-seg button { background: transparent; box-shadow: none; transition: background-color .2s, color .2s, box-shadow .25s var(--ease); }
+.es .es-seg button.is-on { background: var(--nm-face); box-shadow: var(--nm-raise-xs); }
+/* FAQ: every question is a raised slab; the open one is pressed in */
+.es .es-faq { border-top: 0; display: grid; gap: 14px; }
+.es .es-fq { border: 0; border-radius: 22px; background: var(--nm-face); box-shadow: var(--nm-raise-sm); padding: 0 22px; transition: box-shadow .25s var(--ease), background-color .25s; }
+.es .es-fq.is-open { background: var(--nm); box-shadow: var(--nm-inset-sm); }
+.es .es-fq-q { padding: 18px 0; }
+html body .es .es-fq-q { text-shadow: 1px 1px 1px var(--nm-hi) !important; }
+.es .es-fq-ic { border: 0; background: var(--nm-face); box-shadow: var(--nm-raise-xs); }
+.es .es-fq.is-open .es-fq-ic { background: var(--nm-dark); box-shadow: inset 1px 1px 1px rgba(255, 255, 255, .14); }
+.es .es-fq-a p { padding-bottom: 6px; }
+/* footer account buttons */
+.es .es-foot-col button { width: fit-content; padding: 8px 18px; border: 0; border-radius: 999px; background: var(--nm-face); box-shadow: var(--nm-raise-xs); transition: box-shadow .2s var(--ease); }
+html body .es .es-foot-col button { color: var(--nm-ink2) !important; text-shadow: 1px 1px 1px var(--nm-hi) !important; }
+.es .es-foot-col button:hover { box-shadow: var(--nm-raise-sm); }
+.es .es-foot-col button:active { background: var(--nm); box-shadow: var(--nm-inset-sm); }
+@media (max-width: 600px) { .es { --nm-raise-sm: 4px 4px 9px var(--nm-lo), -4px -4px 9px var(--nm-hi); } .es .es-fq { padding: 0 16px; } }
+@media (prefers-reduced-motion: reduce) { .es .es-btn, .es .es-link, .es .es-how-ring { transition: none; } }

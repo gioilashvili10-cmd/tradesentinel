@@ -112,10 +112,6 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
       {/* ───────── nav ───────── */}
       <header className={`es-nav${scrolled ? " is-scrolled" : ""}`}>
         <div className="es-nav-in">
-          <a href="#top" className="es-brand" aria-label="Essence, back to top" onClick={(e) => { e.preventDefault(); scrollToId(null); }}>
-            <span className="es-brand-mark" aria-hidden><svg width="15" height="15" viewBox="0 0 24 24"><path d="M12 1.5c.9 7.6 4.9 11 10.5 10.5-5.6.5-9.6 3.9-10.5 10.5C11.1 15.9 7.1 12.5 1.5 12 7.1 12.5 11.1 9.1 12 1.5z" fill="currentColor" /></svg></span>
-            Essence
-          </a>
           <nav className="es-links" aria-label="Primary">
             {NAV.map((n) => (
               <a key={n.id} href={`#${n.id}`} className={`es-link${active === n.id ? " is-active" : ""}`} onClick={(e) => { e.preventDefault(); go(n.id); }}>{n.label}</a>
