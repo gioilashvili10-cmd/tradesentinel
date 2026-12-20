@@ -4929,7 +4929,8 @@ html.light-canvas body .gp-pill.gp-pill-pos { --gp-tone: 16, 148, 74; }
   border-radius: 22px;
   background: linear-gradient(145deg, var(--rl-surface-hi), var(--rl-surface));
   -webkit-backdrop-filter: none; backdrop-filter: none;
-  box-shadow: -8px -8px 18px rgba(var(--rl-hi), var(--rl-hi-a)), 10px 14px 28px rgba(var(--rl-lo), var(--rl-lo-a));
+  /* a plain lift shadow only: a white highlight outside the panel read as a glow over the figure behind it */
+  box-shadow: 0 2px 6px rgba(var(--rl-lo), calc(var(--rl-lo-a) * 0.5)), 0 16px 32px -10px rgba(var(--rl-lo), var(--rl-lo-a));
 }
 .gp-menu .gp-menu-item {
   position: relative;
@@ -4945,7 +4946,7 @@ html.light-canvas body .gp-pill.gp-pill-pos { --gp-tone: 16, 148, 74; }
 .gp-menu .gp-menu-item[data-active="true"] { color: rgb(var(--theme-text-rgb)); font-weight: 800; background: var(--rl-surface); box-shadow: var(--rl-sink); }
 .gp-menu .gp-menu-item[data-active="true"]::after {
   content: ""; position: absolute; right: 14px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 999px;
-  background: rgb(var(--theme-ui-rgb)); box-shadow: 0 0 0 3px rgba(var(--theme-ui-rgb), 0.16);
+  background: rgb(var(--theme-ui-rgb));
 }
 
 /* ==================== Monthly P&L card (pill bars) ==================== */
