@@ -236,7 +236,7 @@ const isLive = (el: CanvasImageSource) => typeof HTMLVideoElement !== "undefined
 
 function layersFor(spec: CardSpec, th: (typeof THEMES)[keyof typeof THEMES], W: number, H: number, S: number): Layers {
   const bg = spec.bg;
-  const sig = `${S}|${spec.options.theme}|${spec.options.ratio}|${bg ? `${bg.w}x${bg.h}|${bg.blur ? 1 : 0}` : "none"}`;
+  const sig = `${S}|${spec.options.theme}|${spec.options.ratio}|${spec.pnl ? (spec.pnl.amount < 0 ? "pnl-" : "pnl+") : "trade"}|${bg ? `${bg.w}x${bg.h}|${bg.blur ? 1 : 0}` : "none"}`;
   const have = LAYERS.get(spec);
   if (have && have.sig === sig && have.bgEl === (bg?.el ?? null)) return have;
   have?.liveStop?.();
@@ -264,13 +264,14 @@ function layersFor(spec: CardSpec, th: (typeof THEMES)[keyof typeof THEMES], W: 
       x.save();
       const rx = W * 0.75;
       const ry = H * 0.4;
-      x.translate(W * 0.5, H * 0.24);
+      const gy = spec.pnl ? 0.5 : 0.24;
+      x.translate(W * 0.5, H * gy);
       x.scale(rx, ry);
       const rg = x.createRadialGradient(0, 0, 0, 0, 0, 1);
-      rg.addColorStop(0, th.glow);
+      rg.addColorStop(0, spec.pnl && spec.pnl.amount < 0 ? withAlpha(th.pillNeg, 0.2) : th.glow);
       rg.addColorStop(0.7, "rgba(0,0,0,0)");
       x.fillStyle = rg;
-      x.fillRect((-W * 0.5) / rx, (-H * 0.24) / ry, W / rx, H / ry);
+      x.fillRect((-W * 0.5) / rx, (-H * gy) / ry, W / rx, H / ry);
       x.restore();
     });
   } else if (!isLive(bg.el)) {
@@ -362,11 +363,269 @@ function drawLiveBackdrop(ctx: Ctx, L: Layers, bg: NonNullable<CardSpec["bg"]>, 
   ctx.drawImage(small, M, M, sw, sh, 0, 0, W, H);
 }
 
+interface BrandGeom { W: number; padX: number; padTop: number; brandH: number; px: (n: number) => number }
+interface FootGeom { H: number; padX: number; padBottom: number; footH: number; px: (n: number) => number }
+
+/** Logo, name and (optionally) the date: the top row of every card. */
+function drawBrandRow(ctx: Ctx, spec: CardSpec, S: number, g: BrandGeom, brand: number) {
+  const o = spec.options;
+  const { W, padX, padTop, brandH, px } = g;
+  ctx.save();
+  ctx.globalAlpha = brand;
+  ctx.translate(0, (1 - brand) * -24);
+  const cy = padTop + brandH / 2;
+  let x = padX;
+  if (o.showLogo) {
+    const ls = px(50);
+    ctx.save();
+    ctx.translate(x, cy - ls / 2);
+    ctx.scale(ls / 100, ls / 100);
+    if (SHADOWS) {
+      ctx.shadowColor = "rgba(0,0,0,0.65)";
+      ctx.shadowBlur = 18 * S;
+      ctx.shadowOffsetY = 2 * S;
+    }
+    ctx.fillStyle = "#ffffff";
+    ctx.fill(LOGO, "evenodd");
+    ctx.restore();
+    x += ls + px(20);
+    x += text(ctx, S, "ESSENCE", x, cy + 1, { font: `800 ${px(44)}px ${FONT}`, color: "#ffffff", base: "middle", shadow: true, ls: -0.02 * px(44) }) + px(20);
+  }
+  if (o.showLogo && o.showUsername) x += text(ctx, S, "×", x, cy + 1, { font: `500 ${px(40)}px ${FONT}`, color: "rgba(255,255,255,0.7)", base: "middle", shadow: true }) + px(20);
+  if (o.showUsername) text(ctx, S, spec.displayName.toLowerCase(), x, cy + 1, { font: `600 ${px(44)}px ${FONT}`, color: "#ffffff", base: "middle", shadow: true });
+  if (spec.dateLabel) text(ctx, S, spec.dateLabel, W - padX, cy + 1, { font: `600 ${px(30)}px ${FONT}`, color: "rgba(255,255,255,0.6)", align: "right", base: "middle", shadow: true });
+  ctx.restore();
+}
+
+/** Handle and site: the bottom row of every card. */
+function drawFooterRow(ctx: Ctx, spec: CardSpec, S: number, g: FootGeom, footer: number) {
+  const o = spec.options;
+  const { H, padX, padBottom, footH, px } = g;
+  ctx.save();
+  ctx.globalAlpha = footer;
+  const fs = px(30);
+  const font = `600 ${fs}px ${FONT}`;
+  const cy = H - padBottom - footH / 2;
+  const gap = px(20);
+  let x = padX;
+  if (o.showUsername) {
+    x += text(ctx, S, "𝕏", x, cy + 1, { font: `800 ${fs}px ${FONT}`, color: "rgba(255,255,255,0.85)", base: "middle", shadow: true }) + gap;
+    x += text(ctx, S, spec.handle, x, cy + 1, { font, color: "rgba(255,255,255,0.85)", base: "middle", shadow: true }) + gap;
+    x += text(ctx, S, "|", x, cy + 1, { font, color: "rgba(255,255,255,0.35)", base: "middle", shadow: true }) + gap;
+  }
+  ctx.save();
+  if (SHADOWS) {
+    ctx.shadowColor = "rgba(0,0,0,0.65)";
+    ctx.shadowBlur = 18 * S;
+    ctx.shadowOffsetY = 2 * S;
+  }
+  drawGlobe(ctx, x, cy - fs / 2, fs);
+  ctx.restore();
+  x += fs + gap * 0.4;
+  text(ctx, S, "tradesentinel.co", x, cy + 1, { font, color: "rgba(255,255,255,0.85)", base: "middle", shadow: true });
+  ctx.restore();
+}
+
+/** Digits get one fixed cell width, so a number that counts up does not jitter sideways. */
+function tabularWidth(ctx: Ctx, str: string, font: string, ls: number): number {
+  const w0 = measure(ctx, "0", font, ls);
+  let w = 0;
+  for (const ch of str) w += /\d/.test(ch) ? w0 : measure(ctx, ch, font, ls);
+  return w;
+}
+
+function drawTabular(ctx: Ctx, S: number, str: string, x: number, y: number, o: { font: string; color: string; ls: number }) {
+  const w0 = measure(ctx, "0", o.font, o.ls);
+  let cx = x;
+  for (const ch of str) {
+    if (/\d/.test(ch)) {
+      const wc = measure(ctx, ch, o.font, o.ls);
+      text(ctx, S, ch, cx + (w0 - wc) / 2, y, { font: o.font, color: o.color, base: "middle", ls: o.ls });
+      cx += w0;
+    } else {
+      cx += text(ctx, S, ch, cx, y, { font: o.font, color: o.color, base: "middle", ls: o.ls });
+    }
+  }
+}
+
+/** A rounded triangle (the up / down mark in front of the figure). */
+function drawTriangle(ctx: Ctx, cx: number, cy: number, w: number, h: number, up: boolean, color: string) {
+  const top = cy - h / 2;
+  const bot = cy + h / 2;
+  ctx.save();
+  ctx.beginPath();
+  if (up) {
+    ctx.moveTo(cx, top);
+    ctx.lineTo(cx + w / 2, bot);
+    ctx.lineTo(cx - w / 2, bot);
+  } else {
+    ctx.moveTo(cx, bot);
+    ctx.lineTo(cx + w / 2, top);
+    ctx.lineTo(cx - w / 2, top);
+  }
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.lineJoin = "round";
+  ctx.lineWidth = h * 0.16;
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+const money = (n: number) => `$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/**
+ * The P&L card: title and date, one huge figure that counts up to the result, a small badge (accounts or trades) and the
+ * footer. Same backdrop, brand row and footer as a trade card.
+ */
+function paintPnl(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (typeof THEMES)[keyof typeof THEMES]) {
+  const d = spec.pnl!;
+  const o = spec.options;
+  const { w: W, h: H } = RATIOS[o.ratio] ?? RATIOS["4:5"];
+  const landscape = o.ratio === "16:9";
+  const square = o.ratio === "1:1";
+  const density = landscape ? 0.82 : square ? 0.8 : 1;
+  const px = (n: number) => Math.round(n * density);
+  const padX = landscape ? 80 : square ? 64 : 72;
+  const padTop = landscape || square ? 56 : 84;
+  const padBottom = landscape || square ? 52 : 72;
+  const cw = W - padX * 2;
+  const brandH = px(52);
+  const footH = px(42);
+
+  const brand = phase(p, 0, 0.12);
+  const titleA = phase(p, 0.03, 0.16);
+  const rangeA = phase(p, 0.06, 0.2);
+  const figA = phase(p, 0.08, 0.24);
+  const badgeA = phase(p, 0.5, 0.64);
+  const footer = phase(p, 0.14, 0.28);
+  const count = phase(p, 0.1, 0.55);
+
+  drawBrandRow(ctx, spec, S, { W, padX, padTop, brandH, px }, brand);
+
+  const asPct = o.hideAmount && d.pct !== null;
+  const target = asPct ? (d.pct as number) : d.amount;
+  const pos = target >= 0;
+  const col = pos ? th.pillPos : th.pillNeg;
+  const cur = target * count;
+  const str = asPct ? `${Math.abs(cur).toFixed(2)}%` : money(cur);
+  const finalStr = asPct ? `${Math.abs(target).toFixed(2)}%` : money(target);
+
+  // the figure: as large as the card allows, never wider than the content
+  const ls = (fs: number) => -0.02 * fs;
+  const baseFs = px(landscape ? 230 : 214);
+  const fontAt = (fs: number) => `800 ${fs}px ${FONT}`;
+  const widthAt = (fs: number) => tabularWidth(ctx, finalStr, fontAt(fs), ls(fs)) + fs * 0.62;
+  const fs = Math.min(baseFs, Math.floor((baseFs * cw * 0.96) / widthAt(baseFs)));
+  const triW = fs * 0.5;
+  const triH = fs * 0.44;
+  const gap = fs * 0.16;
+  const textW = tabularWidth(ctx, finalStr, fontAt(fs), ls(fs));
+  const groupW = triW + gap + textW;
+
+  const titleFs = px(landscape ? 30 : 32);
+  const rangeFs = px(landscape ? 46 : 50);
+  const badgeFs = px(landscape ? 26 : 28);
+  const badgeH = px(landscape ? 62 : 68);
+  const gTitle = px(18);
+  const gFig = px(landscape ? 26 : 38);
+  const gBadge = px(landscape ? 40 : 52);
+  const showRange = o.showDate && !!d.range;
+  const badgeText = o.showSize
+    ? d.accounts > 1
+      ? `${d.accounts} ACCOUNTS`
+      : d.trades > 0
+        ? `${d.trades} ${d.trades === 1 ? "TRADE" : "TRADES"}`
+        : ""
+    : "";
+  const blockH = titleFs * 1.2 + (showRange ? gTitle + rangeFs * 1.2 : 0) + gFig + fs * 0.96 + (badgeText ? gBadge + badgeH : 0);
+  const zoneTop = padTop + brandH;
+  const zoneBottom = H - padBottom - footH;
+  let y = zoneTop + (zoneBottom - zoneTop - blockH) / 2 - px(10);
+
+  // title + range
+  ctx.save();
+  ctx.globalAlpha = titleA;
+  ctx.translate(0, (1 - titleA) * 16);
+  text(ctx, S, d.title.toUpperCase(), W / 2, y + titleFs * 0.6, {
+    font: `700 ${titleFs}px ${FONT}`,
+    color: "rgba(255,255,255,0.72)",
+    align: "center",
+    base: "middle",
+    shadow: true,
+    ls: 0.3 * titleFs,
+  });
+  ctx.restore();
+  y += titleFs * 1.2;
+  if (showRange) {
+    y += gTitle;
+    ctx.save();
+    ctx.globalAlpha = rangeA;
+    ctx.translate(0, (1 - rangeA) * 16);
+    text(ctx, S, d.range, W / 2, y + rangeFs * 0.6, { font: `600 ${rangeFs}px ${FONT}`, color: "#ffffff", align: "center", base: "middle", shadow: true, ls: -0.01 * rangeFs });
+    ctx.restore();
+    y += rangeFs * 1.2;
+  }
+  y += gFig;
+
+  // figure
+  {
+    const cy = y + fs * 0.48;
+    const x0 = (W - groupW) / 2;
+    ctx.save();
+    ctx.globalAlpha = figA;
+    ctx.translate(0, (1 - figA) * 28);
+    ctx.save();
+    ctx.shadowColor = withAlpha(col, 0.5);
+    ctx.shadowBlur = 56 * density * S;
+    drawTriangle(ctx, x0 + triW / 2, cy + fs * 0.02, triW, triH, pos, col);
+    ctx.restore();
+    ctx.save();
+    ctx.shadowColor = withAlpha(col, 0.42);
+    ctx.shadowBlur = 64 * density * S;
+    drawTabular(ctx, S, str, x0 + triW + gap, cy, { font: fontAt(fs), color: tint(col, 0.18), ls: ls(fs) });
+    ctx.restore();
+    ctx.restore();
+  }
+  y += fs * 0.96;
+
+  // badge
+  if (badgeText) {
+    y += gBadge;
+    const bf = `700 ${badgeFs}px ${FONT}`;
+    const bls = 0.16 * badgeFs;
+    const tw = measure(ctx, badgeText, bf, bls);
+    const bw = tw + px(64);
+    const bx = (W - bw) / 2;
+    const k = 0.92 + 0.08 * badgeA;
+    ctx.save();
+    ctx.globalAlpha = badgeA;
+    ctx.translate(W / 2, y + badgeH / 2);
+    ctx.scale(k, k);
+    ctx.translate(-W / 2, -(y + badgeH / 2));
+    ctx.fillStyle = "rgba(14,16,19,0.7)";
+    roundRect(ctx, bx, y, bw, badgeH, badgeH / 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.16)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    text(ctx, S, badgeText, W / 2 + bls / 2, y + badgeH / 2 + 1, { font: bf, color: "rgba(255,255,255,0.88)", align: "center", base: "middle", ls: bls });
+    ctx.restore();
+  }
+
+  drawFooterRow(ctx, spec, S, { H, padX, padBottom, footH, px }, footer);
+}
+
 /**
  * Everything drawn on top of the backdrop: brand row, price line, result, table and footer. At p = 1 it never changes, so the
  * export paints it once into a transparent layer and only blits it for the rest of the video.
  */
 function paintForeground(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (typeof THEMES)[keyof typeof THEMES]) {
+  if (spec.pnl) {
+    paintPnl(ctx, spec, p, S, th);
+    return;
+  }
   const o = spec.options;
   const { w: W, h: H } = RATIOS[o.ratio] ?? RATIOS["4:5"];
   const landscape = o.ratio === "16:9";
@@ -422,34 +681,7 @@ function paintForeground(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (ty
   const footer = phase(p, 0.14, 0.28);
   const lineAlpha = phase(p, 0.06, 0.14);
 
-  // ── brand row ──
-  {
-    ctx.save();
-    ctx.globalAlpha = brand;
-    ctx.translate(0, (1 - brand) * -24);
-    const cy = padTop + brandH / 2;
-    let x = padX;
-    if (o.showLogo) {
-      const ls = px(50);
-      ctx.save();
-      ctx.translate(x, cy - ls / 2);
-      ctx.scale(ls / 100, ls / 100);
-      if (SHADOWS) {
-        ctx.shadowColor = "rgba(0,0,0,0.65)";
-        ctx.shadowBlur = 18 * S;
-        ctx.shadowOffsetY = 2 * S;
-      }
-      ctx.fillStyle = "#ffffff";
-      ctx.fill(LOGO, "evenodd");
-      ctx.restore();
-      x += ls + px(20);
-      x += text(ctx, S, "ESSENCE", x, cy + 1, { font: `800 ${px(44)}px ${FONT}`, color: "#ffffff", base: "middle", shadow: true, ls: -0.02 * px(44) }) + px(20);
-    }
-    if (o.showLogo && o.showUsername) x += text(ctx, S, "×", x, cy + 1, { font: `500 ${px(40)}px ${FONT}`, color: "rgba(255,255,255,0.7)", base: "middle", shadow: true }) + px(20);
-    if (o.showUsername) text(ctx, S, spec.displayName.toLowerCase(), x, cy + 1, { font: `600 ${px(44)}px ${FONT}`, color: "#ffffff", base: "middle", shadow: true });
-    if (spec.dateLabel) text(ctx, S, spec.dateLabel, W - padX, cy + 1, { font: `600 ${px(30)}px ${FONT}`, color: "rgba(255,255,255,0.6)", align: "right", base: "middle", shadow: true });
-    ctx.restore();
-  }
+  drawBrandRow(ctx, spec, S, { W, padX, padTop, brandH, px }, brand);
 
   // ── price line ──
   let live = spec.returned * phase(p, RECAP.lineA, RECAP.lineB);
@@ -584,32 +816,7 @@ function paintForeground(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (ty
     ctx.restore();
   });
 
-  // ── footer ──
-  {
-    ctx.save();
-    ctx.globalAlpha = footer;
-    const fs = px(30);
-    const font = `600 ${fs}px ${FONT}`;
-    const cy = H - padBottom - footH / 2;
-    const gap = px(20);
-    let x = padX;
-    if (o.showUsername) {
-      x += text(ctx, S, "𝕏", x, cy + 1, { font: `800 ${fs}px ${FONT}`, color: "rgba(255,255,255,0.85)", base: "middle", shadow: true }) + gap;
-      x += text(ctx, S, spec.handle, x, cy + 1, { font, color: "rgba(255,255,255,0.85)", base: "middle", shadow: true }) + gap;
-      x += text(ctx, S, "|", x, cy + 1, { font, color: "rgba(255,255,255,0.35)", base: "middle", shadow: true }) + gap;
-    }
-    ctx.save();
-    if (SHADOWS) {
-      ctx.shadowColor = "rgba(0,0,0,0.65)";
-      ctx.shadowBlur = 18 * S;
-      ctx.shadowOffsetY = 2 * S;
-    }
-    drawGlobe(ctx, x, cy - fs / 2, fs);
-    ctx.restore();
-    x += fs + gap * 0.4;
-    text(ctx, S, "tradesentinel.co", x, cy + 1, { font, color: "rgba(255,255,255,0.85)", base: "middle", shadow: true });
-    ctx.restore();
-  }
+  drawFooterRow(ctx, spec, S, { H, padX, padBottom, footH, px }, footer);
 }
 
 /**

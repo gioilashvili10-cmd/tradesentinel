@@ -16,7 +16,9 @@ import {
   DEFAULT_SHARE_OPTIONS,
   RATIOS,
   buildCardSpec,
+  buildPnlSpec,
   type CardBackdrop,
+  type PnlCardData,
   type ShareRatio,
   type ShareTheme,
   type TradeShareOptions,
@@ -27,6 +29,8 @@ import { offlineAudioSupported, offlineSupported, renderOffline } from "@/lib/sh
 
 interface Props {
   trade: Trade | null;
+  /** a P&L card (a day, a week, all time) instead of one trade */
+  pnl?: PnlCardData | null;
   open: boolean;
   onClose: () => void;
 }
@@ -75,10 +79,12 @@ async function seekVideo(v: HTMLVideoElement, t: number) {
   await new Promise<void>((r) => { v.onseeked = () => r(); setTimeout(r, 1500); });
 }
 
-export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
+export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: Props) {
   const trade = tradeIn;
+  // a P&L card is a wide clip by default (the trade card is portrait)
+  const baseOptions = useMemo<TradeShareOptions>(() => (pnl ? { ...DEFAULT_SHARE_OPTIONS, ratio: "16:9" } : DEFAULT_SHARE_OPTIONS), [!!pnl]);
 
-  const [options, setOptions] = useState<TradeShareOptions>(DEFAULT_SHARE_OPTIONS);
+  const [options, setOptions] = useState<TradeShareOptions>(() => (pnl ? { ...DEFAULT_SHARE_OPTIONS, ratio: "16:9" } : DEFAULT_SHARE_OPTIONS));
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const statusElRef = useRef<HTMLDivElement>(null);
@@ -303,6 +309,8 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
   const size = t.quantity ?? t.size ?? t.contracts;
 
   const spec = useMemo(() => {
+    const bg = bgEl ? { el: bgEl.el, w: bgEl.w, h: bgEl.h, blur: bgEl.kind === "chart" && options.blurChart } : null;
+    if (pnl) return buildPnlSpec({ pnl, options, displayName, handle, bg });
     if (!trade) return null;
     return buildCardSpec({
       trade,
@@ -315,7 +323,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
       line: priceLine,
       bg: bgEl ? { el: bgEl.el, w: bgEl.w, h: bgEl.h, blur: bgEl.kind === "chart" && options.blurChart } : null,
     });
-  }, [trade, options, entryPrice, exitPrice, size, displayName, handle, priceLine, bgEl]);
+  }, [trade, pnl, options, entryPrice, exitPrice, size, displayName, handle, priceLine, bgEl]);
   specRef.current = spec;
 
   const paint = useCallback(() => {
@@ -423,9 +431,9 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
     return blob;
   };
 
-  if (!trade || !spec) return null;
+  if (!spec) return null;
 
-  const fileBase = `trade-${trade.ticker}-${Date.now()}`;
+  const fileBase = pnl ? `pnl-${Date.now()}` : `trade-${trade?.ticker ?? "card"}-${Date.now()}`;
   const saveBlob = (blob: Blob, name: string) => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -731,7 +739,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
         <DialogHeader className="border-b border-white/5 px-6 py-4">
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
             <Share2 className="h-4 w-4 text-primary" />
-            Share Trade Card
+            {pnl ? "Share P&L Card" : "Share Trade Card"}
           </DialogTitle>
         </DialogHeader>
 
@@ -746,7 +754,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
                 <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => { play(); playPreviewSound(); }} className="h-7 gap-1.5 px-2 text-xs text-muted-foreground">
                   <RotateCcw className="h-3.5 w-3.5" /> Replay
                 </Button>
-                <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setOptions(DEFAULT_SHARE_OPTIONS)} className="h-7 px-2 text-xs text-muted-foreground">
+                <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setOptions(baseOptions)} className="h-7 px-2 text-xs text-muted-foreground">
                   Reset
                 </Button>
               </div>
@@ -803,6 +811,15 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
             {/* what to show */}
             <section className="space-y-2.5">
               <Cap>Show</Cap>
+              {pnl ? (
+                <div className="grid grid-cols-2 gap-1.5">
+                  <Chip label="Date" hint="The period's dates under the title" on={options.showDate} onChange={(v) => set("showDate", v)} />
+                  <Chip label="Badge" hint="Number of accounts (or trades) under the figure" on={options.showSize} onChange={(v) => set("showSize", v)} />
+                  <Chip label="Username" hint={`${displayName} @${handle}`} on={options.showUsername} onChange={(v) => set("showUsername", v)} />
+                  <Chip label="Logo" hint="Essence mark at the top" on={options.showLogo} onChange={(v) => set("showLogo", v)} />
+                  {pnl.pct !== null && <Chip label="% not $" hint="Show the return on the starting balance instead of the dollar amount" on={options.hideAmount} onChange={(v) => set("hideAmount", v)} />}
+                </div>
+              ) : (
               <div className="grid grid-cols-2 gap-1.5">
                 <Chip label="Prices" hint="Entry & exit levels" on={options.showPrices} onChange={(v) => set("showPrices", v)} />
                 <Chip label="Size" hint="Contracts / position size" on={options.showSize} onChange={(v) => set("showSize", v)} />
@@ -829,6 +846,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
                 <Chip label="Chart" hint="Your chart screenshot as the backdrop" on={options.showChart} onChange={(v) => set("showChart", v)} />
                 {options.showChart && <Chip label="Blur chart" hint="Keep the vibe, hide the levels" on={options.blurChart} onChange={(v) => set("blurChart", v)} />}
               </div>
+              )}
             </section>
 
             {/* media */}
@@ -891,7 +909,7 @@ export function TradeShareDialog({ trade: tradeIn, open, onClose }: Props) {
                   ))}
                 </div>
               )}
-              {(options.showChart || bgImage || bgVideoUrl) && (
+              {((!pnl && options.showChart) || bgImage || bgVideoUrl) && (
                 <Meter label="Backdrop dim" value={Math.round(options.dim * 100)}>
                   <Slider value={[options.dim * 100]} min={0} max={80} step={5} onValueChange={([v]) => set("dim", v / 100)} />
                 </Meter>

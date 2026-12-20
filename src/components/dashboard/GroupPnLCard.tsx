@@ -1,9 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, ChevronDown } from "lucide-react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowDownRight, ArrowUpRight, ChevronDown, Share2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 import { accountEquity, loadAccounts } from "@/lib/accounts";
 import { loadTrades, type Trade } from "@/lib/trades";
+import type { PnlCardData } from "@/lib/shareCard/model";
+
+// the share dialog (canvas renderer, video export) is only fetched when someone opens it
+const ShareDialog = lazy(() => import("@/components/journal/TradeShareDialog").then((m) => ({ default: m.TradeShareDialog })));
 
 
 const reducedMotion = () => {
@@ -38,6 +42,16 @@ const usd = (n: number, signed = false) => {
 };
 
 type Period = "today" | "week" | "month" | "all";
+const CARD_TITLES: Record<Period, string> = { today: "Daily P&L", week: "7-Day P&L", month: "30-Day P&L", all: "All-Time P&L" };
+
+/** "Dec 20, 2026" · "Dec 14 – 20, 2026" · "Nov 21 – Dec 20, 2026" · "Dec 30, 2025 – Jan 4, 2026" */
+function rangeLabel(a: Date, b: Date): string {
+  const md = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  if (a.toDateString() === b.toDateString()) return `${md(a)}, ${a.getFullYear()}`;
+  if (a.getFullYear() !== b.getFullYear()) return `${md(a)}, ${a.getFullYear()} – ${md(b)}, ${b.getFullYear()}`;
+  if (a.getMonth() === b.getMonth()) return `${md(a)} – ${b.getDate()}, ${b.getFullYear()}`;
+  return `${md(a)} – ${md(b)}, ${b.getFullYear()}`;
+}
 const PERIODS: Array<{ id: Period; label: string }> = [
   { id: "today", label: "Today's P&L" },
   { id: "week", label: "7-day P&L" },
@@ -104,6 +118,30 @@ export function GroupPnLCard() {
   const heroSign = shown > 0.004 ? "+" : shown < -0.004 ? "−" : "";
   const label = PERIODS.find((p) => p.id === period)!.label;
 
+  // what the share card shows: the same figure, the dates it covers, and how many accounts / trades made it
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareSeen, setShareSeen] = useState(false);
+  const card = useMemo<PnlCardData>(() => {
+    const today = new Date();
+    const dates = inRange.map((t) => new Date(t.datetime).getTime()).filter((n) => !Number.isNaN(n));
+    let from = today;
+    let to = today;
+    if (period === "week") from = new Date(startOfDay(today) - 6 * 86_400_000);
+    else if (period === "month") from = new Date(startOfDay(today) - 29 * 86_400_000);
+    else if (period === "all" && dates.length) {
+      from = new Date(Math.min(...dates));
+      to = new Date(Math.max(...dates));
+    }
+    return {
+      title: CARD_TITLES[period],
+      range: rangeLabel(from, to),
+      amount: pnl,
+      pct: startBal > 0 ? Math.round(pct * 100) / 100 : null,
+      trades: inRange.length,
+      accounts: new Set(inRange.map((t) => t.accountId)).size,
+    };
+  }, [inRange, period, pnl, pct, startBal]);
+
   const pick = (p: Period) => {
     setPeriod(p);
     try {
@@ -150,7 +188,16 @@ export function GroupPnLCard() {
             {pnl < 0 ? <ArrowDownRight className="h-3.5 w-3.5" /> : <ArrowUpRight className="h-3.5 w-3.5" />}
             {`${Math.round(pct * 100) > 0 ? "+" : Math.round(pct * 100) < 0 ? "−" : ""}${Math.abs(pct).toFixed(2)}%`}
           </span>
+          <button type="button" className="gp-share" onClick={() => { setShareSeen(true); setShareOpen(true); }} aria-label="Share this P&L as a card or video">
+            <Share2 className="h-3.5 w-3.5" />
+            Share
+          </button>
         </div>
+      )}
+      {shareSeen && (
+        <Suspense fallback={null}>
+          <ShareDialog trade={null} pnl={card} open={shareOpen} onClose={() => setShareOpen(false)} />
+        </Suspense>
       )}
       <div className="gp-rule" aria-hidden />
     </section>

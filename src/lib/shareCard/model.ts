@@ -107,8 +107,23 @@ export interface CardBackdrop {
   blur?: boolean;
 }
 
+/** A P&L card (a day, a week, a month, all time) instead of one trade: the same renderer, a different layout. */
+export interface PnlCardData {
+  /** "Daily P&L", "7-Day P&L" … (upper-cased by the renderer) */
+  title: string;
+  /** "Dec 20, 2026" or "Dec 14 – 20, 2026" */
+  range: string;
+  amount: number;
+  /** return on the balance the period started with, in % (null when it is not known) */
+  pct: number | null;
+  trades: number;
+  accounts: number;
+}
+
 /** Everything the renderer needs, as plain data. */
 export interface CardSpec {
+  /** set = draw the P&L layout; the trade fields below are then unused */
+  pnl?: PnlCardData | null;
   options: TradeShareOptions;
   ticker: string;
   displayName: string;
@@ -152,6 +167,31 @@ export function buildCardSpec(args: {
     risk: trade.risked > 0 ? trade.risked : 0,
     rows,
     line: options.showLine ? args.line : null,
+    bg: args.bg,
+  };
+}
+
+/** The spec of a P&L card: the trade-only fields stay empty. */
+export function buildPnlSpec(args: {
+  pnl: PnlCardData;
+  options: TradeShareOptions;
+  displayName: string;
+  handle: string;
+  bg: CardBackdrop | null;
+}): CardSpec {
+  const { pnl, options } = args;
+  return {
+    pnl,
+    options,
+    ticker: "",
+    displayName: args.displayName,
+    handle: args.handle,
+    dateLabel: null,
+    long: true,
+    returned: pnl.amount,
+    risk: 0,
+    rows: [],
+    line: null,
     bg: args.bg,
   };
 }
