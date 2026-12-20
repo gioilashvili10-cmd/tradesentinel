@@ -4907,6 +4907,20 @@ html.light-canvas .gp-pill-pos { color: #12a150; }
 .gp-pill-cta:hover { background: linear-gradient(145deg, var(--rl-surface-hi), var(--rl-surface)); box-shadow: var(--rl-raise); transform: translateY(-1px); }
 .gp-pill-cta:active { box-shadow: var(--rl-sink); transform: none; }
 
+/* The change badge is a plain, flat chip: a hairline frame and a faint tint of its own colour, no relief. */
+html body .gp-pill.gp-pill-pos, html body .gp-pill.gp-pill-neg {
+  --gp-tone: var(--theme-metric-rgb);
+  height: 30px; padding: 0 12px 0 10px; gap: 5px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 700; letter-spacing: 0.01em;
+  color: rgb(var(--gp-tone));
+  background: rgba(var(--gp-tone), 0.09);
+  border: 1px solid rgba(var(--gp-tone), 0.26);
+  box-shadow: none;
+  text-shadow: none;
+}
+html body .gp-pill.gp-pill-neg { --gp-tone: var(--theme-neg-rgb); }
+html.light-canvas body .gp-pill.gp-pill-pos { --gp-tone: 16, 148, 74; }
+
 /* Period menu: a raised neumorphic panel; the current choice is sunk in, the hovered one rises. */
 .gp-menu.gp-menu {
   min-width: 190px;
