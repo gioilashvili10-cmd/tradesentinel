@@ -4839,8 +4839,8 @@ html.light-canvas {
   --rl-surface-hi: #ffffff;
 }
 
-/* Daily P&L hero figure: deep ink with a slow diagonal sheen (top-left to bottom-right) that flows across the digits forever,
-   lifted off the surface by a soft diffuse shadow. Not metallic: the base stays near-black, the sheen is only a soft cool tint.
+/* Daily P&L hero figure: deep ink with a slow thin white diagonal sheen (top-left to bottom-right) that flows across the digits forever,
+   lifted off the surface by a soft diffuse shadow. Not metallic: the base stays near-black, the sheen is a narrow white highlight.
    One repeating gradient whose stops are shifted by an animated length: no tiles, no seams, and shifting by exactly one
    period lands on an identical frame. The shadow is a drop-shadow filter because text-shadow would show through clipped text.
    !important: html.no-glow strips filter/text-shadow from every .metric-num. */
@@ -4850,15 +4850,16 @@ html.light-canvas {
   to   { --gp-s: 6em; }
 }
 html .metric-num.gp-hero-num.gp-hero-num {
-  --gp-c1: #111111; --gp-c2: #2d3345; --gp-c3: #9aa4bd;
+  --gp-c1: #111111; --gp-c2: #3b4052; --gp-c3: #ffffff;
   --gp-sh: 0, 0, 0; --gp-a1: .08; --gp-a2: .12; --gp-a3: .09;
   color: transparent !important;
   background-image: repeating-linear-gradient(135deg,
     var(--gp-c1) calc(var(--gp-s) + 0em),
-    var(--gp-c1) calc(var(--gp-s) + 2.4em),
-    var(--gp-c2) calc(var(--gp-s) + 3.5em),
-    var(--gp-c3) calc(var(--gp-s) + 4.3em),
-    var(--gp-c2) calc(var(--gp-s) + 5.1em),
+    var(--gp-c1) calc(var(--gp-s) + 3.9em),
+    var(--gp-c2) calc(var(--gp-s) + 4.08em),
+    var(--gp-c3) calc(var(--gp-s) + 4.2em),
+    var(--gp-c2) calc(var(--gp-s) + 4.32em),
+    var(--gp-c1) calc(var(--gp-s) + 4.5em),
     var(--gp-c1) calc(var(--gp-s) + 6em)) !important;
   background-size: 100% 100%;
   background-repeat: no-repeat;
@@ -4883,11 +4884,11 @@ html .metric-num.gp-hero-num.gp-hero-num {
 /* loss: same treatment in a deep, desaturated red-black (still no neon) */
 html .metric-num.gp-hero-num.gp-hero-num.neon-neg {
   --gp-c1: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 62%, #111111);
-  --gp-c2: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 75%, #111111);
-  --gp-c3: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 55%, white);
+  --gp-c2: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 55%, #555555);
+  --gp-c3: #ffffff;
 }
 /* dark canvas: light ink, brighter sheen, deeper shadow */
-html:not(.light-canvas) .metric-num.gp-hero-num.gp-hero-num { --gp-c1: #dfe3ee; --gp-c2: #f6f7fb; --gp-c3: #ffffff; --gp-a1: .34; --gp-a2: .46; --gp-a3: .36; }
+html:not(.light-canvas) .metric-num.gp-hero-num.gp-hero-num { --gp-c1: #dfe3ee; --gp-c2: #f3f5fa; --gp-c3: #ffffff; --gp-a1: .34; --gp-a2: .46; --gp-a3: .36; }
 html:not(.light-canvas) .metric-num.gp-hero-num.gp-hero-num.neon-neg {
   --gp-c1: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 78%, white); --gp-c2: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 55%, white); --gp-c3: #ffffff;
 }
