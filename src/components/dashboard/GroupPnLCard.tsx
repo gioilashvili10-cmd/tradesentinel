@@ -182,18 +182,18 @@ export function GroupPnLCard() {
         </div>
       </div>
 
-      {inRange.length > 0 && (
-        <div className="gp-pills">
+      <div className="gp-pills">
+        {inRange.length > 0 && (
           <span className={`gp-pill gp-pill-${tone} metric-num`}>
             {pnl < 0 ? <ArrowDownRight className="h-3.5 w-3.5" /> : <ArrowUpRight className="h-3.5 w-3.5" />}
             {`${Math.round(pct * 100) > 0 ? "+" : Math.round(pct * 100) < 0 ? "−" : ""}${Math.abs(pct).toFixed(2)}%`}
           </span>
-          <button type="button" className="gp-share" onClick={() => { setShareSeen(true); setShareOpen(true); }} aria-label="Share this P&L as a card or video">
-            <Share2 className="h-3.5 w-3.5" />
-            Share
-          </button>
-        </div>
-      )}
+        )}
+        <button type="button" className="gp-share" onClick={() => { setShareSeen(true); setShareOpen(true); }} aria-label="Share this P&L as a card or video">
+          <Share2 className="h-3.5 w-3.5" />
+          Share
+        </button>
+      </div>
       {shareSeen && (
         <Suspense fallback={null}>
           <ShareDialog trade={null} pnl={card} open={shareOpen} onClose={() => setShareOpen(false)} />

@@ -507,7 +507,9 @@ function paintPnl(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (typeof TH
   const asPct = o.hideAmount && d.pct !== null;
   const target = asPct ? (d.pct as number) : d.amount;
   const pos = target >= 0;
-  const col = pos ? th.pillPos : th.pillNeg;
+  // exactly zero is neither a gain nor a loss: neutral colour, no arrow
+  const flat = Math.round(target * 100) === 0;
+  const col = flat ? "#C9CFDB" : pos ? th.pillPos : th.pillNeg;
   const cur = target * count;
   const str = asPct ? `${Math.abs(cur).toFixed(2)}%` : money(cur);
   const finalStr = asPct ? `${Math.abs(target).toFixed(2)}%` : money(target);
@@ -516,11 +518,11 @@ function paintPnl(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (typeof TH
   const ls = (fs: number) => -0.02 * fs;
   const baseFs = px(landscape ? 230 : 214);
   const fontAt = (fs: number) => `800 ${fs}px ${FONT}`;
-  const widthAt = (fs: number) => tabularWidth(ctx, finalStr, fontAt(fs), ls(fs)) + fs * 0.62;
+  const widthAt = (fs: number) => tabularWidth(ctx, finalStr, fontAt(fs), ls(fs)) + (flat ? 0 : fs * 0.62);
   const fs = Math.min(baseFs, Math.floor((baseFs * cw * 0.96) / widthAt(baseFs)));
-  const triW = fs * 0.5;
+  const triW = flat ? 0 : fs * 0.5;
   const triH = fs * 0.44;
-  const gap = fs * 0.16;
+  const gap = flat ? 0 : fs * 0.16;
   const textW = tabularWidth(ctx, finalStr, fontAt(fs), ls(fs));
   const groupW = triW + gap + textW;
 
@@ -579,7 +581,7 @@ function paintPnl(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (typeof TH
     ctx.save();
     ctx.shadowColor = withAlpha(col, 0.5);
     ctx.shadowBlur = 56 * density * S;
-    drawTriangle(ctx, x0 + triW / 2, cy + fs * 0.02, triW, triH, pos, col);
+    if (!flat) drawTriangle(ctx, x0 + triW / 2, cy + fs * 0.02, triW, triH, pos, col);
     ctx.restore();
     ctx.save();
     ctx.shadowColor = withAlpha(col, 0.42);
