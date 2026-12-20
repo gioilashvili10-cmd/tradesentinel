@@ -3,11 +3,12 @@ import { useEffect, useRef } from "react";
 /**
  * Snowfall for the landing page.
  *
- * - Real ice-crystal shapes (three designs) drawn once into small sprites with an embossed, 3D look
- *   (lit from the top-left: bright edge, soft blue shade on the lower-right, a glowing centre).
- * - Depth: every flake has a distance. Far ones are tiny, faint soft dots and fall slowly; near ones are large,
+ * - Real ice-crystal shapes (three designs) drawn once into small sprites with an embossed look.
+ * - Depth: every flake has a distance. Far ones are tiny, faint soft dots and fall slowly; near ones are a little bigger,
  *   fall faster and are slightly out of focus, like a camera lens.
- * - Each flake tumbles in 3D (it rocks and foreshortens while it spins) and sways in a gentle shared wind.
+ * - Real tumbling: a flake is a flat plate that turns about an axis lying in its own plane (the axis itself drifts), so
+ *   it narrows to a thin edge and flips over like a coin instead of just stretching. While it is edge-on you can see its
+ *   thickness, and it catches a glint of light at one angle.
  * - Costs next to nothing: sprites are drawn once, one canvas, pauses when the tab is hidden, and it is skipped for
  *   people who asked for reduced motion.
  */
@@ -25,12 +26,14 @@ type Flake = {
   sway: number;
   swayF: number;
   phase: number;
-  rot: number;
+  rot: number; // spin in the plate's own plane
   rotV: number;
-  tiltA: number;
-  tiltB: number;
-  tiltAV: number;
-  tiltBV: number;
+  tilt: number; // phase of the turn about the in-plane axis
+  tiltV: number;
+  amp: number; // how far it rocks (radians); ignored when it tumbles all the way round
+  tumble: boolean;
+  axis: number; // direction of the in-plane axis on screen
+  axisV: number;
   alpha: number;
 };
 
@@ -58,7 +61,7 @@ const DESIGNS: Design[] = [
 ];
 
 /** Draws one ice crystal into a square canvas. Lighting is fixed to the sprite, so spinning it keeps the 3D feel. */
-function makeCrystal(design: Design, blurPx: number, s: number): HTMLCanvasElement {
+function makeCrystal(design: Design, blurPx: number, s: number, edgeOnly = false): HTMLCanvasElement {
   const c = document.createElement("canvas");
   c.width = c.height = s;
   const g = c.getContext("2d");
@@ -114,6 +117,12 @@ function makeCrystal(design: Design, blurPx: number, s: number): HTMLCanvasEleme
     g.stroke();
     g.restore();
   };
+
+  if (edgeOnly) {
+    // just the silhouette in shade-blue: drawn behind the flake, offset, it reads as thickness
+    strokeArms(0, 0, w * 1.5, "rgba(70, 90, 215, 0.9)");
+    return c;
+  }
 
   // soft halo
   strokeArms(0, 0, w * 3, "rgba(120, 140, 255, 0.1)", s * 0.045, "rgba(110, 130, 255, 0.4)");
@@ -186,6 +195,7 @@ export function Snowfall() {
     if (reduce) return;
 
     const sharp = SPRITE_SIZES.map((px) => DESIGNS.map((d) => makeCrystal(d, 0, px)));
+    const edge = SPRITE_SIZES.map((px) => DESIGNS.map((d) => makeCrystal(d, 0, px, true)));
     const soft = supportsCanvasFilter() ? DESIGNS.map((d) => makeCrystal(d, 5, SPRITE_SIZES[0])) : null;
     const dot = makeDot();
 
@@ -204,11 +214,12 @@ export function Snowfall() {
       if (lite) n = Math.round(n * 0.45);
 
       flakes = Array.from({ length: n }, () => {
-        const z = Math.pow(Math.random(), 1.6);
+        const z = Math.pow(Math.random(), 1.9);
         const near = z > 0.8;
         const far = z < 0.22;
-        const size = 8 + Math.pow(z, 1.4) * 60 + Math.random() * 5;
+        const size = 6 + Math.pow(z, 1.5) * 32 + Math.random() * 4;
         const kind: Kind = far ? "dot" : "crystal";
+        const tumble = !far && Math.random() < 0.2;
         return {
           kind,
           sprite: Math.floor(Math.random() * DESIGNS.length),
@@ -216,17 +227,19 @@ export function Snowfall() {
           size,
           x: Math.random() * W,
           y: Math.random() * H,
-          vy: 20 + z * 68 + Math.random() * 12,
-          sway: 6 + z * 20 + Math.random() * 10,
+          vy: 20 + z * 60 + Math.random() * 12,
+          sway: 6 + z * 16 + Math.random() * 10,
           swayF: 0.35 + Math.random() * 0.6,
           phase: Math.random() * Math.PI * 2,
           rot: Math.random() * Math.PI * 2,
-          rotV: (Math.random() - 0.5) * (0.5 + (1 - z) * 0.8),
-          tiltA: Math.random() * Math.PI * 2,
-          tiltB: Math.random() * Math.PI * 2,
-          tiltAV: 0.5 + Math.random() * 0.9,
-          tiltBV: 0.4 + Math.random() * 0.8,
-          alpha: far ? 0.5 + Math.random() * 0.2 : near ? 0.62 + Math.random() * 0.18 : 0.8 + Math.random() * 0.18,
+          rotV: (Math.random() - 0.5) * 0.6,
+          tilt: Math.random() * Math.PI * 2,
+          tiltV: tumble ? 0.55 + Math.random() * 0.8 : 0.7 + Math.random() * 1.1,
+          amp: 0.95 + Math.random() * 0.5,
+          tumble,
+          axis: Math.random() * Math.PI,
+          axisV: (Math.random() - 0.5) * 0.5,
+          alpha: far ? 0.5 + Math.random() * 0.2 : near ? 0.6 + Math.random() * 0.18 : 0.8 + Math.random() * 0.18,
         };
       }).sort((a, b) => a.z - b.z); // far ones first, so near ones overlap them
     };
@@ -261,8 +274,8 @@ export function Snowfall() {
         f.y += f.vy * dt;
         f.x += (breeze * (0.35 + f.z) + Math.cos(time * f.swayF + f.phase) * f.sway) * dt;
         f.rot += f.rotV * dt;
-        f.tiltA += f.tiltAV * dt;
-        f.tiltB += f.tiltBV * dt;
+        f.tilt += f.tiltV * dt;
+        f.axis += f.axisV * dt;
 
         const m = f.size;
         if (f.y > H + m) {
@@ -272,28 +285,64 @@ export function Snowfall() {
         if (f.x > W + m) f.x = -m;
         else if (f.x < -m) f.x = W + m;
 
-        // 3D: the flake rocks about two axes, so it foreshortens as it tilts
-        const sx = Math.cos(Math.sin(f.tiltA) * 1.05);
-        const sy = Math.cos(Math.sin(f.tiltB) * 1.05);
-        const shade = 0.72 + 0.28 * sx * sy;
-
+        // 3D: a flat plate turning about an axis in its own plane. Seen from the front it is squashed only
+        // across that axis (never along it), by cos(angle), so it narrows to an edge and flips over.
+        const theta = f.tumble ? f.tilt : f.amp * Math.sin(f.tilt);
+        const facing = Math.max(0.12, Math.abs(Math.cos(theta)));
+        const nx = -Math.sin(f.axis); // direction across the axis, on screen
+        const ny = Math.cos(f.axis);
+        const q = facing - 1;
+        const p00 = 1 + q * nx * nx;
+        const p01 = q * nx * ny;
+        const p11 = 1 + q * ny * ny;
         const c = Math.cos(f.rot);
         const s = Math.sin(f.rot);
         const k = dpr;
-        ctx.setTransform(c * sx * k, s * sx * k, -s * sy * k, c * sy * k, f.x * k, f.y * k);
-        ctx.globalAlpha = f.alpha * shade;
-
+        const A = p00 * c + p01 * s;
+        const B = p01 * c + p11 * s;
+        const C = -p00 * s + p01 * c;
+        const D = -p01 * s + p11 * c;
+        const shade = 0.6 + 0.4 * facing; // edge-on plates catch less light
         const half = f.size / 2;
+        const base = f.alpha * shade;
+
         if (f.kind === "dot") {
+          ctx.setTransform(A * k, B * k, C * k, D * k, f.x * k, f.y * k);
+          ctx.globalAlpha = base;
           ctx.drawImage(dot, -half, -half, f.size, f.size);
-        } else if (f.z > 0.8) {
+          continue;
+        }
+
+        const need = f.size * k;
+        const level = need > 110 ? 0 : need > 56 ? 1 : 2;
+
+        // thickness: a shade-blue copy peeking out on the far side while the plate is turned
+        if (f.size > 13 && facing < 0.96) {
+          const off = (1 - facing) * f.size * 0.07 * Math.sign(Math.sin(theta) || 1);
+          ctx.setTransform(A * k, B * k, C * k, D * k, (f.x + nx * off) * k, (f.y + ny * off) * k);
+          ctx.globalAlpha = base * 0.55;
+          ctx.drawImage(edge[level][f.sprite], -half, -half, f.size, f.size);
+        }
+
+        ctx.setTransform(A * k, B * k, C * k, D * k, f.x * k, f.y * k);
+        ctx.globalAlpha = base;
+        if (f.z > 0.8) {
           // close to the lens: out of focus
           if (soft) ctx.drawImage(soft[f.sprite], -half, -half, f.size, f.size);
           else ctx.drawImage(dot, -half * 1.15, -half * 1.15, f.size * 1.15, f.size * 1.15);
         } else {
-          const need = f.size * k;
-          const level = need > 110 ? 0 : need > 56 ? 1 : 2;
           ctx.drawImage(sharp[level][f.sprite], -half, -half, f.size, f.size);
+        }
+
+        // a glint when the plate catches the light at one particular angle
+        if (f.z > 0.3 && f.size > 12) {
+          const g = Math.max(0, 1 - Math.abs(facing - 0.5) / 0.1);
+          if (g > 0) {
+            ctx.setTransform(k, 0, 0, k, f.x * k, f.y * k);
+            ctx.globalAlpha = Math.min(1, g * g) * 0.9;
+            const gs = f.size * 0.7;
+            ctx.drawImage(dot, -gs / 2, -gs / 2, gs, gs);
+          }
         }
       }
       ctx.globalAlpha = 1;
