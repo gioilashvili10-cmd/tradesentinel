@@ -22,7 +22,10 @@ type Flake = {
   size: number; // px on screen
   x: number;
   y: number;
+  vx: number; // current velocity, px/s
   vy: number;
+  vt: number; // terminal fall speed
+  glide: number; // how strongly a tilted plate slides sideways
   sway: number;
   swayF: number;
   phase: number;
@@ -220,6 +223,7 @@ export function Snowfall() {
         const size = 6 + Math.pow(z, 1.5) * 32 + Math.random() * 4;
         const kind: Kind = far ? "dot" : "crystal";
         const tumble = !far && Math.random() < 0.2;
+        const vt = 20 + z * 54 + Math.random() * 10;
         return {
           kind,
           sprite: Math.floor(Math.random() * DESIGNS.length),
@@ -227,8 +231,11 @@ export function Snowfall() {
           size,
           x: Math.random() * W,
           y: Math.random() * H,
-          vy: 20 + z * 60 + Math.random() * 12,
-          sway: 6 + z * 16 + Math.random() * 10,
+          vx: 0,
+          vy: vt,
+          vt,
+          glide: 0.25 + Math.random() * 0.35,
+          sway: 4 + z * 10 + Math.random() * 6,
           swayF: 0.35 + Math.random() * 0.6,
           phase: Math.random() * Math.PI * 2,
           rot: Math.random() * Math.PI * 2,
@@ -258,24 +265,48 @@ export function Snowfall() {
 
     ctx.imageSmoothingQuality = "high";
 
+    /**
+     * A wind that is the same for flakes that are close together, so they move in gusts and swirls instead of each
+     * going its own way. It changes slowly with time, height and position; nearer flakes feel it more.
+     */
+    const windAt = (x: number, y: number, t: number, z: number) => {
+      const gust = 1 + 0.7 * Math.pow(Math.max(0, Math.sin(t * 0.09 + 1.1)), 2);
+      const w = 7 + Math.sin(t * 0.13) * 10 + Math.sin(t * 0.35 + y * 0.004) * 11 + Math.sin(t * 0.8 + x * 0.006 + y * 0.002) * 5;
+      return w * gust * (0.4 + z * 0.9);
+    };
+
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
       last = now;
       time += dt;
 
-      // a slow, shared breeze that changes direction now and then
-      const breeze = Math.sin(time * 0.13) * 16 + Math.sin(time * 0.37 + 1.3) * 7 + 6;
-
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       for (const f of flakes) {
-        f.y += f.vy * dt;
-        f.x += (breeze * (0.35 + f.z) + Math.cos(time * f.swayF + f.phase) * f.sway) * dt;
-        f.rot += f.rotV * dt;
-        f.tilt += f.tiltV * dt;
+        // spin and rocking are never perfectly steady
+        f.rot += f.rotV * (1 + 0.6 * Math.sin(time * 0.7 + f.phase)) * dt;
+        f.tilt += f.tiltV * (1 + 0.35 * Math.sin(time * 0.5 + f.phase * 1.7)) * dt;
         f.axis += f.axisV * dt;
+
+        // 3D: a flat plate turning about an axis in its own plane. Seen from the front it is squashed only
+        // across that axis (never along it), by cos(angle), so it narrows to an edge and flips over.
+        const theta = f.tumble ? f.tilt : f.amp * Math.sin(f.tilt);
+        const facing = Math.max(0.12, Math.abs(Math.cos(theta)));
+        const nx = -Math.sin(f.axis); // direction across the axis, on screen
+        const ny = Math.cos(f.axis);
+
+        // Falling like a real plate: flat on it drags more and falls slowly, on its edge it slips through the air,
+        // and a tilted plate slides toward its low side. Velocity follows these targets smoothly (it has inertia).
+        const lean = Math.sin(theta);
+        const tx = windAt(f.x, f.y, time, f.z) + Math.cos(time * f.swayF + f.phase) * f.sway + nx * lean * f.vt * f.glide;
+        const ty = f.vt * (1.2 - 0.4 * facing) + ny * lean * f.vt * 0.12;
+        const ease = 1 - Math.exp(-dt * 2.2);
+        f.vx += (tx - f.vx) * ease;
+        f.vy += (ty - f.vy) * ease;
+        f.x += f.vx * dt;
+        f.y += f.vy * dt;
 
         const m = f.size;
         if (f.y > H + m) {
@@ -285,12 +316,6 @@ export function Snowfall() {
         if (f.x > W + m) f.x = -m;
         else if (f.x < -m) f.x = W + m;
 
-        // 3D: a flat plate turning about an axis in its own plane. Seen from the front it is squashed only
-        // across that axis (never along it), by cos(angle), so it narrows to an edge and flips over.
-        const theta = f.tumble ? f.tilt : f.amp * Math.sin(f.tilt);
-        const facing = Math.max(0.12, Math.abs(Math.cos(theta)));
-        const nx = -Math.sin(f.axis); // direction across the axis, on screen
-        const ny = Math.cos(f.axis);
         const q = facing - 1;
         const p00 = 1 + q * nx * nx;
         const p01 = q * nx * ny;
