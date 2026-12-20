@@ -101,7 +101,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
   // ── sound (music file, or the backdrop video's own audio) ──
   const [audioFile, setAudioFile] = useState<{ url: string; name: string } | undefined>();
   const [useVideoSound, setUseVideoSound] = useState(true);
-  const [volume, setVolume] = useState(0.9);
+  const volume = 1; // always full: the sound level is set by the file itself
   const audioFileRef = useRef<HTMLInputElement>(null);
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
   const soundUrl = audioFile?.url ?? (bgVideoUrl && useVideoSound ? bgVideoUrl : undefined);
@@ -791,11 +791,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
               <Cap>Show</Cap>
               {pnl ? (
                 <div className="grid grid-cols-2 gap-1.5">
-                  <Chip label="Date" hint="The period's dates under the title" on={options.showDate} onChange={(v) => set("showDate", v)} />
-                  <Chip label="Badge" hint="Number of accounts (or trades) under the figure" on={options.showSize} onChange={(v) => set("showSize", v)} />
-                  <Chip label="Username" hint={`${displayName} @${handle}`} on={options.showUsername} onChange={(v) => set("showUsername", v)} />
-                  <Chip label="Logo" hint="Essence mark at the top" on={options.showLogo} onChange={(v) => set("showLogo", v)} />
-                  {pnl.pct !== null && <Chip label="% not $" hint="Show the return on the starting balance instead of the dollar amount" on={options.hideAmount} onChange={(v) => set("hideAmount", v)} />}
+                  <Chip label="Date" hint="The period's dates, bottom right" on={options.showDate} onChange={(v) => set("showDate", v)} />
                 </div>
               ) : (
               <div className="grid grid-cols-2 gap-1.5">
@@ -872,11 +868,6 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
               {((!pnl && options.showChart) || bgImage || bgVideoUrl) && (
                 <Meter label="Backdrop dim" value={Math.round(options.dim * 100)}>
                   <Slider value={[options.dim * 100]} min={0} max={80} step={5} onValueChange={([v]) => set("dim", v / 100)} />
-                </Meter>
-              )}
-              {soundUrl && (
-                <Meter label="Volume" value={Math.round(volume * 100)}>
-                  <Slider value={[volume * 100]} min={0} max={100} step={5} onValueChange={([v]) => setVolume(v / 100)} />
                 </Meter>
               )}
             </section>

@@ -633,7 +633,6 @@ function paintPnl(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (typeof TH
   const brand = phase(p, 0, 0.12);
   const titleA = phase(p, 0.03, 0.16);
   const figA = phase(p, 0.08, 0.24);
-  const badgeA = phase(p, 0.5, 0.64);
   const footer = phase(p, 0.14, 0.28);
   const count = phase(p, 0.1, 0.55);
 
@@ -661,24 +660,14 @@ function paintPnl(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (typeof TH
   const textW = tabularWidth(ctx, finalStr, fontAt(fs), ls(fs));
 
   const titleFs = px(landscape ? 30 : 32);
-  const badgeFs = px(landscape ? 26 : 28);
-  const badgeH = px(landscape ? 62 : 68);
   const gFig = px(landscape ? 26 : 38);
-  const gBadge = px(landscape ? 40 : 52);
-  const badgeText = o.showSize
-    ? d.accounts > 1
-      ? `${d.accounts} ACCOUNTS`
-      : d.trades > 0
-        ? `${d.trades} ${d.trades === 1 ? "TRADE" : "TRADES"}`
-        : ""
-    : "";
   // the signature sits bottom-centre; when the site on the left would touch it, it moves up a row
   const sigFs = px(30);
   const siteW = sigFs + px(20) * 0.4 + measure(ctx, "tradesentinel.co", `600 ${sigFs}px ${FONT}`, 0);
   const sig = brandParts(ctx, spec, px);
   const sigRoom = W / 2 - sig.width / 2 - (padX + siteW) >= px(36);
   const sigLift = sig.parts.length && !sigRoom ? px(58) : 0;
-  const blockH = titleFs * 1.2 + gFig + fs * 0.96 + (badgeText ? gBadge + badgeH : 0);
+  const blockH = titleFs * 1.2 + gFig + fs * 0.96;
   let y = (H - blockH) / 2 - sigLift / 2;
 
   // title + range
@@ -709,30 +698,6 @@ function paintPnl(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (typeof TH
     ctx.restore();
   }
   y += fs * 0.96;
-
-  // badge
-  if (badgeText) {
-    y += gBadge;
-    const bf = `700 ${badgeFs}px ${FONT}`;
-    const bls = 0.16 * badgeFs;
-    const tw = measure(ctx, badgeText, bf, bls);
-    const bw = tw + px(64);
-    const bx = (W - bw) / 2;
-    const k = 0.92 + 0.08 * badgeA;
-    ctx.save();
-    ctx.globalAlpha = badgeA;
-    ctx.translate(W / 2, y + badgeH / 2);
-    ctx.scale(k, k);
-    ctx.translate(-W / 2, -(y + badgeH / 2));
-    ctx.fillStyle = "rgba(14,16,19,0.7)";
-    roundRect(ctx, bx, y, bw, badgeH, badgeH / 2);
-    ctx.fill();
-    ctx.strokeStyle = "rgba(255,255,255,0.16)";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    text(ctx, S, badgeText, W / 2 + bls / 2, y + badgeH / 2 + 1, { font: bf, color: "rgba(255,255,255,0.88)", align: "center", base: "middle", ls: bls });
-    ctx.restore();
-  }
 
   // the date mirrors the site: same row, same distance from the edge
   if (o.showDate && d.range) drawDateChip(ctx, S, d.range, W - padX, H - padBottom - footH / 2, px, footer);
