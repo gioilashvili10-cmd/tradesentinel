@@ -5218,3 +5218,56 @@ html.light-canvas.app-gradient, html.light-canvas.app-gradient body {
 @media (prefers-reduced-motion: reduce) {
   .mp-card, .mp-head, .mp-chev, .mp-track, .mp-fill, .mp-label, .mp-foot { animation: none !important; }
 }
+
+/* ---------- Share card dialog: brushed-silver neumorphic frame (same finish as the homepage slab) ---------- */
+.share-silver.share-silver {
+  --sv-lo: rgba(104, 110, 134, .34);
+  --sv-hi: rgba(255, 255, 255, .5);
+  /* readable ink on light silver: remap the theme tokens for everything inside the dialog */
+  --background: #e6e8ec; --foreground: #23273a; --card: #eceef2; --card-foreground: #23273a;
+  --popover: #eceef2; --popover-foreground: #23273a;
+  --muted: rgba(35, 39, 58, .06); --muted-foreground: #5d6378;
+  --secondary: rgba(35, 39, 58, .07); --secondary-foreground: #23273a;
+  --border: rgba(84, 88, 104, .26); --input: rgba(84, 88, 104, .3);
+  --primary: #2c3150; --primary-foreground: #f4f5f8; --accent: rgba(35, 39, 58, .08); --accent-foreground: #23273a;
+  --ring: #5d6378;
+  color: #23273a; color-scheme: light;
+  isolation: isolate; border: 0 !important; border-radius: 34px !important;
+  background:
+    radial-gradient(ellipse 34% 30% at 46% 54%, rgba(255, 255, 255, .92) 0%, rgba(255, 255, 255, 0) 100%),
+    radial-gradient(circle at 100% 0%, rgba(98, 99, 104, .82) 0%, rgba(98, 99, 104, 0) 52%),
+    radial-gradient(circle at 0% 100%, rgba(112, 113, 118, .78) 0%, rgba(112, 113, 118, 0) 50%),
+    radial-gradient(circle at 100% 100%, rgba(170, 171, 176, .5) 0%, rgba(170, 171, 176, 0) 42%),
+    linear-gradient(135deg, #e4e5e8 0%, #eceef0 45%, #d6d7db 100%) !important;
+  box-shadow:
+    0 36px 80px -20px rgba(0, 0, 0, .7),
+    0 0 0 1px rgba(255, 255, 255, .06),
+    inset 1.5px 1.5px 1px rgba(255, 255, 255, .9),
+    inset -1.5px -1.5px 2px rgba(84, 88, 104, .28) !important;
+}
+/* fine horizontal brushing */
+.share-silver::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0; opacity: .42; mix-blend-mode: soft-light;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .22) 0 1px, rgba(0, 0, 0, .12) 1px 2px, rgba(255, 255, 255, 0) 2px 3px, rgba(0, 0, 0, .07) 3px 4px),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, .05) 0 1px, rgba(255, 255, 255, .08) 1px 3px);
+}
+/* soft bevel near the edge */
+.share-silver::after {
+  content: ""; position: absolute; inset: 12px; border-radius: 24px; pointer-events: none; z-index: 0;
+  box-shadow: inset 5px 5px 12px rgba(96, 100, 120, .2), inset -5px -5px 12px rgba(255, 255, 255, .5);
+}
+.share-silver > * { position: relative; z-index: 1; }
+.share-silver > button[class*="absolute"] { position: absolute; z-index: 2; }
+.share-silver [class*="border-white/"] { border-color: rgba(84, 88, 104, .2) !important; }
+/* the preview panel: sunken silver tray instead of the dark glass card */
+.share-silver .glass-card {
+  background: linear-gradient(180deg, rgba(120, 126, 150, .16), rgba(255, 255, 255, .18));
+  backdrop-filter: none; border: 0; border-radius: 22px;
+  box-shadow: inset 4px 4px 10px rgba(96, 100, 120, .28), inset -4px -4px 10px rgba(255, 255, 255, .7);
+}
+.share-silver .glass-card:hover { border: 0; box-shadow: inset 4px 4px 10px rgba(96, 100, 120, .28), inset -4px -4px 10px rgba(255, 255, 255, .7); }
+@media (max-width: 600px) {
+  .share-silver.share-silver { border-radius: 24px !important; box-shadow: 0 24px 50px -16px rgba(0, 0, 0, .7), inset 1.5px 1.5px 1px rgba(255, 255, 255, .9), inset -1.5px -1.5px 2px rgba(84, 88, 104, .28) !important; }
+  .share-silver::after { inset: 8px; border-radius: 17px; }
+}
