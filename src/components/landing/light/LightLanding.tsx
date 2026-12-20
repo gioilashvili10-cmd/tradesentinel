@@ -9,6 +9,7 @@ import {
 import { reducedMotion, useInView, useReveal } from "./hooks";
 import { scrollToId, startSmoothScroll } from "../motion/smooth";
 import { IceScene } from "./IceScene";
+import { Snowfall } from "../Snowfall";
 import "./light.css";
 
 export interface FaqItem { q: string; a: string }
@@ -107,6 +108,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
   return (
     <div className="es" ref={root}>
       <div className="es-winter" aria-hidden />
+      <Snowfall />
       {/* ───────── nav ───────── */}
       <header className={`es-nav${scrolled ? " is-scrolled" : ""}`}>
         <div className="es-nav-in">
