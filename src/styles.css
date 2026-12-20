@@ -4847,7 +4847,7 @@ html.light-canvas {
 @property --gp-s { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @keyframes gp-sheen {
   0%   { --gp-s: -0.9em; }
-  40%  { --gp-s: 5.9em; }
+  78%  { --gp-s: 5.9em; }
   100% { --gp-s: 5.9em; }
 }
 html .metric-num.gp-hero-num.gp-hero-num {
@@ -4876,7 +4876,7 @@ html .metric-num.gp-hero-num.gp-hero-num {
     drop-shadow(0 2px 1px rgba(var(--gp-sh), var(--gp-a1)))
     drop-shadow(0 9px 10px rgba(var(--gp-sh), var(--gp-a2)))
     drop-shadow(0 24px 30px rgba(var(--gp-sh), var(--gp-a3))) !important;
-  animation: gp-sheen 6.5s cubic-bezier(.45, .05, .35, 1) infinite;
+  animation: gp-sheen 13s cubic-bezier(.35, 0, .65, 1) infinite; /* slow, calm drift: ~10s across, short rest */
   font-weight: 900;
   letter-spacing: -0.05em;
   line-height: 1;
