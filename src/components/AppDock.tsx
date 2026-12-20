@@ -2,7 +2,7 @@ import { useLang } from "@/lib/i18n";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { GalaxyIcon } from "@/components/icons/GalaxyIcon";
 import { ISLAND_ICONS } from "@/components/icons/IslandIcons";
-import { memo, useLayoutEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { CalendarDays, Newspaper, FlaskConical, LayoutDashboard, ListChecks, NotebookPen, PencilLine, PenTool, ShieldCheck } from "lucide-react";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 
@@ -68,6 +68,11 @@ function IslandNavComponent() {
     lastUrl.current = activeUrl;
     if (!nav || !thumb || !activeUrl || !prevUrl || prevUrl === activeUrl) return;
     if (typeof thumb.animate !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // With a mouse the other keys are folded away unless the pointer is on the bar; then the keys are still moving and there is
+    // nothing stable to glide to, so the page simply changes. (Touch screens always show every key.)
+    const isl = nav.closest<HTMLElement>(".isl");
+    const open = !!isl && (isl.matches(":hover, :focus-within") || isl.hasAttribute("data-open"));
+    if (window.matchMedia("(hover: hover)").matches && !open) return;
     const next = nav.querySelector<HTMLElement>(`[data-url="${activeUrl}"]`);
     const prev = nav.querySelector<HTMLElement>(`[data-url="${prevUrl}"]`);
     if (!next || !prev) return;
@@ -80,6 +85,7 @@ function IslandNavComponent() {
     const lo = Math.min(from.l, to.l);
     const hi = Math.max(from.l + from.w, to.l + to.w);
     anim.current?.cancel();
+    delete nav.dataset.landed;
     nav.dataset.sliding = "";
     thumb.style.opacity = "1";
     const run = thumb.animate(
@@ -91,22 +97,33 @@ function IslandNavComponent() {
       { duration: 620, easing: "cubic-bezier(.32,.72,.24,1)", fill: "forwards" },
     );
     anim.current = run;
-    const done = () => {
-      if (anim.current !== run) return;
-      anim.current = null;
+    // hand over to the key itself without a blink: the key shows its own background first (no transitions), then the thumb goes
+    const reset = () => {
       delete nav.dataset.sliding;
+      delete nav.dataset.landed;
       thumb.style.opacity = "0";
-      run.cancel();
     };
-    run.onfinish = done;
+    run.onfinish = () => {
+      if (anim.current !== run) return;
+      nav.dataset.landed = "";
+      delete nav.dataset.sliding;
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          if (anim.current !== run) return;
+          anim.current = null;
+          reset();
+          run.cancel();
+        }),
+      );
+    };
     run.oncancel = () => {
       if (anim.current === run) {
         anim.current = null;
-        delete nav.dataset.sliding;
-        thumb.style.opacity = "0";
+        reset();
       }
     };
   }, [activeUrl]);
+  useEffect(() => () => anim.current?.cancel(), []);
 
   return (
     <nav ref={navRef} aria-label="Main" className="isl-nav">
