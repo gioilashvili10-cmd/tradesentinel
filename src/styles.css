@@ -4839,61 +4839,48 @@ html.light-canvas {
   --rl-surface-hi: #ffffff;
 }
 
-/* Daily P&L hero figure: deep ink with a slow thin white diagonal sheen (top-left to bottom-right) that flows across the digits forever,
-   lifted off the surface by a soft diffuse shadow. Not metallic: the base stays near-black, the sheen is a narrow white highlight.
-   One repeating gradient whose stops are shifted by an animated length: no tiles, no seams, and shifting by exactly one
-   period lands on an identical frame. The shadow is a drop-shadow filter because text-shadow would show through clipped text.
+/* Daily P&L hero figure: a heavy, dense numeral. Solid deep ink with a barely-there top-to-bottom tonal fall (it gives the glyphs mass,
+   it is not a shine), sat on three layered shadows: a tight contact shadow, a mid shadow and a wide ambient one, tinted cool so they read
+   as real depth on the light canvas. Static on purpose: the main figure should feel weighty and calm, never animated or glossy.
+   The shadow is a drop-shadow filter because text-shadow would show through clipped text.
    !important: html.no-glow strips filter/text-shadow from every .metric-num. */
-@property --gp-s { syntax: "<length>"; inherits: false; initial-value: 0px; }
-@keyframes gp-flow {
-  from { --gp-s: 0em; }
-  to   { --gp-s: 6em; }
-}
 html .metric-num.gp-hero-num.gp-hero-num {
-  --gp-c1: #111111; --gp-c2: #3b4052; --gp-c3: #ffffff;
-  --gp-sh: 0, 0, 0; --gp-a1: .08; --gp-a2: .12; --gp-a3: .09;
+  --gp-top: #2b2d37; --gp-mid: #111218; --gp-bot: #050507;
+  --gp-sh: 20, 24, 48; --gp-a1: .30; --gp-a2: .20; --gp-a3: .17;
   color: transparent !important;
-  background-image: repeating-linear-gradient(135deg,
-    var(--gp-c1) calc(var(--gp-s) + 0em),
-    var(--gp-c1) calc(var(--gp-s) + 3.9em),
-    var(--gp-c2) calc(var(--gp-s) + 4.08em),
-    var(--gp-c3) calc(var(--gp-s) + 4.2em),
-    var(--gp-c2) calc(var(--gp-s) + 4.32em),
-    var(--gp-c1) calc(var(--gp-s) + 4.5em),
-    var(--gp-c1) calc(var(--gp-s) + 6em)) !important;
+  background-image: linear-gradient(180deg, var(--gp-top) 0%, var(--gp-mid) 46%, var(--gp-bot) 100%) !important;
   background-size: 100% 100%;
   background-repeat: no-repeat;
   -webkit-background-clip: text;
   background-clip: text;
   text-shadow: none !important;
   filter:
-    drop-shadow(0 3px 4px rgba(var(--gp-sh), var(--gp-a1)))
-    drop-shadow(0 9px 12px rgba(var(--gp-sh), var(--gp-a2)))
-    drop-shadow(0 18px 26px rgba(var(--gp-sh), var(--gp-a3))) !important;
-  animation: gp-flow 7s linear infinite;
-  font-weight: 850;
-  letter-spacing: -0.045em;
+    drop-shadow(0 2px 1px rgba(var(--gp-sh), var(--gp-a1)))
+    drop-shadow(0 9px 10px rgba(var(--gp-sh), var(--gp-a2)))
+    drop-shadow(0 24px 30px rgba(var(--gp-sh), var(--gp-a3))) !important;
+  animation: none;
+  font-weight: 900;
+  letter-spacing: -0.05em;
   line-height: 1;
   /* fluid, but never wider than the screen: --gp-n is the glyph count of the figure (set by the component) */
-  font-size: max(34px, min(clamp(64px, 7vw, 112px), calc(80vw / (var(--gp-n, 8) * 0.66))));
+  font-size: max(34px, min(clamp(64px, 7vw, 112px), calc(80vw / (var(--gp-n, 8) * 0.68))));
   /* the clipped-text paint area is the element box: pad it so the last glyph is never cut, pull the layout back with the same margin */
   padding: 0.08em 0.16em 0.14em 0.06em;
   margin: -0.08em -0.16em -0.14em -0.06em;
   -webkit-font-smoothing: antialiased;
 }
-/* loss: same treatment in a deep, desaturated red-black (still no neon) */
+/* loss: same weight in a deep oxblood (no neon) */
 html .metric-num.gp-hero-num.gp-hero-num.neon-neg {
-  --gp-c1: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 62%, #111111);
-  --gp-c2: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 55%, #555555);
-  --gp-c3: #ffffff;
+  --gp-top: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 70%, #2a2020);
+  --gp-mid: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 55%, #140a0b);
+  --gp-bot: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 38%, #070304);
+  --gp-sh: 48, 14, 18;
 }
-/* dark canvas: light ink, brighter sheen, deeper shadow */
-html:not(.light-canvas) .metric-num.gp-hero-num.gp-hero-num { --gp-c1: #dfe3ee; --gp-c2: #f3f5fa; --gp-c3: #ffffff; --gp-a1: .34; --gp-a2: .46; --gp-a3: .36; }
+/* dark canvas: bright ink, deeper shadows */
+html:not(.light-canvas) .metric-num.gp-hero-num.gp-hero-num { --gp-top: #ffffff; --gp-mid: #f1f3f9; --gp-bot: #cfd5e4; --gp-sh: 0, 0, 0; --gp-a1: .45; --gp-a2: .45; --gp-a3: .38; }
 html:not(.light-canvas) .metric-num.gp-hero-num.gp-hero-num.neon-neg {
-  --gp-c1: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 78%, white); --gp-c2: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 55%, white); --gp-c3: #ffffff;
+  --gp-top: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 55%, white); --gp-mid: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 85%, white); --gp-bot: rgb(var(--theme-neg-rgb));
 }
-@media (prefers-reduced-motion: reduce) { html .metric-num.gp-hero-num.gp-hero-num { animation: none; --gp-s: 1.2em; } }
-html.perf-lite .metric-num.gp-hero-num.gp-hero-num { animation: none; --gp-s: 1.2em; }
 /* the sign and the currency symbol are full, heavy glyphs like the digits (not a tiny raised $) */
 .gp-hero-num .gp-sign { font-size: 0.82em; margin-right: 0.03em; letter-spacing: 0; }
 .gp-hero-num .gp-cur { font-size: 1em; opacity: 1; margin: 0 0.02em 0 0; align-self: auto; letter-spacing: -0.02em; }
