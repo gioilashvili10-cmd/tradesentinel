@@ -5361,8 +5361,8 @@ html.light-canvas .isl .isl-nav[data-sliding] .isl-nav-item.is-active { backgrou
 @media (prefers-reduced-motion: reduce) { .isl .isl-thumb { display: none; } }
 
 /* ---------- Top bar: soft-glass duotone icons + frosted glass capsule ---------- */
-.isl { --ic-a1: #ffffff; --ic-a2: #b9bfce; --ic-b1: rgba(255, 255, 255, .52); --ic-b2: rgba(255, 255, 255, .2); --ic-hl: rgba(255, 255, 255, .7); }
-html.light-canvas .isl { --ic-a1: #5b5e68; --ic-a2: #1b1d22; --ic-b1: #f5f6f9; --ic-b2: #aeb2bc; --ic-hl: rgba(255, 255, 255, .95); }
+.isl { --ic-a1: #ffffff; --ic-a2: #b9bfce; --ic-b1: rgba(255, 255, 255, .62); --ic-b2: rgba(255, 255, 255, .26); --ic-b3: rgba(255, 255, 255, .42); --ic-hl: rgba(255, 255, 255, .75); }
+html.light-canvas .isl { --ic-a1: #4d5058; --ic-a2: #17191d; --ic-b1: #f7f7f9; --ic-b2: #bdbec4; --ic-b3: #e0e1e5; --ic-hl: rgba(255, 255, 255, .98); }
 html .isl .isl-nav-icon { width: 21px; height: 21px; filter: drop-shadow(0 1.5px 1.2px rgba(20, 24, 44, .22)); opacity: .9; transition: transform 520ms cubic-bezier(.34, 1.56, .64, 1), filter 220ms ease, opacity 220ms ease; }
 html .isl .isl-nav-item:hover .isl-nav-icon, html .isl .isl-nav-item.is-active .isl-nav-icon { opacity: 1; }
 html .isl .isl-nav-item:hover .isl-nav-icon { filter: drop-shadow(0 3px 2px rgba(20, 24, 44, .3)); }
