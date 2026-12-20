@@ -135,37 +135,12 @@ export function TradeList({ rows = 5 }: { rows?: number }) {
   );
 }
 
-/* ---------- Hero dashboard ---------- */
+/* ---------- Hero frame: an empty brushed-silver neumorphic slab (content removed on purpose) ---------- */
 export function DashboardPreview() {
-  const [ref, seen] = useInView<HTMLDivElement>(0.2);
   const lift = useScrollProgress<HTMLDivElement>();
   return (
     <div className="es-lift" ref={lift}>
-      <div className="es-app" ref={ref} role="img" aria-label="Illustrative Essence dashboard with sample data">
-        <div className="es-app-bar">
-          <span className="es-dots" aria-hidden><i /><i /><i /></span>
-          <span className="es-app-title">Dashboard</span>
-          <span className="es-sample">Sample data · illustrative</span>
-        </div>
-        <div className="es-kpis">
-          <Kpi label="Total P&L" value={12480} fmt={(n) => fmtUsd(n, true)} run={seen} tone="pos" hint="+8.4% this month" />
-          <Kpi label="Win rate" value={58.3} fmt={(n) => `${n.toFixed(1)}%`} run={seen} hint="125 of 214 trades" />
-          <Kpi label="Profit factor" value={1.92} fmt={(n) => n.toFixed(2)} run={seen} hint="Gross win ÷ gross loss" />
-          <Kpi label="Average R" value={0.46} fmt={(n) => `${n >= 0 ? "+" : ""}${n.toFixed(2)}R`} run={seen} hint="Per trade" />
-          <Kpi label="Trades" value={214} fmt={(n) => String(Math.round(n))} run={seen} hint="Across 3 accounts" />
-        </div>
-        <div className="es-app-grid">
-          <div className="es-panel es-panel-eq"><EquityChart run={seen} /></div>
-          <div className="es-panel es-panel-cal">
-            <span className="es-label">Trading calendar</span>
-            <MiniCalendar />
-          </div>
-          <div className="es-panel es-panel-tr">
-            <span className="es-label">Recent trades</span>
-            <TradeList rows={4} />
-          </div>
-        </div>
-      </div>
+      <div className="es-app es-slab" aria-hidden="true" />
     </div>
   );
 }
