@@ -124,6 +124,8 @@ export interface PnlCardData {
 export interface CardSpec {
   /** set = draw the P&L layout; the trade fields below are then unused */
   pnl?: PnlCardData | null;
+  /** the verified seal next to the name: blue for a lifetime plan, gold for the admin */
+  badge?: "lifetime" | "admin" | null;
   options: TradeShareOptions;
   ticker: string;
   displayName: string;
@@ -146,6 +148,7 @@ export function buildCardSpec(args: {
   size?: number | string;
   displayName: string;
   handle: string;
+  badge?: "lifetime" | "admin" | null;
   line: TradeLine | null;
   bg: CardBackdrop | null;
 }): CardSpec {
@@ -157,6 +160,7 @@ export function buildCardSpec(args: {
   if (options.showPrices && e) rows.push(["Entry Price", e]);
   if (options.showPrices && x) rows.push(["Exit Price", x]);
   return {
+    badge: args.badge ?? null,
     options,
     ticker: trade.ticker.toUpperCase(),
     displayName: args.displayName,
@@ -177,11 +181,13 @@ export function buildPnlSpec(args: {
   options: TradeShareOptions;
   displayName: string;
   handle: string;
+  badge?: "lifetime" | "admin" | null;
   bg: CardBackdrop | null;
 }): CardSpec {
   const { pnl, options } = args;
   return {
     pnl,
+    badge: args.badge ?? null,
     options,
     ticker: "",
     displayName: args.displayName,

@@ -10,6 +10,7 @@ import { illustrativeLine, loadMarketLine, type TradeLine } from "@/lib/tradeLin
 import { useServerFn } from "@tanstack/react-start";
 import { fetchBacktestBars } from "@/lib/backtest.functions";
 import { getSession } from "@/lib/auth";
+import { useSubscription } from "@/hooks/useSubscription";
 import { supabase } from "@/integrations/supabase/client";
 import {
   CARD_ANIM_MS,
@@ -84,6 +85,9 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
   // a P&L card is a wide clip by default (the trade card is portrait)
   const baseOptions = useMemo<TradeShareOptions>(() => (pnl ? { ...DEFAULT_SHARE_OPTIONS, ratio: "16:9" } : DEFAULT_SHARE_OPTIONS), [!!pnl]);
 
+  // the verified seal next to the name: gold for the admin, blue for a lifetime plan
+  const sub = useSubscription();
+  const badge: "admin" | "lifetime" | null = sub.isAdmin ? "admin" : sub.isLifetime ? "lifetime" : null;
   const [options, setOptions] = useState<TradeShareOptions>(() => (pnl ? { ...DEFAULT_SHARE_OPTIONS, ratio: "16:9" } : DEFAULT_SHARE_OPTIONS));
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
@@ -310,7 +314,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
 
   const spec = useMemo(() => {
     const bg = bgEl ? { el: bgEl.el, w: bgEl.w, h: bgEl.h, blur: bgEl.kind === "chart" && options.blurChart } : null;
-    if (pnl) return buildPnlSpec({ pnl, options, displayName, handle, bg });
+    if (pnl) return buildPnlSpec({ pnl, options, displayName, handle, badge, bg });
     if (!trade) return null;
     return buildCardSpec({
       trade,
@@ -320,10 +324,11 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
       size,
       displayName,
       handle,
+      badge,
       line: priceLine,
       bg: bgEl ? { el: bgEl.el, w: bgEl.w, h: bgEl.h, blur: bgEl.kind === "chart" && options.blurChart } : null,
     });
-  }, [trade, pnl, options, entryPrice, exitPrice, size, displayName, handle, priceLine, bgEl]);
+  }, [trade, pnl, options, entryPrice, exitPrice, size, displayName, handle, badge, priceLine, bgEl]);
   specRef.current = spec;
 
   const paint = useCallback(() => {

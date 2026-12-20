@@ -363,13 +363,100 @@ function drawLiveBackdrop(ctx: Ctx, L: Layers, bg: NonNullable<CardSpec["bg"]>, 
   ctx.drawImage(small, M, M, sw, sh, 0, 0, W, H);
 }
 
-interface BrandGeom { W: number; padX: number; padTop: number; brandH: number; px: (n: number) => number }
+/**
+ * The verified seal: a scalloped badge with a check, drawn as a small 3D object (bevelled rim, a darker dish, a glossy
+ * highlight and a soft drop shadow). Blue = lifetime plan, gold = admin.
+ */
+const SEALS = {
+  lifetime: { rim: ["#b9e0ff", "#2f8cf5", "#0a47b8"], face: ["#1f7cf0", "#3d9bff"], glow: "rgba(30,120,255,0.55)" },
+  admin: { rim: ["#fff3b8", "#f2c03a", "#9a6a05"], face: ["#e0a416", "#ffd45c"], glow: "rgba(255,196,60,0.55)" },
+} as const;
+
+function scallop(ctx: Ctx, cx: number, cy: number, r: number) {
+  const n = 12;
+  const steps = 96;
+  ctx.beginPath();
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    const rr = r * (0.92 + 0.08 * Math.cos(n * a));
+    const x = cx + Math.cos(a) * rr;
+    const y = cy + Math.sin(a) * rr;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+}
+
+function drawSeal(ctx: Ctx, cx: number, cy: number, size: number, kind: "lifetime" | "admin", S: number) {
+  const c = SEALS[kind];
+  const r = size / 2;
+  ctx.save();
+  // soft shadow under the whole seal
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.55)";
+  ctx.shadowBlur = size * 0.32 * S;
+  ctx.shadowOffsetY = size * 0.1 * S;
+  scallop(ctx, cx, cy, r);
+  ctx.fillStyle = c.rim[1];
+  ctx.fill();
+  ctx.restore();
+  // rim: light from the top-left, shade at the bottom-right
+  const rim = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+  rim.addColorStop(0, c.rim[0]);
+  rim.addColorStop(0.5, c.rim[1]);
+  rim.addColorStop(1, c.rim[2]);
+  scallop(ctx, cx, cy, r);
+  ctx.fillStyle = rim;
+  ctx.fill();
+  // the dish: lit from the opposite side, so the rim reads as a raised edge
+  const face = ctx.createLinearGradient(cx - r * 0.7, cy - r * 0.7, cx + r * 0.7, cy + r * 0.7);
+  face.addColorStop(0, c.face[0]);
+  face.addColorStop(1, c.face[1]);
+  scallop(ctx, cx, cy, r * 0.8);
+  ctx.fillStyle = face;
+  ctx.fill();
+  ctx.lineWidth = Math.max(1, size * 0.02);
+  ctx.strokeStyle = "rgba(255,255,255,0.28)";
+  ctx.stroke();
+  // gloss
+  ctx.save();
+  scallop(ctx, cx, cy, r * 0.8);
+  ctx.clip();
+  const gloss = ctx.createLinearGradient(cx, cy - r, cx, cy + r * 0.1);
+  gloss.addColorStop(0, "rgba(255,255,255,0.5)");
+  gloss.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = gloss;
+  ctx.beginPath();
+  ctx.ellipse(cx - r * 0.1, cy - r * 0.32, r * 0.78, r * 0.5, -0.25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  // the check
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.4)";
+  ctx.shadowBlur = size * 0.1 * S;
+  ctx.shadowOffsetY = size * 0.04 * S;
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = size * 0.115;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(cx - r * 0.34, cy + r * 0.02);
+  ctx.lineTo(cx - r * 0.08, cy + r * 0.28);
+  ctx.lineTo(cx + r * 0.38, cy - r * 0.24);
+  ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+}
+
+interface BrandGeom { W: number; padX: number; padTop: number; brandH: number; px: (n: number) => number; /** 1 = the trade card; the P&L card runs smaller */ k?: number }
 interface FootGeom { H: number; padX: number; padBottom: number; footH: number; px: (n: number) => number }
 
 /** Logo, name and (optionally) the date: the top row of every card. */
 function drawBrandRow(ctx: Ctx, spec: CardSpec, S: number, g: BrandGeom, brand: number) {
   const o = spec.options;
-  const { W, padX, padTop, brandH, px } = g;
+  const { W, padX, padTop, brandH } = g;
+  const k = g.k ?? 1;
+  const px = (n: number) => g.px(n * k);
   ctx.save();
   ctx.globalAlpha = brand;
   ctx.translate(0, (1 - brand) * -24);
@@ -392,7 +479,10 @@ function drawBrandRow(ctx: Ctx, spec: CardSpec, S: number, g: BrandGeom, brand: 
     x += text(ctx, S, "ESSENCE", x, cy + 1, { font: `800 ${px(44)}px ${FONT}`, color: "#ffffff", base: "middle", shadow: true, ls: -0.02 * px(44) }) + px(20);
   }
   if (o.showLogo && o.showUsername) x += text(ctx, S, "×", x, cy + 1, { font: `500 ${px(40)}px ${FONT}`, color: "rgba(255,255,255,0.7)", base: "middle", shadow: true }) + px(20);
-  if (o.showUsername) text(ctx, S, spec.displayName.toLowerCase(), x, cy + 1, { font: `600 ${px(44)}px ${FONT}`, color: "#ffffff", base: "middle", shadow: true });
+  if (o.showUsername) {
+    x += text(ctx, S, spec.displayName.toLowerCase(), x, cy + 1, { font: `600 ${px(44)}px ${FONT}`, color: "#ffffff", base: "middle", shadow: true });
+    if (spec.badge) drawSeal(ctx, x + px(16) + px(25), cy, px(50), spec.badge, S);
+  }
   if (spec.dateLabel) text(ctx, S, spec.dateLabel, W - padX, cy + 1, { font: `600 ${px(30)}px ${FONT}`, color: "rgba(255,255,255,0.6)", align: "right", base: "middle", shadow: true });
   ctx.restore();
 }
@@ -409,7 +499,6 @@ function drawFooterRow(ctx: Ctx, spec: CardSpec, S: number, g: FootGeom, footer:
   const gap = px(20);
   let x = padX;
   if (o.showUsername) {
-    x += text(ctx, S, "𝕏", x, cy + 1, { font: `800 ${fs}px ${FONT}`, color: "rgba(255,255,255,0.85)", base: "middle", shadow: true }) + gap;
     x += text(ctx, S, spec.handle, x, cy + 1, { font, color: "rgba(255,255,255,0.85)", base: "middle", shadow: true }) + gap;
     x += text(ctx, S, "|", x, cy + 1, { font, color: "rgba(255,255,255,0.35)", base: "middle", shadow: true }) + gap;
   }
@@ -502,7 +591,7 @@ function paintPnl(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (typeof TH
   const footer = phase(p, 0.14, 0.28);
   const count = phase(p, 0.1, 0.55);
 
-  drawBrandRow(ctx, spec, S, { W, padX, padTop, brandH, px }, brand);
+  drawBrandRow(ctx, spec, S, { W, padX, padTop, brandH, px, k: 0.78 }, brand);
 
   const asPct = o.hideAmount && d.pct !== null;
   const target = asPct ? (d.pct as number) : d.amount;
@@ -518,11 +607,11 @@ function paintPnl(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (typeof TH
   const ls = (fs: number) => -0.02 * fs;
   const baseFs = px(landscape ? 230 : 214);
   const fontAt = (fs: number) => `800 ${fs}px ${FONT}`;
-  const widthAt = (fs: number) => tabularWidth(ctx, finalStr, fontAt(fs), ls(fs)) + fs * 0.62;
+  const widthAt = (fs: number) => tabularWidth(ctx, finalStr, fontAt(fs), ls(fs)) + fs * 0.48;
   const fs = Math.min(baseFs, Math.floor((baseFs * cw * 0.96) / widthAt(baseFs)));
-  const triW = fs * 0.5;
-  const triH = fs * 0.44;
-  const gap = fs * 0.16;
+  const triW = fs * 0.34;
+  const triH = fs * 0.3;
+  const gap = fs * 0.14;
   const textW = tabularWidth(ctx, finalStr, fontAt(fs), ls(fs));
   const groupW = triW + gap + textW;
 
