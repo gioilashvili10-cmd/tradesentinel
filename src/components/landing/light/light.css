@@ -691,3 +691,24 @@ html body .es .es-sec-pop b { color: var(--nm-ink) !important; font-weight: 600;
 html body .es .es-sec-pop-foot a { text-decoration: underline; text-underline-offset: 3px; color: var(--nm-ink) !important; }
 @media (prefers-reduced-motion: reduce) { .es .es-sec-pop { animation: none; } }
 
+/* ---------- landing figures: heavy deep-ink numerals (same look as the dashboard P&L) ----------
+   Near-black ink with a soft cool diagonal sheen, lifted off the surface by a diffuse drop-shadow (a filter, because text-shadow
+   would show through clipped text). Applies to the KPI numbers, the review stats and the pricing amounts. Only the price flows. */
+@property --es-s { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes es-flow { from { --es-s: 0em; } to { --es-s: 6em; } }
+html body .es .es-num, html body .es .es-rv-stats b, html body .es #pricing .es-amt b, html body .es .es-amt b {
+  --es-s: 1.2em; --es-c1: #111111; --es-c2: #2d3345; --es-c3: #9aa4bd; --es-sh: 0, 0, 0;
+  font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif; font-weight: 800; letter-spacing: -0.045em; line-height: 1;
+  color: transparent !important; text-shadow: none !important;
+  background-image: repeating-linear-gradient(135deg,
+    var(--es-c1) calc(var(--es-s) + 0em), var(--es-c1) calc(var(--es-s) + 2.4em), var(--es-c2) calc(var(--es-s) + 3.5em),
+    var(--es-c3) calc(var(--es-s) + 4.3em), var(--es-c2) calc(var(--es-s) + 5.1em), var(--es-c1) calc(var(--es-s) + 6em));
+  background-repeat: no-repeat; -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 2px 3px rgba(var(--es-sh), .10)) drop-shadow(0 7px 10px rgba(var(--es-sh), .13)) drop-shadow(0 14px 20px rgba(var(--es-sh), .10)) !important;
+  padding: .06em .14em .12em .04em; margin: -.06em -.14em -.12em -.04em; -webkit-font-smoothing: antialiased;
+}
+/* positive KPI: the same ink, deep green */
+html body .es .es-num.is-pos, html body .es .es-rv-stats b.is-pos { --es-c1: #0c3a2a; --es-c2: #166a4e; --es-c3: #86c9ad; --es-sh: 12, 58, 42; }
+/* prices are the big ones: larger, and the sheen slowly flows across */
+html body .es .es-amt b { font-size: clamp(3rem, 5.6vw, 4.2rem); animation: es-flow 7s linear infinite; }
+@media (prefers-reduced-motion: reduce) { html body .es .es-amt b { animation: none; } }
