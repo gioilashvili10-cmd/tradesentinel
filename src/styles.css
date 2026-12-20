@@ -4910,17 +4910,22 @@ html .metric-num.gp-hero-num.gp-hero-num {
   margin: -0.08em -0.16em -0.14em -0.06em;
   -webkit-font-smoothing: antialiased;
 }
-/* loss: same weight in a deep oxblood (no neon) */
+/* loss: same weight, in the user's loss colour. --gp-neg-* are computed in theme-preferences (heroInkVars) so they keep real contrast on any canvas;
+   the hex fallbacks keep the figure visible before that runs. No color-mix(): an unsupported value would make the clipped text invisible. */
 html .metric-num.gp-hero-num.gp-hero-num.neon-neg {
-  --gp-top: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 72%, #2a1a1c);
-  --gp-mid: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 55%, #140a0b);
-  --gp-bot: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 38%, #070304);
+  --gp-top: var(--gp-neg-top, #9a4a4f);
+  --gp-mid: var(--gp-neg-mid, #6e2a2f);
+  --gp-bot: var(--gp-neg-bot, #3d1417);
   --gp-sh: 48, 14, 18;
 }
-/* dark canvas: bright ink, deeper shadows, a cool-grey sheen that is visible on near-white */
-html:not(.light-canvas) .metric-num.gp-hero-num.gp-hero-num { --gp-top: #ffffff; --gp-mid: #eef0f7; --gp-bot: #c4cbdc; --gp-sheen: 90, 100, 135; --gp-sheen-a: .8; --gp-gloss: .0; --gp-sh: 0, 0, 0; --gp-a1: .45; --gp-a2: .45; --gp-a3: .38; }
-html:not(.light-canvas) .metric-num.gp-hero-num.gp-hero-num.neon-neg {
-  --gp-top: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 55%, white); --gp-mid: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 85%, white); --gp-bot: rgb(var(--theme-neg-rgb));
+/* canvas too dark for dark ink (set by theme-preferences from real contrast): bright ink, deeper shadows, a cool-grey sheen that is visible on near-white */
+html.hero-ink-light .metric-num.gp-hero-num.gp-hero-num { --gp-top: #ffffff; --gp-mid: #eef0f7; --gp-bot: #c4cbdc; --gp-sheen: 90, 100, 135; --gp-sheen-a: .8; --gp-gloss: .0; --gp-sh: 0, 0, 0; --gp-a1: .45; --gp-a2: .45; --gp-a3: .38; }
+html.hero-ink-light .metric-num.gp-hero-num.gp-hero-num.neon-neg {
+  --gp-top: var(--gp-neg-top, #ffb4b8); --gp-mid: var(--gp-neg-mid, #ff8d94); --gp-bot: var(--gp-neg-bot, #e5484d);
+}
+/* no clipped-text support: plain readable colour instead of transparent text */
+@supports not ((-webkit-background-clip: text) or (background-clip: text)) {
+  html .metric-num.gp-hero-num.gp-hero-num { color: var(--gp-mid) !important; background-image: none !important; animation: none; }
 }
 @media (prefers-reduced-motion: reduce) { html .metric-num.gp-hero-num.gp-hero-num { animation: none; --gp-s: -1em; } }
 html.perf-lite .metric-num.gp-hero-num.gp-hero-num { animation: none; --gp-s: -1em; }

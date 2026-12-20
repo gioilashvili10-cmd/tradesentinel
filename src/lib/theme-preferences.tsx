@@ -172,6 +172,43 @@ function luminance(hex: string): number {
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 }
 
+function contrastRatio(a: string, b: string): number {
+  const la = luminance(a), lb = luminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/**
+ * The big Daily P&L figure is painted as clipped text, so a bad colour makes it vanish. Its ink is therefore chosen by
+ * real contrast against the canvas, independent of the app-wide light/dark switch (which flips at 0.45 and leaves a mid-tone
+ * band where white-on-grey is weak): near-black ink when the canvas is lighter than ~0.18, bright ink otherwise. The loss
+ * palette is the user's negative colour, darkened (or lightened) just enough to stay readable on that canvas (>= 3.2:1, the large-text bar: the figure is 64px+ and heavy).
+ */
+export function heroInkVars(bgColor: string, negColor: string): { inkLight: boolean; vars: Record<string, string> } {
+  const inkLight = luminance(bgColor) <= 0.18;
+  const neg = hexToRgb(negColor);
+  const negHex = `#${[neg.r, neg.g, neg.b].map((n) => n.toString(16).padStart(2, "0")).join("")}`;
+  const recipe = inkLight
+    ? (k: number) => [
+        mixHex(mixHex(negHex, "#ffffff", 0.45), "#ffffff", k),
+        mixHex(mixHex(negHex, "#ffffff", 0.15), "#ffffff", k),
+        mixHex(negHex, "#ffffff", k),
+      ]
+    : (k: number) => [
+        mixHex(mixHex("#2a1a1c", negHex, 0.72), "#050203", k),
+        mixHex(mixHex("#140a0b", negHex, 0.55), "#050203", k),
+        mixHex(mixHex("#070304", negHex, 0.38), "#050203", k),
+      ];
+  let ink = recipe(0);
+  for (let k = 0; k <= 0.9; k += 0.05) {
+    ink = recipe(k);
+    if (ink.every((c) => contrastRatio(c, bgColor) >= 3.2)) break;
+  }
+  return {
+    inkLight,
+    vars: { "--gp-neg-top": ink[0], "--gp-neg-mid": ink[1], "--gp-neg-bot": ink[2] },
+  };
+}
+
 function mixHex(hex: string, withHex: string, pct: number): string {
   const a = hexToRgb(hex);
   const b = hexToRgb(withHex);
@@ -258,6 +295,9 @@ function apply(prefs: ThemePrefs) {
   const tint = isLight ? "#000000" : "#ffffff";
   const elev = hexToRgb(mixHex(prefs.bgColor, tint, 0.055));
   root.classList.toggle("light-canvas", isLight);
+  const hero = heroInkVars(prefs.bgColor, prefs.negColor);
+  root.classList.toggle("hero-ink-light", hero.inkLight);
+  for (const [k, v] of Object.entries(hero.vars)) root.style.setProperty(k, v);
   root.style.setProperty("color-scheme", isLight ? "light" : "dark");
   root.style.setProperty("--tint-rgb", isLight ? "0, 0, 0" : "255, 255, 255");
   root.style.setProperty("--background", prefs.bgColor);
