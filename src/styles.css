@@ -4788,6 +4788,11 @@ html.light-canvas {
   box-shadow: var(--card-shadow);
 }
 html.light-canvas .premium-card::before { opacity: 0; }
+/* html.no-glow (the default) blanket-removes every .premium-card box-shadow, which also stripped this raised relief */
+:is(html[data-cards="solid"], html:not([data-cards])).light-canvas.no-glow .premium-card:not(.cs-stage *),
+:is(html[data-cards="solid"], html:not([data-cards])).light-canvas.no-glow .dashboard-widget:not(.cs-stage *) { box-shadow: var(--card-shadow) !important; }
+:is(html[data-cards="solid"], html:not([data-cards])).light-canvas.no-glow .premium-card:not(.cs-stage *):hover,
+:is(html[data-cards="solid"], html:not([data-cards])).light-canvas.no-glow .dashboard-widget:not(.cs-stage *):hover { box-shadow: var(--card-shadow-hover) !important; }
 :is(html[data-cards="solid"], html:not([data-cards])).light-canvas .premium-card:not(.cs-stage *):hover,
 :is(html[data-cards="solid"], html:not([data-cards])).light-canvas .dashboard-widget:not(.cs-stage *):hover {
   border-color: transparent;
