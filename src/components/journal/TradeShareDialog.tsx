@@ -86,7 +86,6 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
   const [status, setStatus] = useState<string | null>(null);
   const statusElRef = useRef<HTMLDivElement>(null);
   // how much of a long backdrop video goes into the export (the card is a short clip: a minute of 1080p60 is slow for nothing)
-  const [clipSec, setClipSec] = useState(15);
   const [exportQ, setExportQ] = useState<ExportQuality>(guessExportQuality);
   // The card is one canvas drawing: the preview, the PNG and every frame of the video come from the same code.
   const [canvasEl, setCanvasEl] = useState<HTMLCanvasElement | null>(null);
@@ -524,7 +523,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
               toast.warning("Couldn't read that audio — exporting without sound.");
             }
           }
-          const durMs = vid && Number.isFinite(vid.duration) && vid.duration > 0 ? Math.min(clipSec * 1000, vid.duration * 1000) : 0;
+          const durMs = vid && Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration * 1000 : 0;
           setStatus("Rendering…");
           // if no frame has been finished for 20 s the export is abandoned and the standard recorder takes over
           let beat = performance.now();
@@ -601,7 +600,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
       const stream = canvas.captureStream(OUT_FPS);
 
       // optional soundtrack
-      const vidDurMs = vid && Number.isFinite(vid.duration) && vid.duration > 0 ? Math.min(clipSec * 1000, vid.duration * 1000) : 0;
+      const vidDurMs = vid && Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration * 1000 : 0;
       const TOTAL_MS = Math.max(animMs + HOLD_MS, vidDurMs);
       const totalSec = TOTAL_MS / 1000;
       let audioReady = false;
@@ -870,22 +869,6 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
                   onChange={(e) => { const f = e.target.files?.[0]; if (f) pickAudio(f); e.target.value = ""; }} />
               </div>
               {bgVideoUrl && !audioFile && <Chip label="Use the video's sound" on={useVideoSound} onChange={setUseVideoSound} />}
-              {bgVideoUrl && (
-                <div className="flex items-center gap-1.5" title="How much of the backdrop video is exported. Shorter exports finish much faster.">
-                  <span className="ss-lab shrink-0 text-[11px]">Length</span>
-                  {[10, 15, 30, 60].map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      aria-pressed={clipSec === n}
-                      onClick={() => setClipSec(n)}
-                      className="ss-opt h-8 flex-1 text-xs font-medium"
-                    >
-                      {n}s
-                    </button>
-                  ))}
-                </div>
-              )}
               {((!pnl && options.showChart) || bgImage || bgVideoUrl) && (
                 <Meter label="Backdrop dim" value={Math.round(options.dim * 100)}>
                   <Slider value={[options.dim * 100]} min={0} max={80} step={5} onValueChange={([v]) => set("dim", v / 100)} />
