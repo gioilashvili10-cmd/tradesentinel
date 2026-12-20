@@ -1,6 +1,7 @@
 import { useLang } from "@/lib/i18n";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { GalaxyIcon } from "@/components/icons/GalaxyIcon";
+import { ISLAND_ICONS } from "@/components/icons/IslandIcons";
 import { memo, useLayoutEffect, useMemo, useRef } from "react";
 import { CalendarDays, Newspaper, FlaskConical, LayoutDashboard, ListChecks, NotebookPen, PencilLine, PenTool, ShieldCheck } from "lucide-react";
 import { useIsAdmin } from "@/hooks/use-is-admin";
@@ -114,7 +115,7 @@ function IslandNavComponent() {
         const active = pathname.startsWith(item.url);
         return (
           <Link key={item.url} to={item.url} data-url={item.url} title={t(item.title)} aria-label={t(item.title)} aria-current={active ? "page" : undefined} className={`isl-nav-item ${active ? "is-active" : ""}`} onPointerMove={keyTilt} onPointerLeave={keyRest}>
-            <item.icon className="isl-nav-icon" strokeWidth={1.7} />
+            {(() => { const Soft = ISLAND_ICONS[item.url]; return Soft ? <Soft className="isl-nav-icon" /> : <item.icon className="isl-nav-icon" strokeWidth={1.7} />; })()}
           </Link>
         );
       })}
