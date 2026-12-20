@@ -21,7 +21,6 @@ import {
   type CardBackdrop,
   type PnlCardData,
   type ShareRatio,
-  type ShareTheme,
   type TradeShareOptions,
 } from "@/lib/shareCard/model";
 import { drawCard, releaseCardLayers, renderCardCanvas } from "@/lib/shareCard/draw";
@@ -37,12 +36,6 @@ interface Props {
 }
 
 const RATIO_LIST: ShareRatio[] = ["4:5", "1:1", "9:16", "16:9"];
-const THEME_LIST: Array<{ id: ShareTheme; label: string; swatch: string }> = [
-  { id: "midnight", label: "Midnight", swatch: "#5ce39a" },
-  { id: "emerald", label: "Emerald", swatch: "#34d399" },
-  { id: "mono", label: "Mono", swatch: "#e5e5e5" },
-  { id: "sunset", label: "Sunset", swatch: "#fb923c" },
-];
 
 const PREVIEW_BOUNDS: Record<ShareRatio, { w: number; h: number }> = {
   "9:16": { w: 390, h: 680 },
@@ -789,22 +782,6 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
                     className="ss-opt h-8 text-[11px] font-semibold tabular-nums"
                   >
                     {r}
-                  </button>
-                ))}
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                {THEME_LIST.map((th) => (
-                  <button
-                    key={th.id}
-                    type="button"
-                    title={th.label}
-                    aria-label={th.label}
-                    aria-pressed={options.theme === th.id}
-                    onClick={() => set("theme", th.id)}
-                    className="ss-opt h-8 justify-center gap-1.5 text-[11px] font-medium"
-                  >
-                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: th.swatch, boxShadow: "inset 0 0 0 1px rgba(35,39,58,.18)" }} />
-                    {th.label}
                   </button>
                 ))}
               </div>
