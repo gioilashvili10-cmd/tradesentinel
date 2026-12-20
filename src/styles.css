@@ -4842,6 +4842,7 @@ html.light-canvas {
 }
 html .metric-num.gp-hero-num.gp-hero-num {
   --gp-c1: #f3f5f9; --gp-c2: #9ca6bb; --gp-c3: #566077;
+  --gp-ext: 14, 17, 24;
   color: transparent !important;
   background-image: repeating-linear-gradient(135deg,
     var(--gp-c1) calc(var(--gp-s) + 0em),
@@ -4856,16 +4857,20 @@ html .metric-num.gp-hero-num.gp-hero-num {
   background-clip: text;
   text-shadow: none !important;
   /* !important: html.no-glow (the default) strips filter from every .metric-num, which would erase the relief */
+  /* three hard 1px steps down-right = a thin extruded edge (the "3D" depth), then the soft light and shade on top */
   filter:
+    drop-shadow(1px 1px 0 rgba(var(--gp-ext), 0.9))
+    drop-shadow(1px 1px 0 rgba(var(--gp-ext), 0.9))
+    drop-shadow(1px 1px 0 rgba(var(--gp-ext), 0.9))
     drop-shadow(-2px -2px 3px rgba(var(--rl-hi), var(--rl-hi-a)))
-    drop-shadow(3px 5px 5px rgba(var(--rl-lo), var(--rl-lo-a))) !important;
+    drop-shadow(3px 6px 6px rgba(var(--rl-lo), var(--rl-lo-a))) !important;
   animation: gp-flow 7s linear infinite;
   /* the clipped-text paint area is the element box: pad it so the last glyph and the shadows are never cut off,
      and pull the layout back with the same negative margin */
   padding: 0.08em 0.16em 0.14em 0.06em;
   margin: -0.08em -0.16em -0.14em -0.06em;
 }
-html.light-canvas .metric-num.gp-hero-num { --gp-c1: #07090e; --gp-c2: #2b3244; --gp-c3: #98a2bd; }
+html.light-canvas .metric-num.gp-hero-num { --gp-c1: #07090e; --gp-c2: #2b3244; --gp-c3: #98a2bd; --gp-ext: 150, 163, 188; }
 html .metric-num.gp-hero-num.neon-neg { --gp-c1: #ffb3b6; --gp-c2: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 88%, white); --gp-c3: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 60%, black); }
 html.light-canvas .metric-num.gp-hero-num.neon-neg { --gp-c1: #2a0709; --gp-c2: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 75%, black); --gp-c3: color-mix(in srgb, rgb(var(--theme-neg-rgb)) 55%, white); }
 .gp-hero-num .gp-cur, .gp-hero-num .gp-dec { opacity: 0.85; }
