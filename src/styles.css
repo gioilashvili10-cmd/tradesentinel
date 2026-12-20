@@ -4832,6 +4832,22 @@ html {
   --rl-raise-sm: -3px -3px 7px rgba(var(--rl-hi), var(--rl-hi-a)), 3px 4px 8px rgba(var(--rl-lo), var(--rl-lo-a));
   --rl-sink: inset 3px 4px 8px rgba(var(--rl-lo), var(--rl-lo-a)), inset -3px -3px 7px rgba(var(--rl-hi), var(--rl-hi-a));
 }
+
+/* Neumorphism needs the page to be the same colour as the card, so its white "light" side is invisible. Over a photo or a
+   video (Custom background) that white side shows up as a glow around every card: keep the rim and the shade, drop the halo. */
+html.has-bgmedia.light-canvas {
+  --card-shadow:
+    inset 1.5px 1.5px 1px rgba(255, 255, 255, 0.95),
+    inset -1.5px -1.5px 2px rgba(var(--sh-rgb), 0.07),
+    2px 3px 6px rgba(0, 0, 0, 0.1),
+    8px 12px 26px -6px rgba(0, 0, 0, 0.32);
+  --card-shadow-hover:
+    inset 1.5px 1.5px 1px rgba(255, 255, 255, 1),
+    inset -1.5px -1.5px 2px rgba(var(--sh-rgb), 0.08),
+    3px 4px 8px rgba(0, 0, 0, 0.12),
+    10px 16px 32px -6px rgba(0, 0, 0, 0.36);
+  --rl-hi-a: 0;
+}
 html.light-canvas {
   --rl-hi: 255, 255, 255; --rl-hi-a: 0.9;
   --rl-lo: 76, 92, 124;   --rl-lo-a: 0.22;
