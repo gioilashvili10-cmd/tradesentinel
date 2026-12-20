@@ -449,7 +449,7 @@ function drawSeal(ctx: Ctx, cx: number, cy: number, size: number, kind: "lifetim
 }
 
 interface BrandGeom { W: number; padX: number; padTop: number; brandH: number; px: (n: number) => number; /** 1 = the trade card; the P&L card runs smaller */ k?: number }
-interface FootGeom { H: number; padX: number; padBottom: number; footH: number; px: (n: number) => number }
+interface FootGeom { H: number; padX: number; padBottom: number; footH: number; px: (n: number) => number; /** the P&L card keeps the handle out of the footer */ siteOnly?: boolean }
 
 /** Logo, name and (optionally) the date: the top row of every card. */
 function drawBrandRow(ctx: Ctx, spec: CardSpec, S: number, g: BrandGeom, brand: number) {
@@ -498,7 +498,7 @@ function drawFooterRow(ctx: Ctx, spec: CardSpec, S: number, g: FootGeom, footer:
   const cy = H - padBottom - footH / 2;
   const gap = px(20);
   let x = padX;
-  if (o.showUsername) {
+  if (o.showUsername && !g.siteOnly) {
     x += text(ctx, S, spec.handle, x, cy + 1, { font, color: "rgba(255,255,255,0.85)", base: "middle", shadow: true }) + gap;
     x += text(ctx, S, "|", x, cy + 1, { font, color: "rgba(255,255,255,0.35)", base: "middle", shadow: true }) + gap;
   }
@@ -512,6 +512,72 @@ function drawFooterRow(ctx: Ctx, spec: CardSpec, S: number, g: FootGeom, footer:
   ctx.restore();
   x += fs + gap * 0.4;
   text(ctx, S, "tradesentinel.co", x, cy + 1, { font, color: "rgba(255,255,255,0.85)", base: "middle", shadow: true });
+  ctx.restore();
+}
+
+/** The bottom-centre signature of the P&L card: logo, "Essence", × and the name with the verified seal. */
+function brandParts(ctx: Ctx, spec: CardSpec, px: (n: number) => number) {
+  const o = spec.options;
+  const parts: Array<{ w: number; draw: (S: number, x: number, cy: number) => void }> = [];
+  const fs = px(36);
+  const wordFont = `600 ${fs}px ${FONT}`;
+  const gap = px(14);
+  if (o.showLogo) {
+    const ls = px(38);
+    parts.push({
+      w: ls,
+      draw: (_S, x, cy) => {
+        ctx.save();
+        ctx.translate(x, cy - ls / 2);
+        ctx.scale(ls / 100, ls / 100);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill(LOGO, "evenodd");
+        ctx.restore();
+      },
+    });
+    const w = measure(ctx, "Essence", wordFont, -0.01 * fs);
+    parts.push({ w, draw: (S, x, cy) => void text(ctx, S, "Essence", x, cy + 1, { font: wordFont, color: "#ffffff", base: "middle", shadow: true, ls: -0.01 * fs }) });
+  }
+  if (o.showLogo && o.showUsername) {
+    const xf = `500 ${px(30)}px ${FONT}`;
+    parts.push({ w: measure(ctx, "×", xf, 0), draw: (S, x, cy) => void text(ctx, S, "×", x, cy + 1, { font: xf, color: "rgba(255,255,255,0.65)", base: "middle", shadow: true }) });
+  }
+  if (o.showUsername) {
+    const name = spec.displayName.toLowerCase();
+    parts.push({ w: measure(ctx, name, wordFont, 0), draw: (S, x, cy) => void text(ctx, S, name, x, cy + 1, { font: wordFont, color: "#ffffff", base: "middle", shadow: true }) });
+    if (spec.badge) {
+      const sz = px(38);
+      const kind = spec.badge;
+      parts.push({ w: sz, draw: (S, x, cy) => drawSeal(ctx, x + sz / 2, cy, sz, kind, S) });
+    }
+  }
+  const width = parts.reduce((a, b) => a + b.w, 0) + gap * Math.max(0, parts.length - 1);
+  return { parts, gap, width };
+}
+
+/** The date as a small frosted-glass chip (top right): translucent fill, a hairline edge and a bright upper rim. */
+function drawDateChip(ctx: Ctx, S: number, label: string, right: number, cy: number, px: (n: number) => number, alpha: number) {
+  const fs = px(26);
+  const font = `600 ${fs}px ${FONT}`;
+  const w = measure(ctx, label, font, 0.02 * fs) + px(44);
+  const h = px(50);
+  const x = right - w;
+  const y = cy - h / 2;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  const fill = ctx.createLinearGradient(0, y, 0, y + h);
+  fill.addColorStop(0, "rgba(255,255,255,0.16)");
+  fill.addColorStop(1, "rgba(255,255,255,0.05)");
+  ctx.fillStyle = fill;
+  roundRect(ctx, x, y, w, h, h / 2);
+  ctx.fill();
+  const edge = ctx.createLinearGradient(0, y, 0, y + h);
+  edge.addColorStop(0, "rgba(255,255,255,0.34)");
+  edge.addColorStop(1, "rgba(255,255,255,0.08)");
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  text(ctx, S, label, x + w / 2, cy + 1, { font, color: "rgba(255,255,255,0.6)", align: "center", base: "middle", ls: 0.02 * fs });
   ctx.restore();
 }
 
@@ -591,8 +657,6 @@ function paintPnl(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (typeof TH
   const footer = phase(p, 0.14, 0.28);
   const count = phase(p, 0.1, 0.55);
 
-  drawBrandRow(ctx, spec, S, { W, padX, padTop, brandH, px, k: 0.78 }, brand);
-
   const asPct = o.hideAmount && d.pct !== null;
   const target = asPct ? (d.pct as number) : d.amount;
   const pos = target >= 0;
@@ -616,13 +680,10 @@ function paintPnl(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (typeof TH
   const groupW = triW + gap + textW;
 
   const titleFs = px(landscape ? 30 : 32);
-  const rangeFs = px(landscape ? 46 : 50);
   const badgeFs = px(landscape ? 26 : 28);
   const badgeH = px(landscape ? 62 : 68);
-  const gTitle = px(18);
   const gFig = px(landscape ? 26 : 38);
   const gBadge = px(landscape ? 40 : 52);
-  const showRange = o.showDate && !!d.range;
   const badgeText = o.showSize
     ? d.accounts > 1
       ? `${d.accounts} ACCOUNTS`
@@ -630,9 +691,15 @@ function paintPnl(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (typeof TH
         ? `${d.trades} ${d.trades === 1 ? "TRADE" : "TRADES"}`
         : ""
     : "";
-  const blockH = titleFs * 1.2 + (showRange ? gTitle + rangeFs * 1.2 : 0) + gFig + fs * 0.96 + (badgeText ? gBadge + badgeH : 0);
+  // the signature sits bottom-centre; when the site on the left would touch it, it moves up a row
+  const sigFs = px(30);
+  const siteW = sigFs + px(20) * 0.4 + measure(ctx, "tradesentinel.co", `600 ${sigFs}px ${FONT}`, 0);
+  const sig = brandParts(ctx, spec, px);
+  const sigRoom = W / 2 - sig.width / 2 - (padX + siteW) >= px(36);
+  const sigLift = sig.parts.length && !sigRoom ? px(58) : 0;
+  const blockH = titleFs * 1.2 + gFig + fs * 0.96 + (badgeText ? gBadge + badgeH : 0);
   const zoneTop = padTop + brandH;
-  const zoneBottom = H - padBottom - footH;
+  const zoneBottom = H - padBottom - footH - sigLift;
   let y = zoneTop + (zoneBottom - zoneTop - blockH) / 2 - px(10);
 
   // title + range
@@ -649,15 +716,6 @@ function paintPnl(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (typeof TH
   });
   ctx.restore();
   y += titleFs * 1.2;
-  if (showRange) {
-    y += gTitle;
-    ctx.save();
-    ctx.globalAlpha = rangeA;
-    ctx.translate(0, (1 - rangeA) * 16);
-    text(ctx, S, d.range, W / 2, y + rangeFs * 0.6, { font: `600 ${rangeFs}px ${FONT}`, color: "#ffffff", align: "center", base: "middle", shadow: true, ls: -0.01 * rangeFs });
-    ctx.restore();
-    y += rangeFs * 1.2;
-  }
   y += gFig;
 
   // figure
@@ -705,7 +763,23 @@ function paintPnl(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (typeof TH
     ctx.restore();
   }
 
-  drawFooterRow(ctx, spec, S, { H, padX, padBottom, footH, px }, footer);
+  // date chip, top right
+  if (o.showDate && d.range) drawDateChip(ctx, S, d.range, W - padX, padTop + brandH / 2, px, rangeA);
+
+  drawFooterRow(ctx, spec, S, { H, padX, padBottom, footH, px, siteOnly: true }, footer);
+
+  // signature, bottom centre
+  if (sig.parts.length) {
+    const cy = H - padBottom - footH / 2 - sigLift;
+    let x = (W - sig.width) / 2;
+    ctx.save();
+    ctx.globalAlpha = brand;
+    for (const part of sig.parts) {
+      part.draw(S, x, cy);
+      x += part.w + sig.gap;
+    }
+    ctx.restore();
+  }
 }
 
 /**
