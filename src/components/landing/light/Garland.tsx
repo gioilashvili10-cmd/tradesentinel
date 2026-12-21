@@ -365,53 +365,111 @@ export function Garland() {
 
   useEffect(() => {
     const el = box.current;
-    const canvas = cv.current;
+    const flat = cv.current;
     const card = el?.parentElement;
-    if (!el || !canvas || !card) return;
+    if (!el || !flat || !card) return;
+
+    let handle: { destroy(): void } | null = null;
+    let gen = 0;
+    let started = false;
     let raf = 0;
-    const draw = () => {
+
+    const drawFlat = (W: number, H: number, radius: number) => {
+      flat.style.display = "block";
+      setLights(paint(flat, W, H, Math.max(radius, 12), Math.min(2, window.devicePixelRatio || 1)));
+    };
+
+    const draw = async () => {
+      const mine = ++gen;
       const W = card.clientWidth;
       const H = card.clientHeight;
       if (W < 120 || H < 120) return;
       const radius = Math.min(parseFloat(getComputedStyle(card).borderTopLeftRadius) || 28, W / 3, H / 3);
       el.style.width = `${W + PAD * 2}px`;
       el.style.height = `${H + PAD * 2}px`;
-      setLights(paint(canvas, W, H, Math.max(radius, 12), Math.min(2, window.devicePixelRatio || 1)));
+      handle?.destroy();
+      handle = null;
+
+      // phones with little power, and anyone with the lite mode on, get the light flat version
+      const lite = document.documentElement.classList.contains("perf-lite") || (navigator.hardwareConcurrency || 4) <= 2;
+      if (lite) return drawFlat(W, H, radius);
+      try {
+        const { createGarland3D } = await import("./garland3d");
+        if (mine !== gen) return;
+        const h = await createGarland3D({
+          host: el,
+          route: buildRoute(W, H, Math.max(radius - INSET, 12)),
+          OW: W + PAD * 2,
+          OH: H + PAD * 2,
+          dpr: Math.min(2, window.devicePixelRatio || 1),
+          narrow: W < 460,
+          onLost: () => {
+            handle?.destroy();
+            handle = null;
+            drawFlat(W, H, radius);
+          },
+        });
+        if (mine !== gen) {
+          h.destroy();
+          return;
+        }
+        handle = h;
+        flat.style.display = "none";
+        setLights(h.lights);
+      } catch (e) {
+        console.warn("[garland] falling back to the flat garland", e);
+        if (mine === gen) drawFlat(W, H, radius);
+      }
     };
     const schedule = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(draw);
     };
-    schedule();
-    const ro = new ResizeObserver(schedule);
+
+    // build it only when the card is close to the screen, so it never slows down the first load
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (started || !entries.some((e) => e.isIntersecting)) return;
+        started = true;
+        schedule();
+      },
+      { rootMargin: "700px 0px" },
+    );
+    io.observe(card);
+    const ro = new ResizeObserver(() => {
+      if (started) schedule();
+    });
     ro.observe(card);
     return () => {
+      gen++;
       cancelAnimationFrame(raf);
+      io.disconnect();
       ro.disconnect();
+      handle?.destroy();
     };
   }, []);
 
   return (
     <div ref={box} aria-hidden className="es-garland" style={{ position: "absolute", left: -PAD, top: -PAD, pointerEvents: "none", zIndex: 4 }}>
       <style>{`
-        @keyframes es-gl-twinkle { 0%, 100% { opacity: .35; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
-        @media (prefers-reduced-motion: reduce) { .es-gl-light { animation: none !important; opacity: .9 !important; } }
+        @keyframes es-gl-twinkle { 0%, 100% { opacity: .15; transform: scale(.7); } 50% { opacity: .95; transform: scale(1.2); } }
+        @media (prefers-reduced-motion: reduce) { .es-gl-light { animation: none !important; opacity: .6 !important; } }
       `}</style>
-      <canvas ref={cv} style={{ display: "block", width: "100%", height: "100%" }} />
+      <canvas ref={cv} style={{ display: "none", width: "100%", height: "100%" }} />
       {lights.map((l, i) => (
         <span
           key={i}
           className="es-gl-light"
           style={{
             position: "absolute",
-            left: l.x - 3,
-            top: l.y - 3,
-            width: 6,
-            height: 6,
+            left: l.x - 9,
+            top: l.y - 9,
+            width: 18,
+            height: 18,
             borderRadius: "50%",
-            background: l.c,
-            boxShadow: `0 0 6px 2px ${l.c}, 0 0 14px 4px ${l.c}88`,
-            animation: `es-gl-twinkle ${2.2 + (i % 5) * 0.45}s ease-in-out ${(i * 0.37) % 2.4}s infinite`,
+            background: `radial-gradient(circle, ${l.c} 0%, ${l.c}aa 28%, ${l.c}00 70%)`,
+            mixBlendMode: "screen",
+            animation: `es-gl-twinkle ${2.4 + (i % 5) * 0.5}s ease-in-out ${(i * 0.41) % 2.6}s infinite`,
           }}
         />
       ))}
