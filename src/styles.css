@@ -5497,3 +5497,11 @@ html:not(.adm-dark) .adm .lm-img[data-tone="auto"].lm-l { display: none; }
 
 /* ---------- Share dialog: controls dock under the card ---------- */
 .share-silver .ss-dock { border-top: 1px solid rgba(84, 88, 104, .18); box-shadow: 0 -1px 0 rgba(255, 255, 255, .55); }
+
+/* ---------- Share dialog: the "Preview" heading above the card ---------- */
+.share-silver .ss-preview-title {
+  font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; color: var(--ss-ink); text-align: center; user-select: none;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .9), 0 3px 3px rgba(36, 42, 78, .22), 0 12px 24px rgba(36, 42, 78, .38);
+}
+.share-silver .ss-head { padding-right: 0; }
+@media (max-width: 600px) { .share-silver .ss-preview-title { font-size: 24px; } }

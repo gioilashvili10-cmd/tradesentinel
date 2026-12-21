@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { toast } from "@/lib/island-toast";
 import type { Trade } from "@/lib/trades";
-import { Copy, Download, ImagePlus, Loader2, Music, Share2, Video, X } from "lucide-react";
+import { Copy, Download, ImagePlus, Loader2, Music, Video, X } from "lucide-react";
 import { traceChartLine } from "@/lib/chartTrace";
 import { illustrativeLine, loadMarketLine, type TradeLine } from "@/lib/tradeLine";
 import { useServerFn } from "@tanstack/react-start";
@@ -755,11 +755,10 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="share-silver max-h-[94vh] w-[96vw] max-w-[1180px] overflow-y-auto p-0 lg:flex lg:h-[min(94vh,900px)] lg:flex-col lg:overflow-hidden">
-        <DialogHeader className="ss-head px-6 pb-0 pt-6 sm:px-9 lg:shrink-0">
-          <DialogTitle className="flex items-center gap-2 text-base font-semibold">
-            <Share2 className="h-4 w-4 text-primary" />
-            {pnl ? "Share P&L Card" : "Share Trade Card"}
-          </DialogTitle>
+        <DialogHeader className="ss-head px-6 pb-0 pt-6 sm:px-9 sm:text-center lg:shrink-0">
+          {/* the accessible name stays; the visible heading is just "Preview" */}
+          <DialogTitle className="sr-only">{pnl ? "Share P&L Card" : "Share Trade Card"}</DialogTitle>
+          <div aria-hidden className="ss-preview-title">Preview</div>
         </DialogHeader>
 
         <div className="flex flex-col gap-6 p-5 pb-6 sm:px-9 sm:pb-8 sm:pt-4 lg:min-h-0 lg:flex-1">
