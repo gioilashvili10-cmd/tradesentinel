@@ -9,7 +9,6 @@ import {
 import { reducedMotion, useInView, useReveal } from "./hooks";
 import { scrollToId, startSmoothScroll } from "../motion/smooth";
 import { PnlClips } from "./PnlClips";
-import { IceScene } from "./IceScene";
 import { HeroBackdrop } from "./HeroBackdrop";
 import { Garland } from "./Garland";
 import { Snowfall } from "../Snowfall";
@@ -136,18 +135,20 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
               <a key={n.id} href={`#${n.id}`} className={`es-link${active === n.id ? " is-active" : ""}`} onClick={(e) => { e.preventDefault(); go(n.id); }}>{n.label}</a>
             ))}
           </nav>
+          <a href="#top" className="es-brand-mark-link" aria-label="Essence" onClick={(e) => { e.preventDefault(); setMenu(false); scrollToId(null); }}>
+            <img src="/logo-mark.webp" width="28" height="28" alt="" draggable={false} />
+          </a>
           <div className="es-nav-r">
             {signedIn ? (
-              <button className="es-btn es-btn-dark es-btn-sm" onClick={onStart}>Open app <ArrowRight size={15} /></button>
+              <button className="es-nav-cta" onClick={onStart}>Open app <ArrowRight size={13} /></button>
             ) : (
               <>
                 <button className="es-login" onClick={onLogin}>Log in</button>
-                <button className="es-btn es-btn-dark es-btn-sm" onClick={onStart}>Get started <ArrowRight size={15} /></button>
+                <button className="es-nav-cta" onClick={onStart}>Get started <ArrowRight size={13} /></button>
               </>
             )}
           </div>
           <button className="es-burger" aria-label={menu ? "Close menu" : "Open menu"} aria-expanded={menu} aria-controls="es-sheet" onClick={() => setMenu((m) => !m)}><span /></button>
-          <IceScene hidden={menu} />
         </div>
       </header>
       <div id="es-sheet" data-lenis-prevent className={`es-sheet${menu ? " is-open" : ""}`} aria-hidden={!menu} inert={!menu}>
