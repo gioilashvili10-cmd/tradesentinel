@@ -12,7 +12,12 @@
 import type * as T from "three";
 
 type Pt = { x: number; y: number; tx: number; ty: number };
-export type Garland3D = { destroy(): void; lights: { x: number; y: number; c: string }[] };
+export type Garland3D = {
+  destroy(): void;
+  /** Fades out, then removes itself: used when a newer garland has taken over. */
+  retire(): void;
+  lights: { x: number; y: number; c: string }[];
+};
 
 function rng(seed: number) {
   let a = seed >>> 0;
@@ -41,9 +46,10 @@ export async function createGarland3D(opts: {
 
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
-  canvas.style.cssText =
-    "position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;filter:drop-shadow(0 7px 8px rgba(40,50,110,.3))";
+  // a fixed pixel size (not 100%), so an old garland keeps its shape while a new one is being built beside it
+  canvas.style.cssText = `position:absolute;left:0;top:0;width:${OW}px;height:${OH}px;display:block;pointer-events:none;opacity:0;transition:opacity .35s ease;filter:drop-shadow(0 7px 8px rgba(40,50,110,.3))`;
   host.insertBefore(canvas, host.firstChild);
+  void canvas.offsetWidth; // lets the browser see opacity 0 first, so the fade-in really animates
 
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
   if (!renderer.getContext()) {
@@ -442,17 +448,26 @@ export async function createGarland3D(opts: {
   }
 
   renderer.render(scene, camera);
+  requestAnimationFrame(() => (canvas.style.opacity = "1"));
 
+  let gone = false;
+  const destroy = () => {
+    if (gone) return;
+    gone = true;
+    canvas.removeEventListener("webglcontextlost", onLost);
+    disposables.forEach((d) => d.dispose());
+    envTex.dispose();
+    pmrem.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+    canvas.remove();
+  };
   return {
     lights,
-    destroy() {
-      canvas.removeEventListener("webglcontextlost", onLost);
-      disposables.forEach((d) => d.dispose());
-      envTex.dispose();
-      pmrem.dispose();
-      renderer.dispose();
-      renderer.forceContextLoss();
-      canvas.remove();
+    destroy,
+    retire() {
+      canvas.style.opacity = "0";
+      window.setTimeout(destroy, 450);
     },
   };
 }
