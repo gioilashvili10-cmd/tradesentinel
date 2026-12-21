@@ -10,6 +10,7 @@ import { reducedMotion, useInView, useReveal } from "./hooks";
 import { scrollToId, startSmoothScroll } from "../motion/smooth";
 import { PnlClips } from "./PnlClips";
 import { HeroBackdrop } from "./HeroBackdrop";
+import { HeroScene } from "./HeroScene";
 import { Garland } from "./Garland";
 import { Snowfall } from "../Snowfall";
 import { VerifiedSeal } from "@/components/VerifiedSeal";
@@ -66,6 +67,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
   const root = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [photoHero, setPhotoHero] = useState(false); // WebGL missing / lost: show the still picture instead of the 3D scene
   const [active, setActive] = useState("");
   const [cycle, setCycle] = useState<"monthly" | "yearly">("monthly");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -161,8 +163,8 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
         {/* ───────── hero ───────── */}
         <section className="es-hero" aria-labelledby="es-h1">
           <div className="es-frame">
-            <div className="es-hero-panel">
-            <HeroBackdrop />
+            <div className={`es-hero-panel${photoHero ? " is-photo" : ""}`}>
+            {photoHero ? <HeroBackdrop /> : <HeroScene onFail={() => setPhotoHero(true)} />}
             <div className="es-hero-grid">
               <div className="es-hero-copy">
                 <span className="es-badge" data-rv><i aria-hidden />Intelligent trading platform</span>
