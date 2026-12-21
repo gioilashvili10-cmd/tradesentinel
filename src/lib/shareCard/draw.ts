@@ -22,8 +22,48 @@ const LOGO_IMG: HTMLImageElement | null = (() => {
   im.src = "/logo-mark-light.webp";
   return im;
 })();
-function drawLogoMark(ctx: Ctx, x: number, y: number, size: number) {
-  if (LOGO_IMG && LOGO_IMG.complete && LOGO_IMG.naturalWidth > 0) ctx.drawImage(LOGO_IMG, x, y, size, size);
+/**
+ * The pale mark is shaded: its lower-right side falls off to a dark grey, which on a black card makes the silhouette read as an
+ * arrow with a corner missing. A faint light halo behind it keeps the whole soft triangle visible (the image itself is complete).
+ */
+function drawLogoMark(ctx: Ctx, x: number, y: number, size: number, S = 1) {
+  if (!(LOGO_IMG && LOGO_IMG.complete && LOGO_IMG.naturalWidth > 0)) return;
+  ctx.save();
+  ctx.shadowColor = "rgba(255,255,255,0.34)";
+  ctx.shadowBlur = size * 0.2 * S;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 0;
+  ctx.drawImage(LOGO_IMG, x, y, size, size);
+  ctx.restore();
+}
+
+/**
+ * "Realm" with a one-off Nitro-style sweep at the start of the card / video: a dark band with a bright halo runs across the word
+ * once (progress p 0.07 → 0.34), then the word is plain white for the rest of the card. At rest nothing differs from text().
+ */
+const NITRO_FROM = 0.07;
+const NITRO_TO = 0.34;
+function nitroText(ctx: Ctx, S: number, str: string, x: number, y: number, w: number, o: TextOpts, p: number) {
+  if (p <= NITRO_FROM || p >= NITRO_TO) return text(ctx, S, str, x, y, o);
+  const t = (p - NITRO_FROM) / (NITRO_TO - NITRO_FROM);
+  const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; // ease in-out
+  const band = Math.max(w * 0.7, 40);
+  const c = x - band + (w + band * 2) * e;
+  const g = ctx.createLinearGradient(c - band, 0, c + band, 0);
+  g.addColorStop(0, "#ffffff");
+  g.addColorStop(0.3, "#cfd3da");
+  g.addColorStop(0.5, "#23262c");
+  g.addColorStop(0.7, "#cfd3da");
+  g.addColorStop(1, "#ffffff");
+  const glow = Math.sin(Math.PI * t);
+  ctx.save();
+  ctx.shadowColor = `rgba(255,255,255,${(0.55 * glow).toFixed(3)})`;
+  ctx.shadowBlur = 14 * S * glow;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 0;
+  const out = text(ctx, S, str, x, y, { ...o, color: g, shadow: false });
+  ctx.restore();
+  return out;
 }
 const FONT = "'Plus Jakarta Sans','Inter',system-ui,sans-serif";
 
@@ -60,7 +100,7 @@ function projected(line: Parameters<typeof projectLine>[0], w: number, h: number
 
 interface TextOpts {
   font: string;
-  color: string;
+  color: string | CanvasGradient;
   align?: CanvasTextAlign;
   base?: CanvasTextBaseline;
   alpha?: number;
@@ -468,7 +508,7 @@ interface BrandGeom { W: number; padX: number; padTop: number; brandH: number; p
 interface FootGeom { H: number; padX: number; padBottom: number; footH: number; px: (n: number) => number; /** the P&L card keeps the handle out of the footer */ siteOnly?: boolean }
 
 /** Logo, name and (optionally) the date: the top row of every card. */
-function drawBrandRow(ctx: Ctx, spec: CardSpec, S: number, g: BrandGeom, brand: number) {
+function drawBrandRow(ctx: Ctx, spec: CardSpec, S: number, g: BrandGeom, brand: number, p = 1) {
   const o = spec.options;
   const { W, padX, padTop, brandH } = g;
   const k = g.k ?? 1;
@@ -486,10 +526,12 @@ function drawBrandRow(ctx: Ctx, spec: CardSpec, S: number, g: BrandGeom, brand: 
       ctx.shadowBlur = 18 * S;
       ctx.shadowOffsetY = 2 * S;
     }
-    drawLogoMark(ctx, x, cy - ls / 2, ls);
+    drawLogoMark(ctx, x, cy - ls / 2, ls, S);
     ctx.restore();
     x += ls + px(20);
-    x += text(ctx, S, "REALM", x, cy + 1, { font: `800 ${px(44)}px ${FONT}`, color: "#ffffff", base: "middle", shadow: true, ls: -0.02 * px(44) }) + px(20);
+    const rf = `800 ${px(44)}px ${FONT}`;
+    const rls = -0.02 * px(44);
+    x += (nitroText(ctx, S, "REALM", x, cy + 1, measure(ctx, "REALM", rf, rls), { font: rf, color: "#ffffff", base: "middle", shadow: true, ls: rls }, p) ?? 0) + px(20);
   }
   if (o.showLogo && o.showUsername) x += text(ctx, S, "×", x, cy + 1, { font: `500 ${px(40)}px ${FONT}`, color: "rgba(255,255,255,0.7)", base: "middle", shadow: true }) + px(20);
   if (o.showUsername) {
@@ -529,7 +571,7 @@ function drawFooterRow(ctx: Ctx, spec: CardSpec, S: number, g: FootGeom, footer:
 }
 
 /** The bottom-centre signature of the P&L card: logo, "Realm", × and the name with the verified seal. */
-function brandParts(ctx: Ctx, spec: CardSpec, px: (n: number) => number) {
+function brandParts(ctx: Ctx, spec: CardSpec, px: (n: number) => number, p = 1) {
   const o = spec.options;
   const parts: Array<{ w: number; draw: (S: number, x: number, cy: number) => void }> = [];
   const fs = px(36);
@@ -539,12 +581,12 @@ function brandParts(ctx: Ctx, spec: CardSpec, px: (n: number) => number) {
     const ls = px(38);
     parts.push({
       w: ls,
-      draw: (_S, x, cy) => {
-        drawLogoMark(ctx, x, cy - ls / 2, ls);
+      draw: (S, x, cy) => {
+        drawLogoMark(ctx, x, cy - ls / 2, ls, S);
       },
     });
     const w = measure(ctx, "Realm", wordFont, -0.01 * fs);
-    parts.push({ w, draw: (S, x, cy) => void text(ctx, S, "Realm", x, cy + 1, { font: wordFont, color: "#ffffff", base: "middle", shadow: true, ls: -0.01 * fs }) });
+    parts.push({ w, draw: (S, x, cy) => void nitroText(ctx, S, "Realm", x, cy + 1, w, { font: wordFont, color: "#ffffff", base: "middle", shadow: true, ls: -0.01 * fs }, p) });
   }
   if (o.showLogo && o.showUsername) {
     const xf = `500 ${px(30)}px ${FONT}`;
@@ -672,7 +714,7 @@ function paintPnl(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (typeof TH
   // the signature sits bottom-centre; when the site on the left would touch it, it moves up a row
   const sigFs = px(30);
   const siteW = sigFs + px(20) * 0.4 + measure(ctx, "tradesentinel.co", `600 ${sigFs}px ${FONT}`, 0);
-  const sig = brandParts(ctx, spec, px);
+  const sig = brandParts(ctx, spec, px, p);
   const sigRoom = W / 2 - sig.width / 2 - (padX + siteW) >= px(36);
   const sigLift = sig.parts.length && !sigRoom ? px(58) : 0;
   const blockH = titleFs * 1.2 + gFig + fs * 0.96;
@@ -796,7 +838,7 @@ function paintForeground(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (ty
   const footer = phase(p, 0.14, 0.28);
   const lineAlpha = phase(p, 0.06, 0.14);
 
-  drawBrandRow(ctx, spec, S, { W, padX, padTop, brandH, px }, brand);
+  drawBrandRow(ctx, spec, S, { W, padX, padTop, brandH, px }, brand, p);
 
   // ── price line ──
   let live = spec.returned * phase(p, RECAP.lineA, RECAP.lineB);
