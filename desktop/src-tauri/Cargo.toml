@@ -1,7 +1,7 @@
 [package]
 name = "essence-desktop"
 version = "0.1.0"
-description = "Essence Desktop: the Windows companion for the Essence trading journal"
+description = "Essence Desktop: the Windows companion for the Essence Realm"
 edition = "2021"
 rust-version = "1.77"
 

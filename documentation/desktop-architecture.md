@@ -1,6 +1,6 @@
 # Essence Desktop: architecture and status
 
-Essence Desktop is the Windows companion app for the Essence trading journal. It lives in `desktop/` (Tauri 2: Rust core + React/TypeScript UI).
+Essence Desktop is the Windows companion app for the Essence Realm. It lives in `desktop/` (Tauri 2: Rust core + React/TypeScript UI).
 It does not replace or change the website: the web app, its backend and its database are untouched by this phase.
 
 ## What exists today (phase 1: foundation)

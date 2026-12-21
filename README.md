@@ -1,6 +1,6 @@
 # Essence
 
-Create a premium, modern, and clean Trading Journal web application with a dark minimalist theme (dark gray/black background with subtle neon green and clean white accents). The UI should look highly professional, sharp, and high-effort.
+Create a premium, modern, and clean Realm web application with a dark minimalist theme (dark gray/black background with subtle neon green and clean white accents). The UI should look highly professional, sharp, and high-effort.
 
 I will enter my trades manually. The app must automatically calculate and display the following metrics dynamically in a top dashboard row:
 
