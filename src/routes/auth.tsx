@@ -3,7 +3,6 @@ import { LogoMark } from "@/components/LogoMark";
 import { useEffect, useState } from "react";
 import { Eye, EyeOff, ArrowLeft, Mail, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { SmokeBackground } from "@/components/landing/SmokeBackground";
 import { login, register, resendConfirmation, sendPasswordReset, verifyEmailCode } from "@/lib/auth";
 import { toast } from "@/lib/island-toast";
 
@@ -178,11 +177,10 @@ function AuthPage() {
 
   return (
     <div className="au">
-      <SmokeBackground seed={4} calm={0.5} dim={0.42} />
 
       <header className="au-top">
         <button type="button" className="au-brand" onClick={() => navigate({ to: "/" })} aria-label="Realm home">
-          <span className="au-mark"><LogoMark className="h-[22px] w-[22px]" /></span>
+          <span className="au-mark"><LogoMark className="h-[22px] w-[22px]" tone="light" /></span>
           Realm
         </button>
         <button type="button" className="au-back au-mono" onClick={() => navigate({ to: "/" })}>

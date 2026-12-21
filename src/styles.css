@@ -2755,6 +2755,62 @@ html .au .au-link { color: #fff !important; }
 html .au .au-foot { color: rgba(255, 255, 255, 0.3) !important; }
 @media (prefers-reduced-motion: reduce) { .au-in, .au-spin { animation: none !important; } }
 
+/* ---- AUTH, light edition: the artwork's dark forms stay on the left, the sign-in card sits on its white side. ----
+   Later in the file than the dark rules above on purpose: same selectors, same !important, so these win. */
+.au {
+  --au-r: clamp(24px, 15vw, 320px); /* distance of the card from the right edge */
+  background: #fff url(/auth-bg.webp) left center / cover no-repeat;
+  justify-items: end; padding-right: var(--au-r);
+}
+html .au { color: #14161b !important; }
+.au-card {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2);
+  box-shadow: 0 1px 0 #fff inset, 0 34px 80px -34px rgba(20, 24, 34, 0.38), 0 3px 14px rgba(20, 24, 34, 0.07);
+}
+html .au .au-brand { color: #fff !important; }
+html .au .au-back { color: #14161b !important; }
+html .au .au-title { color: #0e1014 !important; }
+html .au .au-sub { color: rgba(20, 22, 27, 0.56) !important; }
+html .au .au-label { color: rgba(20, 22, 27, 0.5) !important; }
+html .au .au-forgot { color: rgba(20, 22, 27, 0.5) !important; }
+html .au .au-forgot:hover { color: #000 !important; }
+.au .au-input {
+  background: rgba(20, 24, 34, 0.035); border: 1px solid rgba(20, 24, 34, 0.14); color: #14161b; caret-color: #14161b;
+}
+.au .au-input::placeholder { color: rgba(20, 22, 27, 0.36); }
+.au .au-input:hover { border-color: rgba(20, 24, 34, 0.26); }
+.au .au-input:focus { border-color: rgba(20, 24, 34, 0.55); background: #fff; box-shadow: 0 0 0 4px rgba(20, 24, 34, 0.07); }
+.au .au-input:-webkit-autofill, .au .au-input:-webkit-autofill:hover, .au .au-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #14161b; caret-color: #14161b; -webkit-box-shadow: 0 0 0 100px #f4f5f7 inset;
+}
+.au-google { border: 1px solid rgba(20, 24, 34, 0.14); background: #fff; box-shadow: 0 1px 2px rgba(20, 24, 34, 0.05); }
+.au-google:hover:not(:disabled) { background: #f6f7f9; border-color: rgba(20, 24, 34, 0.26); }
+.au-or::before, .au-or::after { background: rgba(20, 24, 34, 0.12); }
+html .au .au-or { color: rgba(20, 22, 27, 0.42) !important; }
+.au-note.is-err { border: 1px solid rgba(229, 72, 77, 0.35); background: rgba(229, 72, 77, 0.07); }
+html .au .au-note.is-err { color: #b4232a !important; }
+.au-note.is-ok { border: 1px solid rgba(22, 122, 69, 0.32); background: rgba(22, 122, 69, 0.07); }
+html .au .au-note.is-ok { color: #167a45 !important; }
+html .au .au-switch { color: rgba(20, 22, 27, 0.55) !important; }
+.au .au-link { text-decoration-color: rgba(20, 24, 34, 0.3); }
+html .au .au-link { color: #0e1014 !important; }
+.au .au-link:hover { text-decoration-color: #0e1014; }
+.au-sent-icon { border: 1px solid rgba(20, 24, 34, 0.12); background: linear-gradient(180deg, #fff, rgba(20, 24, 34, 0.03)); box-shadow: 0 20px 50px -24px rgba(20, 24, 34, 0.4); }
+.au-sent-ring { border: 1px solid rgba(20, 24, 34, 0.12); }
+.au-chip { border: 1px solid rgba(20, 24, 34, 0.14); background: rgba(20, 24, 34, 0.04); }
+.au-steps li { border: 1px solid rgba(20, 24, 34, 0.09); background: rgba(255, 255, 255, 0.6); }
+.au-foot { left: auto; right: var(--au-r); width: 410px; max-width: calc(100% - 2 * var(--au-r)); }
+html .au .au-foot { color: rgba(20, 22, 27, 0.42) !important; }
+@media (max-width: 899px) {
+  .au { justify-items: center; padding-right: 20px; background-position: 22% center; }
+  .au-card { background: rgba(255, 255, 255, 0.86); }
+  html .au .au-brand { color: #14161b !important; }
+  .au .au-mark img { filter: invert(1) brightness(0.2); }
+  .au-foot { left: 0; right: 0; width: auto; max-width: none; }
+}
+
 /* ==========================================================================
    DOCK (dk-*) — bottom, icon-only. Calm: only the hovered icon lifts a few pixels. Colours follow the theme tokens.
    ========================================================================== */
