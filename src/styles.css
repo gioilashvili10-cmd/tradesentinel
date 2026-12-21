@@ -5392,3 +5392,20 @@ html:not(.light-canvas) .isl .isl-nav[data-sliding] .isl-nav-item.is-active { ba
 html .isl .isl-nav:is([data-sliding], [data-landed]) .isl-nav-item:not(.is-active) { max-width: 44px; min-width: 32px; margin-left: 2px; padding: 0 8px; opacity: 1; pointer-events: auto; }
 html .isl .isl-nav:is([data-sliding], [data-landed]) .isl-nav-item { transition: background 0s, box-shadow 0s, color 0s !important; }
 html .isl .isl-nav[data-landed] .isl-nav-item.is-active { transition: none !important; }
+
+/* While a share video is being rendered, everything behind the dialog is switched off (the app, its background video and the
+   blurred overlay): the browser would otherwise keep painting it, which slows the render down a lot. Restored when it is done. */
+html.exporting body > [data-aria-hidden="true"],
+html.exporting .app-bgmedia {
+  display: none !important;
+}
+html.exporting [data-state="open"][class*="backdrop-blur"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: #000 !important;
+}
+html.exporting .share-silver,
+html.exporting .share-silver * {
+  animation: none !important;
+  transition: none !important;
+}

@@ -232,7 +232,7 @@ function paintLayer(W: number, H: number, S: number, paint: (x: CanvasRenderingC
 }
 
 /** A playing <video> backdrop changes every frame, so it cannot be cached. */
-const isLive = (el: CanvasImageSource) => typeof HTMLVideoElement !== "undefined" && el instanceof HTMLVideoElement;
+const isLive = (el: CanvasImageSource) => (typeof HTMLVideoElement !== "undefined" && el instanceof HTMLVideoElement) || !!(el as { dataset?: DOMStringMap }).dataset?.liveBackdrop;
 
 function layersFor(spec: CardSpec, th: (typeof THEMES)[keyof typeof THEMES], W: number, H: number, S: number): Layers {
   const bg = spec.bg;

@@ -26,6 +26,7 @@ import {
 import { drawCard, releaseCardLayers, renderCardCanvas } from "@/lib/shareCard/draw";
 import { pickQuality } from "@/lib/shareCard/record";
 import { offlineAudioSupported, offlineSupported, renderOffline } from "@/lib/shareCard/offline";
+import { openFrameSource, type FrameSource } from "@/lib/shareCard/demux";
 
 interface Props {
   trade: Trade | null;
@@ -44,23 +45,26 @@ const PREVIEW_BOUNDS: Record<ShareRatio, { w: number; h: number }> = {
   "16:9": { w: 720, h: 440 },
 };
 
-/** Export quality: what the video is rendered at. Slower computers should use Fast; it is chosen automatically from the device. */
-const EXPORT_QUALITY = {
-  fast: { label: "Fast", hint: "720p · 30fps — quickest, for slower computers", scale: 2 / 3, fps: 30 },
-  balanced: { label: "Balanced", hint: "1080p · 30fps", scale: 1, fps: 30 },
-  hd: { label: "HD", hint: "1080p · 60fps — needs a fast computer", scale: 1, fps: 60 },
-} as const;
-type ExportQuality = keyof typeof EXPORT_QUALITY;
+/** The video is always exported in HD (1080p). A card with a backdrop video longer than this is rendered at 30 fps: the picture is the same, it just takes half as many frames. */
+const SMOOTH_UP_TO_MS = 15_000;
 
-function guessExportQuality(): ExportQuality {
-  try {
-    const cores = navigator.hardwareConcurrency || 4;
-    const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
-    if (cores <= 4 || mem <= 4) return "fast";
-  } catch {
-    /* ignore */
-  }
-  return "balanced";
+/** While a video is rendered the rest of the page (background video, blurred dashboard) is stopped, so it does not compete for the computer. */
+function quietPage(): () => void {
+  const root = document.documentElement;
+  root.classList.add("exporting");
+  const paused: HTMLVideoElement[] = [];
+  document.querySelectorAll("video").forEach((v) => {
+    if (!v.paused) {
+      paused.push(v);
+      v.pause();
+    }
+  });
+  return () => {
+    root.classList.remove("exporting");
+    paused.forEach((v) => {
+      if (v.isConnected) void v.play().catch(() => {});
+    });
+  };
 }
 
 const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
@@ -85,8 +89,6 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const statusElRef = useRef<HTMLDivElement>(null);
-  // how much of a long backdrop video goes into the export (the card is a short clip: a minute of 1080p60 is slow for nothing)
-  const [exportQ, setExportQ] = useState<ExportQuality>(guessExportQuality);
   // The card is one canvas drawing: the preview, the PNG and every frame of the video come from the same code.
   const [canvasEl, setCanvasEl] = useState<HTMLCanvasElement | null>(null);
   const progressRef = useRef(1);
@@ -487,6 +489,8 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
     const animMs = CARD_ANIM_MS;
     let audioCtx: AudioContext | null = null;
     let audioSrc: AudioBufferSourceNode | null = null;
+    let source: FrameSource | null = null;
+    const restorePage = quietPage();
 
     try {
       setStatus("Preparing…");
@@ -504,10 +508,19 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
 
       // Preferred path: every frame is drawn and encoded one by one (WebCodecs) with its exact time, so nothing can be dropped and
       // the file is smooth on any computer — a slow one only takes longer. Real-time recording below is the fallback.
-      const Q = EXPORT_QUALITY[exportQ];
-      const OW = Math.round(CW * Q.scale);
-      const OH = Math.round(CH * Q.scale);
-      if ((await offlineSupported(OW, OH, Q.fps)) && (!soundUrl || (await offlineAudioSupported()))) {
+      // the backdrop video is read frame by frame straight from the file (H.264 MP4/MOV); anything else is played instead
+      if (vid && bgVideoUrl) {
+        try {
+          source = await openFrameSource(await (await fetch(bgVideoUrl)).blob());
+        } catch {
+          source = null;
+        }
+      }
+      const backdropMs = source ? source.duration * 1000 : vid && Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration * 1000 : 0;
+      const FPS = Math.max(animMs + HOLD_MS, backdropMs) > SMOOTH_UP_TO_MS ? 30 : 60;
+      const OW = CW;
+      const OH = CH;
+      if ((await offlineSupported(OW, OH, FPS)) && (!soundUrl || (await offlineAudioSupported()))) {
         vid?.pause();
         try {
           let audio: { buffer: AudioBuffer; volume: number; loop: boolean } | null = null;
@@ -523,7 +536,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
               toast.warning("Couldn't read that audio — exporting without sound.");
             }
           }
-          const durMs = vid && Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration * 1000 : 0;
+          const durMs = backdropMs;
           setStatus("Rendering…");
           // if no frame has been finished for 20 s the export is abandoned and the standard recorder takes over
           let beat = performance.now();
@@ -543,10 +556,11 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
             spec: sp,
             width: OW,
             height: OH,
-            fps: Q.fps,
+            fps: FPS,
             totalMs: Math.max(animMs + HOLD_MS, durMs),
             animMs,
             video: vid,
+            source,
             audio,
             isCancelled: () => abandon,
             onProgress: (f) => {
@@ -562,7 +576,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
             stopWatch();
           }
           saveBlob(blob, `${fileBase}.mp4`);
-          toast.success(`Downloaded ${Q.fps}fps video`);
+          toast.success(`Downloaded ${FPS}fps HD video`);
           return;
         } catch (err) {
           // never leave the person without a video: fall back to the real-time recorder below
@@ -579,8 +593,8 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
       const probeMime = ["video/mp4;codecs=avc1.64002A", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m));
       // a backdrop video must be playing during the test, otherwise the test never sees what decoding it costs
       if (vid) void vid.play().catch(() => {});
-      // HD tests the device and steps down if needed; Fast and Balanced are used as they are
-      const quality = exportQ !== "hd" ? { scale: Q.scale, fps: Q.fps } : probeMime ? await pickQuality(sp, CW, CH, probeMime, vid ? `video${sp.bg?.w}x${sp.bg?.h}` : "") : { scale: 1, fps: 60 };
+      // this tests the device and steps down if it cannot keep up
+      const quality = probeMime ? await pickQuality(sp, CW, CH, probeMime, vid ? `video${sp.bg?.w}x${sp.bg?.h}` : "") : { scale: 1, fps: 60 };
       vid?.pause();
       const OUT_FPS = quality.fps;
       const SCALE = quality.scale;
@@ -721,6 +735,8 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
       } catch {
         /* ignore */
       }
+      source?.close();
+      restorePage();
       if (specRef.current) releaseCardLayers(specRef.current);
       setStatus(null);
       setBusy(false);
@@ -882,25 +898,9 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
                 <Button onClick={handleDownload} disabled={busy} variant="outline" className="ss-btn h-9 justify-center gap-1.5 text-xs">
                   <Download className="h-3.5 w-3.5" /> PNG
                 </Button>
-                <Button onClick={handleVideo} disabled={busy} variant="outline" className="ss-btn h-9 justify-center gap-1.5 text-xs" title="60fps HD video with your sound">
+                <Button onClick={handleVideo} disabled={busy} variant="outline" className="ss-btn h-9 justify-center gap-1.5 text-xs" title="HD 1080p video with your sound">
                   {busy && status ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Video className="h-3.5 w-3.5" />} MP4 video
                 </Button>
-              </div>
-              <div className="flex items-center gap-1.5" title="Video quality. Pick Fast if exporting is slow or the video stutters.">
-                <span className="ss-lab shrink-0 text-[11px]">Video</span>
-                {(Object.keys(EXPORT_QUALITY) as ExportQuality[]).map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    disabled={busy}
-                    aria-pressed={exportQ === k}
-                    title={EXPORT_QUALITY[k].hint}
-                    onClick={() => setExportQ(k)}
-                    className="ss-opt h-8 flex-1 text-xs font-medium"
-                  >
-                    {EXPORT_QUALITY[k].label}
-                  </button>
-                ))}
               </div>
               {status && (
                 <div ref={statusElRef} className="ss-lab text-center text-[11px]">

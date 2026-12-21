@@ -1,4 +1,5 @@
-import { drawCard, markBackdropStale } from "./draw";
+import { drawCard, markBackdropStale, releaseCardLayers } from "./draw";
+import type { FrameSource } from "./demux";
 import { RATIOS, type CardSpec } from "./model";
 
 /**
@@ -153,6 +154,10 @@ export interface OfflineArgs {
   audio?: OfflineAudio | null;
   onProgress?: (done: number) => void;
   isCancelled?: () => boolean;
+  /** the backdrop video read and decoded frame by frame (much faster and steadier than playing it); the playing <video> is the fallback */
+  source?: FrameSource | null;
+  /** test hook: the media time the backdrop showed for each frame */
+  onFrameDrawn?: (i: number, tSec: number, shown: number) => void;
 }
 
 const VIDEO_CODECS = ["avc1.64002A", "avc1.640028", "avc1.4D4028", "avc1.42E01E"];
@@ -180,23 +185,44 @@ export async function offlineAudioSupported(): Promise<boolean> {
   }
 }
 
+// setTimeout(0) is clamped to 4 ms after a few nested calls, which at 12 ms slices would cost a quarter of the whole export;
+// a message channel hands control back to the page at once.
 const tick = () => new Promise<void>((r) => setTimeout(r, 0));
 
 async function seek(v: HTMLVideoElement, t: number) {
   const dur = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 1;
   const to = Math.min(dur - 0.001, Math.max(0, t));
   if (Math.abs(v.currentTime - to) < 0.0005 && v.readyState >= 2) return;
+  const rv = v as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number; cancelVideoFrameCallback?: (n: number) => void };
   await new Promise<void>((resolve) => {
+    let seeked = false;
+    let shown = !rv.requestVideoFrameCallback;
     let done = false;
+    let id = 0;
     const fin = () => {
       if (done) return;
       done = true;
-      v.removeEventListener("seeked", fin);
+      v.removeEventListener("seeked", onSeeked);
+      if (id) try { rv.cancelVideoFrameCallback?.(id); } catch { /* ignore */ }
       resolve();
     };
-    v.addEventListener("seeked", fin);
+    // "seeked" comes before the new picture has been shown, and drawing the video right then gives the PREVIOUS frame (the
+    // backdrop looks frozen). So the frame is waited for as well; a hidden tab never shows one, hence the short limit.
+    const onSeeked = () => {
+      seeked = true;
+      if (shown) fin();
+    };
+    v.addEventListener("seeked", onSeeked);
+    if (rv.requestVideoFrameCallback) {
+      id = rv.requestVideoFrameCallback(() => {
+        id = 0;
+        shown = true;
+        if (seeked) fin();
+      });
+    }
     setTimeout(fin, 2500);
     v.currentTime = to;
+    setTimeout(() => seeked && fin(), 250);
   });
 }
 
@@ -253,7 +279,7 @@ async function run(a: OfflineArgs): Promise<Blob> {
     error: (e) => (encError = e),
   });
   const bitrate = Math.min(20_000_000, Math.max(8_000_000, Math.round(width * height * fps * 0.12)));
-  venc.configure({ codec, width, height, bitrate, framerate: fps, bitrateMode: "variable", latencyMode: "quality", avc: { format: "avc" } });
+  venc.configure({ codec, width, height, bitrate, framerate: fps, bitrateMode: "variable", latencyMode: "realtime", avc: { format: "avc" } });
 
   // sound is encoded first (it is quick) so the picture loop can use all the time
   const aChunks: Uint8Array[] = [];
@@ -312,25 +338,42 @@ async function run(a: OfflineArgs): Promise<Blob> {
 
   // ── the picture ──
   // A backdrop video plays (muted) while the frames are made, and each frame waits until the video has shown that moment.
-  // Playing is far cheaper than seeking to every frame. The speed adapts: when drawing/encoding falls behind the video it
-  // plays slower, when the video is the slow part it plays faster, so every frame still gets the backdrop of its own time.
-  const vidDur = video && Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+  // Playing is far cheaper than seeking to every frame. The video is held (paused) the moment it is ahead of the frame being
+  // made and runs again when it is behind, so every frame gets the backdrop of its own time and no source frame is skipped.
+  const src = a.source ?? null;
+  // with a frame source the backdrop is a canvas that is given each decoded picture (the playing <video> is not used at all)
+  let drawSpec: CardSpec = spec;
+  let feedCtx: CanvasRenderingContext2D | null = null;
+  if (src && spec.bg) {
+    const feed = document.createElement("canvas");
+    feed.width = src.width;
+    feed.height = src.height;
+    feed.dataset.liveBackdrop = "1";
+    feedCtx = feed.getContext("2d", { alpha: false });
+    drawSpec = { ...spec, bg: { ...spec.bg, el: feed, w: feed.width, h: feed.height } };
+  }
+  const usingSource = !!(src && feedCtx);
+  let nPics = 0;
+  const vidDur = usingSource ? src!.duration : video && Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
   let shown = -1; // media time of the newest frame the video has presented
+  let want = 0; // media time the frame being made needs
+  let srcStep = 1 / 30; // spacing of the video's own frames, learnt as they arrive
+  let lastShown = -1;
   let wake: (() => void) | null = null;
-  const rate = 2;
   let stopFrames = () => {};
   // a video that is not part of the page is never "presented", so it reports no frames: park it in the page, invisibly
-  const parked = !!video && !video.isConnected;
+  const parked = !usingSource && !!video && !video.isConnected;
   if (video && parked) {
     video.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none";
     video.dataset.parkedByExport = "1";
     document.body.appendChild(video);
   }
-  let seekMode = !video || typeof video.requestVideoFrameCallback !== "function";
+  let seekMode = usingSource || !video || typeof video.requestVideoFrameCallback !== "function";
   let stalls = 0;
-  if (video && vidDur) {
+  if (!usingSource && video && vidDur) {
     video.muted = true;
     video.loop = false;
+    video.playbackRate = 1;
     await seek(video, 0);
     markBackdropStale(spec);
     if (!seekMode) {
@@ -339,6 +382,11 @@ async function run(a: OfflineArgs): Promise<Blob> {
       const onFrame = (_now: number, meta: { mediaTime: number }) => {
         if (!alive) return;
         shown = meta.mediaTime;
+        const d = shown - lastShown;
+        if (lastShown >= 0 && d > 0.004 && d < 0.2) srcStep = srcStep * 0.8 + d * 0.2;
+        lastShown = shown;
+        // ahead of the frame being made: hold here, so no source frame is used up early (that would skip a picture)
+        if (!video.paused && shown >= want + srcStep * 0.75) video.pause();
         wake?.();
         id = video.requestVideoFrameCallback(onFrame);
       };
@@ -351,12 +399,36 @@ async function run(a: OfflineArgs): Promise<Blob> {
           /* ignore */
         }
       };
+      // Warm up before the first frame: the decoder starts, the first frames arrive, and the video goes back to 0. Without this the
+      // first frames waited for a video that had not started yet, repeated the same picture and tripped the fallback.
+      void video.play().catch(() => {});
+      const t0 = performance.now();
+      while (shown < 0.05 && performance.now() - t0 < 5000) await new Promise<void>((r) => {
+        const t = setTimeout(r, 250);
+        wake = () => {
+          clearTimeout(t);
+          wake = null;
+          r();
+        };
+      });
+      video.pause();
+      if (shown < 0) {
+        seekMode = true; // this video reports no frames: step it by seeking
+        stopFrames();
+      } else {
+        await seek(video, 0);
+        shown = 0;
+        lastShown = -1;
+        markBackdropStale(spec);
+      }
     }
-    video.playbackRate = rate;
   }
-  const waitFrame = () =>
+  const waitFrame = (ms: number) =>
     new Promise<void>((resolve) => {
-      const t = setTimeout(resolve, 400);
+      const t = setTimeout(() => {
+        wake = null;
+        resolve();
+      }, ms);
       wake = () => {
         clearTimeout(t);
         wake = null;
@@ -364,36 +436,60 @@ async function run(a: OfflineArgs): Promise<Blob> {
       };
     });
   let sliceStart = performance.now();
+  let drawnFinal = false;
   for (let i = 0; i < frames; i++) {
     if (a.isCancelled?.()) throw new Error("cancelled");
     if (encError) throw encError;
     const tMs = (i * 1000) / fps;
-    if (video && vidDur && tMs / 1000 < vidDur - 0.05 && !video.ended) {
+    const tSec = tMs / 1000;
+    let changed = false;
+    let moving = false;
+    if (usingSource) {
+      // every picture comes from the decoder in order; the next one is only drawn when it really is a new picture
+      changed = await src!.render(Math.min(tSec, Math.max(0, vidDur - 0.001)), feedCtx!);
+      if (changed) markBackdropStale(drawSpec);
+      nPics += changed ? 1 : 0;
+      a.onFrameDrawn?.(i, tSec, nPics);
+    } else {
+      moving = !!video && !!vidDur && tSec < vidDur - 0.05 && !video.ended;
+    }
+    if (moving && video) {
       if (!seekMode) {
-        const tSec = tMs / 1000;
-        // the video only plays while it is behind this frame's time, and is held as soon as it gets ahead
-        if (video.paused && !video.ended && video.currentTime < tSec + 0.01) void video.play().catch(() => {});
-        while (shown < tSec - 0.002 && !video.ended) {
+        want = tSec;
+        // the video runs only while it is behind this frame
+        if (video.paused && shown < tSec - 0.002 && !video.ended) void video.play().catch(() => {});
+        // wait for it; a long silence means this video cannot be followed by playing
+        let waited = 0;
+        while (shown < tSec - srcStep * 0.5 && !video.ended) {
           const before = shown;
-          await waitFrame();
+          await waitFrame(600);
           if (shown === before) {
-            // no frame arrived for a while: after two such stalls this video is stepped by seeking instead of by playing
-            if (++stalls >= 2) {
-              seekMode = true;
-              stopFrames();
-              video.pause();
+            waited++;
+            if (video.paused && !video.ended) void video.play().catch(() => {});
+            // only a long run of silence (not a single hiccup) switches this video to stepping by seeking
+            if (++stalls >= 6 || waited >= 3) {
+              if (stalls >= 6) {
+                seekMode = true;
+                stopFrames();
+                video.pause();
+              }
+              break;
             }
-            break;
-          }
+          } else stalls = 0;
         }
-        if (!video.paused && video.currentTime - tSec > 0.05) video.pause();
       } else {
         // no frame callbacks in this browser: step the video by seeking instead
-        await seek(video, tMs / 1000);
+        await seek(video, tSec);
       }
       markBackdropStale(spec);
     }
-    drawCard(ctx, spec, Math.min(1, tMs / animMs), S);
+    if (!usingSource) a.onFrameDrawn?.(i, tSec, shown);
+    // once the intro is over and the backdrop does not move, every frame is the same picture: it is drawn once and only encoded again
+    const animating = tMs < animMs;
+    if (animating || changed || moving || !drawnFinal) {
+      drawCard(ctx, drawSpec, Math.min(1, tMs / animMs), S);
+      drawnFinal = !animating;
+    }
     const vf = new VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) });
     venc.encode(vf, { keyFrame: i % (fps * 2) === 0 });
     vf.close();
@@ -407,6 +503,7 @@ async function run(a: OfflineArgs): Promise<Blob> {
   }
   stopFrames();
   video?.pause();
+  if (usingSource) releaseCardLayers(drawSpec);
   await venc.flush();
   venc.close();
   if (encError) throw encError;
