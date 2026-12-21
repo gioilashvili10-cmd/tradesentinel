@@ -369,26 +369,32 @@ export function Garland() {
     const card = el?.parentElement;
     if (!el || !flat || !card) return;
 
-    let handle: { destroy(): void } | null = null;
+    type Live = { destroy(): void; retire?(): void };
+    let handle: Live | null = null;
     let gen = 0;
     let started = false;
     let raf = 0;
+    let timer = 0;
+    let lastW = 0;
+    let lastH = 0;
 
     const drawFlat = (W: number, H: number, radius: number) => {
+      el.style.width = `${W + PAD * 2}px`;
+      el.style.height = `${H + PAD * 2}px`;
       flat.style.display = "block";
       setLights(paint(flat, W, H, Math.max(radius, 12), Math.min(2, window.devicePixelRatio || 1)));
     };
 
+    // The garland that is on screen stays until the next one is ready, then they cross-fade. So when the card
+    // changes size (Monthly / Yearly swaps its text) the garland never blinks out and rebuilds in front of you.
     const draw = async () => {
       const mine = ++gen;
       const W = card.clientWidth;
       const H = card.clientHeight;
       if (W < 120 || H < 120) return;
+      lastW = W;
+      lastH = H;
       const radius = Math.min(parseFloat(getComputedStyle(card).borderTopLeftRadius) || 28, W / 3, H / 3);
-      el.style.width = `${W + PAD * 2}px`;
-      el.style.height = `${H + PAD * 2}px`;
-      handle?.destroy();
-      handle = null;
 
       // phones with little power, and anyone with the lite mode on, get the light flat version
       const lite = document.documentElement.classList.contains("perf-lite") || (navigator.hardwareConcurrency || 4) <= 2;
@@ -404,21 +410,32 @@ export function Garland() {
           dpr: Math.min(2, window.devicePixelRatio || 1),
           narrow: W < 460,
           onLost: () => {
-            handle?.destroy();
-            handle = null;
-            drawFlat(W, H, radius);
+            if (handle === h) {
+              handle = null;
+              h.destroy();
+              drawFlat(W, H, radius);
+            }
           },
         });
         if (mine !== gen) {
           h.destroy();
           return;
         }
+        const old = handle;
         handle = h;
         flat.style.display = "none";
+        el.style.width = `${W + PAD * 2}px`;
+        el.style.height = `${H + PAD * 2}px`;
         setLights(h.lights);
+        old?.retire?.();
+        if (old && !old.retire) old.destroy();
       } catch (e) {
         console.warn("[garland] falling back to the flat garland", e);
-        if (mine === gen) drawFlat(W, H, radius);
+        if (mine === gen) {
+          handle?.destroy();
+          handle = null;
+          drawFlat(W, H, radius);
+        }
       }
     };
     const schedule = () => {
@@ -437,12 +454,16 @@ export function Garland() {
     );
     io.observe(card);
     const ro = new ResizeObserver(() => {
-      if (started) schedule();
+      if (!started) return;
+      if (Math.abs(card.clientWidth - lastW) < 2 && Math.abs(card.clientHeight - lastH) < 2) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(schedule, 220); // wait until the card has stopped moving
     });
     ro.observe(card);
     return () => {
       gen++;
       cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
       io.disconnect();
       ro.disconnect();
       handle?.destroy();
