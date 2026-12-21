@@ -346,8 +346,13 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
     if (!c || !sp) return;
     const ctx = c.getContext("2d");
     if (!ctx) return;
-    drawCard(ctx, sp, progressRef.current, c.width / CW);
-  }, [canvasEl, CW]);
+    // The scale and the shape come from the card being drawn, not from the render that created this function: the intro animation
+    // keeps calling an older paint() for a moment after the ratio changes, and drawing a 16:9 card onto a 9:16 canvas (or the other
+    // way round) left two cards on top of each other.
+    const dims = RATIOS[sp.options.ratio] ?? RATIOS["4:5"];
+    if (Math.abs(c.width / c.height - dims.w / dims.h) > 0.02) return;
+    drawCard(ctx, sp, progressRef.current, c.width / dims.w);
+  }, [canvasEl]);
 
   // the card is redrawn whenever anything it shows changes (this also keeps a resized canvas from going blank)
   useLayoutEffect(() => {
