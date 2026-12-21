@@ -5364,6 +5364,8 @@ html .mp-card .mp-pill[data-loss] { color: color-mix(in srgb, rgb(var(--theme-te
   --border: rgba(84, 88, 104, .26); --input: rgba(84, 88, 104, .3);
   --primary: #2c3150; --primary-foreground: #f4f5f8; --accent: rgba(35, 39, 58, .08); --accent-foreground: var(--ss-ink);
   --ring: var(--ss-ink2);
+  /* the global text-colour authority (html body :where(button…) !important) reads these, so remap them too */
+  --theme-text-accent: var(--ss-ink); --theme-text-rgb: 35, 39, 58;
   color: var(--ss-ink); color-scheme: light;
   isolation: isolate; border: 0 !important; border-radius: 34px !important;
   background:
@@ -5561,3 +5563,42 @@ html:not(.adm-dark) .adm .lm-img[data-tone="auto"].lm-l { display: none; }
 }
 .share-silver .ss-head { padding-right: 0; }
 @media (max-width: 600px) { .share-silver .ss-preview-title { font-size: 24px; } }
+
+/* ---------- Share dialog: preview switch + mock Discord channel ---------- */
+.share-silver .ss-switch-btn { flex-direction: column; gap: 4px; width: 60px; height: 62px; padding: 0; font-size: 10px; font-weight: 600; letter-spacing: .02em; border-radius: 16px; }
+.share-silver .ss-switch-btn svg { width: 18px; height: 18px; }
+@media (max-width: 1023px) { .share-silver .ss-switch-btn { flex-direction: row; width: auto; height: 36px; padding: 0 14px; gap: 8px; border-radius: 12px; font-size: 11px; } }
+
+.dc-panel {
+  --theme-text-accent: #dbdee1; --theme-text-rgb: 219, 222, 225;
+  display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 20px; background: #313338; color: #dbdee1;
+  font-family: "gg sans", "Noto Sans", "Inter", system-ui, sans-serif; text-align: left;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .35), 0 30px 56px -26px rgba(20, 26, 56, .7), 0 4px 12px rgba(20, 26, 56, .22);
+}
+.dc-head { flex: none; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; font-size: 15px; font-weight: 600; color: #f2f3f5; background: #313338; box-shadow: 0 1px 0 rgba(0, 0, 0, .28); }
+.dc-hash { color: #80848e; font-size: 20px; font-weight: 500; }
+.dc-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; scrollbar-color: #1a1b1e transparent; }
+.dc-msg { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 16px; align-items: start; }
+.dc-avatar { display: block; flex: none; border-radius: 50%; object-fit: cover; }
+.dc-avatar-letter { display: grid; place-items: center; color: #fff; font-weight: 700; }
+.dc-body { min-width: 0; }
+.dc-meta { display: flex; align-items: baseline; gap: 8px; line-height: 1.3; }
+.dc-name { font-size: 15px; font-weight: 600; color: #f2f3f5; }
+.dc-meta time { font-size: 11.5px; color: #949ba4; }
+.dc-text { margin-top: 1px; font-size: 15px; line-height: 1.35; color: #dbdee1; }
+.dc-attach { margin-top: 6px; display: flex; }
+.dc-attach canvas { max-width: 100%; border-radius: 10px !important; box-shadow: none !important; }
+.dc-reacts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.dc-react { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; border-radius: 8px; background: #2b2d31; border: 1px solid #3f4147; font-size: 14px; }
+.dc-react b { font-size: 13px; font-weight: 600; color: #b5bac1; }
+.dc-reply .dc-ref { grid-column: 1 / -1; position: relative; display: flex; align-items: center; gap: 6px; margin: 0 0 4px; padding-left: 56px; font-size: 12.5px; color: #b5bac1; min-width: 0; }
+.dc-reply .dc-ref::before { content: ""; position: absolute; left: 20px; top: 50%; bottom: -4px; width: 30px; border-left: 2px solid #4e5058; border-top: 2px solid #4e5058; border-top-left-radius: 8px; }
+.dc-ref-name { color: #8e9bff; font-weight: 600; white-space: nowrap; }
+.dc-ref-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) { .dc-name, .dc-text { font-size: 14px; } .dc-msg { grid-template-columns: 32px minmax(0, 1fr); column-gap: 12px; } .dc-msg > .dc-avatar:not(.dc-ref .dc-avatar) { width: 32px !important; height: 32px !important; } }
+
+/* dark ink on silver buttons must beat the global !important text rule; the dark primary button keeps light text */
+html body .share-silver .ss-opt, html body .share-silver .ss-btn { color: var(--ss-ink2) !important; }
+html body .share-silver .ss-opt:hover:not(:disabled), html body .share-silver .ss-opt[aria-pressed="true"], html body .share-silver .ss-btn:hover:not(:disabled) { color: var(--ss-ink) !important; }
+html body .share-silver .ss-primary, html body .share-silver .ss-primary * { color: #f4f5f8 !important; }
+html body .dc-panel time { color: #949ba4 !important; }

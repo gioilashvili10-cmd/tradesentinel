@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { toast } from "@/lib/island-toast";
 import type { Trade } from "@/lib/trades";
-import { Copy, Download, ImagePlus, Loader2, Music, Video, X } from "lucide-react";
+import { Copy, Download, ImageIcon, ImagePlus, Loader2, MessagesSquare, Music, Video, X } from "lucide-react";
+import { DiscordFrame } from "@/components/journal/DiscordFrame";
 import { traceChartLine } from "@/lib/chartTrace";
 import { illustrativeLine, loadMarketLine, type TradeLine } from "@/lib/tradeLine";
 import { useServerFn } from "@tanstack/react-start";
@@ -132,6 +133,8 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
   const [previewBox, setPreviewBox] = useState<HTMLDivElement | null>(null);
   const [availW, setAvailW] = useState(0);
   const [availH, setAvailH] = useState(0);
+  // "discord" shows the card posted in a mock Discord channel with replies; "card" shows just the card
+  const [viewMode, setViewMode] = useState<"discord" | "card">("discord");
   useEffect(() => {
     if (!previewBox) return;
     const read = () => {
@@ -146,10 +149,12 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
   }, [previewBox]);
   const previewScale = useMemo(() => {
     const bounds = PREVIEW_BOUNDS[options.ratio];
-    const w = availW > 0 ? Math.min(bounds.w, availW) : bounds.w;
-    const h = availH > 0 ? Math.min(bounds.h, availH) : bounds.h;
+    // in the Discord view the card sits inside a message: leave room for the avatar column and the replies below it
+    const chat = viewMode === "discord";
+    const w = availW > 0 ? Math.min(bounds.w, availW - (chat ? 88 : 0)) : bounds.w;
+    const h = availH > 0 ? Math.min(bounds.h, chat ? Math.max(170, (availH - 42) * 0.56) : availH) : bounds.h;
     return Math.min(w / CW, h / CH);
-  }, [CW, CH, options.ratio, availW, availH]);
+  }, [CW, CH, options.ratio, availW, availH, viewMode]);
   const dpr = typeof window === "undefined" ? 1 : Math.min(2, window.devicePixelRatio || 1);
   const canvasW = Math.max(1, Math.round(CW * previewScale));
   const canvasH = Math.max(1, Math.round(CH * previewScale));
@@ -766,6 +771,16 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
     }
   };
 
+  const isWin = pnl ? pnl.amount >= 0 : Number(trade?.returned ?? 0) >= 0;
+  const canvasNode = (
+    <canvas
+      ref={setCanvasEl}
+      width={Math.round(canvasW * dpr)}
+      height={Math.round(canvasH * dpr)}
+      style={{ width: canvasW, height: canvasH, borderRadius: 18, display: "block", boxShadow: "0 0 0 1px rgba(255, 255, 255, .35), 0 30px 56px -26px rgba(20, 26, 56, .7), 0 4px 12px rgba(20, 26, 56, .22)" }}
+    />
+  );
+
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="share-silver max-h-[94vh] w-[96vw] max-w-[1180px] overflow-y-auto p-0 lg:flex lg:h-[min(94vh,900px)] lg:flex-col lg:overflow-hidden">
@@ -776,16 +791,30 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
         </DialogHeader>
 
         <div className="flex flex-col gap-6 p-5 pb-6 sm:px-9 sm:pb-8 sm:pt-4 lg:min-h-0 lg:flex-1">
-          {/* Preview: the card, large and centred, floating on the frame */}
-          <div ref={setPreviewBox} className="relative min-w-0 lg:min-h-0 lg:flex-1">
-            <div className="flex items-center justify-center lg:absolute lg:inset-0">
-              <canvas
-                ref={setCanvasEl}
-                width={Math.round(canvasW * dpr)}
-                height={Math.round(canvasH * dpr)}
-                style={{ width: canvasW, height: canvasH, borderRadius: 18, display: "block", boxShadow: "0 0 0 1px rgba(255, 255, 255, .35), 0 30px 56px -26px rgba(20, 26, 56, .7), 0 4px 12px rgba(20, 26, 56, .22)" }}
-              />
+          {/* Preview: a switch on the left, then the card (alone, or posted in a mock Discord channel) */}
+          <div className="flex min-w-0 flex-col gap-3 lg:min-h-0 lg:flex-1 lg:flex-row lg:gap-5">
+            <div className="flex shrink-0 justify-center gap-2 lg:w-[60px] lg:flex-col lg:justify-center" role="group" aria-label="Preview style">
+              <button type="button" className="ss-opt ss-switch-btn" aria-pressed={viewMode === "card"} onClick={() => setViewMode("card")} title="Just the card">
+                <ImageIcon />
+                <span>Card</span>
+              </button>
+              <button type="button" className="ss-opt ss-switch-btn" aria-pressed={viewMode === "discord"} onClick={() => setViewMode("discord")} title="See it posted in a Discord channel">
+                <MessagesSquare />
+                <span>Discord</span>
+              </button>
             </div>
+            {viewMode === "discord" ? (
+              <div className="relative min-w-0 lg:min-h-0 lg:flex-1">
+                <DiscordFrame name={username} avatarUrl={sess?.avatarUrl} isWin={isWin} panelRef={setPreviewBox}>
+                  {canvasNode}
+                </DiscordFrame>
+              </div>
+            ) : (
+              <div ref={setPreviewBox} className="relative min-w-0 lg:min-h-0 lg:flex-1">
+                <div className="flex items-center justify-center lg:absolute lg:inset-0">{canvasNode}</div>
+              </div>
+            )}
+            <div className="hidden w-[60px] shrink-0 lg:block" aria-hidden />
           </div>
 
           {/* Controls dock */}
