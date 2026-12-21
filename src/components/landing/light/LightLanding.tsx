@@ -10,6 +10,7 @@ import { reducedMotion, useInView, useReveal } from "./hooks";
 import { scrollToId, startSmoothScroll } from "../motion/smooth";
 import { PnlClips } from "./PnlClips";
 import { IceScene } from "./IceScene";
+import { HeroBackdrop } from "./HeroBackdrop";
 import { Garland } from "./Garland";
 import { Snowfall } from "../Snowfall";
 import { VerifiedSeal } from "@/components/VerifiedSeal";
@@ -160,6 +161,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
         <section className="es-hero" aria-labelledby="es-h1">
           <div className="es-frame">
             <div className="es-hero-panel">
+            <HeroBackdrop />
             <div className="es-hero-grid">
               <div className="es-hero-copy">
                 <h1 id="es-h1" data-rv style={{ ["--d" as string]: "60ms" }}>Trade with <em className="ser">clarity.</em></h1>
