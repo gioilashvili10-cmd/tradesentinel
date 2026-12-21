@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
-import { ArrowRight, Pause, Play } from "lucide-react";
+import { ArrowRight, Play } from "lucide-react";
 import { reducedMotion } from "./hooks";
 
 interface Clip {
@@ -50,7 +50,6 @@ export function PnlClips({ signedIn, onStart }: { signedIn: boolean; onStart: ()
   const [reduced, setReduced] = useState(false);
   const secRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const tabsRef = useRef<(HTMLButtonElement | null)[]>([]);
   const vids = useRef<(HTMLVideoElement | null)[]>([]);
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const tiltFrame = useRef(0);
@@ -91,20 +90,6 @@ export function PnlClips({ signedIn, onStart }: { signedIn: boolean; onStart: ()
     });
   }, [active, visible, paused]);
 
-  // Progress under the active tab, written straight to the DOM so React does not re-render every frame.
-  useEffect(() => {
-    let raf = 0;
-    const loop = () => {
-      const v = vids.current[active];
-      const t = tabsRef.current[active];
-      if (v && t && v.duration) t.style.setProperty("--p", String(Math.min(1, v.currentTime / v.duration)));
-      raf = requestAnimationFrame(loop);
-    };
-    tabsRef.current.forEach((t, i) => t?.style.setProperty("--p", "0"));
-    if (visible && !paused) raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [active, visible, paused]);
-
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (reduced || e.pointerType !== "mouse") return;
     const el = stageRef.current;
@@ -133,9 +118,9 @@ export function PnlClips({ signedIn, onStart }: { signedIn: boolean; onStart: ()
     if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) go(active + (dx < 0 ? 1 : -1));
   };
 
-  const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); go(active + 1); tabsRef.current[(active + 1) % N]?.focus(); }
-    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); go(active - 1); tabsRef.current[(active + N - 1) % N]?.focus(); }
+  const onStageKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "ArrowRight") { e.preventDefault(); go(active + 1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); go(active - 1); }
   };
 
   const clip = CLIPS[active];
@@ -153,7 +138,7 @@ export function PnlClips({ signedIn, onStart }: { signedIn: boolean; onStart: ()
         <div className="es-clips-wrap" data-rv>
           <div
             className="es-clips-stage" ref={stageRef}
-            onPointerMove={onPointerMove} onPointerLeave={onPointerLeave} onPointerDown={onPointerDown} onPointerUp={onPointerUp}
+            onPointerMove={onPointerMove} onPointerLeave={onPointerLeave} onPointerDown={onPointerDown} onPointerUp={onPointerUp} onKeyDown={onStageKey}
           >
             {CLIPS.map((c, i) => {
               const pos = posOf(i);
@@ -161,10 +146,10 @@ export function PnlClips({ signedIn, onStart }: { signedIn: boolean; onStart: ()
               return (
                 <div
                   key={c.id} className={`es-clip ${pos}`} style={{ ["--acc" as string]: c.accent } as CSSProperties}
-                  role={isActive ? undefined : "button"} tabIndex={isActive ? -1 : 0}
-                  aria-label={isActive ? undefined : `Show the ${c.name} clip`}
-                  onClick={isActive ? undefined : () => go(i)}
-                  onKeyDown={isActive ? undefined : (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(i); } }}
+                  role="button" tabIndex={0}
+                  aria-label={isActive ? `${paused ? "Play" : "Pause"} the ${c.name} clip` : `Show the ${c.name} clip`}
+                  onClick={isActive ? () => setPaused((p) => !p) : () => go(i)}
+                  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (isActive) setPaused((p) => !p); else go(i); } }}
                 >
                   <div className="es-clip-bezel">
                     <div className="es-clip-screen">
@@ -175,6 +160,7 @@ export function PnlClips({ signedIn, onStart }: { signedIn: boolean; onStart: ()
                         aria-label={`${c.name} sample P&L clip`}
                         onEnded={isActive ? () => go(active + 1) : undefined}
                       />
+                      {isActive && paused && <span className="es-clip-paused" aria-hidden><Play size={26} fill="currentColor" /></span>}
                     </div>
                     <span className="es-clip-led" aria-hidden />
                   </div>
@@ -185,27 +171,7 @@ export function PnlClips({ signedIn, onStart }: { signedIn: boolean; onStart: ()
           <div className="es-clips-floor" aria-hidden />
         </div>
 
-        <div className="es-clips-ctl" data-rv>
-          <div className="es-clips-tabs" role="tablist" aria-label="Clip styles" onKeyDown={onTabKey}>
-            {CLIPS.map((c, i) => (
-              <button
-                key={c.id} role="tab" type="button" id={`es-clip-tab-${c.id}`} aria-selected={i === active} aria-controls="es-clip-panel"
-                tabIndex={i === active ? 0 : -1} className="es-clips-tab" ref={(el) => { tabsRef.current[i] = el; }}
-                onClick={() => go(i)}
-              >
-                <span className="es-clips-dot" style={{ background: c.accent }} />{c.name}<i aria-hidden />
-              </button>
-            ))}
-          </div>
-          <button
-            type="button" className="es-clips-pp" aria-pressed={paused}
-            aria-label={paused ? "Play clip" : "Pause clip"} onClick={() => setPaused((p) => !p)}
-          >
-            {paused ? <Play size={18} fill="currentColor" /> : <Pause size={18} fill="currentColor" />}
-          </button>
-        </div>
-
-        <div className="es-clips-info" id="es-clip-panel" role="tabpanel" aria-labelledby={`es-clip-tab-${clip.id}`} data-rv>
+        <div className="es-clips-info" aria-live="polite" data-rv>
           <div className="es-clips-info-body" key={clip.id} style={{ ["--acc" as string]: clip.accent } as CSSProperties}>
             <div className="es-clips-copy">
               <span className="es-clips-tag"><i />{clip.tag}</span>
