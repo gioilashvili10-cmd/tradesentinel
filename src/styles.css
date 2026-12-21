@@ -5494,3 +5494,6 @@ html:not(.adm-dark) .adm .lm-img[data-tone="auto"].lm-l { display: none; }
 }
 /* working state: keep the primary button dark and readable instead of washing out */
 .share-silver .ss-primary.ss-primary:disabled { opacity: .82; }
+
+/* ---------- Share dialog: controls dock under the card ---------- */
+.share-silver .ss-dock { border-top: 1px solid rgba(84, 88, 104, .18); box-shadow: 0 -1px 0 rgba(255, 255, 255, .55); }

@@ -39,10 +39,10 @@ interface Props {
 const RATIO_LIST: ShareRatio[] = ["4:5", "1:1", "9:16", "16:9"];
 
 const PREVIEW_BOUNDS: Record<ShareRatio, { w: number; h: number }> = {
-  "9:16": { w: 410, h: 730 },
-  "4:5": { w: 560, h: 700 },
-  "1:1": { w: 680, h: 680 },
-  "16:9": { w: 860, h: 520 },
+  "9:16": { w: 440, h: 900 },
+  "4:5": { w: 680, h: 850 },
+  "1:1": { w: 800, h: 800 },
+  "16:9": { w: 1120, h: 660 },
 };
 
 /** The video is always exported in HD (1080p). A card with a backdrop video longer than this is rendered at 30 fps: the picture is the same, it just takes half as many frames. */
@@ -130,9 +130,14 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
   // The preview never grows past the space it sits in, so on a phone the whole card fits the screen width
   const [previewBox, setPreviewBox] = useState<HTMLDivElement | null>(null);
   const [availW, setAvailW] = useState(0);
+  const [availH, setAvailH] = useState(0);
   useEffect(() => {
     if (!previewBox) return;
-    const read = () => setAvailW(previewBox.clientWidth);
+    const read = () => {
+      setAvailW(previewBox.clientWidth);
+      // on wide screens the preview box takes whatever height the dock leaves; on phones the page just scrolls
+      setAvailH(window.matchMedia("(min-width: 1024px)").matches ? previewBox.clientHeight : 0);
+    };
     read();
     const ro = new ResizeObserver(read);
     ro.observe(previewBox);
@@ -141,8 +146,9 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
   const previewScale = useMemo(() => {
     const bounds = PREVIEW_BOUNDS[options.ratio];
     const w = availW > 0 ? Math.min(bounds.w, availW) : bounds.w;
-    return Math.min(w / CW, bounds.h / CH);
-  }, [CW, CH, options.ratio, availW]);
+    const h = availH > 0 ? Math.min(bounds.h, availH) : bounds.h;
+    return Math.min(w / CW, h / CH);
+  }, [CW, CH, options.ratio, availW, availH]);
   const dpr = typeof window === "undefined" ? 1 : Math.min(2, window.devicePixelRatio || 1);
   const canvasW = Math.max(1, Math.round(CW * previewScale));
   const canvasH = Math.max(1, Math.round(CH * previewScale));
@@ -748,7 +754,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="share-silver max-h-[94vh] w-[96vw] max-w-[1280px] overflow-y-auto p-0 lg:flex lg:flex-col lg:overflow-hidden">
+      <DialogContent className="share-silver max-h-[94vh] w-[96vw] max-w-[1180px] overflow-y-auto p-0 lg:flex lg:h-[min(94vh,900px)] lg:flex-col lg:overflow-hidden">
         <DialogHeader className="ss-head px-6 pb-0 pt-6 sm:px-9 lg:shrink-0">
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
             <Share2 className="h-4 w-4 text-primary" />
@@ -756,22 +762,23 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
           </DialogTitle>
         </DialogHeader>
 
-        <div className="grid items-start gap-6 p-5 pb-8 sm:p-9 sm:pt-5 sm:pb-9 lg:min-h-0 lg:flex-1 lg:grid-cols-[1fr_340px] lg:items-stretch lg:overflow-hidden">
-          {/* Preview: the card sits straight on the frame */}
-          <div ref={setPreviewBox} className="flex min-w-0 items-center justify-center lg:self-center">
-            <canvas
-              ref={setCanvasEl}
-              width={Math.round(canvasW * dpr)}
-              height={Math.round(canvasH * dpr)}
-              style={{ width: canvasW, height: canvasH, borderRadius: 16, display: "block", boxShadow: "0 24px 48px -24px rgba(20, 26, 56, .62), 0 2px 8px rgba(20, 26, 56, .2)" }}
-            />
+        <div className="flex flex-col gap-6 p-5 pb-6 sm:px-9 sm:pb-8 sm:pt-4 lg:min-h-0 lg:flex-1">
+          {/* Preview: the card, large and centred, floating on the frame */}
+          <div ref={setPreviewBox} className="relative min-w-0 lg:min-h-0 lg:flex-1">
+            <div className="flex items-center justify-center lg:absolute lg:inset-0">
+              <canvas
+                ref={setCanvasEl}
+                width={Math.round(canvasW * dpr)}
+                height={Math.round(canvasH * dpr)}
+                style={{ width: canvasW, height: canvasH, borderRadius: 18, display: "block", boxShadow: "0 0 0 1px rgba(255, 255, 255, .35), 0 30px 56px -26px rgba(20, 26, 56, .7), 0 4px 12px rgba(20, 26, 56, .22)" }}
+              />
+            </div>
           </div>
 
-          {/* Settings */}
-          <div className="flex min-h-0 flex-col gap-4">
-          <div className="ss-scroll min-h-0 space-y-6 lg:flex-1 lg:overflow-y-auto lg:pb-5 lg:pr-2">
+          {/* Controls dock */}
+          <div className="ss-dock flex shrink-0 flex-wrap items-end gap-x-8 gap-y-5 pt-5">
             {/* look */}
-            <section className="space-y-2.5">
+            <section className="w-full space-y-2.5 sm:w-[232px]">
               <Cap>Look</Cap>
               <div className="grid grid-cols-4 gap-2">
                 {RATIO_LIST.map((r) => (
@@ -791,9 +798,9 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
             {/* what to show */}
             {/* (the P&L card has nothing to toggle, so the section only exists for trade cards) */}
             {!pnl && (
-            <section className="space-y-2.5">
+            <section className="min-w-[240px] flex-1 space-y-2.5">
               <Cap>Show</Cap>
-              <div className="grid grid-cols-2 gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 <Chip label="Prices" hint="Entry & exit levels" on={options.showPrices} onChange={(v) => set("showPrices", v)} />
                 <Chip label="Size" hint="Contracts / position size" on={options.showSize} onChange={(v) => set("showSize", v)} />
                 <Chip label="Date" hint="Execution date in the header" on={options.showDate} onChange={(v) => set("showDate", v)} />
@@ -823,7 +830,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
             )}
 
             {/* media */}
-            <section className="space-y-2.5">
+            <section className="w-full min-w-[280px] flex-1 space-y-2.5">
               <Cap>Backdrop &amp; sound</Cap>
               <div className="grid grid-cols-2 gap-1.5">
                 <div className="relative min-w-0">
@@ -863,18 +870,22 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
                 <input ref={audioFileRef} type="file" accept="audio/*" className="hidden"
                   onChange={(e) => { const f = e.target.files?.[0]; if (f) pickAudio(f); e.target.value = ""; }} />
               </div>
-              {bgVideoUrl && !audioFile && <Chip label="Use the video's sound" on={useVideoSound} onChange={setUseVideoSound} />}
-              {((!pnl && options.showChart) || bgImage || bgVideoUrl) && (
-                <Meter label="Backdrop dim" value={Math.round(options.dim * 100)}>
-                  <Slider value={[options.dim * 100]} min={0} max={80} step={5} onValueChange={([v]) => set("dim", v / 100)} />
-                </Meter>
+              {((bgVideoUrl && !audioFile) || (!pnl && options.showChart) || bgImage || bgVideoUrl) && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {bgVideoUrl && !audioFile && <Chip label="Use the video's sound" on={useVideoSound} onChange={setUseVideoSound} />}
+                  {((!pnl && options.showChart) || bgImage || bgVideoUrl) && (
+                    <div className="min-w-[180px] flex-1">
+                      <Meter label="Backdrop dim" value={Math.round(options.dim * 100)}>
+                        <Slider value={[options.dim * 100]} min={0} max={80} step={5} onValueChange={([v]) => set("dim", v / 100)} />
+                      </Meter>
+                    </div>
+                  )}
+                </div>
               )}
             </section>
 
-          </div>
-
-            {/* export: stays in view while the settings above scroll */}
-            <section className="ss-export shrink-0 space-y-2.5 pt-4">
+            {/* export */}
+            <section className="w-full shrink-0 space-y-2.5 sm:ml-auto sm:w-[300px]">
               <Button onClick={handleCopy} disabled={busy} className="ss-primary h-11 w-full justify-center gap-2">
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Copy className="h-4 w-4" />}
                 Copy image
