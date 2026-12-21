@@ -1,4 +1,4 @@
-/* ESSENCE light landing — every rule is scoped under .es so the dark app theme is untouched. */
+/* REALM light landing — every rule is scoped under .es so the dark app theme is untouched. */
 html.es-light, html.es-light body { background: #fff !important; color: #111 !important; }
 html.es-light { color-scheme: light; scroll-behavior: smooth; }
 

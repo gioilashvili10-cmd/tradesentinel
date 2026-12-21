@@ -70,7 +70,7 @@ function AppSidebarComponent() {
             <LogoMark className="relative h-6 w-6" />
           </div>
           <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-            <div className="truncate text-sm font-semibold tracking-tight text-foreground">Essence</div>
+            <div className="truncate text-sm font-semibold tracking-tight text-foreground">Realm</div>
             <div className="truncate text-[10px] font-medium tracking-wide text-muted-foreground">
               Made for disciplined traders.
             </div>

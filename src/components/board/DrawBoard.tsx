@@ -1605,7 +1605,7 @@ export function DrawBoard() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "essence-board.png";
+    a.download = "realm-board.png";
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   };

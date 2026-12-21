@@ -1,5 +1,5 @@
 /**
- * Essence mark: 100x100 viewBox, fill-rule evenodd.
+ * Realm mark: 100x100 viewBox, fill-rule evenodd.
  * Two slanted leaf strokes (an italic "N"), traced from the supplied brand image and smoothed.
  */
 export const LOGO_PATH =

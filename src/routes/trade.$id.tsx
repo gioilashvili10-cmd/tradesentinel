@@ -29,7 +29,7 @@ import {
 export const Route = createFileRoute("/trade/$id")({
   head: () => ({
     meta: [
-      { title: "Trade Details — Essence" },
+      { title: "Trade Details — Realm" },
       { name: "description", content: "Full trade breakdown." },
     ],
   }),

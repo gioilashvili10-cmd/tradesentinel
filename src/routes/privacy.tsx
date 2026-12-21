@@ -9,10 +9,10 @@ export const Route = createFileRoute("/privacy")({
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://tradesentinel.co/privacy" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "Privacy Notice — Essence" },
-      { name: "description", content: "How Sentinel Ltd. collects and processes personal data in Essence." },
-      { property: "og:title", content: "Privacy Notice — Essence" },
-      { property: "og:description", content: "How Sentinel Ltd. collects and processes personal data in Essence." },
+      { title: "Privacy Notice — Realm" },
+      { name: "description", content: "How Sentinel Ltd. collects and processes personal data in Realm." },
+      { property: "og:title", content: "Privacy Notice — Realm" },
+      { property: "og:description", content: "How Sentinel Ltd. collects and processes personal data in Realm." },
       { name: "robots", content: "index,follow" },
     ],
   }),
@@ -23,19 +23,19 @@ function PrivacyPage() {
   return (
     <LegalPageLayout
       title="Privacy Notice"
-      subtitle="How we collect, use, and protect your personal data while you use Essence."
+      subtitle="How we collect, use, and protect your personal data while you use Realm."
       icon="privacy"
       lastUpdated={LEGAL_UPDATED}
     >
       <p>
         This page is maintained by <strong>Sentinel Ltd.</strong> to explain how personal data is
-        collected and used in the Essence service ("Service").
+        collected and used in the Realm service ("Service").
       </p>
 
       <h2 className="text-xl font-semibold text-foreground">1. Who we are</h2>
       <p>
         <strong>Sentinel Ltd.</strong> is the data controller for personal data processed through
-        Essence. When you use the Service, Sentinel Ltd. determines the purposes and means of
+        Realm. When you use the Service, Sentinel Ltd. determines the purposes and means of
         the processing described below.
       </p>
       <address className="not-italic text-sm text-muted-foreground">

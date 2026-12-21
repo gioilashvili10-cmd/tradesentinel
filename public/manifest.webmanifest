@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Essence",
-  "short_name": "Essence",
-  "description": "Premium Realm for disciplined traders.",
+  "name": "Realm",
+  "short_name": "Realm",
+  "description": "A premium trading workspace for disciplined traders.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

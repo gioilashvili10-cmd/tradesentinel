@@ -38,7 +38,7 @@ import {
 export const Route = createFileRoute("/reviews")({
   head: () => ({
     meta: [
-      { title: "Reviews — Essence" },
+      { title: "Reviews — Realm" },
       {
         name: "description",
         content: "Daily and weekly trading reviews with auto-filled stats, saved to your account.",

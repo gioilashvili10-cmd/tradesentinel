@@ -73,7 +73,7 @@ import { AdmAreaChart, AdmDonut, AdmHeat, AdmKpi } from "@/components/admin/AdmU
 export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
-      { title: "Admin · Essence" },
+      { title: "Admin · Realm" },
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),
@@ -402,7 +402,7 @@ function AdminPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `essence-users-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `realm-users-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
@@ -467,7 +467,7 @@ function AdminPage() {
       <header className="adm-head">
         <div>
           <h1>Admin</h1>
-          <p>Track users, plans and revenue across Essence.</p>
+          <p>Track users, plans and revenue across Realm.</p>
         </div>
         <div className="adm-head-actions">
           <span className="adm-live">

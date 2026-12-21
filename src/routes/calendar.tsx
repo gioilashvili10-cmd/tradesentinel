@@ -22,7 +22,7 @@ import { computeMetrics, countsInRR, loadTrades, tradeStrategy, type Trade } fro
 export const Route = createFileRoute("/calendar")({
   head: () => ({
     meta: [
-      { title: "Calendar — Essence" },
+      { title: "Calendar — Realm" },
       { name: "description", content: "Monthly PnL calendar of your trading activity." },
     ],
   }),

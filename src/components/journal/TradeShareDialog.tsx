@@ -813,7 +813,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
                 <Chip label="Size" hint="Contracts / position size" on={options.showSize} onChange={(v) => set("showSize", v)} />
                 <Chip label="Date" hint="Execution date in the header" on={options.showDate} onChange={(v) => set("showDate", v)} />
                 <Chip label="Username" hint={`${displayName} @${handle}`} on={options.showUsername} onChange={(v) => set("showUsername", v)} />
-                <Chip label="Logo" hint="Essence mark at the top" on={options.showLogo} onChange={(v) => set("showLogo", v)} />
+                <Chip label="Logo" hint="Realm mark at the top" on={options.showLogo} onChange={(v) => set("showLogo", v)} />
                 <Chip label="% not $" hint="Show return on risk instead of the dollar amount" on={options.hideAmount} onChange={(v) => set("hideAmount", v)} />
                 <Chip
                   label="Price line"

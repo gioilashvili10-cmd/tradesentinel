@@ -9,7 +9,7 @@ export function buildShareText(t: Trade): string {
   const dirLabel = t.direction === "Long" ? "BUY" : "SELL";
   const setup = tradeStrategy(t) || "Setup";
   const lines = [
-    "⚡ TRADE EXECUTION · ESSENCE",
+    "⚡ TRADE EXECUTION · REALM",
     "",
     `Ticker: ${t.ticker}`,
     `Direction: ${dirLabel} [${setup}]`,

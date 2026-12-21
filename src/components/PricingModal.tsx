@@ -99,7 +99,7 @@ export function PricingModal({
             <DialogDescription className="mt-1">
               {sub.isLifetime
                 ? "Lifetime access — all premium features unlocked forever."
-                : "Your Pro subscription is active. Thanks for supporting Essence."}
+                : "Your Pro subscription is active. Thanks for supporting Realm."}
             </DialogDescription>
           </DialogHeader>
         </DialogContent>
@@ -136,7 +136,7 @@ export function PricingModal({
         <div className="relative px-7 pb-7 pt-10 sm:px-10">
           <DialogHeader className="items-center space-y-0 text-center">
             <div className="pm-in flex items-center gap-2 text-[10.5px] font-medium uppercase tracking-[0.3em] text-white/60" style={{ ["--d" as string]: "60ms" }}>
-              Essence Pro <VerifiedSeal size={14} className="text-white/80" />
+              Realm Pro <VerifiedSeal size={14} className="text-white/80" />
             </div>
             <DialogTitle className="pm-in mt-4 text-[1.75rem] font-semibold leading-tight tracking-[-0.02em]" style={{ ["--d" as string]: "110ms" }}>
               {forced ? "Choose your plan" : "Unlock everything"}

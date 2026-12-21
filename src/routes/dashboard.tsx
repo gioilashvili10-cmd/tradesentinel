@@ -8,7 +8,7 @@ import { onAccountsChange } from "@/lib/accounts";
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
     meta: [
-      { title: "Dashboard — Essence" },
+      { title: "Dashboard — Realm" },
       { name: "description", content: "Institutional trading analytics dashboard." },
     ],
   }),

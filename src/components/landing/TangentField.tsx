@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 
 /**
- * "Tangent field" — the Essence hero artwork. Static, generative, monochrome.
- * Essence is a vector that always points along the tangent of the path; here 240 of those vectors are drawn
+ * "Tangent field" — the Realm hero artwork. Static, generative, monochrome.
+ * Realm is a vector that always points along the tangent of the path; here 240 of those vectors are drawn
  * along an inward spiral, long and bright near the head (where the dot is) and short and faint in its wake.
  * Same idea as the logo, drawn as hairlines.
  */

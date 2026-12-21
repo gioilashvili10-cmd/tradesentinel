@@ -65,7 +65,7 @@ export function DesktopAppCard() {
         </div>
         <div className="min-w-0">
           <h2 className="text-[15px] font-semibold leading-tight tracking-tight">Desktop app <span className="ml-1 rounded-full border border-white/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Admin</span></h2>
-          <p className="mt-0.5 text-[12px] text-muted-foreground">Essence in its own window, for Windows and Mac. Updates itself.</p>
+          <p className="mt-0.5 text-[12px] text-muted-foreground">Realm in its own window, for Windows and Mac. Updates itself.</p>
         </div>
       </div>
       <div className="mt-5 flex flex-wrap gap-2.5">

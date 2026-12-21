@@ -72,7 +72,7 @@ export function AdminIntro({ ready, denied }: { ready: boolean; denied: boolean 
           </svg>
           <LogoMark className="adm-intro-logo" tone="light" />
         </div>
-        <div className="adm-intro-word">ESSENCE</div>
+        <div className="adm-intro-word">REALM</div>
         <div className="adm-intro-sub">CONTROL ROOM</div>
       </div>
       <div className="adm-intro-status">

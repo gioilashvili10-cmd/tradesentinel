@@ -47,7 +47,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/backtest")({
   head: () => ({
     meta: [
-      { title: "Backtest — Essence" },
+      { title: "Backtest — Realm" },
       { name: "description", content: "Replay historical markets candle by candle and practise your strategy." },
     ],
   }),

@@ -14,9 +14,9 @@ export const Route = createFileRoute("/auth")({
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://tradesentinel.co/auth" },
       { name: "twitter:card", content: "summary_large_image" },
-      { property: "og:title", content: "Sign In — Essence" },
+      { property: "og:title", content: "Sign In — Realm" },
       { property: "og:description", content: "Sign in to your Realm." },
-      { title: "Sign In — Essence" },
+      { title: "Sign In — Realm" },
       { name: "description", content: "Sign in to your Realm." },
     ],
   }),
@@ -181,9 +181,9 @@ function AuthPage() {
       <SmokeBackground seed={4} calm={0.5} dim={0.42} />
 
       <header className="au-top">
-        <button type="button" className="au-brand" onClick={() => navigate({ to: "/" })} aria-label="Essence home">
+        <button type="button" className="au-brand" onClick={() => navigate({ to: "/" })} aria-label="Realm home">
           <span className="au-mark"><LogoMark className="h-[22px] w-[22px]" /></span>
-          Essence
+          Realm
         </button>
         <button type="button" className="au-back au-mono" onClick={() => navigate({ to: "/" })}>
           <ArrowLeft className="h-3.5 w-3.5" /> Home
@@ -375,7 +375,7 @@ function AuthPage() {
             )}
 
             <p className="au-switch">
-              {isSignup ? "Already have an account?" : "New to Essence?"}{" "}
+              {isSignup ? "Already have an account?" : "New to Realm?"}{" "}
               <button type="button" onClick={() => { setErrorMsg(null); setMode(isSignup ? "login" : "signup"); }} className="au-link">
                 {isSignup ? "Sign in" : "Create an account"}
               </button>
@@ -384,7 +384,7 @@ function AuthPage() {
         )}
       </main>
 
-      <footer className="au-foot au-mono">© {new Date().getFullYear()} Essence</footer>
+      <footer className="au-foot au-mono">© {new Date().getFullYear()} Realm</footer>
     </div>
   );
 }

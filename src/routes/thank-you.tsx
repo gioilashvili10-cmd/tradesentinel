@@ -7,10 +7,10 @@ import { refreshSubscriptionState } from "@/hooks/useSubscription";
 export const Route = createFileRoute("/thank-you")({
   head: () => ({
     meta: [
-      { title: "Welcome to Essence" },
-      { name: "description", content: "Your Essence account is ready. Start tracking your trades with institutional-grade analytics." },
-      { property: "og:title", content: "Welcome to Essence" },
-      { property: "og:description", content: "Your Essence account is ready. Start tracking your trades with institutional-grade analytics." },
+      { title: "Welcome to Realm" },
+      { name: "description", content: "Your Realm account is ready. Start tracking your trades with institutional-grade analytics." },
+      { property: "og:title", content: "Welcome to Realm" },
+      { property: "og:description", content: "Your Realm account is ready. Start tracking your trades with institutional-grade analytics." },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://tradesentinel.co/thank-you" },
       { name: "twitter:card", content: "summary" },

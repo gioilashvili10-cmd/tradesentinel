@@ -1,5 +1,5 @@
 /**
- * Essence signature motif: fine concentric orbits with small markers, drawn in the logo's geometry.
+ * Realm signature motif: fine concentric orbits with small markers, drawn in the logo's geometry.
  * Static on purpose: it frames an intro or an empty state, it never competes with data.
  */
 export function OrbitMark({ size = 96, className, rings = 3 }: { size?: number; className?: string; rings?: 1 | 2 | 3 }) {

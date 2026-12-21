@@ -143,7 +143,7 @@ export const ScrollStory = memo(function ScrollStory() {
 
   const { e } = d;
   return (
-    <section ref={root} id="story" className="lp-story" aria-label="How Essence works">
+    <section ref={root} id="story" className="lp-story" aria-label="How Realm works">
       <div className="lp-story-pin">
         <div className="lp-story-copy">
           <div className="lp-story-head lp-mono lp-faint">The loop · sample data</div>

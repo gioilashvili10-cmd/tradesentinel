@@ -13,7 +13,7 @@ import { toast } from "@/lib/island-toast";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Reset Password — Essence" },
+      { title: "Reset Password — Realm" },
       { name: "description", content: "Set a new password for your account." },
     ],
   }),

@@ -5,7 +5,7 @@ import { reducedMotion, scrollToId, scrollVel } from "./smooth";
 
 const STOPS: { id: string; label: string }[] = [
   { id: "intro", label: "Intro" },
-  { id: "essence", label: "Essence" },
+  { id: "essence", label: "Realm" },
   { id: "story", label: "Story" },
   { id: "product", label: "Product" },
   { id: "features", label: "Index" },

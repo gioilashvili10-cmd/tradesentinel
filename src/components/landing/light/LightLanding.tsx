@@ -135,7 +135,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
               <a key={n.id} href={`#${n.id}`} className={`es-link${active === n.id ? " is-active" : ""}`} onClick={(e) => { e.preventDefault(); go(n.id); }}>{n.label}</a>
             ))}
           </nav>
-          <a href="#top" className="es-brand-mark-link" aria-label="Essence" onClick={(e) => { e.preventDefault(); setMenu(false); scrollToId(null); }}>
+          <a href="#top" className="es-brand-mark-link" aria-label="Realm" onClick={(e) => { e.preventDefault(); setMenu(false); scrollToId(null); }}>
             <img src="/logo-mark.webp" width="28" height="28" alt="" draggable={false} />
           </a>
           <div className="es-nav-r">
@@ -190,8 +190,8 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
         {/* ───────── value ───────── */}
         <section className="es-sec" aria-labelledby="es-value">
           <div className="es-wrap es-value">
-            <span className="es-eyebrow" data-rv><i />Why Essence</span>
-            <h2 id="es-value" data-rv>Most trading tools only record trades. Essence shows you <em className="ser">why</em> they happened.</h2>
+            <span className="es-eyebrow" data-rv><i />Why Realm</span>
+            <h2 id="es-value" data-rv>Most trading tools only record trades. Realm shows you <em className="ser">why</em> they happened.</h2>
             <p className="lead" data-rv>Profit alone hides the truth. Measure every decision, find the patterns behind your results, and build habits that last.</p>
             <div className="es-pillars">
               {[
@@ -394,8 +394,8 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
         <div className="es-wrap">
           <div className="es-foot-grid">
             <div className="es-foot-b">
-              <span className="es-brand"><span className="es-brand-mark" aria-hidden><img src="/logo-mark-light.webp" width="20" height="20" alt="" draggable={false} /></span>Essence</span>
-              <p>A Realm and performance analytics platform for traders who want to improve on purpose.</p>
+              <span className="es-brand"><span className="es-brand-mark" aria-hidden><img src="/logo-mark-light.webp" width="20" height="20" alt="" draggable={false} /></span>Realm</span>
+              <p>A trading and performance analytics platform for traders who want to improve on purpose.</p>
             </div>
             <nav className="es-foot-col" aria-label="Product">
               <h4>Product</h4>
@@ -413,10 +413,10 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
             </nav>
           </div>
           <p className="es-disc">
-            <strong>Disclaimer:</strong> Essence is an analytical Realm and educational software tool. We do not provide financial advice, investment advice, trading signals, or broker services. Trading financial markets involves high risk, and users are solely responsible for their trading decisions. Past performance does not guarantee future results. Figures, charts and trades shown on this page are sample data for illustration, not real results.
+            <strong>Disclaimer:</strong> Realm is an analytical and educational software tool. We do not provide financial advice, investment advice, trading signals, or broker services. Trading financial markets involves high risk, and users are solely responsible for their trading decisions. Past performance does not guarantee future results. Figures, charts and trades shown on this page are sample data for illustration, not real results.
           </p>
           <div className="es-copy">
-            <span>© {new Date().getFullYear()} Sentinel Ltd. Essence: trade with discipline.</span>
+            <span>© {new Date().getFullYear()} Sentinel Ltd. Realm: trade with discipline.</span>
             <span>Sentinel Ltd., Aghmasheneblis 44, Kobuleti, Georgia. Payments are processed by Whop.</span>
           </div>
         </div>

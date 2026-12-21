@@ -26,16 +26,16 @@ export const Route = createFileRoute("/settings")({
 
   head: () => ({
     meta: [
-      { title: "Settings — Essence" },
+      { title: "Settings — Realm" },
       {
         name: "description",
         content:
-          "Manage your Essence profile, appearance theme, and billing plan from one place.",
+          "Manage your Realm profile, appearance theme, and billing plan from one place.",
       },
-      { property: "og:title", content: "Settings — Essence" },
+      { property: "og:title", content: "Settings — Realm" },
       {
         property: "og:description",
-        content: "Manage your profile, theme, and subscription in Essence.",
+        content: "Manage your profile, theme, and subscription in Realm.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

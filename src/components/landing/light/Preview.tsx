@@ -227,7 +227,7 @@ export function ShareVisual() {
   return (
     <div className="es-fv es-sh">
       <div className="es-sh-card">
-        <span className="es-sh-top"><i /> ESSENCE</span>
+        <span className="es-sh-top"><i /> REALM</span>
         <svg viewBox="0 0 220 70" aria-hidden><path d="M0,52 C20,50 30,36 50,40 C70,44 80,22 104,26 C128,30 138,52 160,44 C182,36 196,14 220,10" /></svg>
         <b>+$612</b>
         <span className="es-sh-sub">MNQ · Long · +2.4R</span>

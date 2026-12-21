@@ -15,7 +15,7 @@ interface Clip {
   poster: string;
 }
 
-/** Sample clips exported from Essence's P&L share dialog. Files live in /public/landing/clips. */
+/** Sample clips exported from Realm's P&L share dialog. Files live in /public/landing/clips. */
 const CLIPS: Clip[] = [
   {
     id: "bloom", name: "Neon Bloom", tag: "High energy", accent: "#2fd08a",

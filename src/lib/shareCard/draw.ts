@@ -489,7 +489,7 @@ function drawBrandRow(ctx: Ctx, spec: CardSpec, S: number, g: BrandGeom, brand: 
     drawLogoMark(ctx, x, cy - ls / 2, ls);
     ctx.restore();
     x += ls + px(20);
-    x += text(ctx, S, "ESSENCE", x, cy + 1, { font: `800 ${px(44)}px ${FONT}`, color: "#ffffff", base: "middle", shadow: true, ls: -0.02 * px(44) }) + px(20);
+    x += text(ctx, S, "REALM", x, cy + 1, { font: `800 ${px(44)}px ${FONT}`, color: "#ffffff", base: "middle", shadow: true, ls: -0.02 * px(44) }) + px(20);
   }
   if (o.showLogo && o.showUsername) x += text(ctx, S, "×", x, cy + 1, { font: `500 ${px(40)}px ${FONT}`, color: "rgba(255,255,255,0.7)", base: "middle", shadow: true }) + px(20);
   if (o.showUsername) {
@@ -528,7 +528,7 @@ function drawFooterRow(ctx: Ctx, spec: CardSpec, S: number, g: FootGeom, footer:
   ctx.restore();
 }
 
-/** The bottom-centre signature of the P&L card: logo, "Essence", × and the name with the verified seal. */
+/** The bottom-centre signature of the P&L card: logo, "Realm", × and the name with the verified seal. */
 function brandParts(ctx: Ctx, spec: CardSpec, px: (n: number) => number) {
   const o = spec.options;
   const parts: Array<{ w: number; draw: (S: number, x: number, cy: number) => void }> = [];
@@ -543,8 +543,8 @@ function brandParts(ctx: Ctx, spec: CardSpec, px: (n: number) => number) {
         drawLogoMark(ctx, x, cy - ls / 2, ls);
       },
     });
-    const w = measure(ctx, "Essence", wordFont, -0.01 * fs);
-    parts.push({ w, draw: (S, x, cy) => void text(ctx, S, "Essence", x, cy + 1, { font: wordFont, color: "#ffffff", base: "middle", shadow: true, ls: -0.01 * fs }) });
+    const w = measure(ctx, "Realm", wordFont, -0.01 * fs);
+    parts.push({ w, draw: (S, x, cy) => void text(ctx, S, "Realm", x, cy + 1, { font: wordFont, color: "#ffffff", base: "middle", shadow: true, ls: -0.01 * fs }) });
   }
   if (o.showLogo && o.showUsername) {
     const xf = `500 ${px(30)}px ${FONT}`;

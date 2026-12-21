@@ -26,7 +26,7 @@ export const cancelSubscription = createServerFn({ method: "POST" })
 
     const res = await whopFetch(`/memberships/${encodeURIComponent(sub.paddle_subscription_id)}/cancel`, {
       method: "POST",
-      body: JSON.stringify({ cancel_at_period_end: true, reason: "Cancelled by the customer in Essence" }),
+      body: JSON.stringify({ cancel_at_period_end: true, reason: "Cancelled by the customer in Realm" }),
     });
     if (!res.ok) {
       console.error("Whop cancel failed:", res.status, (await res.text()).slice(0, 300));

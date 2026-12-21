@@ -1,5 +1,5 @@
 /**
- * Essence brand mark: the matte soft-triangle 3D mark. Two raster variants (transparent background): the original black one for
+ * Realm brand mark: the matte soft-triangle 3D mark. Two raster variants (transparent background): the original black one for
  * light canvases and a pale one for dark canvases. `tone="auto"` follows the app canvas (html.light-canvas); force "dark" / "light"
  * where the surface behind the mark is fixed. `size` / `className` set the box; the image is never stretched.
  */
