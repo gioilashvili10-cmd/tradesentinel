@@ -9,6 +9,7 @@ import {
 import { reducedMotion, useInView, useReveal } from "./hooks";
 import { scrollToId, startSmoothScroll } from "../motion/smooth";
 import { PnlClips } from "./PnlClips";
+import { Platforms } from "./Platforms";
 import { Garland } from "./Garland";
 import { Snowfall } from "../Snowfall";
 import { VerifiedSeal } from "@/components/VerifiedSeal";
@@ -185,6 +186,9 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
         <section id="product" className="es-show" aria-label="Product preview">
           <div className="es-wrap"><DashboardPreview /></div>
         </section>
+
+        {/* ───────── platforms ───────── */}
+        <Platforms />
 
         {/* ───────── value ───────── */}
         <section className="es-sec" aria-labelledby="es-value">
