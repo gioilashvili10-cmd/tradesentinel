@@ -5487,3 +5487,10 @@ html.adm-dark .lm-img[data-tone="auto"].lm-d { display: none; }
 html.adm-dark .lm-img[data-tone="auto"].lm-l { display: inline-block; }
 html:not(.adm-dark) .adm .lm-img[data-tone="auto"].lm-d { display: inline-block; }
 html:not(.adm-dark) .adm .lm-img[data-tone="auto"].lm-l { display: none; }
+
+/* ---------- Share dialog: settings scroll on their own, export stays pinned ---------- */
+@media (min-width: 1024px) {
+  .share-silver .ss-scroll { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent); scrollbar-width: thin; scrollbar-color: rgba(90, 96, 118, .4) transparent; }
+}
+/* working state: keep the primary button dark and readable instead of washing out */
+.share-silver .ss-primary.ss-primary:disabled { opacity: .82; }

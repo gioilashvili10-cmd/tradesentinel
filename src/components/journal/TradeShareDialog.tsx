@@ -748,17 +748,17 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="share-silver max-h-[92vh] w-[96vw] max-w-5xl overflow-y-auto p-0">
-        <DialogHeader className="ss-head px-6 pb-0 pt-6 sm:px-9">
+      <DialogContent className="share-silver max-h-[92vh] w-[96vw] max-w-5xl overflow-y-auto p-0 lg:flex lg:flex-col lg:overflow-hidden">
+        <DialogHeader className="ss-head px-6 pb-0 pt-6 sm:px-9 lg:shrink-0">
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
             <Share2 className="h-4 w-4 text-primary" />
             {pnl ? "Share P&L Card" : "Share Trade Card"}
           </DialogTitle>
         </DialogHeader>
 
-        <div className="grid items-start gap-6 p-5 pb-8 sm:p-9 sm:pt-5 sm:pb-10 lg:grid-cols-[1fr_320px]">
+        <div className="grid items-start gap-6 p-5 pb-8 sm:p-9 sm:pt-5 sm:pb-9 lg:min-h-0 lg:flex-1 lg:grid-cols-[1fr_320px] lg:items-stretch lg:overflow-hidden">
           {/* Preview */}
-          <div className="ss-preview min-w-0 overflow-hidden p-3 lg:sticky lg:top-5">
+          <div className="ss-preview min-w-0 overflow-hidden p-3 lg:self-start">
             <div className="mb-2 flex items-center justify-between gap-2">
               <div className="text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
                 {options.ratio} · {CW}×{CH}
@@ -783,7 +783,8 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
           </div>
 
           {/* Settings */}
-          <div className="space-y-6">
+          <div className="flex min-h-0 flex-col gap-4">
+          <div className="ss-scroll min-h-0 space-y-6 lg:flex-1 lg:overflow-y-auto lg:pb-5 lg:pr-2">
             {/* look */}
             <section className="space-y-2.5">
               <Cap>Look</Cap>
@@ -843,19 +844,19 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
             <section className="space-y-2.5">
               <Cap>Backdrop &amp; sound</Cap>
               <div className="grid grid-cols-2 gap-1.5">
-                <div className="flex min-w-0 items-center gap-1">
-                  <Button type="button" variant="outline" size="sm" onClick={() => bgFileRef.current?.click()} className="ss-btn h-9 min-w-0 flex-1 gap-1.5 px-2.5 text-xs" title="A video plays behind the card and is baked into the MP4">
+                <div className="relative min-w-0">
+                  <Button type="button" variant="outline" size="sm" onClick={() => bgFileRef.current?.click()} className={`ss-btn h-9 w-full min-w-0 gap-1.5 px-2.5 text-xs ${bgImage || bgVideoUrl ? "pr-8" : ""}`} title="A video plays behind the card and is baked into the MP4">
                     <ImagePlus className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">{bgImage || bgVideoUrl ? "Change" : "Photo / video"}</span>
                   </Button>
                   {(bgImage || bgVideoUrl) && (
-                    <Button type="button" variant="ghost" size="icon" onClick={clearBackground} aria-label="Remove background" className="ss-ghost h-9 w-8 shrink-0">
+                    <Button type="button" variant="ghost" size="icon" onClick={clearBackground} aria-label="Remove background" className="ss-ghost absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2">
                       <X className="h-3.5 w-3.5" />
                     </Button>
                   )}
                 </div>
-                <div className="flex min-w-0 items-center gap-1">
-                  <Button type="button" variant="outline" size="sm" onClick={() => audioFileRef.current?.click()} className="ss-btn h-9 min-w-0 flex-1 gap-1.5 px-2.5 text-xs" title="Music is mixed into the MP4 and fades out at the end">
+                <div className="relative min-w-0">
+                  <Button type="button" variant="outline" size="sm" onClick={() => audioFileRef.current?.click()} className={`ss-btn h-9 w-full min-w-0 gap-1.5 px-2.5 text-xs ${audioFile ? "pr-8" : ""}`} title="Music is mixed into the MP4 and fades out at the end">
                     <Music className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">{audioFile ? audioFile.name : "Music"}</span>
                   </Button>
@@ -865,7 +866,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
                       variant="ghost"
                       size="icon"
                       aria-label="Remove audio"
-                      className="ss-ghost h-9 w-8 shrink-0"
+                      className="ss-ghost absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2"
                       onClick={() => {
                         URL.revokeObjectURL(audioFile.url);
                         setAudioFile(undefined);
@@ -888,8 +889,10 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
               )}
             </section>
 
-            {/* export */}
-            <section className="ss-export space-y-2.5 pt-5">
+          </div>
+
+            {/* export: stays in view while the settings above scroll */}
+            <section className="ss-export shrink-0 space-y-2.5 pt-4">
               <Button onClick={handleCopy} disabled={busy} className="ss-primary h-11 w-full justify-center gap-2">
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Copy className="h-4 w-4" />}
                 Copy image
