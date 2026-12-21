@@ -70,7 +70,7 @@ export function AdminIntro({ ready, denied }: { ready: boolean; denied: boolean 
           <svg viewBox="0 0 120 120" className="adm-intro-ring" aria-hidden>
             <circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" strokeWidth="1" pathLength={1} />
           </svg>
-          <LogoMark className="adm-intro-logo" />
+          <LogoMark className="adm-intro-logo" tone="light" />
         </div>
         <div className="adm-intro-word">ESSENCE</div>
         <div className="adm-intro-sub">CONTROL ROOM</div>

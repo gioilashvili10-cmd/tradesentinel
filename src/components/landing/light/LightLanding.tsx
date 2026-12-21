@@ -391,7 +391,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
         <div className="es-wrap">
           <div className="es-foot-grid">
             <div className="es-foot-b">
-              <span className="es-brand"><span className="es-brand-mark" aria-hidden><svg width="15" height="15" viewBox="0 0 24 24"><path d="M12 1.5c.9 7.6 4.9 11 10.5 10.5-5.6.5-9.6 3.9-10.5 10.5C11.1 15.9 7.1 12.5 1.5 12 7.1 12.5 11.1 9.1 12 1.5z" fill="currentColor" /></svg></span>Essence</span>
+              <span className="es-brand"><span className="es-brand-mark" aria-hidden><img src="/logo-mark-light.webp" width="20" height="20" alt="" draggable={false} /></span>Essence</span>
               <p>A trading journal and performance analytics platform for traders who want to improve on purpose.</p>
             </div>
             <nav className="es-foot-col" aria-label="Product">

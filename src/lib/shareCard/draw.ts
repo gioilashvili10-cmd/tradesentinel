@@ -1,4 +1,3 @@
-import { LOGO_PATH } from "@/lib/logo-path";
 import {
   MARK_COLORS,
   PIN,
@@ -16,7 +15,17 @@ import {
 } from "@/lib/tradeLine";
 import { RATIOS, RECAP, THEMES, clamp01, phase, tickerFlag, type CardSpec } from "./model";
 
-const LOGO = typeof Path2D === "undefined" ? (null as unknown as Path2D) : new Path2D(LOGO_PATH);
+/** The brand mark (pale variant: every card has a dark / photographic surface). Preloaded once; drawn when decoded. */
+const LOGO_IMG: HTMLImageElement | null = (() => {
+  if (typeof Image === "undefined") return null;
+  const im = new Image();
+  im.decoding = "async";
+  im.src = "/logo-mark-light.webp";
+  return im;
+})();
+function drawLogoMark(ctx: Ctx, x: number, y: number, size: number) {
+  if (LOGO_IMG && LOGO_IMG.complete && LOGO_IMG.naturalWidth > 0) ctx.drawImage(LOGO_IMG, x, y, size, size);
+}
 const FONT = "'Plus Jakarta Sans','Inter',system-ui,sans-serif";
 
 /** Result text: dollars (with thousands separators) or the % of the risk. */
@@ -465,15 +474,12 @@ function drawBrandRow(ctx: Ctx, spec: CardSpec, S: number, g: BrandGeom, brand: 
   if (o.showLogo) {
     const ls = px(50);
     ctx.save();
-    ctx.translate(x, cy - ls / 2);
-    ctx.scale(ls / 100, ls / 100);
     if (SHADOWS) {
       ctx.shadowColor = "rgba(0,0,0,0.65)";
       ctx.shadowBlur = 18 * S;
       ctx.shadowOffsetY = 2 * S;
     }
-    ctx.fillStyle = "#ffffff";
-    ctx.fill(LOGO, "evenodd");
+    drawLogoMark(ctx, x, cy - ls / 2, ls);
     ctx.restore();
     x += ls + px(20);
     x += text(ctx, S, "ESSENCE", x, cy + 1, { font: `800 ${px(44)}px ${FONT}`, color: "#ffffff", base: "middle", shadow: true, ls: -0.02 * px(44) }) + px(20);
@@ -527,12 +533,7 @@ function brandParts(ctx: Ctx, spec: CardSpec, px: (n: number) => number) {
     parts.push({
       w: ls,
       draw: (_S, x, cy) => {
-        ctx.save();
-        ctx.translate(x, cy - ls / 2);
-        ctx.scale(ls / 100, ls / 100);
-        ctx.fillStyle = "#ffffff";
-        ctx.fill(LOGO, "evenodd");
-        ctx.restore();
+        drawLogoMark(ctx, x, cy - ls / 2, ls);
       },
     });
     const w = measure(ctx, "Essence", wordFont, -0.01 * fs);

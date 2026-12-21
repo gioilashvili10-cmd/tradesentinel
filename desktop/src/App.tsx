@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { getAppStatus, hasNative, onEngineChanged, type AppStatus } from "./native";
-import { LOGO_PATH } from "./logo";
 import { Overview, Connections, Accounts, SyncActivity, Notifications, SettingsPage, Diagnostics } from "./pages/pages";
 
 const NAV = [
@@ -39,7 +38,7 @@ export function App() {
     <div className="shell">
       <aside className="side">
         <div className="brand">
-          <svg viewBox="0 0 100 100" width="22" height="22" aria-hidden><path d={LOGO_PATH} fill="currentColor" fillRule="evenodd" /></svg>
+          <img src="/logo-mark-light.webp" width="26" height="26" alt="" draggable={false} />
           <div>
             <b>Essence</b>
             <span>Desktop</span>

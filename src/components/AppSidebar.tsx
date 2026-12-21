@@ -1,9 +1,9 @@
+import { LogoMark } from "@/components/LogoMark";
 import { useLang } from "@/lib/i18n";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { GalaxyIcon } from "@/components/icons/GalaxyIcon";
 import { memo, useMemo } from "react";
 import {
-  Activity,
   CalendarDays, Newspaper, FlaskConical,
   LayoutDashboard,
   ListChecks,
@@ -67,7 +67,7 @@ function AppSidebarComponent() {
               className="absolute inset-0 rounded-[14px] border border-primary/40 bg-gradient-to-br from-primary/20 to-primary/5"
               style={{ boxShadow: "0 0 18px rgba(var(--theme-ui-rgb),calc(0.35*var(--glow))), inset 0 0 12px rgba(var(--theme-ui-rgb),calc(0.15*var(--glow)))" }}
             />
-            <Activity className="relative h-5 w-5 text-primary drop-shadow-[0_0_6px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]" />
+            <LogoMark className="relative h-6 w-6" />
           </div>
           <div className="min-w-0 group-data-[collapsible=icon]:hidden">
             <div className="truncate text-sm font-semibold tracking-tight text-foreground">Essence</div>

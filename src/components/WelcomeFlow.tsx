@@ -102,7 +102,7 @@ function WelcomeInner({ session }: { session: Session }) {
           <div aria-hidden className="absolute inset-0" style={{ pointerEvents: "none", background: "radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(0,0,0,0.55))" }} />
 
           <div className="relative flex w-full max-w-[560px] flex-col items-center">
-            <LogoMark size={44} className="wl-mark" />
+            <LogoMark size={52} className="wl-mark" tone="light" />
 
             <div className="wl-in mt-9 text-[11px] font-medium uppercase tracking-[0.34em]" style={{ animationDelay: "350ms" }}>
               <span style={{ opacity: 0.55 }}>Welcome to Essence</span>

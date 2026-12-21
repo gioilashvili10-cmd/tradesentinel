@@ -4120,7 +4120,7 @@ html.adm-on :is([role="dialog"], [role="alertdialog"], [role="menu"], [role="lis
 .adm-intro-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); opacity: 0.7; }
 .adm-intro-ring circle { stroke-dasharray: 1; stroke-dashoffset: 1; animation: adm-draw 1300ms cubic-bezier(0.65, 0, 0.25, 1) 150ms forwards; }
 @keyframes adm-draw { to { stroke-dashoffset: 0; } }
-.adm-intro-logo { width: 38px; height: 38px; opacity: 0; transform: scale(0.88); animation: adm-pop 800ms cubic-bezier(0.16, 0.84, 0.28, 1) 450ms forwards; }
+.adm-intro-logo { width: 44px; height: 44px; opacity: 0; transform: scale(0.88); animation: adm-pop 800ms cubic-bezier(0.16, 0.84, 0.28, 1) 450ms forwards; }
 @keyframes adm-pop { to { opacity: 1; transform: scale(1); } }
 
 .adm-intro-word { margin-top: 30px; font-size: clamp(22px, 4vw, 32px); font-weight: 500; letter-spacing: 0.9em; margin-right: -0.9em; opacity: 0; filter: blur(8px); animation: adm-word 1200ms cubic-bezier(0.16, 0.84, 0.28, 1) 650ms forwards; }
@@ -5409,3 +5409,13 @@ html.exporting .share-silver * {
   animation: none !important;
   transition: none !important;
 }
+/* Brand mark (LogoMark): black matte variant on light canvases, pale variant on dark ones. Forced tones render only one image. */
+.lm-img { display: inline-block; flex: none; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+.lm-img[data-tone="auto"].lm-l { display: none; }
+html:not(.light-canvas) .lm-img[data-tone="auto"].lm-d { display: none; }
+html:not(.light-canvas) .lm-img[data-tone="auto"].lm-l { display: inline-block; }
+/* the admin area has its own light / dark switch */
+html.adm-dark .lm-img[data-tone="auto"].lm-d { display: none; }
+html.adm-dark .lm-img[data-tone="auto"].lm-l { display: inline-block; }
+html:not(.adm-dark) .adm .lm-img[data-tone="auto"].lm-d { display: inline-block; }
+html:not(.adm-dark) .adm .lm-img[data-tone="auto"].lm-l { display: none; }

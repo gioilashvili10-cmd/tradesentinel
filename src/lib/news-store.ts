@@ -189,7 +189,7 @@ export function useBreaking(): BreakingState {
 }
 
 /** Current brand mark for notifications (query string defeats icons the OS cached from older logos). */
-export const NOTIFY_ICON = "/icon-192.png?v=4";
+export const NOTIFY_ICON = "/icon-192.png?v=5";
 
 /* ------------------------------------------------------------- market pulse */
 interface MarketState {
