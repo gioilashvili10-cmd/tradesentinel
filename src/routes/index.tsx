@@ -52,13 +52,13 @@ export const Route = createFileRoute("/")({
       { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image", content: "https://tradesentinel.co/og-image.png" },
-      { title: "Essence — Trading Realm & Performance Analytics" },
-      { name: "description", content: "Essence is a trading Realm and performance analytics platform. Log trades, track your psychology, find your edge in real R and review your results to trade with discipline. Free to start." },
-      { property: "og:title", content: "Essence — Trading Realm & Performance Analytics" },
-      { property: "og:description", content: "A trading Realm and performance analytics platform for disciplined traders. Free to start." },
+      { title: "Essence — Realm & Performance Analytics" },
+      { name: "description", content: "Essence is a Realm and performance analytics platform. Log trades, track your psychology, find your edge in real R and review your results to trade with discipline. Free to start." },
+      { property: "og:title", content: "Essence — Realm & Performance Analytics" },
+      { property: "og:description", content: "A Realm and performance analytics platform for disciplined traders. Free to start." },
       { property: "og:site_name", content: "Essence" },
-      { name: "twitter:title", content: "Essence — Trading Realm & Performance Analytics" },
-      { name: "twitter:description", content: "A trading Realm and performance analytics platform for disciplined traders. Free to start." },
+      { name: "twitter:title", content: "Essence — Realm & Performance Analytics" },
+      { name: "twitter:description", content: "A Realm and performance analytics platform for disciplined traders. Free to start." },
     ],
     scripts: [
       {
@@ -73,7 +73,7 @@ export const Route = createFileRoute("/")({
               url: "https://tradesentinel.co/",
               applicationCategory: "FinanceApplication",
               operatingSystem: "Web",
-              description: "A trading Realm with performance analytics and discipline tools for traders.",
+              description: "A Realm with performance analytics and discipline tools for traders.",
               offers: [
                 { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD" },
                 { "@type": "Offer", name: "Pro Monthly", price: String(PRICES.monthly), priceCurrency: "USD" },

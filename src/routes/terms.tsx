@@ -48,7 +48,7 @@ function TermsPage() {
 
       <h2 className="text-xl font-semibold text-foreground">2. The Service</h2>
       <p>
-        Essence is a trading Realm and analytics tool that lets individual traders log
+        Essence is a Realm and analytics tool that lets individual traders log
         trades, review performance, and visualize their results. The Service is provided for personal
         analysis and educational purposes only.
       </p>

@@ -319,7 +319,7 @@ function LogTradePage() {
       >
         {/* Header */}
         <div className="mb-6 flex flex-wrap items-center justify-end gap-4">
-          <h1 className="sr-only">Trading Realm</h1>
+          <h1 className="sr-only">Realm</h1>
           <Button
             onClick={handleAddClick}
             className="bg-primary text-primary-foreground shadow-[0_0_20px_-4px_rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))] hover:bg-primary/90"

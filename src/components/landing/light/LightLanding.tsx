@@ -296,7 +296,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
                 <div className="es-amt"><b>$0</b><span>/ forever</span></div>
                 <p className="es-plan-sub">No card needed. Yours to keep.</p>
                 <ul>
-                  {[`Trading Realm, unlimited trades, up to ${freeAccountLimit} accounts`, "Analytics, calendar & trade reviews", "Share cards & cloud sync", "No card, no time limit"].map((f) => <li key={f}><Tick />{f}</li>)}
+                  {[`Realm, unlimited trades, up to ${freeAccountLimit} accounts`, "Analytics, calendar & trade reviews", "Share cards & cloud sync", "No card, no time limit"].map((f) => <li key={f}><Tick />{f}</li>)}
                 </ul>
                 <button className="es-btn es-btn-light es-btn-block" onClick={onStart}>{signedIn ? "Open app" : "Start free"}</button>
               </div>
@@ -392,7 +392,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
           <div className="es-foot-grid">
             <div className="es-foot-b">
               <span className="es-brand"><span className="es-brand-mark" aria-hidden><img src="/logo-mark-light.webp" width="20" height="20" alt="" draggable={false} /></span>Essence</span>
-              <p>A trading Realm and performance analytics platform for traders who want to improve on purpose.</p>
+              <p>A Realm and performance analytics platform for traders who want to improve on purpose.</p>
             </div>
             <nav className="es-foot-col" aria-label="Product">
               <h4>Product</h4>
@@ -410,7 +410,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
             </nav>
           </div>
           <p className="es-disc">
-            <strong>Disclaimer:</strong> Essence is an analytical trading Realm and educational software tool. We do not provide financial advice, investment advice, trading signals, or broker services. Trading financial markets involves high risk, and users are solely responsible for their trading decisions. Past performance does not guarantee future results. Figures, charts and trades shown on this page are sample data for illustration, not real results.
+            <strong>Disclaimer:</strong> Essence is an analytical Realm and educational software tool. We do not provide financial advice, investment advice, trading signals, or broker services. Trading financial markets involves high risk, and users are solely responsible for their trading decisions. Past performance does not guarantee future results. Figures, charts and trades shown on this page are sample data for illustration, not real results.
           </p>
           <div className="es-copy">
             <span>© {new Date().getFullYear()} Sentinel Ltd. Essence: trade with discipline.</span>

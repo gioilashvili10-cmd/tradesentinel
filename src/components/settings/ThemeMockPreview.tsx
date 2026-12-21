@@ -111,7 +111,7 @@ export function ThemeMockPreview({ prefs }: { prefs: ThemePrefs }) {
         <div className="min-w-0 flex-1 p-3.5">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <div className="truncate text-[13px] font-extrabold tracking-tight">Trading Realm</div>
+              <div className="truncate text-[13px] font-extrabold tracking-tight">Realm</div>
               <div className="text-[9px] uppercase tracking-[0.18em]" style={{ color: `${textColor}8c` }}>
                 Live theme preview
               </div>
