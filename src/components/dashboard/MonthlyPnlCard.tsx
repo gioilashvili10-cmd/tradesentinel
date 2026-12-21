@@ -116,11 +116,13 @@ export function MonthlyPnlCard({ trades }: { trades: Trade[] }) {
     const traded = rows.filter((r) => r.n > 0);
     // the pill: the latest traded month against the month right before it
     let change: number | null = null;
-    let versus = "No trades in the month before to compare";
+    let curPnl = 0;
+    let versus = traded.length ? "No previous month to compare" : "No trades in this range yet";
     const endKey = months[months.length - 1].key;
     const lastKey = [...byKey.keys()].filter((k) => k <= endKey).sort((x, y) => y - x)[0];
     if (lastKey !== undefined) {
       const cur = byKey.get(lastKey)!;
+      curPnl = cur.pnl;
       const before = byKey.get(lastKey - 1);
       const name = (k: number) => MONTHS[((k % 12) + 12) % 12];
       if (before && before.pnl !== 0) {
@@ -130,7 +132,7 @@ export function MonthlyPnlCard({ trades }: { trades: Trade[] }) {
     }
     const best = traded.length ? traded.reduce((a, b) => (b.pnl > a.pnl ? b : a)) : null;
     const maxAbs = Math.max(1, ...rows.map((r) => Math.abs(r.pnl)));
-    return { rows, total, change, versus, best, maxAbs, multiYear: rows[0].year !== rows[rows.length - 1].year };
+    return { rows, total, change, curPnl, versus, best, maxAbs, multiYear: rows[0].year !== rows[rows.length - 1].year };
   }, [trades, range]);
 
   const shown = useCountUp(data.total);
@@ -140,6 +142,7 @@ export function MonthlyPnlCard({ trades }: { trades: Trade[] }) {
   const up = (data.change ?? 0) >= 0;
 
   const pick = (r: Range) => {
+    setHot(null);
     setRange(r);
     try { localStorage.setItem("ts-monthly-range", r); } catch { /* ignore */ }
   };
@@ -148,7 +151,7 @@ export function MonthlyPnlCard({ trades }: { trades: Trade[] }) {
     <section className="premium-card mp-card" aria-label={meta.title}>
       <div className="mp-head">
         <div className="mp-title">{meta.title}</div>
-        <div className="mp-num" aria-label={`${data.total}`}>
+        <div className="mp-num" aria-label={money(data.total)}>
           {sign}${int}
           <span className="mp-dec">.{dec}</span>
         </div>
@@ -204,10 +207,10 @@ export function MonthlyPnlCard({ trades }: { trades: Trade[] }) {
       <div className="mp-foot">
         {data.change !== null ? (
           <>
-            <span className="mp-pill" data-dir={up ? "up" : "down"}>
+            <span className="mp-pill" data-dir={up ? "up" : "down"} data-loss={data.curPnl < 0 ? "1" : undefined}>
               {up ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
               {up ? "+" : "−"}
-              {Math.abs(data.change).toFixed(1)}%
+              {Math.abs(data.change) >= 1000 ? "999+" : Math.abs(data.change).toFixed(1)}%
             </span>
             <span className="mp-muted">{data.versus}</span>
           </>
@@ -215,7 +218,7 @@ export function MonthlyPnlCard({ trades }: { trades: Trade[] }) {
           <span className="mp-muted">{data.versus}</span>
         )}
         {data.best && (
-          <span className="mp-best">
+          <span className="mp-best" data-neg={data.best.pnl <= 0 ? "1" : undefined}>
             <span className="mp-star"><Star className="h-4 w-4" fill="currentColor" strokeWidth={0} /></span>
             <span className="mp-muted">Best month:</span>
             <b>{MONTHS[data.best.month]}{data.multiYear ? ` ’${String(data.best.year).slice(2)}` : ""}</b>
