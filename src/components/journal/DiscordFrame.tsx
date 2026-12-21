@@ -26,12 +26,12 @@ function Avatar({ name, url, bg, size = 40 }: { name: string; url?: string | nul
   );
 }
 
-/** The post comes from the Realm account: round dark avatar with the brand mark. */
+/** The post comes from the Realm account: round white avatar with the original black brand mark. */
 const POSTER = "Realm";
 function RealmAvatar({ size = 40 }: { size?: number }) {
   return (
     <span className="dc-avatar dc-avatar-realm" style={{ width: size, height: size }}>
-      <LogoMark tone="light" size={Math.round(size * 0.62)} />
+      <LogoMark tone="dark" size={Math.round(size * 0.62)} />
     </span>
   );
 }
@@ -60,7 +60,7 @@ export function DiscordFrame({
           <RealmAvatar />
           <div className="dc-body">
             <div className="dc-meta">
-              <span className="dc-name">{POSTER}</span>
+              <span className="dc-name dc-nitro" data-text={POSTER}>{POSTER}</span>
               <time>Today at {time}</time>
             </div>
             <div className="dc-attach">{children}</div>
