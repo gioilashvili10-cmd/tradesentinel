@@ -804,13 +804,10 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
             </section>
 
             {/* what to show */}
+            {/* (the P&L card has nothing to toggle, so the section only exists for trade cards) */}
+            {!pnl && (
             <section className="space-y-2.5">
               <Cap>Show</Cap>
-              {pnl ? (
-                <div className="grid grid-cols-2 gap-1.5">
-                  <Chip label="Date" hint="The period's dates, bottom right" on={options.showDate} onChange={(v) => set("showDate", v)} />
-                </div>
-              ) : (
               <div className="grid grid-cols-2 gap-1.5">
                 <Chip label="Prices" hint="Entry & exit levels" on={options.showPrices} onChange={(v) => set("showPrices", v)} />
                 <Chip label="Size" hint="Contracts / position size" on={options.showSize} onChange={(v) => set("showSize", v)} />
@@ -837,8 +834,8 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
                 <Chip label="Chart" hint="Your chart screenshot as the backdrop" on={options.showChart} onChange={(v) => set("showChart", v)} />
                 {options.showChart && <Chip label="Blur chart" hint="Keep the vibe, hide the levels" on={options.blurChart} onChange={(v) => set("blurChart", v)} />}
               </div>
-              )}
             </section>
+            )}
 
             {/* media */}
             <section className="space-y-2.5">
