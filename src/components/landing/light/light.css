@@ -913,3 +913,9 @@ html body .es .es-hero-panel .es-hero-note svg { color: #2f8f6f !important; widt
   .es-plat-rows { -webkit-mask-image: none; mask-image: none; }
   .es-plat:hover { transform: none; }
 }
+
+/* the label above the heading: a raised pill with a glossy arrowhead */
+.es-plats-pill { display: inline-flex; align-items: center; gap: 11px; padding: 11px 24px 11px 17px; border-radius: 999px; justify-self: center;
+  background: var(--nm-face, linear-gradient(145deg, #edeff6, #e6e9f2)); color: var(--nm-ink, #262a5c); font-size: 1.02rem; font-weight: 500; letter-spacing: -.005em; line-height: 1;
+  box-shadow: -7px -7px 15px var(--nm-hi, rgba(255, 255, 255, .85)), 7px 9px 18px var(--nm-lo, rgba(128, 137, 170, .32)), inset 1.5px 1.5px 1px rgba(255, 255, 255, .9), inset -1px -1.5px 2px rgba(143, 151, 184, .14); }
+.es-plats-pill svg { flex: none; display: block; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .28)); overflow: visible; }
