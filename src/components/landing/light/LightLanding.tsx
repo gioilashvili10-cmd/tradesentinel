@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Compass } from "lucide-react";
 import { CARD_TRIAL_DAYS, PRICES, YEARLY_PER_MONTH, YEARLY_SAVING_PCT, money } from "@/lib/billing";
 import {
   DashboardPreview, DisciplineVisual, DistributionVisual, JournalVisual, MiniCalendar, ReviewVisual,
@@ -165,11 +165,12 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
             <HeroBackdrop />
             <div className="es-hero-grid">
               <div className="es-hero-copy">
-                <h1 id="es-h1" data-rv style={{ ["--d" as string]: "60ms" }}>Trade with <em className="ser">clarity.</em></h1>
+                <span className="es-badge" data-rv><i aria-hidden />Intelligent trading platform</span>
+                <h1 id="es-h1" data-rv style={{ ["--d" as string]: "60ms" }}>Trade with <em className="ser">clarity</em></h1>
                 <p className="lead" data-rv style={{ ["--d" as string]: "140ms" }}>Your trading performance, decisions and progress, organized in one intelligent Realm.</p>
                 <div className="es-hero-cta" data-rv style={{ ["--d" as string]: "220ms" }}>
-                  <button className="es-btn es-btn-dark" onClick={onStart}>{signedIn ? "Open app" : "Get started"} <ArrowRight size={16} /></button>
-                  <button className="es-btn es-btn-light" onClick={() => go("product")}>Explore the platform</button>
+                  <button className="es-btn es-btn-dark es-cta-primary" onClick={onStart}><span>{signedIn ? "Open app" : "Get started"}</span> <ArrowRight size={16} className="es-cta-ico" /></button>
+                  <button className="es-btn es-btn-light es-cta-secondary" onClick={() => go("product")}><Compass size={16} className="es-cta-ico" aria-hidden /><span>Explore the platform</span></button>
                 </div>
                 <div className="es-hero-note" data-rv style={{ ["--d" as string]: "300ms" }}>
                   <span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 8.5l3 3 6-7" /></svg>Free to start</span>

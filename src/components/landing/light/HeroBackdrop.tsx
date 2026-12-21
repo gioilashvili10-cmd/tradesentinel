@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 /**
- * The hero picture, alive. The still image (public/landing/realm-bg.webp) is the texture of a small WebGL fragment shader:
+ * The hero picture, alive. The still image (public/landing/realm-bg-{2k,4k,8k}.webp) is the texture of a small WebGL fragment shader:
  *  - a slow, liquid ripple runs through it (strongest in the dark waves at the bottom, gentle in the blobs and thin contour
  *    lines), so the whole scene breathes like soft rubber;
  *  - a faint band of light travels across the dark waves;
@@ -12,7 +12,11 @@ import { useEffect, useRef } from "react";
  * draws a single still frame for people who asked for reduced motion or the performance mode.
  */
 
-const SRC = "/landing/realm-bg.webp";
+// Two sizes of the same picture: the texture is chosen by how many pixels the canvas really has, so it is never shrunk by much
+// (thin contour lines would shimmer) and never bigger than needed.
+const SRC_2K = "/landing/realm-bg-2k.webp"; // 2560 x 1440
+const SRC_4K = "/landing/realm-bg-4k.webp"; // 3840 x 2160
+const SRC_8K = "/landing/realm-bg-8k.webp"; // 7680 x 4320 (only for 5K+ displays)
 
 const VERT = `attribute vec2 p; varying vec2 v; void main(){ v = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
 
@@ -102,9 +106,14 @@ export function HeroBackdrop() {
     const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
     let imgW = 1344, imgH = 756;
 
+    const deviceW = Math.max(window.screen.width, window.innerWidth) * Math.min(window.devicePixelRatio || 1, 2);
     const resize = () => {
       const r = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      // full device resolution (up to 2x), but never more than ~8 megapixels
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const px = r.width * r.height * dpr * dpr;
+      const budget = deviceW > 4400 ? 33e6 : 8.3e6; // 5K+ screens get the full-resolution canvas
+      if (px > budget) dpr *= Math.sqrt(budget / px);
       const w = Math.max(2, Math.round(r.width * dpr));
       const h = Math.max(2, Math.round(r.height * dpr));
       if (canvas.width !== w || canvas.height !== h) {
@@ -112,8 +121,8 @@ export function HeroBackdrop() {
         canvas.height = h;
       }
       gl.viewport(0, 0, w, h);
-      // portrait panels show the clear middle-right strip (white above for the headline, waves below), wide ones the middle
-      gl.uniform2f(uFocus, r.height > r.width ? 0.6 : 0.5, 0.35);
+      // portrait panels show the clear middle strip (white for the headline, the first waves below), wide ones the middle
+      gl.uniform2f(uFocus, 0.5, 0.35);
     };
 
     const draw = (now: number) => {
@@ -164,7 +173,8 @@ export function HeroBackdrop() {
       canvas.classList.add("is-on");
       kick();
     };
-    image.src = SRC;
+    const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
+    image.src = deviceW > 4400 && maxTex >= 8192 ? SRC_8K : deviceW > 2300 && maxTex >= 4096 ? SRC_4K : SRC_2K;
 
     const onResize = () => {
       if (!ready) return;
