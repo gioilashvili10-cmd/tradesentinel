@@ -54,7 +54,7 @@ export async function createGarland3D(opts: {
   renderer.setPixelRatio(dpr);
   renderer.setSize(OW, OH, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const onLost = (e: Event) => {
@@ -67,7 +67,7 @@ export async function createGarland3D(opts: {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environment = envTex;
-  scene.environmentIntensity = 0.5;
+  scene.environmentIntensity = 0.3;
 
   // pixel-exact at the plane of the card, with a touch of perspective for depth
   const D = 1500;
@@ -76,7 +76,7 @@ export async function createGarland3D(opts: {
   camera.lookAt(OW / 2, OH / 2, 0);
 
   // lights: soft key from the upper left, a cool fill from the right, sky/ground ambient
-  const key = new THREE.DirectionalLight(0xfff3e2, 2.7);
+  const key = new THREE.DirectionalLight(0xfff8ee, 2.15);
   key.position.set(OW / 2 - 560, OH / 2 + 760, 900);
   key.target.position.set(OW / 2, OH / 2, 0);
   key.castShadow = true;
@@ -88,10 +88,10 @@ export async function createGarland3D(opts: {
   key.shadow.normalBias = 0.35;
   key.shadow.radius = 3;
   scene.add(key, key.target);
-  const fill = new THREE.DirectionalLight(0xbcd2ff, 0.7);
+  const fill = new THREE.DirectionalLight(0xbcd2ff, 0.35);
   fill.position.set(OW / 2 + 500, OH / 2 - 200, 700);
   scene.add(fill);
-  scene.add(new THREE.HemisphereLight(0xe3ecff, 0x162a1e, 0.75));
+  scene.add(new THREE.HemisphereLight(0xdfe8f5, 0x08130d, 0.28));
 
   const disposables: { dispose(): void }[] = [];
   const track = <X extends { dispose(): void }>(x: X): X => (disposables.push(x), x);
@@ -109,68 +109,94 @@ export async function createGarland3D(opts: {
     const pts: T.Vector3[] = [];
     for (let i = 0; i < N; i += 6) pts.push(P(i));
     const curve = new THREE.CatmullRomCurve3(pts, true, "catmullrom", 0.2);
-    const tube = track(new THREE.TubeGeometry(curve, Math.min(900, pts.length * 2), 4.6, 8, true));
-    const mat = track(new THREE.MeshStandardMaterial({ color: 0x14260f, roughness: 0.95 }));
+    const tube = track(new THREE.TubeGeometry(curve, Math.min(900, pts.length * 2), 5, 8, true));
+    const mat = track(new THREE.MeshStandardMaterial({ color: 0x07110a, roughness: 1 }));
     const mesh = new THREE.Mesh(tube, mat);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     scene.add(mesh);
   }
 
-  // needles on sprigs
+  // needles: each sprig carries rosettes, a burst of straight needles fanning out from one point (like the photo)
   const needles: { m: T.Matrix4; c: T.Color }[] = [];
   const stems: T.Matrix4[] = [];
-  const inner = new THREE.Color(0x07200f);
-  const mid = new THREE.Color(0x174a29);
-  const outer = new THREE.Color(0x2f7340);
-  const frost = new THREE.Color(0xcfe8dc);
+  // colour ramp measured from the reference: most needles are almost black, only a few catch a sage-green light
+  const ramp = [
+    [0.0, new THREE.Color(0x010803)],
+    [0.3, new THREE.Color(0x06200d)],
+    [0.55, new THREE.Color(0x0d3a1a)],
+    [0.8, new THREE.Color(0x1f5236)],
+    [1.0, new THREE.Color(0x4c7a58)],
+  ] as const;
+  const rampColor = (x: number, out: T.Color) => {
+    const v = Math.min(1, Math.max(0, x));
+    for (let i = 1; i < ramp.length; i++) {
+      if (v <= ramp[i][0]) return out.copy(ramp[i - 1][1]).lerp(ramp[i][1], (v - ramp[i - 1][0]) / (ramp[i][0] - ramp[i - 1][0]));
+    }
+    return out.copy(ramp[ramp.length - 1][1]);
+  };
+  const frost = new THREE.Color(0x9db8a6);
   const tmpC = new THREE.Color();
-  const unit = new THREE.Vector3(1, 1, 1);
-  const STEP = narrow ? 2.3 : 1.65;
+  const REACH = 21; // how far the foliage reaches from the centre line
+  const STEP = narrow ? 5.4 : 3.7;
   for (let f = 0; f < N; f += STEP) {
     const i = Math.floor(f);
     const p = P(i);
     const t = Tg(i);
     const n1 = new THREE.Vector3(-t.y, t.x, 0);
-    for (let b = 0; b < 3; b++) {
+    // short filler rosettes around the centre line, so the dark core never shows
+    for (let k = 0; k < 1; k++) {
+      const fd = n1.clone().multiplyScalar((R() - 0.5) * 1.4).addScaledVector(Z, R() < 0.5 ? 1 : -1).addScaledVector(t, (R() - 0.5) * 0.8).normalize();
+      const fc = p.clone().addScaledVector(fd, 2 + R() * 4);
+      const fu = new THREE.Vector3().crossVectors(fd, UP).normalize();
+      const fv = new THREE.Vector3().crossVectors(fd, fu);
+      let th = R() * 6.283;
+      for (let m = 0; m < 10; m++) {
+        th += 0.628 + (R() - 0.5) * 0.4;
+        const a0 = 0.7 + R() * 0.7;
+        const nd = fd.clone().multiplyScalar(Math.cos(a0)).addScaledVector(fu, Math.cos(th) * Math.sin(a0)).addScaledVector(fv, Math.sin(th) * Math.sin(a0)).normalize();
+        rampColor(0.1 + R() * 0.3, tmpC);
+        needles.push({ m: new THREE.Matrix4().compose(fc, new THREE.Quaternion().setFromUnitVectors(UP, nd), new THREE.Vector3(1, 8 + R() * 4, 1)), c: tmpC.clone() });
+      }
+    }
+    for (let b = 0; b < 2; b++) {
       const phi = R() * Math.PI * 2;
       const dir = n1.clone().multiplyScalar(Math.cos(phi)).addScaledVector(Z, Math.sin(phi) * 0.95).multiplyScalar(0.95);
-      dir.addScaledVector(t, (R() - 0.5) * 0.95);
-      dir.y -= 0.1;
+      dir.addScaledVector(t, (R() - 0.5) * 1.1);
+      dir.y -= 0.12;
       dir.normalize();
-      const L = 11 + R() * 11;
+      const L = 11 + R() * 10;
       stems.push(new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(UP, dir), new THREE.Vector3(1, L, 1)));
       const u = new THREE.Vector3().crossVectors(dir, Math.abs(dir.y) > 0.95 ? new THREE.Vector3(1, 0, 0) : UP).normalize();
       const v = new THREE.Vector3().crossVectors(dir, u);
-      const k = Math.max(6, Math.round(L / 1.3));
-      let theta = R() * 6.283;
-      for (let j = 0; j < k; j++) {
-        const s = (j + 0.6) / k;
-        theta += 2.399;
-        const alpha = 1.0 - 0.45 * s;
-        const nd = dir.clone().multiplyScalar(Math.cos(alpha)).addScaledVector(u, Math.cos(theta) * Math.sin(alpha)).addScaledVector(v, Math.sin(theta) * Math.sin(alpha)).normalize();
-        const pos = p.clone().addScaledVector(dir, L * s);
-        const len = (12.5 - 5 * s) * (0.75 + R() * 0.55);
-        const q = new THREE.Quaternion().setFromUnitVectors(UP, nd);
-        // inner needles are dark, outer ones catch light; a few tips are frosted
-        const depth = Math.min(1, s * 0.85 + R() * 0.25);
-        tmpC.copy(depth < 0.5 ? inner : mid).lerp(depth < 0.5 ? mid : outer, depth < 0.5 ? depth * 2 : (depth - 0.5) * 2);
-        tmpC.offsetHSL((R() - 0.5) * 0.03, (R() - 0.5) * 0.12, (R() - 0.5) * 0.05);
-        if (s > 0.75 && R() < 0.06) tmpC.lerp(frost, 0.6);
-        needles.push({ m: new THREE.Matrix4().compose(pos, q, new THREE.Vector3(1, len, 1)), c: tmpC.clone() });
+      const nodes = Math.max(3, Math.round(L / 3.8));
+      for (let j = 0; j < nodes; j++) {
+        const s = (j + 0.75) / nodes;
+        const last = j === nodes - 1;
+        const c = p.clone().addScaledVector(dir, L * s);
+        const count = last ? 14 : 8 + Math.floor(R() * 4);
+        let theta = R() * 6.283;
+        for (let m = 0; m < count; m++) {
+          theta += 6.283 / count + (R() - 0.5) * 0.55;
+          const a0 = last ? 0.1 + R() * 1.35 : 0.5 + R() * 0.8; // angle away from the sprig axis
+          const nd = dir.clone().multiplyScalar(Math.cos(a0)).addScaledVector(u, Math.cos(theta) * Math.sin(a0)).addScaledVector(v, Math.sin(theta) * Math.sin(a0)).normalize();
+          const len = (12.5 - 2.5 * s) * (0.72 + R() * 0.5);
+          // inside the garland it is dark, the tips that reach outward catch the light
+          const tipDist = c.clone().addScaledVector(nd, len).distanceTo(p) / REACH;
+          const lit = Math.min(1, Math.max(0, tipDist));
+          const x = 0.02 + 0.92 * Math.pow(lit, 1.75) * (0.45 + 0.6 * R());
+          rampColor(x, tmpC);
+          tmpC.offsetHSL((R() - 0.5) * 0.02, (R() - 0.5) * 0.08, 0);
+          if (lit > 0.75 && R() < 0.05) tmpC.lerp(frost, 0.5);
+          needles.push({ m: new THREE.Matrix4().compose(c, new THREE.Quaternion().setFromUnitVectors(UP, nd), new THREE.Vector3(1, len, 1)), c: tmpC.clone() });
+        }
       }
-      // a needle at the very tip, pointing straight on
-      const tipPos = p.clone().addScaledVector(dir, L);
-      needles.push({
-        m: new THREE.Matrix4().compose(tipPos, new THREE.Quaternion().setFromUnitVectors(UP, dir), new THREE.Vector3(1, 8, 1)),
-        c: outer.clone().offsetHSL(0, 0, (R() - 0.5) * 0.06),
-      });
     }
   }
   {
-    const g = track(new THREE.ConeGeometry(0.8, 1, 6, 1, true));
+    const g = track(new THREE.ConeGeometry(0.8, 1, 5, 1, true));
     g.translate(0, 0.5, 0);
-    const mat = track(new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0, side: THREE.DoubleSide }));
+    const mat = track(new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.35 }));
     const mesh = new THREE.InstancedMesh(g, mat, needles.length);
     needles.forEach((n, i) => {
       mesh.setMatrixAt(i, n.m);
@@ -182,7 +208,7 @@ export async function createGarland3D(opts: {
 
     const sg = track(new THREE.CylinderGeometry(0.75, 0.4, 1, 5));
     sg.translate(0, 0.5, 0);
-    const sMat = track(new THREE.MeshStandardMaterial({ color: 0x3a2a14, roughness: 0.9 }));
+    const sMat = track(new THREE.MeshStandardMaterial({ color: 0x1b1409, roughness: 0.95 }));
     const sMesh = new THREE.InstancedMesh(sg, sMat, stems.length);
     stems.forEach((m, i) => sMesh.setMatrixAt(i, m));
     sMesh.receiveShadow = true;
@@ -200,18 +226,33 @@ export async function createGarland3D(opts: {
   };
 
   // ---------- baubles ----------
-  const ballDefs = [
-    { color: 0xc4121f, metalness: 0.75, roughness: 0.14 }, // red
-    { color: 0xd9a52a, metalness: 1, roughness: 0.2 }, // gold
-    { color: 0xd5d9e0, metalness: 1, roughness: 0.1 }, // silver
-    { color: 0x1d3f8f, metalness: 0.85, roughness: 0.16 }, // navy
-    { color: 0xc4121f, metalness: 0.75, roughness: 0.14 },
-    { color: 0xd9a52a, metalness: 1, roughness: 0.2 },
+  // a black bauble with silver bands, as in the photo
+  const stripeCv = document.createElement("canvas");
+  stripeCv.width = 8;
+  stripeCv.height = 256;
+  {
+    const g2 = stripeCv.getContext("2d");
+    if (g2) {
+      g2.fillStyle = "#101114";
+      g2.fillRect(0, 0, 8, 256);
+      g2.fillStyle = "#b9bcc4";
+      for (const y of [66, 100, 134, 168]) g2.fillRect(0, y, 8, 11);
+    }
+  }
+  const stripeTex = track(new THREE.CanvasTexture(stripeCv));
+  stripeTex.colorSpace = THREE.SRGBColorSpace;
+  const physical = (o: T.MeshPhysicalMaterialParameters) =>
+    track(new THREE.MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.5, ...o }));
+  const ballMats = [
+    physical({ color: 0xb30d0d, metalness: 0.12, roughness: 0.2 }), // crimson, glossy
+    physical({ color: 0xc29a45, metalness: 0.85, roughness: 0.3 }), // antique gold
+    physical({ color: 0xb4b7bc, metalness: 0.95, roughness: 0.16 }), // silver
+    physical({ map: stripeTex, metalness: 0.55, roughness: 0.22 }), // black with silver bands
+    physical({ color: 0xb30d0d, metalness: 0.12, roughness: 0.2 }),
+    physical({ color: 0xb4b7bc, metalness: 0.95, roughness: 0.16 }),
+    physical({ color: 0xc29a45, metalness: 0.85, roughness: 0.3 }),
   ];
-  const ballMats = ballDefs.map((d) =>
-    track(new THREE.MeshPhysicalMaterial({ color: d.color, metalness: d.metalness, roughness: d.roughness, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.5 })),
-  );
-  const capMat = track(new THREE.MeshStandardMaterial({ color: 0xe0b857, metalness: 1, roughness: 0.28 }));
+  const capMat = track(new THREE.MeshStandardMaterial({ color: 0xb59650, metalness: 1, roughness: 0.3 }));
   const ballGeo = track(new THREE.SphereGeometry(1, 40, 28));
   const capGeo = track(new THREE.CylinderGeometry(0.34, 0.4, 0.36, 14));
   const loopGeo = track(new THREE.TorusGeometry(0.2, 0.05, 8, 18));
@@ -266,7 +307,7 @@ export async function createGarland3D(opts: {
     g.translate(0, 1.7, 0);
     const mat = track(new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0 }));
     const items: { m: T.Matrix4; c: T.Color }[] = [];
-    const brown = new THREE.Color(0x6b4423);
+    const brown = new THREE.Color(0x82593a);
     const place = (i: number) => {
       const c = onTop(i, 10, 6 + R() * 6);
       const t = Tg(i);
@@ -287,7 +328,7 @@ export async function createGarland3D(opts: {
           const dir = radial.clone().multiplyScalar(0.9).addScaledVector(axis, 0.32 * (s < 0.5 ? -1 : 1) * 0).normalize();
           const q = new THREE.Quaternion().setFromUnitVectors(UP, dir);
           const sc = 1.15 + 0.4 * Math.sin(Math.PI * s);
-          const col = brown.clone().offsetHSL((R() - 0.5) * 0.02, (R() - 0.5) * 0.1, (R() - 0.5) * 0.1 + (s > 0.5 ? 0.02 : -0.02));
+          const col = brown.clone().offsetHSL((R() - 0.5) * 0.02, (R() - 0.5) * 0.1, (R() - 0.5) * 0.1 + (s > 0.5 ? 0.05 : -0.04));
           items.push({ m: new THREE.Matrix4().compose(pos, q, new THREE.Vector3(sc, sc, sc)), c: col });
         }
       }
@@ -334,12 +375,12 @@ export async function createGarland3D(opts: {
     const v = new THREE.Vector3();
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i);
-      const r = 1 + 0.2 * Math.sin(v.x * 3.1 + 1.2) * Math.cos(v.y * 2.7) + 0.14 * Math.sin(v.z * 4.3 + 0.7) + 0.08 * Math.sin((v.x + v.y) * 6.1);
+      const r = 1 + 0.07 * Math.sin(v.x * 3.1 + 1.2) * Math.cos(v.y * 2.7) + 0.05 * Math.sin(v.z * 4.3 + 0.7);
       v.multiplyScalar(r);
       pos.setXYZ(i, v.x, v.y, v.z);
     }
     g.computeVertexNormals();
-    const mat = track(new THREE.MeshStandardMaterial({ color: 0xf5f8ff, roughness: 0.92, emissive: 0x2a3550, emissiveIntensity: 0.22 }));
+    const mat = track(new THREE.MeshStandardMaterial({ color: 0xdad6cd, roughness: 1 }));
     const blobs: T.Matrix4[] = [];
     for (let i = 8; i < N; i += 20 + Math.floor(R() * 26)) {
       const topHalf = route[i].y < OH * 0.45;
@@ -349,8 +390,8 @@ export async function createGarland3D(opts: {
       const n = 3 + Math.floor(R() * 3);
       const big = topHalf && !onSide ? 1 : 0.6;
       for (let k = 0; k < n; k++) {
-        const c = base.clone().add(new THREE.Vector3((k - n / 2) * (7 + R() * 3.5), (R() - 0.3) * 2.5, (R() - 0.5) * 6));
-        const sc = new THREE.Vector3((8.5 + R() * 6) * big, (5.6 + R() * 3.6) * big, (6.8 + R() * 4.6) * big);
+        const c = base.clone().add(new THREE.Vector3((k - n / 2) * (6.2 + R() * 3.2), (R() - 0.3) * 2.5, (R() - 0.5) * 6));
+        const sc = new THREE.Vector3((7 + R() * 4.5) * big, (6 + R() * 3.4) * big, (6.4 + R() * 4) * big);
         blobs.push(new THREE.Matrix4().compose(c, new THREE.Quaternion().setFromEuler(new THREE.Euler(R() * 0.5, R() * 3, R() * 0.5)), sc));
       }
     }
@@ -391,6 +432,11 @@ export async function createGarland3D(opts: {
       glow.position.copy(p);
       glow.scale.setScalar(42);
       scene.add(glow);
+      if (lights.length < 12) {
+        const pl = new THREE.PointLight(col, 380, 80, 2);
+        pl.position.set(p.x, p.y, p.z + 4);
+        scene.add(pl);
+      }
       lights.push({ x: p.x, y: OH - p.y, c: "#" + col.toString(16).padStart(6, "0") });
     }
   }
