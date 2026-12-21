@@ -866,6 +866,5 @@ html body .es .es-hero-panel .es-hero-note svg { color: #2f8f6f !important; widt
 .es .es-hero-panel .es-hero-note span + span::before { content: ""; width: 3px; height: 3px; border-radius: 50%; background: rgba(17, 18, 24, .32); margin-right: 8px; flex: none; }
 @media (max-width: 560px) { .es .es-hero-panel .es-hero-note span + span::before { display: none; } .es .es-hero-panel .es-hero-cta .es-btn { flex: 1 1 100%; justify-content: center; } }
 
-/* ---------- hero: real 3D scene on paper; the photo is only a fallback (.is-photo) ---------- */
-.es-hero-panel { background: radial-gradient(120% 90% at 50% 18%, #f8f8f5 0%, #f2f2ee 55%, #ebebe6 100%); }
-.es-hero-panel:not(.is-photo)::before { background: none; animation: none; }
+/* ---------- hero: still photo only (no WebGL, no animation: light on weak PCs). The 3D scene lives in hero3d.ts / HeroScene.tsx, unused for now ---------- */
+.es-hero-panel::before { animation: none; will-change: auto; }
