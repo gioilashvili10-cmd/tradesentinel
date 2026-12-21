@@ -66,9 +66,9 @@ export async function createHeroScene(canvas: HTMLCanvasElement, opts: { still: 
   const key = new THREE.DirectionalLight(0xffffff, 2.1);
   key.position.set(-3.5, 5, 10);
   key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
-  key.shadow.radius = 6;
-  key.shadow.blurSamples = 20;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.radius = 9;
+  key.shadow.blurSamples = 25;
   key.shadow.bias = -0.0006;
   key.shadow.camera.near = 2;
   key.shadow.camera.far = 40;
@@ -106,10 +106,10 @@ export async function createHeroScene(canvas: HTMLCanvasElement, opts: { still: 
     return g;
   }
   const geos: Record<string, TT.BufferGeometry> = {
-    tri: pebble(3, 0.27, 0.78, 0, 6),
-    peanut: pebble(2, 0.34, 0.8, 0, 6),
-    bean: pebble(2, 0.24, 0.82, 0.22, 5),
-    ball: pebble(0, 0, 0.96, 0, 4),
+    tri: pebble(3, 0.25, 0.78, 0, 28),
+    peanut: pebble(2, 0.32, 0.8, 0, 28),
+    bean: pebble(2, 0.24, 0.82, 0.22, 22),
+    ball: pebble(0, 0, 0.96, 0, 14),
   };
   const mat = new THREE.MeshPhysicalMaterial({
     color: 0x141518,
@@ -174,6 +174,7 @@ export async function createHeroScene(canvas: HTMLCanvasElement, opts: { still: 
   let visible = true;
   let raf = 0;
   let last = 0;
+  let dtS = 0.016;
   const t0 = performance.now();
 
   const hAt = (z: number) => Math.tan((FOV * Math.PI) / 360) * (CAM_Z - z);
@@ -200,10 +201,12 @@ export async function createHeroScene(canvas: HTMLCanvasElement, opts: { still: 
     sc.updateProjectionMatrix();
   }
 
-  function frame(t: number, dt: number) {
+  const SPEED = 0.36; // everything drifts at about a third of the first version's pace
+  function frame(rt: number, dt: number) {
+    const t = rt * SPEED;
     // camera parallax
-    mouse.x += (mouse.tx - mouse.x) * Math.min(1, dt * 3);
-    mouse.y += (mouse.ty - mouse.y) * Math.min(1, dt * 3);
+    mouse.x += (mouse.tx - mouse.x) * (1 - Math.exp(-dt * 1.6));
+    mouse.y += (mouse.ty - mouse.y) * (1 - Math.exp(-dt * 1.6));
     camera.position.set(mouse.x * 0.45, mouse.y * 0.3, CAM_Z);
     camera.lookAt(0, 0, 0);
 
@@ -224,21 +227,21 @@ export async function createHeroScene(canvas: HTMLCanvasElement, opts: { still: 
       const dx = wx + b.off.x - px, dy = wy + b.off.y - py;
       const dist = Math.hypot(dx, dy) + 1e-4;
       const reach = s * 1.9 + 0.9;
-      const push = dist < reach ? Math.pow(1 - dist / reach, 2) * 1.1 : 0;
+      const push = dist < reach ? Math.pow(1 - dist / reach, 2) * 0.8 : 0;
       const tx = (dx / dist) * push, ty = (dy / dist) * push;
-      b.vel.x += (tx - b.off.x) * dt * 14 - b.vel.x * dt * 6;
-      b.vel.y += (ty - b.off.y) * dt * 14 - b.vel.y * dt * 6;
+      b.vel.x += (tx - b.off.x) * dt * 4.5 - b.vel.x * dt * 4.2;
+      b.vel.y += (ty - b.off.y) * dt * 4.5 - b.vel.y * dt * 4.2;
       b.off.x += b.vel.x * dt;
       b.off.y += b.vel.y * dt;
       const f = 0.5 + (d.big ? 0 : 0.3);
-      const bob = Math.sin(t * (0.55 + f * 0.3) + d.ph) * 0.09 * unit * (d.big ? 0.6 : 1.1);
+      const bob = Math.sin(t * (0.55 + f * 0.3) + d.ph) * 0.07 * unit * (d.big ? 0.6 : 1.0);
       const sway = Math.cos(t * (0.42 + f * 0.2) + d.ph * 1.3) * 0.05 * unit;
       b.mesh.position.set(wx + sway + b.off.x, wy + bob + b.off.y, d.z);
-      b.mesh.scale.setScalar(s * (1 + Math.sin(t * 0.7 + d.ph) * 0.012));
+      b.mesh.scale.setScalar(s * (1 + Math.sin(t * 0.7 + d.ph) * 0.008));
       b.mesh.rotation.set(
         -0.32 + Math.sin(t * 0.31 + d.ph) * 0.42,
         Math.sin(t * 0.27 + d.ph * 0.7) * 0.55,
-        d.rot + Math.sin(t * 0.19 + d.ph) * 0.35 + t * 0.02,
+        d.rot + Math.sin(t * 0.19 + d.ph) * 0.35,
       );
     }
 
@@ -317,11 +320,10 @@ export async function createHeroScene(canvas: HTMLCanvasElement, opts: { still: 
     raf = 0;
     if (!alive) return;
     if (visible && !document.hidden) {
-      if (now - last > 15) {
-        const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
-        last = now;
-        frame((now - t0) / 1000, dt);
-      }
+      const raw = Math.min(0.05, (now - last) / 1000 || 0.016);
+      last = now;
+      dtS += (raw - dtS) * 0.15; // smoothed so an occasional slow frame doesn't make the motion hitch
+      frame((now - t0) / 1000, dtS);
     }
     raf = requestAnimationFrame(loop);
   }
