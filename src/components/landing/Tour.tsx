@@ -5,7 +5,7 @@ type Tab = { id: string; label: string; title: ReactNode; body: string; bullets:
 
 const TABS: Tab[] = [
   {
-    id: "journal", label: "Journal",
+    id: "journal", label: "Realm",
     title: <>Log it like a <em>professional.</em></>,
     body: "A fast entry form built for the way traders actually work, with everything you will want to review later.",
     bullets: ["Entry, exit, size, fees, R:R and P&L on every trade", "Screenshots, notes, and tags for setup, session and emotion", "Futures, forex, stocks, options and crypto", "Unlimited trades and unlimited accounts"],

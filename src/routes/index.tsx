@@ -8,7 +8,7 @@ import { LightLanding } from "@/components/landing/light/LightLanding";
 const FAQ: { q: string; a: string }[] = [
             {
               q: "How much does Essence cost?",
-              a: `Essence is free to start. The journal (unlimited trades and up to ${FREE_ACCOUNT_LIMIT} accounts), analytics, calendar, reviews and share cards need no card. Pro adds unlimited accounts, the discipline checklist, the session breakdown and the appearance studio. Pro is ${money(PRICES.monthly)}/month or ${money(PRICES.yearly)}/year, and you can cancel any time. New accounts can try the monthly plan free for ${CARD_TRIAL_DAYS} days (a card is required, and nothing is charged until the trial ends). The final price, including any taxes for your region, is shown in the checkout before you confirm.`,
+              a: `Essence is free to start. The Realm (unlimited trades and up to ${FREE_ACCOUNT_LIMIT} accounts), analytics, calendar, reviews and share cards need no card. Pro adds unlimited accounts, the discipline checklist, the session breakdown and the appearance studio. Pro is ${money(PRICES.monthly)}/month or ${money(PRICES.yearly)}/year, and you can cancel any time. New accounts can try the monthly plan free for ${CARD_TRIAL_DAYS} days (a card is required, and nothing is charged until the trial ends). The final price, including any taxes for your region, is shown in the checkout before you confirm.`,
             },
             {
               q: "Which markets and instruments does it support?",
@@ -36,7 +36,7 @@ const FAQ: { q: string; a: string }[] = [
             },
             {
               q: "Is Essence financial advice?",
-              a: "No. Essence is an analytical journaling and educational tool. We don't provide financial advice, investment advice, trading signals, or broker services. All trading decisions are yours.",
+              a: "No. Essence is an analytical tracking and educational tool. We don't provide financial advice, investment advice, trading signals, or broker services. All trading decisions are yours.",
             },
 ];
 
@@ -52,13 +52,13 @@ export const Route = createFileRoute("/")({
       { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image", content: "https://tradesentinel.co/og-image.png" },
-      { title: "Essence — Trading Journal & Performance Analytics" },
-      { name: "description", content: "Essence is a trading journal and performance analytics platform. Log trades, track your psychology, find your edge in real R and review your results to trade with discipline. Free to start." },
-      { property: "og:title", content: "Essence — Trading Journal & Performance Analytics" },
-      { property: "og:description", content: "A trading journal and performance analytics platform for disciplined traders. Free to start." },
+      { title: "Essence — Trading Realm & Performance Analytics" },
+      { name: "description", content: "Essence is a trading Realm and performance analytics platform. Log trades, track your psychology, find your edge in real R and review your results to trade with discipline. Free to start." },
+      { property: "og:title", content: "Essence — Trading Realm & Performance Analytics" },
+      { property: "og:description", content: "A trading Realm and performance analytics platform for disciplined traders. Free to start." },
       { property: "og:site_name", content: "Essence" },
-      { name: "twitter:title", content: "Essence — Trading Journal & Performance Analytics" },
-      { name: "twitter:description", content: "A trading journal and performance analytics platform for disciplined traders. Free to start." },
+      { name: "twitter:title", content: "Essence — Trading Realm & Performance Analytics" },
+      { name: "twitter:description", content: "A trading Realm and performance analytics platform for disciplined traders. Free to start." },
     ],
     scripts: [
       {
@@ -73,7 +73,7 @@ export const Route = createFileRoute("/")({
               url: "https://tradesentinel.co/",
               applicationCategory: "FinanceApplication",
               operatingSystem: "Web",
-              description: "A trading journal with performance analytics and discipline tools for traders.",
+              description: "A trading Realm with performance analytics and discipline tools for traders.",
               offers: [
                 { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD" },
                 { "@type": "Offer", name: "Pro Monthly", price: String(PRICES.monthly), priceCurrency: "USD" },

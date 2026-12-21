@@ -97,7 +97,7 @@ export function TrialEndedDialog({ open, onContinue, onStayFree }: { open: boole
             Keep Pro, or stay free
           </DialogTitle>
           <DialogDescription className="tsd-in mx-auto mt-3 max-w-[330px] text-[13px] leading-relaxed text-white/55" style={{ animationDelay: "130ms" }}>
-            Your 7-day trial is over. Your journal and all your data stay either way.
+            Your 7-day trial is over. Your Realm and all your data stay either way.
           </DialogDescription>
 
           <div className="mt-6 grid gap-2.5 text-left">
@@ -117,7 +117,7 @@ export function TrialEndedDialog({ open, onContinue, onStayFree }: { open: boole
                 <span className="text-[13.5px] font-semibold text-white">Free</span>
                 <span className="text-[12.5px] text-white/45">forever</span>
               </div>
-              <p className="mt-2 text-[12.5px] leading-snug text-white/50">Journal, analytics, calendar, reviews and share cards. Backtesting, discipline, session breakdown and appearance are locked <Lock className="-mt-0.5 inline h-3 w-3" />.</p>
+              <p className="mt-2 text-[12.5px] leading-snug text-white/50">Realm, analytics, calendar, reviews and share cards. Backtesting, discipline, session breakdown and appearance are locked <Lock className="-mt-0.5 inline h-3 w-3" />.</p>
             </div>
           </div>
 

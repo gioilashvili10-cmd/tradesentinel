@@ -2309,9 +2309,9 @@ function BacktestPage() {
         </div>
 
         {panel && (
-          <div className="bt-panel" role="region" aria-label={panel === "order" ? "Order" : panel === "journal" ? "Journal" : "Object tree"}>
+          <div className="bt-panel" role="region" aria-label={panel === "order" ? "Order" : panel === "journal" ? "Realm" : "Object tree"}>
             <div className="bt-panel-h">
-              <span>{panel === "order" ? "Order" : panel === "journal" ? "Journal" : "Object tree"}</span>
+              <span>{panel === "order" ? "Order" : panel === "journal" ? "Realm" : "Object tree"}</span>
               <button type="button" className="bt-tbtn" aria-label="Close panel" onClick={() => setPanel(null)}><Plus className="h-4 w-4" style={{ transform: "rotate(45deg)" }} /></button>
             </div>
             <div style={{ overflowY: "auto", flex: 1 }}>
@@ -2322,7 +2322,7 @@ function BacktestPage() {
 
         <div className="bt-rail">
           {([
-            ["journal", NotebookPen, "Journal"],
+            ["journal", NotebookPen, "Realm"],
           ] as const).map(([k, Ico, label]) => (
             <button key={k} type="button" aria-label={label} aria-pressed={panel === k} className="bt-rbtn" onClick={() => setPanel(panel === k ? null : k)}>
               <Ico className="h-5 w-5" /><span>{label}</span>

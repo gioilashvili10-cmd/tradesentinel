@@ -207,7 +207,7 @@ export function SetupVisual({ run }: { run: boolean }) {
 }
 
 export function DisciplineVisual({ run }: { run: boolean }) {
-  const items = ["Defined my risk before entry", "Only A+ setups today", "No revenge trades", "Journaled every trade"];
+  const items = ["Defined my risk before entry", "Only A+ setups today", "No revenge trades", "Logged every trade"];
   return (
     <div className="es-fv es-d">
       <ul>

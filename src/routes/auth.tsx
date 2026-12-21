@@ -15,9 +15,9 @@ export const Route = createFileRoute("/auth")({
       { property: "og:url", content: "https://tradesentinel.co/auth" },
       { name: "twitter:card", content: "summary_large_image" },
       { property: "og:title", content: "Sign In — Essence" },
-      { property: "og:description", content: "Sign in to your trading journal." },
+      { property: "og:description", content: "Sign in to your trading Realm." },
       { title: "Sign In — Essence" },
-      { name: "description", content: "Sign in to your trading journal." },
+      { name: "description", content: "Sign in to your trading Realm." },
     ],
   }),
   component: AuthPage,
@@ -309,7 +309,7 @@ function AuthPage() {
             <h1 className="au-title">
               {isSignup ? "Create your account." : "Welcome back."}
             </h1>
-            <p className="au-sub">{isSignup ? "Start journaling in under a minute." : "Sign in to continue to your journal."}</p>
+            <p className="au-sub">{isSignup ? "Start logging trades in under a minute." : "Sign in to continue to your Realm."}</p>
 
             {errorMsg && <div role="alert" className="au-note is-err">{errorMsg}</div>}
 

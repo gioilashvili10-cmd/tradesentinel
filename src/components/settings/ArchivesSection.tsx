@@ -59,7 +59,7 @@ export function ArchivesSection() {
       toast.error("You must keep at least one account.");
       return;
     }
-    if (!confirm(`Delete "${a.name}" for good? Its trades stay in your journal.`)) return;
+    if (!confirm(`Delete "${a.name}" for good? Its trades stay in your Realm.`)) return;
     deleteAccount(a.id);
     toast.success("Account deleted");
   }
@@ -76,7 +76,7 @@ export function ArchivesSection() {
         <span className="text-[11px] text-muted-foreground">{rows.length} archived</span>
       </div>
       <p className="mt-4 max-w-xl text-[13px] leading-relaxed text-muted-foreground">
-        Archived accounts leave the account switcher and the trade form, so finished evaluations stop cluttering your day. Their trades stay in the journal and in Overall Performance.
+        Archived accounts leave the account switcher and the trade form, so finished evaluations stop cluttering your day. Their trades stay in the Realm and in Overall Performance.
       </p>
 
       {rows.length === 0 ? (

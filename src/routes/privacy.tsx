@@ -53,7 +53,7 @@ function PrivacyPage() {
         </li>
         <li>
           <strong>Trading data you enter:</strong> account nicknames, trade details, notes, chart
-          screenshots, tags, and journal entries.
+          screenshots, tags, and Realm entries.
         </li>
         <li>
           <strong>Usage & telemetry:</strong> pages viewed, feature usage, timestamps, device and

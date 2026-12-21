@@ -100,7 +100,7 @@ export function AccountSwitcher() {
     : (visible.find((a) => a.id === activeId) ?? visible[0] ?? accounts[0]);
   const activePnL = allActive ? overallPnL : (pnlByAccount[active?.id ?? ""] ?? 0);
 
-  // A brand-new user has no account yet: offer the way to make the first one (otherwise nothing can be journaled).
+  // A brand-new user has no account yet: offer the way to make the first one (otherwise nothing can be logged).
   if (!active) {
     return (
       <>

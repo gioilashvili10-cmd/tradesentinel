@@ -86,7 +86,7 @@ function TradeDetailsPage() {
         <h2 className="text-2xl font-bold">Trade not found</h2>
         <p className="mt-2 text-sm text-muted-foreground">This trade may have been deleted.</p>
         <Button className="mt-6" onClick={() => navigate({ to: "/log" })}>
-          <ArrowLeft className="h-4 w-4" /> Back to Journal
+          <ArrowLeft className="h-4 w-4" /> Back to Realm
         </Button>
       </div>
     );

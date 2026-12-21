@@ -121,7 +121,7 @@ function WelcomeInner({ session }: { session: Session }) {
 
             <p className="wl-in mt-8 max-w-[420px] text-[14.5px] leading-relaxed" style={{ animationDelay: "1050ms" }}>
               <span style={{ opacity: 0.62 }}>
-                Your journal is ready. Start by adding the account you trade, so every trade, rule and drawdown is tracked from day one.
+                Your Realm is ready. Start by adding the account you trade, so every trade, rule and drawdown is tracked from day one.
               </span>
             </p>
 

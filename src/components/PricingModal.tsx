@@ -144,8 +144,8 @@ export function PricingModal({
             <DialogDescription className="pm-in mt-2.5 max-w-[320px] text-[13px] leading-relaxed text-white/55" style={{ ["--d" as string]: "160ms" }}>
               {forced
                 ? sub.cardTrialEligible
-                  ? "A Pro plan is required to open your journal. Start with 7 days free on the monthly plan."
-                  : "A Pro plan is required to open your journal."
+                  ? "A Pro plan is required to open your Realm. Start with 7 days free on the monthly plan."
+                  : "A Pro plan is required to open your Realm."
                 : trialEligible
                   ? "7 days free. Cancel any time."
                   : sub.welcomeTrialEnded

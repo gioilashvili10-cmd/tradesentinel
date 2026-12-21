@@ -32,7 +32,7 @@
     "targets": ["nsis"],
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
     "shortDescription": "Essence Desktop",
-    "longDescription": "The Windows companion for the Essence trading journal.",
+    "longDescription": "The Windows companion for the Essence trading Realm.",
     "windows": {
       "nsis": {
         "installMode": "currentUser",

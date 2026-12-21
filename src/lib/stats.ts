@@ -88,7 +88,7 @@ export function computeStats() {
     {
       id: "first-brick",
       title: "First Brick",
-      description: "Log 10 trades in your journal",
+      description: "Log 10 trades in your Realm",
       current: trades.length,
       target: 10,
       progress: Math.min(1, trades.length / 10),

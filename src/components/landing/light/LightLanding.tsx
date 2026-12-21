@@ -163,7 +163,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
             <div className="es-hero-grid">
               <div className="es-hero-copy">
                 <h1 id="es-h1" data-rv style={{ ["--d" as string]: "60ms" }}>Trade with <em className="ser">clarity.</em></h1>
-                <p className="lead" data-rv style={{ ["--d" as string]: "140ms" }}>Your trading performance, decisions and progress, organized in one intelligent journal.</p>
+                <p className="lead" data-rv style={{ ["--d" as string]: "140ms" }}>Your trading performance, decisions and progress, organized in one intelligent Realm.</p>
                 <div className="es-hero-cta" data-rv style={{ ["--d" as string]: "220ms" }}>
                   <button className="es-btn es-btn-dark" onClick={onStart}>{signedIn ? "Open app" : "Get started"} <ArrowRight size={16} /></button>
                   <button className="es-btn es-btn-light" onClick={() => go("product")}>Explore the platform</button>
@@ -188,7 +188,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
         <section className="es-sec" aria-labelledby="es-value">
           <div className="es-wrap es-value">
             <span className="es-eyebrow" data-rv><i />Why Essence</span>
-            <h2 id="es-value" data-rv>Most journals record trades. Essence shows you <em className="ser">why</em> they happened.</h2>
+            <h2 id="es-value" data-rv>Most trading tools only record trades. Essence shows you <em className="ser">why</em> they happened.</h2>
             <p className="lead" data-rv>Profit alone hides the truth. Measure every decision, find the patterns behind your results, and build habits that last.</p>
             <div className="es-pillars">
               {[
@@ -215,7 +215,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
             </div>
             <div className="es-bento">
               <article className="es-card s4" data-rv>
-                <div className="es-card-copy"><h3>Trade journal</h3><p>Log every trade with its risk, result, screenshots, tags and notes, so the story behind each decision is never lost.</p></div>
+                <div className="es-card-copy"><h3>Trade Realm</h3><p>Log every trade with its risk, result, screenshots, tags and notes, so the story behind each decision is never lost.</p></div>
                 <JournalVisual />
               </article>
               <article className="es-card s2" data-rv style={{ ["--d" as string]: "80ms" }}>
@@ -296,7 +296,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
                 <div className="es-amt"><b>$0</b><span>/ forever</span></div>
                 <p className="es-plan-sub">No card needed. Yours to keep.</p>
                 <ul>
-                  {[`Trading journal, unlimited trades, up to ${freeAccountLimit} accounts`, "Analytics, calendar & trade reviews", "Share cards & cloud sync", "No card, no time limit"].map((f) => <li key={f}><Tick />{f}</li>)}
+                  {[`Trading Realm, unlimited trades, up to ${freeAccountLimit} accounts`, "Analytics, calendar & trade reviews", "Share cards & cloud sync", "No card, no time limit"].map((f) => <li key={f}><Tick />{f}</li>)}
                 </ul>
                 <button className="es-btn es-btn-light es-btn-block" onClick={onStart}>{signedIn ? "Open app" : "Start free"}</button>
               </div>
@@ -325,7 +325,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
                     <li><b>Your card never touches us.</b> Card details go straight into the payment partner's checkout. We never see or store them.</li>
                     <li><b>7-day money-back guarantee.</b> Request a full refund within 7 days of your order. It goes back to your original payment method, with no questions about trading results.</li>
                     <li><b>Cancel any time.</b> From your account settings, and you keep access until the end of the period you paid for. New accounts try Pro free for {CARD_TRIAL_DAYS} days: a card is required, nothing is charged during the trial, and cancelling before it ends costs nothing.</li>
-                    <li><b>Your journal stays private.</b> Encrypted in transit, isolated per account with row-level access control. We do not sell personal data and use no advertising cookies or cross-site tracking.</li>
+                    <li><b>Your Realm stays private.</b> Encrypted in transit, isolated per account with row-level access control. We do not sell personal data and use no advertising cookies or cross-site tracking.</li>
                   </ul>
                   <p className="es-sec-pop-foot">Run by Sentinel Ltd. · <Link to="/terms">Terms</Link> · <Link to="/privacy">Privacy</Link> · <Link to="/refunds">Refunds</Link></p>
                 </div>
@@ -345,7 +345,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
                   { t: "Secure payment partner", d: "Payments are processed by Whop. They handle the transaction and send your receipt." },
                   { t: "Your card never touches us", d: "Card details go straight into our payment partner's encrypted checkout. We never see or store them." },
                   { t: "7-day money-back guarantee", d: "Not for you? Request a full refund within 7 days of purchase. No questions about trading results." },
-                  { t: "Your journal stays private", d: "Encrypted in transit, isolated per account with row-level access control. We do not sell personal data." },
+                  { t: "Your Realm stays private", d: "Encrypted in transit, isolated per account with row-level access control. We do not sell personal data." },
                 ].map((x, i) => (
                   <div key={x.t}><span>{String(i + 1).padStart(2, "0")}</span><h3>{x.t}</h3><p>{x.d}</p></div>
                 ))}
@@ -392,7 +392,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
           <div className="es-foot-grid">
             <div className="es-foot-b">
               <span className="es-brand"><span className="es-brand-mark" aria-hidden><img src="/logo-mark-light.webp" width="20" height="20" alt="" draggable={false} /></span>Essence</span>
-              <p>A trading journal and performance analytics platform for traders who want to improve on purpose.</p>
+              <p>A trading Realm and performance analytics platform for traders who want to improve on purpose.</p>
             </div>
             <nav className="es-foot-col" aria-label="Product">
               <h4>Product</h4>
@@ -410,7 +410,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
             </nav>
           </div>
           <p className="es-disc">
-            <strong>Disclaimer:</strong> Essence is an analytical trading journal and educational software tool. We do not provide financial advice, investment advice, trading signals, or broker services. Trading financial markets involves high risk, and users are solely responsible for their trading decisions. Past performance does not guarantee future results. Figures, charts and trades shown on this page are sample data for illustration, not real results.
+            <strong>Disclaimer:</strong> Essence is an analytical trading Realm and educational software tool. We do not provide financial advice, investment advice, trading signals, or broker services. Trading financial markets involves high risk, and users are solely responsible for their trading decisions. Past performance does not guarantee future results. Figures, charts and trades shown on this page are sample data for illustration, not real results.
           </p>
           <div className="es-copy">
             <span>© {new Date().getFullYear()} Sentinel Ltd. Essence: trade with discipline.</span>

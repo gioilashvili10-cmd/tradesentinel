@@ -192,7 +192,7 @@ export function BillingSection() {
               <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <span>
                 You're on your free 7-day Pro trial. No card is on file and nothing will be charged.
-                After <strong>{formatDate(sub.welcomeTrialEnd)}</strong> you can continue with Pro or stay on the free plan. Your journal stays either way.
+                After <strong>{formatDate(sub.welcomeTrialEnd)}</strong> you can continue with Pro or stay on the free plan. Your Realm stays either way.
               </span>
             </div>
           )}
