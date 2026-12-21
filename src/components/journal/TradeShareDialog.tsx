@@ -26,6 +26,7 @@ import {
 import { drawCard, releaseCardLayers, renderCardCanvas } from "@/lib/shareCard/draw";
 import { pickQuality } from "@/lib/shareCard/record";
 import { offlineAudioSupported, offlineSupported, renderOffline } from "@/lib/shareCard/offline";
+import { calcPnl } from "@/lib/tradeCalc";
 import { openFrameSource, type FrameSource } from "@/lib/shareCard/demux";
 
 interface Props {
@@ -312,6 +313,13 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
   const exitPrice = t.exitPrice;
   const size = t.quantity ?? t.size ?? t.contracts;
 
+  // the result is worked out from entry, exit, contracts and the contract's point value, so the numbers on the card always add up
+  const calc = useMemo(() => {
+    if (!trade || trade.status === "Partials") return null;
+    const r = calcPnl(trade.ticker, trade.direction, Number(entryPrice), Number(exitPrice), Number(size));
+    return r ? { pnl: r.pnl, points: Math.round(r.points * 100) / 100 } : null;
+  }, [trade, entryPrice, exitPrice, size]);
+
   const spec = useMemo(() => {
     const bg = bgEl ? { el: bgEl.el, w: bgEl.w, h: bgEl.h, blur: bgEl.kind === "chart" && options.blurChart } : null;
     if (pnl) return buildPnlSpec({ pnl, options, displayName, handle, badge, bg });
@@ -322,13 +330,14 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
       entryPrice,
       exitPrice,
       size,
+      calc,
       displayName,
       handle,
       badge,
       line: priceLine,
       bg: bgEl ? { el: bgEl.el, w: bgEl.w, h: bgEl.h, blur: bgEl.kind === "chart" && options.blurChart } : null,
     });
-  }, [trade, pnl, options, entryPrice, exitPrice, size, displayName, handle, badge, priceLine, bgEl]);
+  }, [trade, pnl, options, entryPrice, exitPrice, size, calc, displayName, handle, badge, priceLine, bgEl]);
   specRef.current = spec;
 
   const paint = useCallback(() => {

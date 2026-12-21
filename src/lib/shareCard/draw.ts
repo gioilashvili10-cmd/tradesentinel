@@ -1,5 +1,4 @@
 import {
-  MARK_COLORS,
   PIN,
   clipX,
   fmtRecap,
@@ -159,12 +158,15 @@ function roundedTag(path: Path2D, pts: Array<[number, number]>, rad: number[]) {
 }
 
 /**
- * The B / S marker: a flat tag with a rounded point, solid green (buy) or red (sell) and a bold white letter. Proportions are
+ * The B / S marker: a flat tag with a rounded point, white (buy) or black (sell) with a bold letter. Proportions are
  * taken from the design reference: 45-degree shoulders, a tall body, softly rounded corners. The point sits exactly on the
  * price line; the tag hangs below it for a buy (point up) and stands above it for a sell (point down).
  */
 function drawPin(ctx: Ctx, r: number, side: string, alpha: number) {
-  const col = side === "B" ? MARK_COLORS.entry : MARK_COLORS.exit;
+  // black and white: a white tag with a black letter for the buy, a black tag with a white letter and a fine white rim for the sell
+  const light = side === "B";
+  const col = light ? "#ffffff" : "#0b0c0e";
+  const ink = light ? "#0b0c0e" : "#ffffff";
   const R = r * PIN.k * 1.6; // half the tag's width
   const dir = pinDir(side);
   const tipH = 1.1 * R, bodyH = 2.5 * R;
@@ -182,9 +184,9 @@ function drawPin(ctx: Ctx, r: number, side: string, alpha: number) {
   ctx.globalAlpha *= alpha;
   // a faint glow so the tag lifts off the card, then the flat tag itself
   const gl = ctx.createRadialGradient(0, cy, 0, 0, cy, R * 2.8);
-  gl.addColorStop(0, withAlpha(col, 0.26));
-  gl.addColorStop(0.55, withAlpha(col, 0.07));
-  gl.addColorStop(1, withAlpha(col, 0));
+  gl.addColorStop(0, "rgba(255,255,255,0.14)");
+  gl.addColorStop(0.55, "rgba(255,255,255,0.04)");
+  gl.addColorStop(1, "rgba(255,255,255,0)");
   ctx.fillStyle = gl;
   ctx.beginPath();
   ctx.arc(0, cy, R * 2.8, 0, Math.PI * 2);
@@ -196,7 +198,12 @@ function drawPin(ctx: Ctx, r: number, side: string, alpha: number) {
   ctx.restore();
   ctx.fillStyle = col;
   ctx.fill(body);
-  ctx.fillStyle = "#ffffff";
+  if (!light) {
+    ctx.strokeStyle = "rgba(255,255,255,0.85)";
+    ctx.lineWidth = Math.max(1, R * 0.13);
+    ctx.stroke(body);
+  }
+  ctx.fillStyle = ink;
   ctx.font = `800 ${R * 1.55}px ${FONT}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -760,11 +767,17 @@ function paintForeground(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (ty
   let statsTop: number;
   let statsX: number;
   let blockTop: number;
+  // landscape: the instrument, the result and the stats stand in a column on the left, the price line takes the right side
+  const leftW = landscape ? Math.round(cw * 0.42) : cw;
+  const chartX0 = landscape ? padX + leftW + px(48) : padX;
+  const chartW = landscape ? W - padX - chartX0 : cw;
   if (landscape) {
-    blockTop = blockBottom - Math.max(headH, statsH);
-    headTop = blockBottom - headH;
-    statsTop = blockBottom - statsH;
-    statsX = padX + (cw - px(72)) / 2 + px(72);
+    const colH = headH + px(40) + statsH;
+    const area = H - padBottom - footH - px(30) - (padTop + brandH + px(16));
+    headTop = padTop + brandH + px(16) + Math.max(0, (area - colH) / 2);
+    statsTop = headTop + headH + px(40);
+    statsX = padX;
+    blockTop = headTop;
   } else {
     blockTop = blockBottom - (headH + px(44) + statsH);
     headTop = blockTop;
@@ -772,7 +785,7 @@ function paintForeground(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (ty
     statsX = padX;
   }
   const zoneTop = padTop + brandH + px(16);
-  const zoneBottom = blockTop - px(16);
+  const zoneBottom = landscape ? H - padBottom - footH - px(30) : blockTop - px(16);
   const zoneH = Math.max(0, zoneBottom - zoneTop);
 
   // ── schedule ──
@@ -789,13 +802,13 @@ function paintForeground(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (ty
   let live = spec.returned * phase(p, RECAP.lineA, RECAP.lineB);
   const line = spec.line;
   if (line) {
-    const markR = px(20);
+    const markR = px(14);
     const lineW = Math.max(2.5, px(4));
-    const boxH = Math.min(zoneH, landscape ? px(640) : Math.round(cw * 0.95));
+    const boxH = Math.min(zoneH, landscape ? Math.round(chartW * 0.72) : Math.round(cw * 0.95));
     // keep the line's proportions the same in every format: a wide, short zone gets a narrower, centred line, never a stretched one
-    const boxW = Math.min(cw, Math.round(boxH / (landscape ? 0.34 : 0.7)));
+    const boxW = Math.min(chartW, Math.round(boxH / 0.7));
     if (boxW > 200 && boxH > 150) {
-      const boxX = padX + Math.round((cw - boxW) / 2);
+      const boxX = chartX0 + Math.round((chartW - boxW) / 2);
       const boxY = zoneTop + (zoneH - boxH) / 2;
       const geom = projected(line, boxW, boxH, markR);
       const warp = lineWarp(line);
@@ -838,7 +851,7 @@ function paintForeground(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (ty
       }
       ctx.restore();
       if (line.kind !== "market") {
-        text(ctx, S, (line.kind === "traced" ? "Traced from your chart" : "Illustrative path").toUpperCase(), W / 2, boxY + boxH - px(14), {
+        text(ctx, S, (line.kind === "traced" ? "Traced from your chart" : "Illustrative path").toUpperCase(), boxX + boxW / 2, boxY + boxH - px(14), {
           font: `700 ${px(19)}px ${FONT}`,
           color: "rgba(255,255,255,0.5)",
           align: "center",

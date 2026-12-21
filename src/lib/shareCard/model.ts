@@ -146,6 +146,8 @@ export function buildCardSpec(args: {
   entryPrice?: number | string;
   exitPrice?: number | string;
   size?: number | string;
+  /** the result worked out from the prices (futures): it replaces the typed-in amount so the card always adds up */
+  calc?: { pnl: number; points: number } | null;
   displayName: string;
   handle: string;
   badge?: "lifetime" | "admin" | null;
@@ -159,6 +161,7 @@ export function buildCardSpec(args: {
   if (options.showSize && args.size !== undefined && args.size !== "") rows.push(["Contracts", String(args.size)]);
   if (options.showPrices && e) rows.push(["Entry Price", e]);
   if (options.showPrices && x) rows.push(["Exit Price", x]);
+  if (options.showPrices && args.calc) rows.push(["Points", `${args.calc.points > 0 ? "+" : ""}${args.calc.points.toLocaleString("en-US", { maximumFractionDigits: 2 })}`]);
   return {
     badge: args.badge ?? null,
     options,
@@ -167,7 +170,7 @@ export function buildCardSpec(args: {
     handle: args.handle,
     dateLabel: options.showDate ? new Date(trade.datetime).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : null,
     long: trade.direction === "Long",
-    returned: trade.returned,
+    returned: args.calc ? args.calc.pnl : trade.returned,
     risk: trade.risked > 0 ? trade.risked : 0,
     rows,
     line: options.showLine ? args.line : null,
