@@ -805,7 +805,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
             </div>
             {viewMode === "discord" ? (
               <div className="relative min-w-0 lg:min-h-0 lg:flex-1">
-                <DiscordFrame name={username} avatarUrl={sess?.avatarUrl} isWin={isWin} panelRef={setPreviewBox}>
+                <DiscordFrame isWin={isWin} panelRef={setPreviewBox}>
                   {canvasNode}
                 </DiscordFrame>
               </div>

@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from "react";
+import { LogoMark } from "@/components/LogoMark";
 
 /**
  * A mock Discord channel for the share preview: the person's post (the live card as the attachment) with a few reactions, and replies
@@ -25,15 +26,21 @@ function Avatar({ name, url, bg, size = 40 }: { name: string; url?: string | nul
   );
 }
 
+/** The post comes from the Realm account: round dark avatar with the brand mark. */
+const POSTER = "Realm";
+function RealmAvatar({ size = 40 }: { size?: number }) {
+  return (
+    <span className="dc-avatar dc-avatar-realm" style={{ width: size, height: size }}>
+      <LogoMark tone="light" size={Math.round(size * 0.62)} />
+    </span>
+  );
+}
+
 export function DiscordFrame({
-  name,
-  avatarUrl,
   isWin,
   panelRef,
   children,
 }: {
-  name: string;
-  avatarUrl?: string | null;
   isWin: boolean;
   /** the panel is measured by the dialog to size the card */
   panelRef: (el: HTMLDivElement | null) => void;
@@ -50,10 +57,10 @@ export function DiscordFrame({
       </div>
       <div className="dc-scroll">
         <div className="dc-msg">
-          <Avatar name={name} url={avatarUrl} />
+          <RealmAvatar />
           <div className="dc-body">
             <div className="dc-meta">
-              <span className="dc-name">{name}</span>
+              <span className="dc-name">{POSTER}</span>
               <time>Today at {time}</time>
             </div>
             <div className="dc-attach">{children}</div>
@@ -72,8 +79,8 @@ export function DiscordFrame({
           return (
             <div key={i} className="dc-msg dc-reply">
               <div className="dc-ref">
-                <Avatar name={name} url={avatarUrl} size={16} />
-                <span className="dc-ref-name">@{name}</span>
+                <RealmAvatar size={16} />
+                <span className="dc-ref-name">@{POSTER}</span>
                 <span className="dc-ref-text">Click to see attachment 🖼️</span>
               </div>
               <Avatar name={m.name} bg={m.bg} />
