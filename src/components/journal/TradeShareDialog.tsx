@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { toast } from "@/lib/island-toast";
 import type { Trade } from "@/lib/trades";
-import { Copy, Download, ImagePlus, Loader2, Music, RotateCcw, Share2, Video, X } from "lucide-react";
+import { Copy, Download, ImagePlus, Loader2, Music, Share2, Video, X } from "lucide-react";
 import { traceChartLine } from "@/lib/chartTrace";
 import { illustrativeLine, loadMarketLine, type TradeLine } from "@/lib/tradeLine";
 import { useServerFn } from "@tanstack/react-start";
@@ -39,10 +39,10 @@ interface Props {
 const RATIO_LIST: ShareRatio[] = ["4:5", "1:1", "9:16", "16:9"];
 
 const PREVIEW_BOUNDS: Record<ShareRatio, { w: number; h: number }> = {
-  "9:16": { w: 390, h: 680 },
-  "4:5": { w: 510, h: 650 },
-  "1:1": { w: 620, h: 620 },
-  "16:9": { w: 720, h: 440 },
+  "9:16": { w: 410, h: 730 },
+  "4:5": { w: 560, h: 700 },
+  "1:1": { w: 680, h: 680 },
+  "16:9": { w: 860, h: 520 },
 };
 
 /** The video is always exported in HD (1080p). A card with a backdrop video longer than this is rendered at 30 fps: the picture is the same, it just takes half as many frames. */
@@ -748,7 +748,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="share-silver max-h-[92vh] w-[96vw] max-w-5xl overflow-y-auto p-0 lg:flex lg:flex-col lg:overflow-hidden">
+      <DialogContent className="share-silver max-h-[94vh] w-[96vw] max-w-[1280px] overflow-y-auto p-0 lg:flex lg:flex-col lg:overflow-hidden">
         <DialogHeader className="ss-head px-6 pb-0 pt-6 sm:px-9 lg:shrink-0">
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
             <Share2 className="h-4 w-4 text-primary" />
@@ -756,30 +756,15 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
           </DialogTitle>
         </DialogHeader>
 
-        <div className="grid items-start gap-6 p-5 pb-8 sm:p-9 sm:pt-5 sm:pb-9 lg:min-h-0 lg:flex-1 lg:grid-cols-[1fr_320px] lg:items-stretch lg:overflow-hidden">
-          {/* Preview */}
-          <div className="ss-preview min-w-0 overflow-hidden p-3 lg:self-start">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
-                {options.ratio} · {CW}×{CH}
-              </div>
-              <div className="flex items-center gap-1">
-                <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => { play(); playPreviewSound(); }} className="ss-ghost h-7 gap-1.5 px-2 text-xs">
-                  <RotateCcw className="h-3.5 w-3.5" /> Replay
-                </Button>
-                <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setOptions(baseOptions)} className="ss-ghost h-7 px-2 text-xs">
-                  Reset
-                </Button>
-              </div>
-            </div>
-            <div ref={setPreviewBox} className="flex items-center justify-center overflow-hidden py-1">
-              <canvas
-                ref={setCanvasEl}
-                width={Math.round(canvasW * dpr)}
-                height={Math.round(canvasH * dpr)}
-                style={{ width: canvasW, height: canvasH, borderRadius: 14, display: "block" }}
-              />
-            </div>
+        <div className="grid items-start gap-6 p-5 pb-8 sm:p-9 sm:pt-5 sm:pb-9 lg:min-h-0 lg:flex-1 lg:grid-cols-[1fr_340px] lg:items-stretch lg:overflow-hidden">
+          {/* Preview: the card sits straight on the frame */}
+          <div ref={setPreviewBox} className="flex min-w-0 items-center justify-center lg:self-center">
+            <canvas
+              ref={setCanvasEl}
+              width={Math.round(canvasW * dpr)}
+              height={Math.round(canvasH * dpr)}
+              style={{ width: canvasW, height: canvasH, borderRadius: 16, display: "block", boxShadow: "0 24px 48px -24px rgba(20, 26, 56, .62), 0 2px 8px rgba(20, 26, 56, .2)" }}
+            />
           </div>
 
           {/* Settings */}
