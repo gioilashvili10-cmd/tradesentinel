@@ -822,3 +822,9 @@ html body .es .es-sh-card b {
   .es-clips-info-body { animation: none; }
   .es-clip.is-active .es-clip-bezel { transform: none; }
 }
+
+/* the video is the control: click or Enter pauses/plays, arrow keys and swipes change the clip */
+.es-clip.is-active { cursor: pointer; }
+.es-clip-paused { position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%; display: grid; place-items: center; padding-left: 4px; pointer-events: none;
+  color: var(--nm-ink, #2a2e42); background: var(--nm-face, linear-gradient(145deg, #edeff6, #e6e9f2)); box-shadow: 7px 8px 18px rgba(0, 0, 0, .38), -4px -4px 11px rgba(255, 255, 255, .2); animation: es-clip-in .45s cubic-bezier(.16, 1, .3, 1) both; }
+.es-clips-info { margin-top: clamp(8px, 1.5vw, 20px); }
