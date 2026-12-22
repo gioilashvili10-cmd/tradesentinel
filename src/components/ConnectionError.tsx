@@ -72,8 +72,10 @@ export function ConnectionError({ error, onRetry }: { error: unknown; onRetry: (
         <p>
           {connection ? "Realm lost connection to the server." : "Something went wrong while showing this page."} Trades and
           journal entries you saved are safe.
-          {offline ? " You're offline; we'll retry when the connection returns." : left !== null ? ` Retrying in ${Math.max(left, 0)} seconds...` : ""}
         </p>
+        <span className="rx-count" aria-live="polite">
+          {offline ? "You're offline. We'll retry when you're back." : left !== null ? `Retrying in ${Math.max(left, 0)} seconds...` : null}
+        </span>
         <div className="rx-actions">
           <button type="button" className="rx-btn rx-main" onClick={connection ? () => window.location.reload() : onRetry}>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
