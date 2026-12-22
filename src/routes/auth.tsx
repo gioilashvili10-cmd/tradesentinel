@@ -342,10 +342,8 @@ function AuthPage() {
             {errorMsg && <div role="alert" className="au-note is-err">{errorMsg}</div>}
 
             <button type="button" onClick={googleSignIn} disabled={busy} className="au-google is-google">
-              {/* Google's own file for the mark, kept on a white disc, unaltered */}
-              <span className="au-g">
-                <img src="https://developers.google.com/static/identity/images/g-logo.png" alt="" width={26} height={26} referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.display = "none"; }} />
-              </span>
+              {/* Google's own file: their guidelines require the standard four-colour mark, unaltered, on white */}
+              <img src="https://developers.google.com/static/identity/images/g-logo.png" alt="" width={24} height={24} referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.display = "none"; }} />
               Continue with Google
             </button>
             <div className="au-or"><span>or</span></div>
