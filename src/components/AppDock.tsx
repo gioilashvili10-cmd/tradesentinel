@@ -53,7 +53,9 @@ function IslandNavComponent() {
     // nothing stable to glide to, so the page simply changes. (Touch screens always show every key.)
     const isl = nav.closest<HTMLElement>(".isl");
     const open = !!isl && (isl.matches(":hover, :focus-within") || isl.hasAttribute("data-open"));
-    if (window.matchMedia("(hover: hover)").matches && !open) return;
+    // from 1100px up the bar is always fully unfolded, so there is always something stable to glide to
+    const wide = window.matchMedia("(min-width: 1100px)").matches;
+    if (window.matchMedia("(hover: hover)").matches && !open && !wide) return;
     const next = nav.querySelector<HTMLElement>(`[data-url="${activeUrl}"]`);
     const prev = nav.querySelector<HTMLElement>(`[data-url="${prevUrl}"]`);
     if (!next || !prev) return;
