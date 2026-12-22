@@ -11,6 +11,15 @@ import { useEffect, useRef, type CSSProperties } from "react";
 const PIC_W = 2688;
 const PIC_H = 1512;
 
+/* Every layer ships in two sizes, AI-upscaled from the original art: 4K (3840 px wide) and 8K (7680 px). The browser picks by how
+   many pixels the screen really has, so an 8K file is only downloaded where it can actually be seen (5K, 4K at 2x and up). */
+const K4 = 3840 / PIC_W;
+const K8 = 7680 / PIC_W;
+const art = (name: string, w: number) => ({
+  src: `/landing/hero/${name}-4k.webp`,
+  srcSet: `/landing/hero/${name}-4k.webp ${Math.round(w * K4)}w, /landing/hero/${name}-8k.webp ${Math.round(w * K8)}w`,
+});
+
 /** x, y, width in picture pixels (wide: where it goes on landscape screens, so it keeps clear of the text); drift (share of the
  *  form's own size), tilt, duration and phase. */
 type Form = { id: string; x: number; y: number; w: number; wide?: { x: number; y: number }; dx: number; dy: number; r: number; t: number; d: number; origin?: string };
@@ -30,12 +39,13 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
 function Layer({ side, forms }: { side: "tl" | "br"; forms: Form[] }) {
   return (
     <div className={`es-art-p es-art-${side}`}>
-      <img className="es-art-bg" src="/landing/hero/bg.webp" width={PIC_W} height={PIC_H} alt="" draggable={false} decoding="async" />
+      <img className="es-art-bg" {...art("bg", PIC_W)} sizes="(orientation: portrait) 1100px, 100vw" width={PIC_W} height={PIC_H} alt="" draggable={false} decoding="async" />
       {forms.map((f) => (
         <img
           key={f.id}
           className={`es-art-f es-art-f-${f.id}`}
-          src={`/landing/hero/blob-${f.id}.webp`}
+          {...art(`blob-${f.id}`, f.w)}
+          sizes={`(orientation: portrait) ${Math.ceil((f.w / PIC_W) * 1100)}px, ${((f.w / PIC_W) * 100).toFixed(1)}vw`}
           alt=""
           draggable={false}
           decoding="async"
