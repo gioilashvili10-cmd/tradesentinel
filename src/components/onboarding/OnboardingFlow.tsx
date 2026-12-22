@@ -5,6 +5,7 @@ import { CreateAccountDialog } from "@/components/CreateAccountDialog";
 import { markOnboarded, type Session } from "@/lib/auth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { nsSet } from "@/lib/storage";
+import { enterRealm } from "@/lib/enterRealm";
 import {
   DISCOVERY, EXPERIENCE, MARKETS, PLATFORMS, GOALS, EMPTY_ANSWERS,
   cleanAnswers, clearDraft, loadOnboarding, pauseOnboarding, readDraft, saveOnboarding, writeDraft,
@@ -43,6 +44,8 @@ export function OnboardingFlow({ session, restart, onLeave }: { session: Session
   const heading = useRef<HTMLHeadingElement>(null);
   const leave = useRef(onLeave);
   leave.current = onLeave;
+  // leaving on purpose (finish or skip) gets the animated hand-over; automatic redirects stay instant
+  const enter = useCallback(() => enterRealm(() => leave.current()), []);
 
   // Pick up where the person left off: the saved row, or this device's newer draft.
   useEffect(() => {
@@ -135,7 +138,7 @@ export function OnboardingFlow({ session, restart, onLeave }: { session: Session
     } else {
       pauseOnboarding(uid); // not saved: let them through now and ask again another time
     }
-    leave.current();
+    enter();
   };
 
   // Keyboard: 1–9 pick an option, Enter continues.
@@ -152,7 +155,7 @@ export function OnboardingFlow({ session, restart, onLeave }: { session: Session
       const el = e.target as HTMLElement;
       if (el.closest("button:not(.ob-opt), a")) return; // those act on their own
       e.preventDefault();
-      if (step >= DONE) { leave.current(); return; }
+      if (step >= DONE) { enter(); return; }
       if (q && el.classList.contains("ob-opt") && !canContinue) {
         const id = el.dataset.id;
         if (id) toggle(q, id);
@@ -265,7 +268,7 @@ export function OnboardingFlow({ session, restart, onLeave }: { session: Session
                 </div>
                 <h1 ref={heading} tabIndex={-1} className="ob-title is-big">Your trading journey starts here.</h1>
                 <p className="ob-sub">Your REALM workspace is ready.</p>
-                <button type="button" className="ob-primary" onClick={() => leave.current()}>
+                <button type="button" className="ob-primary" onClick={enter}>
                   Enter REALM <ArrowRight className="h-4 w-4" />
                 </button>
                 <button type="button" className="ob-link" onClick={() => setCreateOpen(true)}>
@@ -277,7 +280,7 @@ export function OnboardingFlow({ session, restart, onLeave }: { session: Session
           </section>
         )}
       </main>
-      <CreateAccountDialog open={createOpen} onOpenChange={(o) => { setCreateOpen(o); if (!o) leave.current(); }} />
+      <CreateAccountDialog open={createOpen} onOpenChange={(o) => { setCreateOpen(o); if (!o) enter(); }} />
     </div>
   );
 }

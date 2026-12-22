@@ -2926,6 +2926,20 @@ html .ob .ob-error { color: #e8a0a0 !important; }
   .ob-ring, .ob-tick { animation: none !important; stroke-dashoffset: 0; }
 }
 
+/* hand-over from onboarding to the dashboard (lib/enterRealm.ts) */
+@property --er-r { syntax: "<length>"; inherits: false; initial-value: -140px; }
+.er-curtain { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; background: radial-gradient(120% 70% at 50% -10%, #17181b 0%, #0d0e10 45%, #09090a 100%); animation: er-in 360ms ease both; }
+.er-curtain.is-open { pointer-events: none; -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent var(--er-r), #000 calc(var(--er-r) + 140px)); mask-image: radial-gradient(circle at 50% 50%, transparent var(--er-r), #000 calc(var(--er-r) + 140px)); animation: er-iris 1300ms cubic-bezier(0.65, 0, 0.25, 1) forwards; }
+.er-mark { display: flex; flex-direction: column; align-items: center; gap: 18px; animation: er-mark-in 620ms cubic-bezier(0.16, 1, 0.3, 1) 140ms both; }
+.er-mark img { width: 58px; height: auto; filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.6)); }
+html .er-mark span { color: #e9eaed !important; font-size: 12px; font-weight: 700; letter-spacing: 0.42em; padding-left: 0.42em; }
+.is-open .er-mark { animation: er-mark-out 460ms cubic-bezier(0.4, 0, 0.6, 1) forwards; }
+@keyframes er-in { from { opacity: 0; } to { opacity: 1; } }
+/* the fade at the end also covers browsers that cannot animate the hole */
+@keyframes er-iris { 0% { --er-r: -140px; opacity: 1; } 70% { opacity: 1; } 100% { --er-r: 120vmax; opacity: 0; } }
+@keyframes er-mark-in { from { opacity: 0; transform: translateY(10px) scale(0.9); filter: blur(8px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes er-mark-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(1.35); filter: blur(10px); } }
+
 /* ==========================================================================
    DOCK (dk-*) — bottom, icon-only. Calm: only the hovered icon lifts a few pixels. Colours follow the theme tokens.
    ========================================================================== */
