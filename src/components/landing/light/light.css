@@ -792,7 +792,6 @@ html body .es .es-sh-card b {
 
 /* ---------- top bar: no pill. A small logo at the exact top centre, the links written faintly on both sides of it ---------- */
 html body .es .es-nav { inset: 0 0 auto 0; height: 60px; pointer-events: none; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; transition: background-color .3s var(--ease), box-shadow .3s var(--ease); }
-html body .es .es-nav.is-scrolled { background: rgba(244, 245, 249, .72); -webkit-backdrop-filter: saturate(1.5) blur(16px); backdrop-filter: saturate(1.5) blur(16px); box-shadow: 0 1px 0 rgba(17, 18, 24, .07); }
 html body .es .es-nav-in, html body .es .es-nav.is-scrolled .es-nav-in {
   pointer-events: auto; height: 60px; padding: 0; margin-inline: auto; gap: 0; width: min(1100px, calc(100% - 40px));
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: clamp(18px, 3.2vw, 44px);
@@ -971,7 +970,7 @@ html body .es .es-nav:not(.is-scrolled) .es-brand-mark-link, html body .es .es-n
 /* no halo. The header paints white with "difference" instead: it reads black over the light paper and white over the dark waves,
    pixel by pixel, whatever the screen shape puts behind it. (On .es-nav itself, so it blends with the page below.) */
 .es .es-nav:not(.is-scrolled) { mix-blend-mode: difference; }
-/* no fading while the blend is on: a half-faded bar run through "difference" would flash black */
+/* the header never gets a bar or blur, at any scroll position */
 html body .es .es-nav:not(.is-scrolled), html body .es .es-nav:not(.is-scrolled) .es-link, html body .es .es-nav:not(.is-scrolled) .es-login,
 html body .es .es-nav:not(.is-scrolled) .es-nav-cta { transition: none; }
 html body .es .es-nav:not(.is-scrolled) .es-link, html body .es .es-nav:not(.is-scrolled) .es-login, html body .es .es-nav:not(.is-scrolled) .es-nav-cta,

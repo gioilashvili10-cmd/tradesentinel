@@ -15,7 +15,6 @@ import { Snowfall } from "../Snowfall";
 import { VerifiedSeal } from "@/components/VerifiedSeal";
 import "./light.css";
 import { HeroArt } from "./HeroArt";
-import { useNavSolid } from "./navSolid";
 
 export interface FaqItem { q: string; a: string }
 export type PlanId = "pro_monthly" | "pro_yearly";
@@ -66,8 +65,6 @@ function useTween(target: number, ms = 600) {
 
 export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onStart, onLogin, onStartTrial }: Props) {
   const root = useRef<HTMLDivElement>(null);
-  const navRef = useRef<HTMLElement>(null);
-  const solid = useNavSolid(navRef); // the frosted bar: only while something dark or busy is under the header
   const [menu, setMenu] = useState(false);
   const [active, setActive] = useState("");
   const [cycle, setCycle] = useState<"monthly" | "yearly">("monthly");
@@ -128,7 +125,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
       <div className="es-winter" aria-hidden />
       <Snowfall />
       {/* ───────── nav ───────── */}
-      <header ref={navRef} className={`es-nav${solid ? " is-scrolled" : ""}`}>
+      <header className="es-nav">
         <div className="es-nav-in">
           <nav className="es-links" aria-label="Primary">
             {NAV.map((n) => (
