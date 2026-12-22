@@ -5736,3 +5736,5 @@ html.light-canvas .isl .isl-chip:hover, html.light-canvas .isl .isl-chip[data-st
   html:not(.light-canvas) body .isl .isl-nav-item:not(.is-active):hover { background: rgba(255, 255, 255, .08) !important; }
   html:not(.light-canvas) body .isl .isl-user [class*="ring-"] { box-shadow: 0 0 0 3px rgba(255, 255, 255, .85), 0 0 0 4px rgba(0, 0, 0, .5), 0 8px 14px -4px rgba(0, 0, 0, .8); }
 }
+/* the wordmark belongs to the wide, always-open bar only; below 1100px the bar stays logo-only */
+@media (max-width: 1099px) { html body .isl .isl-x-word { display: none; } }
