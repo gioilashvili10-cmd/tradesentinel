@@ -300,6 +300,7 @@ export function startAuthArt(host: HTMLElement): (() => void) | null {
   let stopped = false;
   let started = false;
 
+  let resizeNext = false;
   const resize = () => {
     const r = host.getBoundingClientRect();
     W = Math.max(1, r.width);
@@ -321,7 +322,10 @@ export function startAuthArt(host: HTMLElement): (() => void) | null {
     }
   };
   resize();
-  const ro = new ResizeObserver(resize);
+  const ro = new ResizeObserver(() => {
+    resizeNext = true; // applied at the start of the next drawn frame
+    if (reduce && started) { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); }
+  });
   ro.observe(host);
 
   const onMove = (e: PointerEvent) => {
@@ -401,6 +405,8 @@ export function startAuthArt(host: HTMLElement): (() => void) | null {
 
   const frame = (now: number) => {
     if (stopped) return;
+    // changing a canvas size wipes it, so do it right before drawing, never after (that showed an empty frame)
+    if (resizeNext) { resizeNext = false; resize(); }
     const t = reduce ? 2.4 : (now - t0) / 1000;
     par.x += (par.tx - par.x) * 0.04;
     par.y += (par.ty - par.y) * 0.04;
@@ -445,7 +451,7 @@ export function startAuthArt(host: HTMLElement): (() => void) | null {
         quality = Math.max(0.5, quality * 0.75);
         slowMs = 16;
         seen = 0;
-        resize();
+        resizeNext = true;
       }
     }
     lastFrame = stamp;

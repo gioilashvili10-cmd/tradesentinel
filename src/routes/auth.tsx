@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { LogoMark } from "@/components/LogoMark";
 import { AuthArt } from "@/components/auth/AuthArt";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Eye, EyeOff, ArrowLeft, Mail, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { login, register, resendConfirmation, sendPasswordReset, verifyEmailCode } from "@/lib/auth";
@@ -45,6 +45,23 @@ function AuthPage() {
     return () => window.clearTimeout(id);
   }, [cooldown]);
   const [forgotMsg, setForgotMsg] = useState<string | null>(null);
+  // When the card's content changes, its height glides from the old size to the new one instead of jumping.
+  const cardRef = useRef<HTMLElement>(null);
+  const cardHeight = useRef(0);
+  useLayoutEffect(() => {
+    const el = cardRef.current;
+    if (!el) return;
+    el.getAnimations?.().forEach((a) => a.cancel());
+    const from = cardHeight.current;
+    const to = el.offsetHeight;
+    cardHeight.current = to;
+    if (!from || from === to || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.animate?.([{ height: `${from}px` }, { height: `${to}px` }], { duration: 260, easing: "cubic-bezier(.2, .8, .2, 1)" });
+  }, [mode, forgotOpen, sentTo]);
+  // an error or status line also changes the height: keep the remembered size current
+  useLayoutEffect(() => {
+    if (cardRef.current && !cardRef.current.getAnimations?.().length) cardHeight.current = cardRef.current.offsetHeight;
+  });
   const navigate = useNavigate();
   useEffect(() => {
     try {
@@ -191,7 +208,9 @@ function AuthPage() {
         </button>
       </header>
 
-      <main className="au-card">
+      <div className="au-scroll">
+      <div className="au-col">
+      <main ref={cardRef} className="au-card">
         {!sentTo && !forgotOpen && (
           <div className="au-tabs" data-mode={mode} role="group" aria-label="Sign in or create an account">
             {(["login", "signup"] as const).map((m) => (
@@ -388,6 +407,8 @@ function AuthPage() {
       </main>
 
       <footer className="au-foot">© {new Date().getFullYear()} Realm</footer>
+      </div>
+      </div>
     </div>
   );
 }

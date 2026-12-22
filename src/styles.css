@@ -2684,7 +2684,8 @@ html .cj .cj-week.is-empty .cj-weekamt { color: rgba(var(--theme-text-rgb, 255, 
 .au {
   --au-ink: #0e1014; --au-text: #2a2e37; --au-mute: #5c6270; --au-faint: #878c98; --au-line: #dfe1e6; --au-soft: #f1f2f4;
   --au-r: clamp(24px, 13vw, 280px); /* distance of the card from the right edge */
-  position: relative; min-height: 100svh; display: grid; place-items: center end; padding: 80px var(--au-r) 64px 20px;
+  /* exactly one screen tall, always: when the card grows (sign up) the page and its artwork must not resize or repaint */
+  position: relative; height: 100svh;
   background: #fff url(/auth-bg.webp) left center / cover no-repeat; overflow: hidden; isolation: isolate; letter-spacing: -0.006em;
   font-family: var(--font-sans), Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased;
 }
@@ -2702,14 +2703,16 @@ html .au .au-brand { color: #fff !important; }
 html .au .au-back { color: var(--au-mute) !important; }
 html .au .au-back:hover { color: var(--au-ink) !important; background: var(--au-soft); }
 
+/* only this layer scrolls. The card hangs from a fixed height, so the switch at its top stays put when the form changes */
+.au-scroll { position: absolute; inset: 0; z-index: 2; display: flex; justify-content: flex-end; align-items: flex-start; overflow: hidden auto; scrollbar-gutter: stable; padding: max(72px, calc(50svh - 300px)) var(--au-r) 24px 20px; }
+.au-col { width: 100%; max-width: 432px; flex: none; }
 .au-card {
-  position: relative; z-index: 2; width: 100%; max-width: 432px; padding: 32px 36px 36px; border-radius: 28px;
-  background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(14, 16, 20, 0.07);
-  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  position: relative; overflow: hidden; width: 100%; padding: 32px 36px 36px; border-radius: 28px;
+  background: rgba(255, 255, 255, 0.95); border: 1px solid rgba(14, 16, 20, 0.07);
   box-shadow: 0 1px 2px rgba(14, 16, 20, 0.04), 0 14px 34px -14px rgba(14, 16, 20, 0.12), 0 56px 100px -48px rgba(14, 16, 20, 0.32);
 }
-.au-in { animation: au-in 420ms cubic-bezier(.2, .8, .2, 1) both; }
-@keyframes au-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.au-in { animation: au-in 260ms ease-out both; }
+@keyframes au-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* sign in / create account switch */
 .au-tabs { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; margin-bottom: 28px; border-radius: 15px; background: var(--au-soft); }
@@ -2808,12 +2811,12 @@ html .au .au-link { color: var(--au-ink) !important; }
 .au-sent .au-google { margin-top: 10px; }
 .au-sent .au-google.au-cta-a { margin-top: 16px; }
 
-.au-foot { position: absolute; z-index: 2; bottom: 20px; right: var(--au-r); width: 432px; max-width: calc(100% - 2 * var(--au-r)); text-align: center; font-size: 12.5px; }
+.au-foot { margin-top: 20px; text-align: center; font-size: 12.5px; }
 html .au .au-foot { color: var(--au-faint) !important; }
 
 /* short screens: tighten so the card fits without scrolling where it can */
 @media (max-height: 860px) and (min-width: 900px) {
-  .au { padding-top: 56px; padding-bottom: 48px; }
+  .au-scroll { padding-top: max(56px, calc(50svh - 270px)); padding-bottom: 14px; }
   .au-card { padding: 24px 32px 26px; }
   .au-tabs { margin-bottom: 20px; }
   .au .au-title { font-size: 26px; }
@@ -2823,10 +2826,11 @@ html .au .au-foot { color: var(--au-faint) !important; }
   .au .au-input { height: 44px; border-radius: 12px; }
   .au .au-cta { height: 46px; }
   .au-switch { margin-top: 16px; }
-  .au-foot { bottom: 14px; }
+  .au-foot { margin-top: 12px; }
 }
 @media (max-width: 899px) {
-  .au { place-items: center; padding: 80px 16px 56px; background-position: 22% center; }
+  .au { background-position: 22% center; }
+  .au-scroll { justify-content: center; padding: 76px 16px 32px; scrollbar-gutter: auto; }
   .au-card { padding: 22px 20px 26px; border-radius: 24px; background: rgba(255, 255, 255, 0.95); }
   .au .au-title { font-size: 27px; }
   .au .au-input { font-size: 16px; } /* iOS zooms into anything smaller */
