@@ -185,24 +185,32 @@ function AuthPage() {
           <span className="au-mark"><LogoMark className="h-[22px] w-[22px]" tone="light" /></span>
           Realm
         </button>
-        <button type="button" className="au-back au-mono" onClick={() => navigate({ to: "/" })}>
+        <button type="button" className="au-back" onClick={() => navigate({ to: "/" })}>
           <ArrowLeft className="h-3.5 w-3.5" /> Home
         </button>
       </header>
 
       <main className="au-card">
+        {!sentTo && !forgotOpen && (
+          <div className="au-tabs" data-mode={mode} role="group" aria-label="Sign in or create an account">
+            {(["login", "signup"] as const).map((m) => (
+              <button key={m} type="button" className="au-tab" aria-pressed={mode === m} onClick={() => { setErrorMsg(null); setMode(m); }}>
+                {m === "login" ? "Sign in" : "Create account"}
+              </button>
+            ))}
+          </div>
+        )}
         {sentTo ? (
           <div key="sent" className="au-in au-sent">
             <div className="au-sent-icon" aria-hidden="true">
-              <span className="au-sent-ring" />
               <Mail className="h-6 w-6" strokeWidth={1.5} />
             </div>
-            <h1 className="au-title">Enter your code.</h1>
+            <h1 className="au-title">Enter your code</h1>
             <p className="au-sub">We sent a verification code to</p>
-            <div className="au-chip au-mono">{sentTo}</div>
-            <form onSubmit={submitCode} className="au-form" style={{ marginTop: 22 }}>
+            <div className="au-chip">{sentTo}</div>
+            <form onSubmit={submitCode} className="au-form au-form-top">
               <label className="au-field">
-                <span className="au-label au-mono">Verification code</span>
+                <span className="au-label">Verification code</span>
                 <input
                   value={code}
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 10))}
@@ -214,16 +222,16 @@ function AuthPage() {
                   className="au-input au-code"
                 />
               </label>
-              <button type="submit" disabled={codeBusy || code.length < 6} className="au-cta btn-3d">
+              <button type="submit" disabled={codeBusy || code.length < 6} className="au-cta">
                 {codeBusy && <span className="au-spin" />}
                 {codeBusy ? "Verifying…" : "Verify & continue"}
               </button>
             </form>
-            <p className="au-switch" style={{ marginTop: 14, fontSize: 12, opacity: 0.7 }}>
+            <p className="au-switch au-terms">
               The email also contains a confirmation link — either one works. Check spam too.
             </p>
             {/@(gmail|googlemail)\.com$/.test(sentTo) && (
-              <a href="https://mail.google.com" target="_blank" rel="noopener noreferrer" className="au-cta au-cta-a btn-3d">
+              <a href="https://mail.google.com" target="_blank" rel="noopener noreferrer" className="au-google au-cta-a">
                 Open Gmail <ExternalLink className="h-3.5 w-3.5" />
               </a>
             )}
@@ -260,16 +268,16 @@ function AuthPage() {
           </div>
         ) : forgotOpen ? (
           <div key="forgot" className="au-in">
-            <h1 className="au-title">Reset password.</h1>
+            <h1 className="au-title">Reset password</h1>
             <p className="au-sub">We'll email you a secure reset link.</p>
             {forgotMsg && (
               <div role="alert" className={`au-note ${forgotMsg.startsWith("✓") ? "is-ok" : "is-err"}`}>
                 {forgotMsg}
               </div>
             )}
-            <div className="au-form">
+            <div className="au-form au-form-top">
               <label className="au-field">
-                <span className="au-label au-mono">Email</span>
+                <span className="au-label">Email</span>
                 <input
                   type="email"
                   value={forgotEmail}
@@ -294,7 +302,7 @@ function AuthPage() {
                     setForgotBusy(false);
                   }
                 }}
-                className="au-cta btn-3d"
+                className="au-cta"
               >
                 {forgotBusy && <span className="au-spin" />}
                 {forgotBusy ? "Sending…" : "Send reset link"}
@@ -307,7 +315,7 @@ function AuthPage() {
         ) : (
           <div key={mode} className="au-in">
             <h1 className="au-title">
-              {isSignup ? "Create your account." : "Welcome back."}
+              {isSignup ? "Create your account" : "Welcome back"}
             </h1>
             <p className="au-sub">{isSignup ? "Start logging trades in under a minute." : "Sign in to continue to your Realm."}</p>
 
@@ -319,23 +327,23 @@ function AuthPage() {
               </svg>
               Continue with Google
             </button>
-            <div className="au-or au-mono"><span>or</span></div>
+            <div className="au-or"><span>or</span></div>
 
             <form onSubmit={submit} className="au-form">
               {isSignup && (
                 <label className="au-field">
-                  <span className="au-label au-mono">Full name</span>
+                  <span className="au-label">Full name</span>
                   <input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Your name" autoComplete="name" className="au-input" required />
                 </label>
               )}
               <label className="au-field">
-                <span className="au-label au-mono">Email</span>
+                <span className="au-label">Email</span>
                 <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@gmail.com" autoComplete="email" className="au-input" required />
-                {isSignup && <span style={{ fontSize: 11.5, lineHeight: 1.5, opacity: 0.55 }}>Gmail, Outlook, iCloud, Yahoo, Proton or a school address. Another domain? Use “Continue with Google”.</span>}
+                {isSignup && <span className="au-hint">Gmail, Outlook, iCloud, Yahoo, Proton or a school address. Another domain? Use “Continue with Google”.</span>}
               </label>
               <div className="au-field">
                 <div className="au-label-row">
-                  <label htmlFor="au-pass" className="au-label au-mono">Password</label>
+                  <label htmlFor="au-pass" className="au-label">Password</label>
                   {!isSignup && (
                     <button type="button" onClick={() => { setForgotEmail(email); setForgotMsg(null); setForgotOpen(true); }} className="au-forgot">
                       Forgot password?
@@ -360,31 +368,25 @@ function AuthPage() {
                 </div>
               </div>
 
-              <button type="submit" disabled={busy} className="au-cta btn-3d">
+              <button type="submit" disabled={busy} className="au-cta">
                 {busy && <span className="au-spin" />}
                 {busy ? "Please wait…" : isSignup ? "Create account" : "Sign in"}
               </button>
             </form>
 
             {isSignup && (
-              <p className="au-switch" style={{ fontSize: 12, lineHeight: 1.55, opacity: 0.75 }}>
+              <p className="au-switch au-terms">
                 By creating an account you agree to our{" "}
                 <a href="/terms" target="_blank" rel="noreferrer" className="au-link">Terms of Service</a> and{" "}
                 <a href="/privacy" target="_blank" rel="noreferrer" className="au-link">Privacy Notice</a>.
               </p>
             )}
 
-            <p className="au-switch">
-              {isSignup ? "Already have an account?" : "New to Realm?"}{" "}
-              <button type="button" onClick={() => { setErrorMsg(null); setMode(isSignup ? "login" : "signup"); }} className="au-link">
-                {isSignup ? "Sign in" : "Create an account"}
-              </button>
-            </p>
           </div>
         )}
       </main>
 
-      <footer className="au-foot au-mono">© {new Date().getFullYear()} Realm</footer>
+      <footer className="au-foot">© {new Date().getFullYear()} Realm</footer>
     </div>
   );
 }
