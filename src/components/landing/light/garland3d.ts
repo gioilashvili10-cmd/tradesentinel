@@ -33,6 +33,7 @@ function rng(seed: number) {
 export async function createGarland3D(opts: {
   host: HTMLElement;
   route: Pt[];
+  pieces: { id: number; a: number; b: number; rev: boolean }[];
   OW: number;
   OH: number;
   dpr: number;
@@ -41,8 +42,8 @@ export async function createGarland3D(opts: {
 }): Promise<Garland3D> {
   const THREE = await import("three");
   const { RoomEnvironment } = await import("three/examples/jsm/environments/RoomEnvironment.js");
-  const { host, route, OW, OH, dpr, narrow } = opts;
-  const R = rng(2024);
+  const { host, route, pieces, OW, OH, dpr, narrow } = opts;
+  let R = rng(2024); // re-seeded for every piece and every kind of decoration, so a piece never depends on the others
 
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
@@ -104,8 +105,16 @@ export async function createGarland3D(opts: {
 
   // ---------- geometry along the route ----------
   const N = route.length;
-  const wz = (i: number) => 3.5 * Math.sin(i / 60) + 2 * Math.sin(i / 23 + 1);
-  const P = (i: number) => new THREE.Vector3(route[i].x, OH - route[i].y, wz(i));
+  type Piece = (typeof pieces)[number];
+  // k counts from the start of a piece (the top, for the two sides), i is the index into the route
+  const idxOf = (pc: Piece, k: number) => (pc.rev ? pc.b - 1 - k : pc.a + k);
+  const lenOf = (pc: Piece) => pc.b - pc.a;
+  const seedFor = (kind: number, pc: Piece) => kind * 1000 + pc.id * 37 + 11;
+  const isCorner = (pc: Piece) => pc.id % 2 === 0;
+  // a gentle in-and-out wobble, measured along each piece from its own start
+  const zs = new Float32Array(N);
+  for (const pc of pieces) for (let k = 0; k < lenOf(pc); k++) zs[idxOf(pc, k)] = 3.5 * Math.sin(k / 60 + pc.id * 1.7) + 2 * Math.sin(k / 23 + 1 + pc.id);
+  const P = (i: number) => new THREE.Vector3(route[i].x, OH - route[i].y, zs[i]);
   const Tg = (i: number) => new THREE.Vector3(route[i].tx, -route[i].ty, 0).normalize();
   const UP = new THREE.Vector3(0, 1, 0);
   const Z = new THREE.Vector3(0, 0, 1);
@@ -145,8 +154,10 @@ export async function createGarland3D(opts: {
   const tmpC = new THREE.Color();
   const REACH = 21; // how far the foliage reaches from the centre line
   const STEP = narrow ? 5.4 : 3.7;
-  for (let f = 0; f < N; f += STEP) {
-    const i = Math.floor(f);
+  for (const pc of pieces) {
+  R = rng(seedFor(1, pc));
+  for (let f = 0; f < lenOf(pc); f += STEP) {
+    const i = idxOf(pc, Math.floor(f));
     const p = P(i);
     const t = Tg(i);
     const n1 = new THREE.Vector3(-t.y, t.x, 0);
@@ -199,6 +210,7 @@ export async function createGarland3D(opts: {
       }
     }
   }
+  }
   {
     const g = track(new THREE.ConeGeometry(0.8, 1, 5, 1, true));
     g.translate(0, 0.5, 0);
@@ -222,8 +234,9 @@ export async function createGarland3D(opts: {
   }
 
   // keep ornaments off the very same spots
-  const used: number[] = [];
-  const free = (i: number, gap: number) => used.every((u) => Math.min(Math.abs(u - i), N - Math.abs(u - i)) > gap);
+  const used = new Map<number, number[]>(); // per piece, in k
+  const free = (pc: Piece, k: number, gap: number) => (used.get(pc.id) ?? []).every((u) => Math.abs(u - k) > gap);
+  const take = (pc: Piece, k: number) => used.set(pc.id, [...(used.get(pc.id) ?? []), k]);
   // a point on the garland, pushed toward the viewer so ornaments sit on top of the foliage
   const onTop = (i: number, spread: number, front: number) => {
     const t = Tg(i);
@@ -262,7 +275,6 @@ export async function createGarland3D(opts: {
   const ballGeo = track(new THREE.SphereGeometry(1, 40, 28));
   const capGeo = track(new THREE.CylinderGeometry(0.34, 0.4, 0.36, 14));
   const loopGeo = track(new THREE.TorusGeometry(0.2, 0.05, 8, 18));
-  let colorIdx = 0;
   const addBall = (pos: T.Vector3, r: number, ci: number) => {
     const m = new THREE.Mesh(ballGeo, ballMats[ci % ballMats.length]);
     m.position.copy(pos);
@@ -280,31 +292,25 @@ export async function createGarland3D(opts: {
     loop.scale.setScalar(r);
     scene.add(loop);
   };
-  const cornerIdx: number[] = [];
-  function PADish(rt: Pt[], which: number) {
-    // the four extreme corner positions along the route (nearest to the bounding corners)
-    const xs = rt.map((p) => p.x), ys = rt.map((p) => p.y);
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const target = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]][which];
-    let best = 0, bd = Infinity;
-    rt.forEach((p, i) => {
-      const d = (p.x - target[0]) ** 2 + (p.y - target[1]) ** 2;
-      if (d < bd) { bd = d; best = i; }
-    });
-    return best;
-  }
-  for (let c = 0; c < 4; c++) cornerIdx.push(PADish(route, c));
-  for (const ci of cornerIdx) {
-    used.push(ci);
-    const base = P(ci);
-    addBall(base.clone().add(new THREE.Vector3(-5, 5, 12)), 13.5, colorIdx++);
-    addBall(base.clone().add(new THREE.Vector3(13, -6, 9)), 10, colorIdx++);
-    addBall(base.clone().add(new THREE.Vector3(-4, -13, 6)), 8.2, colorIdx++);
-  }
-  for (let i = 20; i < N; i += 46 + Math.floor(R() * 30)) {
-    if (!free(i, 44)) continue;
-    used.push(i);
-    addBall(onTop(i, 12, 9 + R() * 7), 8.6 + R() * 5.2, colorIdx++);
+  for (const pc of pieces) {
+    R = rng(seedFor(2, pc));
+    const len = lenOf(pc);
+    let ci = pc.id * 3; // colours go round the set, starting at a different place on every piece
+    if (isCorner(pc)) {
+      // a bigger cluster where the swags meet
+      const k = Math.floor(len / 2);
+      take(pc, k);
+      const base = P(idxOf(pc, k));
+      addBall(base.clone().add(new THREE.Vector3(-5, 5, 12)), 13.5, ci++);
+      addBall(base.clone().add(new THREE.Vector3(13, -6, 9)), 10, ci++);
+      addBall(base.clone().add(new THREE.Vector3(-4, -13, 6)), 8.2, ci++);
+      continue;
+    }
+    for (let k = 20; k < len - 20; k += 46 + Math.floor(R() * 30)) {
+      if (!free(pc, k, 44)) continue;
+      take(pc, k);
+      addBall(onTop(idxOf(pc, k), 12, 9 + R() * 7), 8.6 + R() * 5.2, ci++);
+    }
   }
 
   // ---------- pine cones ----------
@@ -339,11 +345,18 @@ export async function createGarland3D(opts: {
         }
       }
     };
-    for (const ci of cornerIdx) place((ci + 26) % N);
-    for (let i = 60; i < N; i += 115 + Math.floor(R() * 80)) {
-      if (!free(i, 34)) continue;
-      used.push(i);
-      place(i);
+    for (const pc of pieces) {
+      R = rng(seedFor(3, pc));
+      const len = lenOf(pc);
+      if (isCorner(pc)) {
+        place(idxOf(pc, Math.min(len - 1, Math.floor(len / 2) + 26)));
+        continue;
+      }
+      for (let k = 60; k < len - 40; k += 115 + Math.floor(R() * 80)) {
+        if (!free(pc, k, 34)) continue;
+        take(pc, k);
+        place(idxOf(pc, k));
+      }
     }
     if (items.length) {
       const mesh = new THREE.InstancedMesh(g, mat, items.length);
@@ -362,13 +375,17 @@ export async function createGarland3D(opts: {
     const g = track(new THREE.SphereGeometry(1, 16, 12));
     const mat = track(new THREE.MeshPhysicalMaterial({ color: 0xb4121f, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 1.2 }));
     const spots: T.Vector3[] = [];
-    for (let i = 33; i < N; i += 70 + Math.floor(R() * 50)) {
-      if (!free(i, 22)) continue;
-      const c = onTop(i, 9, 5 + R() * 5);
-      const cnt = 3 + Math.floor(R() * 3);
-      for (let k = 0; k < cnt; k++) spots.push(c.clone().add(new THREE.Vector3((R() - 0.5) * 8, (R() - 0.5) * 8, (R() - 0.5) * 4)));
+    for (const pc of pieces) {
+      R = rng(seedFor(4, pc));
+      for (let k0 = 33; k0 < lenOf(pc) - 20; k0 += 70 + Math.floor(R() * 50)) {
+        if (!free(pc, k0, 22)) continue;
+        const c = onTop(idxOf(pc, k0), 9, 5 + R() * 5);
+        const cnt = 3 + Math.floor(R() * 3);
+        for (let k = 0; k < cnt; k++) spots.push(c.clone().add(new THREE.Vector3((R() - 0.5) * 8, (R() - 0.5) * 8, (R() - 0.5) * 4)));
+      }
     }
     const mesh = new THREE.InstancedMesh(g, mat, spots.length);
+    R = rng(4999);
     spots.forEach((p, i) => mesh.setMatrixAt(i, new THREE.Matrix4().compose(p, new THREE.Quaternion(), new THREE.Vector3(2.9, 2.9, 2.9).multiplyScalar(0.9 + R() * 0.3))));
     mesh.castShadow = true;
     scene.add(mesh);
@@ -388,17 +405,21 @@ export async function createGarland3D(opts: {
     g.computeVertexNormals();
     const mat = track(new THREE.MeshStandardMaterial({ color: 0xdad6cd, roughness: 1 }));
     const blobs: T.Matrix4[] = [];
-    for (let i = 8; i < N; i += 20 + Math.floor(R() * 26)) {
-      const topHalf = route[i].y < OH * 0.45;
-      const onSide = Math.abs(route[i].ty) > 0.8;
-      if (!(topHalf && !onSide) && R() > 0.18) continue; // mostly on top of the top swags
-      const base = P(i).add(new THREE.Vector3((R() - 0.5) * 6, 11 + R() * 6, 4 + R() * 8));
-      const n = 3 + Math.floor(R() * 3);
-      const big = topHalf && !onSide ? 1 : 0.6;
-      for (let k = 0; k < n; k++) {
-        const c = base.clone().add(new THREE.Vector3((k - n / 2) * (6.2 + R() * 3.2), (R() - 0.3) * 2.5, (R() - 0.5) * 6));
-        const sc = new THREE.Vector3((7 + R() * 4.5) * big, (6 + R() * 3.4) * big, (6.4 + R() * 4) * big);
-        blobs.push(new THREE.Matrix4().compose(c, new THREE.Quaternion().setFromEuler(new THREE.Euler(R() * 0.5, R() * 3, R() * 0.5)), sc));
+    for (const pc of pieces) {
+      R = rng(seedFor(5, pc));
+      for (let k0 = 8; k0 < lenOf(pc); k0 += 20 + Math.floor(R() * 26)) {
+        const i = idxOf(pc, k0);
+        const topPiece = pc.id <= 2; // the top arcs and the top side
+        const onSide = Math.abs(route[i].ty) > 0.8;
+        if (!(topPiece && !onSide) && R() > 0.18) continue; // mostly on top of the top swags
+        const base = P(i).add(new THREE.Vector3((R() - 0.5) * 6, 11 + R() * 6, 4 + R() * 8));
+        const n = 3 + Math.floor(R() * 3);
+        const big = topPiece && !onSide ? 1 : 0.6;
+        for (let k = 0; k < n; k++) {
+          const c = base.clone().add(new THREE.Vector3((k - n / 2) * (6.2 + R() * 3.2), (R() - 0.3) * 2.5, (R() - 0.5) * 6));
+          const sc = new THREE.Vector3((7 + R() * 4.5) * big, (6 + R() * 3.4) * big, (6.4 + R() * 4) * big);
+          blobs.push(new THREE.Matrix4().compose(c, new THREE.Quaternion().setFromEuler(new THREE.Euler(R() * 0.5, R() * 3, R() * 0.5)), sc));
+        }
       }
     }
     const mesh = new THREE.InstancedMesh(g, mat, blobs.length);
@@ -425,9 +446,13 @@ export async function createGarland3D(opts: {
     }
     const glowTex = track(new THREE.CanvasTexture(glowCv));
     const cols = [0xffe2a6, 0xffc678, 0xffd3dc, 0xd6e8ff];
-    let n = 0;
-    for (let i = 26; i < N; i += 44 + Math.floor(R() * 26)) {
-      if (!free(i, 14)) continue;
+    for (const pc of pieces) {
+    R = rng(seedFor(6, pc));
+    let n = pc.id;
+    let lit = 0;
+    for (let k = 26; k < lenOf(pc) - 10; k += 44 + Math.floor(R() * 26)) {
+      if (!free(pc, k, 14)) continue;
+      const i = idxOf(pc, k);
       const p = onTop(i, 14, 7 + R() * 5);
       const col = cols[n++ % cols.length];
       const bulb = new THREE.Mesh(bulbGeo, track(new THREE.MeshBasicMaterial({ color: col })));
@@ -438,12 +463,13 @@ export async function createGarland3D(opts: {
       glow.position.copy(p);
       glow.scale.setScalar(42);
       scene.add(glow);
-      if (lights.length < 12) {
+      if (lit++ < 2) {
         const pl = new THREE.PointLight(col, 380, 80, 2);
         pl.position.set(p.x, p.y, p.z + 4);
         scene.add(pl);
       }
       lights.push({ x: p.x, y: OH - p.y, c: "#" + col.toString(16).padStart(6, "0") });
+    }
     }
   }
 
