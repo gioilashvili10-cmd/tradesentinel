@@ -94,9 +94,13 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 const SEO_PATHS = new Set(["/", "/terms", "/privacy", "/refunds"]);
 const PUBLIC_PATHS = new Set(["/", "/auth", "/reset-password", "/terms", "/privacy", "/refunds", "/thank-you"]);
 
+/** Someone's public Links page (/@handle): open to everyone, drawn without any of the app around it. */
+const isBioPath = (path: string) => path.startsWith("/@") || path.startsWith("/%40");
+const isPublicPath = (path: string) => PUBLIC_PATHS.has(path) || isBioPath(path);
+
 /** Pages a brand-new account may visit before onboarding (paying and reading the legal pages come first). */
 const onboardingExempt = (path: string) =>
-  path === "/onboarding" || path === "/thank-you" || path === "/reset-password" || path === "/terms" || path === "/privacy" || path === "/refunds" || path.startsWith("/checkout");
+  path === "/onboarding" || path === "/thank-you" || path === "/reset-password" || path === "/terms" || path === "/privacy" || path === "/refunds" || path.startsWith("/checkout") || isBioPath(path);
 
 let islTimer: number | undefined; // the island's hold-open timer
 
@@ -278,7 +282,7 @@ function RootComponent() {
 
   useEffect(() => {
     if (!ready) return;
-    const isPublic = PUBLIC_PATHS.has(pathname);
+    const isPublic = isPublicPath(pathname);
     if (!sessionUserId && !isPublic) {
       navigate({ to: "/auth", replace: true });
       return;
@@ -302,7 +306,7 @@ function RootComponent() {
   }, [sessionUserId, session, pathname, ready, navigate]);
 
 
-  const bare = !session || pathname === "/" || pathname === "/thank-you" || pathname === "/onboarding";
+  const bare = !session || pathname === "/" || pathname === "/thank-you" || pathname === "/onboarding" || isBioPath(pathname);
 
   // Hold the paint until auth resolves, and while a signed-in user is being
   // redirected off a public route. Prevents the landing page from flashing
@@ -310,7 +314,7 @@ function RootComponent() {
   // Signed out on a private page (signed out in another tab, session expired): cover until the sign-in page is really on
   // screen, so the private page is never drawn without its session.
   const shownPathname = useRouterState({ select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname });
-  const leavingPrivate = ready && !session && (!PUBLIC_PATHS.has(pathname) || !PUBLIC_PATHS.has(shownPathname));
+  const leavingPrivate = ready && !session && (!isPublicPath(pathname) || !isPublicPath(shownPathname));
   const redirecting = leavingPrivate || (ready && !!sessionUserId && (pathname === "/" || pathname === "/auth" || (isOnboardingPending(session) && !onboardingExempt(pathname))));
   const booting = ready && !!sessionUserId && bootedFor !== sessionUserId;
   const showLoader = !ready || redirecting || booting;
@@ -331,6 +335,9 @@ function RootComponent() {
 function RootBody({ baseLoader, bare, session, pathname, kvVer }: { baseLoader: boolean; bare: boolean; session: Session | null; pathname: string; kvVer: number }) {
   const { cloudReady } = useThemePreferences();
   const showLoader = baseLoader || !cloudReady;
+  // A public Links page has its own look and needs nothing from the viewer's account: no loading screen, and it is in the
+  // server's HTML, so it is never rebuilt once the viewer's own session resolves.
+  if (isBioPath(pathname)) return <Outlet />;
   return (
     <>
         <Fragment key={kvVer}>

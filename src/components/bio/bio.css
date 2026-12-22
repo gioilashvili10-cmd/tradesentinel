@@ -1,0 +1,111 @@
+/* The public Links page. It has its own colours: the app's global text-colour rule
+   (html body :where(a, button, p, h1…) { color … !important }) is switched off inside it first. */
+html body .bio-page, html body .bio-page * { color: inherit !important; -webkit-text-fill-color: currentColor; }
+html body .bio-page { --bio-ink: 255, 255, 255; position: relative; isolation: isolate; overflow: hidden; color: #f3f4f8 !important; background: #06070a; container-type: inline-size; }
+html body .bio-page.bg-paper { --bio-ink: 20, 22, 30; color: #171922 !important; background: #eef0f4; }
+.bio-page.is-page { position: fixed; inset: 0; }
+.bio-page.is-preview { height: 100%; width: 100%; }
+.bio-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.bio-bg { position: absolute; inset: 0; overflow: hidden; z-index: -2; }
+.bio-bg img, .bio-bg video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.bio-bg i { position: absolute; display: block; border-radius: 46% 54% 60% 40% / 50% 44% 56% 50%; filter: blur(2px); animation: bio-drift 17s ease-in-out infinite alternate; }
+.bio-bg i:nth-child(1) { width: 78%; aspect-ratio: 1; left: -30%; top: -18%; }
+.bio-bg i:nth-child(2) { width: 62%; aspect-ratio: 1.2; right: -24%; top: 22%; animation-delay: -6s; animation-duration: 21s; }
+.bio-bg i:nth-child(3) { width: 84%; aspect-ratio: 1.3; left: 4%; bottom: -44%; animation-delay: -11s; animation-duration: 25s; }
+/* black liquid metal */
+.bg-liquid .bio-bg i { background: radial-gradient(120% 120% at 28% 22%, #5b616d 0%, #23262d 24%, #0b0c10 52%, #000 70%); box-shadow: inset -14px -18px 40px rgba(255, 255, 255, 0.07), inset 22px 26px 46px rgba(0, 0, 0, 0.6), 0 30px 70px rgba(0, 0, 0, 0.7); }
+.bg-midnight .bio-bg { background: radial-gradient(90% 70% at 20% 0%, #1b2450 0%, transparent 60%), radial-gradient(80% 70% at 100% 100%, #2a1650 0%, transparent 60%), #05060d; }
+.bg-aurora .bio-bg i { filter: blur(60px); opacity: 0.62; }
+.bg-aurora .bio-bg i:nth-child(1) { background: #13b98a; }
+.bg-aurora .bio-bg i:nth-child(2) { background: #5b5bf0; }
+.bg-aurora .bio-bg i:nth-child(3) { background: #0ea5c6; }
+.bg-ember .bio-bg i { filter: blur(70px); opacity: 0.55; }
+.bg-ember .bio-bg i:nth-child(1) { background: #c2410c; }
+.bg-ember .bio-bg i:nth-child(2) { background: #9f1239; }
+.bg-ember .bio-bg i:nth-child(3) { background: #b45309; }
+.bg-paper .bio-bg { background: radial-gradient(80% 60% at 12% 0%, #fff 0%, transparent 60%), radial-gradient(70% 60% at 100% 100%, #d9dcee 0%, transparent 60%), #eef0f4; }
+.bio-dim { position: absolute; inset: 0; background: #000; opacity: var(--bio-dim); }
+.bg-paper .bio-dim { opacity: 0; }
+@keyframes bio-drift { from { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); } to { transform: translate3d(4%, 5%, 0) rotate(22deg) scale(1.08); } }
+
+.bio-particles { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
+
+.bio-scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; align-items: center; padding: 34px 16px; scrollbar-width: thin; }
+.bio-card {
+  margin: auto 0; width: 100%; max-width: 430px; flex: none; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 30px 22px 18px;
+  border-radius: var(--bio-radius);
+  background: rgba(16, 18, 24, var(--bio-glass));
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 30px 80px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(var(--bio-blur)) saturate(1.3); -webkit-backdrop-filter: blur(var(--bio-blur)) saturate(1.3);
+  transition: transform 260ms ease; will-change: transform;
+}
+.bg-paper .bio-card { background: rgba(255, 255, 255, calc(0.35 + var(--bio-glass) * 0.65)); border-color: rgba(20, 22, 30, 0.08); box-shadow: inset 0 1px 0 #fff, 0 24px 60px rgba(30, 36, 70, 0.14); }
+
+.bio-avatar { width: 92px; height: 92px; border-radius: 50%; padding: 3px; flex: none; background: conic-gradient(from 210deg, var(--bio-accent), rgba(255, 255, 255, 0.9), var(--bio-accent), rgba(255, 255, 255, 0.2), var(--bio-accent)); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
+.bio-avatar img, .bio-avatar span { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: #15171d; font-size: 28px; font-weight: 800; letter-spacing: 0.02em; }
+html body .bio-page .bio-avatar span { color: #fff !important; }
+
+html body .bio-page .bio-name { margin: 14px 0 0; font-size: 25px; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+html body .bio-page .bio-name.fx-glow { text-shadow: 0 0 12px var(--bio-accent), 0 0 30px var(--bio-accent); }
+html body .bio-page .bio-name.fx-shimmer, html body .bio-page .bio-name.fx-rainbow {
+  background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: bio-sweep 3.6s linear infinite;
+}
+html body .bio-page .bio-name.fx-shimmer { background-image: linear-gradient(100deg, rgb(var(--bio-ink)) 30%, var(--bio-accent) 45%, rgb(var(--bio-ink)) 50%, var(--bio-accent) 55%, rgb(var(--bio-ink)) 70%); }
+html body .bio-page .bio-name.fx-rainbow { background-image: linear-gradient(90deg, #ff6b6b, #ffd166, #5ee6a8, #5ab8ff, #c084fc, #ff6b6b); background-size: 200% 100%; }
+@keyframes bio-sweep { from { background-position: 200% 0; } to { background-position: -50% 0; } }
+html body .bio-page .bio-name.fx-rainbow { animation-name: bio-roll; }
+@keyframes bio-roll { from { background-position: 0 0; } to { background-position: -200% 0; } }
+
+html body .bio-page .bio-bio { margin: 6px 0 0; font-size: 14px; line-height: 1.45; min-height: 1.45em; color: rgba(var(--bio-ink), 0.72) !important; overflow-wrap: anywhere; }
+.bio-caret { display: inline-block; width: 1.5px; height: 1em; margin-left: 2px; vertical-align: -0.15em; background: currentColor; animation: bio-blink 1s steps(2) infinite; }
+@keyframes bio-blink { 50% { opacity: 0; } }
+
+.bio-i { width: 18px; height: 18px; flex: none; }
+.bio-socials { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
+.bio-social { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; background: rgba(var(--bio-ink), 0.08); border: 1px solid rgba(var(--bio-ink), 0.14); transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease; }
+.bio-social:hover { transform: translateY(-3px); border-color: var(--bio-accent); box-shadow: 0 0 18px -4px var(--bio-accent); }
+
+.bio-rows { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+.bio-link, .bio-stats { border-radius: calc(var(--bio-radius) * 0.6); background: rgba(var(--bio-ink), 0.075); border: 1px solid rgba(var(--bio-ink), 0.13); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09); }
+.bio-link { display: grid; grid-template-columns: 18px 1fr 18px; align-items: center; gap: 10px; padding: 14px 16px; font-size: 14.5px; font-weight: 600; text-decoration: none; transition: transform 180ms ease, background 180ms ease, border-color 180ms ease, box-shadow 180ms ease; }
+.bio-link span { overflow-wrap: anywhere; }
+.bio-link:hover { transform: translateY(-2px); background: rgba(var(--bio-ink), 0.14); border-color: var(--bio-accent); box-shadow: 0 10px 26px -12px var(--bio-accent); }
+html body .bio-page .bio-heading { margin: 8px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(var(--bio-ink), 0.55) !important; }
+
+.bio-stats { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 16px; text-align: left; }
+.bio-stats-text { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+html body .bio-page .bio-stats-text strong { font-size: 14px; font-weight: 700; }
+.bio-stats-text span { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+html body .bio-page .bio-stats-text em { font-style: normal; font-size: 12px; white-space: nowrap; color: rgba(var(--bio-ink), 0.66) !important; }
+html body .bio-page .bio-stats-text b { font-variant-numeric: tabular-nums; color: rgb(var(--bio-ink)) !important; }
+html body .bio-page .bio-stats-text b.is-pos { color: #4ade9b !important; }
+html body .bio-page .bio-stats-text b.is-neg { color: #fb7a7a !important; }
+html body .bio-page.bg-paper .bio-stats-text b.is-pos { color: #12915b !important; }
+html body .bio-page.bg-paper .bio-stats-text b.is-neg { color: #d13c3c !important; }
+.bio-spark { width: 96px; height: 34px; flex: none; }
+.bio-spark-line { fill: none; stroke: var(--bio-accent); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.bio-spark-fill { fill: var(--bio-accent); opacity: 0.16; }
+
+.bio-foot { width: 100%; display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 20px; font-size: 11.5px; color: rgba(var(--bio-ink), 0.55); }
+.bio-views { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+.bio-views .bio-i { width: 14px; height: 14px; }
+.bio-powered { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.bio-powered img { width: 16px; height: 16px; object-fit: contain; }
+
+.bio-sound { position: absolute; top: 14px; left: 14px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; cursor: pointer; background: rgba(10, 12, 18, 0.55); border: 1px solid rgba(255, 255, 255, 0.18); backdrop-filter: blur(10px); z-index: 2; }
+html body .bio-page .bio-sound { color: #fff !important; }
+.bio-enter { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; cursor: pointer; border: 0; background: rgba(0, 0, 0, 0.66); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); }
+html body .bio-page .bio-enter { color: #fff !important; }
+.bio-enter span { font-size: 17px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; animation: bio-breathe 2.2s ease-in-out infinite; }
+@keyframes bio-breathe { 50% { opacity: 0.45; } }
+
+@container (max-width: 420px) {
+  .bio-card { padding: 24px 16px 16px; }
+  .bio-spark { width: 68px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bio-bg i, .bio-enter span, .bio-caret, html body .bio-page .bio-name { animation: none !important; }
+}
+html.perf-lite .bio-bg i { animation: none; }

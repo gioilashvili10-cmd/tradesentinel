@@ -162,6 +162,14 @@ export const IslandAdmin = make("adm", ({ A, B, hl, S }) => (
   </>
 ));
 
+/** two chain links: a graphite one behind, a frosted one in front */
+export const IslandLinks = make("links", ({ A, B, hl, S }) => (
+  <g transform="rotate(-45 12 12)">
+    <path d="M13.6 8.2h3.6a3.8 3.8 0 0 1 0 7.600h-3.6a3.8 3.8 0 0 1 0-7.600zm0 2.700a1.1 1.1 0 0 0 0 2.2h3.6a1.1 1.1 0 0 0 0-2.200z" fill={A} fillRule="evenodd" />
+    <path d="M6.8 7h4.4a5 5 0 0 1 0 10H6.8a5 5 0 0 1 0-10zm0 3.400a1.6 1.6 0 0 0 0 3.200h4.4a1.6 1.6 0 0 0 0-3.200z" fill={B} fillRule="evenodd" filter={S} {...rim(hl)} />
+  </g>
+));
+
 export const ISLAND_ICONS: Record<string, ReturnType<typeof make>> = {
   "/dashboard": IslandDashboard,
   "/log": IslandLog,
@@ -171,6 +179,7 @@ export const ISLAND_ICONS: Record<string, ReturnType<typeof make>> = {
   "/reviews": IslandReviews,
   "/board": IslandBoard,
   "/galaxy": IslandGalaxy,
+  "/links": IslandLinks,
   "/backtest": IslandBacktest,
   "/admin": IslandAdmin,
 };

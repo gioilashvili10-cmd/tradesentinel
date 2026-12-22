@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AtChar123handleChar125RouteImport } from './routes/@{$handle}'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BacktestRouteImport } from './routes/backtest'
@@ -17,6 +18,8 @@ import { Route as BoardRouteImport } from './routes/board'
 import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DisciplineRouteImport } from './routes/discipline'
+import { Route as GalaxyRouteImport } from './routes/galaxy'
+import { Route as LinksRouteImport } from './routes/links'
 import { Route as LogRouteImport } from './routes/log'
 import { Route as NewsRouteImport } from './routes/news'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
@@ -27,15 +30,19 @@ import { Route as ReviewsRouteImport } from './routes/reviews'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ThankYouRouteImport } from './routes/thank-you'
-import { Route as GalaxyRouteImport } from './routes/galaxy'
+import { Route as ApiBarsRouteImport } from './routes/api/bars'
 import { Route as CheckoutCycleRouteImport } from './routes/checkout.$cycle'
 import { Route as TradeIdRouteImport } from './routes/trade.$id'
-import { Route as ApiBarsRouteImport } from './routes/api/bars'
 import { Route as ApiPublicWhopWebhookRouteImport } from './routes/api/public/whop/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AtChar123handleChar125Route = AtChar123handleChar125RouteImport.update({
+  id: '/@{$handle}',
+  path: '/@{$handle}',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -71,6 +78,16 @@ const DashboardRoute = DashboardRouteImport.update({
 const DisciplineRoute = DisciplineRouteImport.update({
   id: '/discipline',
   path: '/discipline',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GalaxyRoute = GalaxyRouteImport.update({
+  id: '/galaxy',
+  path: '/galaxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LinksRoute = LinksRouteImport.update({
+  id: '/links',
+  path: '/links',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LogRoute = LogRouteImport.update({
@@ -123,9 +140,9 @@ const ThankYouRoute = ThankYouRouteImport.update({
   path: '/thank-you',
   getParentRoute: () => rootRouteImport,
 } as any)
-const GalaxyRoute = GalaxyRouteImport.update({
-  id: '/galaxy',
-  path: '/galaxy',
+const ApiBarsRoute = ApiBarsRouteImport.update({
+  id: '/api/bars',
+  path: '/api/bars',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CheckoutCycleRoute = CheckoutCycleRouteImport.update({
@@ -138,20 +155,15 @@ const TradeIdRoute = TradeIdRouteImport.update({
   path: '/trade/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiBarsRoute = ApiBarsRouteImport.update({
-  id: '/api/bars',
-  path: '/api/bars',
+const ApiPublicWhopWebhookRoute = ApiPublicWhopWebhookRouteImport.update({
+  id: '/api/public/whop/webhook',
+  path: '/api/public/whop/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicWhopWebhookRoute =
-  ApiPublicWhopWebhookRouteImport.update({
-    id: '/api/public/whop/webhook',
-    path: '/api/public/whop/webhook',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/@{$handle}': typeof AtChar123handleChar125Route
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/backtest': typeof BacktestRoute
@@ -159,6 +171,8 @@ export interface FileRoutesByFullPath {
   '/calendar': typeof CalendarRoute
   '/dashboard': typeof DashboardRoute
   '/discipline': typeof DisciplineRoute
+  '/galaxy': typeof GalaxyRoute
+  '/links': typeof LinksRoute
   '/log': typeof LogRoute
   '/news': typeof NewsRoute
   '/onboarding': typeof OnboardingRoute
@@ -169,14 +183,14 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
-  '/galaxy': typeof GalaxyRoute
+  '/api/bars': typeof ApiBarsRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
-  '/api/bars': typeof ApiBarsRoute
   '/api/public/whop/webhook': typeof ApiPublicWhopWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/@{$handle}': typeof AtChar123handleChar125Route
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/backtest': typeof BacktestRoute
@@ -184,6 +198,8 @@ export interface FileRoutesByTo {
   '/calendar': typeof CalendarRoute
   '/dashboard': typeof DashboardRoute
   '/discipline': typeof DisciplineRoute
+  '/galaxy': typeof GalaxyRoute
+  '/links': typeof LinksRoute
   '/log': typeof LogRoute
   '/news': typeof NewsRoute
   '/onboarding': typeof OnboardingRoute
@@ -194,15 +210,15 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
-  '/galaxy': typeof GalaxyRoute
+  '/api/bars': typeof ApiBarsRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
-  '/api/bars': typeof ApiBarsRoute
   '/api/public/whop/webhook': typeof ApiPublicWhopWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/@{$handle}': typeof AtChar123handleChar125Route
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/backtest': typeof BacktestRoute
@@ -210,6 +226,8 @@ export interface FileRoutesById {
   '/calendar': typeof CalendarRoute
   '/dashboard': typeof DashboardRoute
   '/discipline': typeof DisciplineRoute
+  '/galaxy': typeof GalaxyRoute
+  '/links': typeof LinksRoute
   '/log': typeof LogRoute
   '/news': typeof NewsRoute
   '/onboarding': typeof OnboardingRoute
@@ -220,16 +238,16 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
-  '/galaxy': typeof GalaxyRoute
+  '/api/bars': typeof ApiBarsRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
-  '/api/bars': typeof ApiBarsRoute
   '/api/public/whop/webhook': typeof ApiPublicWhopWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/@{$handle}'
     | '/admin'
     | '/auth'
     | '/backtest'
@@ -237,6 +255,8 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/dashboard'
     | '/discipline'
+    | '/galaxy'
+    | '/links'
     | '/log'
     | '/news'
     | '/onboarding'
@@ -247,14 +267,14 @@ export interface FileRouteTypes {
     | '/settings'
     | '/terms'
     | '/thank-you'
-    | '/galaxy'
+    | '/api/bars'
     | '/checkout/$cycle'
     | '/trade/$id'
-    | '/api/bars'
     | '/api/public/whop/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/@{$handle}'
     | '/admin'
     | '/auth'
     | '/backtest'
@@ -262,6 +282,8 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/dashboard'
     | '/discipline'
+    | '/galaxy'
+    | '/links'
     | '/log'
     | '/news'
     | '/onboarding'
@@ -272,14 +294,14 @@ export interface FileRouteTypes {
     | '/settings'
     | '/terms'
     | '/thank-you'
-    | '/galaxy'
+    | '/api/bars'
     | '/checkout/$cycle'
     | '/trade/$id'
-    | '/api/bars'
     | '/api/public/whop/webhook'
   id:
     | '__root__'
     | '/'
+    | '/@{$handle}'
     | '/admin'
     | '/auth'
     | '/backtest'
@@ -287,6 +309,8 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/dashboard'
     | '/discipline'
+    | '/galaxy'
+    | '/links'
     | '/log'
     | '/news'
     | '/onboarding'
@@ -297,15 +321,15 @@ export interface FileRouteTypes {
     | '/settings'
     | '/terms'
     | '/thank-you'
-    | '/galaxy'
+    | '/api/bars'
     | '/checkout/$cycle'
     | '/trade/$id'
-    | '/api/bars'
     | '/api/public/whop/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AtChar123handleChar125Route: typeof AtChar123handleChar125Route
   AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
   BacktestRoute: typeof BacktestRoute
@@ -313,6 +337,8 @@ export interface RootRouteChildren {
   CalendarRoute: typeof CalendarRoute
   DashboardRoute: typeof DashboardRoute
   DisciplineRoute: typeof DisciplineRoute
+  GalaxyRoute: typeof GalaxyRoute
+  LinksRoute: typeof LinksRoute
   LogRoute: typeof LogRoute
   NewsRoute: typeof NewsRoute
   OnboardingRoute: typeof OnboardingRoute
@@ -323,10 +349,9 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   TermsRoute: typeof TermsRoute
   ThankYouRoute: typeof ThankYouRoute
-  GalaxyRoute: typeof GalaxyRoute
+  ApiBarsRoute: typeof ApiBarsRoute
   CheckoutCycleRoute: typeof CheckoutCycleRoute
   TradeIdRoute: typeof TradeIdRoute
-  ApiBarsRoute: typeof ApiBarsRoute
   ApiPublicWhopWebhookRoute: typeof ApiPublicWhopWebhookRoute
 }
 
@@ -337,6 +362,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/@{$handle}': {
+      id: '/@{$handle}'
+      path: '/@{$handle}'
+      fullPath: '/@{$handle}'
+      preLoaderRoute: typeof AtChar123handleChar125RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -386,6 +418,20 @@ declare module '@tanstack/react-router' {
       path: '/discipline'
       fullPath: '/discipline'
       preLoaderRoute: typeof DisciplineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/galaxy': {
+      id: '/galaxy'
+      path: '/galaxy'
+      fullPath: '/galaxy'
+      preLoaderRoute: typeof GalaxyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/links': {
+      id: '/links'
+      path: '/links'
+      fullPath: '/links'
+      preLoaderRoute: typeof LinksRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/log': {
@@ -458,11 +504,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ThankYouRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/galaxy': {
-      id: '/galaxy'
-      path: '/galaxy'
-      fullPath: '/galaxy'
-      preLoaderRoute: typeof GalaxyRouteImport
+    '/api/bars': {
+      id: '/api/bars'
+      path: '/api/bars'
+      fullPath: '/api/bars'
+      preLoaderRoute: typeof ApiBarsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/checkout/$cycle': {
@@ -479,13 +525,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TradeIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/bars': {
-      id: '/api/bars'
-      path: '/api/bars'
-      fullPath: '/api/bars'
-      preLoaderRoute: typeof ApiBarsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/whop/webhook': {
       id: '/api/public/whop/webhook'
       path: '/api/public/whop/webhook'
@@ -498,6 +537,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AtChar123handleChar125Route: AtChar123handleChar125Route,
   AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
   BacktestRoute: BacktestRoute,
@@ -505,6 +545,8 @@ const rootRouteChildren: RootRouteChildren = {
   CalendarRoute: CalendarRoute,
   DashboardRoute: DashboardRoute,
   DisciplineRoute: DisciplineRoute,
+  GalaxyRoute: GalaxyRoute,
+  LinksRoute: LinksRoute,
   LogRoute: LogRoute,
   NewsRoute: NewsRoute,
   OnboardingRoute: OnboardingRoute,
@@ -515,10 +557,9 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   TermsRoute: TermsRoute,
   ThankYouRoute: ThankYouRoute,
-  GalaxyRoute: GalaxyRoute,
+  ApiBarsRoute: ApiBarsRoute,
   CheckoutCycleRoute: CheckoutCycleRoute,
   TradeIdRoute: TradeIdRoute,
-  ApiBarsRoute: ApiBarsRoute,
   ApiPublicWhopWebhookRoute: ApiPublicWhopWebhookRoute,
 }
 export const routeTree = rootRouteImport

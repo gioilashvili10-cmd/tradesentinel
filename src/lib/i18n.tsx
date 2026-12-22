@@ -37,6 +37,7 @@ const D: Record<string, { ka: string; ru: string }> = {
   "Discipline": { ka: "დისციპლინა", ru: "Дисциплина" },
   "Reviews": { ka: "მიმოხილვები", ru: "Обзоры" },
   "Whiteboard": { ka: "დაფა (Whiteboard)", ru: "Доска" },
+  "Links": { ka: "ლინკები", ru: "Ссылки" },
   "Galaxy": { ka: "გალაქტიკა", ru: "Галактика" },
   "Admin": { ka: "ადმინი", ru: "Админ" },
   // settings
