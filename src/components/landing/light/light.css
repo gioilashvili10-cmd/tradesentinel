@@ -971,6 +971,9 @@ html body .es .es-nav:not(.is-scrolled) .es-brand-mark-link, html body .es .es-n
 /* no halo. The header paints white with "difference" instead: it reads black over the light paper and white over the dark waves,
    pixel by pixel, whatever the screen shape puts behind it. (On .es-nav itself, so it blends with the page below.) */
 .es .es-nav:not(.is-scrolled) { mix-blend-mode: difference; }
+/* no fading while the blend is on: a half-faded bar run through "difference" would flash black */
+html body .es .es-nav:not(.is-scrolled), html body .es .es-nav:not(.is-scrolled) .es-link, html body .es .es-nav:not(.is-scrolled) .es-login,
+html body .es .es-nav:not(.is-scrolled) .es-nav-cta { transition: none; }
 html body .es .es-nav:not(.is-scrolled) .es-link, html body .es .es-nav:not(.is-scrolled) .es-login, html body .es .es-nav:not(.is-scrolled) .es-nav-cta,
 html body .es .es-nav:not(.is-scrolled) .es-link:hover, html body .es .es-nav:not(.is-scrolled) .es-link.is-active {
   color: #fff !important; font-weight: 600; text-shadow: none !important; }

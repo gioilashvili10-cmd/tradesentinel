@@ -15,6 +15,7 @@ import { Snowfall } from "../Snowfall";
 import { VerifiedSeal } from "@/components/VerifiedSeal";
 import "./light.css";
 import { HeroArt } from "./HeroArt";
+import { useNavSolid } from "./navSolid";
 
 export interface FaqItem { q: string; a: string }
 export type PlanId = "pro_monthly" | "pro_yearly";
@@ -65,7 +66,8 @@ function useTween(target: number, ms = 600) {
 
 export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onStart, onLogin, onStartTrial }: Props) {
   const root = useRef<HTMLDivElement>(null);
-  const [scrolled, setScrolled] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
+  const solid = useNavSolid(navRef); // the frosted bar: only while something dark or busy is under the header
   const [menu, setMenu] = useState(false);
   const [active, setActive] = useState("");
   const [cycle, setCycle] = useState<"monthly" | "yearly">("monthly");
@@ -98,12 +100,9 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
   useEffect(() => startSmoothScroll(), []); // inertial smooth scrolling; plain native scroll for reduced motion
 
   useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 12);
-    on();
-    window.addEventListener("scroll", on, { passive: true });
     const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) setActive(e.target.id); }, { rootMargin: "-45% 0px -50% 0px" });
     NAV.forEach((n) => { const el = document.getElementById(n.id); if (el) io.observe(el); });
-    return () => { window.removeEventListener("scroll", on); io.disconnect(); };
+    return () => io.disconnect();
   }, []);
   useEffect(() => {
     if (!menu) return;
@@ -129,7 +128,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
       <div className="es-winter" aria-hidden />
       <Snowfall />
       {/* ───────── nav ───────── */}
-      <header className={`es-nav${scrolled ? " is-scrolled" : ""}`}>
+      <header ref={navRef} className={`es-nav${solid ? " is-scrolled" : ""}`}>
         <div className="es-nav-in">
           <nav className="es-links" aria-label="Primary">
             {NAV.map((n) => (
