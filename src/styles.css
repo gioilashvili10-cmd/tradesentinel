@@ -2742,6 +2742,16 @@ html .au .au-sub { color: var(--au-mute) !important; }
 html .au .au-google { color: var(--au-ink) !important; }
 .au-google:hover:not(:disabled) { background: #fafafb; border-color: #c6c9d1; box-shadow: 0 6px 16px -10px rgba(14, 16, 20, 0.28); }
 .au-google:disabled { opacity: 0.55; cursor: default; }
+/* "Continue with Google": the easiest way in, so it stands out (white, Google's outline colour, the colour mark, a lifted key) */
+.au .au-google.is-google {
+  height: 56px; border: 1px solid #747775; background: #fff; font-size: 16px;
+  box-shadow: 0 1px 2px rgba(60, 64, 67, 0.2), 0 10px 22px -12px rgba(60, 64, 67, 0.45);
+  transition: transform 180ms cubic-bezier(.22, 1, .36, 1), box-shadow 180ms ease, border-color 180ms ease;
+}
+html .au .au-google.is-google { color: #1f1f1f !important; }
+.au .au-google.is-google img { width: 24px; height: 24px; object-fit: contain; flex: none; }
+.au .au-google.is-google:hover:not(:disabled) { transform: translateY(-1px); border-color: #1f1f1f; box-shadow: 0 2px 4px rgba(60, 64, 67, 0.2), 0 16px 28px -12px rgba(60, 64, 67, 0.45); }
+.au .au-google.is-google:active:not(:disabled) { transform: translateY(0.5px); box-shadow: 0 1px 2px rgba(60, 64, 67, 0.2); }
 .au-or { display: flex; align-items: center; gap: 14px; margin: 20px 0; font-size: 13px; }
 .au-or::before, .au-or::after { content: ""; flex: 1; height: 1px; background: #e8e9ed; }
 html .au .au-or { color: var(--au-faint) !important; }
@@ -2821,6 +2831,7 @@ html .au .au-foot { color: var(--au-faint) !important; }
   .au-tabs { margin-bottom: 20px; }
   .au .au-title { font-size: 26px; }
   .au-google { height: 46px; margin-top: 18px; }
+  .au .au-google.is-google { height: 50px; }
   .au-or { margin: 14px 0; }
   .au-form { gap: 12px; }
   .au .au-input { height: 44px; border-radius: 12px; }
@@ -2841,7 +2852,7 @@ html .au .au-foot { color: var(--au-faint) !important; }
   .au .au-back { background: rgba(255, 255, 255, 0.85); }
   .au-foot { display: none; } /* it would sit on the dark part of the artwork */
 }
-@media (prefers-reduced-motion: reduce) { .au-in, .au-spin { animation: none !important; } .au-tabs::before, .au .au-cta { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .au-in, .au-spin { animation: none !important; } .au-tabs::before, .au .au-cta, .au .au-google.is-google { transition: none; } }
 
 /* ==========================================================================
    ONBOARDING (ob-*) — obsidian and silver, soft neumorphic relief. Always dark, independent of the saved look.
