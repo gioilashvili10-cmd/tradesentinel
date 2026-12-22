@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
+import { LogoMark } from "../../LogoMark";
 
 interface Platform {
   name: string;
@@ -65,11 +66,7 @@ export function Platforms() {
       <div className="es-wrap">
         <div className="es-head">
           <span className="es-plats-pill" data-rv>
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden>
-              <defs><linearGradient id="es-pill-g" x1="4" y1="3" x2="19" y2="21" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#4a4b52" /><stop offset=".55" stopColor="#1b1c20" /><stop offset="1" stopColor="#08080a" /></linearGradient></defs>
-              <path d="M5 5.2 19.4 11.4 9.1 19.2Z" fill="url(#es-pill-g)" stroke="url(#es-pill-g)" strokeWidth="3.4" strokeLinejoin="round" />
-              <path d="M6.4 6.9 12 9.3" stroke="#fff" strokeOpacity=".42" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
+            <LogoMark size={26} tone="dark" />
             Realm Integrations
           </span>
           <h2 id="es-plats-h" data-rv>Trade anywhere. Journal it <em className="ser">here.</em></h2>
