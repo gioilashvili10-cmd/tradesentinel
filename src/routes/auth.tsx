@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { LogoMark } from "@/components/LogoMark";
+import { AuthArt } from "@/components/auth/AuthArt";
 import { useEffect, useState } from "react";
 import { Eye, EyeOff, ArrowLeft, Mail, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -177,6 +178,7 @@ function AuthPage() {
 
   return (
     <div className="au">
+      <AuthArt />
 
       <header className="au-top">
         <button type="button" className="au-brand" onClick={() => navigate({ to: "/" })} aria-label="Realm home">

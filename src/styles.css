@@ -2763,6 +2763,8 @@ html .au .au-foot { color: rgba(255, 255, 255, 0.3) !important; }
   justify-items: end; padding-right: var(--au-r);
 }
 html .au { color: #14161b !important; }
+.au-art { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.au-card { position: relative; z-index: 2; }
 .au-card {
   background: rgba(255, 255, 255, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.95);
