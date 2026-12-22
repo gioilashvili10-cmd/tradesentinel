@@ -92,29 +92,29 @@ export function ReplayBar({ playing, atEnd, onPlay, onForward, speed, onSpeed, s
   return (
     <div ref={ref} className="rb" style={pos ? { left: pos.x, top: pos.y } : { left: "50%", bottom: 76, transform: "translateX(-50%)" }} onPointerDown={(e) => e.stopPropagation()}>
       <style>{`
-        .rb{position:fixed;z-index:80;display:flex;align-items:center;gap:4px;padding:5px 8px 5px 4px;border-radius:12px;border:1px solid rgba(255,255,255,.09);background:rgba(22,24,29,.97);box-shadow:0 14px 40px rgba(0,0,0,.55);color:#e8e8ea;backdrop-filter:blur(10px);user-select:none}
-        .rb-grip{display:inline-flex;padding:8px 4px;cursor:grab;color:rgba(255,255,255,.35);touch-action:none}
+        .rb{position:fixed;z-index:80;display:flex;align-items:center;gap:0.25rem;padding:0.3125rem 0.5rem 0.3125rem 0.25rem;border-radius:0.75rem;border:1px solid rgba(255,255,255,.09);background:rgba(22,24,29,.97);box-shadow:0 0.875rem 2.5rem rgba(0,0,0,.55);color:#e8e8ea;backdrop-filter:blur(0.625rem);user-select:none}
+        .rb-grip{display:inline-flex;padding:0.5rem 0.25rem;cursor:grab;color:rgba(255,255,255,.35);touch-action:none}
         .rb-grip:active{cursor:grabbing}
-        .rb-slider{position:relative;width:96px;height:28px;margin:0 6px 0 2px}
+        .rb-slider{position:relative;width:6rem;height:1.75rem;margin:0 0.375rem 0 2px}
         .rb-slider input{position:absolute;inset:0;width:100%;height:100%;margin:0;appearance:none;-webkit-appearance:none;background:transparent;cursor:pointer}
-        .rb-slider input::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:linear-gradient(90deg,#f2f2ee var(--p),rgba(255,255,255,.16) var(--p))}
-        .rb-slider input::-moz-range-track{height:3px;border-radius:3px;background:rgba(255,255,255,.16)}
-        .rb-slider input::-moz-range-progress{height:3px;border-radius:3px;background:#f2f2ee}
-        .rb-slider input::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;margin-top:-5px;border-radius:50%;background:#f2f2ee;border:0;box-shadow:0 0 0 3px rgba(0,0,0,.35)}
-        .rb-slider input::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#f2f2ee;border:0}
-        .rb-bub{position:absolute;top:-9px;transform:translateX(-50%);min-width:16px;padding:0 4px;height:15px;border-radius:5px;background:#f2f2ee;color:#0b0b0d;font-size:10px;font-weight:700;line-height:15px;text-align:center;pointer-events:none;opacity:0;transition:opacity .15s}
+        .rb-slider input::-webkit-slider-runnable-track{height:0.1875rem;border-radius:0.1875rem;background:linear-gradient(90deg,#f2f2ee var(--p),rgba(255,255,255,.16) var(--p))}
+        .rb-slider input::-moz-range-track{height:0.1875rem;border-radius:0.1875rem;background:rgba(255,255,255,.16)}
+        .rb-slider input::-moz-range-progress{height:0.1875rem;border-radius:0.1875rem;background:#f2f2ee}
+        .rb-slider input::-webkit-slider-thumb{-webkit-appearance:none;width:0.8125rem;height:0.8125rem;margin-top:-0.3125rem;border-radius:50%;background:#f2f2ee;border:0;box-shadow:0 0 0 0.1875rem rgba(0,0,0,.35)}
+        .rb-slider input::-moz-range-thumb{width:0.8125rem;height:0.8125rem;border-radius:50%;background:#f2f2ee;border:0}
+        .rb-bub{position:absolute;top:-0.5625rem;transform:translateX(-50%);min-width:1rem;padding:0 0.25rem;height:0.9375rem;border-radius:0.3125rem;background:#f2f2ee;color:#0b0b0d;font-size:0.625rem;font-weight:700;line-height:0.9375rem;text-align:center;pointer-events:none;opacity:0;transition:opacity .15s}
         .rb-slider:hover .rb-bub,.rb-slider:focus-within .rb-bub{opacity:1}
-        .rb-btn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:30px;border-radius:8px;color:inherit;transition:background .15s}
+        .rb-btn{display:inline-flex;align-items:center;justify-content:center;width:2rem;height:1.875rem;border-radius:0.5rem;color:inherit;transition:background .15s}
         .rb-btn:hover:not(:disabled){background:rgba(255,255,255,.09)}
         .rb-btn:disabled{opacity:.35;cursor:default}
-        .rb-step{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 8px 0 10px;border-radius:8px;font-size:13px;font-weight:500;color:inherit;transition:background .15s}
+        .rb-step{display:inline-flex;align-items:center;gap:0.25rem;height:1.875rem;padding:0 0.5rem 0 0.625rem;border-radius:0.5rem;font-size:0.8125rem;font-weight:500;color:inherit;transition:background .15s}
         .rb-step:hover{background:rgba(255,255,255,.09)}
-        .rb-list{position:absolute;bottom:calc(100% + 8px);right:36px;min-width:64px;padding:5px;border-radius:12px;border:1px solid rgba(255,255,255,.09);background:rgba(22,24,29,.99);box-shadow:0 14px 40px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:1px}
-        .rb-list button{height:30px;padding:0 12px;border-radius:8px;text-align:left;font-size:13px;color:rgba(255,255,255,.75)}
+        .rb-list{position:absolute;bottom:calc(100% + 0.5rem);right:2.25rem;min-width:4rem;padding:0.3125rem;border-radius:0.75rem;border:1px solid rgba(255,255,255,.09);background:rgba(22,24,29,.99);box-shadow:0 0.875rem 2.5rem rgba(0,0,0,.6);display:flex;flex-direction:column;gap:1px}
+        .rb-list button{height:1.875rem;padding:0 0.75rem;border-radius:0.5rem;text-align:left;font-size:0.8125rem;color:rgba(255,255,255,.75)}
         .rb-list button:hover{background:rgba(255,255,255,.09);color:#fff}
         .rb-list button[aria-selected=true]{color:#fff;background:rgba(255,255,255,.12)}
-        .rb-note{margin:0 6px;font-size:11px;color:rgba(255,255,255,.5);white-space:nowrap}
-        @media (max-width:520px){.rb-slider{width:64px}}
+        .rb-note{margin:0 0.375rem;font-size:0.6875rem;color:rgba(255,255,255,.5);white-space:nowrap}
+        @media (max-width:520px){.rb-slider{width:4rem}}
       `}</style>
       <span className="rb-grip" onPointerDown={drag} title="Drag" aria-hidden>
         <svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor"><circle cx="2" cy="3" r="1.3" /><circle cx="8" cy="3" r="1.3" /><circle cx="2" cy="8" r="1.3" /><circle cx="8" cy="8" r="1.3" /><circle cx="2" cy="13" r="1.3" /><circle cx="8" cy="13" r="1.3" /></svg>
@@ -124,7 +124,7 @@ export function ReplayBar({ playing, atEnd, onPlay, onForward, speed, onSpeed, s
         <input type="range" min={1} max={10} step={1} value={speed} aria-label="Replay speed" onChange={(e) => onSpeed(Number(e.target.value))} onPointerUp={(e) => e.currentTarget.blur()} />
       </div>
       <button type="button" className="rb-btn" onClick={(e) => { e.currentTarget.blur(); onPlay(); }} disabled={atEnd} aria-label={playing ? "Pause" : "Play"} title="Play / Pause (Space)">
-        {playing ? <Pause className="h-[18px] w-[18px]" /> : <Play className="h-[18px] w-[18px]" />}
+        {playing ? <Pause className="h-[1.125rem] w-[1.125rem]" /> : <Play className="h-[1.125rem] w-[1.125rem]" />}
       </button>
       <div data-rb-step style={{ position: "relative" }}>
         <button type="button" className="rb-step" onClick={(e) => { e.currentTarget.blur(); setOpen((o) => !o); }} aria-haspopup="listbox" aria-expanded={open} title="Replay step: how much time one step moves">
@@ -139,7 +139,7 @@ export function ReplayBar({ playing, atEnd, onPlay, onForward, speed, onSpeed, s
         )}
       </div>
       <button type="button" className="rb-btn" onClick={(e) => { e.currentTarget.blur(); onForward(); }} disabled={atEnd} aria-label="Step forward" title="Step forward (→)">
-        <StepForward className="h-[18px] w-[18px]" />
+        <StepForward className="h-[1.125rem] w-[1.125rem]" />
       </button>
       {note && <span className="rb-note" role="status" aria-live="polite">{note}</span>}
     </div>

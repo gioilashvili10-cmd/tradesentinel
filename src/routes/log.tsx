@@ -303,7 +303,7 @@ function LogTradePage() {
     <div className="relative w-full overflow-x-hidden">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-[420px] opacity-60"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[26.25rem] opacity-60"
         style={{
           background:
             "radial-gradient(60% 60% at 50% 0%, rgba(var(--theme-ui-rgb),0.10) 0%, rgba(var(--theme-ui-rgb),0.03) 40%, transparent 70%)",
@@ -322,7 +322,7 @@ function LogTradePage() {
           <h1 className="sr-only">Realm</h1>
           <Button
             onClick={handleAddClick}
-            className="bg-primary text-primary-foreground shadow-[0_0_20px_-4px_rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))] hover:bg-primary/90"
+            className="bg-primary text-primary-foreground shadow-[0_0_1.25rem_-0.25rem_rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))] hover:bg-primary/90"
           >
             <Plus className="h-4 w-4" /> Add Trade
           </Button>
@@ -393,7 +393,7 @@ function LogTradePage() {
               Sort by
             </span>
             <Select value={sortBy} onValueChange={(v) => setSortBy(v as typeof sortBy)}>
-              <SelectTrigger className="h-10 w-[130px] rounded-full border-foreground/10 bg-foreground/[0.05] backdrop-blur-xl">
+              <SelectTrigger className="h-10 w-[8.125rem] rounded-full border-foreground/10 bg-foreground/[0.05] backdrop-blur-xl">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -409,7 +409,7 @@ function LogTradePage() {
                 style={{
                   transform: `translateX(${view === "grid" ? 0 : 100}%)`,
                   background: "linear-gradient(180deg, rgba(var(--tint-rgb),0.95), rgba(var(--tint-rgb),0.78))",
-                  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.55), 0 4px 10px -4px rgba(0,0,0,0.7)",
+                  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.55), 0 0.25rem 0.625rem -0.25rem rgba(0,0,0,0.7)",
                 }}
               />
               {([["grid", LayoutGrid, "Grid view"], ["list", List, "List view"]] as const).map(([id, Icon, label]) => (
@@ -446,12 +446,12 @@ function LogTradePage() {
                 aria-pressed={active}
                 className={`jn-chip inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold ${
                   active
-                    ? "border-primary/40 bg-primary/15 text-primary shadow-[0_0_18px_-6px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]"
+                    ? "border-primary/40 bg-primary/15 text-primary shadow-[0_0_1.125rem_-0.375rem_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]"
                     : "border-foreground/10 bg-foreground/[0.04] text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground"
                 }`}
               >
                 {label}
-                <span className="metric-num rounded-full bg-foreground/10 px-1.5 text-[10px] leading-4">
+                <span className="metric-num rounded-full bg-foreground/10 px-1.5 text-[0.625rem] leading-4">
                   {outcomeCounts[key]}
                 </span>
               </button>
@@ -541,7 +541,7 @@ function LogTradePage() {
 
       {/* Add Trade modal */}
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent className="max-h-[92vh] w-[min(96vw,1040px)] max-w-none overflow-y-auto border-border/60 bg-card/95 p-6 backdrop-blur-xl sm:rounded-2xl">
+        <DialogContent className="max-h-[92vh] w-[min(96vw,65rem)] max-w-none overflow-y-auto border-border/60 bg-card/95 p-6 backdrop-blur-xl sm:rounded-2xl">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold tracking-tight">
               Log Trade

@@ -183,7 +183,7 @@ export function OnboardingFlow({ session, restart, onLeave }: { session: Session
     <div className="ob">
       <header className="ob-top">
         <span className="ob-brand">
-          <LogoMark className="h-[22px] w-[22px]" tone="light" />
+          <LogoMark className="h-[1.375rem] w-[1.375rem]" tone="light" />
           REALM
         </span>
         {!loading && step < DONE && (

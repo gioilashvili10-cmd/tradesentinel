@@ -104,7 +104,7 @@ export function ManageUserAccess() {
           />
         </div>
         <Select value={duration} onValueChange={(v) => setDuration(v as Duration)}>
-          <SelectTrigger className="w-full sm:w-[150px]">
+          <SelectTrigger className="w-full sm:w-[9.375rem]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -141,7 +141,7 @@ export function ManageUserAccess() {
                 <li key={row.id} className="flex items-center justify-between gap-3 p-3">
                   <div className="min-w-0">
                     <div className="truncate text-sm">{row.email}</div>
-                    <div className="text-[11px] text-muted-foreground">
+                    <div className="text-[0.6875rem] text-muted-foreground">
                       Added {new Date(row.created_at).toLocaleDateString()}
                     </div>
                   </div>

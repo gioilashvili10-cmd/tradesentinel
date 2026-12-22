@@ -15,7 +15,7 @@ export function ChartModal({ image, ticker, onClose }: Props) {
         </DialogTitle>
         <div className="flex items-center justify-between border-b border-border/60 px-5 py-3">
           <div>
-            <div className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
+            <div className="text-[0.6875rem] font-medium uppercase tracking-widest text-muted-foreground">
               Chart Screenshot
             </div>
             {ticker && (

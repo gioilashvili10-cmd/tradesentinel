@@ -70,7 +70,7 @@ export function TimeField({ value, onChange, className, id }: Props) {
             <span className="metric-num tabular-nums text-sm">
               {pad(h)}:{pad(m)}
             </span>
-            <span className="rounded-md border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-primary">
+            <span className="rounded-md border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[0.625rem] font-bold tracking-wider text-primary">
               24H
             </span>
           </span>
@@ -78,13 +78,13 @@ export function TimeField({ value, onChange, className, id }: Props) {
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-auto rounded-xl border-primary/25 bg-background/95 p-3 backdrop-blur-xl shadow-[0_0_40px_-8px_rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))]"
+        className="w-auto rounded-xl border-primary/25 bg-background/95 p-3 backdrop-blur-xl shadow-[0_0_2.5rem_-0.5rem_rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))]"
       >
         <div className="mb-2 flex items-center justify-between gap-6">
-          <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          <span className="text-[0.625rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             Select time
           </span>
-          <span className="metric-num text-[11px] text-primary">{pad(h)}:{pad(m)} · 24h</span>
+          <span className="metric-num text-[0.6875rem] text-primary">{pad(h)}:{pad(m)} · 24h</span>
         </div>
 
         <div className="flex items-end gap-2">
@@ -118,7 +118,7 @@ export function TimeField({ value, onChange, className, id }: Props) {
               key={t}
               type="button"
               onClick={() => onChange(t)}
-              className="metric-num rounded-md border border-border/60 bg-background/60 px-2 py-1 text-[10px] text-foreground/80 transition-colors hover:border-primary/50 hover:text-primary"
+              className="metric-num rounded-md border border-border/60 bg-background/60 px-2 py-1 text-[0.625rem] text-foreground/80 transition-colors hover:border-primary/50 hover:text-primary"
             >
               {t}
             </button>
@@ -126,7 +126,7 @@ export function TimeField({ value, onChange, className, id }: Props) {
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="ml-auto rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-primary hover:bg-primary/20"
+            className="ml-auto rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1 text-[0.625rem] font-semibold uppercase tracking-wider text-primary hover:bg-primary/20"
           >
             Done
           </button>
@@ -218,7 +218,7 @@ function Spinner({
           }
         }}
         aria-label={label}
-        className="metric-num h-12 w-14 rounded-lg border border-border/60 bg-background/80 text-center text-2xl tabular-nums text-foreground outline-none transition-all focus:border-primary/60 focus:shadow-[0_0_18px_-4px_rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))]"
+        className="metric-num h-12 w-14 rounded-lg border border-border/60 bg-background/80 text-center text-2xl tabular-nums text-foreground outline-none transition-all focus:border-primary/60 focus:shadow-[0_0_1.125rem_-0.25rem_rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))]"
       />
 
       <button
@@ -229,7 +229,7 @@ function Spinner({
       >
         ▼
       </button>
-      <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+      <span className="mt-0.5 text-[0.5625rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
         {label}
       </span>
     </div>

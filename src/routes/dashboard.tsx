@@ -31,12 +31,12 @@ function Index() {
 
   return (
     <div className="dashboard-shell relative w-full overflow-x-hidden">
-      <div className="relative mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <div className="relative mx-auto w-full max-w-[90rem] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         <section className="mb-8 rise-in" style={{ animationDelay: "60ms" }}>
           <GroupPnLCard />
         </section>
 
-        <section aria-label="Monthly P&L" className="mx-auto mb-10 w-full max-w-[600px] rise-in" style={{ animationDelay: "100ms" }}>
+        <section aria-label="Monthly P&L" className="mx-auto mb-10 w-full max-w-[37.5rem] rise-in" style={{ animationDelay: "100ms" }}>
           <MonthlyPnlCard trades={trades} />
         </section>
       </div>

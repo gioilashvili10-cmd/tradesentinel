@@ -417,21 +417,21 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
           <div
             className="app-atmosphere-blob"
             style={{
-              left: "50%", top: "-140px", height: "520px", width: "900px", transform: "translateX(-50%)",
+              left: "50%", top: "-8.75rem", height: "32.5rem", width: "56.25rem", transform: "translateX(-50%)",
               background: "radial-gradient(closest-side, rgba(var(--theme-ui-rgb),0.18), rgba(var(--theme-ui-rgb),0.04) 55%, transparent 75%)",
             }}
           />
           <div
             className="app-atmosphere-blob"
             style={{
-              right: "-160px", top: "280px", height: "420px", width: "520px", animationDelay: "-4s",
+              right: "-10rem", top: "17.5rem", height: "26.25rem", width: "32.5rem", animationDelay: "-4s",
               background: "radial-gradient(closest-side, rgba(var(--theme-ui-rgb),0.10), transparent 70%)",
             }}
           />
           <div
             className="app-atmosphere-blob"
             style={{
-              left: "-140px", top: "760px", height: "380px", width: "520px", animationDelay: "-8s",
+              left: "-8.75rem", top: "47.5rem", height: "23.75rem", width: "32.5rem", animationDelay: "-8s",
               background: "radial-gradient(closest-side, rgba(var(--theme-ui-rgb),0.09), transparent 70%)",
             }}
           />
@@ -440,9 +440,9 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
         <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-x-clip">
           <SubscriptionGate />
           {/* the island is fixed to the viewport (not sticky): menus lock the body's scroll, which would break sticky and throw the island to the top of the page */}
-          <div className={`h-14 shrink-0 min-[1100px]:h-[88px] ${autoHideIsland ? "isl-spacer-hide" : ""}`} aria-hidden />
+          <div className={`h-14 shrink-0 min-[1100px]:h-[5.5rem] ${autoHideIsland ? "isl-spacer-hide" : ""}`} aria-hidden />
           {autoHideIsland && <div className="isl-hot" aria-hidden />}
-          <header className={`pointer-events-none fixed inset-x-0 top-0 z-30 flex h-14 min-[1100px]:h-[88px] items-start justify-center px-3 pt-2 ${autoHideIsland ? "isl-hide" : ""}`}>
+          <header className={`pointer-events-none fixed inset-x-0 top-0 z-30 flex h-14 min-[1100px]:h-[5.5rem] items-start justify-center px-3 pt-2 ${autoHideIsland ? "isl-hide" : ""}`}>
             <div
               className="isl pointer-events-auto"
               // Hovering opens the bar fully (data-open); after the pointer leaves it stays open for 2 s, then folds.
@@ -464,7 +464,7 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
             >
               <div className="isl-row">
                 <div className="isl-brand">
-                  <LogoMark className="h-[30px] w-[30px] text-foreground" />
+                  <LogoMark className="h-[1.875rem] w-[1.875rem] text-foreground" />
                   <span className="isl-x isl-x-word"><span className="isl-x-in isl-word">Realm</span></span>
                 </div>
                 <i className="isl-div" aria-hidden />

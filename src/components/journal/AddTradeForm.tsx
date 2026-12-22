@@ -325,10 +325,10 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
       auto={autoShown}
     />
   );
-  const err = (k: string) => (errs[k] ? <p className="tf-err mt-1 text-[11px] font-medium text-destructive">{errs[k]}</p> : null);
+  const err = (k: string) => (errs[k] ? <p className="tf-err mt-1 text-[0.6875rem] font-medium text-destructive">{errs[k]}</p> : null);
   const clearErr = (k: string) => setErrs((o) => (o[k] ? { ...o, [k]: "" } : o));
   const bad = (k: string) => (errs[k] ? "border-destructive/70 focus-visible:ring-destructive/40" : "");
-  const chip = (on: boolean) => `tf-chip tf-up rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold ${on ? "is-on" : ""}`;
+  const chip = (on: boolean) => `tf-chip tf-up rounded-full px-2.5 py-1 font-mono text-[0.6875rem] font-semibold ${on ? "is-on" : ""}`;
   const seg = (on: boolean, tone: "up" | "down" | "flat") =>
     `tf-key tf-${tone} flex h-12 items-center justify-center gap-2 rounded-xl text-sm font-bold tracking-wide ${on ? "is-on" : ""}`;
   const pickStatus = (st: TradeStatus) => {
@@ -346,7 +346,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
           formRef.current?.requestSubmit();
         }
       }}
-      className="tf-form lg:grid lg:grid-cols-[minmax(0,1fr)_296px] lg:items-start lg:gap-6"
+      className="tf-form lg:grid lg:grid-cols-[minmax(0,1fr)_18.5rem] lg:items-start lg:gap-6"
     >
       <div className="space-y-4">
         {/* 1 · Setup */}
@@ -369,7 +369,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label>Trading Session</Label>
-                <span className="text-[10px] font-mono uppercase tracking-wider text-primary/80">Auto · entry time</span>
+                <span className="text-[0.625rem] font-mono uppercase tracking-wider text-primary/80">Auto · entry time</span>
               </div>
               <div className="tf-well flex h-10 items-center justify-between rounded-md border border-white/[0.06] px-3">
                 <span className="text-sm font-semibold text-foreground">{session}</span>
@@ -469,7 +469,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
               />
               {err("returned")}
               {calc && status !== "Partials" && (
-                <p className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-muted-foreground">
+                <p className="flex flex-wrap items-center gap-x-1.5 text-[0.6875rem] text-muted-foreground">
                   <span>
                     {calc.points >= 0 ? "+" : ""}{Math.round(calc.points * 100) / 100} pts × {parseFloat(quantity)} × ${calc.pointValue} = <span className="font-mono text-foreground/90">{ticketMoney(calc.pnl)}</span>
                   </span>
@@ -480,7 +480,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
                   )}
                 </p>
               )}
-              {status === "Partials" && <p className="text-[11px] text-muted-foreground">Partials is entered by hand: positive = banked profit, negative = small net loss.</p>}
+              {status === "Partials" && <p className="text-[0.6875rem] text-muted-foreground">Partials is entered by hand: positive = banked profit, negative = small net loss.</p>}
             </div>
           </div>
         </FormSection>
@@ -493,7 +493,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
           <div className="tf-raise flex items-start justify-between gap-3 rounded-xl p-3">
             <div className="min-w-0">
               <Label className="cursor-pointer">Was the initial narrative/direction correct?</Label>
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-[0.6875rem] text-muted-foreground">
                 Check this if the market eventually moved in your predicted direction, even if you got stopped out, hit Break-Even, or exited early.
               </p>
             </div>
@@ -513,14 +513,14 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
                 <Newspaper className={`h-3.5 w-3.5 ${news ? "text-primary" : "text-muted-foreground"}`} />
                 News
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                  className={`rounded-full px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wider ${
                     news ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground"
                   }`}
                 >
                   {news ? "On" : "Off"}
                 </span>
               </Label>
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-[0.6875rem] text-muted-foreground">
                 Turn on if a news event / economic release was active when you opened this trade.
               </p>
             </div>
@@ -564,7 +564,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
               .map((tag) => (
                 <span
                   key={tag}
-                  className="inline-flex items-center gap-1 rounded-full border border-primary bg-primary/15 px-3 py-1 font-mono text-[11px] font-medium text-primary shadow-[0_0_10px_rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))]"
+                  className="inline-flex items-center gap-1 rounded-full border border-primary bg-primary/15 px-3 py-1 font-mono text-[0.6875rem] font-medium text-primary shadow-[0_0_0.625rem_rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))]"
                 >
                   {tag}
                   <button
@@ -630,7 +630,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
               <div className="flex items-center justify-between">
                 <div>
                   <Label className="cursor-pointer">Copy-Trading?</Label>
-                  <p className="text-[11px] text-muted-foreground">Mirror this trade across selected accounts.</p>
+                  <p className="text-[0.6875rem] text-muted-foreground">Mirror this trade across selected accounts.</p>
                 </div>
                 <Switch
                   checked={copyMode}
@@ -645,7 +645,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
               {copyMode && (
                 <div className="mt-3 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                    <span className="text-[0.625rem] font-semibold uppercase tracking-widest text-muted-foreground">
                       Target Accounts ({selectedAccounts.length}/{accounts.length})
                     </span>
                     <Button type="button" size="sm" variant="outline" onClick={selectAllAccounts} className="h-7 text-xs">
@@ -662,7 +662,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
                           onClick={() => toggleAccount(a.id)}
                           className={`flex items-center gap-2 rounded-md border px-3 py-2 text-left text-xs transition-colors ${
                             checked
-                              ? "border-primary bg-primary/10 text-primary shadow-[0_0_12px_rgba(var(--theme-ui-rgb),calc(0.2*var(--glow)))]"
+                              ? "border-primary bg-primary/10 text-primary shadow-[0_0_0.75rem_rgba(var(--theme-ui-rgb),calc(0.2*var(--glow)))]"
                               : "border-border/60 bg-background/60 text-foreground/80 hover:border-primary/40"
                           }`}
                         >
@@ -673,7 +673,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
                           >
                             {checked && <Check className="h-3 w-3" />}
                           </span>
-                          <Glyph value={a.icon} className="h-[17px] w-[17px] shrink-0" />
+                          <Glyph value={a.icon} className="h-[1.0625rem] w-[1.0625rem] shrink-0" />
                           <span className="truncate font-semibold uppercase tracking-wide">{a.name}</span>
                         </button>
                       );
@@ -689,16 +689,16 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
         <div className="tf-bar">
           <div className="tf-bar-in">
           <div className="min-w-0 flex-1 lg:hidden">
-            <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Result</div>
+            <div className="text-[0.625rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Result</div>
             <div className={`truncate font-mono text-lg font-bold ${signedResult === undefined || signedResult === 0 ? "text-foreground/70" : signedResult > 0 ? "text-primary" : "text-destructive"}`}>
               {signedResult === undefined ? "$—" : ticketMoney(signedResult)}
               {rrNow !== undefined && <span className="ml-2 text-xs font-semibold opacity-80">{rrNow >= 0 ? "+" : ""}{rrNow.toFixed(2)}R</span>}
             </div>
           </div>
-          <p className="hidden min-w-0 flex-1 text-[11px] text-muted-foreground lg:block">
-            <kbd className="rounded border border-border/70 bg-muted/40 px-1 font-mono text-[10px]">Ctrl</kbd> + <kbd className="rounded border border-border/70 bg-muted/40 px-1 font-mono text-[10px]">Enter</kbd> to save
+          <p className="hidden min-w-0 flex-1 text-[0.6875rem] text-muted-foreground lg:block">
+            <kbd className="rounded border border-border/70 bg-muted/40 px-1 font-mono text-[0.625rem]">Ctrl</kbd> + <kbd className="rounded border border-border/70 bg-muted/40 px-1 font-mono text-[0.625rem]">Enter</kbd> to save
           </p>
-          <Button type="submit" className="h-12 gap-2 px-7 text-[15px] font-bold">
+          <Button type="submit" className="h-12 gap-2 px-7 text-[0.9375rem] font-bold">
             {isEdit ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
             {submitLabel ?? (isEdit ? "Save Changes" : "Log Trade")}
           </Button>
@@ -709,7 +709,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
       <aside className="hidden lg:block">
         <div className="sticky top-2 space-y-3">
           {ticket}
-          <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
+          <p className="px-1 text-[0.6875rem] leading-relaxed text-muted-foreground">
             The ticket updates as you type. For futures the result is worked out from the prices; Partials and every other market stay manual.
           </p>
         </div>
@@ -724,8 +724,8 @@ function FormSection({ n, icon, title, delay, children }: { n: number; icon: Rea
     <section className="tf-sec rise-in rounded-2xl p-4" style={{ animationDelay: `${delay}ms` }}>
       <header className="mb-3 flex items-center gap-2.5">
         <span className="tf-badge">{icon}</span>
-        <h3 className="text-[13px] font-semibold tracking-wide text-foreground">{title}</h3>
-        <span className="ml-auto font-mono text-[10px] uppercase tracking-widest text-muted-foreground">{n}/4</span>
+        <h3 className="text-[0.8125rem] font-semibold tracking-wide text-foreground">{title}</h3>
+        <span className="ml-auto font-mono text-[0.625rem] uppercase tracking-widest text-muted-foreground">{n}/4</span>
       </header>
       {children}
     </section>

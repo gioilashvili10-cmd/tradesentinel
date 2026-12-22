@@ -99,13 +99,13 @@ function CheckoutPage() {
 
   return (
     <div className="min-h-screen bg-black text-white">
-      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 h-[420px] opacity-70" style={{ background: "radial-gradient(60% 100% at 50% 0%, rgba(var(--theme-ui-rgb), calc(0.14 * var(--glow))), transparent 70%)" }} />
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 h-[26.25rem] opacity-70" style={{ background: "radial-gradient(60% 100% at 50% 0%, rgba(var(--theme-ui-rgb), calc(0.14 * var(--glow))), transparent 70%)" }} />
 
       <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
-        <Link to="/log" className="inline-flex items-center gap-2 text-[13px] text-muted-foreground transition-colors hover:text-white">
+        <Link to="/log" className="inline-flex items-center gap-2 text-[0.8125rem] text-muted-foreground transition-colors hover:text-white">
           <ArrowLeft className="h-4 w-4" /> Back
         </Link>
-        <div className="flex items-center gap-4 text-[12px] text-muted-foreground">
+        <div className="flex items-center gap-4 text-[0.75rem] text-muted-foreground">
           <span className="hidden items-center gap-1.5 sm:inline-flex"><VerifiedSeal size={15} className="text-white" /> Secure checkout</span>
         </div>
       </header>
@@ -113,7 +113,7 @@ function CheckoutPage() {
       <main className="relative z-10 mx-auto grid max-w-6xl gap-10 px-5 pb-20 pt-4 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-16 lg:pt-10">
         {/* Plan summary */}
         <section className="lg:sticky lg:top-10 lg:self-start">
-          <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.24em] text-primary">
+          <div className="flex items-center gap-2 text-[0.6875rem] font-medium uppercase tracking-[0.24em] text-primary">
             Realm Pro <VerifiedSeal size={16} className="text-primary" />
           </div>
           <h1 className="mt-4 text-[2rem] font-semibold leading-[1.1] tracking-tight sm:text-[2.6rem]">
@@ -122,24 +122,24 @@ function CheckoutPage() {
 
           <div className="mt-8 flex items-baseline gap-2">
             <span className="metric-num tabular-nums leading-none" style={{ fontSize: "3.6rem", fontWeight: 200, letterSpacing: "-0.04em" }}>{price}</span>
-            <span className="text-[14px] text-muted-foreground">/ {per}</span>
-            {billingCycle === "yearly" && <span className="ml-2 rounded-full border border-primary/30 px-2 py-0.5 text-[10.5px] font-medium uppercase tracking-[0.14em] text-primary">Save {YEARLY_SAVING_PCT}%</span>}
+            <span className="text-[0.875rem] text-muted-foreground">/ {per}</span>
+            {billingCycle === "yearly" && <span className="ml-2 rounded-full border border-primary/30 px-2 py-0.5 text-[0.65625rem] font-medium uppercase tracking-[0.14em] text-primary">Save {YEARLY_SAVING_PCT}%</span>}
           </div>
-                    <a href={`/checkout/${otherCycle}`} className="mt-2 inline-block text-[12.5px] text-muted-foreground underline decoration-white/20 underline-offset-4 transition-colors hover:text-white">
+                    <a href={`/checkout/${otherCycle}`} className="mt-2 inline-block text-[0.78125rem] text-muted-foreground underline decoration-white/20 underline-offset-4 transition-colors hover:text-white">
             {otherCycle === "yearly" ? `Switch to yearly · ${money(PRICES.yearly)} / year (${money(YEARLY_PER_MONTH)} / month)` : `Switch to monthly · ${money(PRICES.monthly)} / month`}
           </a>
 
           <ol className="mt-9 space-y-0">
             {steps.map((st, i) => (
               <li key={st.k} className="relative flex gap-4 pb-6 last:pb-0">
-                {i < steps.length - 1 && <span aria-hidden className="absolute left-[4.5px] top-4 h-full w-px bg-white/10" />}
-                <span aria-hidden className={`relative mt-[7px] h-[10px] w-[10px] shrink-0 rounded-full border ${i === 0 ? "border-primary bg-primary" : "border-white/25 bg-black"}`} />
+                {i < steps.length - 1 && <span aria-hidden className="absolute left-[0.28125rem] top-4 h-full w-px bg-white/10" />}
+                <span aria-hidden className={`relative mt-[0.4375rem] h-[0.625rem] w-[0.625rem] shrink-0 rounded-full border ${i === 0 ? "border-primary bg-primary" : "border-white/25 bg-black"}`} />
                 <div>
                   <div className="flex items-baseline gap-3">
-                    <span className="text-[10.5px] font-medium uppercase tracking-[0.18em] text-muted-foreground">{st.k}</span>
-                    <span className="text-[14px] font-medium">{st.t}</span>
+                    <span className="text-[0.65625rem] font-medium uppercase tracking-[0.18em] text-muted-foreground">{st.k}</span>
+                    <span className="text-[0.875rem] font-medium">{st.t}</span>
                   </div>
-                  <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted-foreground">{st.d}</p>
+                  <p className="mt-0.5 text-[0.78125rem] leading-relaxed text-muted-foreground">{st.d}</p>
                 </div>
               </li>
             ))}
@@ -147,7 +147,7 @@ function CheckoutPage() {
 
           <ul className="mt-9 space-y-2.5 border-t border-white/[0.07] pt-7">
             {INCLUDED.map((f) => (
-              <li key={f} className="flex items-center gap-3 text-[13px] text-foreground/85">
+              <li key={f} className="flex items-center gap-3 text-[0.8125rem] text-foreground/85">
                 <Check className="h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={2.5} /> {f}
               </li>
             ))}
@@ -156,16 +156,16 @@ function CheckoutPage() {
 
         {/* Payment */}
         <section>
-          <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.015] shadow-[0_30px_80px_-40px_rgba(0,0,0,0.9)]">
+          <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.015] shadow-[0_1.875rem_5rem_-2.5rem_rgba(0,0,0,0.9)]">
             <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-3.5 sm:px-6">
-              <span className="text-[13px] font-medium">Payment</span>
-              <span className="text-[11.5px] text-muted-foreground">Card · Apple Pay · Google Pay</span>
+              <span className="text-[0.8125rem] font-medium">Payment</span>
+              <span className="text-[0.71875rem] text-muted-foreground">Card · Apple Pay · Google Pay</span>
             </div>
-            <div className="flex min-h-[320px] flex-col items-center justify-center gap-5 bg-black/40 px-6 py-12 text-center">
+            <div className="flex min-h-[20rem] flex-col items-center justify-center gap-5 bg-black/40 px-6 py-12 text-center">
               {status === "loading" && (
                 <div className="flex flex-col items-center gap-3 text-muted-foreground">
                   <Loader2 className="h-5 w-5 animate-spin text-primary" />
-                  <div className="text-[13px]">Preparing secure checkout…</div>
+                  <div className="text-[0.8125rem]">Preparing secure checkout…</div>
                 </div>
               )}
 
@@ -175,8 +175,8 @@ function CheckoutPage() {
                     <AlertTriangle className="h-5 w-5" />
                   </div>
                   <div className="max-w-sm space-y-1.5">
-                    <div className="text-[14px] font-medium text-destructive">Checkout failed</div>
-                    <div className="text-[13px] leading-relaxed text-muted-foreground">{error}</div>
+                    <div className="text-[0.875rem] font-medium text-destructive">Checkout failed</div>
+                    <div className="text-[0.8125rem] leading-relaxed text-muted-foreground">{error}</div>
                   </div>
                   <Button onClick={retry} className="px-5 font-semibold">
                     <RefreshCw className="mr-1.5 h-4 w-4" />
@@ -187,10 +187,10 @@ function CheckoutPage() {
 
               {status === "ready" && (
                 <>
-                  <p className="max-w-xs text-[13px] leading-relaxed text-muted-foreground">
+                  <p className="max-w-xs text-[0.8125rem] leading-relaxed text-muted-foreground">
                     You'll finish on our payment partner's secure page and come straight back here.
                   </p>
-                  <Button onClick={goPay} disabled={leaving} className="h-12 rounded-full bg-white px-8 text-[14px] font-semibold text-black hover:bg-white/90">
+                  <Button onClick={goPay} disabled={leaving} className="h-12 rounded-full bg-white px-8 text-[0.875rem] font-semibold text-black hover:bg-white/90">
                     {leaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                     {startsWithTrial ? "Start free trial" : "Continue to payment"}
                     {!leaving && <ArrowRight className="ml-2 h-4 w-4" />}
@@ -200,7 +200,7 @@ function CheckoutPage() {
             </div>
           </div>
 
-          <p className="mt-5 flex items-center justify-center gap-2 text-center text-[12px] text-muted-foreground">
+          <p className="mt-5 flex items-center justify-center gap-2 text-center text-[0.75rem] text-muted-foreground">
             <VerifiedSeal size={15} className="text-primary" />
             {startsWithTrial
               ? `A card is required, but you won't be charged today. Cancel any time before day ${CARD_TRIAL_DAYS}.`
@@ -215,15 +215,15 @@ function CheckoutPage() {
               { t: "Cancel any time", d: "Manage or cancel your plan in Settings, whenever you like." },
                         ].map((x) => (
               <div key={x.t} className="bg-black px-4 py-4">
-                <div className="flex items-center gap-2 text-[12.5px] font-medium">
+                <div className="flex items-center gap-2 text-[0.78125rem] font-medium">
                   <VerifiedSeal size={18} className="text-primary" />
                   {x.t}
                 </div>
-                <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">{x.d}</p>
+                <p className="mt-1 text-[0.71875rem] leading-relaxed text-muted-foreground">{x.d}</p>
               </div>
             ))}
           </div>
-          <p className="mt-4 text-center text-[11.5px] leading-relaxed text-muted-foreground">
+          <p className="mt-4 text-center text-[0.71875rem] leading-relaxed text-muted-foreground">
             Run by Sentinel Ltd. ·{" "}
             <Link to="/terms" className="underline decoration-white/20 underline-offset-4 hover:text-white">Terms</Link> ·{" "}
             <Link to="/privacy" className="underline decoration-white/20 underline-offset-4 hover:text-white">Privacy</Link> ·{" "}

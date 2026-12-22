@@ -86,7 +86,7 @@ export function OutcomeSelector({ value, onChange }: SelectorProps) {
             onClick={() => onChange(s)}
             className={`flex flex-col items-center gap-2 rounded-lg border px-3 py-3 text-xs font-semibold transition-all ${
               active
-                ? "border-primary bg-primary/10 text-primary shadow-[0_0_18px_rgba(var(--theme-ui-rgb),calc(0.15*var(--glow)))]"
+                ? "border-primary bg-primary/10 text-primary shadow-[0_0_1.125rem_rgba(var(--theme-ui-rgb),calc(0.15*var(--glow)))]"
                 : "border-border/60 bg-background/40 text-foreground/70 hover:border-foreground/30"
             }`}
           >

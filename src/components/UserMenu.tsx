@@ -90,7 +90,7 @@ export function UserMenu({ session }: Props) {
   const planLabel = isPro ? (tier === "lifetime_pro" ? "Lifetime" : "Pro") : isWelcomeTrial ? `Trial · ${welcomeDaysLeft ?? 0}d` : "Free";
 
   const item =
-    "group/item gap-3 rounded-lg px-2.5 py-2 text-[13px] font-medium text-foreground/85 transition-colors focus:bg-white/[.05] focus:text-foreground";
+    "group/item gap-3 rounded-lg px-2.5 py-2 text-[0.8125rem] font-medium text-foreground/85 transition-colors focus:bg-white/[.05] focus:text-foreground";
   const chip =
     "flex h-5 w-5 shrink-0 items-center justify-center text-muted-foreground transition-colors group-focus/item:text-foreground";
 
@@ -108,7 +108,7 @@ export function UserMenu({ session }: Props) {
             <div className="relative">
               <Avatar className="h-7 w-7 ring-1 ring-border/60 transition-all group-hover:ring-primary/50">
                 {displayUrl && <AvatarImage src={displayUrl} alt={session.fullName} />}
-                <AvatarFallback className="bg-primary/10 text-[10px] font-semibold tracking-wide text-primary">
+                <AvatarFallback className="bg-primary/10 text-[0.625rem] font-semibold tracking-wide text-primary">
                   {initials(session.fullName, session.email)}
                 </AvatarFallback>
               </Avatar>
@@ -120,8 +120,8 @@ export function UserMenu({ session }: Props) {
           align="end"
           sideOffset={10}
           className={cn(
-            "relative w-[264px] origin-top overflow-hidden rounded-2xl border border-white/[.08] bg-[rgba(14,14,17,.92)] p-1 backdrop-blur-2xl",
-            "shadow-[0_28px_70px_-18px_rgba(0,0,0,.85),inset_0_1px_0_rgba(255,255,255,.06)]",
+            "relative w-[16.5rem] origin-top overflow-hidden rounded-2xl border border-white/[.08] bg-[rgba(14,14,17,.92)] p-1 backdrop-blur-2xl",
+            "shadow-[0_1.75rem_4.375rem_-1.125rem_rgba(0,0,0,.85),inset_0_1px_0_rgba(255,255,255,.06)]",
             "data-[state=open]:animate-in data-[state=closed]:animate-out",
             "data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0",
             "data-[state=open]:slide-in-from-top-2 data-[state=closed]:slide-out-to-top-2",
@@ -138,15 +138,15 @@ export function UserMenu({ session }: Props) {
             </Avatar>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <span className="truncate text-[14px] font-semibold tracking-tight">{session.fullName}</span>
+                <span className="truncate text-[0.875rem] font-semibold tracking-tight">{session.fullName}</span>
                 <span
-                  className="shrink-0 rounded-full border px-1.5 py-px text-[9px] font-semibold uppercase tracking-[0.14em]"
+                  className="shrink-0 rounded-full border px-1.5 py-px text-[0.5625rem] font-semibold uppercase tracking-[0.14em]"
                   style={{ borderColor: "rgba(var(--theme-ui-rgb), 0.38)", background: "rgba(var(--theme-ui-rgb), 0.1)", color: "var(--theme-ui-accent)" }}
                 >
                   {planLabel}
                 </span>
               </div>
-              <div className="mt-0.5 truncate text-[11.5px] text-muted-foreground">{session.email}</div>
+              <div className="mt-0.5 truncate text-[0.71875rem] text-muted-foreground">{session.email}</div>
             </div>
           </div>
 
@@ -179,7 +179,7 @@ export function UserMenu({ session }: Props) {
             <span className={chip}>{isPro ? <Crown className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}</span>
             <span className="flex-1">{isPro ? "Manage Pro" : isWelcomeTrial ? "Upgrade to Pro" : "Upgrade to Pro"}</span>
             {isPro ? (
-              <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/70">Active</span>
+              <span className="text-[0.625rem] font-medium uppercase tracking-wider text-muted-foreground/70">Active</span>
             ) : null}
           </DropdownMenuItem>
 

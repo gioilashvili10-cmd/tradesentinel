@@ -81,7 +81,7 @@ export function RuleBreakdown({ trades }: { trades: Trade[] }) {
                   Rule Compliance
                 </h3>
               </div>
-              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-medium uppercase tracking-tight">
+              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[0.625rem] font-medium uppercase tracking-tight">
                 <span className="inline-flex items-center gap-1 text-primary">
                   <span className="h-1 w-1 rounded-full bg-primary" />
                   <span className="metric-num tabular-nums">{stats.compliant}</span> clean
@@ -108,7 +108,7 @@ export function RuleBreakdown({ trades }: { trades: Trade[] }) {
               const broken = row.breakRate > 0;
               return (
                 <div key={row.rule.id} className="flex items-center justify-between gap-3">
-                  <span className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground transition-colors group-hover:text-foreground/85">
+                  <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-muted-foreground transition-colors group-hover:text-foreground/85">
                     {row.rule.label}
                   </span>
                   <div className="flex w-28 shrink-0 items-center gap-3">
@@ -121,7 +121,7 @@ export function RuleBreakdown({ trades }: { trades: Trade[] }) {
                       />
                     </span>
                     <span
-                      className={`metric-num w-8 text-right text-[11px] font-bold tabular-nums ${
+                      className={`metric-num w-8 text-right text-[0.6875rem] font-bold tabular-nums ${
                         broken ? "text-destructive" : "text-primary"
                       }`}
                     >
@@ -135,13 +135,13 @@ export function RuleBreakdown({ trades }: { trades: Trade[] }) {
         )}
 
         {!hasData && (
-          <p className="mt-3 text-[11px] text-muted-foreground">
+          <p className="mt-3 text-[0.6875rem] text-muted-foreground">
             Complete a post-trade checklist to unlock your rule breakdown.
           </p>
         )}
 
         <div className="mt-4 flex items-center justify-between border-t border-border/40 pt-3">
-          <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-muted-foreground/70">
+          <span className="text-[0.5625rem] font-bold uppercase tracking-[0.2em] text-muted-foreground/70">
             {rows.length} rules tracked · tap for detail
           </span>
           <span className="flex gap-0.5">
@@ -169,7 +169,7 @@ export function RuleBreakdown({ trades }: { trades: Trade[] }) {
                 type="button"
                 onClick={() => setTimeframe(tf)}
                 aria-pressed={timeframe === tf}
-                className={`px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider transition-colors ${
+                className={`px-2.5 py-1 text-[0.625rem] font-semibold uppercase tracking-wider transition-colors ${
                   timeframe === tf
                     ? "bg-primary/15 text-primary"
                     : "text-muted-foreground hover:text-foreground"
@@ -182,7 +182,7 @@ export function RuleBreakdown({ trades }: { trades: Trade[] }) {
 
           <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-border/60 bg-background/40 p-4">
             <Ring value={rate} />
-            <div className="grid min-w-[180px] flex-1 grid-cols-3 gap-2">
+            <div className="grid min-w-[11.25rem] flex-1 grid-cols-3 gap-2">
               <Mini label="Clean" value={String(stats.compliant)} tone="accent" />
               <Mini label="Broken" value={String(stats.broken)} tone="negative" />
               <Mini label="Unreviewed" value={String(stats.unreviewed)} tone="muted" />
@@ -208,7 +208,7 @@ export function RuleBreakdown({ trades }: { trades: Trade[] }) {
             />
           </div>
           {extras.best && (
-            <p className="-mt-1 truncate text-[10px] text-muted-foreground">
+            <p className="-mt-1 truncate text-[0.625rem] text-muted-foreground">
               Most respected rule: {extras.best.rule.label}
             </p>
           )}
@@ -254,19 +254,19 @@ function RuleRow({
               {row.rule.label}
             </span>
             {row.rule.isCritical && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-destructive/40 bg-destructive/10 px-1.5 py-[1px] text-[9px] font-bold uppercase tracking-wider text-destructive">
+              <span className="inline-flex items-center gap-1 rounded-full border border-destructive/40 bg-destructive/10 px-1.5 py-[1px] text-[0.5625rem] font-bold uppercase tracking-wider text-destructive">
                 <ShieldAlert className="h-2.5 w-2.5" />
                 Critical
               </span>
             )}
             {isWorst && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-destructive/40 bg-destructive/15 px-1.5 py-[1px] text-[9px] font-bold uppercase tracking-wider text-destructive">
+              <span className="inline-flex items-center gap-1 rounded-full border border-destructive/40 bg-destructive/15 px-1.5 py-[1px] text-[0.5625rem] font-bold uppercase tracking-wider text-destructive">
                 <Flame className="h-2.5 w-2.5" />
                 Biggest leak
               </span>
             )}
           </div>
-          <div className="mt-1 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="mt-1 flex items-center gap-2 text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">
             <span className="inline-flex items-center gap-1">
               <span className="h-1.5 w-1.5 rounded-full bg-primary" />
               <span className="metric-num tabular-nums text-primary">{row.followed}</span>
@@ -288,7 +288,7 @@ function RuleRow({
           >
             {row.breakRate.toFixed(0)}%
           </div>
-          <div className="text-[9px] uppercase tracking-wider text-muted-foreground">
+          <div className="text-[0.5625rem] uppercase tracking-wider text-muted-foreground">
             break rate
           </div>
         </div>
@@ -314,7 +314,7 @@ function RuleRow({
               costly ? "border-destructive/40 bg-destructive/10" : "border-border/60 bg-background/30"
             }`}
           >
-            <div className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">
+            <div className="text-[0.5625rem] font-semibold uppercase tracking-widest text-muted-foreground">
               Cost / break
             </div>
             <div
@@ -362,14 +362,14 @@ function Ring({ value, size = 92 }: { value: number; size?: number }) {
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span
           className={`metric-num leading-none tabular-nums ${
-            small ? "text-[13px] font-bold text-primary" : "text-xl text-foreground"
+            small ? "text-[0.8125rem] font-bold text-primary" : "text-xl text-foreground"
           }`}
         >
           {value.toFixed(0)}%
         </span>
 
         {!small && (
-          <span className="mt-1 text-[8px] font-semibold uppercase tracking-widest text-muted-foreground">
+          <span className="mt-1 text-[0.5rem] font-semibold uppercase tracking-widest text-muted-foreground">
             Compliance
           </span>
         )}
@@ -383,7 +383,7 @@ function PnLTile({ label, value }: { label: string; value: number | null }) {
   const pos = (value ?? 0) >= 0;
   return (
     <div className="rounded-lg border border-border/60 bg-background/30 px-2.5 py-1.5">
-      <div className="truncate text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">
+      <div className="truncate text-[0.5625rem] font-semibold uppercase tracking-widest text-muted-foreground">
         {label}
       </div>
       <div
@@ -420,7 +420,7 @@ function Mini({
         : "border-border/60";
   return (
     <div className={`dsc-lift rounded-xl border ${border} bg-background/40 px-3 py-2`}>
-      <div className="truncate text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">
+      <div className="truncate text-[0.5625rem] font-semibold uppercase tracking-widest text-muted-foreground">
         {label}
       </div>
       <div className={`metric-num mt-0.5 text-lg tabular-nums ${cls}`} style={{ fontWeight: 700 }}>

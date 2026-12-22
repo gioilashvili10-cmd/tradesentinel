@@ -185,7 +185,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
               <Button
                 size="sm"
                 onClick={() => setShareOpen(true)}
-                className="h-9 gap-1.5 rounded-full border border-primary/40 bg-primary/15 px-4 text-primary shadow-[0_0_22px_-8px_rgba(var(--theme-ui-rgb),calc(0.6*var(--glow)))] hover:bg-primary/25 hover:text-primary"
+                className="h-9 gap-1.5 rounded-full border border-primary/40 bg-primary/15 px-4 text-primary shadow-[0_0_1.375rem_-0.5rem_rgba(var(--theme-ui-rgb),calc(0.6*var(--glow)))] hover:bg-primary/25 hover:text-primary"
               >
                 <Share2 className="h-4 w-4" />
                 <span className="hidden sm:inline">Share Card</span><span className="sm:hidden">Share</span>
@@ -231,19 +231,19 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
 
           {/* Ticker header */}
           <div className="mx-auto mt-4 hidden max-w-7xl items-center gap-3.5 sm:flex">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-violet-300/25 bg-gradient-to-br from-violet-500/30 to-violet-500/10 text-xs font-bold tracking-wide text-violet-200 shadow-[0_8px_24px_-12px_rgba(139,92,246,calc(0.9*var(--glow)))]">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-violet-300/25 bg-gradient-to-br from-violet-500/30 to-violet-500/10 text-xs font-bold tracking-wide text-violet-200 shadow-[0_0.5rem_1.5rem_-0.75rem_rgba(139,92,246,calc(0.9*var(--glow)))]">
               {t.ticker.slice(0, 3).toUpperCase()}
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h2 className="text-2xl font-bold tracking-tight">{t.ticker}</h2>
                 <span
-                  className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${dirBadgeClass}`}
+                  className={`inline-flex rounded-full border px-2.5 py-0.5 text-[0.625rem] font-bold uppercase tracking-wider ${dirBadgeClass}`}
                 >
                   {dirLabel}
                 </span>
               </div>
-              <div className="text-[13px] text-muted-foreground">
+              <div className="text-[0.8125rem] text-muted-foreground">
                 {t.session ? `${t.session} session` : "—"} • {fmtDateShort(t.datetime)}
               </div>
             </div>
@@ -270,23 +270,23 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
             />
             <div className="pointer-events-none flex items-start justify-between gap-3 p-5 sm:p-6">
               <div className="flex items-center gap-2.5">
-                <span className="rounded-full bg-white/90 px-3 py-1 text-[12px] font-extrabold tracking-wide text-black">{t.ticker.toUpperCase()}</span>
-                <span className={`rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] backdrop-blur ${dirBadgeClass}`}>{dirLabel}</span>
+                <span className="rounded-full bg-white/90 px-3 py-1 text-[0.75rem] font-extrabold tracking-wide text-black">{t.ticker.toUpperCase()}</span>
+                <span className={`rounded-full border px-2.5 py-1 text-[0.625rem] font-bold uppercase tracking-[0.16em] backdrop-blur ${dirBadgeClass}`}>{dirLabel}</span>
               </div>
-              <span className="rounded-full border border-white/15 bg-black/40 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/80 backdrop-blur">
+              <span className="rounded-full border border-white/15 bg-black/40 px-3 py-1 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-white/80 backdrop-blur">
                 {t.status}
               </span>
             </div>
             <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-4 p-5 sm:p-7">
               <div className="min-w-0">
-                <div className="text-[10px] font-semibold uppercase tracking-[0.3em] text-white/55">Total P&amp;L</div>
+                <div className="text-[0.625rem] font-semibold uppercase tracking-[0.3em] text-white/55">Total P&amp;L</div>
                 <div
                   className={`metric-num mt-1 text-5xl leading-none tracking-tight sm:text-7xl ${isWin ? "text-primary" : isLoss ? "text-destructive" : "text-white"}`}
-                  style={{ fontWeight: 800, textShadow: "0 8px 40px rgba(0,0,0,0.6)" }}
+                  style={{ fontWeight: 800, textShadow: "0 0.5rem 2.5rem rgba(0,0,0,0.6)" }}
                 >
                   {fmtMoney(t.returned)}
                 </div>
-                <div className="mt-2 text-[12px] text-white/60">
+                <div className="mt-2 text-[0.75rem] text-white/60">
                   {t.session ? `${t.session} · ` : ""}{weekday} · {fmtDateShort(t.datetime)} · risked {fmtMoney(t.risked, { signed: false })}
                 </div>
               </div>
@@ -306,7 +306,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                   />
                   <span className="absolute left-0 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full border border-foreground/40 bg-background" />
                   <span className={`absolute right-0 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full ${isWin ? "bg-primary" : isLoss ? "bg-destructive" : "bg-foreground/60"}`} />
-                  <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-foreground/10 bg-background px-3 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                  <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-foreground/10 bg-background px-3 py-0.5 text-[0.6875rem] font-semibold text-muted-foreground">
                     {duration}{moved !== null ? ` · ${moved >= 0 ? "+" : ""}${moved.toFixed(2)} pts` : ""}
                   </div>
                 </div>
@@ -328,7 +328,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
             <Tile icon={<TrendingUp className="h-3.5 w-3.5" />} label="Return on risk" value={t.risked > 0 ? `${((t.returned / t.risked) * 100).toFixed(0)}%` : "—"} tone={isWin ? "pos" : isLoss ? "neg" : "flat"} />
           </div>
 
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_330px]">
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20.625rem]">
             {/* LEFT: more charts + notes */}
             <div className="min-w-0 space-y-5">
               {images.length > 1 && (
@@ -342,7 +342,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                       aria-label={`Expand chart screenshot ${i + 2}`}
                     >
                       <img src={src} alt="" loading="lazy" className="max-h-64 w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
-                      <span className="absolute bottom-2 left-2 rounded-full bg-black/55 px-2 py-0.5 font-mono text-[10px] text-white/90 backdrop-blur">#{i + 2}</span>
+                      <span className="absolute bottom-2 left-2 rounded-full bg-black/55 px-2 py-0.5 font-mono text-[0.625rem] text-white/90 backdrop-blur">#{i + 2}</span>
                     </button>
                   ))}
                 </div>
@@ -356,7 +356,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
               {t.notes && (
                 <div className="rise-in" style={{ animationDelay: "140ms" }}>
                   <div className="td-caption">Notes</div>
-                  <div className="td-group px-5 py-4 text-[15px] leading-relaxed text-foreground/90">{t.notes}</div>
+                  <div className="td-group px-5 py-4 text-[0.9375rem] leading-relaxed text-foreground/90">{t.notes}</div>
                 </div>
               )}
               <div className="rise-in" style={{ animationDelay: "160ms" }}>
@@ -370,7 +370,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                 {plainConfluences(t).length > 0 && (
                   <div className="mt-3 flex flex-wrap gap-2">
                     {plainConfluences(t).map((c) => (
-                      <span key={c} className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[12px] font-medium text-primary">{c}</span>
+                      <span key={c} className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[0.75rem] font-medium text-primary">{c}</span>
                     ))}
                   </div>
                 )}
@@ -379,7 +379,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                 <div className="td-caption">Tags</div>
                 <div className="flex flex-wrap gap-2">
                   {tags.map((tag) => (
-                    <span key={tag} className="rounded-full border border-foreground/10 bg-foreground/[0.04] px-3 py-1 font-mono text-[11px] text-foreground/80">{tag}</span>
+                    <span key={tag} className="rounded-full border border-foreground/10 bg-foreground/[0.04] px-3 py-1 font-mono text-[0.6875rem] text-foreground/80">{tag}</span>
                   ))}
                 </div>
               </div>
@@ -387,11 +387,11 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
 
             {/* RIGHT: the trade as a printed ticket */}
             <div className="rise-in min-w-0 lg:sticky lg:top-40 lg:self-start" style={{ animationDelay: "120ms" }}>
-              <div className="relative rounded-[1.6rem] border border-foreground/10 bg-gradient-to-b from-foreground/[0.07] to-foreground/[0.02] shadow-[0_30px_80px_-40px_rgba(0,0,0,0.9)]">
+              <div className="relative rounded-[1.6rem] border border-foreground/10 bg-gradient-to-b from-foreground/[0.07] to-foreground/[0.02] shadow-[0_1.875rem_5rem_-2.5rem_rgba(0,0,0,0.9)]">
                 <div className="px-6 pb-4 pt-5">
                   <div className="flex items-center justify-between">
-                    <div className="text-[10px] font-semibold uppercase tracking-[0.3em] text-muted-foreground">Trade ticket</div>
-                    <div className="font-mono text-[10px] text-muted-foreground">#{t.id.replace(/[^a-z0-9]/gi, "").slice(-6).toUpperCase()}</div>
+                    <div className="text-[0.625rem] font-semibold uppercase tracking-[0.3em] text-muted-foreground">Trade ticket</div>
+                    <div className="font-mono text-[0.625rem] text-muted-foreground">#{t.id.replace(/[^a-z0-9]/gi, "").slice(-6).toUpperCase()}</div>
                   </div>
                   <div className="mt-3 flex items-baseline justify-between">
                     <div className="text-3xl font-extrabold tracking-tight">{t.ticker.toUpperCase()}</div>
@@ -403,7 +403,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                   <span className="absolute -left-2.5 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full border border-foreground/10 bg-background" />
                   <span className="absolute -right-2.5 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full border border-foreground/10 bg-background" />
                 </div>
-                <dl className="space-y-2.5 px-6 py-4 font-mono text-[12.5px]">
+                <dl className="space-y-2.5 px-6 py-4 font-mono text-[0.78125rem]">
                   <TicketRow k="Account" v={accountName || "—"} />
                   <TicketRow k="Setup" v={strategy} />
                   <TicketRow k="Session" v={t.session ?? "—"} />
@@ -424,7 +424,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                       <span key={i} className="bg-foreground" style={{ width: 1 + (c.charCodeAt(0) % 3), height: `${55 + (c.charCodeAt(0) % 5) * 11}%` }} />
                     ))}
                   </div>
-                  <div className="mt-2 text-center font-mono text-[10px] tracking-[0.3em] text-muted-foreground">TRADESENTINEL.CO</div>
+                  <div className="mt-2 text-center font-mono text-[0.625rem] tracking-[0.3em] text-muted-foreground">TRADESENTINEL.CO</div>
                 </div>
               </div>
             </div>
@@ -490,7 +490,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
             src={images[lightboxIndex]}
             alt="Trade chart full preview"
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[92vh] max-w-[95vw] rounded-xl border border-border object-contain shadow-[0_0_60px_-10px_rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))]"
+            className="max-h-[92vh] max-w-[95vw] rounded-xl border border-border object-contain shadow-[0_0_3.75rem_-0.625rem_rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))]"
           />
         </div>,
         document.body,
@@ -539,11 +539,11 @@ function Fact({
         wide ? "sm:col-span-2 xl:col-span-2" : ""
       }`}
     >
-      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+      <div className="flex items-center gap-1.5 text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
         <span className="text-primary">{icon}</span>
         {label}
       </div>
-      <div className={`mt-1 truncate text-[15px] font-semibold text-foreground/95 ${mono ? "metric-num tabular-nums" : ""}`}>{children}</div>
+      <div className={`mt-1 truncate text-[0.9375rem] font-semibold text-foreground/95 ${mono ? "metric-num tabular-nums" : ""}`}>{children}</div>
     </div>
   );
 }
@@ -564,7 +564,7 @@ function RGauge({ r, tone }: { r: number; tone: "pos" | "neg" | "flat" }) {
           {r ? `${r > 0 ? "+" : ""}${r.toFixed(2)}R` : "—"}
         </text>
       </svg>
-      <div className="-mt-1 text-[9px] font-semibold uppercase tracking-[0.3em] text-white/50">R multiple</div>
+      <div className="-mt-1 text-[0.5625rem] font-semibold uppercase tracking-[0.3em] text-white/50">R multiple</div>
     </div>
   );
 }
@@ -572,9 +572,9 @@ function RGauge({ r, tone }: { r: number; tone: "pos" | "neg" | "flat" }) {
 function TapeEnd({ label, time, price, right }: { label: string; time?: string; price?: number; right?: boolean }) {
   return (
     <div className={`shrink-0 ${right ? "text-right" : ""}`}>
-      <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">{label}</div>
+      <div className="text-[0.625rem] font-semibold uppercase tracking-[0.2em] text-muted-foreground">{label}</div>
       <div className="metric-num mt-0.5 text-lg font-bold tabular-nums">{time ?? "—"}</div>
-      <div className="metric-num text-[12px] tabular-nums text-muted-foreground">{price ?? ""}</div>
+      <div className="metric-num text-[0.75rem] tabular-nums text-muted-foreground">{price ?? ""}</div>
     </div>
   );
 }
@@ -583,8 +583,8 @@ function Tile({ icon, label, value, tone = "flat" }: { icon: React.ReactNode; la
   const c = tone === "pos" ? "text-primary" : tone === "neg" ? "text-destructive" : "text-foreground";
   return (
     <div className="min-w-0 rounded-2xl border border-foreground/10 bg-foreground/[0.03] px-4 py-3">
-      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{icon}{label}</div>
-      <div className={`metric-num mt-1.5 truncate text-[19px] font-bold tabular-nums ${c}`}>{value}</div>
+      <div className="flex items-center gap-1.5 text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{icon}{label}</div>
+      <div className={`metric-num mt-1.5 truncate text-[1.1875rem] font-bold tabular-nums ${c}`}>{value}</div>
     </div>
   );
 }
@@ -595,8 +595,8 @@ function ReviewCell({ icon, label, value, tone = "flat" }: { icon: React.ReactNo
     <div className="flex items-center gap-3 bg-background/40 px-4 py-3">
       <span className="text-muted-foreground">{icon}</span>
       <div className="min-w-0">
-        <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</div>
-        <div className={`truncate text-[14px] font-semibold ${c}`}>{value}</div>
+        <div className="text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</div>
+        <div className={`truncate text-[0.875rem] font-semibold ${c}`}>{value}</div>
       </div>
     </div>
   );
@@ -606,7 +606,7 @@ function TicketRow({ k, v }: { k: string; v: string }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
       <dt className="text-muted-foreground">{k}</dt>
-      <span className="mx-1 h-px flex-1 translate-y-[-3px] border-b border-dotted border-foreground/15" />
+      <span className="mx-1 h-px flex-1 translate-y-[-0.1875rem] border-b border-dotted border-foreground/15" />
       <dd className="max-w-[55%] truncate text-right font-semibold text-foreground/95">{v}</dd>
     </div>
   );
@@ -626,7 +626,7 @@ function HeroTile({
   const toneClass = tone === "pos" ? "text-primary" : tone === "neg" ? "text-destructive" : "text-foreground";
   return (
     <div className="td-hero-tile min-w-0 px-5 py-3.5 sm:px-8">
-      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+      <div className="flex items-center gap-1.5 text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
         {icon}
         {label}
       </div>

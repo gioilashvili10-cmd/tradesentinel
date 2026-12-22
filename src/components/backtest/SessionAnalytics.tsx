@@ -145,7 +145,7 @@ function analyse(trs: Tr[], start: number) {
 
 /* ------------------------------------------------------------------- pieces */
 const Eyebrow = ({ children }: { children: React.ReactNode }) => (
-  <div className="text-[10.5px] font-medium uppercase tracking-[0.18em] text-muted-foreground">{children}</div>
+  <div className="text-[0.65625rem] font-medium uppercase tracking-[0.18em] text-muted-foreground">{children}</div>
 );
 const dayLabel = (t: number) => new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
@@ -248,7 +248,7 @@ function NetBars({ items, h = 110, labelEvery = 1, fmtLabel, gap = 4 }: { items:
           );
         })}
       </div>
-      <div className="mt-2.5 flex text-[10.5px] text-muted-foreground" style={{ gap }}>
+      <div className="mt-2.5 flex text-[0.65625rem] text-muted-foreground" style={{ gap }}>
         {items.map((it, i) => (
           <div key={it.k} className="flex-1 text-center">{i % labelEvery === 0 ? (fmtLabel ? fmtLabel(it.k) : it.k) : ""}</div>
         ))}
@@ -270,13 +270,13 @@ function Histogram({ values }: { values: number[] }) {
   const max = Math.max(1, ...bins.map((b) => b.n));
   return (
     <div>
-      <div className="flex items-end gap-[4px]" style={{ height: 110 }}>
+      <div className="flex items-end gap-[0.25rem]" style={{ height: 110 }}>
         {bins.map((b, i) => (
           <div key={i} className="flex-1 rounded-t-[2px] opacity-80 transition-opacity duration-150 hover:opacity-100" title={`${money(b.a, true)} → ${money(b.b, true)}: ${b.n} trade${b.n === 1 ? "" : "s"}`}
             style={{ height: b.n ? `${Math.max(5, (b.n / max) * 100)}%` : 2, background: b.n ? ((b.a + b.b) / 2 >= 0 ? INK(0.9) : NEG) : INK(0.1) }} />
         ))}
       </div>
-      <div className="mt-2.5 flex justify-between text-[10.5px] tabular-nums text-muted-foreground">
+      <div className="mt-2.5 flex justify-between text-[0.65625rem] tabular-nums text-muted-foreground">
         <span>{bins.length ? compact(bins[0].a) : ""}</span>
         <span>{bins.length ? compact(bins[bins.length - 1].b) : ""}</span>
       </div>
@@ -290,14 +290,14 @@ function Rows({ rows }: { rows: { k: string; n: number; net: number; wr?: number
     <div className="space-y-5">
       {rows.map((r) => (
         <div key={r.k}>
-          <div className="flex items-baseline justify-between gap-3 text-[13px]">
+          <div className="flex items-baseline justify-between gap-3 text-[0.8125rem]">
             <span className="capitalize">{r.k}</span>
             <span className={cn("tabular-nums", r.net >= 0 ? "text-primary" : "text-destructive")}>{money(r.net, true)}</span>
           </div>
           <div className="mt-2 h-[2px] overflow-hidden rounded-full" style={{ background: INK(0.08) }}>
             <div className="h-full rounded-full" style={{ width: `${(r.n / tot) * 100}%`, background: r.net >= 0 ? INK(0.75) : NEG }} />
           </div>
-          <div className="mt-1.5 text-[11.5px] text-muted-foreground">{r.n} trade{r.n === 1 ? "" : "s"}{r.wr != null ? ` · ${r.wr.toFixed(0)}% win rate` : ""}</div>
+          <div className="mt-1.5 text-[0.71875rem] text-muted-foreground">{r.n} trade{r.n === 1 ? "" : "s"}{r.wr != null ? ` · ${r.wr.toFixed(0)}% win rate` : ""}</div>
         </div>
       ))}
     </div>
@@ -308,7 +308,7 @@ function Block({ title, note, children, className }: { title: string; note?: Rea
   return (
     <section className={className}>
       <Eyebrow>{title}</Eyebrow>
-      <div className="mb-5 mt-1.5 min-h-[18px] text-[12.5px] text-muted-foreground">{note}</div>
+      <div className="mb-5 mt-1.5 min-h-[1.125rem] text-[0.78125rem] text-muted-foreground">{note}</div>
       {children}
     </section>
   );
@@ -318,13 +318,13 @@ function Stat({ label, value, sub, meter }: { label: string; value: string; sub?
   return (
     <div>
       <Eyebrow>{label}</Eyebrow>
-      <div className="mt-2.5 text-[28px] font-medium leading-none tracking-tight tabular-nums">{value}</div>
+      <div className="mt-2.5 text-[1.75rem] font-medium leading-none tracking-tight tabular-nums">{value}</div>
       {meter != null && (
         <div className="mt-3.5 h-[2px] overflow-hidden rounded-full" style={{ background: INK(0.08) }}>
           <div className="h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, meter))}%`, background: INK(0.8) }} />
         </div>
       )}
-      {sub ? <div className="mt-3 text-[12px] leading-snug text-muted-foreground">{sub}</div> : null}
+      {sub ? <div className="mt-3 text-[0.75rem] leading-snug text-muted-foreground">{sub}</div> : null}
     </div>
   );
 }
@@ -332,8 +332,8 @@ function Stat({ label, value, sub, meter }: { label: string; value: string; sub?
 function Line({ k, v }: { k: string; v: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-3" style={{ borderBottom: `1px solid ${INK(0.06)}` }}>
-      <span className="text-[13px] text-muted-foreground">{k}</span>
-      <span className="text-[13.5px] tabular-nums">{v}</span>
+      <span className="text-[0.8125rem] text-muted-foreground">{k}</span>
+      <span className="text-[0.84375rem] tabular-nums">{v}</span>
     </div>
   );
 }
@@ -378,14 +378,14 @@ export function SessionAnalytics({ rec, nameOf }: { rec: SessionRec; nameOf: (re
     <Card className="dashboard-widget mt-4 p-6 sm:p-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="text-[15px] font-medium tracking-tight">Analytics</div>
-          <div className="mt-1 text-[12px] text-muted-foreground">{rec.name}{a.n ? ` · ${a.n} trade${a.n === 1 ? "" : "s"}${fills !== a.n ? ` · ${fills} fills` : ""} · ${a.days} trading day${a.days === 1 ? "" : "s"}` : ""}</div>
+          <div className="text-[0.9375rem] font-medium tracking-tight">Analytics</div>
+          <div className="mt-1 text-[0.75rem] text-muted-foreground">{rec.name}{a.n ? ` · ${a.n} trade${a.n === 1 ? "" : "s"}${fills !== a.n ? ` · ${fills} fills` : ""} · ${a.days} trading day${a.days === 1 ? "" : "s"}` : ""}</div>
         </div>
         {a.n > 0 && (
           <div role="tablist" aria-label="Analytics sections" className="flex gap-6">
             {tabs.map(([k, label]) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-                className={cn("relative pb-2 text-[13px] transition-colors", tab === k ? "text-foreground" : "text-muted-foreground hover:text-foreground")}>
+                className={cn("relative pb-2 text-[0.8125rem] transition-colors", tab === k ? "text-foreground" : "text-muted-foreground hover:text-foreground")}>
                 {label}
                 <span className="absolute inset-x-0 bottom-0 h-px transition-opacity" style={{ background: INK(0.9), opacity: tab === k ? 1 : 0 }} />
               </button>
@@ -395,15 +395,15 @@ export function SessionAnalytics({ rec, nameOf }: { rec: SessionRec; nameOf: (re
       </div>
 
       {a.n === 0 ? (
-        <p className="py-16 text-center text-[13px] text-muted-foreground">No closed trades yet. Open the chart and take a few.</p>
+        <p className="py-16 text-center text-[0.8125rem] text-muted-foreground">No closed trades yet. Open the chart and take a few.</p>
       ) : tab === "overview" ? (
         <div className="mt-10 sm:mt-12">
           <Eyebrow>{hv == null ? "Net P&L" : hv === 0 ? "Start" : `Trade ${hv} · ${dayLabel(trs[hv - 1].closedAt)}`}</Eyebrow>
           <div className="mt-3 flex flex-wrap items-baseline gap-x-5 gap-y-1">
-            <div className="text-[44px] font-medium leading-none tracking-tight tabular-nums sm:text-[54px]">{money(heroNet, true)}</div>
-            <div className="text-[14px] tabular-nums text-muted-foreground">{heroPct >= 0 ? "+" : ""}{heroPct.toFixed(2)}%</div>
+            <div className="text-[2.75rem] font-medium leading-none tracking-tight tabular-nums sm:text-[3.375rem]">{money(heroNet, true)}</div>
+            <div className="text-[0.875rem] tabular-nums text-muted-foreground">{heroPct >= 0 ? "+" : ""}{heroPct.toFixed(2)}%</div>
           </div>
-          <div className="mt-3 h-[18px] text-[12.5px] tabular-nums text-muted-foreground">
+          <div className="mt-3 h-[1.125rem] text-[0.78125rem] tabular-nums text-muted-foreground">
             {hv == null ? `Balance ${money(a.eq[a.eq.length - 1])} · started at ${money(rec.startBalance)}` : `Balance ${money(a.eq[hv])}${hvTrade ? ` · this trade ${money(hvTrade.net, true)}` : ""}${a.dd[hv] < 0 ? ` · ${money(a.dd[hv])} from peak` : ""}`}
           </div>
 
@@ -467,9 +467,9 @@ export function SessionAnalytics({ rec, nameOf }: { rec: SessionRec; nameOf: (re
           )}
         </div>
       ) : (
-        <div className="mt-8 max-h-[640px] overflow-auto sm:mt-10">
-          <table className="w-full min-w-[620px] text-[13px]">
-            <thead className="sticky top-0 z-[1] text-left text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground" style={{ background: "rgba(var(--bg-rgb), 0.86)", backdropFilter: "blur(10px)" }}>
+        <div className="mt-8 max-h-[40rem] overflow-auto sm:mt-10">
+          <table className="w-full min-w-[38.75rem] text-[0.8125rem]">
+            <thead className="sticky top-0 z-[1] text-left text-[0.65625rem] uppercase tracking-[0.14em] text-muted-foreground" style={{ background: "rgba(var(--bg-rgb), 0.86)", backdropFilter: "blur(0.625rem)" }}>
               <tr style={{ borderBottom: `1px solid ${INK(0.08)}` }}>
                 <th className="py-3 pr-3 font-medium">#</th><th className="px-3 py-3 font-medium">Closed</th><th className="px-3 py-3 font-medium">Side</th>
                 {multiSym && <th className="px-3 py-3 font-medium">Symbol</th>}

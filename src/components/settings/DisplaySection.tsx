@@ -38,10 +38,10 @@ function FontSelect({
 }) {
   return (
     <Select value={value} onValueChange={(v) => onChange(v as NumFontId | "inherit")}>
-      <SelectTrigger className="h-9 w-full rounded-lg border-border/50 bg-transparent text-[13px] sm:w-[210px]">
+      <SelectTrigger className="h-9 w-full rounded-lg border-border/50 bg-transparent text-[0.8125rem] sm:w-[13.125rem]">
         <SelectValue />
       </SelectTrigger>
-      <SelectContent className="min-w-[300px]">
+      <SelectContent className="min-w-[18.75rem]">
         {inheritLabel && <SelectItem value="inherit">{inheritLabel}</SelectItem>}
         {NUM_FONTS.map((f) => (
           <SelectItem key={f.id} value={f.id}>
@@ -64,8 +64,8 @@ function FontSelect({
 function Head({ title, desc }: { icon?: ReactNode; title: string; desc: string }) {
   return (
     <div>
-      <div className="text-[13px] font-medium text-foreground">{title}</div>
-      <p className="mt-0.5 max-w-[46ch] text-[11.5px] leading-snug text-muted-foreground">{desc}</p>
+      <div className="text-[0.8125rem] font-medium text-foreground">{title}</div>
+      <p className="mt-0.5 max-w-[46ch] text-[0.71875rem] leading-snug text-muted-foreground">{desc}</p>
     </div>
   );
 }
@@ -86,16 +86,16 @@ export function DisplaySection() {
           <button
             type="button"
             onClick={reset}
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-border/50 px-3.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:border-white/25 hover:text-foreground"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-border/50 px-3.5 text-[0.6875rem] font-semibold text-muted-foreground transition-colors hover:border-white/25 hover:text-foreground"
           >
             <RotateCcw className="h-3 w-3" /> Reset
           </button>
         </div>
 
         <div className="flex flex-col gap-3 border-b border-border/30 py-3 sm:flex-row sm:items-center">
-          <div className="min-w-0 sm:w-[130px]">
-            <div className="text-[13px] font-semibold text-foreground">Everywhere</div>
-            <div className="text-[11px] text-muted-foreground">Default for all pages</div>
+          <div className="min-w-0 sm:w-[8.125rem]">
+            <div className="text-[0.8125rem] font-semibold text-foreground">Everywhere</div>
+            <div className="text-[0.6875rem] text-muted-foreground">Default for all pages</div>
           </div>
           <div className="hidden flex-1 sm:block" />
           <FontSelect value={prefs.numFontAll} onChange={(v) => update({ numFontAll: (v === "inherit" ? "default" : v) as NumFontId })} />
@@ -106,9 +106,9 @@ export function DisplaySection() {
             const own = prefs.numFonts[p.key];
             return (
               <div key={p.key} className="flex flex-col gap-3 border-b border-border/20 py-2.5 sm:flex-row sm:items-center">
-                <div className="min-w-0 sm:w-[130px]">
-                  <div className="text-[13px] font-medium text-foreground">{p.label}</div>
-                  <div className="text-[11px] text-muted-foreground">{own ? "Custom" : p.key === "trade" ? "Opens when you click a trade" : "Same as everywhere"}</div>
+                <div className="min-w-0 sm:w-[8.125rem]">
+                  <div className="text-[0.8125rem] font-medium text-foreground">{p.label}</div>
+                  <div className="text-[0.6875rem] text-muted-foreground">{own ? "Custom" : p.key === "trade" ? "Opens when you click a trade" : "Same as everywhere"}</div>
                 </div>
                 <div className="hidden flex-1 sm:block" />
                 <FontSelect
@@ -146,8 +146,8 @@ export function DisplaySection() {
                   <MetricCard label="Net P/L" value="$4,820" sub="All-time" tone="positive" />
                 </div>
                 <div className="mt-2 flex items-center justify-between px-1.5 pb-0.5">
-                  <span className="text-[13px] font-semibold text-foreground">{c.name}</span>
-                  <span className="text-[11px] text-muted-foreground">{on ? "Selected" : c.hint}</span>
+                  <span className="text-[0.8125rem] font-semibold text-foreground">{c.name}</span>
+                  <span className="text-[0.6875rem] text-muted-foreground">{on ? "Selected" : c.hint}</span>
                 </div>
               </button>
             );
@@ -179,8 +179,8 @@ export function DisplaySection() {
                   <MetricCard label="Net P/L" value="$4,820" sub="All-time" tone="positive" />
                 </div>
                 <div className="mt-2 flex items-center justify-between px-1.5 pb-0.5">
-                  <span className="text-[13px] font-semibold text-foreground">{m.name}</span>
-                  <span className="text-[11px] text-muted-foreground">{on ? "Selected" : m.hint}</span>
+                  <span className="text-[0.8125rem] font-semibold text-foreground">{m.name}</span>
+                  <span className="text-[0.6875rem] text-muted-foreground">{on ? "Selected" : m.hint}</span>
                 </div>
               </button>
             );
@@ -212,8 +212,8 @@ export function DisplaySection() {
                   <WinRateCard styleOverride={s.id} compact rate={63.4} wins={19} losses={11} />
                 </div>
                 <div className="mt-2 flex items-center justify-between px-1.5 pb-0.5">
-                  <span className="text-[13px] font-semibold text-foreground">{s.name}</span>
-                  <span className="text-[11px] text-muted-foreground">{on ? "Selected" : s.hint}</span>
+                  <span className="text-[0.8125rem] font-semibold text-foreground">{s.name}</span>
+                  <span className="text-[0.6875rem] text-muted-foreground">{on ? "Selected" : s.hint}</span>
                 </div>
               </button>
             );
@@ -245,8 +245,8 @@ export function DisplaySection() {
                   <StatTile style={s.id} compact label="Narrative Success" valueText="68.0%" ringText="68%" progress={68} sub="Direction vs. execution" tone="accent" icon={<Compass className="h-4 w-4" />} />
                 </div>
                 <div className="mt-2 flex items-center justify-between px-1.5 pb-0.5">
-                  <span className="text-[13px] font-semibold text-foreground">{s.name}</span>
-                  <span className="text-[11px] text-muted-foreground">{on ? "Selected" : s.hint}</span>
+                  <span className="text-[0.8125rem] font-semibold text-foreground">{s.name}</span>
+                  <span className="text-[0.6875rem] text-muted-foreground">{on ? "Selected" : s.hint}</span>
                 </div>
               </button>
             );
@@ -278,8 +278,8 @@ export function DisplaySection() {
                   <ScoreView compact style={c.id} score={84.51} dims={PREVIEW_DIMS} />
                 </div>
                 <div className="mt-2 flex items-center justify-between px-1.5 pb-0.5">
-                  <span className="text-[13px] font-semibold text-foreground">{c.name}</span>
-                  <span className="text-[11px] text-muted-foreground">{on ? "Selected" : c.hint}</span>
+                  <span className="text-[0.8125rem] font-semibold text-foreground">{c.name}</span>
+                  <span className="text-[0.6875rem] text-muted-foreground">{on ? "Selected" : c.hint}</span>
                 </div>
               </button>
             );

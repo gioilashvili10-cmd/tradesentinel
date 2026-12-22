@@ -40,8 +40,8 @@ function useCountUp(target: number, duration = 700) {
 }
 
 const DOT_CLASS: Record<ComplianceState, string> = {
-  compliant: "bg-primary shadow-[0_0_8px_rgba(var(--theme-ui-rgb),calc(0.9*var(--glow)))]",
-  broken: "bg-destructive shadow-[0_0_8px_currentColor]",
+  compliant: "bg-primary shadow-[0_0_0.5rem_rgba(var(--theme-ui-rgb),calc(0.9*var(--glow)))]",
+  broken: "bg-destructive shadow-[0_0_0.5rem_currentColor]",
   unreviewed: "bg-foreground/15",
 };
 
@@ -78,7 +78,7 @@ export function DisciplineStreakCard({ trades }: { trades: Trade[] }) {
       />
 
       <div className="relative grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-        <div className="flex min-w-0 items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+        <div className="flex min-w-0 items-center gap-2 text-[0.6875rem] font-semibold uppercase tracking-widest text-muted-foreground">
           {clean ? (
             <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-primary" />
           ) : (
@@ -89,7 +89,7 @@ export function DisciplineStreakCard({ trades }: { trades: Trade[] }) {
         <Link
           to="/discipline"
           aria-label="Edit discipline rules"
-          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border/60 bg-background/50 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
+          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border/60 bg-background/50 px-2 py-1 text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
         >
           <Settings2 className="h-3 w-3" /> Rules
         </Link>
@@ -106,13 +106,13 @@ export function DisciplineStreakCard({ trades }: { trades: Trade[] }) {
           <div className="text-xs font-semibold text-foreground/80">
             clean trade{streak.current === 1 ? "" : "s"} in a row
           </div>
-          <div className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
+          <div className="mt-0.5 flex items-center gap-1 text-[0.6875rem] text-muted-foreground">
             <Trophy className="h-3 w-3 shrink-0 text-primary" /> Best:{" "}
             <span className="metric-num tabular-nums text-foreground/90">{streak.best}</span>
           </div>
         </div>
         {clean && (
-          <Flame className="ml-auto h-8 w-8 shrink-0 animate-pulse text-primary drop-shadow-[0_0_10px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]" />
+          <Flame className="ml-auto h-8 w-8 shrink-0 animate-pulse text-primary drop-shadow-[0_0_0.625rem_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]" />
         )}
       </div>
 
@@ -121,11 +121,11 @@ export function DisciplineStreakCard({ trades }: { trades: Trade[] }) {
         <CalendarCheck
           className={`h-3.5 w-3.5 shrink-0 ${dayStreak.current > 0 ? "text-primary" : "text-muted-foreground"}`}
         />
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-[0.6875rem] text-muted-foreground">
           <span className="metric-num tabular-nums text-foreground/95">{dayStreak.current}</span>{" "}
           day{dayStreak.current === 1 ? "" : "s"} following risk rules
         </span>
-        <span className="ml-auto text-[10px] uppercase tracking-wider text-muted-foreground/80">
+        <span className="ml-auto text-[0.625rem] uppercase tracking-wider text-muted-foreground/80">
           Best {dayStreak.best}d
         </span>
       </div>
@@ -133,7 +133,7 @@ export function DisciplineStreakCard({ trades }: { trades: Trade[] }) {
 
       {/* Last 20 trades strip */}
       <div className="relative mt-4">
-        <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+        <div className="mb-1.5 text-[0.625rem] font-semibold uppercase tracking-widest text-muted-foreground">
           {streak.recent.length === 0
             ? "Recent trades"
             : `Last ${streak.recent.length} trade${streak.recent.length === 1 ? "" : "s"}`}
@@ -141,7 +141,7 @@ export function DisciplineStreakCard({ trades }: { trades: Trade[] }) {
 
         <div className="flex flex-wrap gap-1">
           {streak.recent.length === 0 ? (
-            <span className="text-[11px] text-muted-foreground/70">No trades yet.</span>
+            <span className="text-[0.6875rem] text-muted-foreground/70">No trades yet.</span>
           ) : (
             streak.recent.map((state, i) => (
               <span
@@ -170,7 +170,7 @@ export function DisciplineStreakCard({ trades }: { trades: Trade[] }) {
       </div>
 
       {!hasRules ? (
-        <div className="relative mt-4 rounded-lg border border-dashed border-border/60 bg-background/40 p-3 text-center text-[11px] text-muted-foreground">
+        <div className="relative mt-4 rounded-lg border border-dashed border-border/60 bg-background/40 p-3 text-center text-[0.6875rem] text-muted-foreground">
           Create your rule checklist to start a streak.{" "}
           <Link
             to="/discipline"
@@ -182,7 +182,7 @@ export function DisciplineStreakCard({ trades }: { trades: Trade[] }) {
       ) : (
         !clean &&
         streak.topBrokenRuleLabel && (
-          <div className="relative mt-4 rounded-lg border border-destructive/30 bg-destructive/[0.06] p-3 text-[11px] text-muted-foreground">
+          <div className="relative mt-4 rounded-lg border border-destructive/30 bg-destructive/[0.06] p-3 text-[0.6875rem] text-muted-foreground">
             <span className="font-semibold text-destructive">Streak reset.</span> The rule you break
             most often: <span className="font-semibold text-foreground/90">{streak.topBrokenRuleLabel}</span>
           </div>
@@ -190,7 +190,7 @@ export function DisciplineStreakCard({ trades }: { trades: Trade[] }) {
       )}
 
       {stats.unreviewed > 0 && (
-        <div className="relative mt-2 text-[11px] text-muted-foreground">
+        <div className="relative mt-2 text-[0.6875rem] text-muted-foreground">
           <span className="metric-num tabular-nums text-foreground/90">{stats.unreviewed}</span>{" "}
           trade{stats.unreviewed === 1 ? "" : "s"} still unreviewed — open one to complete its
           checklist.
@@ -213,7 +213,7 @@ function Stat({
     tone === "positive" ? "neon-pos" : tone === "negative" ? "neon-neg" : "text-primary";
   return (
     <div className="min-w-0">
-      <div className="truncate text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">
+      <div className="truncate text-[0.5625rem] font-semibold uppercase tracking-widest text-muted-foreground">
         {label}
       </div>
       <div className={`metric-num mt-0.5 truncate text-sm tabular-nums ${cls}`} style={{ fontWeight: 700 }}>

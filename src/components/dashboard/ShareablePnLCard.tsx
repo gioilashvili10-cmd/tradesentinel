@@ -42,7 +42,7 @@ function ChillCard({ dark, displayName, handle, todayPnl, totalBalance, showBala
         overflow: "hidden",
         fontFamily: FONT,
         color: dim(0.92),
-        padding: "96px 96px 80px",
+        padding: "6rem 6rem 5rem",
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
@@ -53,30 +53,30 @@ function ChillCard({ dark, displayName, handle, todayPnl, totalBalance, showBala
     >
       <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
         <span style={{ width: 14, height: 14, borderRadius: 99, background: tone, opacity: 0.9 }} />
-        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "0.01em", color: dim(0.62) }}>Realm</span>
+        <span style={{ fontSize: "1.75rem", fontWeight: 600, letterSpacing: "0.01em", color: dim(0.62) }}>Realm</span>
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
-        <div style={{ fontSize: 24, fontWeight: 600, letterSpacing: "0.34em", textTransform: "uppercase", color: dim(0.42) }}>Today</div>
+        <div style={{ fontSize: "1.5rem", fontWeight: 600, letterSpacing: "0.34em", textTransform: "uppercase", color: dim(0.42) }}>Today</div>
         <div style={{ marginTop: 36, fontSize: size, fontWeight: 300, letterSpacing: "-0.05em", lineHeight: 1, color: tone, whiteSpace: "nowrap" }}>
           {text}
         </div>
         <div style={{ marginTop: 52, width: 96, height: 2, borderRadius: 2, background: dim(0.16) }} />
-        <div style={{ marginTop: 40, fontSize: 28, fontWeight: 500, color: dim(0.5) }}>Group P&amp;L</div>
+        <div style={{ marginTop: 40, fontSize: "1.75rem", fontWeight: 500, color: dim(0.5) }}>Group P&amp;L</div>
         {showBalance && (
-          <div style={{ marginTop: 18, fontSize: 28, fontWeight: 500, color: dim(0.42) }}>
+          <div style={{ marginTop: 18, fontSize: "1.75rem", fontWeight: 500, color: dim(0.42) }}>
             Balance <span style={{ fontFamily: MONO, color: dim(0.7) }}>{money(totalBalance)}</span>
           </div>
         )}
       </div>
 
-      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", fontSize: 24, color: dim(0.42) }}>
+      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", fontSize: "1.5rem", color: dim(0.42) }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           {showUsername && <span style={{ fontWeight: 600, color: dim(0.7), letterSpacing: "0.02em" }}>{displayName}</span>}
-          {showUsername && <span style={{ fontFamily: MONO, fontSize: 20 }}>@{handle}</span>}
+          {showUsername && <span style={{ fontFamily: MONO, fontSize: "1.25rem" }}>@{handle}</span>}
           {!showUsername && <span style={{ fontWeight: 600, color: dim(0.6) }}>tradesentinel.co</span>}
         </div>
-        <div style={{ fontFamily: MONO, fontSize: 20 }}>
+        <div style={{ fontFamily: MONO, fontSize: "1.25rem" }}>
           {new Date().toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
         </div>
       </div>
@@ -134,7 +134,7 @@ export const ShareablePnLCard = forwardRef<HTMLDivElement, Props>(function Share
           inset: 0,
           backgroundImage:
             "linear-gradient(rgba(var(--theme-ui-rgb),0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(var(--theme-ui-rgb),0.06) 1px, transparent 1px)",
-          backgroundSize: "60px 60px",
+          backgroundSize: "3.75rem 3.75rem",
           maskImage: "radial-gradient(closest-side, black, transparent 80%)",
           pointerEvents: "none",
         }}
@@ -159,8 +159,8 @@ export const ShareablePnLCard = forwardRef<HTMLDivElement, Props>(function Share
           </svg>
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: "-0.02em" }}>Realm</div>
-          <div style={{ fontSize: 16, color: "#7ee8a8", fontWeight: 600, letterSpacing: "0.2em", textTransform: "uppercase" }}>
+          <div style={{ fontSize: "2.125rem", fontWeight: 800, letterSpacing: "-0.02em" }}>Realm</div>
+          <div style={{ fontSize: "1rem", color: "#7ee8a8", fontWeight: 600, letterSpacing: "0.2em", textTransform: "uppercase" }}>
             Made for disciplined traders
           </div>
         </div>
@@ -180,20 +180,20 @@ export const ShareablePnLCard = forwardRef<HTMLDivElement, Props>(function Share
               placeItems: "center",
               color: "#7ee8a8",
               fontWeight: 800,
-              fontSize: 22,
+              fontSize: "1.375rem",
             }}
           >
             {showUsername ? displayName.slice(0, 1) : "•"}
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ fontSize: 32, fontWeight: 800, letterSpacing: "-0.02em" }}>{showUsername ? displayName : "Trader"}</div>
-            {showUsername && <div style={{ fontSize: 18, color: "#7ee8a8", fontFamily: "'JetBrains Mono',monospace" }}>@{handle}</div>}
+            <div style={{ fontSize: "2rem", fontWeight: 800, letterSpacing: "-0.02em" }}>{showUsername ? displayName : "Trader"}</div>
+            {showUsername && <div style={{ fontSize: "1.125rem", color: "#7ee8a8", fontFamily: "'JetBrains Mono',monospace" }}>@{handle}</div>}
           </div>
         </div>
 
         <div
           style={{
-            fontSize: 22,
+            fontSize: "1.375rem",
             fontWeight: 700,
             letterSpacing: "0.4em",
             textTransform: "uppercase",
@@ -207,7 +207,7 @@ export const ShareablePnLCard = forwardRef<HTMLDivElement, Props>(function Share
         <div
           style={{
             fontFamily: "'Plus Jakarta Sans','JetBrains Mono',monospace",
-            fontSize: 180,
+            fontSize: "11.25rem",
             fontWeight: 800,
             letterSpacing: "-0.04em",
             color: numColor,
@@ -222,11 +222,11 @@ export const ShareablePnLCard = forwardRef<HTMLDivElement, Props>(function Share
           <div
             style={{
               marginTop: 12,
-              padding: "12px 28px",
+              padding: "0.75rem 1.75rem",
               borderRadius: 999,
               border: "1px solid rgba(var(--theme-ui-rgb),0.25)",
               background: "rgba(var(--theme-ui-rgb),0.05)",
-              fontSize: 22,
+              fontSize: "1.375rem",
               fontWeight: 700,
               color: "#c8ffd8",
               letterSpacing: "0.02em",
@@ -247,7 +247,7 @@ export const ShareablePnLCard = forwardRef<HTMLDivElement, Props>(function Share
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          fontSize: 20,
+          fontSize: "1.25rem",
           color: "#8b9a92",
           borderTop: "1px solid rgba(255,255,255,0.06)",
           paddingTop: 24,

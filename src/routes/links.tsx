@@ -200,7 +200,7 @@ function Editor({ session }: { session: Session }) {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1240px] px-4 py-5 sm:px-6">
+    <div className="mx-auto w-full max-w-[77.5rem] px-4 py-5 sm:px-6">
       <header className="mb-4">
         <h1 className="text-2xl font-bold tracking-tight">Links</h1>
         <p className="mt-0.5 text-sm text-muted-foreground">Your trading bio &amp; public page · Free on all plans</p>
@@ -270,12 +270,12 @@ function Editor({ session }: { session: Session }) {
             <h2 className="text-base font-semibold">Live Preview</h2>
             <Segment value={device} onChange={setDevice} options={[["desktop", <><Monitor className="mr-1 inline h-3.5 w-3.5" />Desktop</>], ["phone", <><Smartphone className="mr-1 inline h-3.5 w-3.5" />Phone</>]]} />
           </div>
-          <div className={`mx-auto overflow-hidden border border-border shadow-xl ${device === "phone" ? "max-w-[350px] rounded-[30px]" : "w-full rounded-xl"}`}>
+          <div className={`mx-auto overflow-hidden border border-border shadow-xl ${device === "phone" ? "max-w-[21.875rem] rounded-[1.875rem]" : "w-full rounded-xl"}`}>
             <div className="flex items-center gap-2 border-b border-border bg-muted px-3 py-2">
               <span className="flex gap-1.5">{["#ff5f57", "#febc2e", "#28c840"].map((c) => <i key={c} className="h-2.5 w-2.5 rounded-full" style={{ background: c }} />)}</span>
-              <span className="min-w-0 flex-1 truncate rounded-full bg-background px-3 py-0.5 text-center text-[11px] text-muted-foreground">{host}/@{draft.handle}</span>
+              <span className="min-w-0 flex-1 truncate rounded-full bg-background px-3 py-0.5 text-center text-[0.6875rem] text-muted-foreground">{host}/@{draft.handle}</span>
             </div>
-            <div className="h-[600px]">
+            <div className="h-[37.5rem]">
               <BioView data={previewData} handle={draft.handle} stats={stats} views={views} mode="preview" />
             </div>
           </div>
@@ -419,7 +419,7 @@ function Content({ data, accounts, busy, setData, setBlocks, upload }: {
                             {LINK_ICONS.map((k) => {
                               const I = k === "auto" ? null : iconFor(k, "");
                               return (
-                                <button key={k} type="button" aria-label={`Icon: ${k}`} aria-pressed={b.icon === k} onClick={() => patch(b.id, { icon: k })} className={`grid h-8 min-w-8 place-items-center rounded-lg border px-1.5 text-[11px] font-semibold ${b.icon === k ? "border-foreground bg-muted" : "border-border"}`}>
+                                <button key={k} type="button" aria-label={`Icon: ${k}`} aria-pressed={b.icon === k} onClick={() => patch(b.id, { icon: k })} className={`grid h-8 min-w-8 place-items-center rounded-lg border px-1.5 text-[0.6875rem] font-semibold ${b.icon === k ? "border-foreground bg-muted" : "border-border"}`}>
                                   {I ? <I className="h-4 w-4" /> : "Auto"}
                                 </button>
                               );

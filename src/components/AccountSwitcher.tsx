@@ -105,7 +105,7 @@ export function AccountSwitcher() {
     return (
       <>
         <button type="button" className="isl-chip" onClick={() => setOpen(true)} style={{ boxShadow: "0 0 0 1px rgba(var(--theme-ui-rgb), 0.35)", background: "rgba(var(--theme-ui-rgb), 0.08)" }}>
-          <Plus className="h-[13px] w-[13px] shrink-0" />
+          <Plus className="h-[0.8125rem] w-[0.8125rem] shrink-0" />
           <span className="isl-name truncate">Add account</span>
         </button>
         <CreateAccountDialog open={open} onOpenChange={setOpen} />
@@ -147,15 +147,15 @@ export function AccountSwitcher() {
       >
         <DropdownMenuTrigger asChild>
           <button className="isl-chip">
-            {active.firm ? <FirmMark id={active.firm} size={16} /> : <Glyph value={active.icon} className="h-[13px] w-[13px] shrink-0" />}
+            {active.firm ? <FirmMark id={active.firm} size={16} /> : <Glyph value={active.icon} className="h-[0.8125rem] w-[0.8125rem] shrink-0" />}
             <span className="isl-name truncate">{active.name}</span>
             <ChevronDown className="h-3 w-3 shrink-0 opacity-50" strokeWidth={2} />
           </button>
         </DropdownMenuTrigger>
 
-        <DropdownMenuContent align="end" sideOffset={10} className="max-h-[78vh] w-[300px] overflow-y-auto rounded-2xl border-border/50 bg-background p-1 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]">
+        <DropdownMenuContent align="end" sideOffset={10} className="max-h-[78vh] w-[18.75rem] overflow-y-auto rounded-2xl border-border/50 bg-background p-1 shadow-[0_1.875rem_5rem_-1.25rem_rgba(0,0,0,0.9)]">
           <div className="px-3 pb-1 pt-2.5">
-            <span className="text-[10px] font-medium uppercase tracking-[0.24em] text-muted-foreground/70">Accounts</span>
+            <span className="text-[0.625rem] font-medium uppercase tracking-[0.24em] text-muted-foreground/70">Accounts</span>
           </div>
 
           {/* Overall — the whole book in one line */}
@@ -168,15 +168,15 @@ export function AccountSwitcher() {
           >
             <div className="flex w-full items-center gap-3">
               <span className="grid h-8 w-8 shrink-0 place-items-center text-muted-foreground">
-                <Globe className="!h-[16px] !w-[16px]" strokeWidth={1.5} />
+                <Globe className="!h-[1rem] !w-[1rem]" strokeWidth={1.5} />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[13px] font-medium tracking-tight text-foreground">Overall</div>
+                <div className="truncate text-[0.8125rem] font-medium tracking-tight text-foreground">Overall</div>
                 <div className="mt-0.5 flex items-center gap-2">
-                  <span className="ap-mono text-[11.5px] text-muted-foreground">
+                  <span className="ap-mono text-[0.71875rem] text-muted-foreground">
                     ${accountEquity(overall, overallPnL).toLocaleString(undefined, { maximumFractionDigits: 2 })}
                   </span>
-                  {archivedCount > 0 && <span className="text-[10.5px] text-muted-foreground/60">{archivedCount} archived</span>}
+                  {archivedCount > 0 && <span className="text-[0.65625rem] text-muted-foreground/60">{archivedCount} archived</span>}
                 </div>
               </div>
               {allActive && <span aria-hidden className="h-1 w-1 shrink-0 rounded-full bg-foreground" />}
@@ -197,23 +197,23 @@ export function AccountSwitcher() {
                 className="group/row relative cursor-pointer rounded-xl px-3 py-2 focus:bg-foreground/[0.05]"
               >
                 <div className="flex w-full items-center gap-3">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-[9px]">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-[0.5625rem]">
                     {a.firm ? (
                       <FirmMark id={a.firm} size={32} />
                     ) : (
                       <span className="grid h-8 w-8 place-items-center text-muted-foreground">
-                        <Glyph value={a.icon} className="h-[16px] w-[16px] shrink-0" />
+                        <Glyph value={a.icon} className="h-[1rem] w-[1rem] shrink-0" />
                       </span>
                     )}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[13px] font-medium tracking-tight text-foreground">{a.name}</div>
+                    <div className="truncate text-[0.8125rem] font-medium tracking-tight text-foreground">{a.name}</div>
                     <div className="mt-0.5 flex items-center gap-2">
-                      <span className="ap-mono text-[11.5px] text-muted-foreground">
+                      <span className="ap-mono text-[0.71875rem] text-muted-foreground">
                         ${accountEquity(a, pnlByAccount[a.id] ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}
                       </span>
                       {!!a.payouts && a.payouts > 0 && (
-                        <span className="text-[10.5px] text-muted-foreground/60">
+                        <span className="text-[0.65625rem] text-muted-foreground/60">
                           paid out ${a.payouts.toLocaleString(undefined, { maximumFractionDigits: 0 })}
                         </span>
                       )}
@@ -222,7 +222,7 @@ export function AccountSwitcher() {
 
                   {/* the stage label and the row actions share one slot: label at rest, actions on hover */}
                   <div className="grid shrink-0 items-center justify-items-end">
-                    <span className="col-start-1 row-start-1 inline-flex items-center gap-1.5 text-[9.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground/70 transition-opacity duration-150 group-data-[highlighted]/row:opacity-0 [@media(hover:none)]:hidden">
+                    <span className="col-start-1 row-start-1 inline-flex items-center gap-1.5 text-[0.59375rem] font-medium uppercase tracking-[0.14em] text-muted-foreground/70 transition-opacity duration-150 group-data-[highlighted]/row:opacity-0 [@media(hover:none)]:hidden">
                       {isActive ? <i aria-hidden className="h-1 w-1 rounded-full bg-foreground" /> : null}
                       {a.type}
                     </span>
@@ -273,7 +273,7 @@ export function AccountSwitcher() {
               <span className="grid h-8 w-8 shrink-0 place-items-center text-muted-foreground">
                 <Plus className="!h-4 !w-4" strokeWidth={1.5} />
               </span>
-              <div className="text-[13px] font-medium tracking-tight text-foreground">New account</div>
+              <div className="text-[0.8125rem] font-medium tracking-tight text-foreground">New account</div>
             </div>
           </DropdownMenuItem>
         </DropdownMenuContent>
@@ -403,11 +403,11 @@ function EditAccountDialog({
                   aria-label={e}
                   className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-all ${
                     glyphId(icon) === e
-                      ? "border-primary bg-primary/15 shadow-[0_0_12px_rgba(var(--theme-ui-rgb),calc(0.3*var(--glow)))]"
+                      ? "border-primary bg-primary/15 shadow-[0_0_0.75rem_rgba(var(--theme-ui-rgb),calc(0.3*var(--glow)))]"
                       : "border-border/60 bg-background/40 hover:border-white/30"
                   }`}
                 >
-                  <Glyph value={e} className="h-[19px] w-[19px]" />
+                  <Glyph value={e} className="h-[1.1875rem] w-[1.1875rem]" />
                 </button>
               ))}
             </div>
@@ -417,9 +417,9 @@ function EditAccountDialog({
           <div className="space-y-2 rounded-lg border border-border/60 bg-foreground/[0.02] p-3">
             <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Rules tracked on the dashboard</div>
             <div className="grid grid-cols-3 gap-2">
-              <div className="space-y-1"><Label className="text-[10px]">Profit target</Label><Input type="number" inputMode="decimal" value={rTarget} onChange={(e) => setRTarget(e.target.value)} placeholder="none" /></div>
-              <div className="space-y-1"><Label className="text-[10px]">Max loss (MLL)</Label><Input type="number" inputMode="decimal" value={rMll} onChange={(e) => setRMll(e.target.value)} placeholder="none" /></div>
-              <div className="space-y-1"><Label className="text-[10px]">Daily loss (DLL)</Label><Input type="number" inputMode="decimal" value={rDll} onChange={(e) => setRDll(e.target.value)} placeholder="none" /></div>
+              <div className="space-y-1"><Label className="text-[0.625rem]">Profit target</Label><Input type="number" inputMode="decimal" value={rTarget} onChange={(e) => setRTarget(e.target.value)} placeholder="none" /></div>
+              <div className="space-y-1"><Label className="text-[0.625rem]">Max loss (MLL)</Label><Input type="number" inputMode="decimal" value={rMll} onChange={(e) => setRMll(e.target.value)} placeholder="none" /></div>
+              <div className="space-y-1"><Label className="text-[0.625rem]">Daily loss (DLL)</Label><Input type="number" inputMode="decimal" value={rDll} onChange={(e) => setRDll(e.target.value)} placeholder="none" /></div>
             </div>
             <Select value={rDd} onValueChange={(v) => setRDd(v as DrawdownKind)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
@@ -441,27 +441,27 @@ function EditAccountDialog({
               onChange={(e) => setPayout(e.target.value)}
               placeholder="e.g. 2500"
             />
-            <div className="grid grid-cols-3 gap-2 pt-1 text-center font-mono text-[11px]">
+            <div className="grid grid-cols-3 gap-2 pt-1 text-center font-mono text-[0.6875rem]">
               <div>
-                <div className="text-[9px] uppercase tracking-wider text-muted-foreground">Net P&amp;L</div>
+                <div className="text-[0.5625rem] uppercase tracking-wider text-muted-foreground">Net P&amp;L</div>
                 <div className={netPnL >= 0 ? "font-bold text-primary" : "font-bold text-destructive"}>
                   {netPnL >= 0 ? "+" : "−"}${Math.abs(netPnL).toLocaleString(undefined, { maximumFractionDigits: 2 })}
                 </div>
               </div>
               <div>
-                <div className="text-[9px] uppercase tracking-wider text-muted-foreground">Paid Out</div>
+                <div className="text-[0.5625rem] uppercase tracking-wider text-muted-foreground">Paid Out</div>
                 <div className="font-bold text-amber-300">
                   ${(paidOut + pendingPayout).toLocaleString(undefined, { maximumFractionDigits: 2 })}
                 </div>
               </div>
               <div>
-                <div className="text-[9px] uppercase tracking-wider text-muted-foreground">Equity</div>
+                <div className="text-[0.5625rem] uppercase tracking-wider text-muted-foreground">Equity</div>
                 <div className="font-bold text-foreground">
                   ${(equity - pendingPayout).toLocaleString(undefined, { maximumFractionDigits: 2 })}
                 </div>
               </div>
             </div>
-            <p className="text-[10px] leading-relaxed text-muted-foreground">
+            <p className="text-[0.625rem] leading-relaxed text-muted-foreground">
               Payouts lower your live equity and total balance but never change your logged P&amp;L,
               win rate or R:R stats.
             </p>
@@ -469,7 +469,7 @@ function EditAccountDialog({
               <button
                 type="button"
                 onClick={resetPayouts}
-                className="text-[10px] font-semibold text-destructive underline-offset-2 hover:underline"
+                className="text-[0.625rem] font-semibold text-destructive underline-offset-2 hover:underline"
               >
                 Clear payout history (${paidOut.toLocaleString()})
               </button>

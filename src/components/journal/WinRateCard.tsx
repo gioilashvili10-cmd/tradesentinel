@@ -23,7 +23,7 @@ export function WinRateCard({ rate, wins, losses, className, styleOverride, comp
       progress={rate}
       sub={`${wins} wins · ${losses} losses`}
       tone="accent"
-      icon={<Percent className="h-[18px] w-[18px]" />}
+      icon={<Percent className="h-[1.125rem] w-[1.125rem]" />}
       className={className}
       style={styleOverride ?? prefs.winRateStyle}
       compact={compact}

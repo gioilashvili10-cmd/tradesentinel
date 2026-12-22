@@ -58,18 +58,18 @@ function useThumb(a: Analysis): string | undefined {
 
 function Thumb({ a }: { a: Analysis }) {
   const img = useThumb(a);
-  if (!a.shots.length) return <div className="h-11 w-[68px] shrink-0 rounded-md border border-dashed border-[rgba(var(--tint-rgb),0.16)]" />;
+  if (!a.shots.length) return <div className="h-11 w-[4.25rem] shrink-0 rounded-md border border-dashed border-[rgba(var(--tint-rgb),0.16)]" />;
   return img ? (
-    <img src={img} alt="" loading="lazy" className="h-11 w-[68px] shrink-0 rounded-md object-cover ring-1 ring-[rgba(var(--tint-rgb),0.1)]" />
+    <img src={img} alt="" loading="lazy" className="h-11 w-[4.25rem] shrink-0 rounded-md object-cover ring-1 ring-[rgba(var(--tint-rgb),0.1)]" />
   ) : (
-    <div className="h-11 w-[68px] shrink-0 animate-pulse rounded-md bg-[rgba(var(--tint-rgb),0.07)]" />
+    <div className="h-11 w-[4.25rem] shrink-0 animate-pulse rounded-md bg-[rgba(var(--tint-rgb),0.07)]" />
   );
 }
 
 function Status({ a }: { a: Analysis }) {
   const m = STATUS_META[a.status];
   return (
-    <span className="inline-flex items-center gap-1.5 text-[12px] text-foreground/80">
+    <span className="inline-flex items-center gap-1.5 text-[0.75rem] text-foreground/80">
       <i className="h-1.5 w-1.5 rounded-full" style={{ background: m.color }} />
       {m.label}
     </span>
@@ -84,7 +84,7 @@ function Switch({ view, onChange }: { view: View; onChange: (v: View) => void })
           key={v}
           onClick={() => onChange(v)}
           aria-pressed={view === v}
-          className={`rounded px-3 py-1 text-[12.5px] capitalize transition-colors ${view === v ? "bg-[rgba(var(--tint-rgb),0.12)] text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+          className={`rounded px-3 py-1 text-[0.78125rem] capitalize transition-colors ${view === v ? "bg-[rgba(var(--tint-rgb),0.12)] text-foreground" : "text-muted-foreground hover:text-foreground"}`}
         >
           {v}
         </button>
@@ -134,7 +134,7 @@ function Section({ label, count, children, open, onToggle, onRename }: { label: 
         ) : (
           <span className="jd-label flex-1 truncate">{label}</span>
         )}
-        <span className="metric-num text-[11px] text-muted-foreground">{count}</span>
+        <span className="metric-num text-[0.6875rem] text-muted-foreground">{count}</span>
       </button>
       {open && <div className="mb-2 ml-3 border-l border-[rgba(var(--tint-rgb),0.07)] pl-1.5">{children}</div>}
     </div>
@@ -176,17 +176,17 @@ function AccuracyLine({ analyses }: { analyses: Analysis[] }) {
       <div className="flex items-end justify-between">
         <div>
           <div className="jd-label">Prediction accuracy</div>
-          <div className="mt-1 text-[11.5px] text-muted-foreground">{n >= 2 ? (hi != null ? `${cur.name} · ${dayText(cur.day).replace(/, \d{4}$/, "")}` : `${n} decided calls`) : "Running success rate"}</div>
+          <div className="mt-1 text-[0.71875rem] text-muted-foreground">{n >= 2 ? (hi != null ? `${cur.name} · ${dayText(cur.day).replace(/, \d{4}$/, "")}` : `${n} decided calls`) : "Running success rate"}</div>
         </div>
         {cur && n >= 2 && (
-          <div className="metric-num text-[40px] font-light leading-none tracking-[-0.04em]">
-            {Math.round(cur.pct)}<span className="ml-0.5 text-[15px] opacity-55">%</span>
+          <div className="metric-num text-[2.5rem] font-light leading-none tracking-[-0.04em]">
+            {Math.round(cur.pct)}<span className="ml-0.5 text-[0.9375rem] opacity-55">%</span>
           </div>
         )}
       </div>
       <div className="mt-4">
         {n < 2 ? (
-          <p className="rounded-xl border border-dashed border-[rgba(var(--tint-rgb),0.14)] px-4 py-7 text-center text-[12.5px] text-muted-foreground">Mark at least two analyses as correct, partial or incorrect to see your accuracy over time.</p>
+          <p className="rounded-xl border border-dashed border-[rgba(var(--tint-rgb),0.14)] px-4 py-7 text-center text-[0.78125rem] text-muted-foreground">Mark at least two analyses as correct, partial or incorrect to see your accuracy over time.</p>
         ) : (
           <svg
             viewBox={`0 0 ${W} ${H}`}
@@ -241,8 +241,8 @@ function WeekPanel({ analyses, reviews, onOpen }: { analyses: Analysis[]; review
   return (
     <aside className="hidden min-h-0 overflow-y-auto overscroll-contain pl-1 xl:block" aria-label="This week">
       <div className="flex items-baseline justify-between">
-        <h3 className="text-[15px] font-semibold tracking-tight">This week</h3>
-        <span className="text-[11.5px] text-muted-foreground">{fmt(days[0])} – {fmt(days[6])}</span>
+        <h3 className="text-[0.9375rem] font-semibold tracking-tight">This week</h3>
+        <span className="text-[0.71875rem] text-muted-foreground">{fmt(days[0])} – {fmt(days[6])}</span>
       </div>
       <div className="mt-3 grid grid-cols-7 gap-1.5">
         {days.map((d) => {
@@ -251,8 +251,8 @@ function WeekPanel({ analyses, reviews, onOpen }: { analyses: Analysis[]; review
           const n = perDay.get(k) ?? 0;
           return (
             <div key={k} className={`flex flex-col items-center rounded-lg border py-2 ${isToday ? "border-[rgba(var(--tint-rgb),0.45)] bg-[rgba(var(--tint-rgb),0.06)]" : "border-[rgba(var(--tint-rgb),0.08)]"}`}>
-              <span className="text-[10px] text-muted-foreground">{d.toLocaleDateString(undefined, { weekday: "short" })}</span>
-              <span className="metric-num mt-0.5 text-[15px] font-semibold">{d.getDate()}</span>
+              <span className="text-[0.625rem] text-muted-foreground">{d.toLocaleDateString(undefined, { weekday: "short" })}</span>
+              <span className="metric-num mt-0.5 text-[0.9375rem] font-semibold">{d.getDate()}</span>
               <span className="mt-1.5 flex h-1.5 gap-0.5" aria-hidden>
                                 {n > 0 && <i className="h-1.5 w-1.5 rounded-sm bg-foreground/40" />}
               </span>
@@ -260,22 +260,22 @@ function WeekPanel({ analyses, reviews, onOpen }: { analyses: Analysis[]; review
           );
         })}
       </div>
-      <p className="mt-3 text-[12.5px] text-muted-foreground">{nA} {nA === 1 ? "analysis" : "analyses"} this week</p>
+      <p className="mt-3 text-[0.78125rem] text-muted-foreground">{nA} {nA === 1 ? "analysis" : "analyses"} this week</p>
 
       <div className="mt-7 flex items-baseline justify-between">
-        <h3 className="text-[15px] font-semibold tracking-tight">Recent</h3>
+        <h3 className="text-[0.9375rem] font-semibold tracking-tight">Recent</h3>
       </div>
       <ul className="mt-2 divide-y divide-[rgba(var(--tint-rgb),0.06)] rounded-xl border border-[rgba(var(--tint-rgb),0.08)]">
-        {recent.length === 0 && <li className="px-3.5 py-3 text-[12.5px] text-muted-foreground">Nothing yet. Create your first analysis from the library.</li>}
+        {recent.length === 0 && <li className="px-3.5 py-3 text-[0.78125rem] text-muted-foreground">Nothing yet. Create your first analysis from the library.</li>}
         {recent.map((a) => (
           <li key={a.id}>
             <button onClick={() => onOpen(a.id)} className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left transition-colors hover:bg-[rgba(var(--tint-rgb),0.05)]">
               <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px]">{a.name}</span>
-                <span className="block text-[11px] text-muted-foreground">{dayText(a.day)}</span>
+                <span className="block truncate text-[0.8125rem]">{a.name}</span>
+                <span className="block text-[0.6875rem] text-muted-foreground">{dayText(a.day)}</span>
               </span>
-              <span className="metric-num text-[11.5px] text-muted-foreground">{a.shots.length}</span>
+              <span className="metric-num text-[0.71875rem] text-muted-foreground">{a.shots.length}</span>
             </button>
           </li>
         ))}
@@ -448,8 +448,8 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
           </button>
           <button onClick={() => pick(nid, a.id)} aria-current={on ? "true" : undefined} title={a.name} className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pr-1 text-left">
             <FileText className={`h-3.5 w-3.5 shrink-0 ${on ? "text-foreground" : "text-muted-foreground"}`} strokeWidth={1.6} />
-            <span className={`min-w-0 flex-1 truncate text-[12.5px] ${on ? "text-foreground" : "text-foreground/80"}`}>{a.name}</span>
-            <span className="metric-num shrink-0 text-[11px] text-muted-foreground group-hover:hidden">{a.shots.length || ""}</span>
+            <span className={`min-w-0 flex-1 truncate text-[0.78125rem] ${on ? "text-foreground" : "text-foreground/80"}`}>{a.name}</span>
+            <span className="metric-num shrink-0 text-[0.6875rem] text-muted-foreground group-hover:hidden">{a.shots.length || ""}</span>
           </button>
           <span className="mr-1 hidden shrink-0 items-center group-focus-within:flex group-hover:flex">
             <button onClick={() => togglePin(a.id)} title={pinnedNow ? "Unpin" : "Pin"} aria-label={pinnedNow ? "Unpin" : "Pin"} className="grid h-6 w-6 place-items-center rounded text-muted-foreground transition-colors hover:text-foreground">
@@ -470,7 +470,7 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
               const sOn = selected === sid;
               return (
                 <li key={s.id}>
-                  <button onClick={() => pick(sid, a.id)} title={s.caption || `Screenshot ${i + 1}`} className={`flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[12px] transition-colors ${sOn ? "bg-[rgba(var(--tint-rgb),0.1)] text-foreground" : "text-muted-foreground hover:bg-[rgba(var(--tint-rgb),0.05)] hover:text-foreground"}`}>
+                  <button onClick={() => pick(sid, a.id)} title={s.caption || `Screenshot ${i + 1}`} className={`flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[0.75rem] transition-colors ${sOn ? "bg-[rgba(var(--tint-rgb),0.1)] text-foreground" : "text-muted-foreground hover:bg-[rgba(var(--tint-rgb),0.05)] hover:text-foreground"}`}>
                     <ImageIcon className="h-3 w-3 shrink-0" strokeWidth={1.6} />
                     <span className="min-w-0 truncate">{s.caption || `Screenshot ${i + 1}`}</span>
                   </button>
@@ -505,9 +505,9 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
             }}
             placeholder={nextAnalysisName()}
             aria-label="Analysis name"
-            className="h-8 min-w-0 flex-1 rounded-md border border-[rgba(var(--tint-rgb),0.2)] bg-transparent px-2.5 text-[12.5px] outline-none focus:border-[rgba(var(--tint-rgb),0.45)]"
+            className="h-8 min-w-0 flex-1 rounded-md border border-[rgba(var(--tint-rgb),0.2)] bg-transparent px-2.5 text-[0.78125rem] outline-none focus:border-[rgba(var(--tint-rgb),0.45)]"
           />
-          <button onClick={() => void create()} className="h-8 rounded-md border border-[rgba(var(--tint-rgb),0.2)] px-2.5 text-[12.5px] hover:bg-[rgba(var(--tint-rgb),0.07)]">Create</button>
+          <button onClick={() => void create()} className="h-8 rounded-md border border-[rgba(var(--tint-rgb),0.2)] px-2.5 text-[0.78125rem] hover:bg-[rgba(var(--tint-rgb),0.07)]">Create</button>
           <button onClick={() => setNaming(false)} aria-label="Cancel" className="grid h-8 w-7 place-items-center text-muted-foreground hover:text-foreground"><X className="h-3.5 w-3.5" /></button>
         </div>
       )}
@@ -518,10 +518,10 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search files…"
           aria-label="Search files"
-          className="h-8 w-full rounded-md border border-[rgba(var(--tint-rgb),0.1)] bg-transparent pl-8 pr-2 text-[12.5px] outline-none transition-colors placeholder:text-muted-foreground focus:border-[rgba(var(--tint-rgb),0.35)]"
+          className="h-8 w-full rounded-md border border-[rgba(var(--tint-rgb),0.1)] bg-transparent pl-8 pr-2 text-[0.78125rem] outline-none transition-colors placeholder:text-muted-foreground focus:border-[rgba(var(--tint-rgb),0.35)]"
         />
       </div>
-      <div className="mb-3 flex items-center gap-1 px-1 text-[11.5px] text-muted-foreground">
+      <div className="mb-3 flex items-center gap-1 px-1 text-[0.71875rem] text-muted-foreground">
         <select value={group} onChange={(e) => setGroup(e.target.value as Group)} aria-label="Group by" className="h-7 flex-1 rounded-md border border-[rgba(var(--tint-rgb),0.1)] bg-transparent px-1.5 outline-none hover:text-foreground">
           <option value="date">By month</option>
           <option value="status">By status</option>
@@ -534,9 +534,9 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
       </div>
 
       {analyses.length === 0 ? (
-        <p className="px-2 text-[12.5px] leading-relaxed text-muted-foreground">No files yet. Create an analysis, then add screenshots to it here or from the Whiteboard.</p>
+        <p className="px-2 text-[0.78125rem] leading-relaxed text-muted-foreground">No files yet. Create an analysis, then add screenshots to it here or from the Whiteboard.</p>
       ) : filtered.length === 0 ? (
-        <p className="px-2 text-[12.5px] text-muted-foreground">Nothing matches “{query}”.</p>
+        <p className="px-2 text-[0.78125rem] text-muted-foreground">Nothing matches “{query}”.</p>
       ) : (
         <div className="space-y-0.5">
           {pinned.length > 0 && (
@@ -562,15 +562,15 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
   /* ---------- list + timeline ---------- */
   const fileRow = (a: Analysis) => (
     <li key={a.id}>
-      <button onClick={() => onOpen(a.id)} className="group grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-b border-[rgba(var(--tint-rgb),0.06)] px-3 py-3 text-left transition-colors hover:bg-[rgba(var(--tint-rgb),0.04)] md:grid-cols-[auto_minmax(0,1fr)_120px_90px_60px]">
+      <button onClick={() => onOpen(a.id)} className="group grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-b border-[rgba(var(--tint-rgb),0.06)] px-3 py-3 text-left transition-colors hover:bg-[rgba(var(--tint-rgb),0.04)] md:grid-cols-[auto_minmax(0,1fr)_7.5rem_5.625rem_3.75rem]">
         <Thumb a={a} />
         <span className="min-w-0">
-          <span className="block truncate text-[14px] font-medium tracking-tight" title={a.name}>{a.name}</span>
-          <span className="block text-[11.5px] text-muted-foreground md:hidden">{dayText(a.day)} · {a.shots.length} shots</span>
+          <span className="block truncate text-[0.875rem] font-medium tracking-tight" title={a.name}>{a.name}</span>
+          <span className="block text-[0.71875rem] text-muted-foreground md:hidden">{dayText(a.day)} · {a.shots.length} shots</span>
         </span>
         <span className="hidden md:block"><Status a={a} /></span>
-        <span className="hidden text-[12px] text-muted-foreground md:block">{a.bias ?? "—"}</span>
-        <span className="metric-num hidden text-right text-[12px] text-muted-foreground md:block">{a.shots.length}</span>
+        <span className="hidden text-[0.75rem] text-muted-foreground md:block">{a.bias ?? "—"}</span>
+        <span className="metric-num hidden text-right text-[0.75rem] text-muted-foreground md:block">{a.shots.length}</span>
       </button>
     </li>
   );
@@ -578,11 +578,11 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
   const listView = (
     <div className="min-w-0">
       {sorted.length === 0 ? (
-        <p className="py-14 text-center text-[13px] text-muted-foreground">{analyses.length === 0 ? "No analyses yet." : "Nothing matches the search."}</p>
+        <p className="py-14 text-center text-[0.8125rem] text-muted-foreground">{analyses.length === 0 ? "No analyses yet." : "Nothing matches the search."}</p>
       ) : (
         <>
-          <div className="hidden grid-cols-[auto_minmax(0,1fr)_120px_90px_60px] gap-3 border-b border-[rgba(var(--tint-rgb),0.08)] px-3 pb-2 md:grid">
-            <span className="w-[68px]" />
+          <div className="hidden grid-cols-[auto_minmax(0,1fr)_7.5rem_5.625rem_3.75rem] gap-3 border-b border-[rgba(var(--tint-rgb),0.08)] px-3 pb-2 md:grid">
+            <span className="w-[4.25rem]" />
             <span className="jd-label">Name</span>
             <span className="jd-label">Status</span>
             <span className="jd-label">Bias</span>
@@ -602,15 +602,15 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
     return (
       <div className="min-w-0">
         {keys.length === 0 ? (
-          <p className="py-14 text-center text-[13px] text-muted-foreground">{analyses.length === 0 ? "No analyses yet." : "Nothing matches the search."}</p>
+          <p className="py-14 text-center text-[0.8125rem] text-muted-foreground">{analyses.length === 0 ? "No analyses yet." : "Nothing matches the search."}</p>
         ) : (
           <ol className="relative ml-1.5 border-l border-[rgba(var(--tint-rgb),0.1)] pl-6">
             {keys.map((k) => (
               <li key={k} className="relative pb-7">
-                <span className="absolute -left-[29px] top-1.5 h-2 w-2 rounded-full" style={{ background: written.has(k) ? "var(--theme-metric-accent)" : `${TINT}0.3)` }} />
+                <span className="absolute -left-[1.8125rem] top-1.5 h-2 w-2 rounded-full" style={{ background: written.has(k) ? "var(--theme-metric-accent)" : `${TINT}0.3)` }} />
                 <div className="mb-1 flex items-baseline gap-3">
-                  <span className="text-[14px] font-medium">{dayText(k)}</span>
-                  {written.has(k) && <span className="jd-label !text-[9.5px]">Review written</span>}
+                  <span className="text-[0.875rem] font-medium">{dayText(k)}</span>
+                  {written.has(k) && <span className="jd-label !text-[0.59375rem]">Review written</span>}
                 </div>
                 <ul>{days.get(k)!.map(fileRow)}</ul>
               </li>
@@ -622,7 +622,7 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
   }, [sorted, reviews, analyses.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div ref={wsRef} style={{ ["--lib-w" as string]: `${libW}px`, ...(wsH ? { ["--ws-h" as string]: `${wsH}px` } : {}) }} className={`jd-neutral relative grid gap-5 lg:h-[var(--ws-h,calc(100dvh-9.25rem))] lg:min-h-[420px] lg:grid-rows-1 ${view !== "graph" || !selected ? "lg:grid-cols-[var(--lib-w)_minmax(0,1fr)] xl:grid-cols-[var(--lib-w)_minmax(0,1fr)_300px]" : "lg:grid-cols-[var(--lib-w)_minmax(0,1fr)]"}`}>
+    <div ref={wsRef} style={{ ["--lib-w" as string]: `${libW}px`, ...(wsH ? { ["--ws-h" as string]: `${wsH}px` } : {}) }} className={`jd-neutral relative grid gap-5 lg:h-[var(--ws-h,calc(100dvh-9.25rem))] lg:min-h-[26.25rem] lg:grid-rows-1 ${view !== "graph" || !selected ? "lg:grid-cols-[var(--lib-w)_minmax(0,1fr)] xl:grid-cols-[var(--lib-w)_minmax(0,1fr)_18.75rem]" : "lg:grid-cols-[var(--lib-w)_minmax(0,1fr)]"}`}>
       {explorer}
       <div
         role="separator"
@@ -645,7 +645,7 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
         className="group absolute bottom-0 top-0 z-20 hidden w-3 -translate-x-1/2 cursor-col-resize touch-none outline-none lg:block"
       >
         <i className={`absolute inset-y-2 left-1/2 w-px -translate-x-1/2 rounded-full transition-[background,width] duration-200 ${resizing ? "w-[2px] bg-foreground/70" : "bg-[rgba(var(--tint-rgb),0.12)] group-hover:w-[2px] group-hover:bg-foreground/45 group-focus-visible:bg-foreground/60"}`} />
-        <i className={`absolute left-1/2 top-1/2 h-9 w-[5px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground/50 transition-opacity duration-200 ${resizing ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"}`} />
+        <i className={`absolute left-1/2 top-1/2 h-9 w-[0.3125rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground/50 transition-opacity duration-200 ${resizing ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"}`} />
       </div>
       <div className={`min-w-0 ${view === "graph" ? "lg:h-full lg:min-h-0" : "space-y-3 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain"}`}>
         {view === "graph" ? (
@@ -669,7 +669,7 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
           <>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[rgba(var(--tint-rgb),0.08)] pb-3">
               <Switch view={view} onChange={setView} />
-              <span className="metric-num text-[11.5px] text-muted-foreground">{sorted.length} {sorted.length === 1 ? "file" : "files"}</span>
+              <span className="metric-num text-[0.71875rem] text-muted-foreground">{sorted.length} {sorted.length === 1 ? "file" : "files"}</span>
             </div>
             {view === "list" ? listView : timelineView}
           </>

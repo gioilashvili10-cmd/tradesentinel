@@ -39,13 +39,13 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
           <h3 className="flex items-center gap-2 text-base font-semibold tracking-tight">
             <Globe2 className="h-4 w-4 text-primary" /> Session Breakdown
           </h3>
-          <p className="text-[11px] text-muted-foreground">Win rate & net P/L by trading session</p>
+          <p className="text-[0.6875rem] text-muted-foreground">Win rate & net P/L by trading session</p>
         </div>
         {best && (
-          <div className="flex items-center gap-2 rounded-md border border-primary/50 bg-primary/10 px-3 py-1.5 shadow-[0_0_18px_rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))]">
+          <div className="flex items-center gap-2 rounded-md border border-primary/50 bg-primary/10 px-3 py-1.5 shadow-[0_0_1.125rem_rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))]">
             <Zap className="h-4 w-4 text-primary" />
             <div>
-              <div className="text-[9px] font-semibold uppercase tracking-widest text-primary/80">Best Session</div>
+              <div className="text-[0.5625rem] font-semibold uppercase tracking-widest text-primary/80">Best Session</div>
               <div className="text-sm font-bold text-foreground">
                 {best.session} <span className="metric-num text-xs text-foreground/70">{fmtMoney(best.netPnL)}</span>
               </div>
@@ -64,9 +64,9 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
           return (
             <div
               key={s.session}
-              className={`session-tile rise-in relative overflow-hidden rounded-xl border p-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_32px_-12px_rgba(var(--theme-ui-rgb),calc(0.4*var(--glow)))] ${
+              className={`session-tile rise-in relative overflow-hidden rounded-xl border p-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_0.75rem_2rem_-0.75rem_rgba(var(--theme-ui-rgb),calc(0.4*var(--glow)))] ${
                 isBest
-                  ? "border-primary/60 bg-primary/[0.08] shadow-[0_0_28px_-8px_rgba(var(--theme-ui-rgb),calc(0.55*var(--glow)))]"
+                  ? "border-primary/60 bg-primary/[0.08] shadow-[0_0_1.75rem_-0.5rem_rgba(var(--theme-ui-rgb),calc(0.55*var(--glow)))]"
                   : "border-border/60 bg-background/50 hover:border-primary/40"
               }`}
               style={{ animationDelay: `${i * 70}ms` }}
@@ -120,23 +120,23 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
                   </span>
                   <div>
                     <div className="text-sm font-bold text-foreground">{s.session}</div>
-                    <div className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">{meta.window}{s.session === "Out of Session" ? "" : " ET"}</div>
+                    <div className="text-[0.5625rem] font-semibold uppercase tracking-widest text-muted-foreground">{meta.window}{s.session === "Out of Session" ? "" : " ET"}</div>
                   </div>
                 </div>
                 {isBest && (
-                  <span className="rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[8px] font-bold uppercase tracking-widest text-primary">Edge</span>
+                  <span className="rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[0.5rem] font-bold uppercase tracking-widest text-primary">Edge</span>
                 )}
               </div>
 
               <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
                 <div className="min-w-0">
-                  <div className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">net p/l</div>
+                  <div className="text-[0.5625rem] font-semibold uppercase tracking-widest text-muted-foreground">net p/l</div>
                   <div className={`metric-num mt-1 whitespace-nowrap text-[1.1rem] font-extrabold leading-none tracking-tight tabular-nums ${s.count === 0 ? "text-muted-foreground" : s.netPnL >= 0 ? "text-primary" : "text-destructive"}`}>
                     {s.count ? fmtMoney(s.netPnL) : "—"}
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">win rate</div>
+                  <div className="text-[0.5625rem] font-semibold uppercase tracking-widest text-muted-foreground">win rate</div>
                   <div className={`metric-num mt-1 text-[1.1rem] font-extrabold leading-none tracking-tight tabular-nums ${s.count === 0 ? "text-muted-foreground" : "text-foreground"}`}>
                     {s.count ? `${wr.toFixed(0)}%` : "—"}
                   </div>
@@ -146,7 +146,7 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
               {/* win rate bar */}
               <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-border/40">
                 <div
-                  className={`h-full rounded-full transition-[width] duration-1000 ease-out ${wr >= 50 ? "bg-primary shadow-[0_0_10px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]" : "bg-destructive/80"}`}
+                  className={`h-full rounded-full transition-[width] duration-1000 ease-out ${wr >= 50 ? "bg-primary shadow-[0_0_0.625rem_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]" : "bg-destructive/80"}`}
                   style={{
                     width: mounted && s.count ? `${Math.max(4, wr)}%` : "0%",
                     transitionDelay: `${300 + i * 120}ms`,
@@ -154,7 +154,7 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
                 />
               </div>
 
-              <div className="mt-2 flex items-center justify-between text-[10px] font-semibold text-muted-foreground">
+              <div className="mt-2 flex items-center justify-between text-[0.625rem] font-semibold text-muted-foreground">
                 <span className="metric-num">{s.count} trade{s.count === 1 ? "" : "s"}</span>
                 <span className="metric-num">
                   <span className="text-primary">{s.wins}W</span> · <span className="text-destructive">{s.losses}L</span>
@@ -169,7 +169,7 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
         .session-orb { animation: sessionFloat 7s ease-in-out infinite; will-change: transform, opacity; }
         @keyframes sessionFloat {
           0%, 100% { transform: translate3d(0,0,0) scale(1); opacity: .4; }
-          50% { transform: translate3d(-26px, 14px, 0) scale(1.1); opacity: .62; }
+          50% { transform: translate3d(-1.625rem, 0.875rem, 0) scale(1.1); opacity: .62; }
         }
         /* hover sheen sweep — transform-only, GPU cheap */
         .session-tile::after {
@@ -206,16 +206,16 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
         .sparkle {
           position: absolute;
           width: 2px; height: 2px;
-          border-radius: 9999px;
+          border-radius: 624.9375rem;
           background: currentColor;
-          box-shadow: 0 0 5px currentColor;
+          box-shadow: 0 0 0.3125rem currentColor;
           opacity: 0;
           animation: twinkle 2.6s ease-in-out infinite;
           will-change: opacity, transform;
         }
-        .sparkle-1 { top: 4px;  left: 5px;  animation-delay: 0s; }
-        .sparkle-2 { top: 6px;  right: 4px; animation-delay: .8s; }
-        .sparkle-3 { bottom: 5px; left: 10px; animation-delay: 1.6s; }
+        .sparkle-1 { top: 0.25rem;  left: 0.3125rem;  animation-delay: 0s; }
+        .sparkle-2 { top: 0.375rem;  right: 0.25rem; animation-delay: .8s; }
+        .sparkle-3 { bottom: 0.3125rem; left: 0.625rem; animation-delay: 1.6s; }
         @keyframes twinkle {
           0%, 100% { opacity: 0; transform: scale(.4); }
           45%      { opacity: 1; transform: scale(1.4); }
@@ -231,35 +231,35 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
         .ldn-mist {
           position: absolute;
           height: 1.5px;
-          border-radius: 9999px;
+          border-radius: 624.9375rem;
           background: currentColor;
           opacity: 0;
           animation: mistRoll 4.6s linear infinite;
           will-change: transform, opacity;
         }
-        .ldn-mist-1 { top: 9px;  left: -8px; width: 9px; animation-delay: 0s; }
-        .ldn-mist-2 { top: 16px; left: -10px; width: 12px; animation-delay: 1.5s; }
-        .ldn-mist-3 { top: 23px; left: -7px; width: 7px; animation-delay: 3s; }
+        .ldn-mist-1 { top: 0.5625rem;  left: -0.5rem; width: 0.5625rem; animation-delay: 0s; }
+        .ldn-mist-2 { top: 1rem; left: -0.625rem; width: 0.75rem; animation-delay: 1.5s; }
+        .ldn-mist-3 { top: 1.4375rem; left: -0.4375rem; width: 0.4375rem; animation-delay: 3s; }
         @keyframes mistRoll {
           0%   { transform: translateX(0); opacity: 0; }
           25%  { opacity: .55; }
           75%  { opacity: .45; }
-          100% { transform: translateX(42px); opacity: 0; }
+          100% { transform: translateX(2.625rem); opacity: 0; }
         }
         .ldn-dawn {
           position: absolute;
-          inset: auto 0 -6px 0;
-          height: 16px;
+          inset: auto 0 -0.375rem 0;
+          height: 1rem;
           background: radial-gradient(ellipse at 50% 100%, rgba(var(--theme-ui-rgb),.5), transparent 70%);
           animation: dawnLift 5.5s ease-in-out infinite;
         }
         @keyframes dawnLift {
-          0%, 100% { opacity: .15; transform: translateY(4px); }
+          0%, 100% { opacity: .15; transform: translateY(0.25rem); }
           50%      { opacity: .75; transform: translateY(0); }
         }
         .ldn-horizon {
           position: absolute;
-          left: 4px; right: 4px; bottom: 5px;
+          left: 0.25rem; right: 0.25rem; bottom: 0.3125rem;
           height: 1px;
           background: currentColor;
           opacity: .35;
@@ -281,7 +281,7 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
         .session-anim-new-york-pm { animation: pmCool 6s ease-in-out infinite; }
         @keyframes pmCool {
           0%, 100% { transform: translateY(-1px) scale(1.08); opacity: 1; filter: brightness(1.35) saturate(1.2); }
-          55%      { transform: translateY(3px) scale(.9); opacity: .55; filter: brightness(.75) saturate(.6); }
+          55%      { transform: translateY(0.1875rem) scale(.9); opacity: .55; filter: brightness(.75) saturate(.6); }
         }
         .pm-dusk {
           position: absolute;
@@ -297,21 +297,21 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
         .pm-star {
           position: absolute;
           width: 2px; height: 2px;
-          border-radius: 9999px;
+          border-radius: 624.9375rem;
           background: currentColor;
-          box-shadow: 0 0 4px currentColor;
+          box-shadow: 0 0 0.25rem currentColor;
           opacity: 0;
           animation: pmStar 6s ease-in-out infinite;
         }
-        .pm-star-1 { top: 5px; left: 6px; animation-delay: .3s; }
-        .pm-star-2 { top: 8px; right: 5px; animation-delay: .9s; }
+        .pm-star-1 { top: 0.3125rem; left: 0.375rem; animation-delay: .3s; }
+        .pm-star-2 { top: 0.5rem; right: 0.3125rem; animation-delay: .9s; }
         @keyframes pmStar {
           0%, 30%, 100% { opacity: 0; transform: scale(.4); }
           55%, 70%      { opacity: 1; transform: scale(1.2); }
         }
         .pm-horizon {
           position: absolute;
-          left: 4px; right: 4px; bottom: 5px;
+          left: 0.25rem; right: 0.25rem; bottom: 0.3125rem;
           height: 1px;
           background: currentColor;
           opacity: .3;
@@ -325,8 +325,8 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
         }
         .oos-z {
           position: absolute;
-          top: 12px; right: 3px;
-          font-size: 7px;
+          top: 0.75rem; right: 0.1875rem;
+          font-size: 0.4375rem;
           font-weight: 800;
           font-style: normal;
           line-height: 1;
@@ -337,9 +337,9 @@ export function SessionBreakdown({ trades }: { trades: Trade[] }) {
         }
         .oos-z-2 { animation-delay: 1.7s; }
         @keyframes zFloat {
-          0%   { transform: translate(0, 4px) scale(.6) rotate(-8deg); opacity: 0; }
+          0%   { transform: translate(0, 0.25rem) scale(.6) rotate(-8deg); opacity: 0; }
           30%  { opacity: .85; }
-          100% { transform: translate(-6px, -10px) scale(1.1) rotate(10deg); opacity: 0; }
+          100% { transform: translate(-0.375rem, -0.625rem) scale(1.1) rotate(10deg); opacity: 0; }
         }
         .oos-sweep {
           background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.06) 50%, transparent 70%);

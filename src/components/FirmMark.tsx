@@ -29,7 +29,7 @@ export function FirmMark({ id, size = 36, className = "" }: { id?: string; size?
           <span className="font-semibold tracking-tight text-foreground/90" style={{ fontSize: size * 0.36, fontFamily: '"Instrument Serif", ui-serif, serif', letterSpacing: "-0.02em" }}>
             {firm.mono}
           </span>
-          <i className="absolute bottom-[3px] left-1/2 h-[2px] w-[34%] -translate-x-1/2 rounded-full" style={{ background: firm.accent, opacity: 0.85 }} />
+          <i className="absolute bottom-[0.1875rem] left-1/2 h-[2px] w-[34%] -translate-x-1/2 rounded-full" style={{ background: firm.accent, opacity: 0.85 }} />
         </>
       )}
     </span>

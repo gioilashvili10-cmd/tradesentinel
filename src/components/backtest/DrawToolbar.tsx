@@ -170,7 +170,7 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
   return (
     <div className="bt-left" ref={railRef} style={compact ? { display: "none" } : undefined}>
       <button type="button" title="Cursor" aria-label="Cursor" aria-pressed={tool === null} className="bt-tool" onClick={() => onTool(null)}>
-        <MousePointer2 className="h-[18px] w-[18px]" />
+        <MousePointer2 className="h-[1.125rem] w-[1.125rem]" />
       </button>
       <div className="bt-hsep" />
       {TOOL_GROUPS.map((g) => {
@@ -193,16 +193,16 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
         );
       })}
       <div className="bt-hsep" />
-      <button type="button" title="Magnet — snap to candle open/high/low/close" aria-label="Magnet" aria-pressed={magnet} className="bt-tool" onClick={() => onMagnet(!magnet)}><Magnet className="h-[18px] w-[18px]" /></button>
+      <button type="button" title="Magnet — snap to candle open/high/low/close" aria-label="Magnet" aria-pressed={magnet} className="bt-tool" onClick={() => onMagnet(!magnet)}><Magnet className="h-[1.125rem] w-[1.125rem]" /></button>
       <button type="button" title={locked ? "Unlock drawings" : "Lock drawings"} aria-label="Lock drawings" aria-pressed={locked} className="bt-tool" onClick={() => onLocked(!locked)}>
-        {locked ? <Lock className="h-[18px] w-[18px]" /> : <LockOpen className="h-[18px] w-[18px]" />}
+        {locked ? <Lock className="h-[1.125rem] w-[1.125rem]" /> : <LockOpen className="h-[1.125rem] w-[1.125rem]" />}
       </button>
-      <button type="button" title={barOn ? "Hide favourite tools bar" : "Show favourite tools bar"} aria-label="Favourite tools bar" aria-pressed={barOn} className="bt-tool" onClick={toggleBar}><Star className="h-[18px] w-[18px]" fill={barOn ? "currentColor" : "none"} /></button>
+      <button type="button" title={barOn ? "Hide favourite tools bar" : "Show favourite tools bar"} aria-label="Favourite tools bar" aria-pressed={barOn} className="bt-tool" onClick={toggleBar}><Star className="h-[1.125rem] w-[1.125rem]" fill={barOn ? "currentColor" : "none"} /></button>
       <button type="button" title={hidden ? "Show drawings" : "Hide drawings"} aria-label="Hide drawings" aria-pressed={hidden} className="bt-tool" onClick={() => onHidden(!hidden)}>
-        {hidden ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+        {hidden ? <EyeOff className="h-[1.125rem] w-[1.125rem]" /> : <Eye className="h-[1.125rem] w-[1.125rem]" />}
       </button>
       <div className="bt-hsep" />
-      <button type="button" title="Remove all drawings" aria-label="Clear all drawings" disabled={!hasObjects} className="bt-tool" onClick={onClear}><Trash2 className="h-[18px] w-[18px]" /></button>
+      <button type="button" title="Remove all drawings" aria-label="Clear all drawings" disabled={!hasObjects} className="bt-tool" onClick={onClear}><Trash2 className="h-[1.125rem] w-[1.125rem]" /></button>
 
       {grp && open && (
         <div data-flyout role="menu" aria-label={grp.name} className="bt-fly" style={{ top: Math.max(8, Math.min(open.top - 6, (typeof window !== "undefined" ? window.innerHeight : 800) - 420)) }}>
@@ -221,7 +221,7 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
                     onClick={(e) => { e.stopPropagation(); toggleFav(k); }}
                     style={{ display: "inline-flex", padding: 3, marginLeft: 6, color: favs.includes(k) ? "#f5c542" : "rgba(255,255,255,0.55)" }}
                   >
-                    <Star className="h-[15px] w-[15px]" fill={favs.includes(k) ? "currentColor" : "none"} />
+                    <Star className="h-[0.9375rem] w-[0.9375rem]" fill={favs.includes(k) ? "currentColor" : "none"} />
                   </span>
                 </button>
               ))}
@@ -244,16 +244,16 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
               display: "flex",
               alignItems: "center",
               gap: 2,
-              padding: "5px 10px 5px 2px",
+              padding: "0.3125rem 0.625rem 0.3125rem 2px",
               borderRadius: 12,
               background: "rgba(14,14,17,0.97)",
               border: "1px solid rgba(255,255,255,0.08)",
-              boxShadow: "0 14px 44px rgba(0,0,0,0.6)",
-              backdropFilter: "blur(10px)",
+              boxShadow: "0 0.875rem 2.75rem rgba(0,0,0,0.6)",
+              backdropFilter: "blur(0.625rem)",
               color: "#e8e8ea",
             }}
           >
-            <span onPointerDown={dragBar} title="Drag" style={{ cursor: "grab", padding: "9px 6px", display: "inline-flex", color: "rgba(255,255,255,0.4)", touchAction: "none" }}>
+            <span onPointerDown={dragBar} title="Drag" style={{ cursor: "grab", padding: "0.5625rem 0.375rem", display: "inline-flex", color: "rgba(255,255,255,0.4)", touchAction: "none" }}>
               <GripVertical className="h-4 w-4" />
             </span>
             {favs.map((k) => (
@@ -289,13 +289,13 @@ function TplItem({ children, onClick, onRemove }: { key?: string; children: Reac
       tabIndex={0}
       onClick={onClick}
       onKeyDown={(e) => { if (e.key === "Enter") onClick(); }}
-      style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 16px", cursor: "pointer" }}
+      style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0.5rem 1rem", cursor: "pointer" }}
       onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(255,255,255,0.07)")}
       onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
     >
       <span>{children}</span>
       {onRemove && (
-        <button type="button" aria-label="Delete template" title="Delete template" onClick={(e) => { e.stopPropagation(); onRemove(); }} style={{ border: 0, background: "transparent", color: "rgba(255,255,255,0.45)", cursor: "pointer", fontSize: 16, lineHeight: 1 }}>×</button>
+        <button type="button" aria-label="Delete template" title="Delete template" onClick={(e) => { e.stopPropagation(); onRemove(); }} style={{ border: 0, background: "transparent", color: "rgba(255,255,255,0.45)", cursor: "pointer", fontSize: "1rem", lineHeight: 1 }}>×</button>
       )}
     </div>
   );
@@ -341,18 +341,18 @@ export function DrawStyleBar({ d, onChange, onDelete, onClone }: { d: Drawing; o
       <button type="button" aria-label="Drawing templates" aria-pressed={!!tplMenu} className="bt-sbtn" title="Templates"
         onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setTpls(readTpls()); setTplMenu((v) => (v ? null : { x: Math.max(8, Math.min(r.left, window.innerWidth - 250)), y: r.bottom + 8 })); }}>
         <LayoutTemplate className="h-4 w-4" />
-        <span style={{ marginLeft: 6, fontSize: 12 }}>Save</span>
+        <span style={{ marginLeft: 6, fontSize: "0.75rem" }}>Save</span>
       </button>
       {tplMenu && createPortal(
         <div
           role="menu"
           aria-label="Drawing templates"
           onPointerDown={(e) => e.stopPropagation()}
-          style={{ position: "fixed", top: tplMenu.y, left: tplMenu.x, zIndex: 90, width: 240, padding: "6px 0", borderRadius: 12, background: "rgba(20,20,23,0.98)", border: "1px solid rgba(255,255,255,0.1)", boxShadow: "0 18px 50px rgba(0,0,0,0.6)", color: "#e8e8ea", fontSize: 13 }}
+          style={{ position: "fixed", top: tplMenu.y, left: tplMenu.x, zIndex: 90, width: 240, padding: "0.375rem 0", borderRadius: 12, background: "rgba(20,20,23,0.98)", border: "1px solid rgba(255,255,255,0.1)", boxShadow: "0 1.125rem 3.125rem rgba(0,0,0,0.6)", color: "#e8e8ea", fontSize: "0.8125rem" }}
         >
           <TplItem onClick={saveTpl}>Save Drawing Template As…</TplItem>
           <TplItem onClick={() => applyStyle({})}>Apply Default Drawing Template</TplItem>
-          {tpls.length > 0 && <div style={{ height: 1, margin: "6px 0", background: "rgba(255,255,255,0.1)" }} />}
+          {tpls.length > 0 && <div style={{ height: 1, margin: "0.375rem 0", background: "rgba(255,255,255,0.1)" }} />}
           {tpls.map((t) => (
             <TplItem key={t.name} onClick={() => applyStyle(t.style)} onRemove={() => writeTpls(tpls.filter((x) => x.name !== t.name))}>{t.name}</TplItem>
           ))}
@@ -362,11 +362,11 @@ export function DrawStyleBar({ d, onChange, onDelete, onClone }: { d: Drawing; o
       <span className="bt-style-sep" />
       {isPos && po ? (
         <div className="bt-swatches" style={{ gap: 10 }}>
-          <label title="Target colour" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, opacity: 0.85 }}>
+          <label title="Target colour" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.6875rem", opacity: 0.85 }}>
             Target
             <input type="color" aria-label="Target colour" value={po.targetColor && /^#[0-9a-f]{6}$/i.test(po.targetColor) ? po.targetColor : "#22ab94"} onChange={(e) => setPos({ targetColor: e.target.value })} style={{ width: 22, height: 22, padding: 0, border: 0, background: "none" }} />
           </label>
-          <label title="Stop colour" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, opacity: 0.85 }}>
+          <label title="Stop colour" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.6875rem", opacity: 0.85 }}>
             Stop
             <input type="color" aria-label="Stop colour" value={po.stopColor && /^#[0-9a-f]{6}$/i.test(po.stopColor) ? po.stopColor : "#f23645"} onChange={(e) => setPos({ stopColor: e.target.value })} style={{ width: 22, height: 22, padding: 0, border: 0, background: "none" }} />
           </label>
@@ -412,7 +412,7 @@ export function DrawStyleBar({ d, onChange, onDelete, onClone }: { d: Drawing; o
               role="dialog"
               aria-label="Position settings"
               onPointerDown={(e) => e.stopPropagation()}
-              style={{ position: "fixed", top: cfg.y, left: cfg.x, zIndex: 90, width: 270, padding: 14, borderRadius: 14, background: "rgba(22,22,26,0.98)", border: "1px solid rgba(255,255,255,0.1)", boxShadow: "0 18px 50px rgba(0,0,0,0.6)", color: "#e8e8ea", fontSize: 13, display: "grid", gap: 10 }}
+              style={{ position: "fixed", top: cfg.y, left: cfg.x, zIndex: 90, width: 270, padding: 14, borderRadius: 14, background: "rgba(22,22,26,0.98)", border: "1px solid rgba(255,255,255,0.1)", boxShadow: "0 1.125rem 3.125rem rgba(0,0,0,0.6)", color: "#e8e8ea", fontSize: "0.8125rem", display: "grid", gap: 10 }}
             >
               <div style={{ display: "grid", gridTemplateColumns: "1fr auto", alignItems: "center", rowGap: 8 }}>
                 <span>Stop color</span>
@@ -425,17 +425,17 @@ export function DrawStyleBar({ d, onChange, onDelete, onClone }: { d: Drawing; o
               <label style={{ display: "flex", gap: 8, alignItems: "center", cursor: "pointer" }}>
                 <input type="checkbox" checked={po.labels} onChange={(e) => setPos({ labels: e.target.checked })} /> Price labels
               </label>
-              <div style={{ fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", opacity: 0.5 }}>Stats</div>
+              <div style={{ fontSize: "0.625rem", letterSpacing: "0.18em", textTransform: "uppercase", opacity: 0.5 }}>Stats</div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
                 {POS_STATS.map((s) => (
-                  <label key={s.k} style={{ display: "flex", gap: 6, alignItems: "center", cursor: "pointer", fontSize: 12 }}>
+                  <label key={s.k} style={{ display: "flex", gap: 6, alignItems: "center", cursor: "pointer", fontSize: "0.75rem" }}>
                     <input type="checkbox" checked={po.stats.includes(s.k)} onChange={() => toggleStat(s.k)} /> {s.name}
                   </label>
                 ))}
               </div>
               {po.stats.includes("qty") && (
                 <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                  Qty <input type="number" min={1} value={po.qty} onChange={(e) => setPos({ qty: Math.max(1, Math.round(Number(e.target.value) || 1)) })} style={{ width: 70, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 6, padding: "2px 6px", color: "inherit" }} />
+                  Qty <input type="number" min={1} value={po.qty} onChange={(e) => setPos({ qty: Math.max(1, Math.round(Number(e.target.value) || 1)) })} style={{ width: 70, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 6, padding: "2px 0.375rem", color: "inherit" }} />
                 </label>
               )}
               <label style={{ display: "flex", gap: 8, alignItems: "center", cursor: "pointer" }}>

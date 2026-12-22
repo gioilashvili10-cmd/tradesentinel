@@ -200,7 +200,7 @@ function AuthPage() {
 
       <header className="au-top">
         <button type="button" className="au-brand" onClick={() => navigate({ to: "/" })} aria-label="Realm home">
-          <span className="au-mark"><LogoMark className="h-[22px] w-[22px]" tone="light" /></span>
+          <span className="au-mark"><LogoMark className="h-[1.375rem] w-[1.375rem]" tone="light" /></span>
           Realm
         </button>
         <button type="button" className="au-back" onClick={() => navigate({ to: "/" })}>
@@ -334,7 +334,7 @@ function AuthPage() {
           </div>
         ) : (
           <div key={mode} className="au-in">
-            <h1 className="au-title">
+            <h1 className="au-title au-title-main">
               {isSignup ? "Create your account" : "Welcome back"}
             </h1>
             <p className="au-sub">{isSignup ? "Start logging trades in under a minute." : "Sign in to continue to your Realm."}</p>

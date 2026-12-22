@@ -74,11 +74,11 @@ export function TradesGrid({ trades, onDelete, onUpdate, onDuplicate }: Props) {
                 />
                 {/* glass chips over the image */}
                 <span className="absolute left-3.5 top-3.5 flex items-center gap-1.5">
-                  <span className="inline-flex h-7 items-center rounded-full border border-violet-300/25 bg-violet-500/25 px-3 text-[11px] font-bold uppercase tracking-wider text-violet-100 backdrop-blur-md">
+                  <span className="inline-flex h-7 items-center rounded-full border border-violet-300/25 bg-violet-500/25 px-3 text-[0.6875rem] font-bold uppercase tracking-wider text-violet-100 backdrop-blur-md">
                     {t.ticker}
                   </span>
                   <span
-                    className={`inline-flex h-7 items-center rounded-full border border-foreground/10 px-3 text-[11px] font-bold uppercase tracking-wider backdrop-blur-md ${
+                    className={`inline-flex h-7 items-center rounded-full border border-foreground/10 px-3 text-[0.6875rem] font-bold uppercase tracking-wider backdrop-blur-md ${
                       t.direction === "Long" ? "bg-black/45 text-primary" : "bg-black/45 text-foreground/85"
                     }`}
                   >
@@ -86,7 +86,7 @@ export function TradesGrid({ trades, onDelete, onUpdate, onDuplicate }: Props) {
                   </span>
                 </span>
                 <span
-                  className={`absolute right-3.5 top-3.5 inline-flex h-7 items-center rounded-full border border-foreground/10 bg-black/45 px-3 text-[11px] font-semibold backdrop-blur-md ${toneText}`}
+                  className={`absolute right-3.5 top-3.5 inline-flex h-7 items-center rounded-full border border-foreground/10 bg-black/45 px-3 text-[0.6875rem] font-semibold backdrop-blur-md ${toneText}`}
                 >
                   {t.status}
                 </span>
@@ -95,9 +95,9 @@ export function TradesGrid({ trades, onDelete, onUpdate, onDuplicate }: Props) {
               {/* Meta */}
               <div className="flex flex-1 flex-col gap-3 px-5 pb-4 pt-1">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-[13px] font-medium text-muted-foreground">{dateFmt(t.datetime)}</span>
+                  <span className="text-[0.8125rem] font-medium text-muted-foreground">{dateFmt(t.datetime)}</span>
                   {setup && (
-                    <span className="max-w-[55%] truncate rounded-full bg-foreground/[0.06] px-2.5 py-1 text-[11px] font-medium text-foreground/85">
+                    <span className="max-w-[55%] truncate rounded-full bg-foreground/[0.06] px-2.5 py-1 text-[0.6875rem] font-medium text-foreground/85">
                       {setup}
                     </span>
                   )}
@@ -109,15 +109,15 @@ export function TradesGrid({ trades, onDelete, onUpdate, onDuplicate }: Props) {
                   >
                     <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${toneChip}`}>
                       {t.returned >= 0 ? (
-                        <ArrowUpRight className="h-[18px] w-[18px]" />
+                        <ArrowUpRight className="h-[1.125rem] w-[1.125rem]" />
                       ) : (
-                        <ArrowDownRight className="h-[18px] w-[18px]" />
+                        <ArrowDownRight className="h-[1.125rem] w-[1.125rem]" />
                       )}
                     </span>
                     {fmtMoney(t.returned)}
                   </div>
                   {rr !== 0 && (
-                    <span className={`mb-0.5 shrink-0 rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold tabular-nums ${toneChip}`}>
+                    <span className={`mb-0.5 shrink-0 rounded-full px-2.5 py-1 font-mono text-[0.6875rem] font-semibold tabular-nums ${toneChip}`}>
                       {rr > 0 ? "+" : ""}
                       {rr.toFixed(2)}R
                     </span>

@@ -127,13 +127,13 @@ export function AvatarUploader({ session, onChanged, size = "sm" }: Props) {
           type="button"
           aria-label="Update profile photo"
           className={cn(
-            "group relative shrink-0 rounded-full ring-1 ring-border/60 transition-all hover:ring-primary/60 hover:shadow-[0_0_14px_rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))]",
+            "group relative shrink-0 rounded-full ring-1 ring-border/60 transition-all hover:ring-primary/60 hover:shadow-[0_0_0.875rem_rgba(var(--theme-ui-rgb),calc(0.35*var(--glow)))]",
             pixel,
           )}
         >
           <Avatar className={cn(pixel)}>
             {displayUrl && <AvatarImage src={displayUrl} alt={session.fullName} />}
-            <AvatarFallback className="bg-primary/10 text-[10px] font-semibold tracking-wide text-primary">
+            <AvatarFallback className="bg-primary/10 text-[0.625rem] font-semibold tracking-wide text-primary">
               {initials(session.fullName, session.email)}
             </AvatarFallback>
           </Avatar>
@@ -152,7 +152,7 @@ export function AvatarUploader({ session, onChanged, size = "sm" }: Props) {
           </Avatar>
           <div className="min-w-0">
             <div className="truncate text-sm font-semibold tracking-tight">{session.fullName}</div>
-            <div className="truncate text-[11px] text-muted-foreground">{session.email}</div>
+            <div className="truncate text-[0.6875rem] text-muted-foreground">{session.email}</div>
           </div>
         </div>
 
@@ -192,7 +192,7 @@ export function AvatarUploader({ session, onChanged, size = "sm" }: Props) {
               Remove photo
             </Button>
           )}
-          <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
+          <p className="mt-1 text-[0.625rem] leading-relaxed text-muted-foreground">
             PNG, JPG, WEBP or GIF · up to 4 MB. Square images look best.
           </p>
         </div>

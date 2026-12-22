@@ -78,7 +78,7 @@ function ReviewsPage() {
   };
 
   return (
-    <div className={tab === "analyses" ? "w-full px-3 py-2 sm:px-4 sm:py-3" : "mx-auto max-w-[1240px] px-4 py-8 sm:px-6 sm:py-10"}>
+    <div className={tab === "analyses" ? "w-full px-3 py-2 sm:px-4 sm:py-3" : "mx-auto max-w-[77.5rem] px-4 py-8 sm:px-6 sm:py-10"}>
       <h1 className="sr-only">Chart analyses</h1>
 
       {tab === "analyses" ? (
@@ -127,7 +127,7 @@ function ViewSwitch({ view, onChange }: { view: "write" | "graph"; onChange: (v:
           key={v}
           onClick={() => onChange(v)}
           aria-pressed={view === v}
-          className={`rounded px-3 py-1 text-[12.5px] capitalize transition-colors ${view === v ? "bg-[rgba(var(--tint-rgb),0.12)] text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+          className={`rounded px-3 py-1 text-[0.78125rem] capitalize transition-colors ${view === v ? "bg-[rgba(var(--tint-rgb),0.12)] text-foreground" : "text-muted-foreground hover:text-foreground"}`}
         >
           {v}
         </button>
@@ -298,12 +298,12 @@ function JournalTab({ onOpenAnalysis }: { onOpenAnalysis?: (id: string) => void 
   const ratingWord = draft.rating ? ["", "Rough", "Meh", "Okay", "Good", "Great"][draft.rating] : "Not rated";
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[220px_minmax(0,1fr)_180px]">
+    <div className="grid gap-10 lg:grid-cols-[13.75rem_minmax(0,1fr)_11.25rem]">
       {/* ── Entries tree (left) ── */}
-      <aside className="order-2 lg:order-1 lg:sticky lg:top-6 lg:max-h-[calc(100vh-120px)] lg:self-start lg:overflow-y-auto">
+      <aside className="order-2 lg:order-1 lg:sticky lg:top-6 lg:max-h-[calc(100vh-7.5rem)] lg:self-start lg:overflow-y-auto">
         <div className="mb-4 flex items-center justify-between px-2">
           <span className="jd-label">Entries</span>
-          <span className="metric-num text-[11px] text-muted-foreground">{entries.filter((e) => !e.blank).length}</span>
+          <span className="metric-num text-[0.6875rem] text-muted-foreground">{entries.filter((e) => !e.blank).length}</span>
         </div>
         <div className="space-y-px">
           {groups.map((g) => {
@@ -313,11 +313,11 @@ function JournalTab({ onOpenAnalysis }: { onOpenAnalysis?: (id: string) => void 
                 <button
                   onClick={() => setCollapsed((s) => ({ ...s, [g.label]: !s[g.label] }))}
                   aria-expanded={!shut}
-                  className="flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-[12.5px] font-medium text-foreground/80 transition-colors hover:bg-[rgba(var(--tint-rgb),0.05)]"
+                  className="flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-[0.78125rem] font-medium text-foreground/80 transition-colors hover:bg-[rgba(var(--tint-rgb),0.05)]"
                 >
                   <ChevronRight className={`h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-200 ${shut ? "" : "rotate-90"}`} />
                   <span className="min-w-0 flex-1 truncate">{g.label}</span>
-                  <span className="metric-num text-[11px] font-normal text-muted-foreground">{g.items.filter((e) => !e.blank).length}</span>
+                  <span className="metric-num text-[0.6875rem] font-normal text-muted-foreground">{g.items.filter((e) => !e.blank).length}</span>
                 </button>
                 {!shut && (
                   <ul className="mb-2 ml-3.5 border-l border-[rgba(var(--tint-rgb),0.07)] pl-1.5">
@@ -331,7 +331,7 @@ function JournalTab({ onOpenAnalysis }: { onOpenAnalysis?: (id: string) => void 
                           <button
                             onClick={() => go(type, e.key)}
                             aria-current={on ? "true" : undefined}
-                            className={`flex w-full items-center gap-2 rounded-md px-2 py-[5px] text-left text-[12.5px] transition-colors ${
+                            className={`flex w-full items-center gap-2 rounded-md px-2 py-[0.3125rem] text-left text-[0.78125rem] transition-colors ${
                               on
                                 ? "bg-[rgba(var(--tint-rgb),0.1)] text-foreground"
                                 : "text-muted-foreground hover:bg-[rgba(var(--tint-rgb),0.05)] hover:text-foreground"
@@ -341,7 +341,7 @@ function JournalTab({ onOpenAnalysis }: { onOpenAnalysis?: (id: string) => void 
                             {e.blank ? (
                               <span className="h-1.5 w-1.5 shrink-0 rounded-full border border-[rgba(var(--tint-rgb),0.25)]" title="Not written yet" />
                             ) : (
-                              <span className="metric-num shrink-0 text-[11px] text-muted-foreground">{e.rating ?? "–"}</span>
+                              <span className="metric-num shrink-0 text-[0.6875rem] text-muted-foreground">{e.rating ?? "–"}</span>
                             )}
                           </button>
                         </li>
@@ -365,7 +365,7 @@ function JournalTab({ onOpenAnalysis }: { onOpenAnalysis?: (id: string) => void 
                 key={t}
                 onClick={() => switchType(t)}
                 aria-pressed={type === t}
-                className={`relative pb-1 text-[13px] capitalize transition-colors ${type === t ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                className={`relative pb-1 text-[0.8125rem] capitalize transition-colors ${type === t ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
               >
                 {t}
                 {type === t && <span className="absolute inset-x-0 -bottom-px h-px" style={{ background: "var(--theme-metric-accent)" }} />}
@@ -375,7 +375,7 @@ function JournalTab({ onOpenAnalysis }: { onOpenAnalysis?: (id: string) => void 
           <div className="flex items-center gap-4">
             {statusEl}
             {streak > 0 && (
-              <span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 text-[0.78125rem] text-muted-foreground">
                 <Glyph value="flame" className="h-3.5 w-3.5" style={{ color: "var(--theme-metric-accent)" }} />
                 <b className="metric-num font-semibold text-foreground">{streak}</b> day streak
               </span>
@@ -390,7 +390,7 @@ function JournalTab({ onOpenAnalysis }: { onOpenAnalysis?: (id: string) => void 
               {periodLabel(type, start)}
             </h2>
             {!isCurrent && (
-              <button onClick={() => go(type, periodStartFor(type, new Date()))} className="mt-2 text-[12px] text-muted-foreground underline-offset-4 transition hover:text-foreground hover:underline">
+              <button onClick={() => go(type, periodStartFor(type, new Date()))} className="mt-2 text-[0.75rem] text-muted-foreground underline-offset-4 transition hover:text-foreground hover:underline">
                 Jump to {type === "daily" ? "today" : "this week"}
               </button>
             )}
@@ -408,13 +408,13 @@ function JournalTab({ onOpenAnalysis }: { onOpenAnalysis?: (id: string) => void 
         {prevPlan && (
           <blockquote className="mt-8 border-l-2 pl-4" style={{ borderColor: "var(--theme-metric-accent)" }}>
             <div className="jd-label">Plan from {type === "daily" ? "yesterday" : "last week"}</div>
-            <p className="mt-2 whitespace-pre-wrap text-[14px] leading-[1.7] text-foreground/85">{prevPlan}</p>
+            <p className="mt-2 whitespace-pre-wrap text-[0.875rem] leading-[1.7] text-foreground/85">{prevPlan}</p>
           </blockquote>
         )}
 
         {/* Properties */}
         <section id="jd-props" className="mt-8 scroll-mt-6 divide-y divide-[rgba(var(--tint-rgb),0.07)] border-y border-[rgba(var(--tint-rgb),0.07)]">
-          <div className="grid grid-cols-[104px_minmax(0,1fr)] items-center gap-4 py-3.5">
+          <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-4 py-3.5">
             <span className="jd-label">Rating</span>
             <div className="flex flex-wrap items-center gap-3">
               <div role="radiogroup" aria-label="Rating" className="flex gap-1.5">
@@ -428,7 +428,7 @@ function JournalTab({ onOpenAnalysis }: { onOpenAnalysis?: (id: string) => void 
                       aria-checked={on}
                       aria-label={`${n} of 5`}
                       onClick={() => edit({ rating: draft.rating === n ? null : n })}
-                      className="grid h-8 w-8 place-items-center rounded-md border text-[13px] font-medium transition active:scale-[0.96]"
+                      className="grid h-8 w-8 place-items-center rounded-md border text-[0.8125rem] font-medium transition active:scale-[0.96]"
                       style={{
                         borderColor: lit ? "color-mix(in srgb, var(--theme-metric-accent) 50%, transparent)" : "rgba(var(--tint-rgb),0.1)",
                         background: lit ? "color-mix(in srgb, var(--theme-metric-accent) 14%, transparent)" : "transparent",
@@ -440,10 +440,10 @@ function JournalTab({ onOpenAnalysis }: { onOpenAnalysis?: (id: string) => void 
                   );
                 })}
               </div>
-              <span className="text-[12.5px] text-muted-foreground">{ratingWord}</span>
+              <span className="text-[0.78125rem] text-muted-foreground">{ratingWord}</span>
             </div>
           </div>
-          <div className="grid grid-cols-[104px_minmax(0,1fr)] items-start gap-4 py-3.5">
+          <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-4 py-3.5">
             <span className="jd-label pt-2">Mindset</span>
             <div className="flex flex-wrap gap-1.5">
               {MOODS.map((mo) => {
@@ -453,7 +453,7 @@ function JournalTab({ onOpenAnalysis }: { onOpenAnalysis?: (id: string) => void 
                     key={mo}
                     aria-pressed={on}
                     onClick={() => edit({ mood: on ? null : mo })}
-                    className={`rounded-md px-2.5 py-1 text-[12.5px] transition ${on ? "bg-[rgba(var(--tint-rgb),0.12)] font-medium text-foreground" : "text-muted-foreground hover:bg-[rgba(var(--tint-rgb),0.06)] hover:text-foreground"}`}
+                    className={`rounded-md px-2.5 py-1 text-[0.78125rem] transition ${on ? "bg-[rgba(var(--tint-rgb),0.12)] font-medium text-foreground" : "text-muted-foreground hover:bg-[rgba(var(--tint-rgb),0.06)] hover:text-foreground"}`}
                   >
                     {mo}
                   </button>
@@ -479,8 +479,8 @@ function JournalTab({ onOpenAnalysis }: { onOpenAnalysis?: (id: string) => void 
                     <i className="block h-1 w-5/6 rounded-full bg-[rgba(var(--tint-rgb),0.16)]" />
                     <i className="block h-1 w-2/3 rounded-full bg-[rgba(var(--tint-rgb),0.16)]" />
                   </div>
-                  <div className="text-[13px] font-medium text-foreground">{tp.name}</div>
-                  <div className="mt-0.5 text-[11.5px] text-muted-foreground">{tp.hint}</div>
+                  <div className="text-[0.8125rem] font-medium text-foreground">{tp.name}</div>
+                  <div className="mt-0.5 text-[0.71875rem] text-muted-foreground">{tp.hint}</div>
                 </button>
               ))}
             </div>
@@ -492,11 +492,11 @@ function JournalTab({ onOpenAnalysis }: { onOpenAnalysis?: (id: string) => void 
           {PROMPTS.map((p, idx) => (
             <section key={p.key} id={`jd-${p.key}`} className="scroll-mt-6">
               <div className="flex items-baseline justify-between gap-3">
-                <h3 className="flex items-baseline gap-3 text-[16px] font-semibold tracking-[-0.01em]">
-                  <span className="metric-num text-[11px] font-normal text-muted-foreground">{String(idx + 1).padStart(2, "0")}</span>
+                <h3 className="flex items-baseline gap-3 text-[1rem] font-semibold tracking-[-0.01em]">
+                  <span className="metric-num text-[0.6875rem] font-normal text-muted-foreground">{String(idx + 1).padStart(2, "0")}</span>
                   {p.label}
                 </h3>
-                <span className="metric-num text-[11px] text-muted-foreground">{words(draft[p.key])} words</span>
+                <span className="metric-num text-[0.6875rem] text-muted-foreground">{words(draft[p.key])} words</span>
               </div>
               <Textarea
                 value={draft[p.key]}
@@ -505,12 +505,12 @@ function JournalTab({ onOpenAnalysis }: { onOpenAnalysis?: (id: string) => void 
                 placeholder={p.hint}
                 rows={4}
                 aria-label={p.label}
-                className="jd-area mt-2.5 min-h-[7rem] w-full resize-y rounded-none border-0 border-b border-[rgba(var(--tint-rgb),0.1)] bg-transparent px-0 py-2 text-[15px] leading-[1.75] shadow-none transition-colors focus-visible:border-[rgba(var(--tint-rgb),0.4)] focus-visible:ring-0"
+                className="jd-area mt-2.5 min-h-[7rem] w-full resize-y rounded-none border-0 border-b border-[rgba(var(--tint-rgb),0.1)] bg-transparent px-0 py-2 text-[0.9375rem] leading-[1.75] shadow-none transition-colors focus-visible:border-[rgba(var(--tint-rgb),0.4)] focus-visible:ring-0"
               />
             </section>
           ))}
         </div>
-        <p className="mt-10 text-[12px] text-muted-foreground">
+        <p className="mt-10 text-[0.75rem] text-muted-foreground">
           {totalWords} {totalWords === 1 ? "word" : "words"} in this {type === "daily" ? "day" : "week"}
         </p>
       </main>
@@ -523,16 +523,16 @@ function JournalTab({ onOpenAnalysis }: { onOpenAnalysis?: (id: string) => void 
             <li key={o.id}>
               <button
                 onClick={() => jumpTo(o.id)}
-                className="-ml-px flex w-[calc(100%+1px)] items-center justify-between gap-2 border-l border-transparent py-1.5 pl-3 pr-1 text-left text-[12.5px] text-muted-foreground transition-colors hover:border-[rgba(var(--tint-rgb),0.45)] hover:text-foreground"
+                className="-ml-px flex w-[calc(100%+1px)] items-center justify-between gap-2 border-l border-transparent py-1.5 pl-3 pr-1 text-left text-[0.78125rem] text-muted-foreground transition-colors hover:border-[rgba(var(--tint-rgb),0.45)] hover:text-foreground"
               >
                 <span className="truncate">{o.label}</span>
-                {o.n !== null && o.n > 0 && <span className="metric-num text-[10.5px] opacity-70">{o.n}</span>}
+                {o.n !== null && o.n > 0 && <span className="metric-num text-[0.65625rem] opacity-70">{o.n}</span>}
               </button>
             </li>
           ))}
         </ul>
         <div className="jd-label mb-2 mt-8">This {type === "daily" ? "day" : "week"}</div>
-        <dl className="space-y-1.5 text-[12.5px]">
+        <dl className="space-y-1.5 text-[0.78125rem]">
           <div className="flex justify-between"><dt className="text-muted-foreground">Rating</dt><dd className="metric-num">{draft.rating ? `${draft.rating} / 5` : "—"}</dd></div>
           <div className="flex justify-between"><dt className="text-muted-foreground">Mindset</dt><dd>{draft.mood ?? "—"}</dd></div>
           <div className="flex justify-between"><dt className="text-muted-foreground">Words</dt><dd className="metric-num">{totalWords}</dd></div>

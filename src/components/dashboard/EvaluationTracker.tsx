@@ -74,14 +74,14 @@ export function EvaluationPanel({ account, trades }: { account: Account; trades:
         {firm ? <FirmMark id={firm.id} size={34} /> : null}
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">{account.stage ?? "Account"} tracker</h2>
-          <p className="truncate text-[11px] text-muted-foreground">
+          <p className="truncate text-[0.6875rem] text-muted-foreground">
             {account.name}{state.mll ? ` · ${DD_LABEL[account.rules?.dd ?? "eod"]} max loss` : ""}
           </p>
         </div>
         {passed ? (
-          <button type="button" onClick={celebrate} title="Replay the celebration" className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider transition-opacity hover:opacity-80 ${st.cls}`}>{st.label}</button>
+          <button type="button" onClick={celebrate} title="Replay the celebration" className={`rounded-full border px-2.5 py-1 text-[0.625rem] font-semibold uppercase tracking-wider transition-opacity hover:opacity-80 ${st.cls}`}>{st.label}</button>
         ) : (
-          <span className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider ${st.cls}`}>{st.label}</span>
+          <span className={`rounded-full border px-2.5 py-1 text-[0.625rem] font-semibold uppercase tracking-wider ${st.cls}`}>{st.label}</span>
         )}
       </div>
 
@@ -120,11 +120,11 @@ function Cell({ k, v, sub, tone, bar }: { k: string; v: string; sub: string; ton
   const color = tone === "neg" ? "text-destructive" : tone === "warn" ? "text-amber-300" : tone === "pos" ? "text-primary" : "text-foreground";
   return (
     <div className="bg-background px-3.5 py-3">
-      <div className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground">{k}</div>
+      <div className="text-[0.5625rem] uppercase tracking-[0.16em] text-muted-foreground">{k}</div>
       <div className={`metric-num mt-0.5 text-lg font-semibold ${color}`}>{v}</div>
-      <div className="truncate text-[10px] text-muted-foreground">{sub}</div>
+      <div className="truncate text-[0.625rem] text-muted-foreground">{sub}</div>
       {bar !== undefined && (
-        <div className="mt-2 h-[3px] overflow-hidden rounded-full bg-foreground/10">
+        <div className="mt-2 h-[0.1875rem] overflow-hidden rounded-full bg-foreground/10">
           <div className={`h-full rounded-full transition-[width] duration-700 ${tone === "neg" ? "bg-destructive" : tone === "warn" ? "bg-amber-300" : "bg-primary"}`} style={{ width: `${Math.max(2, bar * 100)}%` }} />
         </div>
       )}
@@ -210,7 +210,7 @@ function RuleChart({ state }: { state: RuleState }) {
         <text x={x(0)} y={H - 6} fontSize="10" className="fill-muted-foreground" fontFamily="ui-monospace, monospace">{pts[0]?.label}</text>
         {pts.length > 1 && <text x={x(n)} y={H - 6} textAnchor="end" fontSize="10" className="fill-muted-foreground" fontFamily="ui-monospace, monospace">{last?.label}</text>}
       </svg>
-      {pts.length < 2 && <p className="-mt-1 text-center text-[11px] text-muted-foreground">Log your first trade on this account — the curve and the floor start moving from here.</p>}
+      {pts.length < 2 && <p className="-mt-1 text-center text-[0.6875rem] text-muted-foreground">Log your first trade on this account — the curve and the floor start moving from here.</p>}
     </div>
   );
 }

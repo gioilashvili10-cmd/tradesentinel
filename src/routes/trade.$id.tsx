@@ -156,13 +156,13 @@ function TradeDetailsPage() {
         </div>
 
         <div className="mx-auto mt-4 flex max-w-6xl items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-violet-400/40 bg-violet-500/15 text-[11px] font-bold tracking-wide text-violet-300">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-violet-400/40 bg-violet-500/15 text-[0.6875rem] font-bold tracking-wide text-violet-300">
             {t.ticker.slice(0, 3).toUpperCase()}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-xl font-bold tracking-tight">{t.ticker}</h2>
-              <span className={`inline-flex rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${dirBadgeClass}`}>
+              <span className={`inline-flex rounded-md border px-2 py-0.5 text-[0.625rem] font-bold uppercase tracking-wider ${dirBadgeClass}`}>
                 {dirLabel}
               </span>
             </div>
@@ -174,14 +174,14 @@ function TradeDetailsPage() {
       </div>
 
       {/* Body */}
-      <div className="mx-auto grid max-w-6xl gap-5 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="mx-auto grid max-w-6xl gap-5 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         {/* LEFT column */}
         <div className="min-w-0 space-y-5">
           {/* Hero P&L */}
           <div
             className={`td-pop-in td-shine-wrap relative overflow-hidden rounded-2xl border p-6 ${
               isWin
-                ? "border-primary/30 bg-gradient-to-br from-primary/12 via-card/60 to-card/40 shadow-[0_0_48px_-16px_rgba(var(--theme-ui-rgb),calc(0.45*var(--glow)))]"
+                ? "border-primary/30 bg-gradient-to-br from-primary/12 via-card/60 to-card/40 shadow-[0_0_3rem_-1rem_rgba(var(--theme-ui-rgb),calc(0.45*var(--glow)))]"
                 : isLoss
                   ? "border-destructive/30 bg-gradient-to-br from-destructive/12 via-card/60 to-card/40"
                   : "border-border/60 bg-card/60"
@@ -194,7 +194,7 @@ function TradeDetailsPage() {
               }`}
             />
             <div className="relative">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              <div className="text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 Net Result
               </div>
               <div className="mt-2 flex items-center gap-3">
@@ -250,7 +250,7 @@ function TradeDetailsPage() {
                 label="Session"
                 value={
                   t.session ? (
-                    <span className="inline-flex rounded-full border border-border/60 bg-background/60 px-2.5 py-0.5 text-[11px] font-medium">
+                    <span className="inline-flex rounded-full border border-border/60 bg-background/60 px-2.5 py-0.5 text-[0.6875rem] font-medium">
                       {t.session}
                     </span>
                   ) : "—"
@@ -279,7 +279,7 @@ function TradeDetailsPage() {
 
           {t.notes && (
             <div className="td-pop-in rounded-2xl border border-border/60 bg-card/60 p-5 sm:p-6" style={stagger(320)}>
-              <div className="mb-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+              <div className="mb-3 flex items-center gap-2 text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                 <BarChart3 className="h-3.5 w-3.5 text-primary" /> Strategy Notes
               </div>
               <div className="rounded-xl border border-border/40 bg-background/40 p-4 text-sm leading-relaxed text-foreground/90">
@@ -294,10 +294,10 @@ function TradeDetailsPage() {
               style={stagger(420)}
             >
               <div className="flex items-center justify-between border-b border-border/60 bg-card/60 px-5 py-3">
-                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                <span className="text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                   Chart Screenshot
                 </span>
-                <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
+                <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[0.625rem] font-bold text-primary">
                   1
                 </span>
               </div>
@@ -305,7 +305,7 @@ function TradeDetailsPage() {
                 <img
                   src={t.chartImage || t.chartUrl}
                   alt={`${t.ticker} chart screenshot`}
-                  className="max-h-[520px] w-full rounded-lg object-contain"
+                  className="max-h-[32.5rem] w-full rounded-lg object-contain"
                 />
               </div>
             </div>
@@ -339,7 +339,7 @@ function TradeDetailsPage() {
 
               <div>
                 <div className="mb-1.5 text-xs text-muted-foreground">Trade Type</div>
-                <span className={`inline-flex rounded-md border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider ${dirBadgeClass}`}>
+                <span className={`inline-flex rounded-md border px-2.5 py-1 text-[0.6875rem] font-bold uppercase tracking-wider ${dirBadgeClass}`}>
                   {dirLabel}
                 </span>
               </div>
@@ -354,7 +354,7 @@ function TradeDetailsPage() {
             <div className="flex flex-wrap gap-1.5">
               {tags.length === 0 && <span className="text-xs text-muted-foreground">No tags</span>}
               {tags.map((tag) => (
-                <span key={tag} className="td-lift cursor-default rounded-full border border-border/60 bg-background/60 px-2.5 py-1 font-mono text-[11px] text-foreground/85">
+                <span key={tag} className="td-lift cursor-default rounded-full border border-border/60 bg-background/60 px-2.5 py-1 font-mono text-[0.6875rem] text-foreground/85">
                   {tag}
                 </span>
               ))}
@@ -425,7 +425,7 @@ function StatTile({
         : "text-foreground";
   return (
     <div className="td-lift rounded-xl border border-border/50 bg-background/40 px-3 py-2.5">
-      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+      <div className="flex items-center gap-1.5 text-[0.625rem] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
         {icon}
         {label}
       </div>

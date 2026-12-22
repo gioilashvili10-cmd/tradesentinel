@@ -164,7 +164,7 @@ function SettingsPage() {
 
 
   return (
-    <div className="mx-auto w-full max-w-[1480px] px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <div className="mx-auto w-full max-w-[92.5rem] px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
       <div className="mb-8">
         <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{t("Settings")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -188,7 +188,7 @@ function SettingsPage() {
             <TabsTrigger
               key={v}
               value={v}
-              className="ap-tab relative -mb-px h-11 px-0.5 text-[13.5px] font-medium capitalize tracking-tight"
+              className="ap-tab relative -mb-px h-11 px-0.5 text-[0.84375rem] font-medium capitalize tracking-tight"
             >
               {t(v)}
             </TabsTrigger>
@@ -300,7 +300,7 @@ function SettingsPage() {
               type="button"
               onClick={() => void handleSaveUsername()}
               disabled={!validName || !dirty || nameBusy}
-              className="gap-2 sm:min-w-[150px]"
+              className="gap-2 sm:min-w-[9.375rem]"
             >
               {nameBusy ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

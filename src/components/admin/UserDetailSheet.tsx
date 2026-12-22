@@ -119,7 +119,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
     onError: (e: Error) => toast.error(e.message || "Failed to delete"),
   });
 
-  const secH = "text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground/70";
+  const secH = "text-[0.625rem] font-medium uppercase tracking-[0.2em] text-muted-foreground/70";
   const copyText = (text: string, label: string) => {
     void navigator.clipboard?.writeText(text).then(() => toast.success(`${label} copied`)).catch(() => toast.error("Couldn't copy"));
   };
@@ -229,7 +229,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                 ].map((s) => (
                   <div key={s.label} className="px-2">
                     <div className="metric-num text-lg font-semibold tabular-nums">{s.value}</div>
-                    <div className="mt-0.5 text-[10px] uppercase tracking-[0.16em] text-muted-foreground/70">{s.label}</div>
+                    <div className="mt-0.5 text-[0.625rem] uppercase tracking-[0.16em] text-muted-foreground/70">{s.label}</div>
                   </div>
                 ))}
               </section>
@@ -262,7 +262,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                       <div key={a.id} className="flex items-center justify-between px-4 py-2.5">
                         <div className="min-w-0">
                           <div className="truncate text-sm font-medium">{a.name}</div>
-                          <div className="text-[11px] text-muted-foreground">{a.type ?? "—"} · {a.status ?? "active"}</div>
+                          <div className="text-[0.6875rem] text-muted-foreground">{a.type ?? "—"} · {a.status ?? "active"}</div>
                         </div>
                         <div className="metric-num text-sm font-semibold tabular-nums">{fmtMoney(Number(a.balance ?? 0))}</div>
                       </div>
@@ -282,9 +282,9 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                         <div key={t.id} className="flex items-center justify-between px-4 py-2.5">
                           <div className="min-w-0">
                             <div className="text-sm font-medium">
-                              {t.ticker} <span className={cn("ml-1 text-[10px] font-normal uppercase tracking-wider", t.direction === "long" ? "text-primary" : "text-destructive")}>{t.direction}</span>
+                              {t.ticker} <span className={cn("ml-1 text-[0.625rem] font-normal uppercase tracking-wider", t.direction === "long" ? "text-primary" : "text-destructive")}>{t.direction}</span>
                             </div>
-                            <div className="text-[11px] text-muted-foreground">{day(t.datetime)}</div>
+                            <div className="text-[0.6875rem] text-muted-foreground">{day(t.datetime)}</div>
                           </div>
                           <div className={cn("metric-num text-sm font-semibold tabular-nums", signed > 0 ? "text-primary" : signed < 0 ? "text-destructive" : "text-muted-foreground")}>
                             {signed >= 0 ? "+" : ""}{fmtMoney(signed)}

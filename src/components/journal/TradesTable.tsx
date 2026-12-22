@@ -251,7 +251,7 @@ export function TradesTable({ trades, onDelete, onUpdate, onDuplicate, onBulkDel
                       <button
                         type="button"
                         onClick={(e) => openChart(t, e)}
-                        className="group relative block h-10 w-16 overflow-hidden rounded-md border border-border/60 bg-muted/40 transition-all hover:border-primary/50 hover:shadow-[0_0_16px_rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))]"
+                        className="group relative block h-10 w-16 overflow-hidden rounded-md border border-border/60 bg-muted/40 transition-all hover:border-primary/50 hover:shadow-[0_0_1rem_rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))]"
                         aria-label={`View chart for ${t.ticker}`}
                       >
                         {t.chartImage ? (
@@ -307,7 +307,7 @@ export function TradesTable({ trades, onDelete, onUpdate, onDuplicate, onBulkDel
                       />
                     ) : (
                       <span
-                        className={`inline-flex rounded-md border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
+                        className={`inline-flex rounded-md border px-2 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wide ${
                           isWin
                             ? "border-primary/40 bg-primary/15 text-primary"
                             : isLoss
@@ -328,14 +328,14 @@ export function TradesTable({ trades, onDelete, onUpdate, onDuplicate, onBulkDel
                         onDone={(dir) => (dir ? advance(t.id, "session", dir === "prev") : setCell(null))}
                       />
                     ) : t.session ? (
-                      <span className={`inline-flex rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${SESSION_COLORS[t.session] ?? SESSION_FALLBACK_COLOR}`}>
+                      <span className={`inline-flex rounded-md border px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wider ${SESSION_COLORS[t.session] ?? SESSION_FALLBACK_COLOR}`}>
                         {t.session}
                       </span>
                     ) : (
                       <span className="text-xs text-muted-foreground">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap font-mono text-[11px] text-foreground/80">
+                  <TableCell className="whitespace-nowrap font-mono text-[0.6875rem] text-foreground/80">
                     {t.entryTime || t.exitTime ? (
                       <span className="inline-flex items-center gap-1 rounded border border-border/60 bg-background/60 px-2 py-0.5">
                         {t.entryTime || "—"}
@@ -413,7 +413,7 @@ export function TradesTable({ trades, onDelete, onUpdate, onDuplicate, onBulkDel
       </div>
 
       {onUpdate && (
-        <p className="mt-2 hidden text-[11px] text-muted-foreground/80 sm:block">
+        <p className="mt-2 hidden text-[0.6875rem] text-muted-foreground/80 sm:block">
           Double-click a cell to edit · Tab moves between cells · Enter saves · Esc cancels ·{" "}
           <kbd className="rounded border border-border/60 px-1">d</kbd> duplicates the focused row
         </p>
@@ -421,7 +421,7 @@ export function TradesTable({ trades, onDelete, onUpdate, onDuplicate, onBulkDel
 
       {/* Bulk action bar */}
       {selected.length > 0 && (
-        <div className="fixed inset-x-0 bottom-4 z-50 mx-auto flex w-[min(94vw,560px)] items-center gap-3 rounded-2xl border border-primary/30 bg-card/95 px-4 py-3 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.7)] backdrop-blur-xl">
+        <div className="fixed inset-x-0 bottom-4 z-50 mx-auto flex w-[min(94vw,35rem)] items-center gap-3 rounded-2xl border border-primary/30 bg-card/95 px-4 py-3 shadow-[0_0.625rem_2.5rem_-0.75rem_rgba(0,0,0,0.7)] backdrop-blur-xl">
           <span className="metric-num text-sm tabular-nums text-foreground">{selected.length}</span>
           <span className="text-xs text-muted-foreground">selected</span>
           <div className="ml-auto flex items-center gap-2">

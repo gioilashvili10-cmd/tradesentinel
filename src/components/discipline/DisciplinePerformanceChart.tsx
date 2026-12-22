@@ -42,7 +42,7 @@ function Money({ n, size, color, signed = true }: { n: number; size: number; col
 
 function Label({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase" }}>
+    <div style={{ fontFamily: MONO, fontSize: "0.625rem", letterSpacing: "0.2em", textTransform: "uppercase" }}>
       <span style={{ opacity: 0.5 }}>{children}</span>
     </div>
   );
@@ -109,7 +109,7 @@ export function DisciplinePerformanceChart({ trades }: { trades: Trade[] }) {
 
   return (
     <section
-      className="relative overflow-hidden rounded-[24px] p-6 sm:p-8"
+      className="relative overflow-hidden rounded-[1.5rem] p-6 sm:p-8"
       style={{ border: `1px solid ${HAIR}`, background: "rgba(var(--bg-rgb), 0.55)" }}
     >
       <div className="flex items-center justify-between gap-4">
@@ -123,7 +123,7 @@ export function DisciplinePerformanceChart({ trades }: { trades: Trade[] }) {
               aria-selected={range === r}
               onClick={() => setRange(r)}
               className="relative pb-1.5 transition-opacity duration-200"
-              style={{ fontFamily: MONO, fontSize: 11, letterSpacing: "0.08em", background: "transparent", opacity: range === r ? 1 : 0.4 }}
+              style={{ fontFamily: MONO, fontSize: "0.6875rem", letterSpacing: "0.08em", background: "transparent", opacity: range === r ? 1 : 0.4 }}
             >
               <span>{r}</span>
               <i
@@ -145,11 +145,11 @@ export function DisciplinePerformanceChart({ trades }: { trades: Trade[] }) {
           <div className="mt-8 grid gap-y-7 sm:grid-cols-[1.5fr_1fr_1fr_1fr]">
             <div className="sm:pr-8">
               <Label>Rules followed</Label>
-              <div className="mt-3" style={{ fontSize: 60, fontWeight: 600, letterSpacing: "-0.05em", lineHeight: 0.95, fontVariantNumeric: "tabular-nums" }}>
+              <div className="mt-3" style={{ fontSize: "3.75rem", fontWeight: 600, letterSpacing: "-0.05em", lineHeight: 0.95, fontVariantNumeric: "tabular-nums" }}>
                 {summary.compliance}
                 <span style={{ fontSize: "0.45em", opacity: 0.4, marginLeft: 3, letterSpacing: 0 }}>%</span>
               </div>
-              <div className="mt-4 h-px w-full max-w-[220px]" style={{ background: HAIR }}>
+              <div className="mt-4 h-px w-full max-w-[13.75rem]" style={{ background: HAIR }}>
                 <div className="h-px" style={{ width: `${summary.compliance}%`, background: INK, transition: "width 1.1s cubic-bezier(.16,1,.3,1)" }} />
               </div>
             </div>
@@ -174,7 +174,7 @@ export function DisciplinePerformanceChart({ trades }: { trades: Trade[] }) {
                 <Money n={summary.avgBroken} size={28} color={summary.avgBroken < 0 ? RED : undefined} />
               </div>
               {gap !== null && (
-                <div className="mt-2.5" style={{ fontFamily: MONO, fontSize: 10.5 }}>
+                <div className="mt-2.5" style={{ fontFamily: MONO, fontSize: "0.65625rem" }}>
                   <span style={{ opacity: 0.45 }}>
                     {gap < 0 ? "-" : "+"}${Math.abs(gap).toFixed(2)} vs clean
                   </span>
@@ -256,12 +256,12 @@ export function Tape({ rows }: { rows: Row[] }) {
           </linearGradient>
         </defs>
 
-        <text x={0} y={10} style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.2em", fill: INK, opacity: 0.45 }}>CUMULATIVE P&amp;L</text>
-        <text x={padL + innerW} y={10} textAnchor="end" style={{ fontFamily: MONO, fontSize: 10, fill: INK, opacity: 0.35 }}>{short(hi - padY)}</text>
+        <text x={0} y={10} style={{ fontFamily: MONO, fontSize: "0.625rem", letterSpacing: "0.2em", fill: INK, opacity: 0.45 }}>CUMULATIVE P&amp;L</text>
+        <text x={padL + innerW} y={10} textAnchor="end" style={{ fontFamily: MONO, fontSize: "0.625rem", fill: INK, opacity: 0.35 }}>{short(hi - padY)}</text>
 
         {/* the zero line */}
         <line x1={0} x2={padL + innerW} y1={y(0)} y2={y(0)} stroke="rgba(var(--tint-rgb), 0.16)" strokeDasharray="2 5" />
-        <text x={padL + innerW + 10} y={y(0) + 3.5} style={{ fontFamily: MONO, fontSize: 10, fill: INK, opacity: 0.35 }}>$0</text>
+        <text x={padL + innerW + 10} y={y(0) + 3.5} style={{ fontFamily: MONO, fontSize: "0.625rem", fill: INK, opacity: 0.35 }}>$0</text>
 
         {n > 1 && <path d={area} fill="url(#dscFill)" className="dsc-fade" />}
         {n > 1 && (
@@ -279,13 +279,13 @@ export function Tape({ rows }: { rows: Row[] }) {
         <g className="dsc-fade">
           <circle cx={last[0]} cy={last[1]} r={8} style={{ fill: INK, opacity: 0.1 }} />
           <circle cx={last[0]} cy={last[1]} r={3.5} style={{ fill: INK }} />
-          <text x={last[0] + 14} y={last[1] + 4.5} style={{ fontSize: 14, fontWeight: 600, letterSpacing: "-0.02em", fill: rows[n - 1].equity < 0 ? RED : INK }}>
+          <text x={last[0] + 14} y={last[1] + 4.5} style={{ fontSize: "0.875rem", fontWeight: 600, letterSpacing: "-0.02em", fill: rows[n - 1].equity < 0 ? RED : INK }}>
             {split(rows[n - 1].equity).sign}${split(rows[n - 1].equity).whole}
           </text>
         </g>
 
         {/* one bar per trade */}
-        <text x={0} y={tapeT - 12} style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.2em", fill: INK, opacity: 0.45 }}>RULES · ONE BAR PER TRADE</text>
+        <text x={0} y={tapeT - 12} style={{ fontFamily: MONO, fontSize: "0.625rem", letterSpacing: "0.2em", fill: INK, opacity: 0.45 }}>RULES · ONE BAR PER TRADE</text>
         <line x1={0} x2={padL + innerW} y1={tapeB + 0.5} y2={tapeB + 0.5} stroke="rgba(var(--tint-rgb), 0.1)" />
         {rows.map((r, i) => {
           const bh = 5 + (r.compliance / 100) * (tapeB - tapeT - 5);
@@ -310,7 +310,7 @@ export function Tape({ rows }: { rows: Row[] }) {
             x={pts[i][0]}
             y={H - 4}
             textAnchor={k === 0 ? "start" : k === ticks.length - 1 ? "end" : "middle"}
-            style={{ fontFamily: MONO, fontSize: 10, fill: INK, opacity: 0.4 }}
+            style={{ fontFamily: MONO, fontSize: "0.625rem", fill: INK, opacity: 0.4 }}
           >
             {rows[i].label}
           </text>
@@ -327,24 +327,24 @@ export function Tape({ rows }: { rows: Row[] }) {
 
       {hr && (
         <div
-          className="pointer-events-none absolute z-10 w-[200px] rounded-xl px-3.5 py-3"
+          className="pointer-events-none absolute z-10 w-[12.5rem] rounded-xl px-3.5 py-3"
           style={{
             top: top - 8,
             left: tipRight ? hx + 16 : undefined,
             right: tipRight ? undefined : w - hx + 16,
             background: "rgba(var(--bg-rgb), 0.94)",
             border: `1px solid ${HAIR}`,
-            boxShadow: "0 18px 40px -18px rgba(0,0,0,.9)",
+            boxShadow: "0 1.125rem 2.5rem -1.125rem rgba(0,0,0,.9)",
           }}
         >
-          <div className="flex items-center justify-between gap-3" style={{ fontFamily: MONO, fontSize: 10.5 }}>
+          <div className="flex items-center justify-between gap-3" style={{ fontFamily: MONO, fontSize: "0.65625rem" }}>
             <span style={{ opacity: 0.85 }}>{hr.ticker}</span>
             <span style={{ opacity: 0.4 }}>{hr.label}</span>
           </div>
           <div className="mt-2.5">
             <Money n={hr.pnl} size={20} color={hr.pnl < 0 ? RED : undefined} />
           </div>
-          <div className="mt-2.5 flex items-center justify-between" style={{ fontFamily: MONO, fontSize: 10.5 }}>
+          <div className="mt-2.5 flex items-center justify-between" style={{ fontFamily: MONO, fontSize: "0.65625rem" }}>
             <span style={{ opacity: 0.45 }}>rules {hr.compliance}%</span>
             <span style={{ color: hr.state === "broken" ? RED : undefined, opacity: hr.state === "broken" ? 1 : 0.45 }}>{hr.state === "broken" ? "broken" : "clean"}</span>
           </div>

@@ -91,7 +91,7 @@ export function MetricCard({
     <div
       data-tone={tone}
       className={cn(
-        "premium-card dashboard-metric relative flex h-full min-w-0 flex-col justify-between overflow-hidden p-4 sm:p-[18px]",
+        "premium-card dashboard-metric relative flex h-full min-w-0 flex-col justify-between overflow-hidden p-4 sm:p-[1.125rem]",
         hero && "dashboard-metric-hero",
         featured && !hero && "dashboard-metric-featured",
         className,

@@ -86,7 +86,7 @@ export function ChartUpload({ value, onChange }: Props) {
               >
                 <X className="h-3.5 w-3.5" />
               </button>
-              <span className="absolute bottom-1.5 left-1.5 rounded bg-black/60 px-1.5 py-0.5 font-mono text-[10px] text-white/90">
+              <span className="absolute bottom-1.5 left-1.5 rounded bg-black/60 px-1.5 py-0.5 font-mono text-[0.625rem] text-white/90">
                 #{i + 1}
               </span>
             </div>
@@ -153,7 +153,7 @@ export function ChartUpload({ value, onChange }: Props) {
               ? "Add another chart"
               : "Upload chart screenshot(s)"}
         </div>
-        <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <div className="flex items-center gap-1.5 text-[0.6875rem] text-muted-foreground">
           <ClipboardPaste className="h-3 w-3" />
           Paste (Ctrl/Cmd+V) multiple times, drag &amp; drop, or click
         </div>

@@ -82,7 +82,7 @@ export const RecapCard = forwardRef<HTMLDivElement, Props>(function RecapCard(
           inset: 0,
           backgroundImage:
             "linear-gradient(rgba(var(--theme-ui-rgb),0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(var(--theme-ui-rgb),0.05) 1px, transparent 1px)",
-          backgroundSize: "60px 60px",
+          backgroundSize: "3.75rem 3.75rem",
           maskImage: "radial-gradient(closest-side, black, transparent 82%)",
           pointerEvents: "none",
         }}
@@ -108,14 +108,14 @@ export const RecapCard = forwardRef<HTMLDivElement, Props>(function RecapCard(
           </svg>
         </div>
         <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-          <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-0.02em" }}>Realm</div>
-          <div style={{ fontSize: 15, color: "#7ee8a8", fontWeight: 700, letterSpacing: "0.2em", textTransform: "uppercase" }}>
+          <div style={{ fontSize: "1.875rem", fontWeight: 800, letterSpacing: "-0.02em" }}>Realm</div>
+          <div style={{ fontSize: "0.9375rem", color: "#7ee8a8", fontWeight: 700, letterSpacing: "0.2em", textTransform: "uppercase" }}>
             {periodLabel} Recap
           </div>
         </div>
         <div style={{ marginLeft: "auto", textAlign: "right" }}>
-          <div style={{ fontSize: 22, fontWeight: 800 }}>{displayName}</div>
-          <div style={{ fontSize: 16, color: "#7ee8a8" }}>@{handle}</div>
+          <div style={{ fontSize: "1.375rem", fontWeight: 800 }}>{displayName}</div>
+          <div style={{ fontSize: "1rem", color: "#7ee8a8" }}>@{handle}</div>
         </div>
       </div>
 
@@ -123,7 +123,7 @@ export const RecapCard = forwardRef<HTMLDivElement, Props>(function RecapCard(
       <div style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
         <div
           style={{
-            fontSize: 20,
+            fontSize: "1.25rem",
             fontWeight: 700,
             letterSpacing: "0.42em",
             textTransform: "uppercase",
@@ -134,7 +134,7 @@ export const RecapCard = forwardRef<HTMLDivElement, Props>(function RecapCard(
         </div>
         <div
           style={{
-            fontSize: 168,
+            fontSize: "10.5rem",
             fontWeight: 800,
             letterSpacing: "-0.045em",
             color: numColor,
@@ -173,7 +173,7 @@ export const RecapCard = forwardRef<HTMLDivElement, Props>(function RecapCard(
                     boxShadow: up ? `0 0 22px ${glow}` : "0 0 22px rgba(255,80,80,0.4)",
                   }}
                 />
-                <div style={{ fontSize: 15, color: "#8b9a92", letterSpacing: "0.06em" }}>{b.label}</div>
+                <div style={{ fontSize: "0.9375rem", color: "#8b9a92", letterSpacing: "0.06em" }}>{b.label}</div>
               </div>
             );
           })}
@@ -194,16 +194,16 @@ export const RecapCard = forwardRef<HTMLDivElement, Props>(function RecapCard(
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            padding: "18px 26px",
+            padding: "1.125rem 1.625rem",
             borderRadius: 18,
             border: "1px solid rgba(var(--theme-ui-rgb),0.22)",
             background: "rgba(var(--theme-ui-rgb),0.05)",
           }}
         >
-          <div style={{ fontSize: 19, color: "#8b9a92", letterSpacing: "0.16em", textTransform: "uppercase" }}>
+          <div style={{ fontSize: "1.1875rem", color: "#8b9a92", letterSpacing: "0.16em", textTransform: "uppercase" }}>
             Best day · {bestDayLabel}
           </div>
-          <div style={{ fontSize: 30, fontWeight: 800, color: bestDayPnl >= 0 ? "#00ff88" : "#ff6262" }}>
+          <div style={{ fontSize: "1.875rem", fontWeight: 800, color: bestDayPnl >= 0 ? "#00ff88" : "#ff6262" }}>
             {fmtMoney(bestDayPnl)}
           </div>
         </div>
@@ -213,7 +213,7 @@ export const RecapCard = forwardRef<HTMLDivElement, Props>(function RecapCard(
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            fontSize: 19,
+            fontSize: "1.1875rem",
             color: "#8b9a92",
             borderTop: "1px solid rgba(255,255,255,0.06)",
             paddingTop: 22,
@@ -233,17 +233,17 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
   return (
     <div
       style={{
-        padding: "20px 22px",
+        padding: "1.25rem 1.375rem",
         borderRadius: 18,
         border: "1px solid rgba(255,255,255,0.07)",
         background: "rgba(255,255,255,0.03)",
       }}
     >
-      <div style={{ fontSize: 15, color: "#8b9a92", letterSpacing: "0.16em", textTransform: "uppercase" }}>{label}</div>
-      <div style={{ marginTop: 8, fontSize: 40, fontWeight: 800, letterSpacing: "-0.03em", color: "#f5fff8" }}>
+      <div style={{ fontSize: "0.9375rem", color: "#8b9a92", letterSpacing: "0.16em", textTransform: "uppercase" }}>{label}</div>
+      <div style={{ marginTop: 8, fontSize: "2.5rem", fontWeight: 800, letterSpacing: "-0.03em", color: "#f5fff8" }}>
         {value}
       </div>
-      {sub && <div style={{ marginTop: 4, fontSize: 15, color: "#7ee8a8" }}>{sub}</div>}
+      {sub && <div style={{ marginTop: 4, fontSize: "0.9375rem", color: "#7ee8a8" }}>{sub}</div>}
     </div>
   );
 }

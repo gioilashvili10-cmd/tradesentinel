@@ -94,16 +94,16 @@ export function WelcomeBack({ session }: { session: Session }) {
       onClick={() => setPhase((p) => (p === "in" ? "out" : p))}
     >
       <div className="wb-in">
-        <div className="wb-cap" style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.34em", textTransform: "uppercase" }}>
+        <div className="wb-cap" style={{ fontFamily: MONO, fontSize: "0.59375rem", letterSpacing: "0.34em", textTransform: "uppercase" }}>
           <span style={{ opacity: 0.5 }}>{word}</span>
         </div>
         {name && (
-          <div className="wb-name" style={{ fontFamily: SERIF, fontSize: 30, fontStyle: "italic", lineHeight: 1.1, letterSpacing: "-0.01em" }}>
+          <div className="wb-name" style={{ fontFamily: SERIF, fontSize: "1.875rem", fontStyle: "italic", lineHeight: 1.1, letterSpacing: "-0.01em" }}>
             <span className="wb-sheen">{name}</span>
           </div>
         )}
         <div className="wb-rule" aria-hidden />
-        <div className="wb-date" style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase" }}>
+        <div className="wb-date" style={{ fontFamily: MONO, fontSize: "0.625rem", letterSpacing: "0.16em", textTransform: "uppercase" }}>
           <span style={{ opacity: 0.4 }}>{when}</span>
         </div>
       </div>

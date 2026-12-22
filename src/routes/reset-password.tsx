@@ -93,22 +93,22 @@ function ResetPasswordPage() {
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-10">
       <div
         className="pointer-events-none absolute inset-0 opacity-60"
-        style={{ background: "radial-gradient(ellipse 600px 400px at 50% 0%, rgba(var(--theme-ui-rgb),0.12), transparent 70%)" }}
+        style={{ background: "radial-gradient(ellipse 37.5rem 25rem at 50% 0%, rgba(var(--theme-ui-rgb),0.12), transparent 70%)" }}
       />
       <Card
         className="relative w-full max-w-md border-primary/20 bg-card/90 p-8 backdrop-blur"
-        style={{ boxShadow: "0 0 60px rgba(var(--theme-ui-rgb),calc(0.08*var(--glow)))" }}
+        style={{ boxShadow: "0 0 3.75rem rgba(var(--theme-ui-rgb),calc(0.08*var(--glow)))" }}
       >
         <div className="mb-6 flex items-center gap-3">
           <div
-            className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-primary/40 bg-primary/10 text-primary"
-            style={{ boxShadow: "0 0 24px rgba(var(--theme-ui-rgb),calc(0.4*var(--glow)))" }}
+            className="flex h-11 w-11 items-center justify-center rounded-[0.875rem] border border-primary/40 bg-primary/10 text-primary"
+            style={{ boxShadow: "0 0 1.5rem rgba(var(--theme-ui-rgb),calc(0.4*var(--glow)))" }}
           >
             <LogoMark className="h-6 w-6" />
           </div>
           <div>
             <div className="text-xl font-bold tracking-tight text-foreground">Set a new password</div>
-            <div className="text-[10px] font-bold uppercase tracking-widest text-primary" style={{ textShadow: "0 0 10px rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))" }}>
+            <div className="text-[0.625rem] font-bold uppercase tracking-widest text-primary" style={{ textShadow: "0 0 0.625rem rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))" }}>
               ✦ Secure recovery
             </div>
           </div>
@@ -130,14 +130,14 @@ function ResetPasswordPage() {
 
 
         {errorMsg && (
-          <div role="alert" className="mb-4 rounded-md border border-red-500/50 bg-red-500/10 px-3 py-2 text-sm text-red-300 shadow-[0_0_18px_rgba(239,68,68,0.18)]">
+          <div role="alert" className="mb-4 rounded-md border border-red-500/50 bg-red-500/10 px-3 py-2 text-sm text-red-300 shadow-[0_0_1.125rem_rgba(239,68,68,0.18)]">
             {errorMsg}
           </div>
         )}
 
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label className="flex items-center gap-1.5 text-[11px] uppercase tracking-widest text-muted-foreground">
+            <Label className="flex items-center gap-1.5 text-[0.6875rem] uppercase tracking-widest text-muted-foreground">
               <span className="text-primary"><Lock className="h-4 w-4" /></span>
               New Password
             </Label>
@@ -165,7 +165,7 @@ function ResetPasswordPage() {
           </div>
 
           <div className="space-y-1.5">
-            <Label className="flex items-center gap-1.5 text-[11px] uppercase tracking-widest text-muted-foreground">
+            <Label className="flex items-center gap-1.5 text-[0.6875rem] uppercase tracking-widest text-muted-foreground">
               <span className="text-primary"><Lock className="h-4 w-4" /></span>
               Confirm Password
             </Label>
@@ -185,7 +185,7 @@ function ResetPasswordPage() {
             type="submit"
             disabled={busy || !ready}
             className="mt-2 h-11 w-full"
-            style={{ boxShadow: "0 0 28px rgba(var(--theme-ui-rgb),calc(0.4*var(--glow)))" }}
+            style={{ boxShadow: "0 0 1.75rem rgba(var(--theme-ui-rgb),calc(0.4*var(--glow)))" }}
           >
             {busy ? "Updating…" : "Update password"}
           </Button>

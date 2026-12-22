@@ -87,13 +87,13 @@ function TimePicker24({
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="w-auto rounded-md border-primary/30 bg-background p-3 shadow-[0_0_30px_rgba(var(--theme-ui-rgb),calc(0.1*var(--glow)))]"
+        className="w-auto rounded-md border-primary/30 bg-background p-3 shadow-[0_0_1.875rem_rgba(var(--theme-ui-rgb),calc(0.1*var(--glow)))]"
       >
         <div className="mb-2 flex items-center justify-between">
-          <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+          <div className="text-[0.625rem] font-semibold uppercase tracking-widest text-muted-foreground">
             24-Hour Time
           </div>
-          <div className="text-[10px] font-mono text-primary">HH:MM</div>
+          <div className="text-[0.625rem] font-mono text-primary">HH:MM</div>
         </div>
         <div className="flex items-center gap-2">
           <TimeSpinner
@@ -130,7 +130,7 @@ function TimePicker24({
               onClick={() => {
                 commit(t.slice(0, 2), t.slice(3, 5));
               }}
-              className="metric-num rounded-md border border-border/60 bg-background/60 px-2 py-1 font-mono text-[10px] text-foreground/80 transition-colors hover:border-primary/50 hover:text-primary"
+              className="metric-num rounded-md border border-border/60 bg-background/60 px-2 py-1 font-mono text-[0.625rem] text-foreground/80 transition-colors hover:border-primary/50 hover:text-primary"
             >
               {t}
             </button>
@@ -138,7 +138,7 @@ function TimePicker24({
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="ml-auto rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-primary hover:bg-primary/20"
+            className="ml-auto rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1 text-[0.625rem] font-semibold uppercase tracking-wider text-primary hover:bg-primary/20"
           >
             Done
           </button>
@@ -232,7 +232,7 @@ function TimeSpinner({
           }
         }}
         aria-label={`${label} 00-${pad(max)}`}
-        className="metric-num h-12 w-14 rounded-md border border-border/60 bg-background/80 text-center font-mono text-2xl font-bold tabular-nums text-foreground outline-none transition-all focus:border-primary/60 focus:shadow-[0_0_18px_rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))]"
+        className="metric-num h-12 w-14 rounded-md border border-border/60 bg-background/80 text-center font-mono text-2xl font-bold tabular-nums text-foreground outline-none transition-all focus:border-primary/60 focus:shadow-[0_0_1.125rem_rgba(var(--theme-ui-rgb),calc(0.25*var(--glow)))]"
       />
       <button
         type="button"
@@ -242,7 +242,7 @@ function TimeSpinner({
       >
         ▼
       </button>
-      <div className="mt-0.5 text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">
+      <div className="mt-0.5 text-[0.5625rem] font-semibold uppercase tracking-widest text-muted-foreground">
         {label}
       </div>
     </div>
@@ -269,7 +269,7 @@ export function DateTimePickerField({ value, onChange, className }: Props) {
         </PopoverTrigger>
         <PopoverContent
           align="start"
-          className="w-auto rounded-md border-primary/30 bg-background p-0 shadow-[0_0_30px_rgba(var(--theme-ui-rgb),calc(0.1*var(--glow)))]"
+          className="w-auto rounded-md border-primary/30 bg-background p-0 shadow-[0_0_1.875rem_rgba(var(--theme-ui-rgb),calc(0.1*var(--glow)))]"
         >
           <Calendar
             mode="single"

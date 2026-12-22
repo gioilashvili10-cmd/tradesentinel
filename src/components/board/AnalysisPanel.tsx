@@ -12,7 +12,7 @@ import {
 } from "@/lib/analyses";
 
 const btn =
-  "flex w-full items-center justify-center gap-2 rounded-xl border border-[#3b82f6]/50 bg-[#3b82f6]/20 px-3 py-2 text-[13px] font-semibold transition-all hover:bg-[#3b82f6]/30 active:scale-[0.98]";
+  "flex w-full items-center justify-center gap-2 rounded-xl border border-[#3b82f6]/50 bg-[#3b82f6]/20 px-3 py-2 text-[0.8125rem] font-semibold transition-all hover:bg-[#3b82f6]/30 active:scale-[0.98]";
 
 /**
  * "Analysis file" panel. Screenshots from the board go into ONE open analysis (like a Notion page).
@@ -52,21 +52,21 @@ export function AnalysisPanel({
 
   return (
     <div className={className} onPointerDown={(e) => e.stopPropagation()}>
-      <div className="px-2 pb-1 pt-0.5 text-[10px] font-semibold uppercase tracking-wider opacity-55">Analysis file</div>
+      <div className="px-2 pb-1 pt-0.5 text-[0.625rem] font-semibold uppercase tracking-wider opacity-55">Analysis file</div>
 
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center gap-2 rounded-xl bg-foreground/[0.06] px-2.5 py-2 text-left text-[13px] font-semibold transition-colors hover:bg-foreground/[0.1]"
+        className="flex w-full items-center gap-2 rounded-xl bg-foreground/[0.06] px-2.5 py-2 text-left text-[0.8125rem] font-semibold transition-colors hover:bg-foreground/[0.1]"
       >
         <FileText className="h-4 w-4 shrink-0 opacity-70" />
         <span className="min-w-0 flex-1 truncate">{active ? active.name : "No file open"}</span>
-        {active && <span className="rounded-full bg-foreground/10 px-1.5 text-[10px]">{active.shots.length}</span>}
+        {active && <span className="rounded-full bg-foreground/10 px-1.5 text-[0.625rem]">{active.shots.length}</span>}
         <ChevronDown className={`h-3.5 w-3.5 opacity-60 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
-        <div className="mt-1 space-y-0.5 rounded-xl bg-foreground/[0.05] p-1.5 text-[12px]">
+        <div className="mt-1 space-y-0.5 rounded-xl bg-foreground/[0.05] p-1.5 text-[0.75rem]">
           {list.length === 0 && <div className="px-2 py-1.5 opacity-60">No analyses yet.</div>}
           {list.map((a) => (
             <button
@@ -99,7 +99,7 @@ export function AnalysisPanel({
               if (e.key === "Escape") setNaming(false);
             }}
             placeholder={nextAnalysisName()}
-            className="w-full rounded-lg border border-foreground/15 bg-transparent px-2.5 py-1.5 text-[13px] outline-none focus:border-[#3b82f6]/60"
+            className="w-full rounded-lg border border-foreground/15 bg-transparent px-2.5 py-1.5 text-[0.8125rem] outline-none focus:border-[#3b82f6]/60"
           />
           <div className="flex gap-1.5">
             <button type="button" onClick={() => void create()} className={btn + " !py-1.5"}>
@@ -108,7 +108,7 @@ export function AnalysisPanel({
             <button
               type="button"
               onClick={() => setNaming(false)}
-              className="rounded-xl border border-foreground/15 px-3 text-[13px] hover:bg-foreground/[0.08]"
+              className="rounded-xl border border-foreground/15 px-3 text-[0.8125rem] hover:bg-foreground/[0.08]"
             >
               Cancel
             </button>
@@ -118,7 +118,7 @@ export function AnalysisPanel({
         <button
           type="button"
           onClick={() => setNaming(true)}
-          className="mt-1.5 flex w-full items-center justify-center gap-2 rounded-xl border border-foreground/15 px-3 py-1.5 text-[13px] font-medium transition-colors hover:bg-foreground/[0.08]"
+          className="mt-1.5 flex w-full items-center justify-center gap-2 rounded-xl border border-foreground/15 px-3 py-1.5 text-[0.8125rem] font-medium transition-colors hover:bg-foreground/[0.08]"
         >
           <FilePlus2 className="h-4 w-4" /> New analysis
         </button>
@@ -127,7 +127,7 @@ export function AnalysisPanel({
       <button type="button" onClick={onCapture} className={btn + " mt-1.5"} title="Screenshots the latest chart image on the board (S)">
         <Camera className="h-4 w-4" /> Add screenshot
       </button>
-      <div className="px-1 pb-0.5 pt-1 text-[10px] leading-snug opacity-55">
+      <div className="px-1 pb-0.5 pt-1 text-[0.625rem] leading-snug opacity-55">
         {!hasImage
           ? "Paste or drop a chart first (Ctrl+V)."
           : active

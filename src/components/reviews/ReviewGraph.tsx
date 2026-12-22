@@ -444,7 +444,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
       {/* toolbar */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-b border-[rgba(var(--tint-rgb),0.08)] pb-3">
         {lead}
-        <div className="relative min-w-[180px] flex-1 sm:max-w-[280px]">
+        <div className="relative min-w-[11.25rem] flex-1 sm:max-w-[17.5rem]">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <input
             value={query}
@@ -461,7 +461,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
             }}
             placeholder="Search records…"
             aria-label="Search the graph"
-            className="h-8 w-full rounded-md border border-[rgba(var(--tint-rgb),0.1)] bg-transparent pl-8 pr-2 text-[12.5px] text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-[rgba(var(--tint-rgb),0.35)]"
+            className="h-8 w-full rounded-md border border-[rgba(var(--tint-rgb),0.1)] bg-transparent pl-8 pr-2 text-[0.78125rem] text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-[rgba(var(--tint-rgb),0.35)]"
           />
         </div>
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Show">
@@ -472,10 +472,10 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
                 key={k}
                 onClick={() => toggleKind(k)}
                 aria-pressed={!off}
-                className={`flex items-center gap-1.5 rounded-md px-2 py-1 text-[12px] transition-colors ${off ? "text-muted-foreground/60 line-through hover:text-muted-foreground" : "text-foreground/85 hover:bg-[rgba(var(--tint-rgb),0.06)]"}`}
+                className={`flex items-center gap-1.5 rounded-md px-2 py-1 text-[0.75rem] transition-colors ${off ? "text-muted-foreground/60 line-through hover:text-muted-foreground" : "text-foreground/85 hover:bg-[rgba(var(--tint-rgb),0.06)]"}`}
               >
                 {KIND_LABEL[k]}
-                <span className="metric-num text-[10.5px] text-muted-foreground no-underline">{counts[k]}</span>
+                <span className="metric-num text-[0.65625rem] text-muted-foreground no-underline">{counts[k]}</span>
               </button>
             );
           })}
@@ -500,7 +500,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
           ref={boxRef}
           tabIndex={0}
           aria-label="Review graph"
-          className={`relative min-w-0 flex-1 overflow-hidden ${fill ? "h-[60vh] min-h-[360px] lg:h-auto lg:min-h-0" : "h-[66vh] min-h-[420px]"} rounded-xl border border-[rgba(var(--tint-rgb),0.08)] outline-none focus-visible:border-[rgba(var(--tint-rgb),0.3)]`}
+          className={`relative min-w-0 flex-1 overflow-hidden ${fill ? "h-[60vh] min-h-[22.5rem] lg:h-auto lg:min-h-0" : "h-[66vh] min-h-[26.25rem]"} rounded-xl border border-[rgba(var(--tint-rgb),0.08)] outline-none focus-visible:border-[rgba(var(--tint-rgb),0.3)]`}
           style={{
             background: "radial-gradient(ellipse 65% 60% at 50% 45%, rgba(var(--tint-rgb),0.06), transparent 72%), rgb(var(--bg-rgb))",
           }}
@@ -510,11 +510,11 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
               <div className="max-w-sm">
                 <OrbitMark size={120} className="mx-auto mb-6" />
                 <div className="jd-label">{emptyTitle ?? "No connections yet"}</div>
-                <p className="mt-3 text-[14px] leading-relaxed text-muted-foreground">
+                <p className="mt-3 text-[0.875rem] leading-relaxed text-muted-foreground">
                   {emptyText ?? "Your trading knowledge will begin to take shape as you write reviews, log trades and save chart analyses."}
                 </p>
                 {onWrite && (
-                  <button onClick={onWrite} className="mt-5 rounded-md border border-[rgba(var(--tint-rgb),0.18)] px-3.5 py-1.5 text-[13px] text-foreground transition-colors hover:bg-[rgba(var(--tint-rgb),0.07)]">
+                  <button onClick={onWrite} className="mt-5 rounded-md border border-[rgba(var(--tint-rgb),0.18)] px-3.5 py-1.5 text-[0.8125rem] text-foreground transition-colors hover:bg-[rgba(var(--tint-rgb),0.07)]">
                     {emptyAction ?? "Write a review"}
                   </button>
                 )}
@@ -526,7 +526,7 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
               className="pointer-events-none absolute inset-0"
               style={{
                 backgroundImage: "radial-gradient(rgba(var(--tint-rgb),0.16) 1px, transparent 1.3px)",
-                backgroundSize: "28px 28px",
+                backgroundSize: "1.75rem 1.75rem",
                 backgroundPosition: `${cam.x * 0.35}px ${cam.y * 0.35}px`,
                 WebkitMaskImage: "radial-gradient(ellipse 72% 66% at 50% 48%, black, transparent 82%)",
                 maskImage: "radial-gradient(ellipse 72% 66% at 50% 48%, black, transparent 82%)",
@@ -636,10 +636,10 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
           {/* hover tooltip: small, never a card */}
           {hov && hp && (
             <div
-              className="pointer-events-none absolute z-10 max-w-[220px] rounded-md border border-[rgba(var(--tint-rgb),0.14)] bg-[rgb(var(--bg-elev-rgb))] px-2.5 py-1.5 text-[11.5px] leading-snug shadow-lg"
+              className="pointer-events-none absolute z-10 max-w-[13.75rem] rounded-md border border-[rgba(var(--tint-rgb),0.14)] bg-[rgb(var(--bg-elev-rgb))] px-2.5 py-1.5 text-[0.71875rem] leading-snug shadow-lg"
               style={{ left: clamp(hp.x * cam.k + cam.x + 14, 8, Math.max(8, size.w - 230)), top: clamp(hp.y * cam.k + cam.y - 12, 8, Math.max(8, size.h - 70)) }}
             >
-              <div className="jd-label !text-[9.5px]">{hov.weekly ? "Weekly review" : KIND_ONE[hov.kind]}</div>
+              <div className="jd-label !text-[0.59375rem]">{hov.weekly ? "Weekly review" : KIND_ONE[hov.kind]}</div>
               <div className="mt-0.5 truncate font-medium text-foreground">{hov.kind === "review" ? dateText(hov.date) : hov.label}</div>
               <div className="text-muted-foreground">
                 {hov.kind === "trade" && hov.trade && <>{hov.trade.direction} · {fmtMoney(hov.trade.returned)} · {dateText(hov.date)}</>}
@@ -652,11 +652,11 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
 
           {!empty && (
             <>
-              <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-3 rounded-full border border-[rgba(var(--tint-rgb),0.1)] bg-[rgba(var(--bg-rgb),0.6)] px-3 py-1.5 text-[10px] text-muted-foreground backdrop-blur" style={{ fontFamily: MONO }}>
+              <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-3 rounded-full border border-[rgba(var(--tint-rgb),0.1)] bg-[rgba(var(--bg-rgb),0.6)] px-3 py-1.5 text-[0.625rem] text-muted-foreground backdrop-blur" style={{ fontFamily: MONO }}>
                 <span className="flex items-center gap-1.5"><i className="inline-block h-px w-4 bg-[rgba(var(--tint-rgb),0.4)]" />contains</span>
                 <span className="flex items-center gap-1.5"><i className="inline-block w-4 border-t border-dashed border-[rgba(var(--tint-rgb),0.4)]" />same day</span>
               </div>
-              <div className="pointer-events-none absolute bottom-3 right-3 rounded-full border border-[rgba(var(--tint-rgb),0.1)] bg-[rgba(var(--bg-rgb),0.6)] px-3 py-1.5 text-[10px] text-muted-foreground backdrop-blur" style={{ fontFamily: MONO }}>
+              <div className="pointer-events-none absolute bottom-3 right-3 rounded-full border border-[rgba(var(--tint-rgb),0.1)] bg-[rgba(var(--bg-rgb),0.6)] px-3 py-1.5 text-[0.625rem] text-muted-foreground backdrop-blur" style={{ fontFamily: MONO }}>
                 {built.nodes.length} records{built.unlinked ? ` · ${built.unlinked} unlinked` : ""}
               </div>
             </>
@@ -709,7 +709,7 @@ function Preview({ analysis, shotId }: { analysis: Analysis; shotId: string }) {
 
 function Row({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 py-1.5 text-[12.5px]">
+    <div className="flex items-baseline justify-between gap-3 py-1.5 text-[0.78125rem]">
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="min-w-0 truncate text-right text-foreground/90">{value}</dd>
     </div>
@@ -741,7 +741,7 @@ function Inspector({
   const edited = rv && new Date(rv.updatedAt).getFullYear() > 1970 ? new Date(rv.updatedAt).toLocaleString() : null;
 
   return (
-    <aside className="w-full shrink-0 overflow-y-auto rounded-xl border border-[rgba(var(--tint-rgb),0.08)] p-4 lg:h-[66vh] lg:min-h-[420px] lg:w-[300px]" aria-label="Details">
+    <aside className="w-full shrink-0 overflow-y-auto rounded-xl border border-[rgba(var(--tint-rgb),0.08)] p-4 lg:h-[66vh] lg:min-h-[26.25rem] lg:w-[18.75rem]" aria-label="Details">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="jd-label">{node.weekly ? "Weekly review" : rv ? "Daily review" : KIND_ONE[node.kind]}</div>
@@ -792,8 +792,8 @@ function Inspector({
         <Preview analysis={a} shotId={node.shotId ?? a.shots[0].id} />
       )}
 
-      {summary && <p className="mt-4 line-clamp-5 whitespace-pre-wrap text-[13px] leading-relaxed text-foreground/80">{summary.length > 220 ? `${summary.slice(0, 220)}…` : summary}</p>}
-      {a && node.kind === "analysis" && a.notes.trim() && <p className="mt-4 line-clamp-5 whitespace-pre-wrap text-[13px] leading-relaxed text-foreground/80">{a.notes.trim()}</p>}
+      {summary && <p className="mt-4 line-clamp-5 whitespace-pre-wrap text-[0.8125rem] leading-relaxed text-foreground/80">{summary.length > 220 ? `${summary.slice(0, 220)}…` : summary}</p>}
+      {a && node.kind === "analysis" && a.notes.trim() && <p className="mt-4 line-clamp-5 whitespace-pre-wrap text-[0.8125rem] leading-relaxed text-foreground/80">{a.notes.trim()}</p>}
 
       {groups.map((g) => (
         <div key={g.kind} className="mt-5">
@@ -801,31 +801,31 @@ function Inspector({
           <ul>
             {g.items.slice(0, 10).map((n) => (
               <li key={n.id}>
-                <button onClick={() => onPick(n.id)} className="flex w-full items-center justify-between gap-3 rounded-md px-2 py-1.5 text-left text-[12.5px] text-muted-foreground transition-colors hover:bg-[rgba(var(--tint-rgb),0.06)] hover:text-foreground">
+                <button onClick={() => onPick(n.id)} className="flex w-full items-center justify-between gap-3 rounded-md px-2 py-1.5 text-left text-[0.78125rem] text-muted-foreground transition-colors hover:bg-[rgba(var(--tint-rgb),0.06)] hover:text-foreground">
                   <span className="min-w-0 truncate">{n.kind === "review" ? dateText(n.date) : n.label}</span>
-                  {n.trade && <span className="metric-num shrink-0 text-[11.5px]">{fmtMoney(n.trade.returned)}</span>}
+                  {n.trade && <span className="metric-num shrink-0 text-[0.71875rem]">{fmtMoney(n.trade.returned)}</span>}
                 </button>
               </li>
             ))}
-            {g.items.length > 10 && <li className="px-2 py-1 text-[11.5px] text-muted-foreground">+{g.items.length - 10} more</li>}
+            {g.items.length > 10 && <li className="px-2 py-1 text-[0.71875rem] text-muted-foreground">+{g.items.length - 10} more</li>}
           </ul>
         </div>
       ))}
-      {linked.length === 0 && <p className="mt-5 text-[12.5px] leading-relaxed text-muted-foreground">Not connected to anything yet. A review links to the trades and analyses from the same day.</p>}
+      {linked.length === 0 && <p className="mt-5 text-[0.78125rem] leading-relaxed text-muted-foreground">Not connected to anything yet. A review links to the trades and analyses from the same day.</p>}
 
       <div className="mt-6">
         {rv && (
-          <button onClick={() => onOpenReview(rv.type, rv.start)} className="flex w-full items-center justify-center gap-1.5 rounded-md border border-[rgba(var(--tint-rgb),0.18)] py-2 text-[13px] transition-colors hover:bg-[rgba(var(--tint-rgb),0.07)]">
+          <button onClick={() => onOpenReview(rv.type, rv.start)} className="flex w-full items-center justify-center gap-1.5 rounded-md border border-[rgba(var(--tint-rgb),0.18)] py-2 text-[0.8125rem] transition-colors hover:bg-[rgba(var(--tint-rgb),0.07)]">
             Open review <ArrowUpRight className="h-3.5 w-3.5" />
           </button>
         )}
         {t && (
-          <button onClick={() => onOpenTrade(t.id)} className="flex w-full items-center justify-center gap-1.5 rounded-md border border-[rgba(var(--tint-rgb),0.18)] py-2 text-[13px] transition-colors hover:bg-[rgba(var(--tint-rgb),0.07)]">
+          <button onClick={() => onOpenTrade(t.id)} className="flex w-full items-center justify-center gap-1.5 rounded-md border border-[rgba(var(--tint-rgb),0.18)] py-2 text-[0.8125rem] transition-colors hover:bg-[rgba(var(--tint-rgb),0.07)]">
             Open trade <ArrowUpRight className="h-3.5 w-3.5" />
           </button>
         )}
         {a && (
-          <button onClick={() => onOpenAnalysis(a.id)} className="flex w-full items-center justify-center gap-1.5 rounded-md border border-[rgba(var(--tint-rgb),0.18)] py-2 text-[13px] transition-colors hover:bg-[rgba(var(--tint-rgb),0.07)]">
+          <button onClick={() => onOpenAnalysis(a.id)} className="flex w-full items-center justify-center gap-1.5 rounded-md border border-[rgba(var(--tint-rgb),0.18)] py-2 text-[0.8125rem] transition-colors hover:bg-[rgba(var(--tint-rgb),0.07)]">
             Open analysis <ArrowUpRight className="h-3.5 w-3.5" />
           </button>
         )}

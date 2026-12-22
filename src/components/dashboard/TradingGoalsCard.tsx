@@ -41,11 +41,11 @@ export function TradingGoalsCard() {
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3.5">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04]">
-              <GoalMark className="h-[20px] w-[20px]" />
+              <GoalMark className="h-[1.25rem] w-[1.25rem]" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-[15px] font-semibold leading-tight tracking-tight">Trading Goals</h3>
-              <p className="mt-0.5 text-[12px] text-muted-foreground">
+              <h3 className="text-[0.9375rem] font-semibold leading-tight tracking-tight">Trading Goals</h3>
+              <p className="mt-0.5 text-[0.75rem] text-muted-foreground">
                 {goals.length === 0 ? "Nothing set yet" : `${rows.filter((r) => r.pct >= 1).length} of ${goals.length} reached`}
               </p>
             </div>
@@ -53,7 +53,7 @@ export function TradingGoalsCard() {
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-4 text-[12.5px] font-medium transition-colors hover:bg-white/[0.09]"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-4 text-[0.78125rem] font-medium transition-colors hover:bg-white/[0.09]"
           >
             {goals.length === 0 ? <Plus className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
             {goals.length === 0 ? "Add goal" : "Edit"}
@@ -66,8 +66,8 @@ export function TradingGoalsCard() {
             onClick={() => setOpen(true)}
             className="mt-5 flex w-full flex-col items-center gap-1.5 rounded-2xl border border-dashed border-white/12 py-9 text-center transition-colors hover:border-white/25 hover:bg-white/[0.02]"
           >
-            <span className="text-[14px] font-semibold">Set your first goal</span>
-            <span className="max-w-[260px] text-[12px] text-muted-foreground">Profit, win rate, discipline — track what matters.</span>
+            <span className="text-[0.875rem] font-semibold">Set your first goal</span>
+            <span className="max-w-[16.25rem] text-[0.75rem] text-muted-foreground">Profit, win rate, discipline — track what matters.</span>
           </button>
         ) : (
           <ul className="mt-5 divide-y divide-white/[0.07]">
@@ -78,10 +78,10 @@ export function TradingGoalsCard() {
                 <li key={goal.id} className="goals-row py-3.5 first:pt-0 last:pb-0" style={{ animationDelay: `${idx * 60}ms` }}>
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex min-w-0 items-start gap-3">
-                      <span className="mt-px flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04]"><Glyph value={goal.icon} fallback="target" className="h-[17px] w-[17px]" /></span>
+                      <span className="mt-px flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04]"><Glyph value={goal.icon} fallback="target" className="h-[1.0625rem] w-[1.0625rem]" /></span>
                       <div className="min-w-0">
-                        <div className="truncate text-[14px] font-semibold leading-tight">{goal.title}</div>
-                        <div className="mt-1 flex items-center gap-2 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                        <div className="truncate text-[0.875rem] font-semibold leading-tight">{goal.title}</div>
+                        <div className="mt-1 flex items-center gap-2 text-[0.6875rem] uppercase tracking-[0.12em] text-muted-foreground">
                           <span>{goal.timeframe}</span>
                           {done && (
                             <span className="inline-flex items-center gap-1 normal-case tracking-normal" style={{ color: "var(--theme-metric-accent)" }}>
@@ -92,13 +92,13 @@ export function TradingGoalsCard() {
                       </div>
                     </div>
                     <div className="shrink-0 text-right">
-                      <div className="metric-num text-[15px] font-bold leading-tight" style={{ color: "var(--theme-metric-accent)" }}>
+                      <div className="metric-num text-[0.9375rem] font-bold leading-tight" style={{ color: "var(--theme-metric-accent)" }}>
                         {formatVal(current, goal.type)}
                       </div>
-                      <div className="metric-num mt-1 text-[11.5px] text-muted-foreground">of {formatVal(goal.target, goal.type)}</div>
+                      <div className="metric-num mt-1 text-[0.71875rem] text-muted-foreground">of {formatVal(goal.target, goal.type)}</div>
                     </div>
                   </div>
-                  <div className="mt-3 h-[5px] overflow-hidden rounded-full bg-white/[0.08]">
+                  <div className="mt-3 h-[0.3125rem] overflow-hidden rounded-full bg-white/[0.08]">
                     <div
                       className="h-full rounded-full transition-[width] duration-700 ease-out"
                       style={{ width: `${p}%`, background: "var(--theme-metric-accent)" }}

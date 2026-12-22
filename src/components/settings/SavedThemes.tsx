@@ -171,7 +171,7 @@ export function SavedThemes() {
   return (
     <div className="space-y-3">
       <div>
-        <div className="text-[13px] font-medium text-foreground">My themes</div>
+        <div className="text-[0.8125rem] font-medium text-foreground">My themes</div>
         <p className="mt-0.5 text-xs text-muted-foreground">Saves your whole look: colours, glow, number fonts, card styles, tile styles and animation.</p>
       </div>
       <div className="flex gap-2">

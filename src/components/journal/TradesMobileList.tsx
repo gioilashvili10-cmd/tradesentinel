@@ -79,7 +79,7 @@ export function TradesMobileList({ trades, onDelete, onUpdate, onDuplicate, onBu
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span className="truncate text-sm font-bold tracking-wide text-foreground">{t.ticker}</span>
                       <span
-                        className={`inline-flex shrink-0 items-center gap-0.5 text-[10px] font-semibold uppercase ${
+                        className={`inline-flex shrink-0 items-center gap-0.5 text-[0.625rem] font-semibold uppercase ${
                           t.direction === "Long" ? "text-primary" : "text-destructive"
                         }`}
                       >
@@ -90,7 +90,7 @@ export function TradesMobileList({ trades, onDelete, onUpdate, onDuplicate, onBu
                         )}
                       </span>
                     </span>
-                    <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-muted-foreground">
+                    <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.625rem] text-muted-foreground">
                       <span className="metric-num tabular-nums">{dayFmt(t.datetime)}</span>
                       <span>· risk {fmtMoney(t.risked, { signed: false })}</span>
                       {rr ? (
@@ -113,7 +113,7 @@ export function TradesMobileList({ trades, onDelete, onUpdate, onDuplicate, onBu
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="h-8 px-2 text-[11px] text-muted-foreground hover:text-primary"
+                    className="h-8 px-2 text-[0.6875rem] text-muted-foreground hover:text-primary"
                     onClick={() => onDuplicate(t)}
                   >
                     <Copy className="h-3.5 w-3.5" /> Duplicate
@@ -123,7 +123,7 @@ export function TradesMobileList({ trades, onDelete, onUpdate, onDuplicate, onBu
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="h-8 px-2 text-[11px] text-muted-foreground hover:text-primary"
+                    className="h-8 px-2 text-[0.6875rem] text-muted-foreground hover:text-primary"
                     onClick={() => setEditing(t)}
                   >
                     <Pencil className="h-3.5 w-3.5" /> Edit
@@ -146,7 +146,7 @@ export function TradesMobileList({ trades, onDelete, onUpdate, onDuplicate, onBu
 
       {selected.length > 0 && (
         <div
-          className="fixed inset-x-3 z-50 flex items-center gap-2 rounded-2xl border border-primary/30 bg-card/95 px-3 py-2.5 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.7)] backdrop-blur-xl"
+          className="fixed inset-x-3 z-50 flex items-center gap-2 rounded-2xl border border-primary/30 bg-card/95 px-3 py-2.5 shadow-[0_0.625rem_2.5rem_-0.75rem_rgba(0,0,0,0.7)] backdrop-blur-xl"
           style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 5.5rem)" }}
         >
           <span className="metric-num text-sm tabular-nums text-foreground">{selected.length}</span>
@@ -156,7 +156,7 @@ export function TradesMobileList({ trades, onDelete, onUpdate, onDuplicate, onBu
               <Button
                 size="sm"
                 variant="outline"
-                className="h-8 border-primary/30 px-2 text-[11px] text-primary"
+                className="h-8 border-primary/30 px-2 text-[0.6875rem] text-primary"
                 onClick={() => {
                   trades.filter((t) => selectedSet.has(t.id)).forEach((t) => onDuplicate(t));
                   setSelected([]);
@@ -168,7 +168,7 @@ export function TradesMobileList({ trades, onDelete, onUpdate, onDuplicate, onBu
             <Button
               size="sm"
               variant="destructive"
-              className="h-8 px-2 text-[11px]"
+              className="h-8 px-2 text-[0.6875rem]"
               onClick={() => {
                 if (!confirmBulk) {
                   setConfirmBulk(true);

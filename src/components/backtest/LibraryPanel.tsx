@@ -65,7 +65,7 @@ export function LibraryPanel() {
         {roots.length > 0 && (
           <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
             {roots.map(({ r, f }) => (
-              <div key={r} className="flex items-start gap-2 text-[13px]">
+              <div key={r} className="flex items-start gap-2 text-[0.8125rem]">
                 <Database className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0">
                   <div className="font-medium text-foreground">{NAMES[r]}</div>

@@ -105,7 +105,7 @@ export function LayoutMenu({
 }) {
   const Toggle = ({ k, label }: { k: keyof SyncState; label: string }) => (
     <div className="flex items-center justify-between py-2">
-      <span className="text-[13px]">{label}</span>
+      <span className="text-[0.8125rem]">{label}</span>
       <button type="button" role="switch" aria-checked={sync[k]} aria-label={`Sync ${label}`} onClick={() => onSync({ ...sync, [k]: !sync[k] })}
         style={{ position: "relative", width: 40, height: 22, borderRadius: 999, border: "1px solid rgba(255,255,255,.25)", background: sync[k] ? "rgba(255,255,255,.3)" : "rgba(255,255,255,.06)", transition: "background .15s" }}>
         <span style={{ position: "absolute", top: 2, left: sync[k] ? 20 : 2, width: 16, height: 16, borderRadius: 999, background: "#fff", transition: "left .15s" }} />
@@ -113,11 +113,11 @@ export function LayoutMenu({
     </div>
   );
   return (
-    <div style={{ width: "min(430px, 92vw)" }}>
+    <div style={{ width: "min(26.875rem, 92vw)" }}>
       <div className="p-1">
         {[1, 2, 3, 4, 5].map((n) => (
           <div key={n} className="flex items-center gap-2 border-b border-white/[0.06] py-1.5 last:border-b-0">
-            <span className="w-4 shrink-0 text-center text-[12px] text-muted-foreground">{n}</span>
+            <span className="w-4 shrink-0 text-center text-[0.75rem] text-muted-foreground">{n}</span>
             <div className="flex flex-wrap gap-1">
               {LAYOUTS.filter((l) => l.count === n).map((l) => (
                 <button key={l.id} type="button" aria-label={`${l.count} chart layout ${l.id}`} aria-pressed={layout === l.id} onClick={() => onLayout(l.id)}
@@ -131,7 +131,7 @@ export function LayoutMenu({
         ))}
       </div>
       <div className="mt-2 border-t border-white/[0.08] px-2 pt-3">
-        <div className="mb-1 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Sync charts</div>
+        <div className="mb-1 text-[0.6875rem] uppercase tracking-[0.14em] text-muted-foreground">Sync charts</div>
         <Toggle k="symbol" label="Symbol" />
         <Toggle k="interval" label="Interval" />
         <Toggle k="crosshair" label="Crosshair" />

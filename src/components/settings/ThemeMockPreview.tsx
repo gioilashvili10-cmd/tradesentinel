@@ -60,13 +60,13 @@ export function ThemeMockPreview({ prefs }: { prefs: ThemePrefs }) {
           className="pointer-events-none absolute inset-0"
           style={{
             backgroundImage: `linear-gradient(${uiAccent}14 1px, transparent 1px), linear-gradient(90deg, ${uiAccent}14 1px, transparent 1px)`,
-            backgroundSize: "28px 28px",
+            backgroundSize: "1.75rem 1.75rem",
             maskImage: "radial-gradient(closest-side, black, transparent 85%)",
           }}
         />
       )}
 
-      <div className="relative flex min-h-[228px]">
+      <div className="relative flex min-h-[14.25rem]">
         {/* Sidebar */}
         <div
           className="hidden w-32 shrink-0 flex-col gap-1.5 border-r p-3 sm:flex"
@@ -74,7 +74,7 @@ export function ThemeMockPreview({ prefs }: { prefs: ThemePrefs }) {
         >
           <div className="mb-2 flex items-center gap-2">
             <span
-              className="flex h-6 w-6 items-center justify-center rounded-md border text-[10px] font-extrabold"
+              className="flex h-6 w-6 items-center justify-center rounded-md border text-[0.625rem] font-extrabold"
               style={{
                 borderColor: `${uiAccent}66`,
                 background: `${uiAccent}22`,
@@ -84,12 +84,12 @@ export function ThemeMockPreview({ prefs }: { prefs: ThemePrefs }) {
             >
               TS
             </span>
-            <span className="text-[10px] font-bold tracking-tight">Realm</span>
+            <span className="text-[0.625rem] font-bold tracking-tight">Realm</span>
           </div>
           {["Dashboard", "Log Trade", "Calendar", "Insights"].map((item, i) => (
             <div
               key={item}
-              className="relative rounded-md px-2 py-1.5 text-[10px] font-semibold"
+              className="relative rounded-md px-2 py-1.5 text-[0.625rem] font-semibold"
               style={
                 i === 0
                   ? { background: `${uiAccent}1f`, color: uiAccent, textShadow: textGlow(uiAccent) }
@@ -111,13 +111,13 @@ export function ThemeMockPreview({ prefs }: { prefs: ThemePrefs }) {
         <div className="min-w-0 flex-1 p-3.5">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <div className="truncate text-[13px] font-extrabold tracking-tight">Realm</div>
-              <div className="text-[9px] uppercase tracking-[0.18em]" style={{ color: `${textColor}8c` }}>
+              <div className="truncate text-[0.8125rem] font-extrabold tracking-tight">Realm</div>
+              <div className="text-[0.5625rem] uppercase tracking-[0.18em]" style={{ color: `${textColor}8c` }}>
                 Live theme preview
               </div>
             </div>
             <span
-              className="shrink-0 rounded-lg px-2.5 py-1 text-[10px] font-extrabold"
+              className="shrink-0 rounded-lg px-2.5 py-1 text-[0.625rem] font-extrabold"
               style={{
                 background: `${uiAccent}26`,
                 border: `1px solid ${uiAccent}59`,
@@ -145,13 +145,13 @@ export function ThemeMockPreview({ prefs }: { prefs: ThemePrefs }) {
                 }}
               >
                 <div
-                  className="truncate text-[8px] font-semibold uppercase tracking-[0.16em]"
+                  className="truncate text-[0.5rem] font-semibold uppercase tracking-[0.16em]"
                   style={{ color: `${textColor}8c` }}
                 >
                   {m.label}
                 </div>
                 <div
-                  className="mt-1 truncate text-[15px] font-extrabold tracking-tight tabular-nums"
+                  className="mt-1 truncate text-[0.9375rem] font-extrabold tracking-tight tabular-nums"
                   style={{ color: m.color, textShadow: textGlow(m.color) }}
                 >
                   {m.value}
@@ -166,7 +166,7 @@ export function ThemeMockPreview({ prefs }: { prefs: ThemePrefs }) {
             style={{ borderColor: `${uiAccent}24`, background: `${bgColor}99` }}
           >
             <div
-              className="grid grid-cols-3 px-2.5 py-1.5 text-[8px] font-semibold uppercase tracking-[0.16em]"
+              className="grid grid-cols-3 px-2.5 py-1.5 text-[0.5rem] font-semibold uppercase tracking-[0.16em]"
               style={{ color: `${textColor}80`, borderBottom: `1px solid ${uiAccent}1f` }}
             >
               <span>Symbol</span>
@@ -176,7 +176,7 @@ export function ThemeMockPreview({ prefs }: { prefs: ThemePrefs }) {
             {rows.map((r, i) => (
               <div
                 key={r.sym}
-                className="grid grid-cols-3 items-center px-2.5 py-1.5 text-[10px] font-bold"
+                className="grid grid-cols-3 items-center px-2.5 py-1.5 text-[0.625rem] font-bold"
                 style={{ borderTop: i ? `1px solid ${uiAccent}14` : undefined }}
               >
                 <span>{r.sym}</span>
@@ -197,7 +197,7 @@ export function ThemeMockPreview({ prefs }: { prefs: ThemePrefs }) {
       </div>
 
       <div
-        className="relative flex justify-end px-3.5 pb-2.5 pt-2 text-[9px] font-semibold uppercase tracking-widest"
+        className="relative flex justify-end px-3.5 pb-2.5 pt-2 text-[0.5625rem] font-semibold uppercase tracking-widest"
         style={{ color: `${textColor}73`, borderTop: `1px solid ${uiAccent}14` }}
       >
         {appGradient ? "Gradient active" : "Flat background"}

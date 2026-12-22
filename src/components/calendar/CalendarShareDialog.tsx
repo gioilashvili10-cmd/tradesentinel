@@ -415,9 +415,9 @@ export function CalendarShareDialog({
           </DialogTitle>
         </DialogHeader>
 
-        <div className="grid items-start gap-4 p-4 lg:grid-cols-[1fr_320px]">
+        <div className="grid items-start gap-4 p-4 lg:grid-cols-[1fr_20rem]">
           <div className="glass-card min-w-0 rounded-2xl p-3">
-            <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">Preview</div>
+            <div className="mb-2 text-[0.625rem] font-semibold uppercase tracking-[0.28em] text-muted-foreground">Preview</div>
             <div ref={boxRef} className="w-full">
               <div
                 style={{
@@ -425,7 +425,7 @@ export function CalendarShareDialog({
                   height: cardH * scale,
                   overflow: "hidden",
                   borderRadius: 14,
-                  ...(clearBg ? { backgroundColor: "#2a2d31", backgroundImage: "conic-gradient(#3a3e44 25%, transparent 0 50%, #3a3e44 0 75%, transparent 0)", backgroundSize: "24px 24px" } : {}),
+                  ...(clearBg ? { backgroundColor: "#2a2d31", backgroundImage: "conic-gradient(#3a3e44 25%, transparent 0 50%, #3a3e44 0 75%, transparent 0)", backgroundSize: "1.5rem 1.5rem" } : {}),
                 }}
               >
                 <div style={{ width: CW, transform: `scale(${scale})`, transformOrigin: "top left" }}>
@@ -441,7 +441,7 @@ export function CalendarShareDialog({
                       color: "#fff",
                       fontFamily: FAM,
                       boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.08)",
-                      padding: "56px 56px 40px",
+                      padding: "3.5rem 3.5rem 2.5rem",
                       boxSizing: "border-box",
                     }}
                   >
@@ -475,15 +475,15 @@ export function CalendarShareDialog({
                       {/* header: month, the result under it, a quiet caption beside it; who it is on the right */}
                       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 24 }}>
                         <div>
-                          <div style={{ fontSize: 46, lineHeight: 1, fontWeight: TW, letterSpacing: "-0.03em", textShadow: shadow }}>
+                          <div style={{ fontSize: "2.875rem", lineHeight: 1, fontWeight: TW, letterSpacing: "-0.03em", textShadow: shadow }}>
                             {month} <span style={{ fontWeight: Math.max(300, TW - 300), opacity: 0.5 }}>{year}</span>
                           </div>
                           <div style={{ marginTop: 14, display: "flex", alignItems: "baseline", gap: 22 }}>
-                            <div style={{ fontSize: 72, lineHeight: 1, fontWeight: Math.min(NW, 600), letterSpacing: "-0.04em", color: numTone(totalSign), textShadow: "0 8px 44px rgba(0,0,0,0.55)" }}>
+                            <div style={{ fontSize: "4.5rem", lineHeight: 1, fontWeight: Math.min(NW, 600), letterSpacing: "-0.04em", color: numTone(totalSign), textShadow: "0 0.5rem 2.75rem rgba(0,0,0,0.55)" }}>
                               {opts.unit === "usd" ? usd(total.pnl) : rr(total.r)}
                             </div>
                             {opts.stats && (
-                              <div style={{ fontSize: 15, letterSpacing: "0.12em", color: "rgba(255,255,255,0.6)", fontWeight: 600, textTransform: "uppercase", textShadow: shadow, whiteSpace: "nowrap" }}>
+                              <div style={{ fontSize: "0.9375rem", letterSpacing: "0.12em", color: "rgba(255,255,255,0.6)", fontWeight: 600, textTransform: "uppercase", textShadow: shadow, whiteSpace: "nowrap" }}>
                                 {total.days} {total.days === 1 ? "day" : "days"} · {total.green} green{total.dayWr !== null ? ` · ${total.dayWr}%` : ""}
                               </div>
                             )}
@@ -500,9 +500,9 @@ export function CalendarShareDialog({
                       {/* grid */}
                       <div style={{ marginTop: 34, display: "grid", gridTemplateColumns: gridCols, columnGap: 10, rowGap: 10 }}>
                         {DAYS.slice(0, cols).map((d) => (
-                          <div key={d} style={{ fontSize: 13, letterSpacing: "0.22em", color: "rgba(255,255,255,0.5)", paddingLeft: 6, fontWeight: 600, textShadow: shadow }}>{d}</div>
+                          <div key={d} style={{ fontSize: "0.8125rem", letterSpacing: "0.22em", color: "rgba(255,255,255,0.5)", paddingLeft: 6, fontWeight: 600, textShadow: shadow }}>{d}</div>
                         ))}
-                        {hasWeekCol && <div style={{ fontSize: 13, letterSpacing: "0.22em", color: "rgba(255,255,255,0.5)", paddingLeft: 6, fontWeight: 600, textShadow: shadow }}>WEEK</div>}
+                        {hasWeekCol && <div style={{ fontSize: "0.8125rem", letterSpacing: "0.22em", color: "rgba(255,255,255,0.5)", paddingLeft: 6, fontWeight: 600, textShadow: shadow }}>WEEK</div>}
 
                         {weeks.filter((w) => w.slice(0, cols).some((c) => c.inMonth)).map((week, wi) => {
                           const cells = week.slice(0, cols);
@@ -521,7 +521,7 @@ export function CalendarShareDialog({
                                       height: 108,
                                       boxSizing: "border-box",
                                       borderRadius: 20,
-                                      padding: "13px 15px 12px",
+                                      padding: "0.8125rem 0.9375rem 0.75rem",
                                       overflow: "hidden",
                                       border: c.inMonth && opts.outline ? `1px solid rgba(255,255,255,${v ? 0.16 : 0.09})` : "1px solid transparent",
                                       ...tileBg(c.inMonth, v ? s : 0, !!v, c2, tilePos[c.date.toISOString()]),
@@ -531,11 +531,11 @@ export function CalendarShareDialog({
                                       justifyContent: "space-between",
                                     }}
                                   >
-                                    <div style={{ fontSize: 16, color: "rgba(255,255,255,0.7)", fontWeight: Math.min(NW, 600), textShadow: shadow }}>{c.date.getDate()}</div>
+                                    <div style={{ fontSize: "1rem", color: "rgba(255,255,255,0.7)", fontWeight: Math.min(NW, 600), textShadow: shadow }}>{c.date.getDate()}</div>
                                     {v && (
                                       <div>
-                                        <div style={{ fontSize: 22, fontWeight: Math.min(NW, 500), letterSpacing: "-0.01em", color: numTone(s), lineHeight: 1, whiteSpace: "nowrap", textShadow: shadow }}>{val(v)}</div>
-                                        <div style={{ marginTop: 7, fontSize: 12, color: "rgba(255,255,255,0.58)", letterSpacing: "0.02em", textShadow: shadow }}>
+                                        <div style={{ fontSize: "1.375rem", fontWeight: Math.min(NW, 500), letterSpacing: "-0.01em", color: numTone(s), lineHeight: 1, whiteSpace: "nowrap", textShadow: shadow }}>{val(v)}</div>
+                                        <div style={{ marginTop: 7, fontSize: "0.75rem", color: "rgba(255,255,255,0.58)", letterSpacing: "0.02em", textShadow: shadow }}>
                                           {v.count} trade{v.count === 1 ? "" : "s"} · {Math.round((v.wins / v.count) * 100)}%
                                         </div>
                                       </div>
@@ -550,7 +550,7 @@ export function CalendarShareDialog({
                                     height: 108,
                                     boxSizing: "border-box",
                                     borderRadius: 20,
-                                    padding: "13px 15px 12px",
+                                    padding: "0.8125rem 0.9375rem 0.75rem",
                                     overflow: "hidden",
                                     border: opts.outline ? `1px solid rgba(255,255,255,${wk.n ? 0.16 : 0.09})` : "1px solid transparent",
                                     ...tileBg(true, wk.n ? sign(wk) : 0, wk.n > 0, wk.n ? tone(sign(wk)) : "", tilePos[`wk-${wi}`]),
@@ -559,11 +559,11 @@ export function CalendarShareDialog({
                                     justifyContent: "space-between",
                                   }}
                                 >
-                                  <div style={{ fontSize: 12, letterSpacing: "0.14em", color: "rgba(255,255,255,0.62)", fontWeight: Math.min(NW, 600), textShadow: shadow }}>W{wi + 1}</div>
+                                  <div style={{ fontSize: "0.75rem", letterSpacing: "0.14em", color: "rgba(255,255,255,0.62)", fontWeight: Math.min(NW, 600), textShadow: shadow }}>W{wi + 1}</div>
                                   {wk.n > 0 && (
                                     <div>
-                                      <div style={{ fontSize: 22, fontWeight: Math.min(NW, 500), letterSpacing: "-0.01em", color: numTone(sign(wk)), lineHeight: 1, whiteSpace: "nowrap", textShadow: shadow }}>{val(wk)}</div>
-                                      <div style={{ marginTop: 7, fontSize: 12, color: "rgba(255,255,255,0.58)", letterSpacing: "0.02em", textShadow: shadow }}>{wk.g}/{wk.n} green</div>
+                                      <div style={{ fontSize: "1.375rem", fontWeight: Math.min(NW, 500), letterSpacing: "-0.01em", color: numTone(sign(wk)), lineHeight: 1, whiteSpace: "nowrap", textShadow: shadow }}>{val(wk)}</div>
+                                      <div style={{ marginTop: 7, fontSize: "0.75rem", color: "rgba(255,255,255,0.58)", letterSpacing: "0.02em", textShadow: shadow }}>{wk.g}/{wk.n} green</div>
                                     </div>
                                   )}
                                 </div>
@@ -575,10 +575,10 @@ export function CalendarShareDialog({
 
                       {/* footer */}
                       <div style={{ marginTop: 28, display: "flex", alignItems: "center", justifyContent: "space-between", color: "rgba(255,255,255,0.7)" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 17, fontWeight: 600, letterSpacing: "0.02em" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: "1.0625rem", fontWeight: 600, letterSpacing: "0.02em" }}>
                           <LogoMark size={26} tone="light" /> Realm
                         </div>
-                        <div style={{ fontSize: 14, letterSpacing: "0.28em", color: "rgba(255,255,255,0.45)" }}>
+                        <div style={{ fontSize: "0.875rem", letterSpacing: "0.28em", color: "rgba(255,255,255,0.45)" }}>
                           {month.toUpperCase()} {year}
                         </div>
                       </div>
@@ -592,7 +592,7 @@ export function CalendarShareDialog({
           {/* controls */}
           <div className="space-y-4">
             <div className="glass-card rounded-2xl p-4">
-              <div className="mb-3 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">Background</div>
+              <div className="mb-3 text-[0.625rem] font-semibold uppercase tracking-[0.28em] text-muted-foreground">Background</div>
               <div className="flex flex-wrap gap-2">
                 <Swatch label="Photo" active={opts.bg === "photo" && !!bg} onClick={() => (bg ? set("bg", "photo") : fileRef.current?.click())}
                   style={bg ? { backgroundImage: `url(${bg})`, backgroundSize: "cover", backgroundPosition: "center" } : { background: "rgba(255,255,255,0.06)" }}>
@@ -605,9 +605,9 @@ export function CalendarShareDialog({
                   <input type="color" value={opts.solid} aria-label="Solid colour" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" onChange={(e) => setOpts((o) => ({ ...o, solid: e.target.value, bg: "solid" }))} />
                 </label>
                 <Swatch label="Transparent" active={clearBg} onClick={() => set("bg", "clear")}
-                  style={{ backgroundColor: "#2a2d31", backgroundImage: "conic-gradient(#4a4f57 25%, transparent 0 50%, #4a4f57 0 75%, transparent 0)", backgroundSize: "10px 10px" }} />
+                  style={{ backgroundColor: "#2a2d31", backgroundImage: "conic-gradient(#4a4f57 25%, transparent 0 50%, #4a4f57 0 75%, transparent 0)", backgroundSize: "0.625rem 0.625rem" }} />
               </div>
-              {clearBg && <p className="mt-2 text-[11px] text-muted-foreground">See-through PNG — drop it onto your own design.</p>}
+              {clearBg && <p className="mt-2 text-[0.6875rem] text-muted-foreground">See-through PNG — drop it onto your own design.</p>}
               <div className="mt-3 flex items-center gap-2">
                 <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()} className="flex-1 gap-1.5 border-border/60">
                   <ImagePlus className="h-3.5 w-3.5" /> {bg ? "Change photo" : "Upload photo"}
@@ -632,7 +632,7 @@ export function CalendarShareDialog({
               {usePhoto && (
                 <details className="group mt-3 rounded-lg border border-border/50 bg-foreground/[0.02]">
                   <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-xs font-medium text-muted-foreground transition hover:text-foreground">
-                    Adjust photo <span className="text-[10px] transition group-open:rotate-180">▾</span>
+                    Adjust photo <span className="text-[0.625rem] transition group-open:rotate-180">▾</span>
                   </summary>
                   <div className="grid grid-cols-2 gap-x-4 gap-y-3 px-3 pb-3 pt-1">
                     <Labeled label="Darkness" value={opts.dim}>
@@ -660,8 +660,8 @@ export function CalendarShareDialog({
 
             <div className="glass-card space-y-3 rounded-2xl p-4">
               <div className="flex items-center justify-between">
-                <div className="text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">Show</div>
-                <button type="button" onClick={() => setOpts(DEFAULTS)} className="flex items-center gap-1 text-[11px] text-muted-foreground transition hover:text-foreground">
+                <div className="text-[0.625rem] font-semibold uppercase tracking-[0.28em] text-muted-foreground">Show</div>
+                <button type="button" onClick={() => setOpts(DEFAULTS)} className="flex items-center gap-1 text-[0.6875rem] text-muted-foreground transition hover:text-foreground">
                   <RotateCcw className="h-3 w-3" /> Reset
                 </button>
               </div>
@@ -717,7 +717,7 @@ function Swatch({ label, active, onClick, style, children }: { label: string; ac
 }
 function Chip({ children, dot }: { children: React.ReactNode; dot?: boolean }) {
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "9px 16px", borderRadius: 999, background: "rgba(8,10,12,0.55)", border: "1px solid rgba(255,255,255,0.16)", fontSize: 15, letterSpacing: "0.08em", fontWeight: 600, color: "rgba(255,255,255,0.88)" }}>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "0.5625rem 1rem", borderRadius: 999, background: "rgba(8,10,12,0.55)", border: "1px solid rgba(255,255,255,0.16)", fontSize: "0.9375rem", letterSpacing: "0.08em", fontWeight: 600, color: "rgba(255,255,255,0.88)" }}>
       {dot && <i style={{ width: 7, height: 7, borderRadius: 99, background: "rgb(var(--theme-ui-rgb, 120,200,150))" }} />}
       {children}
     </span>
@@ -726,7 +726,7 @@ function Chip({ children, dot }: { children: React.ReactNode; dot?: boolean }) {
 function Labeled({ label, value, children }: { label: string; value: number; children: React.ReactNode }) {
   return (
     <div>
-      <div className="mb-2 flex items-center justify-between text-[11px] text-muted-foreground"><span>{label}</span><span className="tabular-nums">{value}</span></div>
+      <div className="mb-2 flex items-center justify-between text-[0.6875rem] text-muted-foreground"><span>{label}</span><span className="tabular-nums">{value}</span></div>
       {children}
     </div>
   );
@@ -741,7 +741,7 @@ function Pill({ label, on, onChange }: { label: string; on: boolean; onChange: (
         on ? "border-primary/50 bg-primary/10 text-foreground" : "border-border/50 bg-foreground/[0.02] text-muted-foreground hover:border-border hover:text-foreground"
       }`}
     >
-      <span className={`h-1.5 w-1.5 shrink-0 rounded-full transition ${on ? "bg-primary shadow-[0_0_6px_rgb(var(--theme-ui-rgb))]" : "bg-muted-foreground/30"}`} />
+      <span className={`h-1.5 w-1.5 shrink-0 rounded-full transition ${on ? "bg-primary shadow-[0_0_0.375rem_rgb(var(--theme-ui-rgb))]" : "bg-muted-foreground/30"}`} />
       <span className="truncate">{label}</span>
     </button>
   );

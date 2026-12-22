@@ -24,7 +24,7 @@ export function TiltLockOverlay() {
   if (!locked) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/95 backdrop-blur-xl">
+    <div className="fixed inset-0 z-[100] flex justify-center overflow-y-auto py-3 bg-background/95 backdrop-blur-xl">
       <div
         className="pointer-events-none absolute inset-0 opacity-60"
         style={{
@@ -33,8 +33,8 @@ export function TiltLockOverlay() {
         }}
       />
       <div
-        className="relative mx-4 w-full max-w-xl rounded-2xl border border-primary/30 bg-card/80 p-8 text-center"
-        style={{ boxShadow: "0 0 60px rgba(var(--theme-ui-rgb),calc(0.15*var(--glow)))" }}
+        className="relative mx-4 my-auto h-fit w-full max-w-xl rounded-2xl border border-primary/30 bg-card/80 p-8 text-center"
+        style={{ boxShadow: "0 0 3.75rem rgba(var(--theme-ui-rgb),calc(0.15*var(--glow)))" }}
       >
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-primary/40 bg-primary/10 text-primary">
           <ShieldAlert className="h-8 w-8 animate-pulse" />
@@ -49,14 +49,14 @@ export function TiltLockOverlay() {
           {affirmation}
         </p>
         <div className="mt-8">
-          <div className="text-[11px] uppercase tracking-widest text-muted-foreground">
+          <div className="text-[0.6875rem] uppercase tracking-widest text-muted-foreground">
             Access restored in
           </div>
           <div className="mt-2 font-mono text-6xl font-semibold tabular-nums text-primary tracking-tight">
             {formatRemaining(remainingMs)}
           </div>
         </div>
-        <div className="mt-8 text-[11px] text-muted-foreground/70">
+        <div className="mt-8 text-[0.6875rem] text-muted-foreground/70">
           Trading is blocked while this timer runs. Walk. Stretch. Hydrate.
         </div>
       </div>

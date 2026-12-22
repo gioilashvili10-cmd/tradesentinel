@@ -1764,7 +1764,7 @@ function BacktestPage() {
           <>
             <SessionsHub recs={recs} focusId={focusId} nameOf={(r, sy) => INSTRUMENTS.find((i) => i.symbol === sy)?.name ?? r.customs?.[sy]?.name ?? sy}
               onNew={() => setView("new")} onOpen={(id) => void openSession(id)} onDelete={removeRec} onEdit={editRec} />
-            {opening && <div className="mt-4 text-center text-[12.5px] text-muted-foreground">Opening session…</div>}
+            {opening && <div className="mt-4 text-center text-[0.78125rem] text-muted-foreground">Opening session…</div>}
             <div className="mt-6">
         {saved.length > 0 && (
           <Card className="dashboard-widget bts-card">
@@ -1798,7 +1798,7 @@ function BacktestPage() {
         {view === "new" && (
           <>
             {recs.length > 0 && (
-              <button type="button" onClick={() => setView("hub")} className="mb-4 inline-flex items-center gap-1.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground">
+              <button type="button" onClick={() => setView("hub")} className="mb-4 inline-flex items-center gap-1.5 text-[0.8125rem] text-muted-foreground transition-colors hover:text-foreground">
                 <ArrowLeft className="h-4 w-4" /> My sessions
               </button>
             )}
@@ -1841,7 +1841,7 @@ function BacktestPage() {
                 ) : (
                   <div className="nw-row" style={{ alignItems: "center" }}>
                     <input ref={fileRef} type="file" accept=".csv,.txt,text/csv" className="hidden" onChange={(e) => { void onCsv(e.target.files?.[0]); e.target.value = ""; }} />
-                    <div className="min-w-0 text-[13px]">{csvReady ? <><b className="font-semibold">{loadedLabel}</b></> : <span className="text-muted-foreground">Any OHLC export (TradingView, Dukascopy, MT4/MT5…). Stays in your browser.</span>}</div>
+                    <div className="min-w-0 text-[0.8125rem]">{csvReady ? <><b className="font-semibold">{loadedLabel}</b></> : <span className="text-muted-foreground">Any OHLC export (TradingView, Dukascopy, MT4/MT5…). Stays in your browser.</span>}</div>
                     <button type="button" onClick={() => fileRef.current?.click()} className="nw-go nw-go-ghost">
                       <Upload className="h-4 w-4" /> {csvReady ? "Replace file" : "Choose CSV file"}
                     </button>
@@ -1859,8 +1859,8 @@ function BacktestPage() {
                 <div className="nw-sub">
                   <div className="flex items-center gap-3">
                     <div className="flex-1">
-                      <div className="text-[13.5px] font-semibold">Prop firm rules</div>
-                      <div className="text-[12px] text-muted-foreground">Profit target, max loss and daily loss limit.</div>
+                      <div className="text-[0.84375rem] font-semibold">Prop firm rules</div>
+                      <div className="text-[0.75rem] text-muted-foreground">Profit target, max loss and daily loss limit.</div>
                     </div>
                     <NwSwitch label="Prop firm rules" on={rules.enabled} onClick={() => setRules((r) => ({ ...r, enabled: !r.enabled }))} />
                   </div>
@@ -1913,7 +1913,7 @@ function BacktestPage() {
               </NwSection>
 
               <div className="nw-foot">
-                <span className={error && !loading && !bgLoad ? "min-w-0 flex-1 text-[12.5px]" : "text-[12px] text-muted-foreground"} style={error && !loading && !bgLoad ? { color: "var(--destructive)" } : undefined}>{bgLoad ? "Your candles are still loading: the replay opens by itself when they are ready." : loading ? `Loading candles${loadProg ? ` · ${loadProg}` : ""}…` : error ?? ""}</span>
+                <span className={error && !loading && !bgLoad ? "min-w-0 flex-1 text-[0.78125rem]" : "text-[0.75rem] text-muted-foreground"} style={error && !loading && !bgLoad ? { color: "var(--destructive)" } : undefined}>{bgLoad ? "Your candles are still loading: the replay opens by itself when they are ready." : loading ? `Loading candles${loadProg ? ` · ${loadProg}` : ""}…` : error ?? ""}</span>
                 <button type="button" onClick={() => void go()} disabled={!canStart} className="nw-go btn-3d btn-3d-ring">
                   <Play className="h-4 w-4" /> {loading ? "Loading candles…" : "Start replay"}
                 </button>
@@ -1986,21 +1986,21 @@ function BacktestPage() {
         const pct = pv.target > 0 ? Math.max(0, Math.min(100, (pv.profit / pv.target) * 100)) : 0;
         const room = Math.max(0, Math.min(100, (pv.cushion / r.maxLoss) * 100));
         const row = (k: string, v: string, c?: string) => (
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, padding: "3px 0" }}><span style={{ opacity: 0.65 }}>{k}</span><span className="metric-num" style={{ color: c }}>{v}</span></div>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.78125rem", padding: "0.1875rem 0" }}><span style={{ opacity: 0.65 }}>{k}</span><span className="metric-num" style={{ color: c }}>{v}</span></div>
         );
         return (
           <div className="bt-sec">
             <div className="bt-sec-h"><span>Prop rules</span>
-              <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 99, background: col ? `${col}22` : "rgba(255,255,255,.08)", color: col ?? "inherit", fontWeight: 600, textTransform: "uppercase", letterSpacing: ".06em" }}>{pv.status === "active" ? "Active" : pv.status}</span>
+              <span style={{ fontSize: "0.6875rem", padding: "2px 0.5rem", borderRadius: 99, background: col ? `${col}22` : "rgba(255,255,255,.08)", color: col ?? "inherit", fontWeight: 600, textTransform: "uppercase", letterSpacing: ".06em" }}>{pv.status === "active" ? "Active" : pv.status}</span>
             </div>
-            {pv.reason && col && <div style={{ fontSize: 12, color: col, margin: "6px 0 2px" }}>{pv.reason}</div>}
+            {pv.reason && col && <div style={{ fontSize: "0.75rem", color: col, margin: "0.375rem 0 2px" }}>{pv.reason}</div>}
             {(st.attempts?.length ?? 0) > 0 && (
-              <div style={{ margin: "6px 0 8px", padding: "8px 10px", borderRadius: 9, background: "rgba(255,255,255,.04)" }}>
-                <div style={{ fontSize: 11.5, opacity: 0.7, marginBottom: 4 }}>
+              <div style={{ margin: "0.375rem 0 0.5rem", padding: "0.5rem 0.625rem", borderRadius: 9, background: "rgba(255,255,255,.04)" }}>
+                <div style={{ fontSize: "0.71875rem", opacity: 0.7, marginBottom: 4 }}>
                   Attempt {(st.attempts?.length ?? 0) + 1} · {st.attempts!.filter((a) => a.result === "passed").length} passed · {st.attempts!.filter((a) => a.result === "failed").length} failed
                 </div>
                 {st.attempts!.slice(-4).map((a) => (
-                  <div key={a.n} style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5, padding: "1px 0" }}>
+                  <div key={a.n} style={{ display: "flex", justifyContent: "space-between", fontSize: "0.71875rem", padding: "1px 0" }}>
                     <span style={{ color: a.result === "passed" ? "#51e08a" : "#ff6b6b" }}>#{a.n} {a.result}</span>
                     <span className="metric-num" style={{ opacity: 0.75 }}>{new Date(a.from).toLocaleDateString()} → {new Date(a.to).toLocaleDateString()} · {money(a.profit, { signed: true })}</span>
                   </div>
@@ -2010,13 +2010,13 @@ function BacktestPage() {
             {row("Equity", money(pv.equity))}
             {row(r.trail === "static" ? "Loss floor (static)" : "Loss floor (trailing)", money(pv.floor))}
             {row("Room to floor", money(pv.cushion), pv.cushion < r.maxLoss * 0.25 ? "#ff6b6b" : undefined)}
-            <div style={{ height: 4, borderRadius: 4, background: "rgba(255,255,255,.08)", margin: "4px 0 8px" }}><div style={{ width: `${room}%`, height: "100%", borderRadius: 4, background: room < 25 ? "#ff6b6b" : "#4f8dff" }} /></div>
+            <div style={{ height: 4, borderRadius: 4, background: "rgba(255,255,255,.08)", margin: "0.25rem 0 0.5rem" }}><div style={{ width: `${room}%`, height: "100%", borderRadius: 4, background: room < 25 ? "#ff6b6b" : "#4f8dff" }} /></div>
             {r.dll > 0 && row("Daily P&L", `${money(pv.dayPnl, { signed: true })} / −${money(r.dll)}`, pv.dayPnl < 0 ? "#ff9f6b" : undefined)}
             {r.dll > 0 && pv.dllLeft != null && row("Left today", money(Math.max(0, pv.dllLeft)))}
             {pv.target > 0 && (
               <>
                 {row("Profit", `${money(pv.profit, { signed: true })} / ${money(pv.target)}`, pv.profit >= pv.target ? "#51e08a" : undefined)}
-                <div style={{ height: 4, borderRadius: 4, background: "rgba(255,255,255,.08)", margin: "4px 0 2px" }}><div style={{ width: `${pct}%`, height: "100%", borderRadius: 4, background: "#51e08a" }} /></div>
+                <div style={{ height: 4, borderRadius: 4, background: "rgba(255,255,255,.08)", margin: "0.25rem 0 2px" }}><div style={{ width: `${pct}%`, height: "100%", borderRadius: 4, background: "#51e08a" }} /></div>
               </>
             )}
           </div>
@@ -2036,7 +2036,7 @@ function BacktestPage() {
       </div>
       <div className="bt-sec">
         <div className="bt-cap2">Pending order</div>
-        <div style={{ display: "grid", gridTemplateColumns: "88px 1fr", gap: 8 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "5.5rem 1fr", gap: 8 }}>
           <select value={pendKind} onChange={(e) => setPendKind(e.target.value as "limit" | "stop")} className="ctl" aria-label="Order type">
             <option value="limit">Limit</option>
             <option value="stop">Stop</option>
@@ -2058,9 +2058,9 @@ function BacktestPage() {
         <div className="bt-sec">
           <div className="bt-sec-h">
             <span>{pos.side === "long" ? "Long" : "Short"} · {pos.size}</span>
-            <span className={cn("metric-num", live >= 0 ? "text-primary" : "text-destructive")} style={{ fontSize: 20, fontWeight: 700 }}>{money(live, { signed: true })}</span>
+            <span className={cn("metric-num", live >= 0 ? "text-primary" : "text-destructive")} style={{ fontSize: "1.25rem", fontWeight: 700 }}>{money(live, { signed: true })}</span>
           </div>
-          <div style={{ fontSize: 12, opacity: 0.7, marginTop: 4 }}>
+          <div style={{ fontSize: "0.75rem", opacity: 0.7, marginTop: 4 }}>
             Entry <span className="metric-num">{pos.entry.toFixed(posInst.decimals)}</span>
             {pos.sl != null && <> · SL <span className="metric-num">{pos.sl.toFixed(posInst.decimals)}</span></>}
             {pos.tp != null && <> · TP <span className="metric-num">{pos.tp.toFixed(posInst.decimals)}</span></>}
@@ -2080,7 +2080,7 @@ function BacktestPage() {
             ))}
             <button type="button" className="btn-ghost" aria-label="Reverse position" onClick={() => apply(reversePosition(st, posPrice, now))}>Flip</button>
           </div>
-          <div style={{ fontSize: 11.5, opacity: 0.6, marginTop: 8 }}>Buy/Sell with the Size box also scales in or out (opposite side reduces, more than you hold reverses).</div>
+          <div style={{ fontSize: "0.71875rem", opacity: 0.6, marginTop: 8 }}>Buy/Sell with the Size box also scales in or out (opposite side reduces, more than you hold reverses).</div>
         </div>
       )}
     </>
@@ -2105,18 +2105,18 @@ function BacktestPage() {
         )}
         <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
           <input value={sessionName} onChange={(e) => setSessionName(e.target.value)} placeholder="Session name" className="ctl" aria-label="Session name" />
-          <span style={{ flexShrink: 0, alignSelf: "center", fontSize: 11.5, opacity: 0.55 }} title="Your session saves automatically">Autosaved</span>
+          <span style={{ flexShrink: 0, alignSelf: "center", fontSize: "0.71875rem", opacity: 0.55 }} title="Your session saves automatically">Autosaved</span>
         </div>
       </div>
       <div className="bt-sec">
         <div className="bt-cap2">Trades</div>
-        {(!st || st.closed.length === 0) && <div style={{ fontSize: 12.5, opacity: 0.6 }}>No closed trades yet.</div>}
+        {(!st || st.closed.length === 0) && <div style={{ fontSize: "0.78125rem", opacity: 0.6 }}>No closed trades yet.</div>}
         {st && [...st.closed].reverse().map((t, i) => (
           <div key={t.id} className="bt-trade">
             <span style={{ opacity: 0.55, width: 22 }}>{st.closed.length - i}</span>
             <span style={{ flex: 1 }}>{t.side === "long" ? "Long" : "Short"} {t.size}{t.partial ? " (partial)" : ""} · <span className="metric-num">{t.entry.toFixed(instOf(t.sym ?? symbol).decimals)} → {t.exit.toFixed(instOf(t.sym ?? symbol).decimals)}</span></span>
             <span className={cn("metric-num", t.net >= 0 ? "text-primary" : "text-destructive")} style={{ fontWeight: 600 }}>{money(t.net, { signed: true })}</span>
-            <span style={{ opacity: 0.55, width: 30, textAlign: "right", fontSize: 10.5, textTransform: "uppercase" }}>{t.reason}</span>
+            <span style={{ opacity: 0.55, width: 30, textAlign: "right", fontSize: "0.65625rem", textTransform: "uppercase" }}>{t.reason}</span>
           </div>
         ))}
       </div>
@@ -2125,8 +2125,8 @@ function BacktestPage() {
 
   const objectsPanel = (
     <div className="bt-sec">
-      <div className="bt-sec-h"><span>Object tree</span><span style={{ fontSize: 12, opacity: 0.6 }}>{instOf(activeSym).name}</span></div>
-      {objs.length === 0 && <div style={{ fontSize: 12.5, opacity: 0.6, marginTop: 10 }}>No drawings on this chart yet. Pick a tool on the left and drag on the chart.</div>}
+      <div className="bt-sec-h"><span>Object tree</span><span style={{ fontSize: "0.75rem", opacity: 0.6 }}>{instOf(activeSym).name}</span></div>
+      {objs.length === 0 && <div style={{ fontSize: "0.78125rem", opacity: 0.6, marginTop: 10 }}>No drawings on this chart yet. Pick a tool on the left and drag on the chart.</div>}
       {objs.map((d) => (
         <div key={d.id} className="bt-orow" style={{ cursor: "pointer" }} onClick={() => refs.current[cur0?.id]?.selectById(d.id)}>
           <span>{KIND_NAME[d.kind]}{d.text ? ` · ${d.text}` : ""} <span className="metric-num" style={{ opacity: 0.6 }}>@ {d.a.p.toFixed(instOf(activeSym).decimals)}</span></span>
@@ -2147,13 +2147,13 @@ function BacktestPage() {
 
         <button type="button" className="bt-tbtn" aria-label="Change symbol" onClick={() => setPicker({ mode: "pane", seed: "" })}>
           <span className="bt-symname" style={{ fontWeight: 600 }}>{instOf(activeSym).name}</span>
-          {loadingSym && <span style={{ fontSize: 11, opacity: 0.6 }}>loading…</span>}
+          {loadingSym && <span style={{ fontSize: "0.6875rem", opacity: 0.6 }}>loading…</span>}
           <ChevronDown className="h-4 w-4" style={{ opacity: 0.6 }} />
         </button>
 
         {tfChoices.filter((t) => favTf.includes(t.min)).map((t) => (
           <button key={t.id} type="button" className="bt-tbtn bt-hide-sm" aria-label={`Interval ${t.id}`} aria-pressed={cur0?.tfMin === t.min} onClick={() => changeTf(t.min)}
-            style={{ fontWeight: 600, padding: "0 8px", ...(cur0?.tfMin === t.min ? { background: "rgba(255,255,255,.12)" } : {}) }}>
+            style={{ fontWeight: 600, padding: "0 0.5rem", ...(cur0?.tfMin === t.min ? { background: "rgba(255,255,255,.12)" } : {}) }}>
             {t.id === "1D" ? "D" : t.id === "1W" ? "W" : t.id === "1M" ? "M" : t.id}
           </button>
         ))}
@@ -2170,7 +2170,7 @@ function BacktestPage() {
                   {cur0?.tfMin === t.min && <Check className="h-4 w-4" />}
                   <span role="button" aria-label={favTf.includes(t.min) ? `Remove ${t.id} from favourites` : `Add ${t.id} to favourites`} title="Show in the top bar"
                     onClick={(e) => { e.stopPropagation(); toggleFavTf(t.min); }}
-                    style={{ marginLeft: 8, fontSize: 15, lineHeight: 1, color: favTf.includes(t.min) ? "#f5c542" : "rgba(255,255,255,.35)" }}>
+                    style={{ marginLeft: 8, fontSize: "0.9375rem", lineHeight: 1, color: favTf.includes(t.min) ? "#f5c542" : "rgba(255,255,255,.35)" }}>
                     {favTf.includes(t.min) ? "★" : "☆"}
                   </span>
                 </button>
@@ -2201,14 +2201,14 @@ function BacktestPage() {
 
         <div style={{ position: "relative" }} onPointerDown={stop}>
           <button type="button" className="bt-tbtn" aria-label="Time zone" title="Chart time zone" aria-expanded={menu === "tz"} onClick={() => setMenu(menu === "tz" ? null : "tz")}>
-            <Clock className="h-4 w-4" /> <span className="metric-num bt-plain" style={{ fontSize: 12 }}>{tzLabel(cstyle.tz || "local", now || Date.now())}</span>
+            <Clock className="h-4 w-4" /> <span className="metric-num bt-plain" style={{ fontSize: "0.75rem" }}>{tzLabel(cstyle.tz || "local", now || Date.now())}</span>
           </button>
           {menu === "tz" && (
             <div className="bt-menu" style={{ padding: 6, maxHeight: 360, overflowY: "auto" }}>
               {TZ_LIST.map((z) => (
                 <button key={z.id} type="button" className="bt-mitem" aria-selected={(cstyle.tz || "local") === z.id} onClick={() => { setCstyle({ ...cstyle, tz: z.id }); setMenu(null); }}>
                   <span style={{ flex: 1 }}>{z.name}</span>
-                  <span className="metric-num" style={{ opacity: 0.55, fontSize: 11.5 }}>{tzLabel(z.id, now || Date.now())}</span>
+                  <span className="metric-num" style={{ opacity: 0.55, fontSize: "0.71875rem" }}>{tzLabel(z.id, now || Date.now())}</span>
                 </button>
               ))}
             </div>
@@ -2346,7 +2346,7 @@ function BacktestPage() {
         <div className="bt-sep" />
         <div className="bt-bal">
           <span className="metric-num bt-plain">{money((st?.balance ?? 0) + live)}</span>
-          {pos && <span className={cn("metric-num", live >= 0 ? "text-primary" : "text-destructive")} style={{ fontSize: 11.5 }}>{money(live, { signed: true })}</span>}
+          {pos && <span className={cn("metric-num", live >= 0 ? "text-primary" : "text-destructive")} style={{ fontSize: "0.71875rem" }}>{money(live, { signed: true })}</span>}
         </div>
       </div>
 
@@ -2401,11 +2401,11 @@ function BacktestPage() {
             {orderItems.map(([label, fn]) => (
               <button key={label} role="menuitem" type="button" className="bt-mitem" onClick={() => { fn(); setCtxMenu(null); }}>{label}</button>
             ))}
-            <div className="bt-sep-h" style={{ height: 1, background: "rgba(255,255,255,.1)", margin: "4px 0" }} />
+            <div className="bt-sep-h" style={{ height: 1, background: "rgba(255,255,255,.1)", margin: "0.25rem 0" }} />
             {general.map(([label, fn]) => (
               <button key={label} role="menuitem" type="button" className="bt-mitem" onClick={() => { fn(); setCtxMenu(null); }}>{label}</button>
             ))}
-            <div className="bt-sep-h" style={{ height: 1, background: "rgba(255,255,255,.1)", margin: "4px 0" }} />
+            <div className="bt-sep-h" style={{ height: 1, background: "rgba(255,255,255,.1)", margin: "0.25rem 0" }} />
             <div style={{ position: "relative" }}>
               <button role="menuitem" type="button" aria-haspopup="menu" aria-expanded={tplSub} className="bt-mitem" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}
                 onClick={() => setTplSub((v) => !v)} onMouseEnter={() => setTplSub(true)}>
@@ -2415,13 +2415,13 @@ function BacktestPage() {
                 const vw = typeof window !== "undefined" ? window.innerWidth : 1200;
                 const flip = Math.min(ctxMenu.x, vw - 230) + 210 + 206 > vw;
                 return (
-                  <div role="menu" aria-label="Chart template" onPointerDown={stop} className="bt-menu" style={{ top: -6, ...(flip ? { right: "calc(100% + 6px)", left: "auto" } : { left: "calc(100% + 6px)" }), width: 200, maxHeight: 320, overflowY: "auto", zIndex: 131 }}>
+                  <div role="menu" aria-label="Chart template" onPointerDown={stop} className="bt-menu" style={{ top: -6, ...(flip ? { right: "calc(100% + 0.375rem)", left: "auto" } : { left: "calc(100% + 0.375rem)" }), width: 200, maxHeight: 320, overflowY: "auto", zIndex: 131 }}>
                     <button role="menuitem" type="button" className="bt-mitem" onClick={() => { saveChartTpl(); setCtxMenu(null); setTplSub(false); }}>Save as…</button>
-                    {chartTpls.length > 0 && <div style={{ height: 1, background: "rgba(255,255,255,.1)", margin: "4px 0" }} />}
+                    {chartTpls.length > 0 && <div style={{ height: 1, background: "rgba(255,255,255,.1)", margin: "0.25rem 0" }} />}
                     {chartTpls.map((t) => (
                       <div key={t.id} style={{ display: "flex", alignItems: "center" }}>
                         <button role="menuitem" type="button" className="bt-mitem" style={{ flex: 1, minWidth: 0, textAlign: "left", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} onClick={() => { applyChartTpl(t); setCtxMenu(null); setTplSub(false); }}>{t.name}</button>
-                        <button type="button" aria-label={`Delete template ${t.name}`} title="Delete template" onClick={() => { if (window.confirm(`Delete template “${t.name}”?`)) deleteChartTpl(t.id); }} style={{ border: 0, background: "transparent", color: "rgba(255,255,255,.45)", cursor: "pointer", fontSize: 16, padding: "0 10px" }}>×</button>
+                        <button type="button" aria-label={`Delete template ${t.name}`} title="Delete template" onClick={() => { if (window.confirm(`Delete template “${t.name}”?`)) deleteChartTpl(t.id); }} style={{ border: 0, background: "transparent", color: "rgba(255,255,255,.45)", cursor: "pointer", fontSize: "1rem", padding: "0 0.625rem" }}>×</button>
                       </div>
                     ))}
                   </div>
@@ -2495,7 +2495,7 @@ function BacktestPage() {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block min-w-0">
-      <span className="mb-1.5 block text-[11px] uppercase tracking-[0.12em] text-muted-foreground">{label}</span>
+      <span className="mb-1.5 block text-[0.6875rem] uppercase tracking-[0.12em] text-muted-foreground">{label}</span>
       {children}
     </label>
   );
@@ -2503,8 +2503,8 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 function Stat({ label, v }: { label: string; v: string }) {
   return (
     <div>
-      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
-      <div className="metric-num mt-0.5 text-[13.5px] font-semibold tabular-nums">{v}</div>
+      <div className="text-[0.625rem] uppercase tracking-wider text-muted-foreground">{label}</div>
+      <div className="metric-num mt-0.5 text-[0.84375rem] font-semibold tabular-nums">{v}</div>
     </div>
   );
 }
@@ -2514,153 +2514,153 @@ function Styles() {
   return (
     <style>{`
       .bt-ws{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;z-index:100;display:flex;flex-direction:column;background:#050506}
-      .bt-top,.bt-bottom{display:flex;align-items:center;gap:4px;padding:0 10px;background:rgba(10,10,12,.98);flex-shrink:0}
-      .bt-top{height:48px;border-bottom:1px solid rgba(255,255,255,.08)}
-      .bt-bottom{height:56px;border-top:1px solid rgba(255,255,255,.08);gap:8px;padding:0 14px}
-      .bt-sep{width:1px;height:22px;background:rgba(255,255,255,.1);margin:0 6px;flex-shrink:0}
-      .bt-hsep{height:1px;width:26px;background:rgba(255,255,255,.1);margin:6px 0}
-      .bt-zoom{position:absolute;top:8px;right:84px;z-index:6;width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:rgba(14,14,17,.8);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.7);opacity:0;transition:opacity .15s,background .15s}
+      .bt-top,.bt-bottom{display:flex;align-items:center;gap:0.25rem;padding:0 0.625rem;background:rgba(10,10,12,.98);flex-shrink:0}
+      .bt-top{height:3rem;border-bottom:1px solid rgba(255,255,255,.08)}
+      .bt-bottom{height:3.5rem;border-top:1px solid rgba(255,255,255,.08);gap:0.5rem;padding:0 0.875rem}
+      .bt-sep{width:1px;height:1.375rem;background:rgba(255,255,255,.1);margin:0 0.375rem;flex-shrink:0}
+      .bt-hsep{height:1px;width:1.625rem;background:rgba(255,255,255,.1);margin:0.375rem 0}
+      .bt-zoom{position:absolute;top:0.5rem;right:5.25rem;z-index:6;width:1.875rem;height:1.875rem;display:flex;align-items:center;justify-content:center;border-radius:0.5rem;background:rgba(14,14,17,.8);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.7);opacity:0;transition:opacity .15s,background .15s}
       .bt-grid > div:hover .bt-zoom,.bt-zoom:focus-visible{opacity:1}
       .bt-zoom:hover{background:rgba(40,40,46,.95);color:#fff}
-      .bt-tbtn{display:inline-flex;align-items:center;gap:7px;height:34px;min-width:34px;padding:0 9px;justify-content:center;border-radius:9px;font-size:13px;opacity:.82;transition:background .15s,opacity .15s}
+      .bt-tbtn{display:inline-flex;align-items:center;gap:0.4375rem;height:2.125rem;min-width:2.125rem;padding:0 0.5625rem;justify-content:center;border-radius:0.5625rem;font-size:0.8125rem;opacity:.82;transition:background .15s,opacity .15s}
       .bt-tbtn:hover:not(:disabled){background:rgba(255,255,255,.1);opacity:1}
       .bt-tbtn:disabled{opacity:.3;cursor:not-allowed}
       .bt-tbtn[aria-expanded=true]{background:rgba(255,255,255,.12);opacity:1}
-      .bt-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:rgba(255,255,255,.18);font-size:11px;font-weight:600}
+      .bt-badge{display:inline-flex;align-items:center;justify-content:center;min-width:1.125rem;height:1.125rem;padding:0 0.3125rem;border-radius:6.1875rem;background:rgba(255,255,255,.18);font-size:0.6875rem;font-weight:600}
       html .bt-plain,html .bt-plain.metric-num{color:var(--foreground) !important;text-shadow:none !important}
-      .bt-clock{font-size:12px;opacity:.6;margin-right:8px;white-space:nowrap}
-      .bt-left{width:48px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:2px;background:rgba(10,10,12,.98);border-right:1px solid rgba(255,255,255,.08)}
-      .bt-tool{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:9px;opacity:.7;transition:background .15s,opacity .15s}
+      .bt-clock{font-size:0.75rem;opacity:.6;margin-right:0.5rem;white-space:nowrap}
+      .bt-left{width:3rem;flex-shrink:0;display:flex;flex-direction:column;align-items:center;padding:0.5rem 0;gap:2px;background:rgba(10,10,12,.98);border-right:1px solid rgba(255,255,255,.08)}
+      .bt-tool{display:inline-flex;align-items:center;justify-content:center;width:2.25rem;height:2.25rem;border-radius:0.5625rem;opacity:.7;transition:background .15s,opacity .15s}
       .bt-tool:hover:not(:disabled){background:rgba(255,255,255,.1);opacity:1}
       .bt-tool[aria-pressed=true]{background:rgba(255,255,255,.18);opacity:1}
       .bt-tool:disabled{opacity:.28;cursor:not-allowed}
       .bt-tgroup{position:relative;display:flex;align-items:center}
       .bt-tgroup .bt-tool[data-active='1']{background:rgba(255,255,255,.12);opacity:1}
-      .bt-tchev{position:absolute;z-index:2;right:-5px;top:3px;bottom:3px;width:12px;display:flex;align-items:center;justify-content:center;border-radius:6px;opacity:0;color:inherit;transition:opacity .15s,background .15s}
+      .bt-tchev{position:absolute;z-index:2;right:-0.3125rem;top:0.1875rem;bottom:0.1875rem;width:0.75rem;display:flex;align-items:center;justify-content:center;border-radius:0.375rem;opacity:0;color:inherit;transition:opacity .15s,background .15s}
       .bt-tgroup:hover .bt-tchev,.bt-tchev[aria-expanded=true]{opacity:.85}
       .bt-tchev:hover{background:rgba(255,255,255,.14)}
       @media (hover:none){.bt-tchev{opacity:.7}}
-      .bt-fly{position:fixed;left:54px;width:272px;max-height:min(560px,calc(100vh - 24px));overflow-y:auto;z-index:140;padding:6px;border-radius:14px;background:#111114;border:1px solid rgba(255,255,255,.12);box-shadow:0 22px 60px rgba(0,0,0,.6)}
-      .bt-fly-h{padding:10px 10px 5px;font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;opacity:.5}
-      .bt-fly-i{display:flex;align-items:center;gap:12px;width:100%;padding:7px 10px;border-radius:9px;font-size:13.5px;text-align:left;transition:background .12s}
+      .bt-fly{position:fixed;left:3.375rem;width:17rem;max-height:min(35rem,calc(100vh - 1.5rem));overflow-y:auto;z-index:140;padding:0.375rem;border-radius:0.875rem;background:#111114;border:1px solid rgba(255,255,255,.12);box-shadow:0 1.375rem 3.75rem rgba(0,0,0,.6)}
+      .bt-fly-h{padding:0.625rem 0.625rem 0.3125rem;font-size:0.65625rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;opacity:.5}
+      .bt-fly-i{display:flex;align-items:center;gap:0.75rem;width:100%;padding:0.4375rem 0.625rem;border-radius:0.5625rem;font-size:0.84375rem;text-align:left;transition:background .12s}
       .bt-fly-i:hover{background:rgba(255,255,255,.09)}
       .bt-fly-i[data-on='1']{background:rgba(255,255,255,.14)}
-      .bt-fly-k{font-size:11.5px;opacity:.45;white-space:nowrap}
-      .bt-style-wrap{position:absolute;top:10px;left:0;right:0;display:flex;justify-content:center;z-index:25;pointer-events:none}
-      .bt-style{pointer-events:auto;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:12px;background:rgba(17,17,20,.96);border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 34px rgba(0,0,0,.5);backdrop-filter:blur(8px);max-width:calc(100% - 20px);overflow-x:auto}
-      .bt-style-n{font-size:12px;font-weight:600;white-space:nowrap;opacity:.85}
-      .bt-style-sep{width:1px;height:20px;background:rgba(255,255,255,.14);flex-shrink:0}
-      .bt-swatches{display:flex;align-items:center;gap:5px}
-      .bt-sw{width:18px;height:18px;border-radius:50%;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4);flex-shrink:0;cursor:pointer}
+      .bt-fly-k{font-size:0.71875rem;opacity:.45;white-space:nowrap}
+      .bt-style-wrap{position:absolute;top:0.625rem;left:0;right:0;display:flex;justify-content:center;z-index:25;pointer-events:none}
+      .bt-style{pointer-events:auto;display:flex;align-items:center;gap:0.5rem;padding:0.375rem 0.625rem;border-radius:0.75rem;background:rgba(17,17,20,.96);border:1px solid rgba(255,255,255,.14);box-shadow:0 0.75rem 2.125rem rgba(0,0,0,.5);backdrop-filter:blur(0.5rem);max-width:calc(100% - 1.25rem);overflow-x:auto}
+      .bt-style-n{font-size:0.75rem;font-weight:600;white-space:nowrap;opacity:.85}
+      .bt-style-sep{width:1px;height:1.25rem;background:rgba(255,255,255,.14);flex-shrink:0}
+      .bt-swatches{display:flex;align-items:center;gap:0.3125rem}
+      .bt-sw{width:1.125rem;height:1.125rem;border-radius:50%;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4);flex-shrink:0;cursor:pointer}
       .bt-sw[aria-pressed=true]{border-color:#fff}
       .bt-sw-custom{background:conic-gradient(#f66,#fd4,#5e8,#4df,#85f,#f6c,#f66);position:relative;overflow:hidden}
-      .bt-sw-custom input{position:absolute;inset:-6px;opacity:0;cursor:pointer;width:34px;height:34px}
-      .bt-widths{display:flex;gap:3px}
-      .bt-wd{width:28px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center}
-      .bt-wd span{display:block;width:16px;background:currentColor;border-radius:2px}
+      .bt-sw-custom input{position:absolute;inset:-0.375rem;opacity:0;cursor:pointer;width:2.125rem;height:2.125rem}
+      .bt-widths{display:flex;gap:0.1875rem}
+      .bt-wd{width:1.75rem;height:1.625rem;border-radius:0.4375rem;display:flex;align-items:center;justify-content:center}
+      .bt-wd span{display:block;width:1rem;background:currentColor;border-radius:2px}
       .bt-wd:hover,.bt-sbtn:hover{background:rgba(255,255,255,.1)}
       .bt-wd[aria-pressed=true],.bt-sbtn[aria-pressed=true]{background:rgba(255,255,255,.18)}
       .bt-leg-ctl{opacity:.9;transition:opacity .12s}.bt-leg-ctl button{transition:background .12s,transform .12s}.bt-leg-ctl button:hover{background:rgba(127,127,127,.28)!important;transform:scale(1.06)}.bt-leg-row:hover{background:rgba(127,127,127,.16)}.bt-leg-row:hover .bt-leg-ctl{opacity:1}
-      .bt-sbtn{min-width:28px;height:28px;padding:0 6px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+      .bt-sbtn{min-width:1.75rem;height:1.75rem;padding:0 0.375rem;border-radius:0.4375rem;display:inline-flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:600}
       .bt-grid{flex:1;min-width:0;display:grid;gap:1px;background:rgba(255,255,255,.1)}
       .bt-div{position:absolute;z-index:30;touch-action:none}
       .bt-div::after{content:"";position:absolute;background:rgba(255,255,255,0);transition:background .12s}
-      .bt-div-c{width:11px;margin-left:-5px;cursor:col-resize}
-      .bt-div-c::after{left:4px;right:4px;top:0;bottom:0}
-      .bt-div-r{height:11px;margin-top:-5px;cursor:row-resize}
-      .bt-div-r::after{top:4px;bottom:4px;left:0;right:0}
+      .bt-div-c{width:0.6875rem;margin-left:-0.3125rem;cursor:col-resize}
+      .bt-div-c::after{left:0.25rem;right:0.25rem;top:0;bottom:0}
+      .bt-div-r{height:0.6875rem;margin-top:-0.3125rem;cursor:row-resize}
+      .bt-div-r::after{top:0.25rem;bottom:0.25rem;left:0;right:0}
       .bt-div:hover::after,.bt-div[data-on]::after{background:rgba(41,98,255,.85)}
-      .bt-rail{width:60px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:4px;background:rgba(10,10,12,.98);border-left:1px solid rgba(255,255,255,.08)}
-      .bt-rbtn{display:flex;flex-direction:column;align-items:center;gap:3px;width:50px;padding:8px 0;border-radius:10px;font-size:10px;opacity:.7;transition:background .15s,opacity .15s}
+      .bt-rail{width:3.75rem;flex-shrink:0;display:flex;flex-direction:column;align-items:center;padding:0.5rem 0;gap:0.25rem;background:rgba(10,10,12,.98);border-left:1px solid rgba(255,255,255,.08)}
+      .bt-rbtn{display:flex;flex-direction:column;align-items:center;gap:0.1875rem;width:3.125rem;padding:0.5rem 0;border-radius:0.625rem;font-size:0.625rem;opacity:.7;transition:background .15s,opacity .15s}
       .bt-rbtn:hover{background:rgba(255,255,255,.08);opacity:1}
       .bt-rbtn[aria-pressed=true]{background:rgba(255,255,255,.16);opacity:1}
       .bt-ws[data-focus] .bt-top,.bt-ws[data-focus] .bt-bottom,.bt-ws[data-focus] .bt-panel,.bt-ws[data-focus] .bt-rail,.bt-ws[data-focus] .bt-zoom{display:none !important}
-      .bt-panel{width:340px;max-width:60vw;flex-shrink:0;display:flex;flex-direction:column;background:rgba(10,10,12,.99);border-left:1px solid rgba(255,255,255,.08)}
-      .bt-panel-h{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;font-size:14px;font-weight:600;border-bottom:1px solid rgba(255,255,255,.08)}
-      .bt-sec{padding:14px;border-bottom:1px solid rgba(255,255,255,.06)}
-      .bt-sec-h{display:flex;align-items:baseline;justify-content:space-between;font-size:13px;font-weight:600}
-      .bt-cap2{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.6;margin-bottom:8px}
-      .bt-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-      .bt-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-      .bt-orow,.bt-trade{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:7px 10px;border:1px solid rgba(255,255,255,.1);border-radius:9px;font-size:12px}
+      .bt-panel{width:21.25rem;max-width:60vw;flex-shrink:0;display:flex;flex-direction:column;background:rgba(10,10,12,.99);border-left:1px solid rgba(255,255,255,.08)}
+      .bt-panel-h{display:flex;align-items:center;justify-content:space-between;padding:0.625rem 0.875rem;font-size:0.875rem;font-weight:600;border-bottom:1px solid rgba(255,255,255,.08)}
+      .bt-sec{padding:0.875rem;border-bottom:1px solid rgba(255,255,255,.06)}
+      .bt-sec-h{display:flex;align-items:baseline;justify-content:space-between;font-size:0.8125rem;font-weight:600}
+      .bt-cap2{font-size:0.6875rem;letter-spacing:.14em;text-transform:uppercase;opacity:.6;margin-bottom:0.5rem}
+      .bt-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:0.5rem}
+      .bt-grid2{display:grid;grid-template-columns:1fr 1fr;gap:0.5rem}
+      .bt-orow,.bt-trade{display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-top:0.5rem;padding:0.4375rem 0.625rem;border:1px solid rgba(255,255,255,.1);border-radius:0.5625rem;font-size:0.75rem}
       .bt-orow button{opacity:.7}.bt-orow button:hover{opacity:1}
-      .bt-trade{border:none;border-bottom:1px solid rgba(255,255,255,.05);border-radius:0;margin:0;padding:7px 0}
-      .bt-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:130;min-width:180px;padding:6px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(11,11,13,.98);backdrop-filter:blur(18px);box-shadow:0 20px 50px rgba(0,0,0,.6)}
-      .bt-mitem{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border-radius:9px;text-align:left;font-size:13px;transition:background .12s}
+      .bt-trade{border:none;border-bottom:1px solid rgba(255,255,255,.05);border-radius:0;margin:0;padding:0.4375rem 0}
+      .bt-menu{position:absolute;top:calc(100% + 0.375rem);left:0;z-index:130;min-width:11.25rem;padding:0.375rem;border:1px solid rgba(255,255,255,.12);border-radius:0.875rem;background:rgba(11,11,13,.98);backdrop-filter:blur(1.125rem);box-shadow:0 1.25rem 3.125rem rgba(0,0,0,.6)}
+      .bt-mitem{display:flex;align-items:center;gap:0.5rem;width:100%;padding:0.5rem 0.625rem;border-radius:0.5625rem;text-align:left;font-size:0.8125rem;transition:background .12s}
       .bt-mitem:hover,.bt-mitem[aria-selected=true]{background:rgba(255,255,255,.09)}
-      .bt-msearch{display:flex;align-items:center;gap:8px;padding:0 10px;height:36px;margin-bottom:6px;border:1px solid rgba(255,255,255,.14);border-radius:9px}
-      .bt-msearch input,.bt-search input,.bt-mcustom input{flex:1;min-width:0;background:transparent;outline:none;font-size:13px;color:inherit}
-      .bt-mcustom{display:flex;gap:6px;align-items:center;margin-top:6px;padding:6px;border-top:1px solid rgba(255,255,255,.08)}
-      .bt-mcustom input{height:30px;padding:0 8px;border:1px solid rgba(255,255,255,.14);border-radius:8px;width:100%}
-      .bt-mcustom .btn-ghost{height:30px;padding:0 12px}
-      .bt-scrub{flex:1;min-width:60px;display:flex;align-items:center}
+      .bt-msearch{display:flex;align-items:center;gap:0.5rem;padding:0 0.625rem;height:2.25rem;margin-bottom:0.375rem;border:1px solid rgba(255,255,255,.14);border-radius:0.5625rem}
+      .bt-msearch input,.bt-search input,.bt-mcustom input{flex:1;min-width:0;background:transparent;outline:none;font-size:0.8125rem;color:inherit}
+      .bt-mcustom{display:flex;gap:0.375rem;align-items:center;margin-top:0.375rem;padding:0.375rem;border-top:1px solid rgba(255,255,255,.08)}
+      .bt-mcustom input{height:1.875rem;padding:0 0.5rem;border:1px solid rgba(255,255,255,.14);border-radius:0.5rem;width:100%}
+      .bt-mcustom .btn-ghost{height:1.875rem;padding:0 0.75rem}
+      .bt-scrub{flex:1;min-width:3.75rem;display:flex;align-items:center}
       .bt-scrub input{width:100%;accent-color:#fff;cursor:pointer}
       /* backtest uses its own vivid trading colours instead of the (soft) site accents */
       .bt-ws,.bt-page{--theme-metric-accent:#30d158;--theme-neg-accent:#ff453a}
-      .bt-head{margin-bottom:30px}
-      .bt-head-eye{display:inline-flex;align-items:center;gap:8px;font-size:10.5px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:color-mix(in oklab,var(--foreground) 52%,transparent)}
-      .bt-head-h{margin-top:10px;font-size:40px;font-weight:600;line-height:1;letter-spacing:-.04em}
-      .bt-head-p{margin-top:12px;max-width:460px;font-size:14px;line-height:1.6;color:color-mix(in oklab,var(--foreground) 56%,transparent)}
-      .bts-card{padding:0 !important;border-radius:22px;overflow:hidden}
-      .bts-head{display:flex;align-items:center;gap:10px;padding:16px 24px;border-bottom:1px solid color-mix(in oklab,var(--foreground) 9%,transparent);font-size:10.5px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:color-mix(in oklab,var(--foreground) 56%,transparent)}
-      .bts-count{padding:1px 8px;border-radius:999px;background:color-mix(in oklab,var(--foreground) 9%,transparent);font-size:11px;letter-spacing:0;color:var(--foreground)}
-      .bts-row{display:flex;align-items:center;gap:16px;padding:14px 24px;transition:background .15s}
+      .bt-head{margin-bottom:1.875rem}
+      .bt-head-eye{display:inline-flex;align-items:center;gap:0.5rem;font-size:0.65625rem;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:color-mix(in oklab,var(--foreground) 52%,transparent)}
+      .bt-head-h{margin-top:0.625rem;font-size:2.5rem;font-weight:600;line-height:1;letter-spacing:-.04em}
+      .bt-head-p{margin-top:0.75rem;max-width:28.75rem;font-size:0.875rem;line-height:1.6;color:color-mix(in oklab,var(--foreground) 56%,transparent)}
+      .bts-card{padding:0 !important;border-radius:1.375rem;overflow:hidden}
+      .bts-head{display:flex;align-items:center;gap:0.625rem;padding:1rem 1.5rem;border-bottom:1px solid color-mix(in oklab,var(--foreground) 9%,transparent);font-size:0.65625rem;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:color-mix(in oklab,var(--foreground) 56%,transparent)}
+      .bts-count{padding:1px 0.5rem;border-radius:62.4375rem;background:color-mix(in oklab,var(--foreground) 9%,transparent);font-size:0.6875rem;letter-spacing:0;color:var(--foreground)}
+      .bts-row{display:flex;align-items:center;gap:1rem;padding:0.875rem 1.5rem;transition:background .15s}
       .bts-row+.bts-row{border-top:1px solid color-mix(in oklab,var(--foreground) 6%,transparent)}
       .bts-row:hover{background:color-mix(in oklab,var(--foreground) 3%,transparent)}
-      .bts-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600;letter-spacing:-.01em}
-      .bts-meta{margin-top:3px;font-size:11.5px;color:color-mix(in oklab,var(--foreground) 56%,transparent)}
-      .bts-meta i{margin:0 7px;font-style:normal;opacity:.5}
-      .bts-pl{font-size:14.5px;font-weight:700;font-variant-numeric:tabular-nums}
-      .bts-del{display:flex;width:34px;height:34px;align-items:center;justify-content:center;border-radius:99px;color:color-mix(in oklab,var(--foreground) 48%,transparent);transition:background .15s,color .15s}
+      .bts-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.875rem;font-weight:600;letter-spacing:-.01em}
+      .bts-meta{margin-top:0.1875rem;font-size:0.71875rem;color:color-mix(in oklab,var(--foreground) 56%,transparent)}
+      .bts-meta i{margin:0 0.4375rem;font-style:normal;opacity:.5}
+      .bts-pl{font-size:0.90625rem;font-weight:700;font-variant-numeric:tabular-nums}
+      .bts-del{display:flex;width:2.125rem;height:2.125rem;align-items:center;justify-content:center;border-radius:6.1875rem;color:color-mix(in oklab,var(--foreground) 48%,transparent);transition:background .15s,color .15s}
       .bts-del:hover{background:color-mix(in oklab,var(--theme-neg-accent) 14%,transparent);color:var(--theme-neg-accent)}
-      @media (max-width:720px){.bt-head{margin-bottom:24px}.bt-head-h{font-size:34px}.bts-head,.bts-row{padding-left:18px;padding-right:18px}}
-      .bt-buy,.bt-sell{height:34px;padding:0 20px;border-radius:9px;font-size:13px;font-weight:700;transition:filter .15s}
+      @media (max-width:720px){.bt-head{margin-bottom:1.5rem}.bt-head-h{font-size:2.125rem}.bts-head,.bts-row{padding-left:1.125rem;padding-right:1.125rem}}
+      .bt-buy,.bt-sell{height:2.125rem;padding:0 1.25rem;border-radius:0.5625rem;font-size:0.8125rem;font-weight:700;transition:filter .15s}
       html .bt-buy,html .bt-sell{color:#050505 !important}
       .bt-buy{background:var(--theme-metric-accent)}.bt-sell{background:var(--theme-neg-accent)}
       .bt-buy:hover:not(:disabled),.bt-sell:hover:not(:disabled){filter:brightness(1.1)}
       .bt-buy:disabled,.bt-sell:disabled{opacity:.4;cursor:not-allowed}
-      .bt-bal{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2;font-size:13.5px;font-weight:600;min-width:90px}
+      .bt-bal{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2;font-size:0.84375rem;font-weight:600;min-width:5.625rem}
       .bt-hide-sm{display:inline}.bt-symname,.bt-tbtn span{white-space:nowrap}
-      @media (max-width:760px){.bt-hide-sm,.bt-clock,.bt-bal,.bt-bottom .bt-sep{display:none}.bt-symname{max-width:84px;overflow:hidden;text-overflow:ellipsis}.bt-bottom input.ctl{width:52px !important}.bt-panel{position:absolute;right:60px;top:48px;bottom:56px;z-index:50;width:min(340px,calc(100vw - 120px))}.bt-bottom{gap:5px;padding:0 8px}.bt-buy,.bt-sell{padding:0 12px}}
-      .bt-modal-back{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px}
-      .bt-modal{width:640px;max-width:100%;max-height:82vh;display:flex;flex-direction:column;overflow:hidden;background:#0b0b0d;border:1px solid rgba(255,255,255,.12);border-radius:18px}
-      .bt-modal-head{display:flex;align-items:flex-start;justify-content:space-between;padding:20px 20px 14px}
-      .bt-search{display:flex;align-items:center;gap:10px;height:42px;padding:0 12px;border:1px solid rgba(255,255,255,.22);border-radius:12px}
-      .bt-modal-body{overflow-y:auto;padding:8px 20px 20px}
-      .bt-cap{margin:14px 0 4px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.55}
-      .bt-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06)}
-      .bt-chips{display:flex;flex-wrap:wrap;gap:6px;min-height:38px;align-items:center}
-      .bt-chip{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 6px 0 12px;border:1px solid rgba(255,255,255,.14);border-radius:99px;background:rgba(255,255,255,.05);font-size:13px}
-      .bt-chip em{font-style:normal;font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:2px 7px;border-radius:99px;background:rgba(255,255,255,.16)}
-      .bt-chip button{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:99px;opacity:.65}
+      @media (max-width:760px){.bt-hide-sm,.bt-clock,.bt-bal,.bt-bottom .bt-sep{display:none}.bt-symname{max-width:5.25rem;overflow:hidden;text-overflow:ellipsis}.bt-bottom input.ctl{width:3.25rem !important}.bt-panel{position:absolute;right:3.75rem;top:3rem;bottom:3.5rem;z-index:50;width:min(21.25rem,calc(100vw - 7.5rem))}.bt-bottom{gap:0.3125rem;padding:0 0.5rem}.bt-buy,.bt-sell{padding:0 0.75rem}}
+      .bt-modal-back{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.6);backdrop-filter:blur(0.375rem);display:flex;align-items:center;justify-content:center;padding:1rem}
+      .bt-modal{width:40rem;max-width:100%;max-height:82vh;display:flex;flex-direction:column;overflow:hidden;background:#0b0b0d;border:1px solid rgba(255,255,255,.12);border-radius:1.125rem}
+      .bt-modal-head{display:flex;align-items:flex-start;justify-content:space-between;padding:1.25rem 1.25rem 0.875rem}
+      .bt-search{display:flex;align-items:center;gap:0.625rem;height:2.625rem;padding:0 0.75rem;border:1px solid rgba(255,255,255,.22);border-radius:0.75rem}
+      .bt-modal-body{overflow-y:auto;padding:0.5rem 1.25rem 1.25rem}
+      .bt-cap{margin:0.875rem 0 0.25rem;font-size:0.65625rem;letter-spacing:.14em;text-transform:uppercase;opacity:.55}
+      .bt-row{display:flex;align-items:center;gap:0.625rem;padding:0.625rem 0;border-bottom:1px solid rgba(255,255,255,.06)}
+      .bt-chips{display:flex;flex-wrap:wrap;gap:0.375rem;min-height:2.375rem;align-items:center}
+      .bt-chip{display:inline-flex;align-items:center;gap:0.4375rem;height:2.125rem;padding:0 0.375rem 0 0.75rem;border:1px solid rgba(255,255,255,.14);border-radius:6.1875rem;background:rgba(255,255,255,.05);font-size:0.8125rem}
+      .bt-chip em{font-style:normal;font-size:0.625rem;letter-spacing:.1em;text-transform:uppercase;padding:2px 0.4375rem;border-radius:6.1875rem;background:rgba(255,255,255,.16)}
+      .bt-chip button{display:inline-flex;align-items:center;justify-content:center;width:1.375rem;height:1.375rem;border-radius:6.1875rem;opacity:.65}
       .bt-chip button:hover{background:rgba(255,255,255,.14);opacity:1}
-      .bt-chip-add{padding:0 14px 0 10px;gap:5px;border-style:dashed}
+      .bt-chip-add{padding:0 0.875rem 0 0.625rem;gap:0.3125rem;border-style:dashed}
       .bt-chip-add:hover{background:rgba(255,255,255,.1)}
-      .bt-srow{display:flex;align-items:center;gap:14px;width:100%;padding:10px 20px;text-align:left;font-size:14px;transition:background .12s}
+      .bt-srow{display:flex;align-items:center;gap:0.875rem;width:100%;padding:0.625rem 1.25rem;text-align:left;font-size:0.875rem;transition:background .12s}
       .bt-srow:hover,.bt-srow[aria-pressed=true]{background:rgba(255,255,255,.07)}
-      .bt-sico{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex-shrink:0;border-radius:99px;background:rgba(255,255,255,.1);font-size:12px;font-weight:700;text-transform:uppercase}
-      .bt-scat{display:inline-block;padding:1px 7px;border-radius:5px;background:rgba(255,255,255,.09);font-size:10px;letter-spacing:.06em;text-transform:uppercase;opacity:.85;white-space:nowrap}
+      .bt-sico{display:inline-flex;align-items:center;justify-content:center;width:2.125rem;height:2.125rem;flex-shrink:0;border-radius:6.1875rem;background:rgba(255,255,255,.1);font-size:0.75rem;font-weight:700;text-transform:uppercase}
+      .bt-scat{display:inline-block;padding:1px 0.4375rem;border-radius:0.3125rem;background:rgba(255,255,255,.09);font-size:0.625rem;letter-spacing:.06em;text-transform:uppercase;opacity:.85;white-space:nowrap}
       .bt-prompt-back{position:fixed;inset:0;z-index:150;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)}
-      .bt-prompt{width:248px;padding:14px 14px 14px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:rgba(10,10,12,.98);box-shadow:0 24px 60px rgba(0,0,0,.6)}
-      .bt-prompt-h{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.16em;text-transform:uppercase;opacity:.45;margin-bottom:8px}
-      .bt-prompt-l{margin-top:8px;font-size:12px;font-weight:500;letter-spacing:.01em}
-      .bt-prompt input{width:100%;height:42px;padding:0 12px;font-size:20px;font-weight:600;letter-spacing:.01em;border:1px solid rgba(255,255,255,.16);border-radius:10px;background:rgba(255,255,255,.04);outline:none;color:inherit;caret-color:currentColor}.bt-prompt input:focus{border-color:rgba(255,255,255,.55)}.bt-unit{flex:1;height:26px;border-radius:7px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font-size:13px;font-weight:600;cursor:pointer}.bt-unit:hover{background:rgba(255,255,255,.1)}
-      .ctl{width:100%;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);padding:0 12px;font-size:13px;color:inherit;outline:none;transition:border-color .15s,background .15s}
+      .bt-prompt{width:15.5rem;padding:0.875rem 0.875rem 0.875rem;border:1px solid rgba(255,255,255,.1);border-radius:1rem;background:rgba(10,10,12,.98);box-shadow:0 1.5rem 3.75rem rgba(0,0,0,.6)}
+      .bt-prompt-h{display:flex;justify-content:space-between;font-size:0.625rem;letter-spacing:.16em;text-transform:uppercase;opacity:.45;margin-bottom:0.5rem}
+      .bt-prompt-l{margin-top:0.5rem;font-size:0.75rem;font-weight:500;letter-spacing:.01em}
+      .bt-prompt input{width:100%;height:2.625rem;padding:0 0.75rem;font-size:1.25rem;font-weight:600;letter-spacing:.01em;border:1px solid rgba(255,255,255,.16);border-radius:0.625rem;background:rgba(255,255,255,.04);outline:none;color:inherit;caret-color:currentColor}.bt-prompt input:focus{border-color:rgba(255,255,255,.55)}.bt-unit{flex:1;height:1.625rem;border-radius:0.4375rem;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font-size:0.8125rem;font-weight:600;cursor:pointer}.bt-unit:hover{background:rgba(255,255,255,.1)}
+      .ctl{width:100%;height:2.375rem;border-radius:0.625rem;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);padding:0 0.75rem;font-size:0.8125rem;color:inherit;outline:none;transition:border-color .15s,background .15s}
       .ctl:focus{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.06)}
       .ctl option{background:#0c0c0e;color:#f2f2ee}
-      .btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 22px;border-radius:999px;font-size:13px;font-weight:600}
+      .btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:0.5rem;height:2.5rem;padding:0 1.375rem;border-radius:62.4375rem;font-size:0.8125rem;font-weight:600}
       .btn-primary:disabled{opacity:.45;cursor:not-allowed}
-      .btn-ghost{height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03);font-size:12.5px;font-weight:500;transition:background .15s}
+      .btn-ghost{height:2.125rem;padding:0 0.875rem;border-radius:62.4375rem;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03);font-size:0.78125rem;font-weight:500;transition:background .15s}
       .btn-ghost:hover:not(:disabled){background:rgba(255,255,255,.1)}
-      .btn-icon{display:inline-flex;align-items:center;justify-content:center;height:34px;width:34px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);transition:background .15s}
+      .btn-icon{display:inline-flex;align-items:center;justify-content:center;height:2.125rem;width:2.125rem;border-radius:0.5625rem;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);transition:background .15s}
       .btn-icon:hover:not(:disabled){background:rgba(255,255,255,.12)}
       .btn-icon:disabled,.btn-ghost:disabled,.btn-buy:disabled,.btn-sell:disabled,.btn-ghost-buy:disabled,.btn-ghost-sell:disabled{opacity:.4;cursor:not-allowed}
-      .btn-buy,.btn-sell{height:42px;border-radius:10px;font-size:13.5px;font-weight:700;transition:filter .15s}
+      .btn-buy,.btn-sell{height:2.625rem;border-radius:0.625rem;font-size:0.84375rem;font-weight:700;transition:filter .15s}
       html .btn-buy,html .btn-sell{color:#050505 !important}
       .btn-buy{background:var(--theme-metric-accent)}
       .btn-sell{background:var(--theme-neg-accent)}
       .btn-buy:hover:not(:disabled),.btn-sell:hover:not(:disabled){filter:brightness(1.1)}
-      .btn-ghost-buy,.btn-ghost-sell{height:34px;border-radius:9px;font-size:12px;font-weight:600;background:transparent;transition:background .15s}
+      .btn-ghost-buy,.btn-ghost-sell{height:2.125rem;border-radius:0.5625rem;font-size:0.75rem;font-weight:600;background:transparent;transition:background .15s}
       .btn-ghost-buy{border:1px solid var(--theme-metric-accent)}
       .btn-ghost-sell{border:1px solid var(--theme-neg-accent)}
       html .btn-ghost-buy{color:var(--theme-metric-accent) !important}

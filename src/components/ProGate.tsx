@@ -70,13 +70,13 @@ export function ProLock({
       ref={fieldRef}
       className={cn(
         "pg-field relative isolate flex items-center justify-center overflow-hidden",
-        compact ? "min-h-[300px] rounded-2xl border border-border/50 px-4 py-8" : "mx-auto my-10 min-h-[62vh] w-full rounded-[28px] border border-white/[0.06] px-4 py-14",
+        compact ? "min-h-[18.75rem] rounded-2xl border border-border/50 px-4 py-8" : "mx-auto my-10 min-h-[62vh] w-full rounded-[1.75rem] border border-white/[0.06] px-4 py-14",
         className,
       )}
     >
       <div aria-hidden className="pg-dots" />
       <div aria-hidden className="pg-streaks"><i /><i /><i /><i /><i /></div>
-      <div ref={stageRef} className={cn("pg-stage relative w-full", compact ? "max-w-[400px]" : "max-w-[440px]")}>
+      <div ref={stageRef} className={cn("pg-stage relative w-full", compact ? "max-w-[25rem]" : "max-w-[27.5rem]")}>
         <div aria-hidden className="pg-halo" />
         <div className="pg-float">
           <div ref={tiltRef} className="pg-tilt">
@@ -84,12 +84,12 @@ export function ProLock({
             <div className={cn("pg-card relative", compact ? "p-6" : "p-8")}>
               <div aria-hidden className="pg-glare" />
               <div aria-hidden className="pg-medal-shadow" />
-              <div aria-hidden className="pg-medal"><Lock className="h-[17px] w-[17px]" strokeWidth={2.3} /></div>
+              <div aria-hidden className="pg-medal"><Lock className="h-[1.0625rem] w-[1.0625rem]" strokeWidth={2.3} /></div>
               <span className="pg-chip"><Gem className="h-3 w-3" strokeWidth={2.2} />Pro</span>
-              <h3 className={cn("pg-title mt-4 w-fit max-w-full font-semibold tracking-tight", compact ? "text-[21px]" : "text-[26px]")} style={{ ["--d" as string]: "120ms" }}>{title}</h3>
-              <p className="pg-blurb mt-2 text-[14.5px] leading-relaxed" style={{ ["--d" as string]: "260ms" }}>{blurb}</p>
+              <h3 className={cn("pg-title mt-4 w-fit max-w-full font-semibold tracking-tight", compact ? "text-[1.3125rem]" : "text-[1.625rem]")} style={{ ["--d" as string]: "120ms" }}>{title}</h3>
+              <p className="pg-blurb mt-2 text-[0.90625rem] leading-relaxed" style={{ ["--d" as string]: "260ms" }}>{blurb}</p>
               {points && points.length > 0 && !compact && (
-                <ul className="mt-5 space-y-2 text-[13.5px]">
+                <ul className="mt-5 space-y-2 text-[0.84375rem]">
                   {points.map((p, i) => (
                     <li key={p} className="pg-pt flex items-center gap-2.5" style={{ ["--d" as string]: `${400 + i * 110}ms` }}>
                       <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[#0b0b0c]/70" />
@@ -131,7 +131,7 @@ export function ProGate({
   const sub = useSubscription();
   if (sub.loading) {
     return compact ? (
-      <div className={cn("flex min-h-[260px] items-center justify-center rounded-2xl border border-border/40", className)}>
+      <div className={cn("flex min-h-[16.25rem] items-center justify-center rounded-2xl border border-border/40", className)}>
         <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
       </div>
     ) : (

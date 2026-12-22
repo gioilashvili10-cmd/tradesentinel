@@ -18,7 +18,7 @@ function PeriodInput({ value, label, onCommit }: { value: number; label: string;
     <input
       type="number" inputMode="numeric" min={2} max={500}
       value={draft ?? String(value)} aria-label={label} className="ctl"
-      style={{ width: 64, height: 28, padding: "0 8px", fontSize: 12 }}
+      style={{ width: 64, height: 28, padding: "0 0.5rem", fontSize: "0.75rem" }}
       onChange={(e) => { setDraft(e.target.value); commit(e.target.value); }}
       onBlur={() => setDraft(null)}
       onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
@@ -32,7 +32,7 @@ function NumField({ value, min, max, int, label, onCommit }: { value: number; mi
   return (
     <input
       type="number" className="ctl" value={draft ?? String(value)} min={min} max={max} step={int ? 1 : 0.1} aria-label={label}
-      style={{ width: 76, height: 28, padding: "0 8px", fontSize: 12 }}
+      style={{ width: 76, height: 28, padding: "0 0.5rem", fontSize: "0.75rem" }}
       onChange={(e) => {
         setDraft(e.target.value);
         const n = Number(e.target.value);
@@ -61,9 +61,9 @@ export function IndicatorModal({ inds, onChange, onClose, initialEdit = null, mu
       if (f.type === "bool") return <input type="checkbox" checked={!!v} aria-label={f.label} onChange={(e) => setOpt(f.k, e.target.checked)} style={{ width: 18, height: 18 }} />;
       if (f.type === "color") return <input type="color" value={String(v)} aria-label={f.label} onChange={(e) => setOpt(f.k, e.target.value)} style={{ width: 32, height: 24, padding: 0, border: "1px solid rgba(255,255,255,.2)", borderRadius: 6, background: "transparent", cursor: "pointer" }} />;
       if (f.type === "int" || f.type === "float") return <NumField value={Number(v)} min={f.min} max={f.max} int={f.type === "int"} label={f.label} onCommit={(n) => setOpt(f.k, n)} />;
-      if (f.type === "select") return <select className="ctl" value={String(v)} aria-label={f.label} onChange={(e) => setOpt(f.k, e.target.value)} style={{ minWidth: 110, height: 28, fontSize: 12 }}>{f.options!.map((o) => <option key={o} value={o}>{o}</option>)}</select>;
-      if (f.type === "symbol") return <select className="ctl" value={String(v)} aria-label={f.label} onChange={(e) => setOpt(f.k, e.target.value)} style={{ minWidth: 150, height: 28, fontSize: 12 }}>{INSTRUMENTS.map((i) => <option key={i.symbol} value={i.symbol}>{i.name}</option>)}</select>;
-      return <input type="text" className="ctl" value={String(v)} aria-label={f.label} placeholder={f.type === "session" ? "HHMM-HHMM" : ""} onChange={(e) => setOpt(f.k, e.target.value)} style={{ width: f.type === "session" ? 110 : 130, height: 28, padding: "0 8px", fontSize: 12 }} />;
+      if (f.type === "select") return <select className="ctl" value={String(v)} aria-label={f.label} onChange={(e) => setOpt(f.k, e.target.value)} style={{ minWidth: 110, height: 28, fontSize: "0.75rem" }}>{f.options!.map((o) => <option key={o} value={o}>{o}</option>)}</select>;
+      if (f.type === "symbol") return <select className="ctl" value={String(v)} aria-label={f.label} onChange={(e) => setOpt(f.k, e.target.value)} style={{ minWidth: 150, height: 28, fontSize: "0.75rem" }}>{INSTRUMENTS.map((i) => <option key={i.symbol} value={i.symbol}>{i.name}</option>)}</select>;
+      return <input type="text" className="ctl" value={String(v)} aria-label={f.label} placeholder={f.type === "session" ? "HHMM-HHMM" : ""} onChange={(e) => setOpt(f.k, e.target.value)} style={{ width: f.type === "session" ? 110 : 130, height: 28, padding: "0 0.5rem", fontSize: "0.75rem" }} />;
     };
     return (
       <div className="bt-modal-back" onPointerDown={onClose}>
@@ -71,8 +71,8 @@ export function IndicatorModal({ inds, onChange, onClose, initialEdit = null, mu
           <div className="bt-modal-head">
             <button type="button" onClick={() => setEditId(null)} aria-label="Back" className="bt-tbtn"><ChevronLeft className="h-4 w-4" /></button>
             <div style={{ flex: 1, marginLeft: 8 }}>
-              <div style={{ fontSize: 17, fontWeight: 600 }}>{def.name}</div>
-              <div style={{ fontSize: 12, opacity: 0.6, marginTop: 2 }}>Settings</div>
+              <div style={{ fontSize: "1.0625rem", fontWeight: 600 }}>{def.name}</div>
+              <div style={{ fontSize: "0.75rem", opacity: 0.6, marginTop: 2 }}>Settings</div>
             </div>
             <button type="button" onClick={onClose} aria-label="Close" className="bt-tbtn"><X className="h-4 w-4" /></button>
           </div>
@@ -82,7 +82,7 @@ export function IndicatorModal({ inds, onChange, onClose, initialEdit = null, mu
                 <div className="bt-cap">{g}</div>
                 {def.schema.filter((f) => f.group === g).map((f) => (
                   <div key={f.k} className="bt-row" title={f.hint}>
-                    <span style={{ flex: 1, fontSize: 13 }}>{f.label}</span>
+                    <span style={{ flex: 1, fontSize: "0.8125rem" }}>{f.label}</span>
                     {ctl(f)}
                   </div>
                 ))}
@@ -96,7 +96,7 @@ export function IndicatorModal({ inds, onChange, onClose, initialEdit = null, mu
               const atDefault = sameOpts(cur, target);
               const isSaved = saved !== null && sameOpts(cur, { ...defaultsOf(def.schema), ...saved });
               return (
-                <div style={{ padding: "14px 0", display: "grid", gap: 10 }}>
+                <div style={{ padding: "0.875rem 0", display: "grid", gap: 10 }}>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
                     <button
                       type="button" className="btn-ghost" disabled={isSaved}
@@ -113,7 +113,7 @@ export function IndicatorModal({ inds, onChange, onClose, initialEdit = null, mu
                     </button>
                   </div>
                   {saved && (
-                    <div style={{ display: "flex", gap: 12, flexWrap: "wrap", fontSize: 12, opacity: 0.75 }}>
+                    <div style={{ display: "flex", gap: 12, flexWrap: "wrap", fontSize: "0.75rem", opacity: 0.75 }}>
                       <span>New indicators start with your saved default.</span>
                       <button
                         type="button" style={{ background: "none", border: 0, padding: 0, color: "inherit", textDecoration: "underline", cursor: "pointer", font: "inherit" }}
@@ -123,7 +123,7 @@ export function IndicatorModal({ inds, onChange, onClose, initialEdit = null, mu
                       </button>
                     </div>
                   )}
-                  <div role="status" aria-live="polite" style={{ minHeight: 18, fontSize: 12.5, color: "#4ade80" }}>{note}</div>
+                  <div role="status" aria-live="polite" style={{ minHeight: 18, fontSize: "0.78125rem", color: "#4ade80" }}>{note}</div>
                 </div>
               );
             })()}
@@ -138,18 +138,18 @@ export function IndicatorModal({ inds, onChange, onClose, initialEdit = null, mu
       <div role="dialog" aria-label="Indicators" className="bt-modal" onPointerDown={(e) => e.stopPropagation()}>
         <div className="bt-modal-head">
           <div>
-            <div style={{ fontSize: 18, fontWeight: 600 }}>Indicators</div>
-            <div style={{ fontSize: 12.5, opacity: 0.6, marginTop: 2 }}>Search the library, then add what you need to the chart.</div>
+            <div style={{ fontSize: "1.125rem", fontWeight: 600 }}>Indicators</div>
+            <div style={{ fontSize: "0.78125rem", opacity: 0.6, marginTop: 2 }}>Search the library, then add what you need to the chart.</div>
             {multi && onAll && (
-              <label style={{ display: "inline-flex", alignItems: "center", gap: 8, marginTop: 10, fontSize: 13, cursor: "pointer", padding: "6px 10px", borderRadius: 8, background: all ? "rgba(41,98,255,.18)" : "rgba(255,255,255,.06)", border: `1px solid ${all ? "rgba(41,98,255,.6)" : "rgba(255,255,255,.12)"}` }}>
+              <label style={{ display: "inline-flex", alignItems: "center", gap: 8, marginTop: 10, fontSize: "0.8125rem", cursor: "pointer", padding: "0.375rem 0.625rem", borderRadius: 8, background: all ? "rgba(41,98,255,.18)" : "rgba(255,255,255,.06)", border: `1px solid ${all ? "rgba(41,98,255,.6)" : "rgba(255,255,255,.12)"}` }}>
                 <input type="checkbox" checked={all} onChange={(e) => onAll(e.target.checked)} style={{ width: 16, height: 16 }} />
-                Apply to all charts <span style={{ opacity: 0.55, fontSize: 12 }}>{all ? "· every open chart" : "· this chart only"}</span>
+                Apply to all charts <span style={{ opacity: 0.55, fontSize: "0.75rem" }}>{all ? "· every open chart" : "· this chart only"}</span>
               </label>
             )}
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="bt-tbtn"><X className="h-4 w-4" /></button>
         </div>
-        <div style={{ padding: "0 20px" }}>
+        <div style={{ padding: "0 1.25rem" }}>
           <div className="bt-search">
             <Search className="h-4 w-4" style={{ opacity: 0.6 }} />
             <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search indicators…" aria-label="Search indicators" />
@@ -162,7 +162,7 @@ export function IndicatorModal({ inds, onChange, onClose, initialEdit = null, mu
               {inds.map((c) => (
                 <div key={c.id} className="bt-row">
                   <span style={{ width: 10, height: 10, borderRadius: 99, background: c.color, flexShrink: 0 }} />
-                  <span style={{ flex: 1, fontSize: 13.5 }}>{indicatorName(c)}</span>
+                  <span style={{ flex: 1, fontSize: "0.84375rem" }}>{indicatorName(c)}</span>
                   {isScriptKind(c.kind) && (
                     <button type="button" className="bt-tbtn" aria-label={`${indicatorName(c)} settings`} onClick={() => setEditId(c.id)}><Settings2 className="h-4 w-4" /></button>
                   )}
@@ -181,12 +181,12 @@ export function IndicatorModal({ inds, onChange, onClose, initialEdit = null, mu
             </>
           )}
           <div className="bt-cap">Library</div>
-          {list.length === 0 && <div style={{ padding: "14px 0", opacity: 0.6, fontSize: 13 }}>No indicator matches “{q}”.</div>}
+          {list.length === 0 && <div style={{ padding: "0.875rem 0", opacity: 0.6, fontSize: "0.8125rem" }}>No indicator matches “{q}”.</div>}
           {list.map((c) => (
             <div key={c.kind} className="bt-row">
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 13.5 }}>{c.name}</div>
-                <div style={{ fontSize: 11.5, opacity: 0.55 }}>{c.desc}</div>
+                <div style={{ fontSize: "0.84375rem" }}>{c.name}</div>
+                <div style={{ fontSize: "0.71875rem", opacity: 0.55 }}>{c.desc}</div>
               </div>
               <button type="button" className="btn-ghost" onClick={() => onChange([...inds, newIndicator(c.kind, inds)])}>Add</button>
             </div>

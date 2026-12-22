@@ -365,7 +365,7 @@ function TradesModal({
           <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
             <div
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/40 bg-primary/15 text-sm font-bold tabular-nums text-primary"
-              style={{ boxShadow: "0 0 20px rgba(var(--theme-ui-rgb),calc(0.3*var(--glow)))" }}
+              style={{ boxShadow: "0 0 1.25rem rgba(var(--theme-ui-rgb),calc(0.3*var(--glow)))" }}
             >
               {badge}
             </div>
@@ -382,7 +382,7 @@ function TradesModal({
                 {performer && (
                   <Badge
                     variant="outline"
-                    className={`gap-1 border-0 px-2 py-0.5 text-[10px] uppercase tracking-wider ${
+                    className={`gap-1 border-0 px-2 py-0.5 text-[0.625rem] uppercase tracking-wider ${
                       performer.tone === "amber"
                         ? "bg-amber-500/15 text-amber-400"
                         : performer.tone === "primary"
@@ -411,13 +411,13 @@ function TradesModal({
                 <div className="metric-num text-2xl font-extrabold tabular-nums text-primary">
                   {Math.round(animWins)}
                 </div>
-                <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Wins</div>
+                <div className="text-[0.625rem] uppercase tracking-widest text-muted-foreground">Wins</div>
               </div>
               <div>
                 <div className="metric-num text-2xl font-extrabold tabular-nums text-destructive">
                   {Math.round(animLosses)}
                 </div>
-                <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Losses</div>
+                <div className="text-[0.625rem] uppercase tracking-widest text-muted-foreground">Losses</div>
               </div>
               <div className="text-right">
                 <div
@@ -428,11 +428,11 @@ function TradesModal({
                   <TrendingUp className={`h-4 w-4 ${positive ? "" : "rotate-180"}`} />
                   {fmtMoney(animPnl)}
                 </div>
-                <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Total P&L</div>
+                <div className="text-[0.625rem] uppercase tracking-widest text-muted-foreground">Total P&L</div>
               </div>
             </div>
             <div className="mt-3 space-y-1">
-              <div className="flex items-center justify-between text-[10px] uppercase tracking-widest text-muted-foreground">
+              <div className="flex items-center justify-between text-[0.625rem] uppercase tracking-widest text-muted-foreground">
                 <span>Win Rate</span>
                 <span className="tabular-nums text-foreground">{winRate.toFixed(1)}%</span>
               </div>
@@ -441,7 +441,7 @@ function TradesModal({
                   className="h-full rounded-full bg-gradient-to-r from-primary to-primary/60 transition-[width] duration-[900ms] ease-out"
                   style={{
                     width: `${revealed ? Math.max(2, winRate) : 0}%`,
-                    boxShadow: "0 0 10px rgba(var(--theme-ui-rgb),calc(0.6*var(--glow)))",
+                    boxShadow: "0 0 0.625rem rgba(var(--theme-ui-rgb),calc(0.6*var(--glow)))",
                   }}
                 />
               </div>
@@ -453,7 +453,7 @@ function TradesModal({
               {groups.map((g, gi) => (
                 <div key={g.label} className="space-y-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                    <span className="text-[0.625rem] font-semibold uppercase tracking-widest text-muted-foreground">
                       {g.label}
                     </span>
                     <span className="h-px flex-1 bg-border/60" />
@@ -514,16 +514,16 @@ function TradeRow({ trade, index = 0 }: { trade: Trade; index?: number }) {
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${sideColor}`}>
+          <span className={`rounded-md px-2 py-0.5 text-[0.625rem] font-bold uppercase tracking-wider ${sideColor}`}>
             {side} {trade.ticker}
           </span>
           {tradeStrategy(trade) && (
-            <span className="rounded-md border border-border/60 bg-background/60 px-2 py-0.5 text-[10px] text-muted-foreground">
+            <span className="rounded-md border border-border/60 bg-background/60 px-2 py-0.5 text-[0.625rem] text-muted-foreground">
               {tradeStrategy(trade)}
             </span>
           )}
           {trade.session && (
-            <span className="rounded-md border border-border/60 bg-background/60 px-2 py-0.5 text-[10px] text-muted-foreground">
+            <span className="rounded-md border border-border/60 bg-background/60 px-2 py-0.5 text-[0.625rem] text-muted-foreground">
               {trade.session}
             </span>
           )}
@@ -549,7 +549,7 @@ function TradeRow({ trade, index = 0 }: { trade: Trade; index?: number }) {
           {trade.psychTags.map((tag) => (
             <span
               key={tag}
-              className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary"
+              className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[0.625rem] text-primary"
             >
               {tag.startsWith("#") ? tag.toLowerCase() : `#${tag.toLowerCase()}`}
             </span>
@@ -586,14 +586,14 @@ function SummaryPill({
     tone === "positive" ? "text-primary" : tone === "negative" ? "text-destructive" : "text-foreground";
   const wrap = filled
     ? tone === "positive"
-      ? "border-primary/40 bg-primary/10 shadow-[0_0_18px_-6px_rgba(var(--theme-ui-rgb),calc(0.45*var(--glow)))]"
+      ? "border-primary/40 bg-primary/10 shadow-[0_0_1.125rem_-0.375rem_rgba(var(--theme-ui-rgb),calc(0.45*var(--glow)))]"
       : tone === "negative"
-        ? "border-destructive/40 bg-destructive/10 shadow-[0_0_18px_-6px_rgba(239,68,68,0.45)]"
+        ? "border-destructive/40 bg-destructive/10 shadow-[0_0_1.125rem_-0.375rem_rgba(239,68,68,0.45)]"
         : "glass-card border-0"
     : "glass-card border-0";
   return (
     <div className={`flex items-center gap-2 rounded-md ${filled ? "border" : ""} px-3 py-2 text-sm ${wrap}`}>
-      <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+      <span className="text-[0.6875rem] font-semibold uppercase tracking-widest text-muted-foreground">
         {label}:
       </span>
       <span className={`font-semibold tabular-nums ${c}`}>{value}</span>

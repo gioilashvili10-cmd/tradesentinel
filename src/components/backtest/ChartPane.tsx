@@ -124,7 +124,7 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
       onPointerDownCapture={p.onActivate}
       style={{ position: "relative", flex: 1, minWidth: 0, minHeight: 0, overflow: "hidden", background: p.style?.bg || "rgba(8,8,10,.6)", boxShadow: p.multi && p.active ? "inset 0 0 0 1px rgba(255,255,255,.32)" : "none" }}
     >
-      <div style={{ position: "absolute", left: 12, top: 8, zIndex: 2, pointerEvents: "none", display: "flex", gap: 8, alignItems: "baseline", fontSize: 12, color: headColor, textShadow: lightBg ? "0 1px 3px rgba(255,255,255,.85)" : "0 1px 4px #000", whiteSpace: "nowrap", maxWidth: "calc(100% - 96px)", overflow: "hidden" }}>
+      <div style={{ position: "absolute", left: 12, top: 8, zIndex: 2, pointerEvents: "none", display: "flex", gap: 8, alignItems: "baseline", fontSize: "0.75rem", color: headColor, textShadow: lightBg ? "0 1px 3px rgba(255,255,255,.85)" : "0 1px 4px #000", whiteSpace: "nowrap", maxWidth: "calc(100% - 6rem)", overflow: "hidden" }}>
         <span style={{ fontWeight: 600, flexShrink: 0 }}>{p.name}</span>
         <span style={{ opacity: 0.6, flexShrink: 0 }}>{tfLabel(tfMin)}</span>
       </div>
@@ -135,9 +135,9 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
         const set = (id: string, patch: Partial<IndConfig>) => p.onInds?.(p.inds.map((x) => (x.id === id ? { ...x, ...patch } : x)));
         const ib: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 22, height: 22, borderRadius: 6, border: 0, background: lightBg ? "rgba(20,20,24,.08)" : "rgba(255,255,255,.12)", color: "inherit", cursor: "pointer", padding: 0 };
         return (
-          <div onPointerDown={(e) => e.stopPropagation()} style={{ position: "absolute", left: 10, top: 34, zIndex: 3, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 1, color: headColor, fontSize: 12.5, maxWidth: "calc(100% - 100px)" }}>
+          <div onPointerDown={(e) => e.stopPropagation()} style={{ position: "absolute", left: 10, top: 34, zIndex: 3, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 1, color: headColor, fontSize: "0.78125rem", maxWidth: "calc(100% - 6.25rem)" }}>
             {legendOpen && rows.map((c) => (
-              <div key={c.id} className="bt-leg-row" style={{ display: "flex", alignItems: "center", gap: 6, padding: "1px 4px 1px 6px", borderRadius: 8, opacity: c.hide ? 0.5 : 1 }}>
+              <div key={c.id} className="bt-leg-row" style={{ display: "flex", alignItems: "center", gap: 6, padding: "1px 0.25rem 1px 0.375rem", borderRadius: 8, opacity: c.hide ? 0.5 : 1 }}>
                 <span style={{ width: 8, height: 8, borderRadius: 99, background: c.color, flexShrink: 0 }} />
                 <span style={{ fontWeight: 500, whiteSpace: "nowrap", textShadow: lightBg ? "0 1px 3px rgba(255,255,255,.85)" : "0 1px 4px #000" }}>{indicatorName(c)}</span>
                 {(() => {
@@ -146,7 +146,7 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
                   const def = SCRIPTS[c.kind];
                   const lim = def.maxTf?.({ ...defaultsOf(def.schema), ...(c.opts ?? {}) });
                   if (lim == null || tfMin <= lim) return null;
-                  return <span title="Change the chart timeframe or this indicator's settings" style={{ fontSize: 11, opacity: 0.7, whiteSpace: "nowrap" }}>{lim > 0 ? `not shown above ${tfLabel(lim)}` : "nothing selected"}</span>;
+                  return <span title="Change the chart timeframe or this indicator's settings" style={{ fontSize: "0.6875rem", opacity: 0.7, whiteSpace: "nowrap" }}>{lim > 0 ? `not shown above ${tfLabel(lim)}` : "nothing selected"}</span>;
                 })()}
                 <span className="bt-leg-ctl" style={{ display: "inline-flex", alignItems: "center", gap: 0, color: mut }}>
                   <button type="button" style={ib} aria-label={c.hide ? "Show" : "Hide"} title={c.hide ? "Show" : "Hide"} onClick={() => set(c.id, { hide: !c.hide })}>{c.hide ? <EyeOff size={15} /> : <Eye size={15} />}</button>
@@ -156,17 +156,17 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
               </div>
             ))}
             <button type="button" onClick={() => setLegendOpen((v) => !v)} aria-label={legendOpen ? "Collapse indicators" : "Show indicators"} title={legendOpen ? "Collapse" : `${rows.length} indicators`}
-              style={{ display: "inline-flex", alignItems: "center", gap: 4, height: 22, padding: "0 7px", marginTop: 2, borderRadius: 7, border: `1px solid ${lightBg ? "rgba(0,0,0,.14)" : "rgba(255,255,255,.16)"}`, background: lightBg ? "rgba(255,255,255,.7)" : "rgba(20,20,24,.6)", color: headColor, cursor: "pointer", fontSize: 11 }}>
+              style={{ display: "inline-flex", alignItems: "center", gap: 4, height: 22, padding: "0 0.4375rem", marginTop: 2, borderRadius: 7, border: `1px solid ${lightBg ? "rgba(0,0,0,.14)" : "rgba(255,255,255,.16)"}`, background: lightBg ? "rgba(255,255,255,.7)" : "rgba(20,20,24,.6)", color: headColor, cursor: "pointer", fontSize: "0.6875rem" }}>
               {legendOpen ? <ChevronUp size={13} /> : <><ChevronDown size={13} />{rows.length}</>}
             </button>
           </div>
         );
       })()}
       {p.loadingBack && (
-        <div style={{ position: "absolute", left: 12, bottom: 34, zIndex: 3, pointerEvents: "none", padding: "3px 9px", borderRadius: 99, fontSize: 11, color: headColor ?? "#e8e8ec", background: lightBg ? "rgba(255,255,255,.75)" : "rgba(14,14,18,.72)", border: `1px solid ${lightBg ? "rgba(0,0,0,.12)" : "rgba(255,255,255,.14)"}` }}>Loading earlier candles…</div>
+        <div style={{ position: "absolute", left: 12, bottom: 34, zIndex: 3, pointerEvents: "none", padding: "0.1875rem 0.5625rem", borderRadius: 99, fontSize: "0.6875rem", color: headColor ?? "#e8e8ec", background: lightBg ? "rgba(255,255,255,.75)" : "rgba(14,14,18,.72)", border: `1px solid ${lightBg ? "rgba(0,0,0,.12)" : "rgba(255,255,255,.14)"}` }}>Loading earlier candles…</div>
       )}
       {!bars ? (
-        <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, opacity: 0.6 }}>Loading {p.name}…</div>
+        <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.8125rem", opacity: 0.6 }}>Loading {p.name}…</div>
       ) : (
         <div style={{ position: "absolute", inset: 0 }}>
         <ReplayChart

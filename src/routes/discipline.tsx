@@ -173,13 +173,13 @@ function DisciplinePage() {
     <div className="relative overflow-hidden">
       <div
         aria-hidden
-        className="dsc-aurora pointer-events-none absolute inset-x-0 -top-32 h-[520px]"
+        className="dsc-aurora pointer-events-none absolute inset-x-0 -top-32 h-[32.5rem]"
         style={{
           background:
             "radial-gradient(ellipse 55% 55% at 50% 30%, rgba(var(--theme-ui-rgb),0.16), transparent 70%)",
         }}
       />
-      <div aria-hidden className="dsc-grid pointer-events-none absolute inset-x-0 top-0 h-[420px]" />
+      <div aria-hidden className="dsc-grid pointer-events-none absolute inset-x-0 top-0 h-[26.25rem]" />
 
       <div className="relative mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
         <div className="dsc-row mb-8 flex items-center gap-3">
@@ -224,7 +224,7 @@ function DisciplinePage() {
                   }}
                   aria-label="Strict mode"
                 />
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="text-[0.6875rem] font-semibold uppercase tracking-wider text-muted-foreground">
                   Strict mode
                 </span>
               </label>
@@ -232,7 +232,7 @@ function DisciplinePage() {
 
             {/* Add row — to-do style composer */}
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative min-w-[200px] flex-1">
+              <div className="relative min-w-[12.5rem] flex-1">
                 <Plus className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={newLabel}
@@ -252,7 +252,7 @@ function DisciplinePage() {
                 type="button"
                 onClick={() => setNewCritical((v) => !v)}
                 aria-pressed={newCritical}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-[11px] font-bold uppercase tracking-wider transition-all ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-[0.6875rem] font-bold uppercase tracking-wider transition-all ${
                   newCritical
                     ? "border-destructive/50 bg-destructive/15 text-destructive"
                     : "border-border/60 bg-background/40 text-muted-foreground hover:border-destructive/40"
@@ -263,7 +263,7 @@ function DisciplinePage() {
               <button
                 type="button"
                 onClick={addRule}
-                className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-primary transition-all hover:bg-primary/20 hover:shadow-[0_0_18px_-6px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-4 py-2 text-[0.6875rem] font-bold uppercase tracking-wider text-primary transition-all hover:bg-primary/20 hover:shadow-[0_0_1.125rem_-0.375rem_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]"
               >
                 <Plus className="h-3.5 w-3.5" /> Add
               </button>
@@ -310,7 +310,7 @@ function DisciplinePage() {
                         popId === rule.id ? "dsc-checked" : ""
                       } ${
                         rule.active
-                          ? "border-primary bg-primary/20 text-primary shadow-[0_0_18px_-8px_rgba(var(--theme-ui-rgb),calc(0.9*var(--glow)))]"
+                          ? "border-primary bg-primary/20 text-primary shadow-[0_0_1.125rem_-0.5rem_rgba(var(--theme-ui-rgb),calc(0.9*var(--glow)))]"
                           : "border-border/70 bg-background/60 text-transparent hover:border-primary/50"
                       }`}
                     >
@@ -334,7 +334,7 @@ function DisciplinePage() {
                       onClick={() => toggleCritical(rule.id)}
                       aria-pressed={rule.isCritical}
                       title="Mark as critical"
-                      className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-[3px] text-[9px] font-bold uppercase tracking-wider transition-all ${
+                      className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-[0.1875rem] text-[0.5625rem] font-bold uppercase tracking-wider transition-all ${
                         rule.isCritical
                           ? "border-destructive/50 bg-destructive/15 text-destructive"
                           : "border-border/60 text-muted-foreground hover:border-destructive/40"
@@ -410,15 +410,15 @@ function DisciplinePage() {
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-semibold">
                           {item.trade.ticker}
-                          <span className="ml-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                          <span className="ml-2 text-[0.6875rem] font-medium uppercase tracking-wider text-muted-foreground">
                             {item.trade.direction} · {item.trade.status}
                           </span>
                         </span>
-                        <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                        <span className="mt-0.5 block text-[0.6875rem] text-muted-foreground">
                           {new Date(item.trade.datetime).toLocaleString()}
                         </span>
                       </span>
-                      <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-primary">
+                      <span className="shrink-0 text-[0.625rem] font-bold uppercase tracking-wider text-primary">
                         Review
                       </span>
                     </button>
@@ -428,7 +428,7 @@ function DisciplinePage() {
 
               {queue.done.length > 0 && (
                 <div className="mt-5">
-                  <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+                  <h3 className="mb-2 text-[0.6875rem] font-semibold uppercase tracking-widest text-muted-foreground">
                     Recently reviewed
                   </h3>
                   <div className="space-y-1.5">
@@ -455,7 +455,7 @@ function DisciplinePage() {
                         <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground/80">
                           {item.trade.ticker}
                         </span>
-                        <span className="metric-num shrink-0 text-[11px] text-muted-foreground">
+                        <span className="metric-num shrink-0 text-[0.6875rem] text-muted-foreground">
                           {item.score.followed}/{item.score.total}
                         </span>
                       </button>
@@ -511,13 +511,13 @@ function ProgressRing({ value, total }: { value: number; total: number }) {
               "--dsc-circ": `${circ}`,
               strokeDasharray: circ,
               strokeDashoffset: circ * (1 - pct),
-              filter: "drop-shadow(0 0 6px rgba(var(--theme-ui-rgb),calc(0.6*var(--glow))))",
+              filter: "drop-shadow(0 0 0.375rem rgba(var(--theme-ui-rgb),calc(0.6*var(--glow))))",
               transition: "stroke-dashoffset 700ms cubic-bezier(0.22,1,0.36,1)",
             } as React.CSSProperties
           }
         />
       </svg>
-      <span className="metric-num absolute inset-0 flex items-center justify-center text-[11px] text-primary">
+      <span className="metric-num absolute inset-0 flex items-center justify-center text-[0.6875rem] text-primary">
         {Math.round(pct * 100)}%
       </span>
     </div>

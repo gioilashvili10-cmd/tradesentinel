@@ -221,7 +221,7 @@ export function RecapShareDialog({ trades, open, onClose }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="flex max-h-[92vh] w-[min(96vw,720px)] max-w-none flex-col overflow-hidden border-border/60 bg-card/95 p-0 backdrop-blur-xl sm:rounded-2xl">
+      <DialogContent className="flex max-h-[92vh] w-[min(96vw,45rem)] max-w-none flex-col overflow-hidden border-border/60 bg-card/95 p-0 backdrop-blur-xl sm:rounded-2xl">
         <DialogHeader className="relative shrink-0 overflow-hidden border-b border-border/60 px-5 py-4">
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-primary/10 via-primary/[0.03] to-transparent" />
           <div className="relative flex items-center gap-3">
@@ -230,7 +230,7 @@ export function RecapShareDialog({ trades, open, onClose }: Props) {
             </span>
             <div className="min-w-0">
               <DialogTitle className="text-base font-bold tracking-tight">Recap card</DialogTitle>
-              <p className="truncate text-[11px] font-medium text-muted-foreground">
+              <p className="truncate text-[0.6875rem] font-medium text-muted-foreground">
                 {stats.periodLabel} · {stats.rangeLabel}
               </p>
             </div>
@@ -256,7 +256,7 @@ export function RecapShareDialog({ trades, open, onClose }: Props) {
                 aria-pressed={period === p.id}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
                   period === p.id
-                    ? "bg-primary/18 text-primary shadow-[0_0_18px_-6px_rgba(var(--theme-ui-rgb),calc(0.9*var(--glow)))]"
+                    ? "bg-primary/18 text-primary shadow-[0_0_1.125rem_-0.375rem_rgba(var(--theme-ui-rgb),calc(0.9*var(--glow)))]"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -277,7 +277,7 @@ export function RecapShareDialog({ trades, open, onClose }: Props) {
 
           <div className="flex justify-center">
             <div
-              className="relative overflow-hidden rounded-2xl border border-primary/20 shadow-[0_0_60px_-24px_rgba(var(--theme-ui-rgb),calc(0.8*var(--glow)))]"
+              className="relative overflow-hidden rounded-2xl border border-primary/20 shadow-[0_0_3.75rem_-1.5rem_rgba(var(--theme-ui-rgb),calc(0.8*var(--glow)))]"
               style={{ width: 380, height: 475 }}
             >
               <div style={{ transform: "scale(0.35185)", transformOrigin: "top left" }}>
@@ -290,7 +290,7 @@ export function RecapShareDialog({ trades, open, onClose }: Props) {
               </div>
             </div>
           </div>
-          <p className="mt-3 text-center text-[11px] text-muted-foreground">
+          <p className="mt-3 text-center text-[0.6875rem] text-muted-foreground">
             Exports at 1080 × 1350 — perfect for X, Discord and Instagram.
           </p>
         </div>
@@ -317,9 +317,9 @@ export function RecapShareDialog({ trades, open, onClose }: Props) {
 function MiniStat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="rounded-xl border border-border/60 bg-background/40 px-3 py-2">
-      <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</div>
+      <div className="text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</div>
       <div className="mt-0.5 text-lg font-bold tracking-tight metric-num">{value}</div>
-      {sub && <div className="text-[10px] font-medium text-primary/80">{sub}</div>}
+      {sub && <div className="text-[0.625rem] font-medium text-primary/80">{sub}</div>}
     </div>
   );
 }

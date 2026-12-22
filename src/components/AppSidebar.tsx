@@ -60,18 +60,18 @@ function AppSidebarComponent() {
           <div className="relative flex h-10 w-10 shrink-0 items-center justify-center transition-all duration-300">
             <span
               aria-hidden
-              className="absolute inset-0 rounded-[14px] bg-primary/15 blur-[10px]"
+              className="absolute inset-0 rounded-[0.875rem] bg-primary/15 blur-[0.625rem]"
             />
             <span
               aria-hidden
-              className="absolute inset-0 rounded-[14px] border border-primary/40 bg-gradient-to-br from-primary/20 to-primary/5"
-              style={{ boxShadow: "0 0 18px rgba(var(--theme-ui-rgb),calc(0.35*var(--glow))), inset 0 0 12px rgba(var(--theme-ui-rgb),calc(0.15*var(--glow)))" }}
+              className="absolute inset-0 rounded-[0.875rem] border border-primary/40 bg-gradient-to-br from-primary/20 to-primary/5"
+              style={{ boxShadow: "0 0 1.125rem rgba(var(--theme-ui-rgb),calc(0.35*var(--glow))), inset 0 0 0.75rem rgba(var(--theme-ui-rgb),calc(0.15*var(--glow)))" }}
             />
             <LogoMark className="relative h-6 w-6" />
           </div>
           <div className="min-w-0 group-data-[collapsible=icon]:hidden">
             <div className="truncate text-sm font-semibold tracking-tight text-foreground">Realm</div>
-            <div className="truncate text-[10px] font-medium tracking-wide text-muted-foreground">
+            <div className="truncate text-[0.625rem] font-medium tracking-wide text-muted-foreground">
               Made for disciplined traders.
             </div>
           </div>
@@ -96,11 +96,11 @@ function AppSidebarComponent() {
                         {active && (
                           <span
                             className="absolute left-0 top-1/2 h-6 w-[2px] -translate-y-1/2 rounded-r bg-primary"
-                            style={{ boxShadow: "0 0 10px rgba(var(--theme-ui-rgb),calc(0.8*var(--glow)))" }}
+                            style={{ boxShadow: "0 0 0.625rem rgba(var(--theme-ui-rgb),calc(0.8*var(--glow)))" }}
                           />
                         )}
                         <item.icon
-                          className={`h-4 w-4 shrink-0 ${active ? "text-primary drop-shadow-[0_0_6px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]" : ""}`}
+                          className={`h-4 w-4 shrink-0 ${active ? "text-primary drop-shadow-[0_0_0.375rem_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]" : ""}`}
                         />
                         <span className={`truncate ${active ? "font-semibold" : "text-foreground/85"}`}>{t(item.title)}</span>
                       </Link>

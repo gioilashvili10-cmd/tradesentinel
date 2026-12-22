@@ -1493,7 +1493,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         }}
       />
       {diag && (
-        <div role="alert" style={{ position: "absolute", left: 12, bottom: 12, right: 12, zIndex: 5, padding: "8px 10px", borderRadius: 8, background: "rgba(40,8,8,.92)", border: "1px solid rgba(255,120,120,.5)", color: "#ffb4b4", fontSize: 11.5, whiteSpace: "pre-wrap", fontFamily: "-apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif" }}>
+        <div role="alert" style={{ position: "absolute", left: 12, bottom: 12, right: 12, zIndex: 5, padding: "0.5rem 0.625rem", borderRadius: 8, background: "rgba(40,8,8,.92)", border: "1px solid rgba(255,120,120,.5)", color: "#ffb4b4", fontSize: "0.71875rem", whiteSpace: "pre-wrap", fontFamily: "-apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif" }}>
           Chart error: {diag}
         </div>
       )}

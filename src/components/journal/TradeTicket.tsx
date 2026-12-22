@@ -89,15 +89,15 @@ export function TradeTicket(p: TicketProps) {
       </div>
       <div className="tf-glare" />
       <div className="flex items-center justify-between">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">Trade ticket</span>
-        <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition-colors duration-300 ${dirCls}`}>
+        <span className="text-[0.625rem] font-semibold uppercase tracking-[0.2em] text-muted-foreground">Trade ticket</span>
+        <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.6875rem] font-semibold transition-colors duration-300 ${dirCls}`}>
           {long ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
           {p.direction}
         </span>
       </div>
       <div className="tf-z1 mt-3 flex items-baseline justify-between gap-2">
         <div className="truncate font-mono text-2xl font-bold tracking-tight text-foreground [text-shadow:0_4px_14px_rgba(0,0,0,.6)]">{p.ticker.trim() ? p.ticker.trim().toUpperCase() : "- - -"}</div>
-        <span className="text-[11px] font-medium text-muted-foreground">{p.status}</span>
+        <span className="text-[0.6875rem] font-medium text-muted-foreground">{p.status}</span>
       </div>
 
       <svg viewBox="0 0 200 60" className="tf-z1 mt-2 h-14 w-full" aria-hidden>
@@ -114,7 +114,7 @@ export function TradeTicket(p: TicketProps) {
         <circle cx="178" cy={y2} r="6" fill={long ? "url(#tfs-pos)" : "url(#tfs-neg)"} style={{ transition: "all 420ms cubic-bezier(.16,.9,.36,1.06)" }} />
       </svg>
 
-      <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[11.5px] text-muted-foreground">
+      <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[0.71875rem] text-muted-foreground">
         <span>Entry</span><span className="text-right text-foreground/90">{p.entry ?? "—"}</span>
         <span>Exit</span><span className="text-right text-foreground/90">{p.exit ?? "—"}</span>
         <span>Size</span><span className="text-right text-foreground/90">{p.qty ?? "—"}</span>
@@ -125,11 +125,11 @@ export function TradeTicket(p: TicketProps) {
       <div className="tf-z2 mt-3 border-t border-dashed border-border/70 pt-3">
         <div className="flex items-end justify-between">
           <div>
-            <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Result {p.auto && <span className="ml-1 rounded bg-primary/15 px-1 py-px text-[9px] text-primary">auto</span>}</div>
-            <div className={`font-mono text-[26px] font-bold leading-tight transition-colors duration-300 ${tone}`}>{p.pnl === undefined ? "$—" : money(pnl)}</div>
+            <div className="text-[0.625rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Result {p.auto && <span className="ml-1 rounded bg-primary/15 px-1 py-px text-[0.5625rem] text-primary">auto</span>}</div>
+            <div className={`font-mono text-[1.625rem] font-bold leading-tight transition-colors duration-300 ${tone}`}>{p.pnl === undefined ? "$—" : money(pnl)}</div>
           </div>
           <div className="text-right">
-            <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">R</div>
+            <div className="text-[0.625rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">R</div>
             <div className={`font-mono text-lg font-semibold ${tone}`}>{p.rr === undefined ? "—" : `${rr >= 0 ? "+" : ""}${rr.toFixed(2)}R`}</div>
           </div>
         </div>

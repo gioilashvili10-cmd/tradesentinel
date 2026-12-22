@@ -30,11 +30,11 @@ export function DesktopAppCard() {
       <section className="rounded-2xl border border-border/60 bg-card/60 p-6 backdrop-blur">
         <div className="flex items-center gap-3.5">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04]">
-            <Monitor className="h-[18px] w-[18px]" />
+            <Monitor className="h-[1.125rem] w-[1.125rem]" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-[15px] font-semibold leading-tight tracking-tight">Desktop app</h2>
-            <p className="mt-0.5 text-[12px] text-muted-foreground">Coming soon for Windows and Mac.</p>
+            <h2 className="text-[0.9375rem] font-semibold leading-tight tracking-tight">Desktop app</h2>
+            <p className="mt-0.5 text-[0.75rem] text-muted-foreground">Coming soon for Windows and Mac.</p>
           </div>
         </div>
       </section>
@@ -45,11 +45,11 @@ export function DesktopAppCard() {
       <section className="rounded-2xl border border-border/60 bg-card/60 p-6 backdrop-blur">
         <div className="flex items-center gap-3.5">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04]">
-            <Monitor className="h-[18px] w-[18px]" />
+            <Monitor className="h-[1.125rem] w-[1.125rem]" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-[15px] font-semibold leading-tight tracking-tight">Desktop app <span className="ml-1 rounded-full border border-white/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Admin</span></h2>
-            <p className="mt-0.5 text-[12px] text-muted-foreground">Not released yet — download buttons appear here after the first build.</p>
+            <h2 className="text-[0.9375rem] font-semibold leading-tight tracking-tight">Desktop app <span className="ml-1 rounded-full border border-white/15 px-2 py-0.5 text-[0.625rem] font-medium uppercase tracking-wider text-muted-foreground">Admin</span></h2>
+            <p className="mt-0.5 text-[0.75rem] text-muted-foreground">Not released yet — download buttons appear here after the first build.</p>
           </div>
         </div>
       </section>
@@ -61,11 +61,11 @@ export function DesktopAppCard() {
     <section className="rounded-2xl border border-border/60 bg-card/60 p-6 backdrop-blur">
       <div className="flex items-center gap-3.5">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04]">
-          <Monitor className="h-[18px] w-[18px]" />
+          <Monitor className="h-[1.125rem] w-[1.125rem]" />
         </div>
         <div className="min-w-0">
-          <h2 className="text-[15px] font-semibold leading-tight tracking-tight">Desktop app <span className="ml-1 rounded-full border border-white/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Admin</span></h2>
-          <p className="mt-0.5 text-[12px] text-muted-foreground">Realm in its own window, for Windows and Mac. Updates itself.</p>
+          <h2 className="text-[0.9375rem] font-semibold leading-tight tracking-tight">Desktop app <span className="ml-1 rounded-full border border-white/15 px-2 py-0.5 text-[0.625rem] font-medium uppercase tracking-wider text-muted-foreground">Admin</span></h2>
+          <p className="mt-0.5 text-[0.75rem] text-muted-foreground">Realm in its own window, for Windows and Mac. Updates itself.</p>
         </div>
       </div>
       <div className="mt-5 flex flex-wrap gap-2.5">
@@ -75,13 +75,13 @@ export function DesktopAppCard() {
             href={l.href}
             className={
               i === 0
-                ? "inline-flex h-10 items-center gap-2 rounded-full border border-white/25 bg-white/[0.09] px-5 text-[13px] font-medium transition-colors hover:bg-white/[0.15]"
-                : "inline-flex h-10 items-center gap-2 rounded-full border border-white/10 px-4 text-[12.5px] text-muted-foreground transition-colors hover:border-white/25 hover:text-foreground"
+                ? "inline-flex h-10 items-center gap-2 rounded-full border border-white/25 bg-white/[0.09] px-5 text-[0.8125rem] font-medium transition-colors hover:bg-white/[0.15]"
+                : "inline-flex h-10 items-center gap-2 rounded-full border border-white/10 px-4 text-[0.78125rem] text-muted-foreground transition-colors hover:border-white/25 hover:text-foreground"
             }
           >
             <Download className="h-3.5 w-3.5" />
             <span>{l.label}</span>
-            <span className="hidden text-[11px] opacity-60 sm:inline">{l.sub}</span>
+            <span className="hidden text-[0.6875rem] opacity-60 sm:inline">{l.sub}</span>
           </a>
         ))}
       </div>

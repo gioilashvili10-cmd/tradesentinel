@@ -11,10 +11,10 @@ import { nsSet } from "@/lib/storage";
    hierarchy is made with opacity and size so it follows whatever look the person picks. */
 const CSS = `
 @keyframes wl-fade{from{opacity:0}to{opacity:1}}
-@keyframes wl-rise{from{opacity:0;transform:translateY(18px) scale(.985);filter:blur(12px)}to{opacity:1;transform:none;filter:blur(0)}}
-@keyframes wl-mark{0%{opacity:0;transform:scale(.82);filter:blur(14px)}60%{opacity:1;filter:blur(0)}100%{opacity:1;transform:scale(1);filter:blur(0)}}
+@keyframes wl-rise{from{opacity:0;transform:translateY(1.125rem) scale(.985);filter:blur(0.75rem)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes wl-mark{0%{opacity:0;transform:scale(.82);filter:blur(0.875rem)}60%{opacity:1;filter:blur(0)}100%{opacity:1;transform:scale(1);filter:blur(0)}}
 @keyframes wl-line{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes wl-aura{0%,100%{transform:translate3d(-50%,0,0) scale(1);opacity:.85}50%{transform:translate3d(-50%,-14px,0) scale(1.06);opacity:1}}
+@keyframes wl-aura{0%,100%{transform:translate3d(-50%,0,0) scale(1);opacity:.85}50%{transform:translate3d(-50%,-0.875rem,0) scale(1.06);opacity:1}}
 .wl-root{animation:wl-fade .9s ease both;transition:opacity .55s ease,transform .55s cubic-bezier(.4,0,.2,1)}
 .wl-root.is-leaving{opacity:0;transform:scale(1.015)}
 .wl-in{opacity:0;animation:wl-rise 1s cubic-bezier(.16,1,.3,1) forwards}
@@ -96,15 +96,15 @@ function WelcomeInner({ session }: { session: Session }) {
           {/* quiet light from above, and a hairline vignette */}
           <div
             aria-hidden
-            className="wl-aura absolute left-1/2 top-[-18%] h-[70vh] w-[110vw] max-w-[1200px]"
+            className="wl-aura absolute left-1/2 top-[-18%] h-[70vh] w-[110vw] max-w-[75rem]"
             style={{ pointerEvents: "none", background: "radial-gradient(closest-side, rgba(var(--theme-ui-rgb),0.20), rgba(var(--theme-ui-rgb),0.05) 55%, transparent 75%)" }}
           />
           <div aria-hidden className="absolute inset-0" style={{ pointerEvents: "none", background: "radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(0,0,0,0.55))" }} />
 
-          <div className="relative flex w-full max-w-[560px] flex-col items-center">
+          <div className="relative flex w-full max-w-[35rem] flex-col items-center">
             <LogoMark size={52} className="wl-mark" tone="light" />
 
-            <div className="wl-in mt-9 text-[11px] font-medium uppercase tracking-[0.34em]" style={{ animationDelay: "350ms" }}>
+            <div className="wl-in mt-9 text-[0.6875rem] font-medium uppercase tracking-[0.34em]" style={{ animationDelay: "350ms" }}>
               <span style={{ opacity: 0.55 }}>Welcome to Realm</span>
             </div>
 
@@ -119,14 +119,14 @@ function WelcomeInner({ session }: { session: Session }) {
 
             <div className="wl-line mt-9 h-px w-24" style={{ background: "rgba(var(--theme-ui-rgb),0.55)" }} />
 
-            <p className="wl-in mt-8 max-w-[420px] text-[14.5px] leading-relaxed" style={{ animationDelay: "1050ms" }}>
+            <p className="wl-in mt-8 max-w-[26.25rem] text-[0.90625rem] leading-relaxed" style={{ animationDelay: "1050ms" }}>
               <span style={{ opacity: 0.62 }}>
                 Your Realm is ready. Start by adding the account you trade, so every trade, rule and drawdown is tracked from day one.
               </span>
             </p>
 
             {sub.isWelcomeTrial && (
-              <div className="wl-in mt-5 text-[11.5px] tracking-[0.04em]" style={{ animationDelay: "1200ms" }}>
+              <div className="wl-in mt-5 text-[0.71875rem] tracking-[0.04em]" style={{ animationDelay: "1200ms" }}>
                 <span style={{ opacity: 0.45 }}>7 days of Pro are on us. No card needed.</span>
               </div>
             )}
@@ -135,8 +135,8 @@ function WelcomeInner({ session }: { session: Session }) {
               <button
                 type="button"
                 onClick={() => finish(true)}
-                className="ap-solid group inline-flex h-12 items-center justify-center gap-2.5 rounded-full bg-foreground px-8 text-[14px] font-semibold tracking-tight transition-transform duration-200 hover:scale-[1.015] active:scale-[0.985]"
-                style={{ background: "var(--theme-text-accent)", borderRadius: 999, boxShadow: "0 18px 50px -18px rgba(var(--theme-ui-rgb),0.55)" }}
+                className="ap-solid group inline-flex h-12 items-center justify-center gap-2.5 rounded-full bg-foreground px-8 text-[0.875rem] font-semibold tracking-tight transition-transform duration-200 hover:scale-[1.015] active:scale-[0.985]"
+                style={{ background: "var(--theme-text-accent)", borderRadius: 999, boxShadow: "0 1.125rem 3.125rem -1.125rem rgba(var(--theme-ui-rgb),0.55)" }}
                 autoFocus
               >
                 Create an evaluation account
@@ -145,7 +145,7 @@ function WelcomeInner({ session }: { session: Session }) {
               <button
                 type="button"
                 onClick={() => finish(false)}
-                className="text-[12.5px] transition-opacity duration-200 hover:opacity-100"
+                className="text-[0.78125rem] transition-opacity duration-200 hover:opacity-100"
                 style={{ opacity: 0.5, background: "transparent" }}
               >
                 I'll do it later

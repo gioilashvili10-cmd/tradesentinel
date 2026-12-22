@@ -21,7 +21,7 @@ export function BrandLoader({ size = 40, label }: { size?: number; label?: strin
           }}
         />
       </div>
-      <div className="animate-pulse text-[10px] font-medium uppercase tracking-[0.32em] text-foreground/45" style={{ animationDuration: "2.2s" }}>
+      <div className="animate-pulse text-[0.625rem] font-medium uppercase tracking-[0.32em] text-foreground/45" style={{ animationDuration: "2.2s" }}>
         {label ?? "Loading"}
       </div>
     </div>
@@ -32,8 +32,8 @@ export function BrandLoader({ size = 40, label }: { size?: number; label?: strin
 export function BlurBackdrop({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <div className={`flex items-center justify-center overflow-hidden ${className}`} aria-busy="true">
-      <div className="pointer-events-none absolute -left-24 top-[18%] h-[360px] w-[360px] rounded-full opacity-60 blur-[90px]" style={{ background: "rgba(var(--theme-ui-rgb),0.16)" }} />
-      <div className="pointer-events-none absolute -right-20 bottom-[12%] h-[320px] w-[320px] rounded-full opacity-50 blur-[100px]" style={{ background: "rgba(var(--theme-ui-rgb),0.10)" }} />
+      <div className="pointer-events-none absolute -left-24 top-[18%] h-[22.5rem] w-[22.5rem] rounded-full opacity-60 blur-[5.625rem]" style={{ background: "rgba(var(--theme-ui-rgb),0.16)" }} />
+      <div className="pointer-events-none absolute -right-20 bottom-[12%] h-[20rem] w-[20rem] rounded-full opacity-50 blur-[6.25rem]" style={{ background: "rgba(var(--theme-ui-rgb),0.10)" }} />
       <div className="absolute inset-0 backdrop-blur-2xl" style={{ background: "rgba(var(--bg-rgb, 0,0,0),0.35)" }} />
       <div className="relative">{children}</div>
     </div>

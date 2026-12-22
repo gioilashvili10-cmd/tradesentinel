@@ -85,8 +85,8 @@ function Section({ n, title, children }: { n: string; title: string; children: R
   return (
     <section className="pt-10 first:pt-0">
       <div className="flex items-baseline gap-3 border-b border-border/50 pb-3">
-        <span className="ap-mono text-[10px] opacity-50">{n}</span>
-        <h3 className="lp-disp text-[26px] leading-none text-foreground">{title}</h3>
+        <span className="ap-mono text-[0.625rem] opacity-50">{n}</span>
+        <h3 className="lp-disp text-[1.625rem] leading-none text-foreground">{title}</h3>
       </div>
       <div>{children}</div>
     </section>
@@ -268,13 +268,13 @@ function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v
   const lit = v / 100;
 
   return (
-    <div ref={wrap} className={cn("relative h-[104px] w-full select-none sm:w-[300px]", disabled && "pointer-events-none opacity-50")}>
+    <div ref={wrap} className={cn("relative h-[6.5rem] w-full select-none sm:w-[18.75rem]", disabled && "pointer-events-none opacity-50")}>
       {/* track body */}
       {/* bubble + elastic neck, same colour as the track so they read as one body */}
       <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
         <path ref={blob} fill={GS_SOLID} d="" />
       </svg>
-      <div ref={face} className="pointer-events-none absolute left-0 top-0 flex h-[32px] w-[32px] items-center justify-center rounded-full" style={{ opacity: 0 }} aria-hidden>
+      <div ref={face} className="pointer-events-none absolute left-0 top-0 flex h-[2rem] w-[2rem] items-center justify-center rounded-full" style={{ opacity: 0 }} aria-hidden>
         <i
           className="block h-2.5 w-2.5 rounded-full"
           style={{
@@ -309,7 +309,7 @@ function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v
         style={{ top: TOP, background: GS_SOLID }}
       >
         <div className="absolute inset-0 overflow-hidden rounded-full">
-          <div ref={fillEl} className="absolute inset-y-0 left-0" style={{ borderRadius: "0 999px 999px 0", background: `linear-gradient(90deg, rgba(var(--tint-rgb),0), rgba(var(--tint-rgb),${0.08 + lit * 0.26}))` }} />
+          <div ref={fillEl} className="absolute inset-y-0 left-0" style={{ borderRadius: "0 62.4375rem 62.4375rem 0", background: `linear-gradient(90deg, rgba(var(--tint-rgb),0), rgba(var(--tint-rgb),${0.08 + lit * 0.26}))` }} />
         </div>
         {Array.from({ length: 10 }, (_, i) => (
           <i key={i} className="absolute top-1/2 h-2 w-px -translate-y-1/2 bg-[rgba(var(--tint-rgb),0.22)]" style={{ left: `calc(12px + (100% - 24px) * ${i / 9})` }} />
@@ -320,7 +320,7 @@ function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v
           style={{
             background: "rgb(var(--theme-text-rgb))",
             opacity: 0.94,
-            boxShadow: "0 2px 8px rgba(0,0,0,0.45)",
+            boxShadow: "0 2px 0.5rem rgba(0,0,0,0.45)",
             transform: `scale(${drag ? 1.18 : 1}, ${drag ? 0.94 : 1})`,
             transition: "transform 180ms cubic-bezier(.34,1.5,.64,1)",
           }}
@@ -328,7 +328,7 @@ function GlowSlider({ value, onChange, disabled }: { value: number; onChange: (v
       </div>
 
       {/* level name, blurs between values */}
-      <div className="ap-mono pointer-events-none absolute inset-x-0 bottom-1 h-5 text-center text-[11px] uppercase tracking-[0.18em]">
+      <div className="ap-mono pointer-events-none absolute inset-x-0 bottom-1 h-5 text-center text-[0.6875rem] uppercase tracking-[0.18em]">
         {prev && <span className="gs-out absolute inset-x-0" key={`o-${prev}`}>{prev}</span>}
         <span className={cn("absolute inset-x-0 opacity-70", prev && "gs-in")} key={level}>{level}</span>
       </div>
@@ -340,8 +340,8 @@ function Row({ title, desc, children, dim }: { title: string; desc?: string; chi
   return (
     <div className={cn("grid gap-3 border-b border-border/30 py-4 transition-opacity sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-8", dim && "opacity-45")}>
       <div className="min-w-0">
-        <div className="text-[13px] font-medium text-foreground">{title}</div>
-        {desc && <p className="mt-0.5 max-w-[46ch] text-[11.5px] leading-snug opacity-55">{desc}</p>}
+        <div className="text-[0.8125rem] font-medium text-foreground">{title}</div>
+        {desc && <p className="mt-0.5 max-w-[46ch] text-[0.71875rem] leading-snug opacity-55">{desc}</p>}
       </div>
       <div className="min-w-0 sm:justify-self-end">{children}</div>
     </div>
@@ -373,9 +373,9 @@ function Colour({ title, desc, value, onChange, presets, dim }: { title: string;
               aria-label={p.name}
               aria-pressed={on}
               onClick={() => onChange(p.hex)}
-              className="relative grid h-[26px] w-[26px] place-items-center rounded-full outline-none transition-transform duration-200 hover:scale-110 focus-visible:ring-2 focus-visible:ring-foreground/50"
+              className="relative grid h-[1.625rem] w-[1.625rem] place-items-center rounded-full outline-none transition-transform duration-200 hover:scale-110 focus-visible:ring-2 focus-visible:ring-foreground/50"
             >
-              <span className="h-[18px] w-[18px] rounded-full ring-1 ring-inset ring-white/15" style={{ background: p.hex }} />
+              <span className="h-[1.125rem] w-[1.125rem] rounded-full ring-1 ring-inset ring-white/15" style={{ background: p.hex }} />
               <span className={cn("absolute inset-0 rounded-full border transition-opacity duration-200", on ? "border-foreground/90 opacity-100" : "opacity-0")} />
             </button>
           );
@@ -385,16 +385,16 @@ function Colour({ title, desc, value, onChange, presets, dim }: { title: string;
           title="Custom colour"
           aria-label={`${title}: custom colour`}
           onClick={() => input.current?.click()}
-          className="relative grid h-[26px] w-[26px] place-items-center rounded-full outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-foreground/50"
+          className="relative grid h-[1.625rem] w-[1.625rem] place-items-center rounded-full outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-foreground/50"
         >
           <span
-            className="h-[18px] w-[18px] rounded-full ring-1 ring-inset ring-white/15"
+            className="h-[1.125rem] w-[1.125rem] rounded-full ring-1 ring-inset ring-white/15"
             style={{ background: custom ? value : "conic-gradient(from 200deg, #ff6b6b, #ffd93d, #6bff95, #4dd2ff, #b46eff, #ff6b6b)" }}
           />
           <span className={cn("absolute inset-0 rounded-full border transition-opacity", custom ? "border-foreground/90 opacity-100" : "opacity-0")} />
           <input ref={input} type="color" value={value} onChange={(e) => onChange(e.target.value)} className="pointer-events-none absolute h-0 w-0 opacity-0" tabIndex={-1} aria-hidden />
         </button>
-        <span className="ap-mono ml-2 w-[58px] text-[10.5px] uppercase opacity-55 tabular-nums">{value}</span>
+        <span className="ap-mono ml-2 w-[3.625rem] text-[0.65625rem] uppercase opacity-55 tabular-nums">{value}</span>
       </div>
     </Row>
   );
@@ -441,11 +441,11 @@ export function AppearanceSection() {
   return (
     <section className="@container space-y-0">
       <header className="mb-10 max-w-xl">
-        <h2 className="lp-disp text-[44px] leading-[0.95] text-foreground sm:text-5xl">Appearance</h2>
-        <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">Colour, light and surfaces for the whole app. Every change previews live before you save it.</p>
+        <h2 className="lp-disp text-[2.75rem] leading-[0.95] text-foreground sm:text-5xl">Appearance</h2>
+        <p className="mt-3 text-[0.8125rem] leading-relaxed text-muted-foreground">Colour, light and surfaces for the whole app. Every change previews live before you save it.</p>
       </header>
 
-      <div className="grid gap-10 @[1040px]:grid-cols-[minmax(0,1fr)_440px] @[1040px]:gap-12">
+      <div className="grid gap-10 @[1040px]:grid-cols-[minmax(0,1fr)_27.5rem] @[1040px]:gap-12">
         <div className="min-w-0 order-last @[1040px]:order-first">
           <Section n="01" title="Palette">
             <Row title="Look" desc="One tap sets the whole palette. Fine-tune below.">
@@ -458,7 +458,7 @@ export function AppearanceSection() {
                     key={l.name}
                     type="button"
                     onClick={() => setPrefs({ ...l.look })}
-                    className="inline-flex h-9 items-center gap-2 rounded-full border border-foreground/15 px-3.5 text-[12.5px] font-semibold outline-none transition-transform hover:scale-[1.03] focus-visible:ring-2 focus-visible:ring-foreground/50"
+                    className="inline-flex h-9 items-center gap-2 rounded-full border border-foreground/15 px-3.5 text-[0.78125rem] font-semibold outline-none transition-transform hover:scale-[1.03] focus-visible:ring-2 focus-visible:ring-foreground/50"
                   >
                     <span className="h-4 w-4 rounded-full ring-1 ring-inset ring-black/10" style={{ background: l.swatch }} />
                     {l.name}
@@ -482,7 +482,7 @@ export function AppearanceSection() {
                     aria-pressed={look.pnlInk === o.id}
                     onClick={() => updateLook({ pnlInk: o.id })}
                     className={cn(
-                      "inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-[12.5px] font-semibold outline-none transition-transform hover:scale-[1.03] focus-visible:ring-2 focus-visible:ring-foreground/50",
+                      "inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-[0.78125rem] font-semibold outline-none transition-transform hover:scale-[1.03] focus-visible:ring-2 focus-visible:ring-foreground/50",
                       look.pnlInk === o.id ? "border-foreground/80" : "border-foreground/15",
                     )}
                   >
@@ -520,7 +520,7 @@ export function AppearanceSection() {
         <aside className="order-first @[1040px]:order-last">
           <div className="@[1040px]:sticky @[1040px]:top-20">
             <div className="mb-3 flex items-center justify-between">
-              <span className="ap-mono text-[10px] uppercase opacity-55">Live preview</span>
+              <span className="ap-mono text-[0.625rem] uppercase opacity-55">Live preview</span>
               <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary/60" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" /></span>
             </div>
             <ThemeMockPreview prefs={prefs} />
@@ -529,8 +529,8 @@ export function AppearanceSection() {
       </div>
 
       <div className="sticky bottom-4 z-20 mt-12">
-        <div className="mx-auto flex max-w-[640px] items-center gap-3 rounded-full border border-border/60 bg-background/80 py-2 pl-5 pr-2 shadow-[0_18px_50px_-18px_rgba(0,0,0,0.8)] backdrop-blur-xl">
-          <span className="min-w-0 flex-1 truncate text-[12px]">
+        <div className="mx-auto flex max-w-[40rem] items-center gap-3 rounded-full border border-border/60 bg-background/80 py-2 pl-5 pr-2 shadow-[0_1.125rem_3.125rem_-1.125rem_rgba(0,0,0,0.8)] backdrop-blur-xl">
+          <span className="min-w-0 flex-1 truncate text-[0.75rem]">
             {saveError ? (
               <span style={{ color: "var(--theme-neg-accent)" }}>{saveError}</span>
             ) : hasPendingChanges ? (
@@ -541,14 +541,14 @@ export function AppearanceSection() {
               <span className="opacity-60">Synced across your devices</span>
             )}
           </span>
-          <button type="button" onClick={() => void resetAll()} disabled={isSaving} className="rounded-full px-3.5 py-2 text-[12px] font-medium opacity-60 transition-opacity hover:opacity-100 disabled:opacity-40">
+          <button type="button" onClick={() => void resetAll()} disabled={isSaving} className="rounded-full px-3.5 py-2 text-[0.75rem] font-medium opacity-60 transition-opacity hover:opacity-100 disabled:opacity-40">
             Reset<span className="hidden sm:inline">&nbsp;to default</span>
           </button>
           <button
             type="button"
             onClick={() => void saveAll()}
             disabled={isSaving || !hasPendingChanges}
-            className="inline-flex min-w-[92px] items-center justify-center gap-2 ap-solid rounded-full bg-foreground px-5 py-2 text-[12.5px] font-semibold transition-opacity disabled:opacity-35"
+            className="inline-flex min-w-[5.75rem] items-center justify-center gap-2 ap-solid rounded-full bg-foreground px-5 py-2 text-[0.78125rem] font-semibold transition-opacity disabled:opacity-35"
           >
             {isSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {isSaving ? "Saving" : "Save"}

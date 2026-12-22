@@ -98,7 +98,7 @@ export function PostTradeChecklist({ trade, onClose, onSaved }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[92vh] w-[min(96vw,620px)] max-w-none overflow-y-auto border-border/60 bg-card/95 p-0 backdrop-blur-xl sm:rounded-2xl">
+      <DialogContent className="max-h-[92vh] w-[min(96vw,38.75rem)] max-w-none overflow-y-auto border-border/60 bg-card/95 p-0 backdrop-blur-xl sm:rounded-2xl">
         <DialogHeader className="border-b border-border/60 px-6 py-5">
           <div className="flex items-start gap-3">
             <div className="icon-halo h-11 w-11 shrink-0">
@@ -133,13 +133,13 @@ export function PostTradeChecklist({ trade, onClose, onSaved }: Props) {
           ) : (
             <>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+                <span className="text-[0.6875rem] font-semibold uppercase tracking-widest text-muted-foreground">
                   {followed.size}/{rules.length} followed
                 </span>
                 <button
                   type="button"
                   onClick={() => setFollowed(new Set(rules.map((r) => r.id)))}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-primary transition-all hover:bg-primary/20 hover:shadow-[0_0_18px_-6px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-primary transition-all hover:bg-primary/20 hover:shadow-[0_0_1.125rem_-0.375rem_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" /> All followed
                 </button>
@@ -157,7 +157,7 @@ export function PostTradeChecklist({ trade, onClose, onSaved }: Props) {
                       style={{ animationDelay: `${i * 35}ms` }}
                       className={`cal-pop flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-all ${
                         on
-                          ? "border-primary/50 bg-primary/[0.07] shadow-[0_0_22px_-10px_rgba(var(--theme-ui-rgb),calc(0.8*var(--glow)))]"
+                          ? "border-primary/50 bg-primary/[0.07] shadow-[0_0_1.375rem_-0.625rem_rgba(var(--theme-ui-rgb),calc(0.8*var(--glow)))]"
                           : "border-border/60 bg-background/40 hover:border-primary/30"
                       }`}
                     >
@@ -179,7 +179,7 @@ export function PostTradeChecklist({ trade, onClose, onSaved }: Props) {
                           {rule.label}
                         </span>
                         {rule.isCritical && (
-                          <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-destructive/40 bg-destructive/10 px-1.5 py-[1px] text-[9px] font-bold uppercase tracking-wider text-destructive">
+                          <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-destructive/40 bg-destructive/10 px-1.5 py-[1px] text-[0.5625rem] font-bold uppercase tracking-wider text-destructive">
                             <ShieldAlert className="h-2.5 w-2.5" /> Critical
                           </span>
                         )}
@@ -192,7 +192,7 @@ export function PostTradeChecklist({ trade, onClose, onSaved }: Props) {
               <div className="space-y-2">
                 <label
                   htmlFor="reflection"
-                  className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground"
+                  className="text-[0.6875rem] font-semibold uppercase tracking-widest text-muted-foreground"
                 >
                   Reflection (optional)
                 </label>
@@ -239,7 +239,7 @@ export function PostTradeChecklist({ trade, onClose, onSaved }: Props) {
           <Link
             to="/discipline"
             onClick={onClose}
-            className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground hover:text-primary"
+            className="inline-flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-wider text-muted-foreground hover:text-primary"
           >
             <Settings2 className="h-3.5 w-3.5" /> Edit rules
           </Link>
@@ -251,7 +251,7 @@ export function PostTradeChecklist({ trade, onClose, onSaved }: Props) {
               size="sm"
               onClick={handleSave}
               disabled={rules.length === 0}
-              className="gap-1.5 bg-primary text-primary-foreground shadow-[0_0_20px_-4px_rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))] hover:bg-primary/90"
+              className="gap-1.5 bg-primary text-primary-foreground shadow-[0_0_1.25rem_-0.25rem_rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))] hover:bg-primary/90"
             >
               <Check className="h-3.5 w-3.5" /> Save review
             </Button>

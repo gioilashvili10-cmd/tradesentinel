@@ -75,12 +75,12 @@ function Gauge({ pct, decided, reveal }: { pct: number | null; decided: number; 
         {pct !== null && shown > 0.2 && <path d={arc(start, Math.max(end, start + 1))} fill="none" stroke={color} strokeWidth={2.5} strokeLinecap="round" />}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <div className="text-[54px] font-light tabular-nums leading-none tracking-[-0.04em]" style={pct === null ? { opacity: 0.4 } : { color }}>
+        <div className="text-[3.375rem] font-light tabular-nums leading-none tracking-[-0.04em]" style={pct === null ? { opacity: 0.4 } : { color }}>
           {pct === null ? "—" : Math.round(pct * easeInOutCubic(reveal))}
           {pct !== null && <span className="ml-0.5 text-lg font-normal opacity-60">%</span>}
         </div>
-        <div className="mt-3 text-[9.5px] font-medium uppercase tracking-[0.26em] opacity-55">Success rate</div>
-        <div className="mt-1 text-[11px] opacity-40">{decided} decided</div>
+        <div className="mt-3 text-[0.59375rem] font-medium uppercase tracking-[0.26em] opacity-55">Success rate</div>
+        <div className="mt-1 text-[0.6875rem] opacity-40">{decided} decided</div>
       </div>
     </div>
   );
@@ -90,7 +90,7 @@ function Section({ title, children, aside }: { title: string; children: React.Re
   return (
     <div className="min-w-0">
       <div className="mb-3 flex items-center justify-between">
-        <div className="text-[10px] font-medium uppercase tracking-[0.22em] opacity-55">{title}</div>
+        <div className="text-[0.625rem] font-medium uppercase tracking-[0.22em] opacity-55">{title}</div>
         {aside}
       </div>
       {children}
@@ -153,7 +153,7 @@ export function PredictionStats({ analyses }: { analyses: Analysis[] }) {
   return (
     <Card className="dashboard-widget overflow-hidden p-0">
       <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-6 py-4">
-        <div className="text-[10px] font-medium uppercase tracking-[0.26em] opacity-60">Prediction accuracy</div>
+        <div className="text-[0.625rem] font-medium uppercase tracking-[0.26em] opacity-60">Prediction accuracy</div>
         <div className="flex rounded-full border border-white/10 p-0.5 text-xs">
           {([["30d", "30 days"], ["all", "All-time"]] as const).map(([id, label]) => (
             <button
@@ -167,17 +167,17 @@ export function PredictionStats({ analyses }: { analyses: Analysis[] }) {
         </div>
       </div>
 
-      <div className="grid gap-x-0 gap-y-8 px-6 pb-7 pt-6 md:grid-cols-[230px_1fr] xl:grid-cols-[230px_1fr_1fr]">
+      <div className="grid gap-x-0 gap-y-8 px-6 pb-7 pt-6 md:grid-cols-[14.375rem_1fr] xl:grid-cols-[14.375rem_1fr_1fr]">
         {/* dial + streak */}
         <div className="flex flex-col items-center gap-5 md:row-span-2 md:pr-8 xl:row-span-1">
           <Gauge pct={acc.pct} decided={acc.decided} reveal={reveal} />
-          <div className="grid w-full max-w-[200px] grid-cols-2 divide-x divide-white/10 text-center">
+          <div className="grid w-full max-w-[12.5rem] grid-cols-2 divide-x divide-white/10 text-center">
             <div>
-              <div className="text-[9.5px] font-medium uppercase tracking-[0.22em] opacity-50">Streak</div>
+              <div className="text-[0.59375rem] font-medium uppercase tracking-[0.22em] opacity-50">Streak</div>
               <div className="mt-1 text-lg font-light" style={TNUM}>{current}</div>
             </div>
             <div>
-              <div className="text-[9.5px] font-medium uppercase tracking-[0.22em] opacity-50">Best</div>
+              <div className="text-[0.59375rem] font-medium uppercase tracking-[0.22em] opacity-50">Best</div>
               <div className="mt-1 text-lg font-light" style={TNUM}>{best}</div>
             </div>
           </div>
@@ -186,7 +186,7 @@ export function PredictionStats({ analyses }: { analyses: Analysis[] }) {
         {/* outcomes */}
         <div className="min-w-0 md:border-l md:border-white/[0.07] md:pl-8 xl:pr-8">
           <Section title={`Outcomes · ${total} analys${total === 1 ? "is" : "es"}`}>
-            <div className="flex h-2 gap-[3px]" aria-hidden>
+            <div className="flex h-2 gap-[0.1875rem]" aria-hidden>
               {OUT_KEYS.map((k, i) => {
                 const w = (counts[k] / stackTotal) * 100 * easeInOutCubic(stage(reveal, i, 4));
                 return counts[k] > 0 ? <i key={k} className="h-full rounded-full" style={{ width: `${w}%`, background: OUT[k] }} /> : null;
@@ -195,7 +195,7 @@ export function PredictionStats({ analyses }: { analyses: Analysis[] }) {
             </div>
             <div className="mt-4 divide-y divide-white/[0.06]">
               {OUT_KEYS.map((k) => (
-                <div key={k} className="flex items-center justify-between py-2 text-[13px]">
+                <div key={k} className="flex items-center justify-between py-2 text-[0.8125rem]">
                   <span className="flex items-center gap-2.5 capitalize">
                     <i className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: OUT[k] }} />
                     {k}
@@ -209,11 +209,11 @@ export function PredictionStats({ analyses }: { analyses: Analysis[] }) {
               ))}
             </div>
             <div className="mt-5">
-              <div className="mb-2.5 text-[10px] font-semibold uppercase tracking-[0.16em] opacity-55">Recent form</div>
+              <div className="mb-2.5 text-[0.625rem] font-semibold uppercase tracking-[0.16em] opacity-55">Recent form</div>
               {recent.length === 0 ? (
                 <p className="text-xs opacity-45">Mark analyses Correct / Partial / Incorrect to see your form.</p>
               ) : (
-                <div className="relative flex h-9 items-center gap-[5px]">
+                <div className="relative flex h-9 items-center gap-[0.3125rem]">
                   <i aria-hidden className="absolute inset-x-0 top-1/2 h-px bg-white/10" />
                   {recent.map((e, i) => {
                     const o = e.outcome as OutKey;
@@ -221,7 +221,7 @@ export function PredictionStats({ analyses }: { analyses: Analysis[] }) {
                     const up = o === "correct";
                     const down = o === "wrong";
                     return (
-                      <span key={e.id} title={`${e.title || "Chart"} · ${e.start} · ${e.outcome}`} className="relative h-full w-[7px]" style={{ opacity: op }}>
+                      <span key={e.id} title={`${e.title || "Chart"} · ${e.start} · ${e.outcome}`} className="relative h-full w-[0.4375rem]" style={{ opacity: op }}>
                         <i
                           className="absolute left-0 w-full"
                           style={{
@@ -242,15 +242,15 @@ export function PredictionStats({ analyses }: { analyses: Analysis[] }) {
         {/* weekly */}
         <div className="min-w-0 md:col-start-2 md:border-white/[0.07] xl:col-start-auto xl:border-l xl:pl-8">
           <Section title="Last 8 weeks">
-            <div className="relative flex h-[112px] items-end gap-2 border-b border-white/10">
+            <div className="relative flex h-[7rem] items-end gap-2 border-b border-white/10">
               {weeks.map((w, i) => {
                 const c = tone(w.pct);
                 const g = easeInOutCubic(stage(reveal, i, weeks.length, 0.55));
                 return (
                   <div key={toKey(w.from)} className="flex h-full flex-1 flex-col items-center justify-end gap-1" title={w.pct === null ? "No data" : `${Math.round(w.pct)}% · ${w.decided} decided`}>
-                    <span className="text-[9px] opacity-50" style={{ ...TNUM, opacity: w.pct === null ? 0 : 0.5 * g }}>{w.pct === null ? "" : Math.round(w.pct)}</span>
+                    <span className="text-[0.5625rem] opacity-50" style={{ ...TNUM, opacity: w.pct === null ? 0 : 0.5 * g }}>{w.pct === null ? "" : Math.round(w.pct)}</span>
                     <div
-                      className="w-full max-w-[18px] rounded-t-[4px]"
+                      className="w-full max-w-[1.125rem] rounded-t-[0.25rem]"
                       style={{
                         height: w.pct === null ? 3 : `${Math.max(6, (w.pct / 100) * 78 * g)}px`,
                         background: w.pct === null ? "rgba(255,255,255,0.1)" : c,
@@ -262,7 +262,7 @@ export function PredictionStats({ analyses }: { analyses: Analysis[] }) {
             </div>
             <div className="mt-1.5 flex gap-2">
               {weeks.map((w) => (
-                <span key={toKey(w.from)} className="flex-1 text-center text-[9px] opacity-40" style={TNUM}>
+                <span key={toKey(w.from)} className="flex-1 text-center text-[0.5625rem] opacity-40" style={TNUM}>
                   {w.from.getMonth() + 1}/{w.from.getDate()}
                 </span>
               ))}

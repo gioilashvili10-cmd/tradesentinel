@@ -179,7 +179,7 @@ export function BillingSection() {
                   </span>
                 </div>
                 {sub.daysRemaining != null && sub.isPro && (
-                  <div className="mt-0.5 text-[11px] text-muted-foreground">
+                  <div className="mt-0.5 text-[0.6875rem] text-muted-foreground">
                     {sub.daysRemaining} day{sub.daysRemaining === 1 ? "" : "s"} remaining
                   </div>
                 )}
@@ -243,7 +243,7 @@ export function BillingSection() {
               <Button
                 onClick={handleManage}
                 disabled={busy}
-                className="gap-2 bg-primary text-primary-foreground hover:bg-primary shadow-[0_0_22px_-4px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]"
+                className="gap-2 bg-primary text-primary-foreground hover:bg-primary shadow-[0_0_1.375rem_-0.25rem_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]"
               >
                 {busy ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -256,7 +256,7 @@ export function BillingSection() {
               canStartCheckout && (
                 <Button
                   onClick={() => triggerRenewFlow()}
-                  className="gap-2 bg-primary text-primary-foreground hover:bg-primary shadow-[0_0_22px_-4px_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]"
+                  className="gap-2 bg-primary text-primary-foreground hover:bg-primary shadow-[0_0_1.375rem_-0.25rem_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]"
                 >
                   <Sparkles className="h-4 w-4" />
                   {checkoutLabel}
@@ -286,7 +286,7 @@ export function BillingSection() {
             )}
           </div>
 
-          <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground">
+          <p className="mt-4 text-[0.6875rem] leading-relaxed text-muted-foreground">
             Manage Subscription opens our payment partner's secure customer page in a new tab where you can
             update your payment method or see your receipts. Canceling takes effect at the end of
             your current billing period — you keep access until then and none of your logged

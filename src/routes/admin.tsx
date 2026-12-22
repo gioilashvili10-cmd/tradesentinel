@@ -462,7 +462,7 @@ function AdminPage() {
   return (
     <>
     {intro}
-    <div className="adm mx-auto w-full max-w-[1400px] space-y-5 rounded-[28px] p-4 sm:p-7">
+    <div className="adm mx-auto w-full max-w-[87.5rem] space-y-5 rounded-[1.75rem] p-4 sm:p-7">
       {/* ───────────── header ───────────── */}
       <header className="adm-head">
         <div>
@@ -603,7 +603,7 @@ function AdminPage() {
       <div ref={tableRef} className="adm-card adm-card-flush scroll-mt-4">
         <div className="adm-users-head">
           <div className="adm-users-id">
-            <span className="adm-users-ic"><Users className="h-[18px] w-[18px]" /></span>
+            <span className="adm-users-ic"><Users className="h-[1.125rem] w-[1.125rem]" /></span>
             <div>
               <h2>Users</h2>
               <p>{m.total.toLocaleString("en-US")} total · {m.verified} verified · {m.dau} active today</p>
@@ -653,7 +653,7 @@ function AdminPage() {
                   <kbd>/</kbd>
                 </div>
                 <Select value={status} onValueChange={(v) => setStatus(v as StatusFilter)}>
-                  <SelectTrigger className="adm-select is-lg min-w-[140px]" aria-label="Status"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="adm-select is-lg min-w-[8.75rem]" aria-label="Status"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Any status</SelectItem>
                     <SelectItem value="verified">Verified</SelectItem>
@@ -668,7 +668,7 @@ function AdminPage() {
                   </SelectContent>
                 </Select>
                 <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
-                  <SelectTrigger className="adm-select is-lg min-w-[140px]" aria-label="Sort"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="adm-select is-lg min-w-[8.75rem]" aria-label="Sort"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="joined-desc">Newest first</SelectItem>
                     <SelectItem value="joined-asc">Oldest first</SelectItem>
@@ -869,7 +869,7 @@ function AdminPage() {
           <Wrench className="h-4 w-4 text-muted-foreground" />
           <div className="flex-1">
             <div className="text-sm font-medium">Access &amp; maintenance</div>
-            <div className="text-[11px] text-muted-foreground">Grant Pro by email · whitelist · move old photos to Storage</div>
+            <div className="text-[0.6875rem] text-muted-foreground">Grant Pro by email · whitelist · move old photos to Storage</div>
           </div>
           <ChevronDown className={cn("h-4 w-4 text-muted-foreground transition-transform", toolsOpen && "rotate-180")} />
         </button>

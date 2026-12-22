@@ -26,7 +26,7 @@ export function RecentTradesCard({ trades }: { trades: Trade[] }) {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="dashboard-section-title !px-0">Recent trades</h2>
-          <p className="metric-num mt-1 text-[11px] text-muted-foreground">
+          <p className="metric-num mt-1 text-[0.6875rem] text-muted-foreground">
             Latest {rows.length} of {trades.length}
           </p>
         </div>
@@ -39,7 +39,7 @@ export function RecentTradesCard({ trades }: { trades: Trade[] }) {
         </Link>
       </div>
 
-      <div className="mt-4 hidden grid-cols-[64px_minmax(0,1.3fr)_96px_minmax(0,1fr)_72px_minmax(0,1fr)] items-center gap-3 px-3 pb-2 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground/80 md:grid">
+      <div className="mt-4 hidden grid-cols-[4rem_minmax(0,1.3fr)_6rem_minmax(0,1fr)_4.5rem_minmax(0,1fr)] items-center gap-3 px-3 pb-2 text-[0.625rem] font-medium uppercase tracking-[0.16em] text-muted-foreground/80 md:grid">
         <span />
         <span>Trade</span>
         <span>Side</span>
@@ -60,7 +60,7 @@ export function RecentTradesCard({ trades }: { trades: Trade[] }) {
               <button
                 type="button"
                 onClick={() => setDetails(t)}
-                className="rt-btn grid w-full grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-3 py-2.5 text-left md:grid-cols-[64px_minmax(0,1.3fr)_96px_minmax(0,1fr)_72px_minmax(0,1fr)]"
+                className="rt-btn grid w-full grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-3 py-2.5 text-left md:grid-cols-[4rem_minmax(0,1.3fr)_6rem_minmax(0,1fr)_4.5rem_minmax(0,1fr)]"
               >
                 <span className="rt-thumb relative block h-9 w-14 overflow-hidden rounded-md border border-border/60 bg-muted/20 md:w-16">
                   {img ? (
@@ -72,14 +72,14 @@ export function RecentTradesCard({ trades }: { trades: Trade[] }) {
 
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate text-sm font-semibold tracking-wide text-foreground">{t.ticker}</span>
-                  <span className="metric-num truncate text-[11px] text-muted-foreground">
+                  <span className="metric-num truncate text-[0.6875rem] text-muted-foreground">
                     {d.toLocaleDateString(undefined, { month: "short", day: "2-digit" })} · {d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
                   </span>
                 </span>
 
                 <span className="hidden md:block">
                   <span
-                    className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
+                    className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[0.6875rem] font-semibold ${
                       long ? "border-primary/35 bg-primary/10 text-primary" : "border-destructive/35 bg-destructive/10 text-destructive"
                     }`}
                   >
@@ -90,7 +90,7 @@ export function RecentTradesCard({ trades }: { trades: Trade[] }) {
 
                 <span className="hidden min-w-0 md:block">
                   {t.session ? (
-                    <span className="inline-flex max-w-full truncate rounded-md border border-border/60 bg-muted/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <span className="inline-flex max-w-full truncate rounded-md border border-border/60 bg-muted/20 px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">
                       {t.session}
                     </span>
                   ) : (
@@ -104,7 +104,7 @@ export function RecentTradesCard({ trades }: { trades: Trade[] }) {
                   {rr ? `${rr > 0 ? "+" : ""}${rr.toFixed(2)}R` : "·"}
                 </span>
 
-                <span className="flex min-w-[88px] flex-col items-end gap-1.5">
+                <span className="flex min-w-[5.5rem] flex-col items-end gap-1.5">
                   <span
                     className={`metric-num text-sm font-bold ${t.returned > 0 ? "text-primary" : t.returned < 0 ? "text-destructive" : "text-foreground/70"}`}
                   >

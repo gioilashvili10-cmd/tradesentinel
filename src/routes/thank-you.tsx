@@ -30,7 +30,7 @@ function ThankYouPage() {
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-black px-5 py-10 text-white">
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[520px]" style={{ background: "radial-gradient(55% 100% at 50% 0%, rgba(var(--theme-ui-rgb), calc(0.16 * var(--glow))), transparent 70%)" }} />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[32.5rem]" style={{ background: "radial-gradient(55% 100% at 50% 0%, rgba(var(--theme-ui-rgb), calc(0.16 * var(--glow))), transparent 70%)" }} />
 
       <main className="relative z-10 w-full max-w-md text-center">
         <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border border-primary/30">
@@ -39,20 +39,20 @@ function ThankYouPage() {
           </div>
         </div>
 
-        <div className="mt-8 text-[11px] font-medium uppercase tracking-[0.26em] text-primary">Welcome to Pro</div>
+        <div className="mt-8 text-[0.6875rem] font-medium uppercase tracking-[0.26em] text-primary">Welcome to Pro</div>
         <h1 className="mt-3 text-[2.1rem] font-semibold leading-tight tracking-tight sm:text-[2.6rem]">You're all set.</h1>
-        <p className="mx-auto mt-4 max-w-sm text-[14px] leading-relaxed text-muted-foreground">
+        <p className="mx-auto mt-4 max-w-sm text-[0.875rem] leading-relaxed text-muted-foreground">
           Your account is active. Log your trades, review your week and build your edge with the numbers behind it.
         </p>
 
         <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:justify-center">
-          <Button asChild className="h-12 rounded-full bg-white px-8 text-[14px] font-semibold text-black hover:bg-white/90">
+          <Button asChild className="h-12 rounded-full bg-white px-8 text-[0.875rem] font-semibold text-black hover:bg-white/90">
             <Link to="/dashboard">
               Go to dashboard
               <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
           </Button>
-          <Button asChild variant="ghost" className="h-12 rounded-full px-6 text-[14px] text-muted-foreground hover:bg-white/5 hover:text-white">
+          <Button asChild variant="ghost" className="h-12 rounded-full px-6 text-[0.875rem] text-muted-foreground hover:bg-white/5 hover:text-white">
             <Link to="/">Back to home</Link>
           </Button>
         </div>

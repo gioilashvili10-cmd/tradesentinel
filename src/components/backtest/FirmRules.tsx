@@ -7,9 +7,9 @@ import { NwSwitch } from "./SetupUI";
 
 type Stage = "Evaluation" | "Funded";
 const money = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-const on = "border-primary bg-primary/[0.09] shadow-[0_0_18px_rgba(var(--theme-ui-rgb),calc(0.22*var(--glow)))]";
+const on = "border-primary bg-primary/[0.09] shadow-[0_0_1.125rem_rgba(var(--theme-ui-rgb),calc(0.22*var(--glow)))]";
 const off = "border-border/60 bg-foreground/[0.03] hover:border-border";
-const cap = "mb-2 block text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground";
+const cap = "mb-2 block text-[0.625rem] font-medium uppercase tracking-[0.18em] text-muted-foreground";
 
 /**
  * The same firm / size / stage picker as "New account": pick a firm (with its logo) and a size and the target,
@@ -61,7 +61,7 @@ export function FirmRulesPicker({ rules, setRules, balance, setBalance, children
       <div className="space-y-4">
         {groups.map((g) => (
           <div key={g.label}>
-            <div className="mb-2 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+            <div className="mb-2 flex items-center gap-3 text-[0.625rem] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
               {g.label}
               <i className="h-px flex-1 bg-border/50" />
             </div>
@@ -70,15 +70,15 @@ export function FirmRulesPicker({ rules, setRules, balance, setBalance, children
                 <button key={f.id} type="button" aria-pressed={firm?.id === f.id} onClick={() => pickFirm(f)}
                   className={`flex items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left transition-all ${firm?.id === f.id ? on : off}`}>
                   <FirmMark id={f.id} size={30} />
-                  <span className="min-w-0 truncate text-[12.5px] font-medium tracking-tight text-foreground">{f.name}</span>
+                  <span className="min-w-0 truncate text-[0.78125rem] font-medium tracking-tight text-foreground">{f.name}</span>
                 </button>
               ))}
             </div>
           </div>
         ))}
         <button type="button" aria-pressed={!firm} onClick={pickCustom}
-          className={`flex w-full items-center gap-3 rounded-xl border border-dashed px-2.5 py-2 text-left text-[12.5px] transition-all ${!firm ? "border-primary/60 bg-primary/[0.06] text-foreground" : "border-border/70 text-muted-foreground hover:border-primary/45 hover:text-foreground"}`}>
-          <span className="grid h-[30px] w-[30px] place-items-center rounded-lg border border-border/70"><Sparkles className="h-3.5 w-3.5" /></span>
+          className={`flex w-full items-center gap-3 rounded-xl border border-dashed px-2.5 py-2 text-left text-[0.78125rem] transition-all ${!firm ? "border-primary/60 bg-primary/[0.06] text-foreground" : "border-border/70 text-muted-foreground hover:border-primary/45 hover:text-foreground"}`}>
+          <span className="grid h-[1.875rem] w-[1.875rem] place-items-center rounded-lg border border-border/70"><Sparkles className="h-3.5 w-3.5" /></span>
           Another firm — enter the rules yourself
         </button>
       </div>
@@ -88,8 +88,8 @@ export function FirmRulesPicker({ rules, setRules, balance, setBalance, children
           <div className="flex items-center gap-3">
             <FirmMark id={firm.id} size={40} />
             <div className="min-w-0 flex-1">
-              <div className="text-[14px] font-semibold tracking-tight text-foreground">{firm.name}</div>
-              <div className="text-[11px] text-muted-foreground">{view.market} · {DD_LABEL[view.dd]} max loss</div>
+              <div className="text-[0.875rem] font-semibold tracking-tight text-foreground">{firm.name}</div>
+              <div className="text-[0.6875rem] text-muted-foreground">{view.market} · {DD_LABEL[view.dd]} max loss</div>
             </div>
             <div className="inline-flex rounded-full border border-border/70 bg-foreground/[0.03] p-0.5 text-xs font-medium">
               {firm.stages.map((s) => (
@@ -106,8 +106,8 @@ export function FirmRulesPicker({ rules, setRules, balance, setBalance, children
                 {marketsOf(firm).map((m) => (
                   <button key={m} type="button" aria-pressed={market === m} onClick={() => { setMarket(m); setSizeVal(null); }}
                     className={`relative rounded-xl border px-3 py-2.5 text-left transition-all ${market === m ? on : off}`}>
-                    <span className="block text-[13px] font-semibold tracking-tight text-foreground">{MARKET_SHORT[m]}</span>
-                    <span className="block text-[10.5px] text-muted-foreground">{m === "Futures" ? "CME futures" : "Forex, indices, metals"}</span>
+                    <span className="block text-[0.8125rem] font-semibold tracking-tight text-foreground">{MARKET_SHORT[m]}</span>
+                    <span className="block text-[0.65625rem] text-muted-foreground">{m === "Futures" ? "CME futures" : "Forex, indices, metals"}</span>
                     {market === m && <Check className="absolute right-2 top-2 h-3 w-3 text-primary" />}
                   </button>
                 ))}
@@ -121,8 +121,8 @@ export function FirmRulesPicker({ rules, setRules, balance, setBalance, children
               {view.sizes.map((s) => (
                 <button key={s.size} type="button" aria-pressed={sizeVal === s.size} onClick={() => { setSizeVal(s.size); apply(firm, market, stage, s); }}
                   className={`relative rounded-xl border px-2 py-3 text-center transition-all ${sizeVal === s.size ? on : off}`}>
-                  <span className="metric-num block text-[16px] font-semibold text-foreground">{fmtSize(s.size)}</span>
-                  <span className="block text-[10px] text-muted-foreground">{money(s.size)}</span>
+                  <span className="metric-num block text-[1rem] font-semibold text-foreground">{fmtSize(s.size)}</span>
+                  <span className="block text-[0.625rem] text-muted-foreground">{money(s.size)}</span>
                   {sizeVal === s.size && <Check className="absolute right-1.5 top-1.5 h-3 w-3 text-primary" />}
                 </button>
               ))}
@@ -134,16 +134,16 @@ export function FirmRulesPicker({ rules, setRules, balance, setBalance, children
               <div className="grid grid-cols-2 gap-px">
                 {[["Profit target", stage === "Evaluation" ? money(size.target) : "—"], ["Max loss (MLL)", money(size.mll)]].map(([k, v]) => (
                   <div key={k} className="bg-background px-3 py-2.5">
-                    <div className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground">{k}</div>
+                    <div className="text-[0.5625rem] uppercase tracking-[0.16em] text-muted-foreground">{k}</div>
                     <div className="metric-num mt-0.5 text-sm font-semibold text-foreground">{v}</div>
                   </div>
                 ))}
               </div>
               <div className="mt-px flex items-center gap-3 bg-background px-3 py-2.5">
                 <div className="min-w-0 flex-1">
-                  <div className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground">Daily loss limit (DLL)</div>
+                  <div className="text-[0.5625rem] uppercase tracking-[0.16em] text-muted-foreground">Daily loss limit (DLL)</div>
                   <div className="metric-num mt-0.5 text-sm font-semibold text-foreground">{dllOn ? money(dllAmount) : "Off"}</div>
-                  <div className="text-[11px] leading-snug text-muted-foreground">
+                  <div className="text-[0.6875rem] leading-snug text-muted-foreground">
                     {firmLimit == null
                       ? `This firm has none. Switch on to track your own (${money(dllAmount)}, half the max loss).`
                       : view.dllOptional ? "Optional with this firm. Switch on if yours has it." : "Part of this firm's rules."}
@@ -153,7 +153,7 @@ export function FirmRulesPicker({ rules, setRules, balance, setBalance, children
               </div>
             </div>
           )}
-          {view.note && <p className="text-[11px] text-muted-foreground">{view.note} Confirm against your firm's current rules.</p>}
+          {view.note && <p className="text-[0.6875rem] text-muted-foreground">{view.note} Confirm against your firm's current rules.</p>}
         </div>
       )}
 

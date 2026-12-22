@@ -777,23 +777,23 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
       ref={setCanvasEl}
       width={Math.round(canvasW * dpr)}
       height={Math.round(canvasH * dpr)}
-      style={{ width: canvasW, height: canvasH, borderRadius: 18, display: "block", boxShadow: "0 0 0 1px rgba(255, 255, 255, .35), 0 30px 56px -26px rgba(20, 26, 56, .7), 0 4px 12px rgba(20, 26, 56, .22)" }}
+      style={{ width: canvasW, height: canvasH, borderRadius: 18, display: "block", boxShadow: "0 0 0 1px rgba(255, 255, 255, .35), 0 1.875rem 3.5rem -1.625rem rgba(20, 26, 56, .7), 0 0.25rem 0.75rem rgba(20, 26, 56, .22)" }}
     />
   );
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="share-silver max-h-[94vh] w-[96vw] max-w-[1180px] overflow-y-auto p-0 lg:flex lg:h-[min(94vh,900px)] lg:flex-col lg:overflow-hidden">
+      <DialogContent className="share-silver max-h-[94vh] w-[96vw] max-w-[73.75rem] overflow-y-auto p-0 lg:flex lg:h-[min(94vh,56.25rem)] lg:flex-col lg:overflow-hidden">
         <DialogHeader className="ss-head px-6 pb-0 pt-6 sm:px-9 sm:text-center lg:shrink-0">
           {/* the accessible name stays; the visible heading is just "Preview" */}
           <DialogTitle className="sr-only">{pnl ? "Share P&L Card" : "Share Trade Card"}</DialogTitle>
           <div aria-hidden className="ss-preview-title">Preview</div>
         </DialogHeader>
 
-        <div className="flex flex-col gap-6 p-5 pb-6 sm:px-9 sm:pb-8 sm:pt-4 lg:min-h-0 lg:flex-1">
+        <div className="ss-body flex flex-col gap-6 p-5 pb-6 sm:px-9 sm:pb-8 sm:pt-4 lg:min-h-0 lg:flex-1">
           {/* Preview: a switch on the left, then the card (alone, or posted in a mock Discord channel) */}
-          <div className="flex min-w-0 flex-col gap-3 lg:min-h-0 lg:flex-1 lg:flex-row lg:gap-5">
-            <div className="flex shrink-0 justify-center gap-2 lg:w-[60px] lg:flex-col lg:justify-center" role="group" aria-label="Preview style">
+          <div className="ss-stage flex min-w-0 flex-col gap-3 lg:min-h-0 lg:flex-1 lg:flex-row lg:gap-5">
+            <div className="flex shrink-0 justify-center gap-2 lg:w-[3.75rem] lg:flex-col lg:justify-center" role="group" aria-label="Preview style">
               <button type="button" className="ss-opt ss-switch-btn" aria-pressed={viewMode === "card"} onClick={() => setViewMode("card")} title="Just the card">
                 <ImageIcon />
                 <span>Card</span>
@@ -814,13 +814,13 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
                 <div className="flex items-center justify-center lg:absolute lg:inset-0">{canvasNode}</div>
               </div>
             )}
-            <div className="hidden w-[60px] shrink-0 lg:block" aria-hidden />
+            <div className="hidden w-[3.75rem] shrink-0 lg:block" aria-hidden />
           </div>
 
           {/* Controls dock */}
           <div className="ss-dock flex shrink-0 flex-wrap items-end gap-x-8 gap-y-5 pt-5">
             {/* look */}
-            <section className="w-full space-y-2.5 sm:w-[232px]">
+            <section className="w-full space-y-2.5 sm:w-[14.5rem]">
               <Cap>Look</Cap>
               <div className="grid grid-cols-4 gap-2">
                 {RATIO_LIST.map((r) => (
@@ -829,7 +829,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
                     type="button"
                     onClick={() => set("ratio", r)}
                     aria-pressed={options.ratio === r}
-                    className="ss-opt h-8 text-[11px] font-semibold tabular-nums"
+                    className="ss-opt h-8 text-[0.6875rem] font-semibold tabular-nums"
                   >
                     {r}
                   </button>
@@ -840,7 +840,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
             {/* what to show */}
             {/* (the P&L card has nothing to toggle, so the section only exists for trade cards) */}
             {!pnl && (
-            <section className="min-w-[240px] flex-1 space-y-2.5">
+            <section className="min-w-[15rem] flex-1 space-y-2.5">
               <Cap>Show</Cap>
               <div className="flex flex-wrap gap-2">
                 <Chip label="Prices" hint="Entry & exit levels" on={options.showPrices} onChange={(v) => set("showPrices", v)} />
@@ -872,7 +872,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
             )}
 
             {/* media */}
-            <section className="w-full min-w-[280px] flex-1 space-y-2.5">
+            <section className="w-full min-w-[17.5rem] flex-1 space-y-2.5">
               <Cap>Backdrop &amp; sound</Cap>
               <div className="grid grid-cols-2 gap-1.5">
                 <div className="relative min-w-0">
@@ -916,7 +916,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
                 <div className="flex flex-wrap items-center gap-2">
                   {bgVideoUrl && !audioFile && <Chip label="Use the video's sound" on={useVideoSound} onChange={setUseVideoSound} />}
                   {((!pnl && options.showChart) || bgImage || bgVideoUrl) && (
-                    <div className="min-w-[180px] flex-1">
+                    <div className="min-w-[11.25rem] flex-1">
                       <Meter label="Backdrop dim" value={Math.round(options.dim * 100)}>
                         <Slider value={[options.dim * 100]} min={0} max={80} step={5} onValueChange={([v]) => set("dim", v / 100)} />
                       </Meter>
@@ -927,7 +927,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
             </section>
 
             {/* export */}
-            <section className="w-full shrink-0 space-y-2.5 sm:ml-auto sm:w-[300px]">
+            <section className="w-full shrink-0 space-y-2.5 sm:ml-auto sm:w-[18.75rem]">
               <Button onClick={handleCopy} disabled={busy} className="ss-primary h-11 w-full justify-center gap-2">
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Copy className="h-4 w-4" />}
                 Copy image
@@ -941,7 +941,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
                 </Button>
               </div>
               {status && (
-                <div ref={statusElRef} className="ss-lab text-center text-[11px]">
+                <div ref={statusElRef} className="ss-lab text-center text-[0.6875rem]">
                   {status}
                 </div>
               )}
@@ -954,7 +954,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
 }
 
 function Cap({ children }: { children: ReactNode }) {
-  return <div className="ss-cap text-[10px] font-semibold uppercase tracking-[0.24em]">{children}</div>;
+  return <div className="ss-cap text-[0.625rem] font-semibold uppercase tracking-[0.24em]">{children}</div>;
 }
 
 /** One on/off choice as a compact pill. */

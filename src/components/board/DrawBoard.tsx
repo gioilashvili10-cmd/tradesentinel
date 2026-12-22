@@ -1636,8 +1636,8 @@ export function DrawBoard() {
   const isEmpty = shapesRef.current.length === 0 && !editing && !draftRef.current;
   const cam = camRef.current;
   const glass = dark
-    ? "border border-foreground/10 bg-background/95 shadow-[0_18px_50px_-22px_rgba(0,0,0,0.9)]"
-    : "border border-black/[0.08] bg-white/96 shadow-[0_14px_40px_-18px_rgba(0,0,0,0.28)]";
+    ? "border border-foreground/10 bg-background/95 shadow-[0_1.125rem_3.125rem_-1.375rem_rgba(0,0,0,0.9)]"
+    : "border border-black/[0.08] bg-white/96 shadow-[0_0.875rem_2.5rem_-1.125rem_rgba(0,0,0,0.28)]";
 
   const iconBtn = (active: boolean) =>
     `flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-all duration-200 active:scale-90 ${
@@ -1726,20 +1726,20 @@ export function DrawBoard() {
           <div className="text-lg font-medium tracking-tight text-foreground/70">Your trading whiteboard</div>
           <div className="max-w-sm text-sm text-muted-foreground">
             Draw your levels and ideas, paste a chart screenshot with{" "}
-            <kbd className="rounded bg-foreground/10 px-1.5 py-0.5 text-[11px]">Ctrl+V</kbd>, or drop an image here.
-            Hold <kbd className="rounded bg-foreground/10 px-1.5 py-0.5 text-[11px]">Shift</kbd> for straight lines.
+            <kbd className="rounded bg-foreground/10 px-1.5 py-0.5 text-[0.6875rem]">Ctrl+V</kbd>, or drop an image here.
+            Hold <kbd className="rounded bg-foreground/10 px-1.5 py-0.5 text-[0.6875rem]">Shift</kbd> for straight lines.
           </div>
         </div>
       )}
 
       {/* top-left: board theme + zoom */}
-      <div className={`absolute left-4 top-[60px] flex items-center gap-1 rounded-2xl p-1.5 ${glass}`}>
+      <div className={`absolute left-4 top-[3.75rem] flex items-center gap-1 rounded-2xl p-1.5 ${glass}`}>
         <button type="button" title={dark ? "Light board" : "Dark board"} className={iconBtn(false)} onClick={() => setDark((v) => !v)}>
-          {dark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
+          {dark ? <Sun className="h-[1.125rem] w-[1.125rem]" /> : <Moon className="h-[1.125rem] w-[1.125rem]" />}
         </button>
         <span className="mx-0.5 h-5 w-px bg-foreground/10" />
         <button type="button" title="Zoom out" className={iconBtn(false)} onClick={() => zoomBy(1 / 1.25)}>
-          <ZoomOut className="h-[18px] w-[18px]" />
+          <ZoomOut className="h-[1.125rem] w-[1.125rem]" />
         </button>
         <button
           type="button"
@@ -1753,16 +1753,16 @@ export function DrawBoard() {
           {zoomPct}%
         </button>
         <button type="button" title="Zoom in" className={iconBtn(false)} onClick={() => zoomBy(1.25)}>
-          <ZoomIn className="h-[18px] w-[18px]" />
+          <ZoomIn className="h-[1.125rem] w-[1.125rem]" />
         </button>
         <button type="button" title="Fit to content (1)" className={iconBtn(false)} onClick={fitToContent}>
-          <Maximize className="h-[18px] w-[18px]" />
+          <Maximize className="h-[1.125rem] w-[1.125rem]" />
         </button>
       </div>
 
       {/* top-right: style panel */}
       {showStyle && (
-        <div className={`absolute right-4 top-[60px] w-[212px] space-y-3 rounded-2xl p-3 ${glass}`}>
+        <div className={`absolute right-4 top-[3.75rem] w-[13.25rem] space-y-3 rounded-2xl p-3 ${glass}`}>
           <div className="grid grid-cols-4 gap-2">
             {PALETTE.map((c) => {
               const active = color === c.hex || (color === "ink" && c.hex === (dark ? "#ffffff" : "#000000"));
@@ -1776,7 +1776,7 @@ export function DrawBoard() {
                   onClick={() => applyStyle({ color: c.hex })}
                   className={`flex h-8 w-full items-center justify-center rounded-lg transition-all active:scale-90 ${active ? "bg-foreground/[0.12]" : "hover:bg-foreground/[0.07]"}`}
                 >
-                  <span className="h-[18px] w-[18px] rounded-full border border-foreground/20" style={{ background: resolveColor(c.hex, dark) }} />
+                  <span className="h-[1.125rem] w-[1.125rem] rounded-full border border-foreground/20" style={{ background: resolveColor(c.hex, dark) }} />
                 </button>
               );
             })}
@@ -1804,7 +1804,7 @@ export function DrawBoard() {
                   aria-label={d.label}
                   aria-pressed={dash === d.id}
                   onClick={() => applyStyle({ dash: d.id })}
-                  className={`h-8 rounded-lg text-[11px] font-bold tracking-tighter transition-all ${dash === d.id ? "bg-primary/20 text-primary" : "text-foreground/70 hover:text-foreground"}`}
+                  className={`h-8 rounded-lg text-[0.6875rem] font-bold tracking-tighter transition-all ${dash === d.id ? "bg-primary/20 text-primary" : "text-foreground/70 hover:text-foreground"}`}
                 >
                   {d.glyph}
                 </button>
@@ -1874,7 +1874,7 @@ export function DrawBoard() {
       )}
 
       <AnalysisPanel
-        className={`absolute left-4 top-[128px] z-30 w-[236px] rounded-2xl p-1.5 text-foreground ${glass}`}
+        className={`absolute left-4 top-[8rem] z-30 w-[14.75rem] rounded-2xl p-1.5 text-foreground ${glass}`}
         hasImage={shapesRef.current.some((s) => s.type === "image")}
         onCapture={() => void captureLatest()}
       />
@@ -1895,35 +1895,35 @@ export function DrawBoard() {
                 if (t.id !== "select") selectIds([]);
               }}
             >
-              <t.icon className={`h-[18px] w-[18px] ${t.rotate ? "-rotate-45" : ""}`} />
+              <t.icon className={`h-[1.125rem] w-[1.125rem] ${t.rotate ? "-rotate-45" : ""}`} />
             </button>
           ))}
           <span className="mx-1 h-6 w-px shrink-0 bg-foreground/10" />
           <button type="button" title="Add image" aria-label="Add image" className={iconBtn(false)} onClick={() => fileRef.current?.click()}>
-            <ImagePlus className="h-[18px] w-[18px]" />
+            <ImagePlus className="h-[1.125rem] w-[1.125rem]" />
           </button>
           <button type="button" title="Undo (Ctrl+Z)" aria-label="Undo" disabled={undoRef.current.length === 0} className={`${iconBtn(false)} disabled:opacity-30 disabled:hover:bg-transparent`} onClick={undo}>
-            <Undo2 className="h-[18px] w-[18px]" />
+            <Undo2 className="h-[1.125rem] w-[1.125rem]" />
           </button>
           <button type="button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled={redoRef.current.length === 0} className={`${iconBtn(false)} disabled:opacity-30 disabled:hover:bg-transparent`} onClick={redo}>
-            <Redo2 className="h-[18px] w-[18px]" />
+            <Redo2 className="h-[1.125rem] w-[1.125rem]" />
           </button>
           <span className="mx-1 h-6 w-px shrink-0 bg-foreground/10" />
           <button type="button" title={hasSel ? "Copy selection as image" : "Copy board as image"} aria-label="Copy as image" className={iconBtn(false)} onClick={() => void copyPng()}>
-            <Clipboard className="h-[18px] w-[18px]" />
+            <Clipboard className="h-[1.125rem] w-[1.125rem]" />
           </button>
           <button type="button" title={hasSel ? "Export selection as PNG" : "Export board as PNG"} aria-label="Export PNG" className={iconBtn(false)} onClick={() => void exportPng()}>
-            <Download className="h-[18px] w-[18px]" />
+            <Download className="h-[1.125rem] w-[1.125rem]" />
           </button>
           <button type="button" title="Clear board" aria-label="Clear board" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-foreground/70 transition-all hover:bg-destructive/15 hover:text-destructive active:scale-90" onClick={clearAll}>
-            <Trash2 className="h-[18px] w-[18px]" />
+            <Trash2 className="h-[1.125rem] w-[1.125rem]" />
           </button>
           <span className="mx-1 h-6 w-px shrink-0 bg-foreground/10" />
           <button type="button" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" className={iconBtn(help)} onClick={() => setHelp((h) => !h)}>
-            <Keyboard className="h-[18px] w-[18px]" />
+            <Keyboard className="h-[1.125rem] w-[1.125rem]" />
           </button>
           <button type="button" title={isFs ? "Exit full screen (F)" : "Full screen (F)"} aria-label="Full screen" className={iconBtn(isFs)} onClick={toggleFullscreen}>
-            {isFs ? <Shrink className="h-[18px] w-[18px]" /> : <Expand className="h-[18px] w-[18px]" />}
+            {isFs ? <Shrink className="h-[1.125rem] w-[1.125rem]" /> : <Expand className="h-[1.125rem] w-[1.125rem]" />}
           </button>
         </div>
       </div>
@@ -1934,7 +1934,7 @@ export function DrawBoard() {
           onPointerDown={() => setHelp(false)}
         >
           <div
-            className={`max-h-full w-full max-w-lg overflow-y-auto rounded-2xl p-5 text-[13px] text-foreground ${glass}`}
+            className={`max-h-full w-full max-w-lg overflow-y-auto rounded-2xl p-5 text-[0.8125rem] text-foreground ${glass}`}
             onPointerDown={(e) => e.stopPropagation()}
           >
             <div className="mb-3 text-sm font-semibold">Keyboard shortcuts</div>
@@ -1958,7 +1958,7 @@ export function DrawBoard() {
                 ["Scroll / Ctrl+Scroll", "Pan / Zoom · pinch on touch"],
               ] as const).map(([k, d]) => (
                 <div key={k} className="contents">
-                  <kbd className="whitespace-nowrap rounded-md bg-foreground/[0.08] px-2 py-0.5 text-[11px] font-semibold">{k}</kbd>
+                  <kbd className="whitespace-nowrap rounded-md bg-foreground/[0.08] px-2 py-0.5 text-[0.6875rem] font-semibold">{k}</kbd>
                   <span className="opacity-80">{d}</span>
                 </div>
               ))}
@@ -1969,7 +1969,7 @@ export function DrawBoard() {
 
       {menu && (
         <div
-          className={`absolute z-40 w-56 rounded-xl p-1.5 text-[13px] text-foreground ${glass}`}
+          className={`absolute z-40 w-56 rounded-xl p-1.5 text-[0.8125rem] text-foreground ${glass}`}
           style={{
             left: Math.max(8, Math.min(menu.sx, (wrapRef.current?.clientWidth ?? 800) - 232)),
             top: Math.max(8, Math.min(menu.sy, (wrapRef.current?.clientHeight ?? 600) - 430)),
@@ -1994,7 +1994,7 @@ export function DrawBoard() {
               >
                 <Icon className="h-4 w-4 shrink-0 opacity-70" />
                 <span className="flex-1">{label}</span>
-                {hint && <span className="text-[11px] opacity-45">{hint}</span>}
+                {hint && <span className="text-[0.6875rem] opacity-45">{hint}</span>}
               </button>
             );
             const Sep = () => <div className="my-1 h-px bg-foreground/10" />;

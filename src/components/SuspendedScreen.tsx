@@ -10,7 +10,7 @@ interface Props {
 export function SuspendedScreen({ email, reason }: Props) {
   return (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden bg-background px-6"
+      className="fixed inset-0 z-[9999] flex justify-center overflow-y-auto overflow-x-hidden bg-background px-6 py-3"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="suspended-title"
@@ -21,7 +21,7 @@ export function SuspendedScreen({ email, reason }: Props) {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent,rgba(0,0,0,0.6))]" />
       </div>
 
-      <div className="relative z-10 flex w-full max-w-lg flex-col items-center text-center">
+      <div className="relative z-10 my-auto flex h-fit w-full max-w-lg flex-col items-center text-center">
         {/* Warning triangle with pulsing glow */}
         <div className="relative mb-8 flex h-28 w-28 items-center justify-center">
           <span
@@ -38,12 +38,12 @@ export function SuspendedScreen({ email, reason }: Props) {
             className="absolute inset-4 rounded-full border border-amber-500/40 bg-[#141013]"
           />
           <AlertTriangle
-            className="relative h-14 w-14 text-amber-400 drop-shadow-[0_0_18px_rgba(245,158,11,0.7)]"
+            className="relative h-14 w-14 text-amber-400 drop-shadow-[0_0_1.125rem_rgba(245,158,11,0.7)]"
             strokeWidth={2}
           />
         </div>
 
-        <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.35em] text-amber-500/80">
+        <div className="mb-2 text-[0.6875rem] font-semibold uppercase tracking-[0.35em] text-amber-500/80">
           Access Denied
         </div>
         <h1
@@ -61,7 +61,7 @@ export function SuspendedScreen({ email, reason }: Props) {
 
         {reason && (
           <div className="mt-5 w-full max-w-md rounded-lg border border-amber-500/20 bg-amber-500/[0.04] px-4 py-3 text-left">
-            <div className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-amber-500/80">
+            <div className="mb-1 text-[0.625rem] font-semibold uppercase tracking-widest text-amber-500/80">
               Reason
             </div>
             <div className="text-xs leading-relaxed text-muted-foreground">{reason}</div>
@@ -69,7 +69,7 @@ export function SuspendedScreen({ email, reason }: Props) {
         )}
 
         {email && (
-          <div className="mt-6 text-[11px] uppercase tracking-widest text-muted-foreground">
+          <div className="mt-6 text-[0.6875rem] uppercase tracking-widest text-muted-foreground">
             Account: <span className="text-muted-foreground">{email}</span>
           </div>
         )}
@@ -83,7 +83,7 @@ export function SuspendedScreen({ email, reason }: Props) {
           Sign out
         </Button>
 
-        <p className="mt-6 text-[10px] uppercase tracking-widest text-muted-foreground">
+        <p className="mt-6 text-[0.625rem] uppercase tracking-widest text-muted-foreground">
           Realm · Policy Enforcement
         </p>
       </div>
