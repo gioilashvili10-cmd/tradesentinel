@@ -14,13 +14,13 @@ interface Platform {
 
 /** App icons live in /public/landing/platforms. c2 tints the halo and the tile shadow; dot colours the status line. */
 const PLATFORMS: Platform[] = [
-  { name: "Tradovate", tag: "Futures", tagTone: "futures", desc: "Journal every futures trade", c2: "#3f74de", dot: "#6f98e0", icon: "/landing/platforms/tradovate.webp" },
-  { name: "Replica Copier", tag: "Futures", tagTone: "futures", desc: "Journal every copied trade", c2: "#262932", dot: "#8c8f99", icon: "/landing/platforms/replica.webp" },
-  { name: "Rithmic", tag: "Futures", tagTone: "futures", desc: "Journal every futures trade", c2: "#68a866", dot: "#7fb27f", icon: "/landing/platforms/rithmic.webp" },
-  { name: "TradeLocker", tag: "Forex", tagTone: "forex", desc: "Journal every forex & CFD trade", c2: "#4a443d", dot: "#a89a86", icon: "/landing/platforms/tradelocker.webp" },
-  { name: "TopstepX", tag: "Futures", tagTone: "futures", desc: "Evaluation rules built in", c2: "#8d96ad", dot: "#9aa3b8", icon: "/landing/platforms/topstepx.webp" },
-  { name: "MetaTrader 5", tag: "Forex", tagTone: "forex", desc: "Journal every forex & CFD trade", c2: "#2f6fb8", dot: "#6bb1ea", icon: "/landing/platforms/metatrader.webp" },
-  { name: "Hyperliquid", tag: "Crypto", tagTone: "crypto", desc: "Journal every crypto perp trade", c2: "#0e3d33", dot: "#6fd9bd", icon: "/landing/platforms/hyperliquid.webp" },
+  { name: "Tradovate", tag: "Futures", tagTone: "futures", desc: "Journal every futures trade", c2: "#3f74de", dot: "#6f98e0", icon: "/landing/platforms/tradovate.webp?v=2" },
+  { name: "Replica Copier", tag: "Futures", tagTone: "futures", desc: "Journal every copied trade", c2: "#262932", dot: "#8c8f99", icon: "/landing/platforms/replica.webp?v=2" },
+  { name: "Rithmic", tag: "Futures", tagTone: "futures", desc: "Journal every futures trade", c2: "#68a866", dot: "#7fb27f", icon: "/landing/platforms/rithmic.webp?v=2" },
+  { name: "TradeLocker", tag: "Forex", tagTone: "forex", desc: "Journal every forex & CFD trade", c2: "#4a443d", dot: "#a89a86", icon: "/landing/platforms/tradelocker.webp?v=2" },
+  { name: "TopstepX", tag: "Futures", tagTone: "futures", desc: "Evaluation rules built in", c2: "#767c92", dot: "#9aa3b8", icon: "/landing/platforms/topstepx.webp?v=2" },
+  { name: "MetaTrader 5", tag: "Forex", tagTone: "forex", desc: "Journal every forex & CFD trade", c2: "#6a8ec8", dot: "#6bb1ea", icon: "/landing/platforms/metatrader.webp?v=2" },
+  { name: "Hyperliquid", tag: "Crypto", tagTone: "crypto", desc: "Journal every crypto perp trade", c2: "#549688", dot: "#6fd9bd", icon: "/landing/platforms/hyperliquid.webp?v=2" },
 ];
 
 function Card({ p }: { p: Platform }) {
