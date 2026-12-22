@@ -404,7 +404,7 @@ export function AppearanceSection() {
   const { prefs, setPrefs, savePrefs, resetToDefaults, hasPendingChanges: themePending, isSaving: themeSaving, saveState, saveError: themeError } = useThemePreferences();
   // Number fonts, card/stat/score styles live in a second store — fold them into the same Save button.
   const displayDirty = useDisplayDirty();
-  const { reset: resetDisplay } = useDisplayPrefs();
+  const { prefs: look, update: updateLook, reset: resetDisplay } = useDisplayPrefs();
   const [displaySaving, setDisplaySaving] = useState(false);
   const [displayError, setDisplayError] = useState<string | null>(null);
   const [displaySavedAt, setDisplaySavedAt] = useState(0);
@@ -470,6 +470,28 @@ export function AppearanceSection() {
             <Colour title="Buttons" desc="The one loud colour: main call-to-action buttons only." value={prefs.btnAccent} onChange={(hex) => setPrefs({ btnAccent: hex })} presets={BTN_PRESETS} />
             <Colour title="Numbers" desc="P&L, percentages and every stat readout." value={prefs.metricAccent} onChange={(hex) => setPrefs({ metricAccent: hex })} presets={ACCENT_PRESETS} />
             <Colour title="Losses" desc="Negative P&L, drawdown, losing trades." value={prefs.negColor} onChange={(hex) => setPrefs({ negColor: hex })} presets={NEG_PRESETS} />
+            <Row title="P&L figure" desc="The big profit number. Black turns white on a dark canvas; losses keep the loss colour.">
+              <div className="flex gap-2" role="group" aria-label="P&L figure colour">
+                {([
+                  { id: "indigo", name: "Indigo", swatch: "linear-gradient(180deg,#4b39c9,#1d0f6e)" },
+                  { id: "black", name: "Black", swatch: "linear-gradient(180deg,#2a2e3c,#030304)" },
+                ] as const).map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    aria-pressed={look.pnlInk === o.id}
+                    onClick={() => updateLook({ pnlInk: o.id })}
+                    className={cn(
+                      "inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-[12.5px] font-semibold outline-none transition-transform hover:scale-[1.03] focus-visible:ring-2 focus-visible:ring-foreground/50",
+                      look.pnlInk === o.id ? "border-foreground/80" : "border-foreground/15",
+                    )}
+                  >
+                    <span className="h-4 w-4 rounded-full ring-1 ring-inset ring-white/20" style={{ background: o.swatch }} />
+                    {o.name}
+                  </button>
+                ))}
+              </div>
+            </Row>
             <Colour title="Text" value={prefs.textColor} onChange={(hex) => setPrefs({ textColor: hex })} presets={TEXT_PRESETS} />
             <Colour title="Canvas" desc="Cards and sidebar follow it." value={prefs.bgColor} onChange={(hex) => setPrefs(canvasPatch(prefs, hex))} presets={BG_PRESETS} />
           </Section>

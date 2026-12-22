@@ -2742,16 +2742,18 @@ html .au .au-sub { color: var(--au-mute) !important; }
 html .au .au-google { color: var(--au-ink) !important; }
 .au-google:hover:not(:disabled) { background: #fafafb; border-color: #c6c9d1; box-shadow: 0 6px 16px -10px rgba(14, 16, 20, 0.28); }
 .au-google:disabled { opacity: 0.55; cursor: default; }
-/* "Continue with Google": the easiest way in, so it stands out (white, Google's outline colour, the colour mark, a lifted key) */
+/* "Continue with Google": the easiest way in, so it is the loud one — an indigo pill with a gold rim and the mark on a white disc */
 .au .au-google.is-google {
-  height: 56px; border: 1px solid #747775; background: #fff; font-size: 16px;
-  box-shadow: 0 1px 2px rgba(60, 64, 67, 0.2), 0 10px 22px -12px rgba(60, 64, 67, 0.45);
-  transition: transform 180ms cubic-bezier(.22, 1, .36, 1), box-shadow 180ms ease, border-color 180ms ease;
+  position: relative; height: 60px; padding: 0 16px 0 56px; border-radius: 999px; border: 2px solid transparent; font-size: 17px; font-weight: 700; letter-spacing: -0.01em;
+  background: linear-gradient(165deg, #4d3bd0 0%, #3320ab 48%, #27138f 100%) padding-box, linear-gradient(180deg, #f1dfa6 0%, #b8934c 52%, #e3c67f 100%) border-box;
+  box-shadow: inset 0 0 0 1px rgba(18, 6, 84, 0.55), inset 0 2px 1px rgba(255, 255, 255, 0.2), inset 0 -3px 8px rgba(10, 2, 60, 0.35), 0 14px 26px -12px rgba(44, 26, 150, 0.6);
+  transition: transform 180ms cubic-bezier(.22, 1, .36, 1), box-shadow 180ms ease, filter 180ms ease;
 }
-html .au .au-google.is-google { color: #1f1f1f !important; }
-.au .au-google.is-google img { width: 24px; height: 24px; object-fit: contain; flex: none; }
-.au .au-google.is-google:hover:not(:disabled) { transform: translateY(-1px); border-color: #1f1f1f; box-shadow: 0 2px 4px rgba(60, 64, 67, 0.2), 0 16px 28px -12px rgba(60, 64, 67, 0.45); }
-.au .au-google.is-google:active:not(:disabled) { transform: translateY(0.5px); box-shadow: 0 1px 2px rgba(60, 64, 67, 0.2); }
+html .au .au-google.is-google { color: #fff !important; text-shadow: 0 1px 2px rgba(10, 2, 60, 0.35); }
+.au .au-g { position: absolute; left: 5px; top: 50%; width: 46px; height: 46px; margin-top: -23px; display: grid; place-items: center; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(10, 2, 60, 0.4), inset 0 -1px 2px rgba(0, 0, 0, 0.08); }
+.au .au-g img { width: 26px; height: 26px; object-fit: contain; }
+.au .au-google.is-google:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.1); box-shadow: inset 0 0 0 1px rgba(18, 6, 84, 0.55), inset 0 2px 1px rgba(255, 255, 255, 0.22), inset 0 -3px 8px rgba(10, 2, 60, 0.35), 0 20px 32px -12px rgba(44, 26, 150, 0.65); }
+.au .au-google.is-google:active:not(:disabled) { transform: translateY(0.5px); filter: none; }
 .au-or { display: flex; align-items: center; gap: 14px; margin: 20px 0; font-size: 13px; }
 .au-or::before, .au-or::after { content: ""; flex: 1; height: 1px; background: #e8e9ed; }
 html .au .au-or { color: var(--au-faint) !important; }
@@ -2831,7 +2833,8 @@ html .au .au-foot { color: var(--au-faint) !important; }
   .au-tabs { margin-bottom: 20px; }
   .au .au-title { font-size: 26px; }
   .au-google { height: 46px; margin-top: 18px; }
-  .au .au-google.is-google { height: 50px; }
+  .au .au-google.is-google { height: 54px; font-size: 16px; }
+  .au .au-g { width: 40px; height: 40px; margin-top: -20px; }
   .au-or { margin: 14px 0; }
   .au-form { gap: 12px; }
   .au .au-input { height: 44px; border-radius: 12px; }
@@ -5074,6 +5077,13 @@ html.hero-ink-light .metric-num.gp-hero-num.gp-hero-num { --gp-top: #ffffff; --g
 html.hero-ink-light .metric-num.gp-hero-num.gp-hero-num.neon-neg {
   --gp-top: var(--gp-neg-top, #ffb4b8); --gp-mid: var(--gp-neg-mid, #ff8d94); --gp-bot: var(--gp-neg-bot, #e5484d);
 }
+/* indigo ink (default; Appearance → P&L figure can switch back to black). Only the colours change: same fall-off, gloss,
+   reflection and shadows. Losses keep the loss colour. --gp-ind-* are contrast-checked in theme-preferences (heroInkVars). */
+html:not(.pnl-ink-black) .metric-num.gp-hero-num.gp-hero-num:not(.neon-neg) {
+  --gp-top: var(--gp-ind-top, #4b39c9); --gp-mid: var(--gp-ind-mid, #31209f); --gp-bot: var(--gp-ind-bot, #1d0f6e);
+  --gp-sh: 36, 22, 120;
+}
+html.hero-ink-light:not(.pnl-ink-black) .metric-num.gp-hero-num.gp-hero-num:not(.neon-neg) { --gp-sh: 0, 0, 0; }
 /* no clipped-text support: plain readable colour instead of transparent text */
 @supports not ((-webkit-background-clip: text) or (background-clip: text)) {
   html .metric-num.gp-hero-num.gp-hero-num { color: var(--gp-mid) !important; background-image: none !important; animation: none; }

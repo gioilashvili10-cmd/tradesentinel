@@ -84,11 +84,15 @@ export interface DisplayPrefs {
   winRateStyle: WinRateStyle;
   /** Look of the other stat tiles (Expectancy, Max Win …). */
   statStyle: WinRateStyle;
+  /** Ink of the big P&L figure (losses keep the loss colour). */
+  pnlInk: PnlInk;
 }
+
+export type PnlInk = "indigo" | "black";
 
 const KEY = "ts:display-prefs:v1";
 /* Default look for everyone who has not chosen their own: solid tiles, still cards, badge win rate, segment tiles, radar score. */
-const DEFAULTS: DisplayPrefs = { numFontAll: "default", numFonts: {}, winRateStyle: "badge", statStyle: "segments", cardStyle: "solid", cardMotion: "off", scoreStyle: "radar" };
+const DEFAULTS: DisplayPrefs = { numFontAll: "default", numFonts: {}, winRateStyle: "badge", statStyle: "segments", cardStyle: "solid", cardMotion: "off", scoreStyle: "radar", pnlInk: "indigo" };
 const EVT = "ts:display-prefs-change";
 
 const fontIds = new Set(NUM_FONTS.map((f) => f.id));
@@ -111,6 +115,7 @@ function sanitize(raw: unknown): DisplayPrefs {
     cardMotion: CARD_MOTIONS.some((m) => m.id === r.cardMotion) ? (r.cardMotion as CardMotion) : DEFAULTS.cardMotion,
     statStyle: styleIds.has(r.statStyle as WinRateStyle) ? (r.statStyle as WinRateStyle) : DEFAULTS.statStyle,
     winRateStyle: styleIds.has(r.winRateStyle as WinRateStyle) ? (r.winRateStyle as WinRateStyle) : DEFAULTS.winRateStyle,
+    pnlInk: r.pnlInk === "black" ? "black" : DEFAULTS.pnlInk,
   };
 }
 
@@ -126,6 +131,7 @@ const canon = (p: DisplayPrefs) =>
     cardStyle: p.cardStyle,
     cardMotion: p.cardMotion,
     scoreStyle: p.scoreStyle,
+    pnlInk: p.pnlInk,
   });
 function loadSavedSnap(): string {
   try {

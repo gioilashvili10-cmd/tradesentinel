@@ -203,9 +203,16 @@ export function heroInkVars(bgColor: string, negColor: string): { inkLight: bool
     ink = recipe(k);
     if (ink.every((c) => contrastRatio(c, bgColor) >= 3.2)) break;
   }
+  // the indigo P&L ink (Appearance → P&L figure): same fall-off from a lighter top to a deep bottom, same contrast rule
+  const indBase = inkLight ? ["#dcd6ff", "#ab9dff", "#7b68f2"] : ["#4b39c9", "#31209f", "#1d0f6e"];
+  let ind = indBase;
+  for (let k = 0; k <= 0.9; k += 0.05) {
+    ind = indBase.map((c) => mixHex(c, inkLight ? "#ffffff" : "#050208", k));
+    if (ind.every((c) => contrastRatio(c, bgColor) >= 3.2)) break;
+  }
   return {
     inkLight,
-    vars: { "--gp-neg-top": ink[0], "--gp-neg-mid": ink[1], "--gp-neg-bot": ink[2] },
+    vars: { "--gp-neg-top": ink[0], "--gp-neg-mid": ink[1], "--gp-neg-bot": ink[2], "--gp-ind-top": ind[0], "--gp-ind-mid": ind[1], "--gp-ind-bot": ind[2] },
   };
 }
 
