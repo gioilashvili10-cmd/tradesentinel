@@ -968,7 +968,14 @@ html body .es .es-nav .es-link, html body .es .es-nav .es-login { color: rgba(23
 /* header without the oval frames: the words sit straight on the artwork, with a soft light halo so they stay readable over the dark waves */
 html body .es .es-nav:not(.is-scrolled) .es-links, html body .es .es-nav:not(.is-scrolled) .es-nav-r,
 html body .es .es-nav:not(.is-scrolled) .es-brand-mark-link, html body .es .es-nav:not(.is-scrolled) .es-burger, html body .es .es-nav .es-burger { background: none; box-shadow: none; border: 0; }
-html body .es .es-nav:not(.is-scrolled) .es-link, html body .es .es-nav:not(.is-scrolled) .es-login, html body .es .es-nav:not(.is-scrolled) .es-nav-cta {
-  color: #101116 !important; font-weight: 600; text-shadow: 0 0 2px #fff, 0 0 6px rgba(255, 255, 255, .98), 0 0 14px rgba(255, 255, 255, .9), 0 0 26px rgba(255, 255, 255, .7) !important; }
-html body .es .es-nav:not(.is-scrolled) .es-nav-cta svg, html body .es .es-nav:not(.is-scrolled) .es-burger svg { filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 7px rgba(255, 255, 255, .9)); }
-html body .es .es-nav:not(.is-scrolled) .es-brand-mark-link img { filter: drop-shadow(0 0 5px rgba(255, 255, 255, .95)) drop-shadow(0 0 12px rgba(255, 255, 255, .7)); }
+/* no halo. The header paints white with "difference" instead: it reads black over the light paper and white over the dark waves,
+   pixel by pixel, whatever the screen shape puts behind it. (On .es-nav itself, so it blends with the page below.) */
+.es .es-nav:not(.is-scrolled) { mix-blend-mode: difference; }
+html body .es .es-nav:not(.is-scrolled) .es-link, html body .es .es-nav:not(.is-scrolled) .es-login, html body .es .es-nav:not(.is-scrolled) .es-nav-cta,
+html body .es .es-nav:not(.is-scrolled) .es-link:hover, html body .es .es-nav:not(.is-scrolled) .es-link.is-active {
+  color: #fff !important; font-weight: 600; text-shadow: none !important; }
+html body .es .es-nav:not(.is-scrolled) .es-link:hover, html body .es .es-nav:not(.is-scrolled) .es-login:hover, html body .es .es-nav:not(.is-scrolled) .es-nav-cta:hover { opacity: .72; }
+html body .es .es-nav:not(.is-scrolled) .es-brand-mark-link img { filter: invert(1); } /* the black mark, turned white for the same blend */
+html body .es .es-nav:not(.is-scrolled) .es-burger span, html body .es .es-nav:not(.is-scrolled) .es-burger span::before, html body .es .es-nav:not(.is-scrolled) .es-burger span::after { background-color: #fff; }
+html body .es .es-nav:not(.is-scrolled) .es-burger[aria-expanded="true"] span { background-color: transparent; }
+.es .es-nav:not(.is-scrolled) :focus-visible { outline-color: rgba(255, 255, 255, .7) !important; } /* a dark ring would vanish under the blend */
