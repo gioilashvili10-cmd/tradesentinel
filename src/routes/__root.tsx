@@ -43,6 +43,7 @@ import { pullReviewsFromCloud } from "@/lib/reviews";
 import { pullAnalysesFromCloud } from "@/lib/analyses";
 
 import { migrateLegacyKeysTo } from "@/lib/storage";
+import { isOnboardingPending } from "@/lib/onboardingProfile";
 
 function NotFoundComponent() {
   return (
@@ -85,6 +86,10 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 /** Pages search engines should read. Their text is in the first HTML the server sends (under the loading screen). */
 const SEO_PATHS = new Set(["/", "/terms", "/privacy", "/refunds"]);
 const PUBLIC_PATHS = new Set(["/", "/auth", "/reset-password", "/terms", "/privacy", "/refunds", "/thank-you"]);
+
+/** Pages a brand-new account may visit before onboarding (paying and reading the legal pages come first). */
+const onboardingExempt = (path: string) =>
+  path === "/onboarding" || path === "/thank-you" || path === "/reset-password" || path === "/terms" || path === "/privacy" || path === "/refunds" || path.startsWith("/checkout");
 
 let islTimer: number | undefined; // the island's hold-open timer
 
@@ -277,21 +282,25 @@ function RootComponent() {
         navigate({ to: "/checkout/$cycle", params: { cycle: pendingCycle }, replace: true });
         return;
       }
-      navigate({ to: "/dashboard", replace: true });
+      navigate({ to: isOnboardingPending(session) ? "/onboarding" : "/dashboard", replace: true });
+      return;
+    }
+    if (sessionUserId && isOnboardingPending(session) && !onboardingExempt(pathname)) {
+      navigate({ to: "/onboarding", replace: true });
       return;
     }
     if (sessionUserId && pathname === "/") {
       navigate({ to: "/dashboard", replace: true });
     }
-  }, [sessionUserId, pathname, ready, navigate]);
+  }, [sessionUserId, session, pathname, ready, navigate]);
 
 
-  const bare = !session || pathname === "/" || pathname === "/thank-you";
+  const bare = !session || pathname === "/" || pathname === "/thank-you" || pathname === "/onboarding";
 
   // Hold the paint until auth resolves, and while a signed-in user is being
   // redirected off a public route. Prevents the landing page from flashing
   // before the redirect to /dashboard kicks in.
-  const redirecting = ready && !!sessionUserId && (pathname === "/" || pathname === "/auth");
+  const redirecting = ready && !!sessionUserId && (pathname === "/" || pathname === "/auth" || (isOnboardingPending(session) && !onboardingExempt(pathname)));
   const booting = ready && !!sessionUserId && bootedFor !== sessionUserId;
   const showLoader = !ready || redirecting || booting;
 

@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Camera, Loader2, Save, Trash2, Upload, User as UserIcon } from "lucide-react";
 import { toast } from "@/lib/island-toast";
@@ -338,6 +338,13 @@ function SettingsPage() {
             </button>
           ))}
         </div>
+      </section>
+      <section className="mt-6 rounded-2xl border border-border/60 bg-card/60 p-6 backdrop-blur">
+        <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">{t("Onboarding")}</h2>
+        <p className="mt-2 text-xs text-muted-foreground">{t("Go through the setup questions again and update your answers.")}</p>
+        <Button asChild variant="outline" size="sm" className="mt-4">
+          <Link to="/onboarding" search={{ restart: true }}>{t("Restart onboarding")}</Link>
+        </Button>
       </section>
           <div className="mt-6"><DesktopAppCard /></div>
         </TabsContent>

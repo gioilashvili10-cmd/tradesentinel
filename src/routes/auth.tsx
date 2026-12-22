@@ -101,7 +101,8 @@ function AuthPage() {
         try { sessionStorage.removeItem("ts:postAuthCheckout"); } catch {}
       }, 1000);
     } else {
-      navigate({ to: isNew ? "/thank-you" : "/dashboard" });
+      // the onboarding page sends anyone who does not need it straight on to the dashboard
+      navigate({ to: isNew ? "/onboarding" : "/dashboard" });
     }
   }
 

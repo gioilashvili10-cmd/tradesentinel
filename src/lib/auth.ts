@@ -14,6 +14,8 @@ export interface Session {
   createdAt?: string;
   /** True once the first-run welcome has been shown/dismissed for this account. */
   welcomed?: boolean;
+  /** True once onboarding has been completed or skipped for this account. */
+  onboarded?: boolean;
 }
 
 const SESSION_KEY = "ts-session-v1";
@@ -64,6 +66,10 @@ function sessionFromSupabaseUser(
   try {
     welcomedLocal = typeof window !== "undefined" && window.localStorage.getItem(`ts:welcomed:${user.id}`) === "1";
   } catch { /* storage blocked */ }
+  let onboardedLocal = false;
+  try {
+    onboardedLocal = typeof window !== "undefined" && window.localStorage.getItem(`ts:onboarded:${user.id}`) === "1";
+  } catch { /* storage blocked */ }
   return {
     userId: user.id,
     email: user.email ?? "",
@@ -71,11 +77,12 @@ function sessionFromSupabaseUser(
     avatarUrl,
     createdAt: user.created_at ?? undefined,
     welcomed: meta.ts_welcomed === true || welcomedLocal,
+    onboarded: meta.ts_onboarded === true || onboardedLocal,
   };
 }
 
 const sameSession = (a: Session | null, b: Session | null) =>
-  !!a && !!b && a.userId === b.userId && a.email === b.email && a.fullName === b.fullName && (a.avatarUrl ?? null) === (b.avatarUrl ?? null) && a.createdAt === b.createdAt && !!a.welcomed === !!b.welcomed;
+  !!a && !!b && a.userId === b.userId && a.email === b.email && a.fullName === b.fullName && (a.avatarUrl ?? null) === (b.avatarUrl ?? null) && a.createdAt === b.createdAt && !!a.welcomed === !!b.welcomed && !!a.onboarded === !!b.onboarded;
 
 /** Make the cached session match this Supabase user, then refine it with the profile row (the saved source of truth). */
 function commitUser(user: { id: string; email?: string | null; created_at?: string | null; user_metadata?: Record<string, unknown> | null }) {
@@ -111,6 +118,18 @@ export async function markWelcomed(userId: string): Promise<void> {
   try {
     await supabase.auth.updateUser({ data: { ts_welcomed: true } });
   } catch { /* offline: the local flag still stops it from showing again here */ }
+}
+
+/** Onboarding is over (finished or skipped). It also stands in for the old first-run welcome, so both flags are set together. */
+export function markOnboarded(userId: string): void {
+  try {
+    window.localStorage.setItem(`ts:onboarded:${userId}`, "1");
+    window.localStorage.setItem(`ts:welcomed:${userId}`, "1");
+  } catch { /* storage blocked */ }
+  const cur = readCachedSession();
+  if (cur && cur.userId === userId) writeCachedSession({ ...cur, onboarded: true, welcomed: true });
+  // not awaited: a slow network must not hold the person on the last screen (the local flags already apply)
+  void supabase.auth.updateUser({ data: { ts_onboarded: true, ts_welcomed: true } }).catch(() => {});
 }
 
 /** Save the name the user picked. Written where Google sign-in cannot overwrite it. */

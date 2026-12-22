@@ -645,6 +645,51 @@ export type Database = {
         }
         Relationships: []
       }
+      user_onboarding: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          current_step: number
+          discovery_source: string | null
+          experience_level: string | null
+          goals: string[]
+          markets: string[]
+          onboarding_completed: boolean
+          platforms: string[]
+          skipped: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          current_step?: number
+          discovery_source?: string | null
+          experience_level?: string | null
+          goals?: string[]
+          markets?: string[]
+          onboarding_completed?: boolean
+          platforms?: string[]
+          skipped?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          current_step?: number
+          discovery_source?: string | null
+          experience_level?: string | null
+          goals?: string[]
+          markets?: string[]
+          onboarding_completed?: boolean
+          platforms?: string[]
+          skipped?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string

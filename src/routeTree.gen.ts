@@ -19,6 +19,7 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DisciplineRouteImport } from './routes/discipline'
 import { Route as LogRouteImport } from './routes/log'
 import { Route as NewsRouteImport } from './routes/news'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RefundsRouteImport } from './routes/refunds'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -80,6 +81,11 @@ const LogRoute = LogRouteImport.update({
 const NewsRoute = NewsRouteImport.update({
   id: '/news',
   path: '/news',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -155,6 +161,7 @@ export interface FileRoutesByFullPath {
   '/discipline': typeof DisciplineRoute
   '/log': typeof LogRoute
   '/news': typeof NewsRoute
+  '/onboarding': typeof OnboardingRoute
   '/privacy': typeof PrivacyRoute
   '/refunds': typeof RefundsRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -179,6 +186,7 @@ export interface FileRoutesByTo {
   '/discipline': typeof DisciplineRoute
   '/log': typeof LogRoute
   '/news': typeof NewsRoute
+  '/onboarding': typeof OnboardingRoute
   '/privacy': typeof PrivacyRoute
   '/refunds': typeof RefundsRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -204,6 +212,7 @@ export interface FileRoutesById {
   '/discipline': typeof DisciplineRoute
   '/log': typeof LogRoute
   '/news': typeof NewsRoute
+  '/onboarding': typeof OnboardingRoute
   '/privacy': typeof PrivacyRoute
   '/refunds': typeof RefundsRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -230,6 +239,7 @@ export interface FileRouteTypes {
     | '/discipline'
     | '/log'
     | '/news'
+    | '/onboarding'
     | '/privacy'
     | '/refunds'
     | '/reset-password'
@@ -254,6 +264,7 @@ export interface FileRouteTypes {
     | '/discipline'
     | '/log'
     | '/news'
+    | '/onboarding'
     | '/privacy'
     | '/refunds'
     | '/reset-password'
@@ -278,6 +289,7 @@ export interface FileRouteTypes {
     | '/discipline'
     | '/log'
     | '/news'
+    | '/onboarding'
     | '/privacy'
     | '/refunds'
     | '/reset-password'
@@ -303,6 +315,7 @@ export interface RootRouteChildren {
   DisciplineRoute: typeof DisciplineRoute
   LogRoute: typeof LogRoute
   NewsRoute: typeof NewsRoute
+  OnboardingRoute: typeof OnboardingRoute
   PrivacyRoute: typeof PrivacyRoute
   RefundsRoute: typeof RefundsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -387,6 +400,13 @@ declare module '@tanstack/react-router' {
       path: '/news'
       fullPath: '/news'
       preLoaderRoute: typeof NewsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -487,6 +507,7 @@ const rootRouteChildren: RootRouteChildren = {
   DisciplineRoute: DisciplineRoute,
   LogRoute: LogRoute,
   NewsRoute: NewsRoute,
+  OnboardingRoute: OnboardingRoute,
   PrivacyRoute: PrivacyRoute,
   RefundsRoute: RefundsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
