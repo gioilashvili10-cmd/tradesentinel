@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { startAuthArt } from "./authArt";
+import { startAuthArt } from "./artScene";
 
 /** Animated paper-cut backdrop for the sign-in page. Falls back to the static CSS photo without WebGL2. */
 export function AuthArt() {
