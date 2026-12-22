@@ -397,7 +397,7 @@ html.es-light { scroll-padding-top: 96px; }
 .es-sec.is-tint { background: rgba(247,247,249,.5); }
 .es-foot { background: rgba(255,255,255,.9); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .es-close { background: transparent; }
-.es-close::before { content: ""; position: absolute; inset: 0; z-index: 0; background: url(/landing/realm-bg-2k.webp) 50% 80% / cover no-repeat; background-image: -webkit-image-set(url(/landing/realm-bg-2k.webp) 1x, url(/landing/realm-bg-4k.webp) 2x); background-image: image-set(url(/landing/realm-bg-2k.webp) 1x, url(/landing/realm-bg-4k.webp) 2x); -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0,0,0,.5) 34%, #000 74%, #000 90%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0%, rgba(0,0,0,.5) 34%, #000 74%, #000 90%, transparent 100%); }
+.es-close::before { content: ""; position: absolute; inset: 0; z-index: 0; background: url(/landing/hero/full.webp) 50% 80% / cover no-repeat; -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0,0,0,.5) 34%, #000 74%, #000 90%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0%, rgba(0,0,0,.5) 34%, #000 74%, #000 90%, transparent 100%); }
 .es-close::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(62% 58% at 50% 44%, rgba(255,255,255,.88), rgba(255,255,255,.4) 55%, rgba(255,255,255,0) 82%); }
 html body .es .es-close .lead { color: #44445a !important; }
 
@@ -624,16 +624,6 @@ html body .es .es-hero-panel .es-eyebrow { color: var(--nm-ink2) !important; tex
 html body .es .es-hero-panel .es-hero-note { color: var(--nm-ink) !important; text-shadow: 1px 1px 1px var(--nm-hi) !important; }
 html body .es .es-hero-panel .es-hero-note svg { color: #1f7a63 !important; }
 
-/* ---------- hero: fills the whole screen. The picture is animated by HeroBackdrop (WebGL canvas, z-index -1); this ::before is the same
-   picture as the first-paint / no-WebGL fallback and only drifts closer slowly when the canvas is not running ---------- */
-.es-hero-panel { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; background: none; }
-.es-hero-panel::before { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none; transform-origin: 56% 72%;
-  background: #eef0f4 url(/landing/realm-bg-2k.webp) 50% 35% / cover no-repeat; background-image: -webkit-image-set(url(/landing/realm-bg-2k.webp) 1x, url(/landing/realm-bg-4k.webp) 2x); background-image: image-set(url(/landing/realm-bg-2k.webp) 1x, url(/landing/realm-bg-4k.webp) 2x);
-  animation: es-drift 34s ease-in-out infinite alternate; will-change: transform; }
-@keyframes es-drift { from { transform: scale(1.02); } to { transform: scale(1.08); } }
-.es-hero-panel:has(.es-hero-canvas.is-on)::before { animation: none; }
-@media (max-width: 820px) { .es-hero-panel::before { background-position: 50% 50%; } }
-@media (prefers-reduced-motion: reduce) { .es-hero-panel::before { animation: none; transform: scale(1.04); } }
 
 /* ---------- guarantee line: "!" info button + trust panel ---------- */
 .es .es-guar-wrap { position: relative; display: flex; justify-content: center; }
@@ -866,8 +856,56 @@ html body .es .es-hero-panel .es-hero-note svg { color: #2f8f6f !important; widt
 .es .es-hero-panel .es-hero-note span + span::before { content: ""; width: 3px; height: 3px; border-radius: 50%; background: rgba(17, 18, 24, .32); margin-right: 8px; flex: none; }
 @media (max-width: 560px) { .es .es-hero-panel .es-hero-note span + span::before { display: none; } .es .es-hero-panel .es-hero-cta .es-btn { flex: 1 1 100%; justify-content: center; } }
 
-/* ---------- hero: still photo only (no WebGL, no animation: light on weak PCs). The 3D scene lives in hero3d.ts / HeroScene.tsx, unused for now ---------- */
-.es-hero-panel::before { animation: none; will-change: auto; }
+
+/* ---------- hero: fills the whole screen; the layered, gently floating picture is HeroArt ---------- */
+.es-hero-panel { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; background: none; }
+
+.es-art { position: absolute; inset: 0; z-index: -2; overflow: hidden; pointer-events: none; container-type: size; background: #eef0f3; user-select: none; }
+.es-art-p { position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+  --w: max(100cqw, 177.78cqh); width: var(--w); height: calc(var(--w) * .5625); left: calc((100cqw - var(--w)) * .5); top: calc((100cqh - var(--w) * .5625) * .5); }
+.es .es-art img { display: block; position: absolute; max-width: none; }
+.es .es-art .es-art-bg { left: 0; top: 0; width: 100%; height: 100%; }
+.es .es-art .es-art-br .es-art-bg { display: none; } /* wide screens: one background is enough */
+.es-art-f { left: var(--x); top: var(--y); height: auto; will-change: transform; animation: es-float 14s ease-in-out infinite; }
+.es-art.is-paused .es-art-f { animation-play-state: paused; }
+@media (orientation: landscape) { .es-art-f { left: var(--wx, var(--x)); top: var(--wy, var(--y)); } }
+/* the scale never drops below 1.02, so a drifting form keeps covering the spot it was cut from */
+@keyframes es-float {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1.025); }
+  35% { transform: translate3d(var(--dx), var(--dy), 0) rotate(var(--r)) scale(1.055); }
+  70% { transform: translate3d(calc(var(--dx) * -.55), calc(var(--dy) * -.3), 0) rotate(calc(var(--r) * -.6)) scale(1.03); }
+}
+/* the two forms that touch the picture's edge only move outwards, so their flat side never shows */
+.es .es-art .es-art-f-c { animation-name: es-float-l; }
+.es .es-art .es-art-f-d { animation-name: es-float-r; }
+@keyframes es-float-l {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.03); }
+  50% { transform: translate3d(var(--dx), var(--dy), 0) scale(1.07); }
+}
+@keyframes es-float-r {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.03); }
+  50% { transform: translate3d(var(--dx), var(--dy), 0) scale(1.07); }
+}
+@media (orientation: portrait) {
+  .es-art-p { --w: min(180cqw, 1100px); }
+  .es-art-tl { left: 0; top: 0; -webkit-mask-image: radial-gradient(90% 100% at 0 0, #000 62%, transparent 90%); mask-image: radial-gradient(90% 100% at 0 0, #000 62%, transparent 90%); }
+  .es-art-br { left: auto; right: 0; top: auto; bottom: 0; -webkit-mask-image: radial-gradient(90% 100% at 100% 100%, #000 62%, transparent 90%); mask-image: radial-gradient(90% 100% at 100% 100%, #000 62%, transparent 90%); }
+  .es .es-art .es-art-br .es-art-bg { display: block; }
+}
+@media (orientation: portrait) and (max-width: 640px) {
+  .es .es-hero .es-hero-panel { padding-top: max(156px, 20svh); padding-bottom: max(150px, 18svh); }
+  .es .es-hero-panel .es-hero-note { background: rgba(255, 255, 255, .9); }
+}
+@media (prefers-reduced-motion: reduce) { .es .es-art .es-art-f { animation: none; } }
+html.perf-lite .es .es-art .es-art-f { animation: none; }
+
+/* the top-left corner of the picture is dark: the links sit on a soft white chip so they stay readable */
+html body .es .es-nav:not(.is-scrolled) .es-links, html body .es .es-nav:not(.is-scrolled) .es-nav-r { padding: 2px 4px; border-radius: 999px; background: rgba(255, 255, 255, .84); box-shadow: 0 8px 22px -14px rgba(10, 12, 24, .45); }
+html body .es .es-nav .es-link, html body .es .es-nav .es-login { color: rgba(23, 24, 28, .66) !important; }
+@media (orientation: portrait) {
+  html body .es .es-nav:not(.is-scrolled) .es-brand-mark-link, html body .es .es-nav:not(.is-scrolled) .es-burger { background: rgba(255, 255, 255, .9); border-radius: 999px; box-shadow: 0 8px 22px -14px rgba(10, 12, 24, .5); }
+}
+@media (max-width: 820px) { html body .es .es-nav .es-links, html body .es .es-nav .es-nav-r { display: none; } }
 
 /* ---------- Platforms: endless neumorphic card rows ---------- */
 .es-plats { background: var(--nm, #e9ecf4); overflow: hidden; padding-bottom: clamp(28px, 4vw, 52px); }

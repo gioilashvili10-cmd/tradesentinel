@@ -14,6 +14,7 @@ import { Garland } from "./Garland";
 import { Snowfall } from "../Snowfall";
 import { VerifiedSeal } from "@/components/VerifiedSeal";
 import "./light.css";
+import { HeroArt } from "./HeroArt";
 
 export interface FaqItem { q: string; a: string }
 export type PlanId = "pro_monthly" | "pro_yearly";
@@ -162,6 +163,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
         <section className="es-hero" aria-labelledby="es-h1">
           <div className="es-frame">
             <div className="es-hero-panel is-photo">
+            <HeroArt />
             <div className="es-hero-grid">
               <div className="es-hero-copy">
                 <span className="es-badge" data-rv><i aria-hidden />Intelligent trading platform</span>
