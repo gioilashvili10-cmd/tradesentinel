@@ -116,9 +116,20 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
   const cents = String(Math.min(99, Math.max(0, Math.round((proShown - whole) * 100)))).padStart(2, "0");
   const planId: PlanId = cycle === "monthly" ? "pro_monthly" : "pro_yearly";
   const loading = pendingPlan === planId;
-  const proFeatures = cycle === "monthly"
-    ? ["Everything in Free", "Unlimited accounts", "Discipline checklist & streaks", "Session breakdown & appearance studio"]
-    : ["Everything in Pro Monthly", "Early access to new features", `Save ${money(Math.round((PRICES.monthly * 12 - PRICES.yearly) * 100) / 100)} vs monthly`];
+  // both periods are laid out on top of each other and only one is shown, so the card never changes size on the switch
+  // (a size change makes the garland around it rebuild)
+  const proPlans = [
+    {
+      id: "monthly",
+      sub: `${CARD_TRIAL_DAYS}-day free trial for new accounts (card required). Cancel anytime.`,
+      features: ["Everything in Free", "Unlimited accounts", "Discipline checklist & streaks", "Session breakdown & appearance studio"],
+    },
+    {
+      id: "yearly",
+      sub: `Equivalent to ${money(YEARLY_PER_MONTH)}/month, billed once a year.`,
+      features: ["Everything in Pro Monthly", "Early access to new features", `Save ${money(Math.round((PRICES.monthly * 12 - PRICES.yearly) * 100) / 100)} vs monthly`],
+    },
+  ];
 
   return (
     <div className="es" ref={root}>
@@ -308,8 +319,12 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
                 <Garland />
                 <div className="es-plan-top"><span>Pro</span><span className={`es-badge${cycle === "yearly" ? " is-on" : ""}`}>Best value · Save {YEARLY_SAVING_PCT}%</span></div>
                 <div className="es-amt"><b>${whole}<small>.{cents}</small></b><span>/ {cycle === "monthly" ? "mo" : "yr"}</span>{cycle === "yearly" && <s>{money(PRICES.monthly * 12)}</s>}</div>
-                <p key={cycle} className="es-plan-sub es-swap">{cycle === "monthly" ? `${CARD_TRIAL_DAYS}-day free trial for new accounts (card required). Cancel anytime.` : `Equivalent to ${money(YEARLY_PER_MONTH)}/month, billed once a year.`}</p>
-                <ul key={`l${cycle}`} className="es-swap">{proFeatures.map((f) => <li key={f}><Tick />{f}</li>)}</ul>
+                <div className="es-stack">
+                  {proPlans.map((p) => <p key={p.id} className={`es-plan-sub ${p.id === cycle ? "es-swap" : "es-off"}`}>{p.sub}</p>)}
+                </div>
+                <div className="es-stack">
+                  {proPlans.map((p) => <ul key={p.id} className={p.id === cycle ? "es-swap" : "es-off"}>{p.features.map((f) => <li key={f}><Tick />{f}</li>)}</ul>)}
+                </div>
                 <button className="es-btn es-btn-dark es-btn-block" disabled={loading} onClick={() => onStartTrial(planId)}>{loading ? "Opening checkout…" : "Get Pro"}</button>
               </div>
             </div>

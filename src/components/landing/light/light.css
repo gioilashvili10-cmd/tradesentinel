@@ -273,6 +273,8 @@ html body .es .es-step-n { color: #fff !important; }
 .es-plan li { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; line-height: 1.4; }
 .es-plan li svg { flex: none; width: 18px; height: 18px; margin-top: 1px; padding: 3px; border-radius: 6px; background: var(--bg2); stroke: #111; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; } .es-plan.is-pro li svg { background: #111; stroke: #fff; }
 .es-swap { animation: es-swap .35s var(--ease-out); } @keyframes es-swap { from { opacity: 0; transform: translateY(6px); } }
+.es-stack { display: grid; } .es-stack > * { grid-area: 1 / 1; align-self: start; } .es-stack > .es-off { visibility: hidden; }
+.es-plan .es-amt { white-space: nowrap; }
 .es-guar { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 22px; font-size: 13.5px; color: var(--ink3) !important; }
 .es-guar svg { width: 16px; height: 16px; color: var(--green) !important; }
 
