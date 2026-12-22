@@ -251,7 +251,7 @@ function Editor({ session }: { session: Session }) {
         </div>
       </Card>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
         <Card className="p-4 sm:p-5">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold">Page Content</h2>
@@ -270,14 +270,14 @@ function Editor({ session }: { session: Session }) {
             <h2 className="text-base font-semibold">Live Preview</h2>
             <Segment value={device} onChange={setDevice} options={[["desktop", <><Monitor className="mr-1 inline h-3.5 w-3.5" />Desktop</>], ["phone", <><Smartphone className="mr-1 inline h-3.5 w-3.5" />Phone</>]]} />
           </div>
-          <div className={`mx-auto overflow-hidden border border-border shadow-xl ${device === "phone" ? "max-w-[21.875rem] rounded-[1.875rem]" : "w-full rounded-xl"}`}>
+          <div className={`mx-auto overflow-hidden border border-border shadow-xl ${device === "phone" ? "max-w-[19.375rem] rounded-[1.875rem]" : "w-full rounded-xl"}`}>
             <div className="flex items-center gap-2 border-b border-border bg-muted px-3 py-2">
               <span className="flex gap-1.5">{["#ff5f57", "#febc2e", "#28c840"].map((c) => <i key={c} className="h-2.5 w-2.5 rounded-full" style={{ background: c }} />)}</span>
               <span className="min-w-0 flex-1 truncate rounded-full bg-background px-3 py-0.5 text-center text-[0.6875rem] text-muted-foreground">{host}/@{draft.handle}</span>
             </div>
-            <div className="h-[37.5rem]">
+            <Screen {...(device === "phone" ? { w: 390, h: 780 } : { w: 1280, h: 720 })}>
               <BioView data={previewData} handle={draft.handle} stats={stats} views={views} mode="preview" />
-            </div>
+            </Screen>
           </div>
         </Card>
       </div>
@@ -300,6 +300,30 @@ function Editor({ session }: { session: Session }) {
         </div>,
         document.body,
       )}
+    </div>
+  );
+}
+
+/** A real screen drawn to scale: laid out at w×h (what a visitor's PC or phone shows), then shrunk to fit the column.
+ *  The app's sizes are rem and follow the window, so the screen is measured in the same unit to keep its proportions. */
+function Screen({ w, h, children }: { w: number; h: number; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [fitted, setFitted] = useState({ unit: 1, scale: 0 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      const unit = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
+      setFitted({ unit, scale: el.clientWidth / (w * unit) });
+    };
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    fit();
+    return () => ro.disconnect();
+  }, [w]);
+  return (
+    <div ref={ref} className="relative w-full overflow-hidden" style={{ aspectRatio: `${w} / ${h}` }}>
+      <div className="absolute left-0 top-0" style={{ width: w * fitted.unit, height: h * fitted.unit, transform: `scale(${fitted.scale})`, transformOrigin: "0 0" }}>{children}</div>
     </div>
   );
 }
