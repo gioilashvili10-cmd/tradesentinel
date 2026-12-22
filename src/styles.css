@@ -2810,6 +2810,8 @@ html .au .au-foot { color: rgba(20, 22, 27, 0.42) !important; }
   .au-card { background: rgba(255, 255, 255, 0.86); }
   html .au .au-brand { color: #14161b !important; }
   .au .au-mark img { filter: invert(1) brightness(0.2); }
+  /* the animated dark layers can slide under the logo, so it gets its own soft pill */
+  .au .au-brand { padding: 6px 12px 6px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.82); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 1px 0 #fff inset, 0 6px 18px -8px rgba(20, 24, 34, 0.35); }
   .au-foot { left: 0; right: 0; width: auto; max-width: none; }
 }
 

@@ -252,6 +252,10 @@ export function startAuthArt(host: HTMLElement): (() => void) | null {
   };
   const cLayers = mk(0), cSmoke = mk(1), cBlobs = mk(2);
   const cleanupDom = () => [cLayers, cSmoke, cBlobs].forEach((c) => c.remove());
+  const release = () => {
+    // give the GPU contexts back right away (browsers only allow ~16 live at once)
+    for (const g of [gl1, gl2]) g?.getExtension("WEBGL_lose_context")?.loseContext();
+  };
   let gl1: WebGL2RenderingContext | null = null;
   let gl2: WebGL2RenderingContext | null = null;
   let pL: WebGLProgram, pB: WebGLProgram;
@@ -263,6 +267,7 @@ export function startAuthArt(host: HTMLElement): (() => void) | null {
     pB = program(gl2, BLOB_FRAG);
   } catch (e) {
     console.warn("auth art unavailable", e);
+    release();
     cleanupDom();
     return null;
   }
@@ -290,6 +295,10 @@ export function startAuthArt(host: HTMLElement): (() => void) | null {
   let view = { x: 0, y: 0, w: 1, h: 1 }; // art units visible
   let scale = 1, offX = 0, offY = 0; // css px per art unit and where art (0,0) sits
   const par = { x: 0, y: 0, tx: 0, ty: 0 };
+  const reduce = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  let raf = 0;
+  let stopped = false;
+  let started = false;
 
   const resize = () => {
     const r = host.getBoundingClientRect();
@@ -306,6 +315,10 @@ export function startAuthArt(host: HTMLElement): (() => void) | null {
     offX = (W - ART_W * scale) * posX;
     offY = (H - scale) / 2;
     view = { x: -offX / scale, y: -offY / scale, w: W / scale, h: H / scale };
+    if (reduce && started) {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(frame);
+    }
   };
   resize();
   const ro = new ResizeObserver(resize);
@@ -317,10 +330,8 @@ export function startAuthArt(host: HTMLElement): (() => void) | null {
   };
   window.addEventListener("pointermove", onMove, { passive: true });
 
-  const reduce = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  let raf = 0;
-  let stopped = false;
   const t0 = performance.now();
+  const mats = new Float32Array(9 * 9);
   let lastFrame = 0, slowMs = 16, seen = 0;
 
   const drawSmoke = (t: number) => {
@@ -414,7 +425,6 @@ export function startAuthArt(host: HTMLElement): (() => void) | null {
     gl2!.uniform2f(uB("uRes"), pw, ph);
     gl2!.uniform4f(uB("uView"), view.x, view.y, view.w, view.h);
     gl2!.uniform2f(uB("uPar"), par.x, par.y);
-    const mats = new Float32Array(9 * 9);
     BLOBS.forEach((b, i) => {
       const sp = b[11];
       const ph0 = i * 1.7;
@@ -429,7 +439,7 @@ export function startAuthArt(host: HTMLElement): (() => void) | null {
 
     // frame-time watchdog: if the first second is slow, render at a lower resolution (the canvases are scaled by CSS)
     const stamp = performance.now();
-    if (lastFrame) {
+    if (lastFrame && stamp - lastFrame < 250) {
       slowMs = slowMs * 0.9 + (stamp - lastFrame) * 0.1;
       if (++seen > 30 && slowMs > 26 && quality > 0.5) {
         quality = Math.max(0.5, quality * 0.75);
@@ -442,6 +452,15 @@ export function startAuthArt(host: HTMLElement): (() => void) | null {
 
     if (!reduce) raf = requestAnimationFrame(frame);
   };
+  const onLost = (e: Event) => {
+    e.preventDefault();
+    stopped = true;
+    cancelAnimationFrame(raf);
+    cleanupDom();
+  };
+  cLayers.addEventListener("webglcontextlost", onLost);
+  cBlobs.addEventListener("webglcontextlost", onLost);
+  started = true;
   raf = requestAnimationFrame(frame);
 
   return () => {
@@ -449,6 +468,9 @@ export function startAuthArt(host: HTMLElement): (() => void) | null {
     cancelAnimationFrame(raf);
     ro.disconnect();
     window.removeEventListener("pointermove", onMove);
+    cLayers.removeEventListener("webglcontextlost", onLost);
+    cBlobs.removeEventListener("webglcontextlost", onLost);
+    release();
     cleanupDom();
   };
 }
