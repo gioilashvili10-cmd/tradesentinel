@@ -64,13 +64,24 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   console.error(error);
   const router = useRouter();
+  // After a new version is published, a tab that was already open asks for code files that no longer exist. Only a full
+  // reload fixes that, so do it once by itself instead of showing this screen.
+  const staleFiles = /dynamically imported module|importing a module script failed|unable to preload/i.test(String((error as Error | undefined)?.message ?? error));
+  useEffect(() => {
+    if (!staleFiles) return;
+    try {
+      if (Date.now() - Number(sessionStorage.getItem("ts:chunk-reload") || 0) < 20_000) return; // don't loop
+      sessionStorage.setItem("ts:chunk-reload", String(Date.now()));
+    } catch { return; }
+    window.location.reload();
+  }, [staleFiles]);
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">This page didn't load</h1>
         <p className="mt-2 text-sm text-muted-foreground">Try refreshing.</p>
         <button
-          onClick={() => { router.invalidate(); reset(); }}
+          onClick={() => { if (staleFiles) { window.location.reload(); return; } router.invalidate(); reset(); }}
           className="btn-3d mt-6 inline-flex items-center justify-center rounded-full px-5 py-2 text-sm font-semibold"
         >
           Try again
@@ -300,7 +311,11 @@ function RootComponent() {
   // Hold the paint until auth resolves, and while a signed-in user is being
   // redirected off a public route. Prevents the landing page from flashing
   // before the redirect to /dashboard kicks in.
-  const redirecting = ready && !!sessionUserId && (pathname === "/" || pathname === "/auth" || (isOnboardingPending(session) && !onboardingExempt(pathname)));
+  // Signed out on a private page (signed out in another tab, session expired): cover until the sign-in page is really on
+  // screen, so the private page is never drawn without its session.
+  const shownPathname = useRouterState({ select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname });
+  const leavingPrivate = ready && !session && (!PUBLIC_PATHS.has(pathname) || !PUBLIC_PATHS.has(shownPathname));
+  const redirecting = leavingPrivate || (ready && !!sessionUserId && (pathname === "/" || pathname === "/auth" || (isOnboardingPending(session) && !onboardingExempt(pathname))));
   const booting = ready && !!sessionUserId && bootedFor !== sessionUserId;
   const showLoader = !ready || redirecting || booting;
 

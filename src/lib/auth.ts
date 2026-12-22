@@ -302,7 +302,31 @@ export async function updatePassword(newPassword: string): Promise<void> {
   }
 }
 
+// From the moment "Sign out" is pressed until the sign-in page has loaded, the app on screen is left exactly as it is
+// (under a cover). Reacting to the vanishing session rebuilt the current page signed-out for a moment (flicker), and a
+// client-side redirect started loading just as the full reload cut it off ("This page didn't load").
+let leaving = false;
+
+/** A plain DOM cover, not part of React, so nothing happening underneath (re-renders, even an error) can show through. */
+function coverForSignOut() {
+  if (typeof document === "undefined") return;
+  const cover = document.createElement("div");
+  cover.setAttribute("role", "status");
+  cover.setAttribute("aria-label", "Signing out");
+  cover.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:var(--background,#0b0b0c);color:var(--foreground,#f5f5f4)";
+  const ring = document.createElement("span");
+  ring.style.cssText = "width:28px;height:28px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;opacity:.55";
+  cover.appendChild(ring);
+  document.body.appendChild(cover);
+  ring.animate?.([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], { duration: 700, iterations: Infinity });
+  // "Back" can restore this frozen page from the browser's memory: load it fresh instead.
+  window.addEventListener("pageshow", (e) => { if (e.persisted) window.location.reload(); });
+}
+
 export async function logout() {
+  if (leaving) return;
+  leaving = true;
+  coverForSignOut();
   const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
   // Ask Supabase to end the session, but never let a slow or stuck request keep the user signed in.
   try {
@@ -320,11 +344,12 @@ export async function logout() {
 }
 
 export function onAuthChange(handler: () => void): () => void {
-  window.addEventListener(EVT, handler);
-  window.addEventListener("storage", handler);
+  const listener = () => { if (!leaving) handler(); };
+  window.addEventListener(EVT, listener);
+  window.addEventListener("storage", listener);
   return () => {
-    window.removeEventListener(EVT, handler);
-    window.removeEventListener("storage", handler);
+    window.removeEventListener(EVT, listener);
+    window.removeEventListener("storage", listener);
   };
 }
 
