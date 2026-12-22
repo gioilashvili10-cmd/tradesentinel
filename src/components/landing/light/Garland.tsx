@@ -28,16 +28,27 @@ function rng(seed: number) {
 }
 
 /** The route around the card's edge, one point per pixel, with swags along the top and bottom. */
+type Piece = { id: number; a: number; b: number; rev: boolean };
+
 function buildRoute(W: number, H: number, r: number) {
   const pts: { x: number; y: number }[] = [];
-  const line = (x0: number, y0: number, x1: number, y1: number, sag = 0, swags = 1, wave = 0) => {
+  // The route is cut into eight pieces (four corners, four sides). The decoration of each piece is generated on its
+  // own and measured from its start, so when the card gets taller only the sides get longer and everything else
+  // stays exactly the same. Sides are measured from the top.
+  const pieces: Piece[] = [];
+  const seg = (id: number, rev: boolean, fn: () => void) => {
+    const a = pts.length;
+    fn();
+    pieces.push({ id, a, b: pts.length, rev });
+  };
+  const line = (x0: number, y0: number, x1: number, y1: number, sag = 0, swags = 1, wave = 0, waveFromEnd = false) => {
     const len = Math.hypot(x1 - x0, y1 - y0);
     const n = Math.max(1, Math.round(len));
     for (let i = 0; i < n; i++) {
       const u = i / n;
       const v = (u * swags) % 1;
       pts.push({
-        x: x0 + (x1 - x0) * u + wave * Math.sin(u * Math.PI * 5),
+        x: x0 + (x1 - x0) * u + wave * Math.sin((waveFromEnd ? len - u * len : u * len) * 0.05),
         y: y0 + (y1 - y0) * u + sag * Math.sin(Math.PI * v),
       });
     }
@@ -51,22 +62,23 @@ function buildRoute(W: number, H: number, r: number) {
   };
   const narrow = W < 460; // phones: shallower swags, so they stay clear of the text
   const x0 = PAD + INSET, y0 = PAD + INSET, x1 = PAD + W - INSET, y1 = PAD + H - INSET;
-  arc(x0 + r, y0 + r, Math.PI, 1.5 * Math.PI); // top-left corner
-  line(x0 + r, y0, x1 - r, y0, narrow ? 8 : 17, 2); // top: two swags, sagging down into the card
-  arc(x1 - r, y0 + r, 1.5 * Math.PI, 2 * Math.PI); // top-right corner
-  line(x1, y0 + r, x1, y1 - r, 0, 1, 3.2); // right side, with a gentle wave
-  arc(x1 - r, y1 - r, 0, 0.5 * Math.PI); // bottom-right corner
-  line(x1 - r, y1, x0 + r, y1, narrow ? 8 : 13, 2); // bottom: two swags, hanging below the card
-  arc(x0 + r, y1 - r, 0.5 * Math.PI, Math.PI); // bottom-left corner
-  line(x0, y1 - r, x0, y0 + r, 0, 1, 3.2); // left side
+  seg(0, false, () => arc(x0 + r, y0 + r, Math.PI, 1.5 * Math.PI)); // top-left corner
+  seg(1, false, () => line(x0 + r, y0, x1 - r, y0, narrow ? 8 : 17, 2)); // top: two swags, sagging down into the card
+  seg(2, false, () => arc(x1 - r, y0 + r, 1.5 * Math.PI, 2 * Math.PI)); // top-right corner
+  seg(3, false, () => line(x1, y0 + r, x1, y1 - r, 0, 1, 3.2)); // right side, with a gentle wave
+  seg(4, false, () => arc(x1 - r, y1 - r, 0, 0.5 * Math.PI)); // bottom-right corner
+  seg(5, false, () => line(x1 - r, y1, x0 + r, y1, narrow ? 8 : 13, 2)); // bottom: two swags, hanging below the card
+  seg(6, false, () => arc(x0 + r, y1 - r, 0.5 * Math.PI, Math.PI)); // bottom-left corner
+  seg(7, true, () => line(x0, y1 - r, x0, y0 + r, 0, 1, 3.2, true)); // left side, measured from the top
   // tangents from the neighbours
   const n = pts.length;
-  return pts.map((p, i): Pt => {
+  const route = pts.map((p, i): Pt => {
     const a = pts[(i + n - 3) % n];
     const b = pts[(i + 3) % n];
     const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
     return { x: p.x, y: p.y, tx: (b.x - a.x) / l, ty: (b.y - a.y) / l };
   });
+  return { route, pieces };
 }
 
 function drawBow(g: CanvasRenderingContext2D, x: number, y: number, s: number, rot = 0) {
@@ -221,7 +233,7 @@ function paint(canvas: HTMLCanvasElement, W: number, H: number, radius: number, 
   g.lineCap = "round";
 
   const R = rng(1225);
-  const route = buildRoute(W, H, Math.max(radius - INSET, 12));
+  const route = buildRoute(W, H, Math.max(radius - INSET, 12)).route;
   const N = route.length;
 
   const trace = () => {
@@ -402,9 +414,11 @@ export function Garland() {
       try {
         const { createGarland3D } = await import("./garland3d");
         if (mine !== gen) return;
+        const built = buildRoute(W, H, Math.max(radius - INSET, 12));
         const h = await createGarland3D({
           host: el,
-          route: buildRoute(W, H, Math.max(radius - INSET, 12)),
+          route: built.route,
+          pieces: built.pieces,
           OW: W + PAD * 2,
           OH: H + PAD * 2,
           dpr: Math.min(2, window.devicePixelRatio || 1),
