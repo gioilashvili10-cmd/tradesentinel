@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 export function BrandLoader({ size = 40, label }: { size?: number; label?: string }) {
   const mask = "radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1px))";
   return (
-    <div className="flex flex-col items-center gap-4" role="status" aria-live="polite">
+    <div className="flex flex-col items-center gap-4" role="status" aria-live="polite" aria-label={label ?? "Loading"}>
       <div className="relative" style={{ width: size, height: size }}>
         <div className="absolute inset-0 rounded-full" style={{ WebkitMask: mask, mask, background: "rgba(255,255,255,0.10)" }} />
         <div
@@ -21,9 +21,9 @@ export function BrandLoader({ size = 40, label }: { size?: number; label?: strin
           }}
         />
       </div>
-      <div className="animate-pulse text-[0.625rem] font-medium uppercase tracking-[0.32em] text-foreground/45" style={{ animationDuration: "2.2s" }}>
-        {label ?? "Loading"}
-      </div>
+      {label && (
+        <div className="animate-pulse text-[0.625rem] font-medium uppercase tracking-[0.32em] text-foreground/45" style={{ animationDuration: "2.2s" }}>{label}</div>
+      )}
     </div>
   );
 }

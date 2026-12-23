@@ -108,6 +108,12 @@ const onboardingExempt = (path: string) =>
 
 let islTimer: number | undefined; // the island's hold-open timer
 
+/** This device has loaded this account before, so its data is already here: show the app at once, refresh behind it. */
+const bootedKey = (uid: string) => `ts:booted:${uid}`;
+function hasDataHere(uid: string): boolean {
+  try { return localStorage.getItem(bootedKey(uid)) === "1"; } catch { return false; }
+}
+
 function getPendingCheckoutCycle(): "monthly" | "yearly" | null {
   if (typeof window === "undefined") return null;
   try {
@@ -125,6 +131,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         children:
           '(function(){try{var p=JSON.parse(localStorage.getItem("ts:theme-prefs:v9")||"null");if(p&&/^#[0-9a-f]{6}$/i.test(p.bgColor)){var r=document.documentElement;r.style.setProperty("--background",p.bgColor);r.style.backgroundColor=p.bgColor}}catch(e){}})();',
+      },
+      {
+        // A visitor with no saved sign-in gets the public pages as the server drew them, with no loading screen on top.
+        children:
+          '(function(){try{if(!/^\\/(terms|privacy|refunds)?$/.test(location.pathname)||/[#&?](access_token|code)=/.test(location.hash+location.search))return;for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)))return}if(!localStorage.getItem("ts-session-v1"))document.documentElement.setAttribute("data-visitor","")}catch(e){}})();',
       },
       {
         // A signed-in visitor (or one coming back from Google) on the home address is on the way into the app: the home
@@ -211,6 +222,7 @@ function RootComponent() {
   useEffect(() => startKvSync(bumpKv), [bumpKv]);
   // not signed in after all (expired session, cancelled Google sign-in): the home page shows again
   useEffect(() => { if (ready && !sessionUserId) document.documentElement.removeAttribute("data-entering"); }, [ready, sessionUserId]);
+  useEffect(() => { if (sessionUserId) document.documentElement.removeAttribute("data-visitor"); }, [sessionUserId]);
   useEffect(() => { captureAffiliate(); }, []);
 
   useAmbientPerf();
@@ -248,6 +260,8 @@ function RootComponent() {
       // cloud pull, then hydrate every persistent data source together.
       migrateLegacyKeysTo(session.userId, ["ts-goals-v1"]);
       const uid = session.userId;
+      const warm = hasDataHere(uid);
+      if (warm) bootRef.current = uid; // on screen already: anything newer that arrives is applied to it
       const pulls = Promise.allSettled([
         pullFromCloud(uid),
         pullGoalsFromCloud(),
@@ -262,6 +276,7 @@ function RootComponent() {
         bootRef.current = uid;
         setBootedFor(uid);
       });
+      void pulls.then(() => { try { localStorage.setItem(bootedKey(uid), "1"); } catch { /* storage blocked */ } });
 
 
     } else {
@@ -303,7 +318,7 @@ function RootComponent() {
     else if (drawnPath !== "/auth") setFromSignInPage(false);
   }, [ready, sessionUserId, drawnPath]);
   const signingIn = fromSignInPage && !!sessionUserId;
-  const preparing = signingIn && (bootedFor !== sessionUserId || !lookReady);
+  const preparing = signingIn && ((bootedFor !== sessionUserId && !hasDataHere(sessionUserId!)) || !lookReady);
   const router = useRouter();
   useEffect(() => {
     // fetch the first page's code while the data is loading, so the switch is immediate
@@ -347,7 +362,9 @@ function RootComponent() {
   const shownPathname = useRouterState({ select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname });
   const leavingPrivate = ready && !session && (!isPublicPath(pathname) || !isPublicPath(shownPathname));
   const redirecting = leavingPrivate || (ready && !!sessionUserId && (pathname === "/" || pathname === "/auth" || (isOnboardingPending(session) && !onboardingExempt(pathname))));
-  const booting = ready && !!sessionUserId && bootedFor !== sessionUserId;
+  // only the very first load on a device waits (there is nothing to show yet)
+  const needsData = !!sessionUserId && bootedFor !== sessionUserId && !hasDataHere(sessionUserId);
+  const booting = ready && needsData;
   const showLoader = !ready || redirecting || booting;
 
   return (
@@ -395,7 +412,7 @@ function RootBody({ baseLoader, bare: barePage, session, pathname, kvVer, holdSi
 
 function AuthLoadingScreen() {
   return (
-    <BlurBackdrop className="fixed inset-0 z-[9999]">
+    <BlurBackdrop className="boot-cover late-in fixed inset-0 z-[9999]">
       <BrandLoader />
     </BlurBackdrop>
   );
@@ -418,9 +435,9 @@ function usePreloadPages() {
       const route = (router.routesById as unknown as Record<string, Parameters<typeof router.loadRouteChunk>[0] | undefined>)[APP_PAGES[i++]];
       Promise.resolve(route && router.loadRouteChunk(route))
         .catch(() => {}) // it is asked for again when the page is opened
-        .finally(() => { timer = window.setTimeout(next, 400); });
+        .finally(() => { timer = window.setTimeout(next, 200); });
     };
-    timer = window.setTimeout(next, 3000);
+    timer = window.setTimeout(next, 1200);
     return () => { stopped = true; window.clearTimeout(timer); };
   }, [router]);
 }

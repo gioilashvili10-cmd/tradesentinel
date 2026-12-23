@@ -131,11 +131,11 @@ export function ProGate({
   const sub = useSubscription();
   if (sub.loading) {
     return compact ? (
-      <div className={cn("flex min-h-[16.25rem] items-center justify-center rounded-2xl border border-border/40", className)}>
+      <div className={cn("late-in flex min-h-[16.25rem] items-center justify-center rounded-2xl border border-border/40", className)}>
         <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
       </div>
     ) : (
-      <div className="flex min-h-[60vh] items-center justify-center">
+      <div className="late-in flex min-h-[60vh] items-center justify-center">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
       </div>
     );

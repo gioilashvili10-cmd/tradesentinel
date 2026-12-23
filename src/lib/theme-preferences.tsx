@@ -60,7 +60,8 @@ const OWNER_KEY = "ts:theme-owner:v2";
 
 function lookTrusted(userId: string): boolean {
   try {
-    return !!window.localStorage.getItem(STORAGE_KEY) && window.localStorage.getItem(OWNER_KEY) === userId;
+    // (an account that never saved a look has no copy to keep: the defaults are its look)
+    return window.localStorage.getItem(OWNER_KEY) === userId;
   } catch {
     return false;
   }

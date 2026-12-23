@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { freshUser } from "@/lib/current-user";
 
 /** Number fonts, card / tile styles and card animation. Kept on this device and saved to the account automatically. */
 
@@ -237,9 +238,9 @@ export async function saveDisplayPrefs(): Promise<void> {
 /** Pull the account's saved look (unless there are unsaved local edits). */
 export async function loadCloudDisplayPrefs(): Promise<void> {
   if (dirtySnapshot()) return;
-  const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) return;
-  const raw = (data.user.user_metadata as Record<string, unknown> | undefined)?.[CLOUD_KEY];
+  const user = await freshUser();
+  if (!user) return;
+  const raw = (user.user_metadata as Record<string, unknown> | undefined)?.[CLOUD_KEY];
   if (raw && typeof raw === "object") {
     const next = sanitize(raw);
     if (dirtySnapshot()) return; // edited while we were fetching

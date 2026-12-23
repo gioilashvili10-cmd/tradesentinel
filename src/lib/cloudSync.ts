@@ -6,6 +6,7 @@
 
 import { externalize, externalizeList, resolveImage, resolveImages } from "@/lib/photo-storage";
 import { supabase } from "@/integrations/supabase/client";
+import { localUser } from "@/lib/current-user";
 import { toast } from "@/lib/island-toast";
 import { nsGet, nsSet } from "./storage";
 import { readStoredImages, writeStoredImages } from "./image-store";
@@ -256,9 +257,9 @@ function tradeToRow(t: Trade, userId: string): Omit<TradeRow, "created_at"> {
 async function resolveUserId(): Promise<string | null> {
   if (currentUserId) return currentUserId;
   try {
-    const { data } = await supabase.auth.getUser();
-    if (data.user?.id) {
-      currentUserId = data.user.id;
+    const user = await localUser();
+    if (user?.id) {
+      currentUserId = user.id;
       return currentUserId;
     }
   } catch {

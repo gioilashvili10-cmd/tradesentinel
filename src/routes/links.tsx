@@ -28,6 +28,21 @@ const ACCENTS = ["#8b8cf8", "#38bdf8", "#34d399", "#fbbf24", "#fb7185", "#c084fc
 type Draft = { handle: string; published: boolean; data: BioData };
 
 const draftKey = (uid: string) => `ts:bio-draft:${uid}`;
+/** The saved page as last seen on this device, so the editor opens at once and is refreshed behind. */
+const cacheKey = (uid: string) => `ts:bio-cache:${uid}`;
+function readCache(uid: string): { page: Draft; views: number } | null {
+  try {
+    const c = JSON.parse(localStorage.getItem(cacheKey(uid)) || "null");
+    const d = c?.page;
+    return d && typeof d.handle === "string" ? { page: { handle: d.handle, published: !!d.published, data: normalizeBio(d.data, false) }, views: Number(c.views) || 0 } : null;
+  } catch { return null; }
+}
+function writeCache(uid: string, page: Draft | null, views: number) {
+  try {
+    if (page) localStorage.setItem(cacheKey(uid), JSON.stringify({ page, views }));
+    else localStorage.removeItem(cacheKey(uid));
+  } catch { /* storage full or blocked */ }
+}
 
 function readDraft(uid: string): Draft | null {
   try {
@@ -81,10 +96,16 @@ function LinksPage() {
 
 function Editor({ session }: { session: Session }) {
   const uid = session.userId;
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const [saved, setSaved] = useState<string>("");
+  const [first] = useState(() => {
+    const c = readCache(uid);
+    if (!c) return null;
+    const local = readDraft(uid);
+    return { draft: local ? { ...local, published: c.page.published } : c.page, saved: JSON.stringify(c.page), views: c.views };
+  });
+  const [draft, setDraft] = useState<Draft | null>(first?.draft ?? null);
+  const [saved, setSaved] = useState<string>(first?.saved ?? "");
   const [ready, setReady] = useState(true);
-  const [views, setViews] = useState(0);
+  const [views, setViews] = useState(first?.views ?? 0);
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<"content" | "look">("content");
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
@@ -120,11 +141,16 @@ function Editor({ session }: { session: Session }) {
       setReady(ready);
       if (ready && error) toast.error("Couldn't load your saved page. Check your connection and reload.");
       const cloud = row ? { handle: row.handle, published: row.published, data: row.data } : null;
+      // a failed read keeps what this device already shows
+      if (error && first) return;
       setSaved(cloud ? JSON.stringify(cloud) : "");
       setViews(row?.views ?? 0);
       // unsaved edits from this device win over the saved copy; publishing state always comes from the server
       const local = readDraft(uid);
-      setDraft(local ? { ...local, published: cloud?.published ?? false } : cloud ?? freshDraft(session));
+      const next = local ? { ...local, published: cloud?.published ?? false } : cloud ?? freshDraft(session);
+      if (ready && !error) writeCache(uid, cloud, row?.views ?? 0);
+      // anything typed while the answer was on its way stays
+      setDraft((cur) => (cur && cur !== first?.draft ? { ...cur, published: cloud?.published ?? false } : next));
     });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -144,7 +170,7 @@ function Editor({ session }: { session: Session }) {
 
   if (!draft) {
     return (
-      <div className="grid min-h-[60vh] place-items-center">
+      <div className="late-in grid min-h-[60vh] place-items-center">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
       </div>
     );
@@ -176,6 +202,7 @@ function Editor({ session }: { session: Session }) {
     setBusy(true);
     try {
       await saveMyBio(uid, page);
+      writeCache(uid, page, views);
       setSaved(JSON.stringify(page));
       setDraft(page);
       setReady(true);

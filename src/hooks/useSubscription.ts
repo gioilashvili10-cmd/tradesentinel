@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { localUser } from "@/lib/current-user";
 import { CARD_TRIAL_FROM, getBillingEnvironment } from "@/lib/billing";
 import { getSession } from "@/lib/auth";
 import { WELCOME_TRIAL_DAYS, welcomeTrialEndMs } from "@/lib/welcome-trial";
@@ -63,14 +64,30 @@ type Base = Omit<SubscriptionState, "refresh" | "hasProFeatures" | "isWelcomeTri
   hadSub: boolean;
   /** Whose plan this is: a cached state is only ever reused for the same account. */
   uid: string | null;
+  /** Read from the device and not yet confirmed by the server this visit. */
+  stale?: boolean;
 };
 
 /** Last known state, so a page that mounts a new hook instance does not flash a loading screen over a Pro feature. */
 let lastBase: Base | null = null;
 
+/** Also kept on the device, so a fresh visit starts from the last known plan instead of a spinner (the server still decides
+ *  what the account can read and write; this only picks what to draw while its answer is on the way). */
+const planKey = (uid: string) => `ts:plan:${uid}`;
+function rememberedBase(): Base | null {
+  const uid = getSession()?.userId ?? null;
+  if (!uid) return null;
+  if (lastBase?.uid === uid) return lastBase;
+  try {
+    const b = JSON.parse(localStorage.getItem(planKey(uid)) || "null") as Base | null;
+    if (b && b.uid === uid) return (lastBase = { ...b, loading: false, stale: true });
+  } catch { /* storage blocked */ }
+  return null;
+}
+
 export function useSubscription(): SubscriptionState {
   const [tick, setTick] = useState(0);
-  const [state, setStateRaw] = useState<Base>(lastBase && lastBase.uid && lastBase.uid === (getSession()?.userId ?? null) ? lastBase : {
+  const [state, setStateRaw] = useState<Base>(() => rememberedBase() ?? {
     uid: null,
     createdAt: null,
     hadSub: false,
@@ -87,15 +104,20 @@ export function useSubscription(): SubscriptionState {
     loading: true,
   });
 
-  const setState = (b: Base) => { lastBase = b; setStateRaw(b); };
+  const setState = (b: Base) => {
+    lastBase = b;
+    setStateRaw(b);
+    try { if (b.uid) localStorage.setItem(planKey(b.uid), JSON.stringify(b)); } catch { /* storage blocked */ }
+  };
 
   useEffect(() => {
     let cancelled = false;
 
     async function load() {
-      const { data: userRes } = await supabase.auth.getUser();
-      const user = userRes.user;
+      const user = await localUser();
       if (!user) {
+        // offline or a hiccup while still signed in: keep what we know rather than showing a paying user the lock
+        if (lastBase?.uid && lastBase.uid === getSession()?.userId) return;
         // signed out: forget the previous account so the next sign-in never starts from its plan
         lastBase = null;
         if (!cancelled)
@@ -268,11 +290,11 @@ export function useSubscription(): SubscriptionState {
   }, [tick]);
 
   // Card-less welcome trial: derived from the account's creation date, so it works on every device with nothing to store.
-  const { createdAt, hadSub, uid: _uid, ...base } = state;
+  const { createdAt, hadSub, uid: _uid, stale, ...base } = state;
   const endMs = welcomeTrialEndMs(createdAt);
   const eligible = !base.loading && !base.isPro && !base.isAdmin && !base.isLifetime && !hadSub && endMs !== null;
   const isWelcomeTrial = Boolean(eligible && endMs! > Date.now());
-  const welcomeTrialEnded = Boolean(eligible && endMs! <= Date.now());
+  const welcomeTrialEnded = Boolean(eligible && endMs! <= Date.now() && !stale); // never prompt from an old copy
   return {
     ...base,
     hasProFeatures: base.isPro || base.isAdmin || base.isLifetime || isWelcomeTrial,

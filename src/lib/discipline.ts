@@ -1,5 +1,6 @@
 import { nsGet, nsSet } from "./storage";
 import { supabase } from "@/integrations/supabase/client";
+import { localUser } from "@/lib/current-user";
 import type { Trade } from "./trades";
 
 export interface DisciplineRule {
@@ -218,8 +219,7 @@ export function saveDisciplineSettings(settings: DisciplineSettings) {
 }
 
 async function currentUserId(): Promise<string | null> {
-  const { data } = await supabase.auth.getUser();
-  return data.user?.id ?? null;
+  return (await localUser())?.id ?? null;
 }
 
 async function syncRulesToCloud(list: DisciplineRule[]) {

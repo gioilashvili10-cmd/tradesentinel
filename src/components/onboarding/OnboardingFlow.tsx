@@ -203,7 +203,7 @@ export function OnboardingFlow({ session, restart, onLeave }: { session: Session
 
       <main className="ob-main">
         {loading ? (
-          <div className="ob-spin" role="status" aria-label="Loading" />
+          <div className="ob-spin late-in" role="status" aria-label="Loading" />
         ) : (
           <section key={step} className={`ob-step ${dir > 0 ? "from-right" : "from-left"}`}>
             {step === 1 && (

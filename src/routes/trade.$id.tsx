@@ -58,11 +58,9 @@ function combineDateAndTime(iso?: string, time?: string) {
 function TradeDetailsPage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
-  const [trades, setTrades] = useState<Trade[]>([]);
-  const [hydrated, setHydrated] = useState(false);
+  // the signed-in app is only ever drawn in the browser, so the trades can be read before the first paint
+  const [trades, setTrades] = useState<Trade[]>(() => loadTrades());
   const [editing, setEditing] = useState<Trade | null>(null);
-
-  useEffect(() => { setTrades(loadTrades()); setHydrated(true); }, []);
   useEffect(() => {
     function onChange() { setTrades(loadTrades()); }
     window.addEventListener("ts-trades-change", onChange);
@@ -75,10 +73,6 @@ function TradeDetailsPage() {
     if (!t?.accountId) return null;
     return loadAccounts().find((a) => a.id === t.accountId)?.name ?? null;
   }, [t]);
-
-  if (!hydrated) {
-    return <div className="mx-auto max-w-6xl px-6 py-10 text-sm text-muted-foreground">Loading…</div>;
-  }
 
   if (!t) {
     return (

@@ -243,6 +243,10 @@
 .animate-page-in { animation: page-fade-in 130ms cubic-bezier(.16,.84,.44,1) both; }
 /* a new page starts almost fully drawn: fading it up from nothing read as a flicker */
 html[data-entering] .es { visibility: hidden; }
+html[data-visitor] .boot-cover { display: none; }
+/* a spinner only when a wait is really noticeable: short ones show nothing instead of a flash of "loading" */
+.late-in { animation: late-in 200ms ease 700ms both; }
+@keyframes late-in { from { opacity: 0; } to { opacity: 1; } }
 html[data-entering] [aria-busy="true"] { background-color: var(--background); }
 .route-transition { animation: route-in 120ms ease-out both; will-change: opacity, transform; }
 @keyframes route-in { from { opacity: .65; } to { opacity: 1; } }
