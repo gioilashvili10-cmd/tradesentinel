@@ -242,6 +242,8 @@
 }
 .animate-page-in { animation: page-fade-in 130ms cubic-bezier(.16,.84,.44,1) both; }
 /* a new page starts almost fully drawn: fading it up from nothing read as a flicker */
+html[data-entering] .es { visibility: hidden; }
+html[data-entering] [aria-busy="true"] { background-color: var(--background); }
 .route-transition { animation: route-in 120ms ease-out both; will-change: opacity, transform; }
 @keyframes route-in { from { opacity: .65; } to { opacity: 1; } }
 /* the same for the pages' own entrance effects: the page as a whole never starts from nothing, inner details still build in */

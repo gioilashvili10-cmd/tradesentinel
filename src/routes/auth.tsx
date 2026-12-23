@@ -108,21 +108,6 @@ function AuthPage() {
     setBusy(false);
   }
 
-  function goAfterAuth(pendingCheckout: string | null, isNew: boolean) {
-    if (pendingCheckout === "pro_monthly" || pendingCheckout === "pro_yearly") {
-      navigate({
-        to: "/checkout/$cycle",
-        params: { cycle: pendingCheckout === "pro_yearly" ? "yearly" : "monthly" },
-      });
-      window.setTimeout(() => {
-        try { sessionStorage.removeItem("ts:postAuthCheckout"); } catch {}
-      }, 1000);
-    } else {
-      // the onboarding page sends anyone who does not need it straight on to the dashboard
-      navigate({ to: isNew ? "/onboarding" : "/dashboard" });
-    }
-  }
-
   async function submitCode(e: React.FormEvent) {
     e.preventDefault();
     if (!sentTo || codeBusy) return;
@@ -130,13 +115,10 @@ function AuthPage() {
     setCodeBusy(true);
     try {
       await verifyEmailCode(sentTo, code);
+      // signed in: the app shell (__root) takes it from here, and the button stays busy until the app appears
       toast.success("Email verified. Welcome.");
-      let pending: string | null = null;
-      try { pending = sessionStorage.getItem("ts:postAuthCheckout"); } catch {}
-      goAfterAuth(pending, true);
     } catch (err) {
       setResendMsg((err as Error).message);
-    } finally {
       setCodeBusy(false);
     }
   }
@@ -144,10 +126,6 @@ function AuthPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg(null);
-    let pendingCheckout: string | null = null;
-    try {
-      pendingCheckout = sessionStorage.getItem("ts:postAuthCheckout");
-    } catch {}
     if (!email.trim() || !password) {
       setErrorMsg("Please fill in all required fields.");
       return;
@@ -166,14 +144,14 @@ function AuthPage() {
           setResendMsg(null);
           setCooldown(30);
           setPassword("");
+          setBusy(false);
           return;
         }
         toast.success("Account created. Welcome.");
       } else {
-        await login(email, password);
-        toast.success("Welcome back.");
+        await login(email, password); // the app's top bar does the greeting
       }
-      goAfterAuth(pendingCheckout, mode === "signup");
+      // signed in: the app shell (__root) picks the next page; the button stays busy until it appears
     } catch (err) {
       const m = (err as Error).message;
       // Signed up earlier but never entered the code: send a fresh one and open the code screen.
@@ -184,10 +162,10 @@ function AuthPage() {
         setResendMsg(null);
         setCooldown(30);
         setPassword("");
+        setBusy(false);
         return;
       }
       setErrorMsg(m);
-    } finally {
       setBusy(false);
     }
   }

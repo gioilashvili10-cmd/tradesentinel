@@ -126,6 +126,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         children:
           '(function(){try{var p=JSON.parse(localStorage.getItem("ts:theme-prefs:v9")||"null");if(p&&/^#[0-9a-f]{6}$/i.test(p.bgColor)){var r=document.documentElement;r.style.setProperty("--background",p.bgColor);r.style.backgroundColor=p.bgColor}}catch(e){}})();',
       },
+      {
+        // A signed-in visitor (or one coming back from Google) on the home address is on the way into the app: the home
+        // page under the loading screen stays hidden, so it does not flash first (see html[data-entering] in styles.css).
+        children:
+          '(function(){try{if(location.pathname==="/"&&(/[#&?](access_token|code)=/.test(location.hash+location.search)||localStorage.getItem("ts-session-v1")))document.documentElement.setAttribute("data-entering","")}catch(e){}})();',
+      },
     ],
     meta: [
       { charSet: "utf-8" },
@@ -203,6 +209,8 @@ function RootComponent() {
     if (!typing) setKvVer((v) => v + 1);
   }, []);
   useEffect(() => startKvSync(bumpKv), [bumpKv]);
+  // not signed in after all (expired session, cancelled Google sign-in): the home page shows again
+  useEffect(() => { if (ready && !sessionUserId) document.documentElement.removeAttribute("data-entering"); }, [ready, sessionUserId]);
   useEffect(() => { captureAffiliate(); }, []);
 
   useAmbientPerf();
@@ -284,8 +292,26 @@ function RootComponent() {
     };
   }, [sessionUserId, ready]);
 
+  // Signing in from the sign-in page: that page stays on screen until the account's data and look have arrived, then the
+  // app replaces it in one step. (A loading screen in between read as a flash: sign-in art, blank white, app.)
+  const drawnPath = useRouterState({ select: (s) => s.matches[s.matches.length - 1]?.pathname ?? s.location.pathname });
+  const [fromSignInPage, setFromSignInPage] = useState(false);
+  const [lookReady, setLookReady] = useState(true);
   useEffect(() => {
     if (!ready) return;
+    if (!sessionUserId) setFromSignInPage(drawnPath === "/auth");
+    else if (drawnPath !== "/auth") setFromSignInPage(false);
+  }, [ready, sessionUserId, drawnPath]);
+  const signingIn = fromSignInPage && !!sessionUserId;
+  const preparing = signingIn && (bootedFor !== sessionUserId || !lookReady);
+  const router = useRouter();
+  useEffect(() => {
+    // fetch the first page's code while the data is loading, so the switch is immediate
+    if (signingIn) void router.loadRouteChunk(router.routesById["/dashboard"]);
+  }, [signingIn, router]);
+
+  useEffect(() => {
+    if (!ready || preparing) return;
     const isPublic = isPublicPath(pathname);
     if (!sessionUserId && !isPublic) {
       navigate({ to: "/auth", replace: true });
@@ -295,6 +321,7 @@ function RootComponent() {
       const pendingCycle = getPendingCheckoutCycle();
       if (pendingCycle) {
         navigate({ to: "/checkout/$cycle", params: { cycle: pendingCycle }, replace: true });
+        window.setTimeout(() => { try { sessionStorage.removeItem("ts:postAuthCheckout"); } catch {} }, 1000);
         return;
       }
       navigate({ to: isOnboardingPending(session) ? "/onboarding" : "/dashboard", replace: true });
@@ -307,7 +334,7 @@ function RootComponent() {
     if (sessionUserId && pathname === "/") {
       navigate({ to: "/dashboard", replace: true });
     }
-  }, [sessionUserId, session, pathname, ready, navigate]);
+  }, [sessionUserId, session, pathname, ready, preparing, navigate]);
 
 
   const bare = !session || pathname === "/" || pathname === "/thank-you" || pathname === "/onboarding" || isBioPath(pathname);
@@ -329,16 +356,22 @@ function RootComponent() {
         <ScrollToTop />
         {/* Mounted at the root (not inside the signed-in shell) so fonts and card styles are in place before the first screen. */}
         <DisplayPrefsApplier />
-        <RootBody baseLoader={showLoader} bare={bare} session={session} pathname={pathname} kvVer={kvVer} />
+        <RootBody
+          baseLoader={showLoader} bare={bare} session={session} pathname={pathname} kvVer={kvVer}
+          holdSignIn={signingIn && (preparing || drawnPath === "/auth")} onLookReady={setLookReady}
+        />
       </ThemePreferencesProvider>
     </QueryClientProvider>
   );
 }
 
 /** Keeps the loading screen up until this account's colours, fonts and card styles are applied, so the app never recolours itself after it appears. */
-function RootBody({ baseLoader, bare, session, pathname, kvVer }: { baseLoader: boolean; bare: boolean; session: Session | null; pathname: string; kvVer: number }) {
+function RootBody({ baseLoader, bare: barePage, session, pathname, kvVer, holdSignIn, onLookReady }: { baseLoader: boolean; bare: boolean; session: Session | null; pathname: string; kvVer: number; holdSignIn: boolean; onLookReady: (ready: boolean) => void }) {
   const { cloudReady } = useThemePreferences();
-  const showLoader = baseLoader || !cloudReady;
+  useEffect(() => onLookReady(cloudReady), [cloudReady, onLookReady]);
+  // while signing in, the sign-in page stays exactly as it is: no loading screen, no app shell around it yet
+  const showLoader = !holdSignIn && (baseLoader || !cloudReady);
+  const bare = holdSignIn || barePage;
   // A public Links page has its own look and needs nothing from the viewer's account: no loading screen, and it is in the
   // server's HTML, so it is never rebuilt once the viewer's own session resolves.
   if (isBioPath(pathname)) return <Outlet />;
