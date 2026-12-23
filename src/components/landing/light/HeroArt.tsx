@@ -39,7 +39,7 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
 function Layer({ side, forms }: { side: "tl" | "br"; forms: Form[] }) {
   return (
     <div className={`es-art-p es-art-${side}`}>
-      <img className="es-art-bg" {...art("bg", PIC_W)} sizes="(orientation: portrait) 1100px, 100vw" width={PIC_W} height={PIC_H} alt="" draggable={false} decoding="async" />
+      <img className="es-art-bg" {...art("bg-clean", PIC_W)} sizes="(orientation: portrait) 1100px, 100vw" width={PIC_W} height={PIC_H} alt="" draggable={false} decoding="async" />
       {forms.map((f) => (
         <img
           key={f.id}
