@@ -24,6 +24,7 @@ import { AccountSwitcher } from "@/components/AccountSwitcher";
 import { UserMenu } from "@/components/UserMenu";
 import { WelcomeBack } from "@/components/WelcomeBack";
 import { IslandToast } from "@/components/IslandToast";
+import { SideDocks } from "@/components/SideDocks";
 import { ThemePreferencesProvider, useThemePreferences } from "@/lib/theme-preferences";
 import { DisplayPrefsApplier } from "@/components/DisplayPrefsApplier";
 import { AppBackdrop } from "@/components/AppBackdrop";
@@ -412,6 +413,9 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
   // the page that is really on screen (the address changes the moment you click, the page a moment later)
   const shownPath = useRouterState({ select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname });
 
+  // the chart workspaces use the whole width, so the side docks stay off them
+  const sideDocks = !["/backtest", "/reviews", "/galaxy", "/board"].some((p) => shownPath.startsWith(p));
+
   // Render the suspension overlay as soon as we know the user is banned.
   // We still mount Toaster so the sign-out button can surface errors.
   if (ban.ready && ban.banned) {
@@ -466,11 +470,12 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
           />
         </div>
 
-        <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-x-clip">
+        <div className={`relative z-10 flex min-w-0 flex-1 flex-col overflow-x-clip ${sideDocks ? "sd-room" : ""}`}>
           <SubscriptionGate />
           {/* the island is fixed to the viewport (not sticky): menus lock the body's scroll, which would break sticky and throw the island to the top of the page */}
           <div className={`h-14 shrink-0 min-[1100px]:h-[5.5rem] ${autoHideIsland ? "isl-spacer-hide" : ""}`} aria-hidden />
           {autoHideIsland && <div className="isl-hot" aria-hidden />}
+          {sideDocks && <SideDocks />}
           <header className={`pointer-events-none fixed inset-x-0 top-0 z-30 flex h-14 min-[1100px]:h-[5.5rem] items-start justify-center px-3 pt-2 ${autoHideIsland ? "isl-hide" : ""}`}>
             <div
               className="isl pointer-events-auto"

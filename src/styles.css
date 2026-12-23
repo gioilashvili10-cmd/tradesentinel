@@ -5891,3 +5891,25 @@ html.light-canvas .isl .isl-chip:hover, html.light-canvas .isl .isl-chip[data-st
 }
 /* the wordmark belongs to the wide, always-open bar only; below 1100px the bar stays logo-only */
 @media (max-width: 1099px) { html body .isl .isl-x-word { display: none; } }
+
+/* ── Side docks (SideDocks.tsx): black shapes growing out of both screen edges ── */
+.sd { display: none; }
+@media screen and (min-width: 1000px) and (hover: hover) and (pointer: fine) {
+  .sd { display: block; position: fixed; z-index: 25; top: calc(50% - 11.4rem); width: 4rem; height: 24.03rem; pointer-events: none; overflow: visible; animation: sd-in-right 620ms cubic-bezier(.2, .9, .25, 1) both; }
+  .sd-left { left: 0; animation-name: sd-in-left; }
+  .sd-right { right: 0; }
+  /* pages keep clear of the docks */
+  .sd-room { padding-inline: 4.25rem; }
+}
+.sd-body, .sd-button { fill: #000; }
+.sd-body { pointer-events: visiblePainted; }
+.sd-hit { fill: transparent; pointer-events: all; }
+.sd-arc { fill: none; stroke: #000; stroke-width: 24; stroke-linecap: round; transition: opacity 200ms ease; }
+.sd-button { opacity: 0; transform: scale(.35); transform-box: fill-box; transform-origin: 70% 30%; transition: transform 420ms cubic-bezier(.2, 1.35, .35, 1), opacity 180ms ease; }
+.sd-knob:hover .sd-button { opacity: 1; transform: none; }
+.sd-knob:hover .sd-arc { opacity: 0; }
+/* on a dark background a hairline keeps the black shape visible */
+html:not(.light-canvas) .sd-body, html:not(.light-canvas) .sd-button { stroke: rgba(255, 255, 255, .14); stroke-width: 4; }
+@keyframes sd-in-right { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes sd-in-left { from { transform: translateX(-100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sd { animation: none !important; } .sd-button { transition: none; } }
