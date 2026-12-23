@@ -5898,45 +5898,43 @@ html.light-canvas .isl .isl-chip:hover, html.light-canvas .isl .isl-chip[data-st
 /* the wordmark belongs to the wide, always-open bar only; below 1100px the bar stays logo-only */
 @media (max-width: 1099px) { html body .isl .isl-x-word { display: none; } }
 
-/* ── Side docks (SideDocks.tsx): black shapes growing out of both screen edges ── */
+/* ── Side docks (SideDocks.tsx): soft shapes in the page's own colour, growing out of both screen edges ── */
 .sd { display: none; }
+.sd {
+  --sd-face: color-mix(in srgb, var(--background) 93%, #fff);
+  --sd-raised: color-mix(in srgb, var(--background) 82%, #fff);
+  --sd-hi: rgba(255, 255, 255, .09);
+  --sd-lo: rgba(0, 0, 0, .6);
+  --sd-edge: rgba(0, 0, 0, .5);
+}
+html.light-canvas .sd {
+  --sd-face: var(--background);
+  --sd-raised: color-mix(in srgb, var(--background) 30%, #fff);
+  --sd-hi: rgba(255, 255, 255, 1);
+  --sd-lo: rgba(76, 86, 112, .2);
+  --sd-edge: rgba(76, 86, 112, .16);
+}
 @media screen and (min-width: 1000px) and (hover: hover) and (pointer: fine) {
-  .sd { display: block; position: fixed; z-index: 25; top: calc(50% - 6.4rem); width: 2.25rem; height: 13.52rem; pointer-events: none; overflow: visible; transform-origin: right center; animation: sd-emerge 1700ms cubic-bezier(.16, 1, .3, 1) 250ms both; }
-  .sd-left { left: 0; transform-origin: left center; }
-  .sd-right { right: 0; }
+  .sd { display: block; position: fixed; z-index: 25; top: calc(50% - 6.4rem); width: 2.25rem; height: 13.52rem; pointer-events: none; overflow: visible; animation: sd-emerge 1700ms cubic-bezier(.16, 1, .3, 1) 250ms both; }
+  /* one highlight on the upper side, one shade below, both mirrored so the two docks read the same.
+     A tight third shadow keeps the outline crisp on a pale page */
+  .sd-left { left: 0; transform-origin: left center; filter: drop-shadow(1px 1px 1.5px var(--sd-edge)) drop-shadow(-4px -5px 6px var(--sd-hi)) drop-shadow(6px 6px 9px var(--sd-lo)); }
+  .sd-right { right: 0; transform-origin: right center; filter: drop-shadow(-1px 1px 1.5px var(--sd-edge)) drop-shadow(4px -5px 6px var(--sd-hi)) drop-shadow(-6px 6px 9px var(--sd-lo)); }
   /* pages keep clear of the docks */
   .sd-room { padding-inline: 2.5rem; }
 }
-.sd-body, .sd-button { fill: #000; }
-.sd-body { pointer-events: visiblePainted; }
+.sd-body { fill: var(--sd-face); pointer-events: visiblePainted; }
+/* shadows barely show on a dark page, so the face is a touch lighter there and gets a hairline */
+html:not(.light-canvas) .sd-body { stroke: rgba(255, 255, 255, .08); stroke-width: 6; }
 .sd-hit { fill: transparent; pointer-events: all; }
-.sd-arc { fill: none; stroke: #000; stroke-width: 24; stroke-linecap: round; transition: opacity 200ms ease; }
-.sd-button { opacity: 0; transform: scale(.35); transform-box: fill-box; transform-origin: 70% 30%; transition: transform 520ms cubic-bezier(.16, 1, .3, 1), opacity 260ms ease; }
+.sd-lift-hi { flood-color: var(--sd-hi); }
+.sd-lift-lo { flood-color: var(--sd-lo); }
+.sd-arc { fill: none; stroke: var(--sd-raised); stroke-width: 26; stroke-linecap: round; transition: opacity 200ms ease; }
+.sd-button { fill: var(--sd-raised); opacity: 0; transform: scale(.35); transform-box: fill-box; transform-origin: 70% 30%; transition: transform 520ms cubic-bezier(.16, 1, .3, 1), opacity 260ms ease; }
 .sd-knob:hover .sd-button { opacity: 1; transform: none; }
 .sd-knob:hover .sd-arc { opacity: 0; }
-/* on a dark background a hairline keeps the black shape visible */
-html:not(.light-canvas) .sd-body, html:not(.light-canvas) .sd-button { stroke: rgba(255, 255, 255, .14); stroke-width: 4; }
 /* it unfolds from the edge in one long, settling glide: no overshoot, nothing bounces */
 @keyframes sd-emerge { from { transform: scale(0, .82); } to { transform: none; } }
 @keyframes sd-fade { from { opacity: 0; } to { opacity: 1; } }
-/* then a white light comes on beneath the edge. The soft shade around it is what lets white read on a pale page */
-.sd-under { pointer-events: none; fill: none; stroke: #fff; stroke-linecap: round; animation: sd-fade 2800ms cubic-bezier(.45, 0, .25, 1) 850ms both; }
-/* px inside an SVG filter are drawing units (about 8 to a screen pixel here), not screen pixels */
-.sd-shade { fill: #000; stroke: none; filter: drop-shadow(0 0 40px rgba(15, 23, 42, .5)); }
-.sd-steady { animation: sd-breathe 6s ease-in-out 3.7s infinite alternate; }
-.sd-bloom { stroke-width: 42; filter: blur(14px); }
-.sd-edge { stroke-width: 18; filter: blur(4px); transition: stroke-width 320ms ease; }
-.sd-under:has(+ .sd-body:hover) .sd-edge { stroke-width: 34; }
-.sd-travel { filter: blur(9px) drop-shadow(0 0 14px #fff); }
-/* all three end at the same leading point; plain px values, because a calc() here would jump instead of gliding */
-.sd-comet { animation: 11s cubic-bezier(.45, .05, .45, 1) 2400ms infinite; }
 .sd-knob { animation: sd-fade 900ms ease 900ms both; }
-.sd-tail { stroke-width: 34; opacity: .5; stroke-dasharray: 34px 300px; stroke-dashoffset: 34px; animation-name: sd-run-tail; }
-.sd-mid { stroke-width: 46; opacity: .8; stroke-dasharray: 18px 300px; stroke-dashoffset: 18px; animation-name: sd-run-mid; }
-.sd-head { stroke-width: 58; stroke-dasharray: 6px 300px; stroke-dashoffset: 6px; animation-name: sd-run-head; }
-@keyframes sd-run-tail { 0% { stroke-dashoffset: 34px; } 55%, 100% { stroke-dashoffset: -106px; } }
-@keyframes sd-run-mid { 0% { stroke-dashoffset: 18px; } 55%, 100% { stroke-dashoffset: -122px; } }
-@keyframes sd-run-head { 0% { stroke-dashoffset: 6px; } 55%, 100% { stroke-dashoffset: -134px; } }
-@keyframes sd-breathe { from { opacity: 1; } to { opacity: .72; } }
-.sd-knob:hover .sd-button { filter: drop-shadow(0 0 36px #fff) drop-shadow(0 0 60px rgba(15, 23, 42, .35)); }
-@media (prefers-reduced-motion: reduce) { .sd, .sd-under, .sd-steady, .sd-comet, .sd-knob { animation: none !important; } .sd-button, .sd-edge { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sd, .sd-knob { animation: none !important; } .sd-button { transition: none; } }
