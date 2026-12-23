@@ -63,6 +63,8 @@ html body .bio-page .bio-bio { margin: 0.375rem 0 0; font-size: 0.875rem; line-h
 @keyframes bio-blink { 50% { opacity: 0; } }
 
 .bio-i { width: 1.125rem; height: 1.125rem; flex: none; }
+img.bio-i { object-fit: contain; border-radius: 0.25rem; }
+.bio-social .bio-i { width: 1.25rem; height: 1.25rem; }
 .bio-socials { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.625rem; margin-top: 1rem; }
 .bio-social { width: 2.625rem; height: 2.625rem; display: grid; place-items: center; border-radius: 50%; background: rgba(var(--bio-ink), 0.08); border: 1px solid rgba(var(--bio-ink), 0.14); transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease; }
 .bio-social:hover { transform: translateY(-0.1875rem); border-color: var(--bio-accent); box-shadow: 0 0 1.125rem -0.25rem var(--bio-accent); }

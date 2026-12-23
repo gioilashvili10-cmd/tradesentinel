@@ -1,29 +1,44 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from "react";
-import { AtSign, BarChart3, BookOpen, Camera, Code2, Eye, Link2, Mail, MessageCircle, Music2, Play, Radio, Send, ShoppingBag, Star, Volume2, VolumeX } from "lucide-react";
+import { useEffect, useRef, useState, type ComponentType, type CSSProperties, type PointerEvent as RPointerEvent } from "react";
+import { AtSign, BarChart3, BookOpen, Camera, Code2, Eye, Link2, Linkedin, Mail, MessageCircle, Music2, Play, Radio, Send, ShoppingBag, Slack, Star, Volume2, VolumeX } from "lucide-react";
 import { LogoMark } from "@/components/LogoMark";
-import { safeMedia, safeUrl, type BioData, type BioStats, type LinkIcon } from "@/lib/bio";
+import { safeMedia, safeUrl, type BioData, type BioStats, type LINK_ICONS, type LinkIcon } from "@/lib/bio";
+import { PLATFORMS, platformForHost, type Platform } from "@/lib/platforms";
 import "./bio.css";
 
-const ICONS: Record<Exclude<LinkIcon, "auto">, typeof Link2> = {
-  link: Link2, journal: BookOpen, chart: BarChart3, chat: MessageCircle, x: AtSign, video: Play, camera: Camera,
+type Glyph = ComponentType<{ className?: string }>;
+
+const ICONS: Record<(typeof LINK_ICONS)[number], Glyph> = {
+  auto: Link2, link: Link2, journal: BookOpen, chart: BarChart3, chat: MessageCircle, x: AtSign, video: Play, camera: Camera,
   music: Music2, send: Send, live: Radio, code: Code2, mail: Mail, shop: ShoppingBag, star: Star,
 };
 
-const BY_HOST: [RegExp, Exclude<LinkIcon, "auto">][] = [
-  [/(^|\.)discord\.(gg|com)$/, "chat"], [/(^|\.)(x|twitter)\.com$/, "x"], [/(^|\.)(youtube\.com|youtu\.be)$/, "video"],
-  [/(^|\.)instagram\.com$/, "camera"], [/(^|\.)(tiktok\.com|spotify\.com|soundcloud\.com)$/, "music"], [/(^|\.)(t\.me|telegram\.org)$/, "send"],
-  [/(^|\.)(twitch\.tv|kick\.com)$/, "live"], [/(^|\.)github\.com$/, "code"], [/(^|\.)(tradingview\.com|topstep\.com)$/, "chart"],
-  [/(^|\.)tradesentinel\.co$/, "journal"],
-];
+/** One drawing per platform: its logo outline, its picture, or (when we have neither) its first letter. */
+const logo = (p: Platform): Glyph => {
+  if (p.img) return ({ className }) => <img src={p.img} alt="" className={className} draggable={false} />;
+  if (p.path) return ({ className }) => <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden><path d={p.path} /></svg>;
+  if (p.key === "p-linkedin") return Linkedin;
+  if (p.key === "p-slack") return Slack;
+  return ({ className }) => (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="none" stroke="currentColor" strokeWidth="2" />
+      <text x="12" y="16.6" textAnchor="middle" fontSize="13" fontWeight="800" fill="currentColor">{p.name[0]}</text>
+    </svg>
+  );
+};
+const LOGOS = new Map(PLATFORMS.map((p) => [p.key, logo(p)]));
 
-export function iconFor(icon: LinkIcon, url: string) {
-  if (icon !== "auto") return ICONS[icon];
+/** The icon a link is drawn with: the one picked, or ("auto") worked out from the address. */
+export function iconFor(icon: LinkIcon, url: string): Glyph {
+  const picked = LOGOS.get(icon);
+  if (picked) return picked;
+  if (icon !== "auto") return ICONS[icon as keyof typeof ICONS] ?? Link2;
   const href = safeUrl(url);
   if (href.startsWith("mailto:")) return Mail;
   try {
-    const host = new URL(href).hostname;
-    const hit = BY_HOST.find(([re]) => re.test(host));
-    if (hit) return ICONS[hit[1]];
+    const host = new URL(href).hostname.replace(/^www\./, "");
+    if (/(^|\.)tradesentinel\.co$/.test(host)) return BookOpen;
+    const hit = platformForHost(host);
+    if (hit) return LOGOS.get(hit.key)!;
   } catch { /* not a link yet */ }
   return Link2;
 }

@@ -2,11 +2,13 @@
 // A page row is written by its owner, so whatever comes back is treated as untrusted: every value goes through
 // normalizeBio() before it is drawn (links are http/https/mailto only, media https only, colours #rrggbb only).
 import { supabase } from "@/integrations/supabase/client";
+import { platformFor, type Platform } from "@/lib/platforms";
 
 export const BIO_BUCKET = "bio-media";
 
 export const LINK_ICONS = ["auto", "link", "journal", "chart", "chat", "x", "video", "camera", "music", "send", "live", "code", "mail", "shop", "star"] as const;
-export type LinkIcon = (typeof LINK_ICONS)[number];
+/** a generic drawing, or a platform from src/lib/platforms.ts ("p-…") */
+export type LinkIcon = (typeof LINK_ICONS)[number] | `p-${string}`;
 
 export type BioBlock =
   | { id: string; type: "link"; title: string; url: string; icon: LinkIcon; display: "button" | "icon"; hidden: boolean }
@@ -94,6 +96,21 @@ export function safeUrl(raw: unknown): string {
   return "";
 }
 
+const isAddress = (raw: string, p: Platform) => {
+  const low = raw.toLowerCase();
+  return /^[a-z][a-z0-9+.-]*:/.test(low) || low.includes("/") || low.startsWith("www.") || p.hosts.some((h) => low === h || low.endsWith("." + h));
+};
+
+/** Where a link leads. For a platform link a bare username is enough: "giorgi" on Instagram → instagram.com/giorgi. */
+export function linkHref(value: unknown, icon: unknown): string {
+  const raw = typeof value === "string" ? value.trim() : "";
+  const p = platformFor(icon);
+  if (!raw || !p?.base || isAddress(raw, p)) return safeUrl(raw);
+  let name = raw.replace(/^@/, "");
+  if (p.key === "p-whatsapp") name = name.replace(/[\s()+-]/g, "");
+  return /^[\p{L}\p{N}_.~-]{1,80}$/u.test(name) ? safeUrl(p.base + encodeURIComponent(name)) : "";
+}
+
 /** Pictures, video and music: https only. */
 export function safeMedia(raw: unknown): string {
   const u = safeUrl(raw);
@@ -116,7 +133,7 @@ export function normalizeBio(raw: unknown, strict = true): BioData {
     const title = str(b.title, 80);
     const hidden = b.hidden === true;
     if (b.type === "link") {
-      blocks.push({ id, type: "link", title, hidden, url: strict ? safeUrl(b.url) : str(b.url, 500), icon: one(b.icon, LINK_ICONS, "auto"), display: b.display === "icon" ? "icon" : "button" });
+      blocks.push({ id, type: "link", title, hidden, url: strict ? linkHref(b.url, b.icon) : str(b.url, 500), icon: platformFor(b.icon) ? (b.icon as LinkIcon) : one<LinkIcon>(b.icon, LINK_ICONS, "auto"), display: b.display === "icon" ? "icon" : "button" });
     } else if (b.type === "stats") {
       blocks.push({ id, type: "stats", title, hidden, accountId: str(b.accountId, 60) || null, winRate: b.winRate === true, today: b.today === true, chart: b.chart === true });
     } else if (b.type === "text") {

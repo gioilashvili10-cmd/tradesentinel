@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, Check, Copy, ExternalLink, Eye, EyeOff, GripVertical, Loader2, Monitor, Pencil, Plus, Share2, Smartphone, Trash2, Upload, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Copy, ExternalLink, Eye, EyeOff, GripVertical, Link2, Loader2, Monitor, Pencil, Plus, Search, Share2, Smartphone, Trash2, Upload, X } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,11 +10,13 @@ import { Switch } from "@/components/ui/switch";
 import { BioView, iconFor, initials } from "@/components/bio/BioView";
 import {
   BACKGROUNDS, DEFAULT_LOOK, LINK_ICONS, NAME_FX, PARTICLES, cleanHandle, handleAvailable, handleProblem, loadMyBio, newId,
-  normalizeBio, safeUrl, saveMyBio, uploadBioMedia, type BioBlock, type BioData, type BioLook, type BioStats,
+  linkHref, normalizeBio, saveMyBio, uploadBioMedia, type BioBlock, type BioData, type BioLook, type BioStats, type LinkIcon,
 } from "@/lib/bio";
 import { getSession, onAuthChange, type Session } from "@/lib/auth";
 import { loadTrades, type Trade } from "@/lib/trades";
 import { loadAccounts, type Account } from "@/lib/accounts";
+import { useLang } from "@/lib/i18n";
+import { platformFor, searchPlatforms, type Platform } from "@/lib/platforms";
 
 export const Route = createFileRoute("/links")({
   head: () => ({ meta: [{ title: "Links — Realm" }, { name: "robots", content: "noindex" }] }),
@@ -23,12 +25,6 @@ export const Route = createFileRoute("/links")({
 
 const BG_LABEL: Record<(typeof BACKGROUNDS)[number], string> = { liquid: "Black liquid", midnight: "Midnight", aurora: "Aurora", ember: "Ember", paper: "Light", image: "Picture", video: "Video" };
 const ACCENTS = ["#8b8cf8", "#38bdf8", "#34d399", "#fbbf24", "#fb7185", "#c084fc", "#e5e7eb"];
-const QUICK: { label: string; title: string; url: string }[] = [
-  { label: "Discord", title: "Discord Community", url: "https://discord.gg/" },
-  { label: "X / Twitter", title: "Follow on X", url: "https://x.com/" },
-  { label: "YouTube", title: "YouTube", url: "https://youtube.com/@" },
-];
-
 type Draft = { handle: string; published: boolean; data: BioData };
 
 const draftKey = (uid: string) => `ts:bio-draft:${uid}`;
@@ -95,6 +91,19 @@ function Editor({ session }: { session: Session }) {
   const [full, setFull] = useState(false);
   const [trades, setTrades] = useState<Trade[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [nameCheck, setNameCheck] = useState<{ handle: string; free: boolean | null } | null>(null);
+  const { t } = useLang();
+
+  // ask the database, a moment after typing stops, whether this username already belongs to someone else
+  const wanted = draft?.handle ?? "";
+  useEffect(() => {
+    if (!ready || handleProblem(wanted)) return;
+    let live = true;
+    const id = window.setTimeout(() => {
+      void handleAvailable(wanted).then((free) => { if (live) setNameCheck({ handle: wanted, free }); });
+    }, 350);
+    return () => { live = false; window.clearTimeout(id); };
+  }, [wanted, ready]);
 
   useEffect(() => {
     const sync = () => { setTrades(loadTrades()); setAccounts(loadAccounts()); };
@@ -152,9 +161,13 @@ function Editor({ session }: { session: Session }) {
   const live = !!saved && (JSON.parse(saved) as Draft).published;
   const problem = handleProblem(draft.handle);
   const previewData = normalizeBio(data);
+  const mine = !!saved && (JSON.parse(saved) as Draft).handle === draft.handle;
+  const checked = nameCheck?.handle === draft.handle ? nameCheck : null;
+  const taken = !problem && checked?.free === false;
 
   const save = async (published = draft.published) => {
     if (problem) { toast.error(problem); return; }
+    if (taken) { toast.error(t("This username is taken")); return; }
     const page: Draft = {
       handle: draft.handle,
       published,
@@ -168,7 +181,12 @@ function Editor({ session }: { session: Session }) {
       setReady(true);
       toast.success(published ? "Saved — your page is live" : "Saved as a draft");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't save");
+      // someone else can take the name between the check and the save; the database refuses the duplicate
+      const message = e instanceof Error ? e.message : "Couldn't save";
+      if (message === "That username is already taken") {
+        setNameCheck({ handle: page.handle, free: false });
+        toast.error(t("This username is taken"));
+      } else toast.error(message);
     } finally {
       setBusy(false);
     }
@@ -224,12 +242,12 @@ function Editor({ session }: { session: Session }) {
                 <input
                   value={draft.handle}
                   onChange={(e) => setDraft({ ...draft, handle: cleanHandle(e.target.value) })}
-                  onBlur={async () => { if (!problem && ready && (await handleAvailable(draft.handle)) === false) toast.error("That username is already taken"); }}
                   aria-label="Username"
+                  aria-invalid={!!problem || taken}
                   size={1}
                   spellCheck={false}
                   autoCapitalize="none"
-                  className="absolute inset-0 w-full border-0 border-b-2 border-dashed border-border bg-transparent p-0 font-bold outline-none focus:border-foreground"
+                  className={`absolute inset-0 w-full border-0 border-b-2 border-dashed bg-transparent p-0 font-bold outline-none ${problem || taken ? "border-destructive" : "border-border focus:border-foreground"}`}
                 />
               </span>
             </label>
@@ -238,13 +256,20 @@ function Editor({ session }: { session: Session }) {
               {live ? "Live" : "Draft"}
             </span>
           </div>
-          {problem && <p className="mt-1 text-xs text-destructive">{problem}</p>}
+          <p role="status" className="mt-1 text-xs font-semibold empty:hidden">
+            {problem ? <span className="text-destructive">{problem}</span>
+              : taken ? <span className="text-destructive">✕ {t("This username is taken")}</span>
+              : mine || !ready ? null
+              : !checked ? <span className="text-muted-foreground">{t("Checking…")}</span>
+              : checked.free ? <span className="text-emerald-600">✓ {t("Username is available")}</span>
+              : null}
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={copy}><Copy className="mr-1.5 h-4 w-4" />Copy link</Button>
           <Button variant="outline" size="sm" onClick={share}><Share2 className="mr-1.5 h-4 w-4" />Share</Button>
           <Button variant="outline" size="sm" onClick={() => setFull(true)}><ExternalLink className="mr-1.5 h-4 w-4" />Full preview</Button>
-          <Button size="sm" disabled={busy || !dirty} onClick={() => save()}>
+          <Button size="sm" disabled={busy || !dirty || taken} onClick={() => save()}>
             {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Check className="mr-1.5 h-4 w-4" />}
             {dirty ? "Save changes" : "Saved"}
           </Button>
@@ -381,7 +406,7 @@ function Content({ data, accounts, busy, setData, setBlocks, upload }: {
       return next;
     });
   const add = (b: BioBlock) => { setBlocks((list) => [...list, b]); setOpen(b.id); setAdding(false); };
-  const addLink = (title = "", url = "") => add({ id: newId(), type: "link", title, url, icon: "auto", display: "button", hidden: false });
+  const { t } = useLang();
 
   return (
     <div className="space-y-4">
@@ -426,7 +451,7 @@ function Content({ data, accounts, busy, setData, setBlocks, upload }: {
                   </span>
                   <button type="button" onClick={() => setOpen(isOpen ? null : b.id)} className="min-w-0 flex-1 truncate text-left text-sm font-semibold">
                     {b.title || (b.type === "link" ? "New link" : b.type === "stats" ? "Trading stats" : "Heading")}
-                    {b.type === "link" && b.url && !safeUrl(b.url) && <span className="ml-2 text-xs font-normal text-destructive">check the address</span>}
+                    {b.type === "link" && b.url && !linkHref(b.url, b.icon) && <span className="ml-2 text-xs font-normal text-destructive">check the address</span>}
                   </button>
                   <button type="button" aria-label="Edit" onClick={() => setOpen(isOpen ? null : b.id)} className="rounded-md p-1.5 hover:bg-muted"><Pencil className="h-4 w-4" /></button>
                 </div>
@@ -436,19 +461,21 @@ function Content({ data, accounts, busy, setData, setBlocks, upload }: {
                     <Input value={b.title} maxLength={80} placeholder="Title" onChange={(e) => patch(b.id, { title: e.target.value })} />
                     {b.type === "link" && (
                       <>
-                        <Input value={b.url} maxLength={500} placeholder="https://…" inputMode="url" autoCapitalize="none" onChange={(e) => patch(b.id, { url: e.target.value })} />
+                        <Input value={b.url} maxLength={500} placeholder={platformFor(b.icon)?.base ? t("Your username or the full address") : "https://…"} inputMode="url" autoCapitalize="none" onChange={(e) => patch(b.id, { url: e.target.value })} />
                         <div className="flex flex-wrap items-center gap-2">
                           <Segment value={b.display} onChange={(v) => patch(b.id, { display: v })} options={[["button", "Button"], ["icon", "Icon only"]]} />
-                          <div className="flex flex-wrap gap-1">
-                            {LINK_ICONS.map((k) => {
-                              const I = k === "auto" ? null : iconFor(k, "");
-                              return (
-                                <button key={k} type="button" aria-label={`Icon: ${k}`} aria-pressed={b.icon === k} onClick={() => patch(b.id, { icon: k })} className={`grid h-8 min-w-8 place-items-center rounded-lg border px-1.5 text-[0.6875rem] font-semibold ${b.icon === k ? "border-foreground bg-muted" : "border-border"}`}>
-                                  {I ? <I className="h-4 w-4" /> : "Auto"}
-                                </button>
-                              );
-                            })}
-                          </div>
+                          {!platformFor(b.icon) && (
+                            <div className="flex flex-wrap gap-1">
+                              {LINK_ICONS.map((k) => {
+                                const I = k === "auto" ? null : iconFor(k, "");
+                                return (
+                                  <button key={k} type="button" aria-label={`Icon: ${k}`} aria-pressed={b.icon === k} onClick={() => patch(b.id, { icon: k })} className={`grid h-8 min-w-8 place-items-center rounded-lg border px-1.5 text-[0.6875rem] font-semibold ${b.icon === k ? "border-foreground bg-muted" : "border-border"}`}>
+                                    {I ? <I className="h-4 w-4" /> : "Auto"}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
                         </div>
                       </>
                     )}
@@ -484,19 +511,64 @@ function Content({ data, accounts, busy, setData, setBlocks, upload }: {
         </div>
 
         {adding ? (
-          <div className="mt-2 flex flex-wrap gap-2 rounded-xl border border-dashed border-border p-3">
-            <Button type="button" variant="outline" size="sm" onClick={() => addLink()}>Link</Button>
-            {QUICK.map((q) => <Button key={q.label} type="button" variant="outline" size="sm" onClick={() => addLink(q.title, q.url)}>{q.label}</Button>)}
-            <Button type="button" variant="outline" size="sm" onClick={() => add({ id: newId(), type: "stats", title: accounts[0]?.name ? `${accounts[0].name} Stats` : "My trading stats", accountId: accounts[0]?.id ?? null, winRate: true, today: true, chart: true, hidden: false })}>Trading stats</Button>
-            <Button type="button" variant="outline" size="sm" onClick={() => add({ id: newId(), type: "text", title: "", hidden: false })}>Heading</Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setAdding(false)}>Cancel</Button>
-          </div>
+          <AddPicker
+            onPlatform={(p) => add({ id: newId(), type: "link", title: p.name, url: "", icon: p.key as LinkIcon, display: "icon", hidden: false })}
+            onCustom={() => add({ id: newId(), type: "link", title: "", url: "", icon: "auto", display: "button", hidden: false })}
+            onStats={() => add({ id: newId(), type: "stats", title: accounts[0]?.name ? `${accounts[0].name} Stats` : "My trading stats", accountId: accounts[0]?.id ?? null, winRate: true, today: true, chart: true, hidden: false })}
+            onHeading={() => add({ id: newId(), type: "text", title: "", hidden: false })}
+            onClose={() => setAdding(false)}
+          />
         ) : (
           <button type="button" disabled={data.blocks.length >= 40} onClick={() => setAdding(true)} className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border py-3 text-sm font-semibold hover:bg-muted">
-            <Plus className="h-4 w-4" />Add new link or stat widget
+            <Plus className="h-4 w-4" />{t("Add link")}
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+/** "Add link": search every platform, each with its logo; the other block types sit above the list. */
+function AddPicker({ onPlatform, onCustom, onStats, onHeading, onClose }: {
+  onPlatform: (p: Platform) => void; onCustom: () => void; onStats: () => void; onHeading: () => void; onClose: () => void;
+}) {
+  const { t } = useLang();
+  const [query, setQuery] = useState("");
+  const found = searchPlatforms(query);
+  return (
+    <div className="mt-2 space-y-3 rounded-xl border border-dashed border-border p-3" onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
+      <div className="flex items-center gap-2">
+        <div className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && query.trim() && found[0]) { e.preventDefault(); onPlatform(found[0]); } }}
+            placeholder={t("Search platforms…")}
+            aria-label={t("Search platforms…")}
+            className="pl-9"
+          />
+        </div>
+        <Button type="button" variant="ghost" size="sm" aria-label="Close" onClick={onClose}><X className="h-4 w-4" /></Button>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={onCustom}><Link2 className="mr-1.5 h-4 w-4" />{t("Custom link")}</Button>
+        <Button type="button" variant="outline" size="sm" onClick={onStats}>% Trading stats</Button>
+        <Button type="button" variant="outline" size="sm" onClick={onHeading}>Heading</Button>
+      </div>
+      <div className="grid max-h-[18rem] grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
+        {found.map((p) => {
+          const Logo = iconFor(p.key as LinkIcon, "");
+          return (
+            <button key={p.key} type="button" onClick={() => onPlatform(p)} className="flex min-w-0 items-center gap-2.5 rounded-lg bg-muted px-3 py-2.5 text-left text-sm hover:ring-1 hover:ring-foreground/30">
+              <Logo className="h-5 w-5 shrink-0 rounded-[0.25rem] object-contain" />
+              <span className="truncate">{p.name}</span>
+            </button>
+          );
+        })}
+      </div>
+      {!found.length && <p className="text-sm text-muted-foreground">{t("Not in the list? Add it as a custom link.")}</p>}
     </div>
   );
 }
