@@ -7,30 +7,29 @@ import { memo } from "react";
  */
 const RIM =
   "M278 0C278 90 228 152 143 153C78 154 0 190 0 290V1290C0 1390 63 1432 138 1434C223 1436 278 1490 278 1585";
-const DOCK = `${RIM}Z`;
-// the light that runs round the rim: a long faint tail, a middle and a short bright head
+// the black runs a little past the screen edge, so no hairline can open between the two, even mid-animation
+const DOCK = `${RIM}H340V0H278Z`;
+// the brighter patch that travels under the edge: a long faint tail, a middle and a short head
 const COMET = ["sd-tail", "sd-mid", "sd-head"];
 
 function Dock({ side }: { side: "left" | "right" }) {
-  const paint = `sd-paint-${side}`;
   return (
     <svg className={`sd sd-${side}`} viewBox="0 0 278 1670" aria-hidden focusable="false">
       <g transform={side === "left" ? "matrix(-1 0 0 1 278 0)" : undefined}>
-        <defs>
-          <linearGradient id={paint} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1585">
-            <stop offset="0" stopColor="#38bdf8" />
-            <stop offset=".35" stopColor="#8b5cf6" />
-            <stop offset=".68" stopColor="#ec4899" />
-            <stop offset="1" stopColor="#fb923c" />
-          </linearGradient>
-        </defs>
-        <path className="sd-body" d={DOCK} />
-        <g className="sd-glow" stroke={`url(#${paint})`}>
-          <path className="sd-rim" d={RIM} />
-          {COMET.map((part) => (
-            <path key={part} className={`sd-comet ${part}`} d={RIM} pathLength={100} />
-          ))}
+        {/* everything here lies UNDER the black shape, so only the light that spills past its edge is seen */}
+        <g className="sd-under">
+          <path className="sd-shade" d={DOCK} />
+          <g className="sd-steady">
+            <path className="sd-bloom" d={RIM} />
+            <path className="sd-edge" d={RIM} />
+          </g>
+          <g className="sd-travel">
+            {COMET.map((part) => (
+              <path key={part} className={`sd-comet ${part}`} d={RIM} pathLength={100} />
+            ))}
+          </g>
         </g>
+        <path className="sd-body" d={DOCK} />
         <g className="sd-knob">
           <circle className="sd-hit" cx="138" cy="1562" r="104" />
           <path className="sd-arc" d="M123 1487A103 103 0 0 1 226 1590" />
