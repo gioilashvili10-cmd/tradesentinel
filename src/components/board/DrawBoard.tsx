@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { syncedSet } from "@/lib/storage";
 import { toast } from "@/lib/island-toast";
 import {
@@ -188,6 +189,7 @@ const TOOL_CURSOR: Record<Tool, string> = {
 };
 
 export function DrawBoard() {
+  const navigate = useNavigate();
   const { prefs } = useThemePreferences();
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -1530,7 +1532,7 @@ export function DrawBoard() {
           label: "Open",
           onClick: () => {
             requestOpenAnalysis(r.analysis.id);
-            window.location.assign("/reviews");
+            void navigate({ to: "/reviews" }); // inside the app: no full reload
           },
         },
       });

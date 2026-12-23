@@ -240,8 +240,18 @@
   from { opacity: 0; transform: translateY(0.25rem); }
   to { opacity: 1; transform: translateY(0); }
 }
-.animate-page-in, .route-transition { animation: page-fade-in 130ms cubic-bezier(.16,.84,.44,1) both; }
-.route-transition { will-change: opacity, transform; }
+.animate-page-in { animation: page-fade-in 130ms cubic-bezier(.16,.84,.44,1) both; }
+/* a new page starts almost fully drawn: fading it up from nothing read as a flicker */
+.route-transition { animation: route-in 120ms ease-out both; will-change: opacity, transform; }
+@keyframes route-in { from { opacity: .65; } to { opacity: 1; } }
+/* the same for the pages' own entrance effects: the page as a whole never starts from nothing, inner details still build in */
+.route-transition > .rise-in, .route-transition > * > .rise-in, .route-transition .cj.rise-in, .route-transition .pg-stage { animation: none; }
+.route-transition .cal-pop, .route-transition .stagger > *, .route-transition .td-pop-in,
+.route-transition section.rise-in, .route-transition .mp-card, .route-transition .mp-head { animation-name: cal-settle; animation-duration: 240ms; }
+@keyframes cal-settle { from { opacity: .6; } to { opacity: 1; } }
+/* shown only while the next page's code is still on the way */
+.route-progress { position: fixed; top: 0; left: 0; z-index: 60; height: 2px; width: 100%; transform-origin: left; background: rgb(var(--theme-ui-rgb)); pointer-events: none; animation: route-progress 8s cubic-bezier(.1,.8,.2,1) both; }
+@keyframes route-progress { from { transform: scaleX(.05); } to { transform: scaleX(.92); } }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-page-in, .route-transition, .animate-auth-in, .radar-pulse path.recharts-radar-polygon, .radar-pulse .recharts-radar-dots circle {
@@ -1423,22 +1433,6 @@ html.no-grid [data-theme-grid] {
 
 /* ==================== GLOBAL MOTION & VISUAL POLISH ==================== */
 
-/* Richer page entrance: the route fades up, then its top-level sections
-   cascade in behind it. Opacity/transform only, so it stays GPU-cheap. */
-@keyframes page-cascade-in {
-  from { opacity: 0; transform: translateY(0.5rem); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.route-transition > *:first-child > * {
-  animation: page-cascade-in 280ms cubic-bezier(.16,.9,.36,1) both;
-}
-.route-transition > *:first-child > *:nth-child(1) { animation-delay: 0ms; }
-.route-transition > *:first-child > *:nth-child(2) { animation-delay: 30ms; }
-.route-transition > *:first-child > *:nth-child(3) { animation-delay: 55ms; }
-.route-transition > *:first-child > *:nth-child(4) { animation-delay: 80ms; }
-.route-transition > *:first-child > *:nth-child(5) { animation-delay: 100ms; }
-.route-transition > *:first-child > *:nth-child(6) { animation-delay: 115ms; }
-.route-transition > *:first-child > *:nth-child(n+7) { animation-delay: 125ms; }
 
 /* Light sweep across cards on hover — reads as glass catching light. */
 @keyframes card-sheen {
@@ -1506,7 +1500,6 @@ tbody tr:hover { box-shadow: inset 2px 0 0 0 rgba(var(--theme-ui-rgb),calc(0.55*
 html.no-glow .premium-card::after { display: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .route-transition > *:first-child > *,
   .premium-card:hover::after,
   .recharts-wrapper,
   .shimmer { animation: none !important; }
@@ -3360,7 +3353,8 @@ html body .gp-pill-cta { font-weight: 700; transition: background 200ms, transfo
   -webkit-backdrop-filter: blur(1.5rem) saturate(160%); backdrop-filter: blur(1.5rem) saturate(160%);
   box-shadow: inset 0 1px 0 rgba(var(--tint-rgb), 0.08), 0 0.875rem 2.125rem -1rem rgba(0, 0, 0, 0.9);
   transition: border-color 400ms var(--isl-ease), box-shadow 500ms var(--isl-ease);
-  animation: isl-in 700ms var(--isl-ease) both;
+  /* backwards, not both: a held end frame would override the tucked-away position on the Reviews page */
+  animation: isl-in 700ms var(--isl-ease) backwards;
 }
 .isl:hover, .isl:has([data-state="open"]), .isl[data-open] { border-color: rgba(var(--tint-rgb), 0.18); box-shadow: inset 0 1px 0 rgba(var(--tint-rgb), 0.1), 0 1.125rem 2.75rem -1rem rgba(0, 0, 0, 0.95), 0 0 1.875rem -0.75rem rgba(var(--theme-ui-rgb), calc(0.45 * var(--glow))); }
 @keyframes isl-in { from { opacity: 0; transform: translateY(-0.625rem) scale(0.96); } to { opacity: 1; transform: none; } }
@@ -4655,7 +4649,7 @@ html body .pg-card .pg-chip, html body .pg-card .pg-key { animation: none; }
 @media (hover: hover) {
   .isl-spacer-hide { height: 0; }
   .isl-hot { display: block; position: fixed; inset: 0 0 auto 0; height: 0.875rem; z-index: 29; }
-  .isl-hide .isl { transform: translateY(-2.875rem); opacity: 0; transition: transform 460ms cubic-bezier(.32,.72,0,1), opacity 300ms ease, border-color 400ms var(--isl-ease), box-shadow 500ms var(--isl-ease); animation: none; }
+  .isl-hide .isl { transform: translateY(-2.875rem); opacity: 0; transition: transform 460ms cubic-bezier(.32,.72,0,1), opacity 300ms ease, border-color 400ms var(--isl-ease), box-shadow 500ms var(--isl-ease); animation-duration: 1ms; }
   .isl-hot:hover + .isl-hide .isl, .isl-hide .isl:hover, .isl-hide .isl[data-open], .isl-hide .isl:has([data-state="open"]), .isl-hide .isl:has(:focus-visible) { transform: none; opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .isl-hide .isl { transition: none; } }

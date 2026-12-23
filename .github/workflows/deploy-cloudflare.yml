@@ -13,6 +13,13 @@ jobs:
       # `npm ci` is strict about package-lock.json matching package.json (the project was managed with bun), so fall back to a normal install
       - run: ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --ignore-scripts || ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund
       - run: npm run build # the public VITE_* values come from the committed .env files
+      # keep the previous versions' code files online, so tabs opened before this deploy keep working
+      - uses: actions/cache@v4
+        with:
+          path: .asset-history
+          key: asset-history-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: asset-history-
+      - run: node scripts/keep-old-assets.mjs
       - run: npx wrangler deploy --keep-vars
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

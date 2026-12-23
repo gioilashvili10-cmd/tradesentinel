@@ -19,16 +19,17 @@ const OFFLINE_HTML = `<!doctype html>
   <h1>You're offline</h1>
   <p>Realm needs an internet connection. Check it and try again.</p>
   <button onclick="location.reload()">Try again</button>
-</div></body></html>`;
+</div><script>addEventListener("online",function(){location.reload()})</script></body></html>`;
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener("fetch", (event) => {
   if (event.request.mode !== "navigate") return;
+  // one quiet second try first: a connection that blinks for a moment should not put the offline screen up
   event.respondWith(
-    fetch(event.request).catch(
-      () => new Response(OFFLINE_HTML, { headers: { "Content-Type": "text/html; charset=utf-8" } }),
-    ),
+    fetch(event.request.clone())
+      .catch(() => new Promise((done) => setTimeout(done, 1200)).then(() => fetch(event.request)))
+      .catch(() => new Response(OFFLINE_HTML, { headers: { "Content-Type": "text/html; charset=utf-8" } })),
   );
 });

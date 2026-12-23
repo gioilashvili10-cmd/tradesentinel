@@ -68,14 +68,17 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   // After a new version is published, a tab that was already open asks for code files that no longer exist. Only a full
   // reload fixes that, so do it once by itself instead of showing this screen.
   const staleFiles = /dynamically imported module|importing a module script failed|unable to preload/i.test(String((error as Error | undefined)?.message ?? error));
+  // decided once, so the loading screen (not the error screen) is what shows while the fresh page is on its way
+  const [reloading] = useState(() => {
+    if (!staleFiles || typeof window === "undefined") return false;
+    try { return Date.now() - Number(sessionStorage.getItem("ts:chunk-reload") || 0) >= 20_000; } catch { return false; } // don't loop
+  });
   useEffect(() => {
-    if (!staleFiles) return;
-    try {
-      if (Date.now() - Number(sessionStorage.getItem("ts:chunk-reload") || 0) < 20_000) return; // don't loop
-      sessionStorage.setItem("ts:chunk-reload", String(Date.now()));
-    } catch { return; }
+    if (!reloading) return;
+    try { sessionStorage.setItem("ts:chunk-reload", String(Date.now())); } catch { return; }
     window.location.reload();
-  }, [staleFiles]);
+  }, [reloading]);
+  if (reloading) return <AuthLoadingScreen />;
   return (
     <ConnectionError
       error={error}
@@ -364,6 +367,30 @@ function AuthLoadingScreen() {
   );
 }
 
+const APP_PAGES = ["/dashboard", "/log", "/calendar", "/news", "/discipline", "/reviews", "/board", "/galaxy", "/links", "/settings", "/trade/$id"];
+
+/**
+ * Fetches the other pages' code one at a time once the app has settled. A page change then has nothing to wait for, and
+ * an open tab already holds what it needs if a new version is published.
+ */
+function usePreloadPages() {
+  const router = useRouter();
+  useEffect(() => {
+    const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (net?.saveData || /2g/.test(net?.effectiveType ?? "")) return;
+    let i = 0, timer = 0, stopped = false;
+    const next = () => {
+      if (stopped || i >= APP_PAGES.length) return;
+      const route = (router.routesById as unknown as Record<string, Parameters<typeof router.loadRouteChunk>[0] | undefined>)[APP_PAGES[i++]];
+      Promise.resolve(route && router.loadRouteChunk(route))
+        .catch(() => {}) // it is asked for again when the page is opened
+        .finally(() => { timer = window.setTimeout(next, 400); });
+    };
+    timer = window.setTimeout(next, 3000);
+    return () => { stopped = true; window.clearTimeout(timer); };
+  }, [router]);
+}
+
 const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: Session; pathname: string }) {
   // Workspace pages give the top bar's space back: it tucks away and slides down when the pointer reaches the top edge.
   const autoHideIsland = pathname.startsWith("/reviews");
@@ -373,13 +400,15 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
   const isRouting = useRouterState({
     select: (s) => s.isLoading || s.status === "pending",
   });
-  // The loader only appears when a page change is actually slow (> 0.2 s); a quick one goes straight from page to page.
+  // A page change never blanks the screen: the current page stays until the next is ready, and if that takes a moment a
+  // thin bar at the top says it is on the way.
   const [slowRoute, setSlowRoute] = useState(false);
   useEffect(() => {
     if (!isRouting) { setSlowRoute(false); return; }
-    const t = window.setTimeout(() => setSlowRoute(true), 220);
+    const t = window.setTimeout(() => setSlowRoute(true), 150);
     return () => window.clearTimeout(t);
   }, [isRouting]);
+  usePreloadPages();
   // the page that is really on screen (the address changes the moment you click, the page a moment later)
   const shownPath = useRouterState({ select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname });
 
@@ -478,15 +507,10 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
             </div>
           </header>
           <main className={`min-w-0 flex-1 ${pathname.startsWith("/board") ? "" : pathname.startsWith("/reviews") ? "pb-0 [@media(hover:none)]:pb-28" : "pb-6 [@media(hover:none)]:pb-28"}`} data-route-scroll-container>
-            {isRouting && slowRoute ? (
-              <BlurBackdrop className="relative min-h-[calc(100vh-3rem)]">
-                <BrandLoader />
-              </BlurBackdrop>
-            ) : (
-              <div key={shownPath} className="route-transition">
-                <Outlet />
-              </div>
-            )}
+            {isRouting && slowRoute && <div className="route-progress" aria-hidden />}
+            <div key={shownPath} className="route-transition">
+              <Outlet />
+            </div>
           </main>
         </div>
       </div>
