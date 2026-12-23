@@ -183,7 +183,6 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
                 <div className="es-hero-note" data-rv style={{ ["--d" as string]: "300ms" }}>
                   <span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 8.5l3 3 6-7" /></svg>Free to start</span>
                   <span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 8.5l3 3 6-7" /></svg>No card needed</span>
-                  <span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 8.5l3 3 6-7" /></svg>Futures, forex, stocks &amp; crypto</span>
                 </div>
               </div>
             </div>
