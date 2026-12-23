@@ -986,3 +986,28 @@ html body .es .es-nav:not(.is-scrolled) .es-brand-mark-link img { filter: invert
 html body .es .es-nav:not(.is-scrolled) .es-burger span, html body .es .es-nav:not(.is-scrolled) .es-burger span::before, html body .es .es-nav:not(.is-scrolled) .es-burger span::after { background-color: #fff; }
 html body .es .es-nav:not(.is-scrolled) .es-burger[aria-expanded="true"] span { background-color: transparent; }
 .es .es-nav:not(.is-scrolled) :focus-visible { outline-color: rgba(255, 255, 255, .7) !important; } /* a dark ring would vanish under the blend */
+
+/* ---------- Platforms cards, exactly the reference design: warm paper, soft white cards, the icon set into a tinted well ---------- */
+html body .es .es-plats { background: #f4f4f1; }
+html body .es .es-plats .es-plat { width: 396px; height: 138px; gap: 19px; padding: 0 22px 0 16px; border-radius: 52px; border: 1px solid rgba(255, 255, 255, .95);
+  background: linear-gradient(180deg, #fcfcf9 0%, #f7f7f3 100%);
+  box-shadow: inset 0 1.5px 0 #fff, inset 0 -3px 6px rgba(110, 104, 88, .07), 0 18px 32px -12px rgba(78, 72, 58, .20), 0 5px 12px -4px rgba(78, 72, 58, .11), 0 -6px 18px rgba(255, 255, 255, .8); }
+html body .es .es-plats .es-plat-halo { width: 104px; height: 104px; border-radius: 30px; background: color-mix(in srgb, var(--c2) 15%, #f6f6f2);
+  box-shadow: inset 3px 4px 10px color-mix(in srgb, var(--c2) 17%, rgba(60, 55, 45, .07)), inset -3px -4px 8px rgba(255, 255, 255, .95), 0 0 0 1px rgba(255, 255, 255, .85), 0 2px 3px 1px rgba(255, 255, 255, .9); }
+html body .es .es-plats .es-plat-tile { width: 78px; height: 78px; border-radius: 27%; box-shadow: 0 6px 11px -4px color-mix(in srgb, var(--c2) 52%, transparent); }
+html body .es .es-plats .es-plat-body { gap: 5px; }
+html body .es .es-plats .es-plat-name { gap: 11px; font-size: 1.44rem; line-height: 1.15; font-weight: 600; letter-spacing: -.015em; color: #15171c !important; }
+html body .es .es-plats .es-plat-new { font-style: normal; font-size: .84rem; font-weight: 500; letter-spacing: 0; line-height: 1; padding: 5px 11px; border-radius: 999px; color: #2f5fb3 !important; background: #dbe6f9; }
+html body .es .es-plats .es-plat-meta { gap: 8px; font-size: .93rem; font-weight: 450; color: color-mix(in srgb, var(--dot) 52%, #575c66) !important; }
+html body .es .es-plats .es-plat-meta i { width: 10px; height: 10px; box-shadow: none; }
+html body .es .es-plats .es-plat-meta b { color: #9b9ea4 !important; opacity: 1; font-weight: 400; }
+html body .es .es-plats .es-plat-desc { font-size: .93rem; font-weight: 450; color: #5c6068 !important; opacity: 1; }
+html body .es .es-plats .es-plats-pill { background: linear-gradient(180deg, #fcfcf9, #f7f7f3); color: #15171c !important; border: 1px solid rgba(255, 255, 255, .95);
+  box-shadow: inset 0 1.5px 0 #fff, 0 12px 22px -10px rgba(78, 72, 58, .22), 0 3px 8px -3px rgba(78, 72, 58, .12); }
+@media (max-width: 640px) {
+  html body .es .es-plats .es-plat { width: 346px; height: 124px; gap: 15px; padding: 0 16px 0 13px; border-radius: 44px; }
+  html body .es .es-plats .es-plat-halo { width: 90px; height: 90px; border-radius: 26px; }
+  html body .es .es-plats .es-plat-tile { width: 68px; height: 68px; }
+  html body .es .es-plats .es-plat-name { font-size: 1.22rem; }
+  html body .es .es-plats .es-plat-meta, html body .es .es-plats .es-plat-desc { font-size: .83rem; }
+}
