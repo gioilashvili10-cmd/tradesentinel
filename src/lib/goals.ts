@@ -1,5 +1,6 @@
 import { nsGet, nsSet } from "./storage";
 import { supabase } from "@/integrations/supabase/client";
+import { localUser } from "@/lib/current-user";
 import { toast } from "@/lib/island-toast";
 import type { Trade } from "./trades";
 import { computeMetrics } from "./trades";
@@ -164,8 +165,7 @@ function syncGoalsToCloud(list: Goal[]) {
 }
 
 async function doSync(list: Goal[]) {
-  const { data: authData } = await supabase.auth.getUser();
-  const userId = authData.user?.id;
+  const userId = (await localUser())?.id;
   if (!userId) return;
 
   // Ask the database what it actually holds, so a deletion can never be missed.
@@ -216,8 +216,7 @@ async function doSync(list: Goal[]) {
 export async function pullGoalsFromCloud(): Promise<Goal[]> {
   // Never overwrite local edits that are still being written to the cloud.
   if (pending > 0) await chain;
-  const { data: authData } = await supabase.auth.getUser();
-  const userId = authData.user?.id;
+  const userId = (await localUser())?.id;
   if (!userId) return loadGoals();
 
   const rev0 = rev;

@@ -1,5 +1,6 @@
 import { ns, nsGet, nsSet } from "./storage";
 import { supabase } from "@/integrations/supabase/client";
+import { localUser } from "@/lib/current-user";
 
 export type ReviewType = "daily" | "weekly";
 
@@ -164,8 +165,7 @@ export function isMissingTable(err: { code?: string; message?: string } | null):
 
 export async function userId(): Promise<string | null> {
   try {
-    const { data } = await supabase.auth.getUser();
-    return data.user?.id ?? null;
+    return (await localUser())?.id ?? null;
   } catch {
     return null;
   }

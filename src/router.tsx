@@ -14,8 +14,10 @@ export const getRouter = () => {
     defaultPreloadDelay: 30,
     defaultPreloadStaleTime: 0,
     defaultPendingComponent: RoutePendingScreen,
-    defaultPendingMs: 220, // a quick page change never flashes a loader; only a slow one shows it
-    defaultPendingMinMs: 0,
+    // the page you are on stays up until the next one is ready (a thin bar shows it is coming); a loading screen only
+    // takes over when something is really stuck, and then stays long enough not to blink
+    defaultPendingMs: 1500,
+    defaultPendingMinMs: 400,
   });
 
   return router;

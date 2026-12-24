@@ -4,33 +4,35 @@ import { LogoMark } from "../../LogoMark";
 
 interface Platform {
   name: string;
-  tag: string;
-  tagTone: "futures" | "forex" | "crypto";
+  /** shows the small "New" badge, as in the reference design */
+  isNew?: boolean;
   desc: string;
   /** brand tint (halo + shadow), status dot colour, app icon file */
   c2: string; dot: string;
+  /** colour of the recessed well around the icon */
+  halo: string;
   icon: string;
 }
 
 /** App icons live in /public/landing/platforms. c2 tints the halo and the tile shadow; dot colours the status line. */
 const PLATFORMS: Platform[] = [
-  { name: "Tradovate", tag: "Futures", tagTone: "futures", desc: "Journal every futures trade", c2: "#3f74de", dot: "#6f98e0", icon: "/landing/platforms/tradovate.webp" },
-  { name: "Replica Copier", tag: "Futures", tagTone: "futures", desc: "Journal every copied trade", c2: "#262932", dot: "#8c8f99", icon: "/landing/platforms/replica.webp" },
-  { name: "Rithmic", tag: "Futures", tagTone: "futures", desc: "Journal every futures trade", c2: "#68a866", dot: "#7fb27f", icon: "/landing/platforms/rithmic.webp" },
-  { name: "TradeLocker", tag: "Forex", tagTone: "forex", desc: "Journal every forex & CFD trade", c2: "#4a443d", dot: "#a89a86", icon: "/landing/platforms/tradelocker.webp" },
-  { name: "TopstepX", tag: "Futures", tagTone: "futures", desc: "Evaluation rules built in", c2: "#8d96ad", dot: "#9aa3b8", icon: "/landing/platforms/topstepx.webp" },
-  { name: "MetaTrader 5", tag: "Forex", tagTone: "forex", desc: "Journal every forex & CFD trade", c2: "#2f6fb8", dot: "#6bb1ea", icon: "/landing/platforms/metatrader.webp" },
-  { name: "Hyperliquid", tag: "Crypto", tagTone: "crypto", desc: "Journal every crypto perp trade", c2: "#0e3d33", dot: "#6fd9bd", icon: "/landing/platforms/hyperliquid.webp" },
+  { name: "Tradovate", desc: "Journal every futures trade", c2: "#3f74de", halo: "#d7e3f2", dot: "#82a3dc", icon: "/landing/platforms/tradovate.webp?v=4" },
+  { name: "Replica Copier", desc: "Journal every copied trade", c2: "#262932", halo: "#d5d6d5", dot: "#999997", icon: "/landing/platforms/replica.webp?v=4" },
+  { name: "Rithmic", isNew: true, desc: "Journal every futures trade", c2: "#68a866", halo: "#dfe6d9", dot: "#98ba88", icon: "/landing/platforms/rithmic.webp?v=4" },
+  { name: "TradeLocker", desc: "Journal every forex & CFD trade", c2: "#4a443d", halo: "#e7dfd4", dot: "#b7a98f", icon: "/landing/platforms/tradelocker.webp?v=4" },
+  { name: "TopstepX", desc: "Evaluation rules built in", c2: "#767c92", halo: "#dfe1e9", dot: "#9aa0b4", icon: "/landing/platforms/topstepx.webp?v=4" },
+  { name: "MetaTrader 5", isNew: true, desc: "Journal every forex & CFD trade", c2: "#6a8ec8", halo: "#d9e3f3", dot: "#7fa8e0", icon: "/landing/platforms/metatrader.webp?v=4" },
+  { name: "Hyperliquid", desc: "Journal every crypto perp trade", c2: "#549688", halo: "#d9e8e2", dot: "#7fbcaa", icon: "/landing/platforms/hyperliquid.webp?v=4" },
 ];
 
 function Card({ p }: { p: Platform }) {
   return (
-    <li className="es-plat" style={{ ["--c2" as string]: p.c2, ["--dot" as string]: p.dot } as CSSProperties}>
+    <li className="es-plat" style={{ ["--c2" as string]: p.c2, ["--dot" as string]: p.dot, ["--halo" as string]: p.halo } as CSSProperties}>
       <span className="es-plat-halo" aria-hidden>
         <span className="es-plat-tile"><img src={p.icon} alt="" width={62} height={62} decoding="async" draggable={false} /></span>
       </span>
       <span className="es-plat-body">
-        <span className="es-plat-name">{p.name}<em className={`es-plat-tag is-${p.tagTone}`}>{p.tag}</em></span>
+        <span className="es-plat-name">{p.name}{p.isNew && <em className="es-plat-new">New</em>}</span>
         <span className="es-plat-meta"><i />Journal-ready<b>•</b>Free</span>
         <span className="es-plat-desc">{p.desc}</span>
       </span>

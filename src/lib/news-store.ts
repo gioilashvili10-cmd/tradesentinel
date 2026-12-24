@@ -89,7 +89,10 @@ const failed = () => {
 
 export function refreshNews(): Promise<void> {
   if (inflight) return inflight;
-  if (feed.status !== "ready") setFeed({ ...feed, status: "loading" });
+  if (feed.status !== "ready") {
+    const c = feed.events.length ? null : readCachedEvents();
+    setFeed(c ? { events: c.events, status: "ready", fetchedAt: c.at } : { ...feed, status: "loading" });
+  }
   inflight = (async () => {
     try {
       const r = await getNewsEvents();
@@ -154,10 +157,25 @@ const setBreaking = (n: BreakingState) => {
 };
 let bInflight: Promise<BreakingItem[]> | null = null;
 
+/* Last seen headlines and quotes, shown at once on the next visit (only while recent enough to still mean something). */
+const BK_KEY = "ts-news-breaking-v1";
+const MK_KEY = "ts-news-markets-v1";
+function recent<T extends { at: number }>(key: string, maxAgeMs: number): T | null {
+  try {
+    const c = JSON.parse(nsGet(key) || "null") as T | null;
+    return c && typeof c.at === "number" && Date.now() - c.at < maxAgeMs ? c : null;
+  } catch { return null; }
+}
+const keep = (key: string, value: unknown) => { try { nsSet(key, JSON.stringify(value)); } catch { /* quota: fine */ } };
+
 /** Fetch headlines; resolves with the full current list (dedupe of alerts is the notifier's job). */
 export function refreshBreaking(): Promise<BreakingItem[]> {
   if (bInflight) return bInflight;
-  if (breaking.status !== "ready") setBreaking({ ...breaking, status: "loading" });
+  if (breaking.status !== "ready") {
+    const c = breaking.items.length ? null : recent<{ at: number; items: BreakingItem[]; sources: string[] }>(BK_KEY, 6 * 3_600_000);
+    // baseline stays false: the first real answer is still the one nothing is alerted from
+    setBreaking(c?.items?.length ? { items: c.items, sources: c.sources ?? [], status: "ready", baseline: false } : { ...breaking, status: "loading" });
+  }
   bInflight = (async () => {
     try {
       const r = await getBreakingNews();
@@ -166,6 +184,7 @@ export function refreshBreaking(): Promise<BreakingItem[]> {
         return [];
       }
       setBreaking({ items: r.items, status: "ready", sources: r.sources, baseline: true });
+      keep(BK_KEY, { at: Date.now(), items: r.items.slice(0, 60), sources: r.sources });
       return r.items;
     } catch {
       setBreaking({ ...breaking, status: breaking.items.length ? "ready" : "error" });
@@ -207,11 +226,14 @@ let mInflight: Promise<void> | null = null;
 
 export function refreshMarkets(): Promise<void> {
   if (mInflight) return mInflight;
-  if (markets.status !== "ready") setMarkets({ ...markets, status: "loading" });
+  if (markets.status !== "ready") {
+    const c = markets.quotes.length ? null : recent<{ at: number; quotes: Quote[] }>(MK_KEY, 15 * 60_000);
+    setMarkets(c?.quotes?.length ? { quotes: c.quotes, status: "ready", at: c.at } : { ...markets, status: "loading" });
+  }
   mInflight = (async () => {
     try {
       const r = await getMarketPulse();
-      if (r.ok) setMarkets({ quotes: r.quotes, status: "ready", at: Date.now() });
+      if (r.ok) { setMarkets({ quotes: r.quotes, status: "ready", at: Date.now() }); keep(MK_KEY, { at: Date.now(), quotes: r.quotes }); }
       else setMarkets({ ...markets, status: markets.quotes.length ? "ready" : "error" });
     } catch {
       setMarkets({ ...markets, status: markets.quotes.length ? "ready" : "error" });

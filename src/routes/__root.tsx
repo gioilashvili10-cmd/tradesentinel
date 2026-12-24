@@ -24,6 +24,7 @@ import { AccountSwitcher } from "@/components/AccountSwitcher";
 import { UserMenu } from "@/components/UserMenu";
 import { WelcomeBack } from "@/components/WelcomeBack";
 import { IslandToast } from "@/components/IslandToast";
+import { SideDocks } from "@/components/SideDocks";
 import { ThemePreferencesProvider, useThemePreferences } from "@/lib/theme-preferences";
 import { DisplayPrefsApplier } from "@/components/DisplayPrefsApplier";
 import { AppBackdrop } from "@/components/AppBackdrop";
@@ -68,14 +69,17 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   // After a new version is published, a tab that was already open asks for code files that no longer exist. Only a full
   // reload fixes that, so do it once by itself instead of showing this screen.
   const staleFiles = /dynamically imported module|importing a module script failed|unable to preload/i.test(String((error as Error | undefined)?.message ?? error));
+  // decided once, so the loading screen (not the error screen) is what shows while the fresh page is on its way
+  const [reloading] = useState(() => {
+    if (!staleFiles || typeof window === "undefined") return false;
+    try { return Date.now() - Number(sessionStorage.getItem("ts:chunk-reload") || 0) >= 20_000; } catch { return false; } // don't loop
+  });
   useEffect(() => {
-    if (!staleFiles) return;
-    try {
-      if (Date.now() - Number(sessionStorage.getItem("ts:chunk-reload") || 0) < 20_000) return; // don't loop
-      sessionStorage.setItem("ts:chunk-reload", String(Date.now()));
-    } catch { return; }
+    if (!reloading) return;
+    try { sessionStorage.setItem("ts:chunk-reload", String(Date.now())); } catch { return; }
     window.location.reload();
-  }, [staleFiles]);
+  }, [reloading]);
+  if (reloading) return <AuthLoadingScreen />;
   return (
     <ConnectionError
       error={error}
@@ -105,6 +109,12 @@ const onboardingExempt = (path: string) =>
 
 let islTimer: number | undefined; // the island's hold-open timer
 
+/** This device has loaded this account before, so its data is already here: show the app at once, refresh behind it. */
+const bootedKey = (uid: string) => `ts:booted:${uid}`;
+function hasDataHere(uid: string): boolean {
+  try { return localStorage.getItem(bootedKey(uid)) === "1"; } catch { return false; }
+}
+
 function getPendingCheckoutCycle(): "monthly" | "yearly" | null {
   if (typeof window === "undefined") return null;
   try {
@@ -122,6 +132,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         children:
           '(function(){try{var p=JSON.parse(localStorage.getItem("ts:theme-prefs:v9")||"null");if(p&&/^#[0-9a-f]{6}$/i.test(p.bgColor)){var r=document.documentElement;r.style.setProperty("--background",p.bgColor);r.style.backgroundColor=p.bgColor}}catch(e){}})();',
+      },
+      {
+        // A visitor with no saved sign-in gets the public pages as the server drew them, with no loading screen on top.
+        children:
+          '(function(){try{if(!/^\\/(terms|privacy|refunds)?$/.test(location.pathname)||/[#&?](access_token|code)=/.test(location.hash+location.search))return;for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)))return}if(!localStorage.getItem("ts-session-v1"))document.documentElement.setAttribute("data-visitor","")}catch(e){}})();',
+      },
+      {
+        // A signed-in visitor (or one coming back from Google) on the home address is on the way into the app: the home
+        // page under the loading screen stays hidden, so it does not flash first (see html[data-entering] in styles.css).
+        children:
+          '(function(){try{if(location.pathname==="/"&&(/[#&?](access_token|code)=/.test(location.hash+location.search)||localStorage.getItem("ts-session-v1")))document.documentElement.setAttribute("data-entering","")}catch(e){}})();',
       },
     ],
     meta: [
@@ -200,6 +221,9 @@ function RootComponent() {
     if (!typing) setKvVer((v) => v + 1);
   }, []);
   useEffect(() => startKvSync(bumpKv), [bumpKv]);
+  // not signed in after all (expired session, cancelled Google sign-in): the home page shows again
+  useEffect(() => { if (ready && !sessionUserId) document.documentElement.removeAttribute("data-entering"); }, [ready, sessionUserId]);
+  useEffect(() => { if (sessionUserId) document.documentElement.removeAttribute("data-visitor"); }, [sessionUserId]);
   useEffect(() => { captureAffiliate(); }, []);
 
   useAmbientPerf();
@@ -237,6 +261,8 @@ function RootComponent() {
       // cloud pull, then hydrate every persistent data source together.
       migrateLegacyKeysTo(session.userId, ["ts-goals-v1"]);
       const uid = session.userId;
+      const warm = hasDataHere(uid);
+      if (warm) bootRef.current = uid; // on screen already: anything newer that arrives is applied to it
       const pulls = Promise.allSettled([
         pullFromCloud(uid),
         pullGoalsFromCloud(),
@@ -251,6 +277,7 @@ function RootComponent() {
         bootRef.current = uid;
         setBootedFor(uid);
       });
+      void pulls.then(() => { try { localStorage.setItem(bootedKey(uid), "1"); } catch { /* storage blocked */ } });
 
 
     } else {
@@ -281,8 +308,26 @@ function RootComponent() {
     };
   }, [sessionUserId, ready]);
 
+  // Signing in from the sign-in page: that page stays on screen until the account's data and look have arrived, then the
+  // app replaces it in one step. (A loading screen in between read as a flash: sign-in art, blank white, app.)
+  const drawnPath = useRouterState({ select: (s) => s.matches[s.matches.length - 1]?.pathname ?? s.location.pathname });
+  const [fromSignInPage, setFromSignInPage] = useState(false);
+  const [lookReady, setLookReady] = useState(true);
   useEffect(() => {
     if (!ready) return;
+    if (!sessionUserId) setFromSignInPage(drawnPath === "/auth");
+    else if (drawnPath !== "/auth") setFromSignInPage(false);
+  }, [ready, sessionUserId, drawnPath]);
+  const signingIn = fromSignInPage && !!sessionUserId;
+  const preparing = signingIn && ((bootedFor !== sessionUserId && !hasDataHere(sessionUserId!)) || !lookReady);
+  const router = useRouter();
+  useEffect(() => {
+    // fetch the first page's code while the data is loading, so the switch is immediate
+    if (signingIn) void router.loadRouteChunk(router.routesById["/dashboard"]);
+  }, [signingIn, router]);
+
+  useEffect(() => {
+    if (!ready || preparing) return;
     const isPublic = isPublicPath(pathname);
     if (!sessionUserId && !isPublic) {
       navigate({ to: "/auth", replace: true });
@@ -292,6 +337,7 @@ function RootComponent() {
       const pendingCycle = getPendingCheckoutCycle();
       if (pendingCycle) {
         navigate({ to: "/checkout/$cycle", params: { cycle: pendingCycle }, replace: true });
+        window.setTimeout(() => { try { sessionStorage.removeItem("ts:postAuthCheckout"); } catch {} }, 1000);
         return;
       }
       navigate({ to: isOnboardingPending(session) ? "/onboarding" : "/dashboard", replace: true });
@@ -304,7 +350,7 @@ function RootComponent() {
     if (sessionUserId && pathname === "/") {
       navigate({ to: "/dashboard", replace: true });
     }
-  }, [sessionUserId, session, pathname, ready, navigate]);
+  }, [sessionUserId, session, pathname, ready, preparing, navigate]);
 
 
   const bare = !session || pathname === "/" || pathname === "/thank-you" || pathname === "/onboarding" || PRODUCT_PATHS.includes(pathname) || isBioPath(pathname);
@@ -317,7 +363,9 @@ function RootComponent() {
   const shownPathname = useRouterState({ select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname });
   const leavingPrivate = ready && !session && (!isPublicPath(pathname) || !isPublicPath(shownPathname));
   const redirecting = leavingPrivate || (ready && !!sessionUserId && (pathname === "/" || pathname === "/auth" || (isOnboardingPending(session) && !onboardingExempt(pathname))));
-  const booting = ready && !!sessionUserId && bootedFor !== sessionUserId;
+  // only the very first load on a device waits (there is nothing to show yet)
+  const needsData = !!sessionUserId && bootedFor !== sessionUserId && !hasDataHere(sessionUserId);
+  const booting = ready && needsData;
   const showLoader = !ready || redirecting || booting;
 
   return (
@@ -326,16 +374,22 @@ function RootComponent() {
         <ScrollToTop />
         {/* Mounted at the root (not inside the signed-in shell) so fonts and card styles are in place before the first screen. */}
         <DisplayPrefsApplier />
-        <RootBody baseLoader={showLoader} bare={bare} session={session} pathname={pathname} kvVer={kvVer} />
+        <RootBody
+          baseLoader={showLoader} bare={bare} session={session} pathname={pathname} kvVer={kvVer}
+          holdSignIn={signingIn && (preparing || drawnPath === "/auth")} onLookReady={setLookReady}
+        />
       </ThemePreferencesProvider>
     </QueryClientProvider>
   );
 }
 
 /** Keeps the loading screen up until this account's colours, fonts and card styles are applied, so the app never recolours itself after it appears. */
-function RootBody({ baseLoader, bare, session, pathname, kvVer }: { baseLoader: boolean; bare: boolean; session: Session | null; pathname: string; kvVer: number }) {
+function RootBody({ baseLoader, bare: barePage, session, pathname, kvVer, holdSignIn, onLookReady }: { baseLoader: boolean; bare: boolean; session: Session | null; pathname: string; kvVer: number; holdSignIn: boolean; onLookReady: (ready: boolean) => void }) {
   const { cloudReady } = useThemePreferences();
-  const showLoader = baseLoader || !cloudReady;
+  useEffect(() => onLookReady(cloudReady), [cloudReady, onLookReady]);
+  // while signing in, the sign-in page stays exactly as it is: no loading screen, no app shell around it yet
+  const showLoader = !holdSignIn && (baseLoader || !cloudReady);
+  const bare = holdSignIn || barePage;
   // A public Links page has its own look and needs nothing from the viewer's account: no loading screen, and it is in the
   // server's HTML, so it is never rebuilt once the viewer's own session resolves.
   if (isBioPath(pathname)) return <Outlet />;
@@ -359,10 +413,34 @@ function RootBody({ baseLoader, bare, session, pathname, kvVer }: { baseLoader: 
 
 function AuthLoadingScreen() {
   return (
-    <BlurBackdrop className="fixed inset-0 z-[9999]">
+    <BlurBackdrop className="boot-cover late-in fixed inset-0 z-[9999]">
       <BrandLoader />
     </BlurBackdrop>
   );
+}
+
+const APP_PAGES = ["/dashboard", "/log", "/calendar", "/news", "/discipline", "/reviews", "/board", "/galaxy", "/links", "/settings", "/trade/$id"];
+
+/**
+ * Fetches the other pages' code one at a time once the app has settled. A page change then has nothing to wait for, and
+ * an open tab already holds what it needs if a new version is published.
+ */
+function usePreloadPages() {
+  const router = useRouter();
+  useEffect(() => {
+    const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (net?.saveData || /2g/.test(net?.effectiveType ?? "")) return;
+    let i = 0, timer = 0, stopped = false;
+    const next = () => {
+      if (stopped || i >= APP_PAGES.length) return;
+      const route = (router.routesById as unknown as Record<string, Parameters<typeof router.loadRouteChunk>[0] | undefined>)[APP_PAGES[i++]];
+      Promise.resolve(route && router.loadRouteChunk(route))
+        .catch(() => {}) // it is asked for again when the page is opened
+        .finally(() => { timer = window.setTimeout(next, 200); });
+    };
+    timer = window.setTimeout(next, 1200);
+    return () => { stopped = true; window.clearTimeout(timer); };
+  }, [router]);
 }
 
 const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: Session; pathname: string }) {
@@ -374,15 +452,29 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
   const isRouting = useRouterState({
     select: (s) => s.isLoading || s.status === "pending",
   });
-  // The loader only appears when a page change is actually slow (> 0.2 s); a quick one goes straight from page to page.
+  // A page change never blanks the screen: the current page stays until the next is ready, and if that takes a moment a
+  // thin bar at the top says it is on the way.
   const [slowRoute, setSlowRoute] = useState(false);
   useEffect(() => {
     if (!isRouting) { setSlowRoute(false); return; }
-    const t = window.setTimeout(() => setSlowRoute(true), 220);
+    const t = window.setTimeout(() => setSlowRoute(true), 150);
     return () => window.clearTimeout(t);
   }, [isRouting]);
+  usePreloadPages();
   // the page that is really on screen (the address changes the moment you click, the page a moment later)
   const shownPath = useRouterState({ select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname });
+
+  // the chart workspaces use the whole width, so the side docks stay off them
+  const sideDocks = !["/backtest", "/reviews", "/galaxy", "/board"].some((p) => shownPath.startsWith(p));
+
+  // the docks make their entrance again every time the dashboard is opened
+  const onDashboard = shownPath.startsWith("/dashboard");
+  const [dockEntrance, setDockEntrance] = useState(0);
+  const wasOnDashboard = useRef(onDashboard);
+  useEffect(() => {
+    if (onDashboard && !wasOnDashboard.current) setDockEntrance((n) => n + 1);
+    wasOnDashboard.current = onDashboard;
+  }, [onDashboard]);
 
   // Render the suspension overlay as soon as we know the user is banned.
   // We still mount Toaster so the sign-out button can surface errors.
@@ -438,12 +530,13 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
           />
         </div>
 
-        <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-x-clip">
+        <div className={`relative z-10 flex min-w-0 flex-1 flex-col overflow-x-clip ${sideDocks ? "sd-room" : ""}`}>
           <SubscriptionGate />
           {/* the island is fixed to the viewport (not sticky): menus lock the body's scroll, which would break sticky and throw the island to the top of the page */}
-          <div className={`h-14 shrink-0 min-[1100px]:h-[5.5rem] ${autoHideIsland ? "isl-spacer-hide" : ""}`} aria-hidden />
+          <div className={`h-14 shrink-0 min-[1100px]:h-[4.5rem] ${autoHideIsland ? "isl-spacer-hide" : ""}`} aria-hidden />
           {autoHideIsland && <div className="isl-hot" aria-hidden />}
-          <header className={`pointer-events-none fixed inset-x-0 top-0 z-30 flex h-14 min-[1100px]:h-[5.5rem] items-start justify-center px-3 pt-2 ${autoHideIsland ? "isl-hide" : ""}`}>
+          {sideDocks && <SideDocks key={dockEntrance} />}
+          <header className={`pointer-events-none fixed inset-x-0 top-0 z-30 flex h-14 min-[1100px]:h-[4.5rem] items-start justify-center px-3 pt-2 ${autoHideIsland ? "isl-hide" : ""}`}>
             <div
               className="isl pointer-events-auto"
               // Hovering opens the bar fully (data-open); after the pointer leaves it stays open for 2 s, then folds.
@@ -479,15 +572,10 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
             </div>
           </header>
           <main className={`min-w-0 flex-1 ${pathname.startsWith("/board") ? "" : pathname.startsWith("/reviews") ? "pb-0 [@media(hover:none)]:pb-28" : "pb-6 [@media(hover:none)]:pb-28"}`} data-route-scroll-container>
-            {isRouting && slowRoute ? (
-              <BlurBackdrop className="relative min-h-[calc(100vh-3rem)]">
-                <BrandLoader />
-              </BlurBackdrop>
-            ) : (
-              <div key={shownPath} className="route-transition">
-                <Outlet />
-              </div>
-            )}
+            {isRouting && slowRoute && <div className="route-progress" aria-hidden />}
+            <div key={shownPath} className="route-transition">
+              <Outlet />
+            </div>
           </main>
         </div>
       </div>

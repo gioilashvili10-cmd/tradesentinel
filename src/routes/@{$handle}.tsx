@@ -58,7 +58,7 @@ function PublicBioPage() {
           <Link to="/" className="mt-6 inline-block underline underline-offset-4">Go to Realm</Link>
         </div>
       ) : (
-        <p className="text-muted-foreground">Loading…</p>
+        <p className="late-in text-muted-foreground">Loading…</p>
       )}
     </div>
   );

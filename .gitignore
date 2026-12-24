@@ -30,3 +30,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# code files of earlier deploys (see scripts/keep-old-assets.mjs)
+.asset-history/

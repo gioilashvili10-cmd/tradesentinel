@@ -5,6 +5,7 @@ import { useThemePreferences, type ThemePrefs } from "@/lib/theme-preferences";
 import { applyDisplayPrefs, getDisplayPrefs, type DisplayPrefs } from "@/lib/display-prefs";
 import { nsGet, nsSet } from "@/lib/storage";
 import { supabase } from "@/integrations/supabase/client";
+import { localUser } from "@/lib/current-user";
 
 /** A saved theme = the colours/glow plus (newer saves) the whole display look: fonts, card styles, motion, tile styles. */
 type PresetPrefs = ThemePrefs & { display?: DisplayPrefs };
@@ -88,9 +89,9 @@ export function SavedThemes() {
 
   useEffect(() => {
     let alive = true;
-    supabase.auth.getUser().then(({ data }) => {
+    void localUser().then((user) => {
       if (!alive) return;
-      const uid = data.user?.id ?? null;
+      const uid = user?.id ?? null;
       setUserId(uid);
       void refresh(uid);
     });

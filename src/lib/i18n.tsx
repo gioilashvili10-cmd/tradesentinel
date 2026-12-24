@@ -63,6 +63,14 @@ const D: Record<string, { ka: string; ru: string }> = {
   "Language": { ka: "ენა", ru: "Язык" },
   "Choose the language of the interface. Some parts are still being translated and stay in English for now.": { ka: "აირჩიე ინტერფეისის ენა. ზოგი ნაწილი ჯერ მთარგმნელობაშია და დროებით ინგლისურად რჩება.", ru: "Выберите язык интерфейса. Некоторые разделы ещё переводятся и пока остаются на английском." },
   "Username saved.": { ka: "სახელი შენახულია.", ru: "Имя сохранено." },
+  "This username is taken": { ka: "ეს სახელი უკვე დაკავებულია", ru: "Это имя уже занято" },
+  "Username is available": { ka: "სახელი თავისუფალია", ru: "Имя свободно" },
+  "Checking…": { ka: "მოწმდება…", ru: "Проверка…" },
+  "Add link": { ka: "ლინკის დამატება", ru: "Добавить ссылку" },
+  "Custom link": { ka: "სხვა ლინკი", ru: "Своя ссылка" },
+  "Search platforms…": { ka: "მოძებნე პლატფორმა…", ru: "Поиск платформы…" },
+  "Your username or the full address": { ka: "შენი username ან სრული მისამართი", ru: "Ваш ник или полный адрес" },
+  "Not in the list? Add it as a custom link.": { ka: "სიაში არ არის? დაამატე როგორც სხვა ლინკი.", ru: "Нет в списке? Добавьте как свою ссылку." },
 };
 
 export function tr(en: string, l: Lang = current): string {
