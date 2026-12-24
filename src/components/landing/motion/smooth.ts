@@ -25,7 +25,7 @@ export function startSmoothScroll(): () => void {
   gsap.registerPlugin(ScrollTrigger);
   if (reducedMotion()) return () => {};
 
-  const l = new Lenis({ lerp: 0.18, wheelMultiplier: 1, smoothWheel: true, syncTouch: false });
+  const l = new Lenis({ lerp: 0.115, wheelMultiplier: 0.95, smoothWheel: true, syncTouch: false });
   lenis = l;
 
   const onScroll = () => ScrollTrigger.update();
@@ -54,8 +54,8 @@ export function startSmoothScroll(): () => void {
 export function scrollToId(id: string | null, offset = 0) {
   const el = id ? document.getElementById(id) : null;
   if (lenis) {
-    if (el) lenis.scrollTo(el, { offset, duration: 0.9, easing: (t) => 1 - Math.pow(1 - t, 4) });
-    else lenis.scrollTo(0, { duration: 0.9, easing: (t) => 1 - Math.pow(1 - t, 4) });
+    if (el) lenis.scrollTo(el, { offset, duration: 1.15, easing: (t) => 1 - Math.pow(1 - t, 4) });
+    else lenis.scrollTo(0, { duration: 1.15, easing: (t) => 1 - Math.pow(1 - t, 4) });
     return;
   }
   if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
