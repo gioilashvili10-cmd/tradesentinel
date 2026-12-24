@@ -1,23 +1,26 @@
 import { Link } from "@tanstack/react-router";
 import { ReactNode } from "react";
 import { SUPPORT_EMAIL } from "@/lib/legal";
-import { Scale, Shield, RefreshCcw, ArrowLeft, Sparkles } from "lucide-react";
+import { Scale, Shield, RefreshCcw, ArrowLeft, Sparkles, BookOpen } from "lucide-react";
 
 interface LegalPageLayoutProps {
   title: string;
   subtitle: string;
-  icon: "terms" | "privacy" | "refunds";
+  icon: "terms" | "privacy" | "refunds" | "journal";
   lastUpdated?: string;
   children: ReactNode;
+  /** Replaces the policy contact block and the "Last updated" pill (used by the product pages). */
+  cta?: ReactNode;
 }
 
 const iconMap = {
   terms: Scale,
   privacy: Shield,
   refunds: RefreshCcw,
+  journal: BookOpen,
 };
 
-export function LegalPageLayout({ title, subtitle, icon, lastUpdated = "July 19, 2026", children }: LegalPageLayoutProps) {
+export function LegalPageLayout({ title, subtitle, icon, lastUpdated = "July 19, 2026", children, cta }: LegalPageLayoutProps) {
   const Icon = iconMap[icon];
 
   return (
@@ -81,10 +84,12 @@ export function LegalPageLayout({ title, subtitle, icon, lastUpdated = "July 19,
                 {subtitle}
               </p>
             </div>
+            {!cta && (
             <div className="mt-2 inline-flex items-center gap-2 rounded-full border border-border/60 bg-background/80 px-4 py-1.5 text-xs font-medium text-muted-foreground">
               <span className="h-1.5 w-1.5 rounded-full bg-primary" />
               Last updated: {lastUpdated}
             </div>
+            )}
           </div>
         </div>
 
@@ -98,6 +103,8 @@ export function LegalPageLayout({ title, subtitle, icon, lastUpdated = "July 19,
 
         {/* Bottom CTA */}
         <div className="mt-16 flex flex-col items-center gap-4 rounded-2xl border border-border/40 bg-card/40 p-8 text-center backdrop-blur-sm">
+          {cta ?? (
+          <>
           <p className="text-sm text-muted-foreground">
             {SUPPORT_EMAIL ? "Questions about these policies?" : "Questions about these policies? Write to the address in the Contact section above."}
           </p>
@@ -115,6 +122,8 @@ export function LegalPageLayout({ title, subtitle, icon, lastUpdated = "July 19,
             >
               Back to Realm
             </Link>
+          )}
+          </>
           )}
         </div>
 

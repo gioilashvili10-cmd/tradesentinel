@@ -11,6 +11,7 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     links: [{ rel: "canonical", href: "https://tradesentinel.co/auth" }],
     meta: [
+      { name: "robots", content: "noindex" },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://tradesentinel.co/auth" },
       { name: "twitter:card", content: "summary_large_image" },

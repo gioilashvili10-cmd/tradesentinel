@@ -91,8 +91,9 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 
 
 /** Pages search engines should read. Their text is in the first HTML the server sends (under the loading screen). */
-const SEO_PATHS = new Set(["/", "/terms", "/privacy", "/refunds"]);
-const PUBLIC_PATHS = new Set(["/", "/auth", "/reset-password", "/terms", "/privacy", "/refunds", "/thank-you"]);
+const PRODUCT_PATHS = ["/trading-journal", "/futures-trading-journal", "/automated-trade-syncing", "/trading-journal-alternatives"];
+const SEO_PATHS = new Set(["/", "/terms", "/privacy", "/refunds", ...PRODUCT_PATHS]);
+const PUBLIC_PATHS = new Set(["/", "/auth", "/reset-password", "/terms", "/privacy", "/refunds", "/thank-you", ...PRODUCT_PATHS]);
 
 /** Someone's public Links page (/@handle): open to everyone, drawn without any of the app around it. */
 const isBioPath = (path: string) => path.startsWith("/@") || path.startsWith("/%40");
@@ -100,7 +101,7 @@ const isPublicPath = (path: string) => PUBLIC_PATHS.has(path) || isBioPath(path)
 
 /** Pages a brand-new account may visit before onboarding (paying and reading the legal pages come first). */
 const onboardingExempt = (path: string) =>
-  path === "/onboarding" || path === "/thank-you" || path === "/reset-password" || path === "/terms" || path === "/privacy" || path === "/refunds" || path.startsWith("/checkout") || isBioPath(path);
+  path === "/onboarding" || path === "/thank-you" || path === "/reset-password" || path === "/terms" || path === "/privacy" || path === "/refunds" || PRODUCT_PATHS.includes(path) || path.startsWith("/checkout") || isBioPath(path);
 
 let islTimer: number | undefined; // the island's hold-open timer
 
@@ -126,10 +127,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Realm — Trading Analytics" },
-      { name: "description", content: "A premium trading workspace for disciplined traders." },
-      { property: "og:title", content: "Realm — Trading Analytics" },
-      { property: "og:description", content: "A premium trading workspace for disciplined traders." },
+      { title: "Realm — Trading Journal" },
+      { name: "description", content: "Realm is a trading journal and performance analytics app for disciplined traders." },
+      { property: "og:title", content: "Realm — Trading Journal" },
+      { property: "og:description", content: "Realm is a trading journal and performance analytics app for disciplined traders." },
       { property: "og:type", content: "website" },
       { property: "og:image", content: "https://tradesentinel.co/og-image.png" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -306,7 +307,7 @@ function RootComponent() {
   }, [sessionUserId, session, pathname, ready, navigate]);
 
 
-  const bare = !session || pathname === "/" || pathname === "/thank-you" || pathname === "/onboarding" || isBioPath(pathname);
+  const bare = !session || pathname === "/" || pathname === "/thank-you" || pathname === "/onboarding" || PRODUCT_PATHS.includes(pathname) || isBioPath(pathname);
 
   // Hold the paint until auth resolves, and while a signed-in user is being
   // redirected off a public route. Prevents the landing page from flashing

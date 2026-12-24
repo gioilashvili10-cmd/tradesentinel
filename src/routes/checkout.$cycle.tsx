@@ -12,6 +12,7 @@ import { toast } from "@/lib/island-toast";
 export const Route = createFileRoute("/checkout/$cycle")({
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "Secure Checkout — Realm Pro" },
       { name: "description", content: "Complete your Realm Pro subscription securely with supported payment methods." },
       { property: "og:title", content: "Secure Checkout — Realm Pro" },

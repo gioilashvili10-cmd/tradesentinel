@@ -13,11 +13,13 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AtChar123handleChar125RouteImport } from './routes/@{$handle}'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AutomatedTradeSyncingRouteImport } from './routes/automated-trade-syncing'
 import { Route as BacktestRouteImport } from './routes/backtest'
 import { Route as BoardRouteImport } from './routes/board'
 import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DisciplineRouteImport } from './routes/discipline'
+import { Route as FuturesTradingJournalRouteImport } from './routes/futures-trading-journal'
 import { Route as GalaxyRouteImport } from './routes/galaxy'
 import { Route as LinksRouteImport } from './routes/links'
 import { Route as LogRouteImport } from './routes/log'
@@ -30,6 +32,8 @@ import { Route as ReviewsRouteImport } from './routes/reviews'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ThankYouRouteImport } from './routes/thank-you'
+import { Route as TradingJournalRouteImport } from './routes/trading-journal'
+import { Route as TradingJournalAlternativesRouteImport } from './routes/trading-journal-alternatives'
 import { Route as ApiBarsRouteImport } from './routes/api/bars'
 import { Route as CheckoutCycleRouteImport } from './routes/checkout.$cycle'
 import { Route as TradeIdRouteImport } from './routes/trade.$id'
@@ -55,6 +59,11 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AutomatedTradeSyncingRoute = AutomatedTradeSyncingRouteImport.update({
+  id: '/automated-trade-syncing',
+  path: '/automated-trade-syncing',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BacktestRoute = BacktestRouteImport.update({
   id: '/backtest',
   path: '/backtest',
@@ -78,6 +87,11 @@ const DashboardRoute = DashboardRouteImport.update({
 const DisciplineRoute = DisciplineRouteImport.update({
   id: '/discipline',
   path: '/discipline',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FuturesTradingJournalRoute = FuturesTradingJournalRouteImport.update({
+  id: '/futures-trading-journal',
+  path: '/futures-trading-journal',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GalaxyRoute = GalaxyRouteImport.update({
@@ -140,6 +154,17 @@ const ThankYouRoute = ThankYouRouteImport.update({
   path: '/thank-you',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TradingJournalRoute = TradingJournalRouteImport.update({
+  id: '/trading-journal',
+  path: '/trading-journal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TradingJournalAlternativesRoute =
+  TradingJournalAlternativesRouteImport.update({
+    id: '/trading-journal-alternatives',
+    path: '/trading-journal-alternatives',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiBarsRoute = ApiBarsRouteImport.update({
   id: '/api/bars',
   path: '/api/bars',
@@ -166,11 +191,13 @@ export interface FileRoutesByFullPath {
   '/@{$handle}': typeof AtChar123handleChar125Route
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
+  '/automated-trade-syncing': typeof AutomatedTradeSyncingRoute
   '/backtest': typeof BacktestRoute
   '/board': typeof BoardRoute
   '/calendar': typeof CalendarRoute
   '/dashboard': typeof DashboardRoute
   '/discipline': typeof DisciplineRoute
+  '/futures-trading-journal': typeof FuturesTradingJournalRoute
   '/galaxy': typeof GalaxyRoute
   '/links': typeof LinksRoute
   '/log': typeof LogRoute
@@ -183,6 +210,8 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
+  '/trading-journal': typeof TradingJournalRoute
+  '/trading-journal-alternatives': typeof TradingJournalAlternativesRoute
   '/api/bars': typeof ApiBarsRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
@@ -193,11 +222,13 @@ export interface FileRoutesByTo {
   '/@{$handle}': typeof AtChar123handleChar125Route
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
+  '/automated-trade-syncing': typeof AutomatedTradeSyncingRoute
   '/backtest': typeof BacktestRoute
   '/board': typeof BoardRoute
   '/calendar': typeof CalendarRoute
   '/dashboard': typeof DashboardRoute
   '/discipline': typeof DisciplineRoute
+  '/futures-trading-journal': typeof FuturesTradingJournalRoute
   '/galaxy': typeof GalaxyRoute
   '/links': typeof LinksRoute
   '/log': typeof LogRoute
@@ -210,6 +241,8 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
+  '/trading-journal': typeof TradingJournalRoute
+  '/trading-journal-alternatives': typeof TradingJournalAlternativesRoute
   '/api/bars': typeof ApiBarsRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
@@ -221,11 +254,13 @@ export interface FileRoutesById {
   '/@{$handle}': typeof AtChar123handleChar125Route
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
+  '/automated-trade-syncing': typeof AutomatedTradeSyncingRoute
   '/backtest': typeof BacktestRoute
   '/board': typeof BoardRoute
   '/calendar': typeof CalendarRoute
   '/dashboard': typeof DashboardRoute
   '/discipline': typeof DisciplineRoute
+  '/futures-trading-journal': typeof FuturesTradingJournalRoute
   '/galaxy': typeof GalaxyRoute
   '/links': typeof LinksRoute
   '/log': typeof LogRoute
@@ -238,6 +273,8 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
+  '/trading-journal': typeof TradingJournalRoute
+  '/trading-journal-alternatives': typeof TradingJournalAlternativesRoute
   '/api/bars': typeof ApiBarsRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
@@ -250,11 +287,13 @@ export interface FileRouteTypes {
     | '/@{$handle}'
     | '/admin'
     | '/auth'
+    | '/automated-trade-syncing'
     | '/backtest'
     | '/board'
     | '/calendar'
     | '/dashboard'
     | '/discipline'
+    | '/futures-trading-journal'
     | '/galaxy'
     | '/links'
     | '/log'
@@ -267,6 +306,8 @@ export interface FileRouteTypes {
     | '/settings'
     | '/terms'
     | '/thank-you'
+    | '/trading-journal'
+    | '/trading-journal-alternatives'
     | '/api/bars'
     | '/checkout/$cycle'
     | '/trade/$id'
@@ -277,11 +318,13 @@ export interface FileRouteTypes {
     | '/@{$handle}'
     | '/admin'
     | '/auth'
+    | '/automated-trade-syncing'
     | '/backtest'
     | '/board'
     | '/calendar'
     | '/dashboard'
     | '/discipline'
+    | '/futures-trading-journal'
     | '/galaxy'
     | '/links'
     | '/log'
@@ -294,6 +337,8 @@ export interface FileRouteTypes {
     | '/settings'
     | '/terms'
     | '/thank-you'
+    | '/trading-journal'
+    | '/trading-journal-alternatives'
     | '/api/bars'
     | '/checkout/$cycle'
     | '/trade/$id'
@@ -304,11 +349,13 @@ export interface FileRouteTypes {
     | '/@{$handle}'
     | '/admin'
     | '/auth'
+    | '/automated-trade-syncing'
     | '/backtest'
     | '/board'
     | '/calendar'
     | '/dashboard'
     | '/discipline'
+    | '/futures-trading-journal'
     | '/galaxy'
     | '/links'
     | '/log'
@@ -321,6 +368,8 @@ export interface FileRouteTypes {
     | '/settings'
     | '/terms'
     | '/thank-you'
+    | '/trading-journal'
+    | '/trading-journal-alternatives'
     | '/api/bars'
     | '/checkout/$cycle'
     | '/trade/$id'
@@ -332,11 +381,13 @@ export interface RootRouteChildren {
   AtChar123handleChar125Route: typeof AtChar123handleChar125Route
   AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
+  AutomatedTradeSyncingRoute: typeof AutomatedTradeSyncingRoute
   BacktestRoute: typeof BacktestRoute
   BoardRoute: typeof BoardRoute
   CalendarRoute: typeof CalendarRoute
   DashboardRoute: typeof DashboardRoute
   DisciplineRoute: typeof DisciplineRoute
+  FuturesTradingJournalRoute: typeof FuturesTradingJournalRoute
   GalaxyRoute: typeof GalaxyRoute
   LinksRoute: typeof LinksRoute
   LogRoute: typeof LogRoute
@@ -349,6 +400,8 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   TermsRoute: typeof TermsRoute
   ThankYouRoute: typeof ThankYouRoute
+  TradingJournalRoute: typeof TradingJournalRoute
+  TradingJournalAlternativesRoute: typeof TradingJournalAlternativesRoute
   ApiBarsRoute: typeof ApiBarsRoute
   CheckoutCycleRoute: typeof CheckoutCycleRoute
   TradeIdRoute: typeof TradeIdRoute
@@ -385,6 +438,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/automated-trade-syncing': {
+      id: '/automated-trade-syncing'
+      path: '/automated-trade-syncing'
+      fullPath: '/automated-trade-syncing'
+      preLoaderRoute: typeof AutomatedTradeSyncingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/backtest': {
       id: '/backtest'
       path: '/backtest'
@@ -418,6 +478,13 @@ declare module '@tanstack/react-router' {
       path: '/discipline'
       fullPath: '/discipline'
       preLoaderRoute: typeof DisciplineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/futures-trading-journal': {
+      id: '/futures-trading-journal'
+      path: '/futures-trading-journal'
+      fullPath: '/futures-trading-journal'
+      preLoaderRoute: typeof FuturesTradingJournalRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/galaxy': {
@@ -504,6 +571,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ThankYouRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/trading-journal': {
+      id: '/trading-journal'
+      path: '/trading-journal'
+      fullPath: '/trading-journal'
+      preLoaderRoute: typeof TradingJournalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/trading-journal-alternatives': {
+      id: '/trading-journal-alternatives'
+      path: '/trading-journal-alternatives'
+      fullPath: '/trading-journal-alternatives'
+      preLoaderRoute: typeof TradingJournalAlternativesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/bars': {
       id: '/api/bars'
       path: '/api/bars'
@@ -540,11 +621,13 @@ const rootRouteChildren: RootRouteChildren = {
   AtChar123handleChar125Route: AtChar123handleChar125Route,
   AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
+  AutomatedTradeSyncingRoute: AutomatedTradeSyncingRoute,
   BacktestRoute: BacktestRoute,
   BoardRoute: BoardRoute,
   CalendarRoute: CalendarRoute,
   DashboardRoute: DashboardRoute,
   DisciplineRoute: DisciplineRoute,
+  FuturesTradingJournalRoute: FuturesTradingJournalRoute,
   GalaxyRoute: GalaxyRoute,
   LinksRoute: LinksRoute,
   LogRoute: LogRoute,
@@ -557,6 +640,8 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   TermsRoute: TermsRoute,
   ThankYouRoute: ThankYouRoute,
+  TradingJournalRoute: TradingJournalRoute,
+  TradingJournalAlternativesRoute: TradingJournalAlternativesRoute,
   ApiBarsRoute: ApiBarsRoute,
   CheckoutCycleRoute: CheckoutCycleRoute,
   TradeIdRoute: TradeIdRoute,

@@ -1,21 +1,30 @@
+# Search engines and AI search crawlers are welcome on the public pages.
+# The named crawlers share one group, so they follow exactly the same rules as everyone else.
 User-agent: *
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: PerplexityBot
 Allow: /
-Disallow: /api/
-Disallow: /auth
+# "$" means "exactly this path", so files such as /logo-mark.webp stay crawlable
+Disallow: /auth$
+Disallow: /auth?
 Disallow: /reset-password
-Disallow: /checkout/
-Disallow: /thank-you
+Disallow: /checkout
 Disallow: /dashboard
-Disallow: /log
-Disallow: /trade/
+Disallow: /log$
+Disallow: /log?
 Disallow: /calendar
-Disallow: /reviews
-Disallow: /discipline
-Disallow: /backtest
-Disallow: /board
-Disallow: /news
-Disallow: /galaxy
 Disallow: /settings
 Disallow: /admin
+Disallow: /onboarding
+Disallow: /board
+Disallow: /galaxy
+Disallow: /discipline
+Disallow: /reviews
+Disallow: /trade/
+Disallow: /news
+Disallow: /backtest
 
 Sitemap: https://tradesentinel.co/sitemap.xml

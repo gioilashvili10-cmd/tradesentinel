@@ -417,6 +417,13 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
               <h4>Product</h4>
               {NAV.map((n) => <a key={n.id} href={`#${n.id}`} onClick={(e) => { e.preventDefault(); go(n.id); }}>{n.label}</a>)}
             </nav>
+            <nav className="es-foot-col" aria-label="Learn">
+              <h4>Learn</h4>
+              <Link to="/trading-journal">Trading journal</Link>
+              <Link to="/futures-trading-journal">Futures trading journal</Link>
+              <Link to="/automated-trade-syncing">Automated trade syncing</Link>
+              <Link to="/trading-journal-alternatives">Journal alternatives</Link>
+            </nav>
             <nav className="es-foot-col" aria-label="Account">
               <h4>Account</h4>
               {signedIn ? <button onClick={onStart}>Open app</button> : <><button onClick={onLogin}>Log in</button><button onClick={onStart}>Get started</button></>}

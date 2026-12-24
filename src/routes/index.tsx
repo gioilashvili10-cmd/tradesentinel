@@ -1,11 +1,17 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { FREE_ACCOUNT_LIMIT, PRICES, CARD_TRIAL_DAYS, money } from "@/lib/billing";
+import { DEFINITION, jsonLd, organizationLd, softwareLd, SITE } from "@/lib/seo";
 import { getSession } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { LightLanding } from "@/components/landing/light/LightLanding";
 
 const FAQ: { q: string; a: string }[] = [
+            { q: "What is Realm?", a: DEFINITION },
+            {
+              q: "Does Realm import or sync trades from my broker automatically?",
+              a: "No. Realm does not currently connect to brokers or trading platforms, and it does not import trades automatically. You log each trade yourself. Your journal then syncs across your devices through your account.",
+            },
             {
               q: "How much does Realm cost?",
               a: `Realm is free to start. The free plan (unlimited trades and up to ${FREE_ACCOUNT_LIMIT} accounts), analytics, calendar, reviews and share cards need no card. Pro adds unlimited accounts, the discipline checklist, the session breakdown and the appearance studio. Pro is ${money(PRICES.monthly)}/month or ${money(PRICES.yearly)}/year, and you can cancel any time. New accounts can try the monthly plan free for ${CARD_TRIAL_DAYS} days (a card is required, and nothing is charged until the trial ends). The final price, including any taxes for your region, is shown in the checkout before you confirm.`,
@@ -52,41 +58,21 @@ export const Route = createFileRoute("/")({
       { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image", content: "https://tradesentinel.co/og-image.png" },
-      { title: "Realm — Trading & Performance Analytics" },
-      { name: "description", content: "Realm is a trading and performance analytics platform. Log trades, track your psychology, find your edge in real R and review your results to trade with discipline. Free to start." },
-      { property: "og:title", content: "Realm — Trading & Performance Analytics" },
-      { property: "og:description", content: "A trading and performance analytics platform for disciplined traders. Free to start." },
+      { title: "Realm — Trading Journal & Performance Analytics" },
+      { name: "description", content: "Realm is a trading journal for futures, forex, stocks and crypto. Log trades, see results in R, review setups and psychology. Free to start." },
+      { property: "og:title", content: "Realm — Trading Journal & Performance Analytics" },
+      { property: "og:description", content: "A trading journal and performance analytics app for disciplined traders. Free to start." },
       { property: "og:site_name", content: "Realm" },
-      { name: "twitter:title", content: "Realm — Trading & Performance Analytics" },
-      { name: "twitter:description", content: "A trading and performance analytics platform for disciplined traders. Free to start." },
+      { name: "twitter:title", content: "Realm — Trading Journal & Performance Analytics" },
+      { name: "twitter:description", content: "A trading journal and performance analytics app for disciplined traders. Free to start." },
     ],
     scripts: [
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@graph": [
-            { "@type": "Organization", "@id": "https://tradesentinel.co/#org", name: "Realm", url: "https://tradesentinel.co/", logo: "https://tradesentinel.co/icon-512.png" },
-            {
-              "@type": "SoftwareApplication",
-              name: "Realm",
-              url: "https://tradesentinel.co/",
-              applicationCategory: "FinanceApplication",
-              operatingSystem: "Web",
-              description: "A Realm with performance analytics and discipline tools for traders.",
-              offers: [
-                { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD" },
-                { "@type": "Offer", name: "Pro Monthly", price: String(PRICES.monthly), priceCurrency: "USD" },
-                { "@type": "Offer", name: "Pro Yearly", price: String(PRICES.yearly), priceCurrency: "USD" },
-              ],
-            },
-            {
-              "@type": "FAQPage",
-              mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
-            },
-          ],
-        }),
-      },
+      jsonLd(
+        organizationLd,
+        { "@type": "WebSite", "@id": `${SITE}/#website`, url: `${SITE}/`, name: "Realm", publisher: { "@id": `${SITE}/#org` } },
+        softwareLd,
+        { "@type": "FAQPage", mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
+      ),
     ],
     links: [{ rel: "canonical", href: "https://tradesentinel.co" }, { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" }],
   }),

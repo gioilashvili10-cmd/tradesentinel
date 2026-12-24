@@ -7,6 +7,7 @@ import { refreshSubscriptionState } from "@/hooks/useSubscription";
 export const Route = createFileRoute("/thank-you")({
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "Welcome to Realm" },
       { name: "description", content: "Your Realm account is ready. Start tracking your trades with institutional-grade analytics." },
       { property: "og:title", content: "Welcome to Realm" },
