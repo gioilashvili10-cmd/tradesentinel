@@ -5898,61 +5898,197 @@ html.light-canvas .isl .isl-chip:hover, html.light-canvas .isl .isl-chip[data-st
 /* the wordmark belongs to the wide, always-open bar only; below 1100px the bar stays logo-only */
 @media (max-width: 1099px) { html body .isl .isl-x-word { display: none; } }
 
-/* ── Side docks (SideDocks.tsx): soft shapes in the page's own colour, growing out of both screen edges ── */
-.sd, .sd-card, .sd-toggle { display: none; }
-.sd, .sd-card, .sd-toggle {
-  --sd-face: color-mix(in srgb, var(--background) 93%, #fff);
-  --sd-raised: color-mix(in srgb, var(--background) 82%, #fff);
-  --sd-hi: rgba(255, 255, 255, .09);
-  --sd-lo: rgba(0, 0, 0, .6);
-  --sd-edge: rgba(0, 0, 0, .5);
+/* ── Side docks (SideDocks.tsx) and their trackers (DockTrackers.tsx) ──
+   Neumorphic: the same material as the page, one soft light, raised keys and pressed wells. The colours come from the
+   app's own surface variables, so light and dark appearance both carry through. */
+.sd, .sdx {
+  --nm-face: var(--rl-surface);
+  --nm-face-hi: var(--rl-surface-hi);
+  --nm-ink: rgb(var(--theme-text-rgb));
+  --nm-mute: color-mix(in srgb, rgb(var(--theme-text-rgb)) 56%, var(--rl-surface));
+  --nm-line: rgba(var(--rl-lo), .16);
+  --nm-rim: rgba(255, 255, 255, .98);
+  --nm-shade: rgba(var(--rl-lo), .3);
 }
-html.light-canvas .sd, html.light-canvas .sd-card, html.light-canvas .sd-toggle {
-  --sd-face: var(--background);
-  --sd-raised: color-mix(in srgb, var(--background) 30%, #fff);
-  --sd-hi: rgba(255, 255, 255, 1);
-  --sd-lo: rgba(76, 86, 112, .2);
-  --sd-edge: rgba(76, 86, 112, .16);
-}
+html:not(.light-canvas) .sd, html:not(.light-canvas) .sdx { --nm-rim: rgba(255, 255, 255, .16); --nm-shade: rgba(0, 0, 0, .65); }
+
+.sd { display: none; }
 @media screen and (min-width: 1000px) and (hover: hover) and (pointer: fine) {
-  .sd { display: block; position: fixed; z-index: 25; top: calc(50% - 6.4rem); width: 2.25rem; height: 13.52rem; pointer-events: none; overflow: visible; animation: sd-emerge 1700ms cubic-bezier(.16, 1, .3, 1) 250ms both; }
-  /* one highlight on the upper side, one shade below, both mirrored so the two docks read the same.
-     A tight third shadow keeps the outline crisp on a pale page */
-  .sd-left { left: 0; transform-origin: left center; filter: drop-shadow(1px 1px 1.5px var(--sd-edge)) drop-shadow(-4px -5px 6px var(--sd-hi)) drop-shadow(6px 6px 9px var(--sd-lo)); }
-  .sd-right { right: 0; transform-origin: right center; filter: drop-shadow(-1px 1px 1.5px var(--sd-edge)) drop-shadow(4px -5px 6px var(--sd-hi)) drop-shadow(-6px 6px 9px var(--sd-lo)); }
+  .sd { display: block; position: fixed; z-index: 25; top: calc(50% - 6.4rem); width: 2.25rem; height: 13.52rem; pointer-events: none; overflow: visible; transform-origin: right center; animation: sd-emerge 1700ms cubic-bezier(.16, 1, .3, 1) 250ms both; }
+  .sd-left { left: 0; transform-origin: left center; }
+  .sd-right { right: 0; }
   /* pages keep clear of the docks */
   .sd-room { padding-inline: 2.5rem; }
-
-  /* the small chevron button in the middle of each dock */
-  .sd-toggle { display: grid; place-items: center; position: fixed; z-index: 26; top: calc(50% - .8125rem); width: 1.625rem; height: 1.625rem; padding: 0; border: 0; border-radius: .5rem; cursor: pointer; background: color-mix(in srgb, var(--sd-raised) 65%, var(--sd-face)); box-shadow: -2px -2px 5px var(--sd-hi), 2px 3px 7px var(--sd-lo), 0 0 0 1px var(--sd-edge); animation: sd-fade 700ms ease 1000ms both; transition: box-shadow 160ms ease, transform 160ms ease; }
-  /* a set grey: the theme's button text colour would leave the arrows too faint on the pale face */
-  .sd-toggle svg { width: .9375rem; height: .9375rem; color: rgba(255, 255, 255, .72) !important; }
-  html.light-canvas .sd-toggle svg { color: #5d6272 !important; }
-  .sd-toggle:hover svg { color: #fff !important; }
-  html.light-canvas .sd-toggle:hover svg { color: #15171c !important; }
-  .sd-toggle:active { transform: scale(.94); box-shadow: inset 2px 2px 5px var(--sd-lo), inset -2px -2px 4px var(--sd-hi); }
-  .sd-toggle-left { left: .3125rem; }
-  .sd-toggle-right { right: .3125rem; }
-
-  /* the card that slides out from under a dock */
-  .sd-card { display: block; position: fixed; z-index: 24; top: max(6.25rem, calc(50% - 17rem)); width: 19rem; height: min(34rem, calc(100vh - 7.5rem)); border-radius: 1.5rem; background: var(--sd-face); box-shadow: 0 0 0 1px var(--sd-edge), -6px -6px 16px var(--sd-hi), 10px 14px 34px var(--sd-lo); visibility: hidden; opacity: 0; transition: transform 620ms cubic-bezier(.16, 1, .3, 1), opacity 300ms ease, visibility 0s linear 620ms; }
-  .sd-card-left { left: 2.875rem; transform: translateX(calc(-100% - 3rem)) scale(.96); transform-origin: left center; }
-  .sd-card-right { right: 2.875rem; transform: translateX(calc(100% + 3rem)) scale(.96); transform-origin: right center; }
-  .sd-card.is-open { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
 }
-html:not(.light-canvas) .sd-card { border: 1px solid rgba(255, 255, 255, .08); }
-.sd-body { fill: var(--sd-face); pointer-events: visiblePainted; }
-/* shadows barely show on a dark page, so the face is a touch lighter there and gets a hairline */
-html:not(.light-canvas) .sd-body { stroke: rgba(255, 255, 255, .08); stroke-width: 6; }
+.sd-body { fill: var(--nm-face); stroke: var(--nm-rim); stroke-width: 9; pointer-events: visiblePainted; }
 .sd-hit { fill: transparent; pointer-events: all; }
-.sd-lift-hi { flood-color: var(--sd-hi); }
-.sd-lift-lo { flood-color: var(--sd-lo); }
-.sd-arc { fill: none; stroke: var(--sd-raised); stroke-width: 26; stroke-linecap: round; transition: opacity 200ms ease; }
-.sd-button { fill: var(--sd-raised); opacity: 0; transform: scale(.35); transform-box: fill-box; transform-origin: 70% 30%; transition: transform 520ms cubic-bezier(.16, 1, .3, 1), opacity 260ms ease; }
+.sd-arc { fill: none; stroke: var(--nm-mute); stroke-width: 17; stroke-linecap: round; transition: opacity 200ms ease; }
+.sd-button { fill: var(--nm-face); stroke: var(--nm-rim); stroke-width: 6; filter: drop-shadow(0 14px 22px var(--nm-shade)); opacity: 0; transform: scale(.35); transform-box: fill-box; transform-origin: 70% 30%; transition: transform 520ms cubic-bezier(.16, 1, .3, 1), opacity 260ms ease; }
 .sd-knob:hover .sd-button { opacity: 1; transform: none; }
 .sd-knob:hover .sd-arc { opacity: 0; }
 /* it unfolds from the edge in one long, settling glide: no overshoot, nothing bounces */
 @keyframes sd-emerge { from { transform: scale(0, .82); } to { transform: none; } }
 @keyframes sd-fade { from { opacity: 0; } to { opacity: 1; } }
+/* a white light comes on beneath the edge, over the soft shade that lifts the shape off the page */
+.sd-under { pointer-events: none; fill: none; stroke: var(--nm-rim); stroke-linecap: round; animation: sd-fade 2800ms cubic-bezier(.45, 0, .25, 1) 850ms both; }
+/* px inside an SVG filter are drawing units (about 8 to a screen pixel here), not screen pixels */
+.sd-shade { fill: var(--nm-face); stroke: none; filter: drop-shadow(0 22px 54px var(--nm-shade)) drop-shadow(0 4px 14px var(--nm-shade)); }
+.sd-steady { animation: sd-breathe 6s ease-in-out 3.7s infinite alternate; }
+.sd-bloom { stroke-width: 46; filter: blur(16px); }
+.sd-edge { stroke-width: 24; filter: blur(3px); transition: stroke-width 320ms ease; }
+.sd-under:has(+ .sd-body:hover) .sd-edge { stroke-width: 36; }
+.sd-travel { filter: blur(9px) drop-shadow(0 0 14px #fff); }
+/* all three end at the same leading point; plain px values, because a calc() here would jump instead of gliding */
+.sd-comet { animation: 11s cubic-bezier(.45, .05, .45, 1) 2400ms infinite; }
 .sd-knob { animation: sd-fade 900ms ease 900ms both; }
-@media (prefers-reduced-motion: reduce) { .sd, .sd-knob, .sd-toggle { animation: none !important; } .sd-button, .sd-card { transition: none !important; } }
+.sd-tail { stroke-width: 34; opacity: .5; stroke-dasharray: 34px 300px; stroke-dashoffset: 34px; animation-name: sd-run-tail; }
+.sd-mid { stroke-width: 46; opacity: .8; stroke-dasharray: 18px 300px; stroke-dashoffset: 18px; animation-name: sd-run-mid; }
+.sd-head { stroke-width: 58; stroke-dasharray: 6px 300px; stroke-dashoffset: 6px; animation-name: sd-run-head; }
+@keyframes sd-run-tail { 0% { stroke-dashoffset: 34px; } 55%, 100% { stroke-dashoffset: -106px; } }
+@keyframes sd-run-mid { 0% { stroke-dashoffset: 18px; } 55%, 100% { stroke-dashoffset: -122px; } }
+@keyframes sd-run-head { 0% { stroke-dashoffset: 6px; } 55%, 100% { stroke-dashoffset: -134px; } }
+@keyframes sd-breathe { from { opacity: 1; } to { opacity: .72; } }
+@media (prefers-reduced-motion: reduce) { .sd, .sd-under, .sd-steady, .sd-comet, .sd-knob { animation: none !important; } .sd-button, .sd-edge { transition: none; } }
+
+/* ── the « key, the drawer of rings it opens, and the card behind each ring ── */
+.sdx { display: none; }
+@media screen and (min-width: 1000px) and (hover: hover) and (pointer: fine) {
+  .sdx { display: block; position: fixed; z-index: 26; top: 50%; height: 0; width: 0; animation: sd-fade 900ms ease 1300ms both; }
+  .sdx-left { left: 0; --dir: 1; }
+  .sdx-right { right: 0; --dir: -1; }
+}
+.sdx button { font: inherit; cursor: pointer; }
+.sdx-key, .sdx-close, .sdx-fold, .sdx-empty button { background: linear-gradient(145deg, var(--nm-face-hi), var(--nm-face)); box-shadow: var(--rl-raise-sm); }
+/* buttons are centred with margins: the app-wide :active rule replaces transform, which would move them from under the pointer */
+.sdx-key { position: absolute; top: 0; display: grid; place-items: center; width: 1.625rem; height: 1.625rem; margin-top: -.8125rem; border: 0; border-radius: .5rem; transition: box-shadow 250ms ease, opacity 250ms ease, visibility 0s; }
+.sdx-left .sdx-key { left: .3125rem; }
+.sdx-right .sdx-key { right: .3125rem; }
+.sdx-key:hover { box-shadow: var(--rl-raise); }
+.sdx-key:active, .sdx-close:active, .sdx-empty button:active { box-shadow: var(--rl-sink); }
+.sdx-key svg, .sdx-fold svg { width: .875rem; height: .875rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+/* the arrows point where pressing will send the drawer */
+.sdx-left .sdx-key svg, .sdx-right .sdx-fold svg { transform: scaleX(-1); }
+.sdx[data-open="true"] .sdx-key { opacity: 0; visibility: hidden; }
+/* the small dock makes way for the drawer */
+.sd { transition: opacity 250ms ease 350ms; }
+.sd-left:has(~ .sdx-left[data-open="true"]), .sd-right:has(~ .sdx-right[data-open="true"]) { opacity: 0; transition: opacity 200ms ease 120ms; }
+
+/* the drawer grows out of the small dock: same edge, same centre, wider and taller */
+.sdx-drawer { position: absolute; top: -10.08rem; width: 4.25rem; height: 21.42rem; visibility: hidden; opacity: 0; transform: scale(.53, .66); transition: transform 700ms cubic-bezier(.16, 1, .3, 1), opacity 260ms ease 200ms, visibility 0s 700ms; }
+.sdx-left .sdx-drawer { left: 0; transform-origin: left 47%; }
+.sdx-right .sdx-drawer { right: 0; transform-origin: right 47%; }
+.sdx[data-open="true"] .sdx-drawer { visibility: visible; opacity: 1; transform: none; transition: transform 1000ms cubic-bezier(.16, 1, .3, 1), opacity 220ms ease; }
+.sdx-shell { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.sdx-shell .sd-arc { stroke-width: 19; }
+
+.sdx-meters { position: absolute; left: 0; right: 0; top: 3.1rem; height: 14rem; display: flex; flex-direction: column; justify-content: space-evenly; align-items: center; }
+.sdx-meter { display: grid; justify-items: center; gap: .375rem; width: 3.75rem; padding: 0; border: 0; background: none; opacity: 0; transform: translateX(calc(var(--dir) * -1.25rem)); transition: transform 800ms cubic-bezier(.16, 1, .3, 1), opacity 450ms ease; }
+.sdx[data-open="true"] .sdx-meter { opacity: 1; transform: none; }
+.sdx-meter b { font-size: .9375rem; font-weight: 600; letter-spacing: -.01em; }
+.sdx-meter[data-hue="orange"] { --c: #ff8a1f; }
+.sdx-meter[data-hue="green"] { --c: #1fb574; }
+.sdx-meter[data-hue="yellow"] { --c: #f5b51b; }
+.sdx-meter[data-hue="red"] { --c: #ef4461; }
+
+.sdx-ring { position: relative; display: block; width: 3rem; height: 3rem; border-radius: 50%; background: linear-gradient(145deg, var(--nm-face-hi), var(--nm-face)); box-shadow: var(--rl-raise-sm), inset 0 0 0 1px var(--nm-rim); transition: box-shadow 350ms ease; }
+.sdx-meter:hover .sdx-ring { box-shadow: var(--rl-raise), inset 0 0 0 1px var(--nm-rim); }
+.sdx-meter[aria-expanded="true"] .sdx-ring { box-shadow: var(--rl-raise-sm), 0 0 .875rem color-mix(in srgb, var(--c) 55%, transparent); }
+.sdx-groove { position: absolute; inset: 7%; border-radius: 50%; background: var(--nm-face); box-shadow: var(--rl-sink); }
+.sdx-gauge { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform: rotate(-90deg); }
+.sdx-arc { fill: none; stroke: var(--c); stroke-width: 3.6; stroke-linecap: round; stroke-dasharray: 100 100; filter: drop-shadow(0 0 2.5px var(--c)); transition: stroke-dashoffset 1600ms cubic-bezier(.16, 1, .3, 1) 450ms, stroke 400ms ease; }
+/* a round cap would leave a dot on an empty ring */
+.sdx-arc[data-empty="true"] { opacity: 0; }
+.sdx-core { position: absolute; inset: 21%; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(145deg, var(--nm-face-hi), var(--nm-face)); box-shadow: var(--rl-raise-sm), inset 0 0 0 1px var(--nm-rim); }
+.sdx-meter:active .sdx-core { box-shadow: var(--rl-sink); }
+.sdx-core svg { width: 66%; height: 66%; fill: none; stroke: color-mix(in srgb, var(--nm-mute) 78%, var(--nm-face)); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+.sdx-fold { position: absolute; top: 18.62rem; display: grid; place-items: center; width: 2.66rem; height: 2.66rem; border: 0; border-radius: 50%; opacity: 0; transition: opacity 250ms ease; }
+.sdx-left .sdx-fold { left: .8rem; }
+.sdx-right .sdx-fold { right: .8rem; }
+.sdx-fold:hover, .sdx-fold:focus-visible { opacity: 1; }
+
+.sdx [data-tone="ok"] { --c: color-mix(in srgb, rgb(var(--theme-text-rgb)) 75%, var(--rl-surface)); }
+.sdx [data-tone="win"] { --c: #12a566; }
+.sdx [data-tone="warn"] { --c: #d98a06; }
+.sdx [data-tone="bad"] { --c: #e23d5c; }
+
+/* the card unfolds beside the drawer */
+.sdx-card { position: absolute; top: 0; width: 19.5rem; max-height: calc(100vh - 2rem); overflow: hidden auto; scrollbar-width: none; padding: 1.125rem 1.25rem 1.25rem; border-radius: 1.75rem; background: linear-gradient(145deg, var(--nm-face-hi), var(--nm-face) 55%); color: var(--nm-ink); text-align: left; box-shadow: 0 1.5rem 3.5rem -.5rem var(--nm-shade), 0 .25rem 1rem rgba(var(--rl-lo), .12), inset 0 0 0 1px var(--nm-rim); visibility: hidden; opacity: 0; transform: translate(calc(var(--dir) * -2.5rem), -50%) scale(.92); transition: transform 650ms cubic-bezier(.16, 1, .3, 1), opacity 260ms ease, visibility 0s 650ms; }
+.sdx-left .sdx-card { left: 5rem; transform-origin: left center; }
+.sdx-right .sdx-card { right: 5rem; transform-origin: right center; }
+.sdx[data-detail="true"] .sdx-card { visibility: visible; opacity: 1; transform: translate(0, -50%); transition: transform 900ms cubic-bezier(.16, 1, .3, 1), opacity 450ms ease; }
+.sdx-card header { display: flex; align-items: center; gap: .625rem; }
+.sdx-card header > div { min-width: 0; flex: 1; }
+.sdx-card h3 { margin: 0; font-size: .75rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+.sdx-card header p { overflow: hidden; margin: 0; font-size: .6875rem; white-space: nowrap; text-overflow: ellipsis; }
+.sdx-close { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border: 0; border-radius: 50%; }
+.sdx-close svg { width: .75rem; height: .75rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+
+.sdx-art { display: block; width: 100%; height: auto; margin-top: .875rem; overflow: visible; color: var(--nm-ink); }
+.sdx-trail, .sdx-trail-lit { fill: none; stroke-width: 3; stroke-linecap: round; }
+.sdx-trail { stroke: var(--nm-mute); stroke-dasharray: 1 8; opacity: .6; }
+.sdx-trail-lit { stroke: #1fb574; stroke-dasharray: 100 100; filter: drop-shadow(0 0 3px rgba(31, 181, 116, .7)); }
+.sdx-pole { stroke: var(--nm-mute); stroke-width: 2; stroke-linecap: round; }
+.sdx-flag { fill: #ff8a1f; transform-box: fill-box; transform-origin: right center; animation: sdx-flag 2600ms ease-in-out infinite alternate; }
+.sdx-flag[data-won="true"] { fill: #1fb574; }
+@keyframes sdx-flag { from { transform: skewY(-5deg); } to { transform: skewY(5deg) scaleX(.9); } }
+.sdx-you { fill: #fff; stroke: #1fb574; stroke-width: 2.5; }
+.sdx-halo { fill: none; stroke: #1fb574; stroke-width: 1.4; opacity: 0; transform-box: fill-box; transform-origin: center; animation: sdx-halo 2400ms ease-out infinite; }
+@keyframes sdx-halo { 0% { opacity: .8; transform: scale(.4); } 100% { opacity: 0; transform: scale(1.6); } }
+
+.sdx-shield { width: 7.25rem; margin-inline: auto; filter: drop-shadow(0 .5rem .75rem var(--nm-shade)); }
+.sdx-shield-back { fill: var(--nm-face); }
+.sdx-shield-rim { fill: none; stroke: var(--nm-rim); stroke-width: 4; stroke-linejoin: round; }
+.sdx-wave { fill: var(--c); opacity: .92; animation: sdx-wave 4.5s linear infinite; }
+.sdx-wave-back { opacity: .4; animation: sdx-wave 7s linear infinite reverse; }
+.sdx-shield[data-tone="ok"] { --c: #1fb574; }
+@keyframes sdx-wave { from { transform: translateX(0); } to { transform: translateX(120px); } }
+.sdx-shield-pct { font-size: 26px; font-weight: 800; fill: #fff; stroke: rgba(0, 0, 0, .35); stroke-width: 3.5; paint-order: stroke; stroke-linejoin: round; font-variant-numeric: tabular-nums; }
+
+.sdx-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: .875rem; }
+.sdx-pair > div { min-width: 0; padding: .625rem .75rem; border-radius: 1rem; box-shadow: var(--rl-sink); }
+.sdx-pair b { display: block; font-size: 1.25rem; font-weight: 700; }
+.sdx-pair span { display: block; font-size: .625rem; }
+.sdx-line { display: flex; justify-content: space-between; gap: .5rem; margin-top: .875rem; font-size: .6875rem; }
+.sdx-bar { position: relative; overflow: hidden; height: .5rem; margin-top: .875rem; border-radius: 1rem; box-shadow: var(--rl-sink); }
+.sdx-bar i { position: absolute; inset: 0; border-radius: inherit; background: var(--c); transform: scaleX(0); transform-origin: left; transition: transform 1600ms cubic-bezier(.16, 1, .3, 1) 150ms; }
+.sdx-bar[data-tone="ok"] { --c: #ff8a1f; }
+.sdx-bar u { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--nm-face); }
+.sdx-rows { margin: .75rem 0 0; font-size: .6875rem; }
+.sdx-rows > div { display: flex; justify-content: space-between; gap: .75rem; padding: .375rem 0; border-top: 1px solid var(--nm-line); }
+.sdx-rows dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sdx-note { margin: .625rem 0 0; font-size: .6875rem; }
+.sdx-empty { margin-top: .875rem; font-size: .75rem; }
+.sdx-empty p { margin: 0 0 .625rem; }
+.sdx-empty button { display: block; width: 100%; margin-top: .625rem; padding: .5rem .75rem; border: 0; border-radius: .75rem; text-align: left; }
+.sdx-dial { width: 11rem; margin-inline: auto; }
+.sdx-dial-track, .sdx-dial-lit { fill: none; stroke-width: 12; stroke-linecap: round; }
+.sdx-dial-track { stroke: var(--nm-line); }
+.sdx-dial-lit { stroke: var(--c); stroke-dasharray: 100 100; }
+.sdx-needle { fill: var(--nm-ink); }
+.sdx-axis { fill: var(--nm-mute); font-size: 9px; letter-spacing: .08em; }
+.sdx-dot, .sdx-cal i, .sdx-col { animation: sdx-pop 500ms cubic-bezier(.16, 1, .3, 1) both; }
+.sdx-dot, .sdx-col { fill: var(--c); transform-box: fill-box; transform-origin: center; }
+.sdx-zero { stroke: var(--nm-line); stroke-width: 1; }
+.sdx-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: .375rem; width: 12.25rem; margin: .875rem auto 0; }
+.sdx-cal i { aspect-ratio: 1; border-radius: .375rem; box-shadow: var(--rl-sink); }
+.sdx-cal i[data-tone] { background: var(--c); box-shadow: var(--rl-raise-sm); }
+.sdx-cal i[data-future="true"] { box-shadow: inset 0 0 0 1px var(--nm-line); }
+@keyframes sdx-pop { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
+.sdx-caption { margin: .5rem 0 0; font-size: .625rem; text-align: center; }
+@media (prefers-reduced-motion: reduce) {
+  .sdx, .sdx-flag, .sdx-halo, .sdx-wave, .sdx-dot, .sdx-cal i, .sdx-col { animation: none !important; }
+  .sd, .sdx-drawer, .sdx-meter, .sdx-card, .sdx-arc, .sdx-bar i { transition: none !important; }
+}
+/* firm logos are drawn in white for dark ground: give them a dark chip to sit on */
+.sdx-card header > span { padding: .25rem; border: 0; border-radius: .625rem; background: #15171d; box-shadow: var(--rl-raise-sm); }
+/* The app's theme picker recolours all text with !important. These panels need quiet labels and green/red figures,
+   and an !important rule inside a layer is the only thing that outranks it. */
+@layer theme {
+  .sdx h3, .sdx-pair b, .sdx-rows dd, .sdx-meter b, .sdx-empty button { color: var(--nm-ink) !important; text-shadow: none !important; }
+  .sdx-card header p, .sdx-pair span, .sdx-line span, .sdx-rows dt, .sdx-empty p, .sdx p.sdx-caption, .sdx p.sdx-note { color: var(--nm-mute) !important; text-shadow: none !important; }
+  .sdx-pair b[data-tone], .sdx-rows dd[data-tone], .sdx p.sdx-note[data-tone] { color: var(--c) !important; }
+  .sdx-key, .sdx-close, .sdx-fold { color: var(--nm-mute) !important; }
+  .sdx-card header > span span { color: #fff !important; }
+  .sdx-key:hover, .sdx-close:hover, .sdx-fold:hover { color: var(--nm-ink) !important; }
+}
