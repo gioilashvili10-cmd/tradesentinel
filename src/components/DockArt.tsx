@@ -1,18 +1,12 @@
 /**
  * The black shape of a side dock and the white light beneath its edge. Drawn once for the right edge; the left one is
- * its mirror image. Two proportions: the small resting dock, and the wider drawer that holds the trackers.
+ * its mirror image. The shape is that of the drawer that holds the trackers.
  */
 export interface DockShape {
   width: number;
   height: number;
   rim: string;
 }
-
-export const REST: DockShape = {
-  width: 278,
-  height: 1670,
-  rim: "M278 0C278 90 228 152 143 153C78 154 0 190 0 290V1290C0 1390 63 1432 138 1434C223 1436 278 1490 278 1585",
-};
 
 export const DRAWER: DockShape = {
   width: 480,

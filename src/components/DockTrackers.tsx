@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DockArt, DRAWER } from "@/components/DockArt";
 import { FirmMark } from "@/components/FirmMark";
 import { getActiveAccountId, isAllAccounts, loadAccounts, onAccountsChange, setActiveAccountId, type Account } from "@/lib/accounts";
@@ -6,7 +6,7 @@ import { computeRuleState, hasRules, type RuleState } from "@/lib/account-rules"
 import { loadTrades, type Trade } from "@/lib/trades";
 
 /**
- * The trackers that live in the side docks. A grab bar just outside each dock (seen on hover) is pulled out (or just clicked) to widen it into a drawer with three rings in it (left: the
+ * The trackers that live in the side docks. Each dock is a narrow drawer with three rings in it (left: the
  * evaluation and its limits, right: how you have been trading); pressing a ring opens its detail card beside it.
  */
 
@@ -402,13 +402,10 @@ function ConsistencyDetail({ p }: { p: Performance }) {
   );
 }
 
-const OPEN_KEY = "realm:docks-open";
-/** How far the grab bar travels between shut and open; the same distance as in styles.css. */
-const GRIP_TRAVEL_REM = 2;
-
 export function DockTrackers() {
   const { account, others, trades } = useTracked();
-  const [drawer, setDrawer] = useState<Record<Side, boolean>>({ left: false, right: false });
+  // turned on just after mounting, so the docks glide out of the edges and the rings fill as they arrive
+  const [open, setOpen] = useState(false);
   const [card, setCard] = useState<Kind | null>(null);
   // the card keeps showing what it showed while it slides away
   const [shownCard, setShownCard] = useState<Record<Side, Kind>>({ left: "eval", right: "winrate" });
@@ -416,55 +413,10 @@ export function DockTrackers() {
   const own = useMemo(() => (account ? trades.filter((t) => t.accountId === account.id) : trades), [account, trades]);
   const perf = useMemo(() => tradeStats(own), [own]);
 
-  // while the bar is being dragged, p is how far out the drawer is (0..1) and it follows the mouse
-  const [drag, setDrag] = useState<{ side: Side; p: number } | null>(null);
-  const grab = useRef<{ x: number; from: number; travel: number; p: number; moved: boolean } | null>(null);
-  const gripHandlers = (s: Side) => ({
-    onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>) => {
-      if (e.button !== 0) return;
-      e.preventDefault(); // no text selection while pulling
-      e.currentTarget.setPointerCapture(e.pointerId);
-      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      const from = drawer[s] ? 1 : 0;
-      grab.current = { x: e.clientX, from, travel: GRIP_TRAVEL_REM * rem, p: from, moved: false };
-    },
-    onPointerMove: (e: ReactPointerEvent<HTMLButtonElement>) => {
-      const g = grab.current;
-      if (!g) return;
-      const dx = (e.clientX - g.x) * (s === "left" ? 1 : -1);
-      if (!g.moved && Math.abs(dx) < 4) return;
-      g.moved = true;
-      g.p = clamp(g.from + dx / g.travel);
-      setDrag({ side: s, p: g.p });
-    },
-    onPointerUp: () => {
-      const g = grab.current;
-      if (!g) return;
-      grab.current = null;
-      setDrag(null);
-      // a plain click flips it; a pull counts once it has gone a third of the way
-      if (!g.moved) setOpen(s, !drawer[s]);
-      else if ((g.p > (g.from ? 2 / 3 : 1 / 3)) !== drawer[s]) setOpen(s, !drawer[s]);
-    },
-    onPointerCancel: () => { grab.current = null; setDrag(null); },
-    // Enter or Space: a click with no mouse behind it
-    onClick: (e: { detail: number }) => { if (e.detail === 0) setOpen(s, !drawer[s]); },
-  });
-
-  // a dock left open stays open on the next visit (only a convenience, so storage may be missing)
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(OPEN_KEY) ?? "";
-      setDrawer({ left: saved.includes("left"), right: saved.includes("right") });
-    } catch { /* storage unavailable */ }
+    const t = setTimeout(() => setOpen(true), 250);
+    return () => clearTimeout(t);
   }, []);
-
-  const setOpen = (s: Side, open: boolean) => {
-    const next = { ...drawer, [s]: open };
-    setDrawer(next);
-    setCard(null);
-    try { localStorage.setItem(OPEN_KEY, (["left", "right"] as const).filter((k) => next[k]).join(",")); } catch { /* storage unavailable */ }
-  };
 
   useEffect(() => {
     if (!card) return;
@@ -477,7 +429,6 @@ export function DockTrackers() {
 
   const side = (s: Side) => {
     const meters = s === "left" ? evalMeters(state) : habitMeters(perf);
-    const open = drawer[s];
     const meter = meters.find((m) => m.kind === shownCard[s]) ?? meters[0];
     const detail = open && card === meter.kind;
 
@@ -510,9 +461,7 @@ export function DockTrackers() {
     };
 
     return (
-      <div key={s} className={`sdx sdx-${s}`} data-open={open} data-detail={detail} data-drag={drag?.side === s || undefined} style={drag?.side === s ? ({ "--p": drag.p } as CSSProperties) : undefined}>
-        <button type="button" className="sdx-grip" aria-expanded={open} aria-label={`${open ? "Close" : "Open"} ${s === "left" ? "evaluation" : "trading"} trackers`} {...gripHandlers(s)} />
-
+      <div key={s} className={`sdx sdx-${s}`} data-open={open} data-detail={detail}>
         <div className="sdx-drawer">
           <svg className="sdx-shell" viewBox={`0 0 ${DRAWER.width} ${DRAWER.height}`} aria-hidden focusable="false">
             <DockArt shape={DRAWER} side={s} />
