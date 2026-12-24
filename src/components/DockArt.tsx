@@ -8,11 +8,19 @@ export interface DockShape {
   rim: string;
 }
 
-export const DRAWER: DockShape = {
-  width: 480,
-  height: 2420,
-  rim: "M480 0C480 117 394 198 247 199C135 200 0 247 0 377V1900C0 2030 109 2085 238 2087C385 2090 480 2160 480 2283",
-};
+/**
+ * The drawer, pulled out by `wide` and `tall` drawing units. Only the straight stretches get longer, so the necks and
+ * corners keep their shape at every size.
+ */
+export function drawerShape(wide = 0, tall = 0): DockShape {
+  const x = (v: number) => v + wide;
+  const y = (v: number) => v + tall;
+  return {
+    width: 480 + wide,
+    height: 2420 + tall,
+    rim: `M${x(480)} 0C${x(480)} 117 ${x(394)} 198 ${x(247)} 199L247 199C135 200 0 247 0 377V${y(1900)}C0 ${y(2030)} 109 ${y(2085)} 238 ${y(2087)}L${x(238)} ${y(2087)}C${x(385)} ${y(2090)} ${x(480)} ${y(2160)} ${x(480)} ${y(2283)}`,
+  };
+}
 
 // the brighter patch that travels under the edge: a long faint tail, a middle and a short head
 const COMET = ["sd-tail", "sd-mid", "sd-head"];
