@@ -315,7 +315,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
               </div>
               <div className="es-plan is-pro" style={{ position: "relative" }}>
                 <Garland />
-                <div className="es-plan-top"><span>Pro</span><span className={`es-badge${cycle === "yearly" ? " is-on" : ""}`}>Best value · Save {YEARLY_SAVING_PCT}%</span></div>
+                <div className="es-plan-top"><span>Pro</span>{/* kept in place but unseen on monthly, so the card does not change size */}<span className={`es-badge${cycle === "yearly" ? " is-on" : ""}`} style={cycle === "yearly" ? undefined : { visibility: "hidden" }}>Best value · Save {YEARLY_SAVING_PCT}%</span></div>
                 <div className="es-amt"><b>${whole}<small>.{cents}</small></b><span>/ {cycle === "monthly" ? "mo" : "yr"}</span>{cycle === "yearly" && <s>{money(PRICES.monthly * 12)}</s>}</div>
                 <div className="es-stack">
                   {proPlans.map((p) => <p key={p.id} className={`es-plan-sub ${p.id === cycle ? "es-swap" : "es-off"}`}>{p.sub}</p>)}
