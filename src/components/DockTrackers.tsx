@@ -6,7 +6,7 @@ import { computeRuleState, hasRules, type RuleState } from "@/lib/account-rules"
 import { loadTrades, type Trade } from "@/lib/trades";
 
 /**
- * The trackers that live in the side docks. A grab bar on each dock is pulled out (or just clicked) to widen it into a drawer with three rings in it (left: the
+ * The trackers that live in the side docks. A grab bar just outside each dock (seen on hover) is pulled out (or just clicked) to widen it into a drawer with three rings in it (left: the
  * evaluation and its limits, right: how you have been trading); pressing a ring opens its detail card beside it.
  */
 
@@ -404,7 +404,7 @@ function ConsistencyDetail({ p }: { p: Performance }) {
 
 const OPEN_KEY = "realm:docks-open";
 /** How far the grab bar travels between shut and open; the same distance as in styles.css. */
-const GRIP_TRAVEL_REM = 2.875;
+const GRIP_TRAVEL_REM = 2;
 
 export function DockTrackers() {
   const { account, others, trades } = useTracked();
