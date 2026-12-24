@@ -63,6 +63,8 @@ const D: Record<string, { ka: string; ru: string }> = {
   "Language": { ka: "ენა", ru: "Язык" },
   "Choose the language of the interface. Some parts are still being translated and stay in English for now.": { ka: "აირჩიე ინტერფეისის ენა. ზოგი ნაწილი ჯერ მთარგმნელობაშია და დროებით ინგლისურად რჩება.", ru: "Выберите язык интерфейса. Некоторые разделы ещё переводятся и пока остаются на английском." },
   "Username saved.": { ka: "სახელი შენახულია.", ru: "Имя сохранено." },
+  "This is your Realm username.": { ka: "ეს შენი Realm-ის username-ია.", ru: "Это ваше имя пользователя в Realm." },
+  "Change it in Settings": { ka: "შეცვალე პარამეტრებში", ru: "Изменить в настройках" },
   "This username is taken": { ka: "ეს სახელი უკვე დაკავებულია", ru: "Это имя уже занято" },
   "Username is available": { ka: "სახელი თავისუფალია", ru: "Имя свободно" },
   "Checking…": { ka: "მოწმდება…", ru: "Проверка…" },

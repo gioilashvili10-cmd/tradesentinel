@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { BioView, iconFor, initials } from "@/components/bio/BioView";
 import {
-  BACKGROUNDS, DEFAULT_LOOK, LINK_ICONS, NAME_FX, PARTICLES, cleanHandle, handleAvailable, handleProblem, loadMyBio, newId,
+  BACKGROUNDS, DEFAULT_LOOK, LINK_ICONS, NAME_FX, PARTICLES, handleAvailable, handleFor, handleWithTail, loadMyBio, newId, renameMyBio,
   linkHref, normalizeBio, saveMyBio, uploadBioMedia, type BioBlock, type BioData, type BioLook, type BioStats, type LinkIcon,
 } from "@/lib/bio";
 import { getSession, onAuthChange, type Session } from "@/lib/auth";
@@ -54,10 +54,8 @@ function readDraft(uid: string): Draft | null {
 }
 
 function freshDraft(s: Session): Draft {
-  let handle = cleanHandle(s.email.split("@")[0] || "");
-  if (handleProblem(handle)) handle = `trader-${s.userId.slice(0, 6)}`;
   return {
-    handle,
+    handle: handleFor(s.fullName, s.email, s.userId),
     published: false,
     data: { name: s.fullName, bio: "Futures trader", avatar: "", tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", blocks: [], look: { ...DEFAULT_LOOK } },
   };
@@ -112,19 +110,22 @@ function Editor({ session }: { session: Session }) {
   const [full, setFull] = useState(false);
   const [trades, setTrades] = useState<Trade[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
-  const [nameCheck, setNameCheck] = useState<{ handle: string; free: boolean | null } | null>(null);
+  /** The cloud copy has answered (the address is only moved after that). */
+  const [loaded, setLoaded] = useState(false);
   const { t } = useLang();
 
-  // ask the database, a moment after typing stops, whether this username already belongs to someone else
-  const wanted = draft?.handle ?? "";
+  // The address is the account's username, never typed here. `own` stays empty until the database has said whether
+  // another account already holds that name (then a short tail is added).
+  const base = handleFor(session.fullName, session.email, uid);
+  const [own, setOwn] = useState("");
   useEffect(() => {
-    if (!ready || handleProblem(wanted)) return;
     let live = true;
-    const id = window.setTimeout(() => {
-      void handleAvailable(wanted).then((free) => { if (live) setNameCheck({ handle: wanted, free }); });
-    }, 350);
-    return () => { live = false; window.clearTimeout(id); };
-  }, [wanted, ready]);
+    void handleAvailable(base).then((free) => { if (live && free !== null) setOwn(free ? base : handleWithTail(base, uid)); });
+    return () => { live = false; };
+  }, [base, uid]);
+  useEffect(() => {
+    if (own && draft && draft.handle !== own) setDraft({ ...draft, handle: own });
+  }, [own, draft]);
 
   useEffect(() => {
     const sync = () => { setTrades(loadTrades()); setAccounts(loadAccounts()); };
@@ -139,6 +140,7 @@ function Editor({ session }: { session: Session }) {
     void loadMyBio(uid).then(({ ready, row, error }) => {
       if (!live) return;
       setReady(ready);
+      setLoaded(!error);
       if (ready && error) toast.error("Couldn't load your saved page. Check your connection and reload.");
       const cloud = row ? { handle: row.handle, published: row.published, data: row.data } : null;
       // a failed read keeps what this device already shows
@@ -166,6 +168,21 @@ function Editor({ session }: { session: Session }) {
     } catch { /* storage full or blocked */ }
   }, [draft, dirty, uid]);
 
+  // A page saved under an older address (or before the username was changed) is moved to the current one.
+  const moving = useRef("");
+  useEffect(() => {
+    if (!own || !ready || !loaded || !saved) return;
+    const page = JSON.parse(saved) as Draft;
+    if (page.handle === own || moving.current === own) return;
+    moving.current = own;
+    void renameMyBio(uid, own).then((ok) => {
+      if (!ok) { moving.current = ""; return; } // the Save button is still there for it
+      const next = { ...page, handle: own };
+      setSaved(JSON.stringify(next));
+      writeCache(uid, next, views);
+    });
+  }, [own, saved, ready, loaded, uid, views]);
+
   const stats = useMemo(() => previewStats(draft?.data.blocks ?? [], trades), [draft?.data.blocks, trades]);
 
   if (!draft) {
@@ -185,15 +202,9 @@ function Editor({ session }: { session: Session }) {
   const origin = typeof window === "undefined" ? "https://tradesentinel.co" : window.location.origin;
   const link = `${origin}/@${draft.handle}`;
   const live = !!saved && (JSON.parse(saved) as Draft).published;
-  const problem = handleProblem(draft.handle);
   const previewData = normalizeBio(data);
-  const mine = !!saved && (JSON.parse(saved) as Draft).handle === draft.handle;
-  const checked = nameCheck?.handle === draft.handle ? nameCheck : null;
-  const taken = !problem && checked?.free === false;
 
   const save = async (published = draft.published) => {
-    if (problem) { toast.error(problem); return; }
-    if (taken) { toast.error(t("This username is taken")); return; }
     const page: Draft = {
       handle: draft.handle,
       published,
@@ -210,10 +221,9 @@ function Editor({ session }: { session: Session }) {
     } catch (e) {
       // someone else can take the name between the check and the save; the database refuses the duplicate
       const message = e instanceof Error ? e.message : "Couldn't save";
-      if (message === "That username is already taken") {
-        setNameCheck({ handle: page.handle, free: false });
-        toast.error(t("This username is taken"));
-      } else toast.error(message);
+      // taken in the moment between the check and the save: take the tailed form and let the person save again
+      if (message === "That username is already taken") setOwn(handleWithTail(base, uid));
+      toast.error(message);
     } finally {
       setBusy(false);
     }
@@ -261,42 +271,22 @@ function Editor({ session }: { session: Session }) {
         <div className="min-w-0 flex-1 basis-80">
           <p className="text-sm text-muted-foreground">Your public bio page</p>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-            {/* the hidden twin sizes the field to the username, so the "Live" pill sits right after it */}
-            <label className="flex min-w-0 max-w-full items-baseline text-xl font-bold tracking-tight sm:text-3xl" title="Click the username to change it">
-              <span className="shrink-0">{host}/@</span>
-              <span className="relative inline-block min-w-[3ch] overflow-hidden">
-                <span aria-hidden className="invisible whitespace-pre pr-1">{draft.handle || " "}</span>
-                <input
-                  value={draft.handle}
-                  onChange={(e) => setDraft({ ...draft, handle: cleanHandle(e.target.value) })}
-                  aria-label="Username"
-                  aria-invalid={!!problem || taken}
-                  size={1}
-                  spellCheck={false}
-                  autoCapitalize="none"
-                  className={`absolute inset-0 w-full border-0 border-b-2 border-dashed bg-transparent p-0 font-bold outline-none ${problem || taken ? "border-destructive" : "border-border focus:border-foreground"}`}
-                />
-              </span>
-            </label>
+            <p className="min-w-0 break-all text-xl font-bold tracking-tight sm:text-3xl">{host}/@{draft.handle}</p>
             <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${live ? "border-emerald-500/40" : "border-border"}`}>
               <i className={`h-1.5 w-1.5 rounded-full ${live ? "bg-emerald-500" : "bg-muted-foreground/50"}`} />
               {live ? "Live" : "Draft"}
             </span>
           </div>
-          <p role="status" className="mt-1 text-xs font-semibold empty:hidden">
-            {problem ? <span className="text-destructive">{problem}</span>
-              : taken ? <span className="text-destructive">✕ {t("This username is taken")}</span>
-              : mine || !ready ? null
-              : !checked ? <span className="text-muted-foreground">{t("Checking…")}</span>
-              : checked.free ? <span className="text-emerald-600">✓ {t("Username is available")}</span>
-              : null}
+          <p className="mt-1 text-xs text-muted-foreground">
+            {t("This is your Realm username.")}{" "}
+            <Link to="/settings" search={{ tab: "profile" }} className="font-semibold underline underline-offset-2">{t("Change it in Settings")}</Link>
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={copy}><Copy className="mr-1.5 h-4 w-4" />Copy link</Button>
           <Button variant="outline" size="sm" onClick={share}><Share2 className="mr-1.5 h-4 w-4" />Share</Button>
           <Button variant="outline" size="sm" onClick={() => setFull(true)}><ExternalLink className="mr-1.5 h-4 w-4" />Full preview</Button>
-          <Button size="sm" disabled={busy || !dirty || taken} onClick={() => save()}>
+          <Button size="sm" disabled={busy || !dirty} onClick={() => save()}>
             {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Check className="mr-1.5 h-4 w-4" />}
             {dirty ? "Save changes" : "Saved"}
           </Button>

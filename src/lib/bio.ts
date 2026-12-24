@@ -82,6 +82,32 @@ export function handleProblem(h: string): string | null {
   return null;
 }
 
+// Georgian letters in Latin, so a Georgian username still makes a readable address.
+const KA: Record<string, string> = Object.fromEntries(
+  [..."აბგდევზთიკლმნოპჟრსტუფქღყშჩცძწჭხჯჰ"].map((c, i) => [c, "a b g d e v z t i k l m n o p zh r s t u p k gh q sh ch ts dz ts ch kh j h".split(" ")[i]]),
+);
+
+/** The page address that belongs to an account: its username (the one set in Settings), written the way a URL allows.
+ *  It is not chosen here. Falls back to the email name only when the username has no letters a URL can carry. */
+export function handleFor(username: string, email: string, userId: string): string {
+  const id = userId.replace(/[^a-z0-9]/gi, "").slice(0, 4).toLowerCase();
+  for (const raw of [username, email.split("@")[0] ?? ""]) {
+    const h = cleanHandle([...raw].map((c) => KA[c] ?? c).join(""));
+    if (!h) continue;
+    return handleProblem(h) ? `${h}-${id}` : h; // too short or a reserved word
+  }
+  return `trader-${id}`;
+}
+
+/** Someone else already has that address (two accounts with the same name): the same name with a short tail. */
+export const handleWithTail = (handle: string, userId: string) => `${handle.slice(0, 25)}-${userId.replace(/[^a-z0-9]/gi, "").slice(0, 4).toLowerCase()}`;
+
+/** Moves an existing page to a new address, leaving what is on it alone. */
+export async function renameMyBio(userId: string, handle: string): Promise<boolean> {
+  const { error } = await db().from("bio_pages").update({ handle }).eq("user_id", userId);
+  return !error;
+}
+
 /** A link a visitor may be sent to, or "" when it isn't one. */
 export function safeUrl(raw: unknown): string {
   if (typeof raw !== "string") return "";
