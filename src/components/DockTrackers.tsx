@@ -310,7 +310,7 @@ function PullDock({ side, open, out, held, nub, meters, stats }: { side: Side; o
           <DockArt shape={shape} side={side} />
         </svg>
         <div className="sdx-meters" style={{ height: `${METERS + GROW_Y * p}rem` }}>{meters}</div>
-        {/* the figures keep their size and are uncovered as the dock slides over them */}
+        {/* the figures keep their size and slide out with the drawer's front edge */}
         <div className="sdx-stats" style={{ width: `${GROW_X * p}rem`, height: `${METERS + GROW_Y * p}rem`, opacity: clamp((p - 0.25) / 0.6), visibility: p > 0.02 ? "visible" : "hidden" }} aria-hidden={!out}>
           <div style={{ width: `${GROW_X}rem`, height: `${METERS + GROW_Y}rem` }}>{stats}</div>
         </div>
