@@ -851,8 +851,8 @@ html body .es .es-hero-panel .es-cta-secondary { color: #17181c !important; text
 }
 
 /* the note under the buttons: hairline pill, dot separators */
-.es .es-hero-panel .es-hero-note { background: rgba(255, 255, 255, .6); border: 1px solid rgba(17, 18, 24, .09); box-shadow: none; padding: 0.5625rem 1.25rem; gap: 0.375rem 0.875rem; font-size: 0.8125rem; font-weight: 500; }
-html body .es .es-hero-panel .es-hero-note { color: #3a3c44 !important; text-shadow: none !important; }
+.es .es-hero-panel .es-hero-note { background: none; border: 0; box-shadow: none; padding: 0.5625rem 0; gap: 0.375rem 0.875rem; font-size: 0.8125rem; font-weight: 500; }
+html body .es .es-hero-panel .es-hero-note, html body .es .es-hero-panel .es-hero-note span { color: #3a3c44 !important; text-shadow: 0 0 0.1875rem #fff, 0 0 0.375rem #fff, 0 0 0.625rem #fff, 0 0 1rem rgba(255, 255, 255, .9) !important; }
 html body .es .es-hero-panel .es-hero-note svg { color: #2f8f6f !important; width: 0.8125rem; height: 0.8125rem; }
 .es .es-hero-panel .es-hero-note span + span::before { content: ""; width: 0.1875rem; height: 0.1875rem; border-radius: 50%; background: rgba(17, 18, 24, .32); margin-right: 0.5rem; flex: none; }
 @media (max-width: 560px) { .es .es-hero-panel .es-hero-note span + span::before { display: none; } .es .es-hero-panel .es-hero-cta .es-btn { flex: 1 1 100%; justify-content: center; } }
@@ -895,7 +895,6 @@ html body .es .es-hero-panel .es-hero-note svg { color: #2f8f6f !important; widt
 }
 @media (orientation: portrait) and (max-width: 640px) {
   .es .es-hero .es-hero-panel { padding-top: max(9.75rem, 20svh); padding-bottom: max(9.375rem, 18svh); }
-  .es .es-hero-panel .es-hero-note { background: rgba(255, 255, 255, .9); }
 }
 @media (prefers-reduced-motion: reduce) { .es .es-art .es-art-f { animation: none; } }
 html.perf-lite .es .es-art .es-art-f { animation: none; }
