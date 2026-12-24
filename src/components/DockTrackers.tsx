@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { DockArt, DRAWER } from "@/components/DockArt";
 import { FirmMark } from "@/components/FirmMark";
 import { getActiveAccountId, isAllAccounts, loadAccounts, onAccountsChange, setActiveAccountId, type Account } from "@/lib/accounts";
@@ -418,14 +418,52 @@ export function DockTrackers() {
     return () => clearTimeout(t);
   }, []);
 
+  // the tiny tab on a dock's edge pulls out a second card (empty for now); while dragged, p (0..1) follows the mouse
+  const [sheet, setSheet] = useState<Side | null>(null);
+  const [drag, setDrag] = useState<{ side: Side; p: number } | null>(null);
+  const grab = useRef<{ x: number; from: number; travel: number; p: number; moved: boolean } | null>(null);
+  const showSheet = (next: Side | null) => { setSheet(next); setCard(null); };
+  const nubHandlers = (s: Side) => ({
+    onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>) => {
+      if (e.button !== 0) return;
+      e.preventDefault(); // no text selection while pulling
+      e.currentTarget.setPointerCapture(e.pointerId);
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const from = sheet === s ? 1 : 0;
+      grab.current = { x: e.clientX, from, travel: 5 * rem, p: from, moved: false };
+    },
+    onPointerMove: (e: ReactPointerEvent<HTMLButtonElement>) => {
+      const g = grab.current;
+      if (!g) return;
+      const dx = (e.clientX - g.x) * (s === "left" ? 1 : -1);
+      if (!g.moved && Math.abs(dx) < 4) return;
+      g.moved = true;
+      g.p = clamp(g.from + dx / g.travel);
+      setDrag({ side: s, p: g.p });
+    },
+    onPointerUp: () => {
+      const g = grab.current;
+      if (!g) return;
+      grab.current = null;
+      setDrag(null);
+      // a plain click flips it; a pull counts once it has gone a third of the way
+      const out = g.moved ? g.p > (g.from ? 2 / 3 : 1 / 3) : !g.from;
+      if (out !== Boolean(g.from)) showSheet(out ? s : null);
+    },
+    onPointerCancel: () => { grab.current = null; setDrag(null); },
+    // Enter or Space: a click with no mouse behind it
+    onClick: (e: { detail: number }) => { if (e.detail === 0) showSheet(sheet === s ? null : s); },
+  });
+
   useEffect(() => {
-    if (!card) return;
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setCard(null); };
-    const press = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest?.(".sdx")) setCard(null); };
+    if (!card && !sheet) return;
+    const shut = () => { setCard(null); setSheet(null); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") shut(); };
+    const press = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest?.(".sdx")) shut(); };
     window.addEventListener("keydown", key);
     window.addEventListener("pointerdown", press);
     return () => { window.removeEventListener("keydown", key); window.removeEventListener("pointerdown", press); };
-  }, [card]);
+  }, [card, sheet]);
 
   const side = (s: Side) => {
     const meters = s === "left" ? evalMeters(state) : habitMeters(perf);
@@ -461,7 +499,7 @@ export function DockTrackers() {
     };
 
     return (
-      <div key={s} className={`sdx sdx-${s}`} data-open={open} data-detail={detail}>
+      <div key={s} className={`sdx sdx-${s}`} data-open={open} data-detail={detail} data-sheet={sheet === s} data-drag={drag?.side === s || undefined} style={drag?.side === s ? ({ "--p": drag.p } as CSSProperties) : undefined}>
         <div className="sdx-drawer">
           <svg className="sdx-shell" viewBox={`0 0 ${DRAWER.width} ${DRAWER.height}`} aria-hidden focusable="false">
             <DockArt shape={DRAWER} side={s} />
@@ -481,6 +519,7 @@ export function DockTrackers() {
                 onClick={() => {
                   setShownCard((v) => ({ ...v, [s]: m.kind }));
                   setCard(card === m.kind ? null : m.kind);
+                  setSheet(null);
                 }}
               >
                 <Ring meter={m} on={open} />
@@ -489,6 +528,9 @@ export function DockTrackers() {
             ))}
           </div>
         </div>
+
+        <button type="button" className="sdx-nub" aria-expanded={sheet === s} aria-label={`${sheet === s ? "Close" : "Open"} ${s} panel`} {...nubHandlers(s)} />
+        <section className="sdx-sheet" aria-hidden={sheet !== s} />
 
         <section className="sdx-card" aria-label={meter.title} aria-hidden={!detail}>
           <header>
