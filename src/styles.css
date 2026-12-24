@@ -5803,36 +5803,36 @@ html.light-canvas .isl .isl-chip { background: rgba(255, 255, 255, .72); box-sha
 html.light-canvas .isl .isl-chip:hover, html.light-canvas .isl .isl-chip[data-state="open"] { background: #fff; }
 
 /* ================= Top bar v3 (wide screens): the heavy, always-open "Realm" bar =================
-   A double pill like the reference: an outer frame and an inner pill, big mark, bold wordmark, 48px keys and a dark raised tile
-   for the page you are on. Below 1100px the compact folding bar above is unchanged. */
+   A double pill like the reference: an outer frame and an inner pill, mark, bold wordmark, 38px keys and a dark raised tile
+   for the page you are on (sizes are 4/5 of the first version, which was too large). Below 1100px the compact folding bar above is unchanged. */
 @media (min-width: 1100px) {
   html body .isl {
     --isl-ink: #15171c;
-    padding: 0.375rem; border-radius: 2.5rem; gap: 0;
+    padding: 0.3rem; border-radius: 2rem; gap: 0;
   }
-  html body .isl:has(.wb.is-open), html body .isl:has(.itoast) { border-radius: 1.875rem; }
-  html body .isl .isl-row { height: 3.625rem; gap: 0.375rem; padding: 0 0.4375rem 0 1.25rem; border-radius: 62.4375rem; }
-  html body .isl .isl-brand { gap: 0.75rem; padding-right: 0.25rem; }
-  html body .isl .isl-brand .lm-img { width: 2.5rem !important; height: 2.5rem !important; filter: drop-shadow(0 2px 1.5px rgba(10, 14, 28, .38)) drop-shadow(0 0.5625rem 0.5rem rgba(10, 14, 28, .22)); }
-  html body .isl .isl-word { font-size: 1.4375rem; font-weight: 800; letter-spacing: -0.035em; padding: 0; line-height: 1; text-shadow: 0 1px 0 rgba(255, 255, 255, .9), 0 0.1875rem 0.3125rem rgba(10, 14, 28, .2); }
+  html body .isl:has(.wb.is-open), html body .isl:has(.itoast) { border-radius: 1.5rem; }
+  html body .isl .isl-row { height: 2.9rem; gap: 0.3rem; padding: 0 0.35rem 0 1rem; border-radius: 62.4375rem; }
+  html body .isl .isl-brand { gap: 0.6rem; padding-right: 0.2rem; }
+  html body .isl .isl-brand .lm-img { width: 2rem !important; height: 2rem !important; filter: drop-shadow(0 2px 1.5px rgba(10, 14, 28, .38)) drop-shadow(0 0.45rem 0.4rem rgba(10, 14, 28, .22)); }
+  html body .isl .isl-word { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.035em; padding: 0; line-height: 1; text-shadow: 0 1px 0 rgba(255, 255, 255, .9), 0 0.15rem 0.25rem rgba(10, 14, 28, .2); }
   html body .isl .isl-x-word { grid-template-columns: 1fr; transition: none; }
   html body .isl .isl-x-word .isl-x-in { opacity: 1; filter: none; transform: none; overflow: visible; }
-  html body .isl .isl-div { height: 1.875rem; margin: 0 0.625rem; background: linear-gradient(180deg, transparent, rgba(70, 78, 100, .3), transparent); }
-  html body .isl .isl-nav { gap: 0.375rem; }
+  html body .isl .isl-div { height: 1.5rem; margin: 0 0.5rem; background: linear-gradient(180deg, transparent, rgba(70, 78, 100, .3), transparent); }
+  html body .isl .isl-nav { gap: 0.3rem; }
   html body .isl .isl-nav-item, html body .isl .isl-nav-item:not(.is-active) {
-    height: 3rem; min-width: 3rem; max-width: none; margin-left: 0; padding: 0; border-radius: 1rem; opacity: 1; pointer-events: auto; overflow: visible;
+    height: 2.4rem; min-width: 2.4rem; max-width: none; margin-left: 0; padding: 0; border-radius: 0.8rem; opacity: 1; pointer-events: auto; overflow: visible;
   }
-  html body .isl .isl-nav-icon { width: 1.6875rem; height: 1.6875rem; opacity: 1; filter: drop-shadow(0 0.1875rem 2px rgba(20, 24, 44, .26)) drop-shadow(0 0.4375rem 0.3125rem rgba(20, 24, 44, .16)); }
-  html body .isl .isl-nav-item:hover .isl-nav-icon { filter: drop-shadow(0 0.25rem 0.1875rem rgba(20, 24, 44, .32)) drop-shadow(0 0.625rem 0.4375rem rgba(20, 24, 44, .18)); }
-  html body .isl .isl-thumb { height: 3rem; margin-top: -1.5rem; border-radius: 1rem; }
-  html body .isl .isl-chip { height: 2.875rem; gap: 0.625rem; padding: 0 1rem 0 0.9375rem; max-width: 17.5rem; }
-  html body .isl .isl-name { font-size: 0.9375rem; font-weight: 650; letter-spacing: -0.01em; }
-  html body .isl .isl-chip:not([style])::before { content: ""; flex: none; width: 0.5625rem; height: 0.5625rem; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #7be39c, #22a85a); box-shadow: 0 0 0 2px rgba(34, 168, 90, .18), 0 0 0.5625rem rgba(34, 168, 90, .55); }
-  html body .isl .isl-chip svg:last-child { width: 0.9375rem; height: 0.9375rem; opacity: .6; }
-  html body .isl .isl-user { height: 3.125rem; width: 3.125rem; justify-content: center; border-radius: 50%; }
-  html body .isl .isl-user .h-7 { width: 2.875rem; height: 2.875rem; }
-  html body .isl .isl-user [class*="ring-"] { --tw-ring-color: transparent; box-shadow: 0 0 0 0.1875rem rgba(255, 255, 255, .95), 0 0 0 0.25rem rgba(70, 78, 100, .22), 0 0.5rem 0.875rem -0.25rem rgba(10, 14, 28, .5), 0 0.1875rem 0.25rem rgba(10, 14, 28, .3); }
-  .isl-hide .isl { transform: translateY(-6.875rem); }
+  html body .isl .isl-nav-icon { width: 1.35rem; height: 1.35rem; opacity: 1; filter: drop-shadow(0 0.15rem 2px rgba(20, 24, 44, .26)) drop-shadow(0 0.35rem 0.25rem rgba(20, 24, 44, .16)); }
+  html body .isl .isl-nav-item:hover .isl-nav-icon { filter: drop-shadow(0 0.2rem 0.15rem rgba(20, 24, 44, .32)) drop-shadow(0 0.5rem 0.35rem rgba(20, 24, 44, .18)); }
+  html body .isl .isl-thumb { height: 2.4rem; margin-top: -1.2rem; border-radius: 0.8rem; }
+  html body .isl .isl-chip { height: 2.3rem; gap: 0.5rem; padding: 0 0.8rem 0 0.75rem; max-width: 14rem; }
+  html body .isl .isl-name { font-size: 0.75rem; font-weight: 650; letter-spacing: -0.01em; }
+  html body .isl .isl-chip:not([style])::before { content: ""; flex: none; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #7be39c, #22a85a); box-shadow: 0 0 0 2px rgba(34, 168, 90, .18), 0 0 0.45rem rgba(34, 168, 90, .55); }
+  html body .isl .isl-chip svg:last-child { width: 0.75rem; height: 0.75rem; opacity: .6; }
+  html body .isl .isl-user { height: 2.5rem; width: 2.5rem; justify-content: center; border-radius: 50%; }
+  html body .isl .isl-user .h-7 { width: 2.3rem; height: 2.3rem; }
+  html body .isl .isl-user [class*="ring-"] { --tw-ring-color: transparent; box-shadow: 0 0 0 0.15rem rgba(255, 255, 255, .95), 0 0 0 0.2rem rgba(70, 78, 100, .22), 0 0.4rem 0.7rem -0.2rem rgba(10, 14, 28, .5), 0 0.15rem 0.2rem rgba(10, 14, 28, .3); }
+  .isl-hide .isl { transform: translateY(-5.5rem); }
 
   /* ---- light themes ---- */
   html.light-canvas body .isl:not(:has(.itoast[data-kind="celebrate"])),

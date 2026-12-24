@@ -532,10 +532,10 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
         <div className={`relative z-10 flex min-w-0 flex-1 flex-col overflow-x-clip ${sideDocks ? "sd-room" : ""}`}>
           <SubscriptionGate />
           {/* the island is fixed to the viewport (not sticky): menus lock the body's scroll, which would break sticky and throw the island to the top of the page */}
-          <div className={`h-14 shrink-0 min-[1100px]:h-[5.5rem] ${autoHideIsland ? "isl-spacer-hide" : ""}`} aria-hidden />
+          <div className={`h-14 shrink-0 min-[1100px]:h-[4.5rem] ${autoHideIsland ? "isl-spacer-hide" : ""}`} aria-hidden />
           {autoHideIsland && <div className="isl-hot" aria-hidden />}
           {sideDocks && <SideDocks key={dockEntrance} />}
-          <header className={`pointer-events-none fixed inset-x-0 top-0 z-30 flex h-14 min-[1100px]:h-[5.5rem] items-start justify-center px-3 pt-2 ${autoHideIsland ? "isl-hide" : ""}`}>
+          <header className={`pointer-events-none fixed inset-x-0 top-0 z-30 flex h-14 min-[1100px]:h-[4.5rem] items-start justify-center px-3 pt-2 ${autoHideIsland ? "isl-hide" : ""}`}>
             <div
               className="isl pointer-events-auto"
               // Hovering opens the bar fully (data-open); after the pointer leaves it stays open for 2 s, then folds.
