@@ -173,7 +173,6 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
             <HeroArt />
             <div className="es-hero-grid">
               <div className="es-hero-copy">
-                <span className="es-badge" data-rv><i aria-hidden />Intelligent trading platform</span>
                 <h1 id="es-h1" data-rv style={{ ["--d" as string]: "60ms" }}>Trade with <em className="ser">clarity</em></h1>
                 <p className="lead" data-rv style={{ ["--d" as string]: "140ms" }}>Your trading performance, decisions and progress, organized in one intelligent Realm.</p>
                 <div className="es-hero-cta" data-rv style={{ ["--d" as string]: "220ms" }}>
