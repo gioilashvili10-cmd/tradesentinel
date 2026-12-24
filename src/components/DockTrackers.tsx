@@ -516,7 +516,6 @@ export function DockTrackers() {
         <div className="sdx-drawer">
           <svg className="sdx-shell" viewBox={`0 0 ${DRAWER.width} ${DRAWER.height}`} aria-hidden focusable="false">
             <DockArt shape={DRAWER} side={s} />
-            <path className="sd-arc" d="M272 2129A196 156 0 0 1 427 2243" transform={s === "left" ? `matrix(-1 0 0 1 ${DRAWER.width} 0)` : undefined} />
           </svg>
           <div className="sdx-meters">
             {meters.map((m, i) => (

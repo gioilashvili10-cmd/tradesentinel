@@ -5921,11 +5921,6 @@ html:not(.light-canvas) .sd, html:not(.light-canvas) .sdx { --nm-rim: rgba(255, 
   .sd-room { padding-inline: 2.5rem; }
 }
 .sd-body { fill: var(--nm-face); stroke: var(--nm-rim); stroke-width: 9; pointer-events: visiblePainted; }
-.sd-hit { fill: transparent; pointer-events: all; }
-.sd-arc { fill: none; stroke: var(--nm-mute); stroke-width: 17; stroke-linecap: round; transition: opacity 200ms ease; }
-.sd-button { fill: var(--nm-face); stroke: var(--nm-rim); stroke-width: 6; filter: drop-shadow(0 14px 22px var(--nm-shade)); opacity: 0; transform: scale(.35); transform-box: fill-box; transform-origin: 70% 30%; transition: transform 520ms cubic-bezier(.16, 1, .3, 1), opacity 260ms ease; }
-.sd-knob:hover .sd-button { opacity: 1; transform: none; }
-.sd-knob:hover .sd-arc { opacity: 0; }
 /* it unfolds from the edge in one long, settling glide: no overshoot, nothing bounces */
 @keyframes sd-emerge { from { transform: scale(0, .82); } to { transform: none; } }
 @keyframes sd-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -5940,7 +5935,6 @@ html:not(.light-canvas) .sd, html:not(.light-canvas) .sdx { --nm-rim: rgba(255, 
 .sd-travel { filter: blur(9px) drop-shadow(0 0 14px #fff); }
 /* all three end at the same leading point; plain px values, because a calc() here would jump instead of gliding */
 .sd-comet { animation: 11s cubic-bezier(.45, .05, .45, 1) 2400ms infinite; }
-.sd-knob { animation: sd-fade 900ms ease 900ms both; }
 .sd-tail { stroke-width: 34; opacity: .5; stroke-dasharray: 34px 300px; stroke-dashoffset: 34px; animation-name: sd-run-tail; }
 .sd-mid { stroke-width: 46; opacity: .8; stroke-dasharray: 18px 300px; stroke-dashoffset: 18px; animation-name: sd-run-mid; }
 .sd-head { stroke-width: 58; stroke-dasharray: 6px 300px; stroke-dashoffset: 6px; animation-name: sd-run-head; }
@@ -5948,7 +5942,7 @@ html:not(.light-canvas) .sd, html:not(.light-canvas) .sdx { --nm-rim: rgba(255, 
 @keyframes sd-run-mid { 0% { stroke-dashoffset: 18px; } 55%, 100% { stroke-dashoffset: -122px; } }
 @keyframes sd-run-head { 0% { stroke-dashoffset: 6px; } 55%, 100% { stroke-dashoffset: -134px; } }
 @keyframes sd-breathe { from { opacity: 1; } to { opacity: .72; } }
-@media (prefers-reduced-motion: reduce) { .sd, .sd-under, .sd-steady, .sd-comet, .sd-knob { animation: none !important; } .sd-button, .sd-edge { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sd, .sd-under, .sd-steady, .sd-comet { animation: none !important; } .sd-edge { transition: none; } }
 
 /* ── the grab bar, the drawer of rings it pulls out, and the card behind each ring ── */
 .sdx { display: none; }
@@ -5982,7 +5976,6 @@ html:not(.light-canvas) .sd, html:not(.light-canvas) .sdx { --nm-rim: rgba(255, 
 .sdx-right .sdx-drawer { right: 0; transform-origin: right 47%; }
 .sdx[data-open="true"] .sdx-drawer { visibility: visible; opacity: 1; transform: none; transition: transform 1000ms cubic-bezier(.16, 1, .3, 1), opacity 220ms ease; }
 .sdx-shell { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.sdx-shell .sd-arc { stroke-width: 19; }
 
 .sdx-meters { position: absolute; left: 0; right: 0; top: 3.1rem; height: 14rem; display: flex; flex-direction: column; justify-content: space-evenly; align-items: center; }
 .sdx-meter { display: grid; justify-items: center; gap: .375rem; width: 3.75rem; padding: 0; border: 0; background: none; opacity: 0; transform: translateX(calc(var(--dir) * -1.25rem)); transition: transform 800ms cubic-bezier(.16, 1, .3, 1), opacity 450ms ease; }
