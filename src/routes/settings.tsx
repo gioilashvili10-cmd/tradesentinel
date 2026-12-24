@@ -156,7 +156,7 @@ function SettingsPage() {
       await saveDisplayName(session!.userId, session!.email, trimmed);
       toast.success(t("Username saved."));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not save username.");
+      toast.error(e instanceof Error ? t(e.message) : "Could not save username.");
     } finally {
       setNameBusy(false);
     }

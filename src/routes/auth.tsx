@@ -132,7 +132,7 @@ function AuthPage() {
       return;
     }
     if (mode === "signup" && !fullName.trim()) {
-      setErrorMsg("Full name is required.");
+      setErrorMsg("Username is required.");
       return;
     }
     setBusy(true);
@@ -330,8 +330,8 @@ function AuthPage() {
             <form onSubmit={submit} className="au-form">
               {isSignup && (
                 <label className="au-field">
-                  <span className="au-label">Full name</span>
-                  <input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Your name" autoComplete="name" className="au-input" required />
+                  <span className="au-label">Username</span>
+                  <input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Your username" autoComplete="nickname" maxLength={40} className="au-input" required />
                 </label>
               )}
               <label className="au-field">

@@ -47,11 +47,13 @@ function writeCachedSession(s: Session | null) {
  */
 function sessionFromSupabaseUser(
   user: { id: string; email?: string | null; created_at?: string | null; user_metadata?: Record<string, unknown> | null },
-  profile?: { full_name?: string | null; avatar_url?: string | null } | null,
+  profile?: { username?: string | null; full_name?: string | null; avatar_url?: string | null } | null,
 ): Session {
   const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
   const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+  // The profile's username wins: it is the one the database keeps unique.
   const fullName =
+    str(profile?.username) ||
     str(meta.ts_name) ||
     str(profile?.full_name) ||
     str(meta.full_name) ||
@@ -90,14 +92,14 @@ function commitUser(user: { id: string; email?: string | null; created_at?: stri
   // (Google) name and photo back for a moment and then swap them for the saved ones again — the name/photo flicker. So the
   // last known name/photo stands in for the profile row until the fresh row arrives.
   const prev = readCachedSession();
-  const known = prev && prev.userId === user.id ? { full_name: prev.fullName, avatar_url: prev.avatarUrl } : null;
+  const known = prev && prev.userId === user.id ? { username: prev.fullName, avatar_url: prev.avatarUrl } : null;
   const first = sessionFromSupabaseUser(user, known);
   if (!sameSession(prev, first)) writeCachedSession(first);
   // Not inside the auth callback itself: calling Supabase from there can dead-lock the client.
   setTimeout(() => {
     supabase
       .from("profiles")
-      .select("full_name, avatar_url")
+      .select("username, full_name, avatar_url")
       .eq("id", user.id)
       .maybeSingle()
       .then(({ data }) => {
@@ -132,15 +134,37 @@ export function markOnboarded(userId: string): void {
   void supabase.auth.updateUser({ data: { ts_onboarded: true, ts_welcomed: true } }).catch(() => {});
 }
 
-/** Save the name the user picked. Written where Google sign-in cannot overwrite it. */
+export const USERNAME_TAKEN = "This username is taken";
+
+/** Asks the database whether nobody else has this name. `true` when it cannot say: the database still refuses a copy on save. */
+async function usernameFree(name: string): Promise<boolean> {
+  try {
+    const { data, error } = await (supabase as unknown as { rpc: (fn: string, args: Record<string, string>) => PromiseLike<{ data: unknown; error: unknown }> })
+      .rpc("username_available", { p_username: name });
+    return error ? true : data !== false;
+  } catch {
+    return true;
+  }
+}
+
+/** Save the username. The profile row goes first, because that is where the database refuses a name somebody else has:
+ *  a refused name must not be left behind on the account. */
 export async function saveDisplayName(userId: string, email: string, name: string): Promise<void> {
-  const clean = name.trim();
+  const clean = name.trim().replace(/\s+/g, " ");
+  if (!(await usernameFree(clean))) throw new Error(USERNAME_TAKEN);
+  const refused = (e: { code?: string; message: string }) => new Error(e.code === "23505" ? USERNAME_TAKEN : e.message);
+  const row = { username: clean, full_name: clean, email };
+  const { data: updated, error: updErr } = await supabase.from("profiles").update(row).eq("id", userId).select("id");
+  if (updErr) throw refused(updErr);
+  if (!updated?.length) {
+    const { error: insErr } = await supabase.from("profiles").insert({ id: userId, ...row });
+    if (insErr) throw refused(insErr);
+  }
+  const cur = readCachedSession();
+  if (cur && cur.userId === userId) writeCachedSession({ ...cur, fullName: clean });
+  // Kept on the account too, so the name is right before the profile row has loaded.
   const { error: metaErr } = await supabase.auth.updateUser({ data: { full_name: clean, ts_name: clean } });
   if (metaErr) throw metaErr;
-  const { error: profErr } = await supabase
-    .from("profiles")
-    .upsert({ id: userId, username: clean, full_name: clean, email }, { onConflict: "id" });
-  if (profErr) throw profErr;
 }
 
 /** Save (or with `null`, remove) the profile photo. `path` is the storage path inside the avatars bucket. */
@@ -157,13 +181,19 @@ export function getSession(): Session | null {
 
 /** Resolves to the session, or `null` when the email must be confirmed first (a confirmation link was sent). */
 export async function register(fullName: string, email: string, password: string): Promise<Session | null> {
-  const cleanName = fullName.trim();
+  const cleanName = fullName.trim().replace(/\s+/g, " ");
   const cleanEmail = email.trim().toLowerCase();
-  if (!cleanName) throw new Error("Full name is required.");
+  if (!cleanName) throw new Error("Username is required.");
+  if (cleanName.length < 2 || cleanName.length > 40) throw new Error("Username must be 2–40 characters.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) throw new Error("Please enter a valid email address.");
   if (password.length < 6) throw new Error("Password must be at least 6 characters.");
   if (isDisposableEmail(cleanEmail)) throw new Error(DISPOSABLE_EMAIL_MESSAGE);
   if (!isAllowedSignupEmail(cleanEmail)) throw new Error(SIGNUP_REFUSED_MESSAGE);
+  if (!(await usernameFree(cleanName))) {
+    // Someone re-registering their own account is signed in rather than told their own name is taken.
+    try { return await login(cleanEmail, password); }
+    catch { throw new Error(USERNAME_TAKEN); }
+  }
 
   const { data, error } = await supabase.auth.signUp({
     email: cleanEmail,
