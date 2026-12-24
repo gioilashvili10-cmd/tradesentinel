@@ -1013,3 +1013,30 @@ html body .es .es-plats .es-plat-desc { margin-top: calc(var(--k) * 4px); font-s
 html body .es .es-plats .es-plats-pill { background: linear-gradient(178deg, #fafaf6, #f1f1ec); color: #16181e !important; border: 0;
   box-shadow: inset 0 2px 2px #fff, inset 0 -3px 6px rgba(100, 92, 72, .055), 0 3px 6px rgba(72, 66, 50, .07), 0 12px 22px -6px rgba(72, 66, 50, .14); }
 @media (prefers-reduced-motion: reduce) { html body .es .es-plats .es-plat-list { row-gap: calc(var(--k) * 46px); } }
+
+/* ---------- homepage scrollbar: a small neumorphic track with a raised, grooved handle (the app hides scrollbars elsewhere) ---------- */
+html.es-light::-webkit-scrollbar { display: block; width: 20px; height: 0; }
+html.es-light::-webkit-scrollbar-track { background: #e9ecf4; box-shadow: inset 3px 0 6px rgba(128, 137, 170, .30), inset -3px 0 6px rgba(255, 255, 255, .95); }
+html.es-light::-webkit-scrollbar-thumb {
+  min-height: 72px; border-radius: 999px; border: 3px solid transparent; background-clip: padding-box;
+  /* three grooves in the middle of the handle, each a dark line with a light edge under it */
+  background-image:
+    linear-gradient(#8b93b0, #8b93b0), linear-gradient(#fff, #fff),
+    linear-gradient(#8b93b0, #8b93b0), linear-gradient(#fff, #fff),
+    linear-gradient(#8b93b0, #8b93b0), linear-gradient(#fff, #fff),
+    linear-gradient(90deg, #ffffff 0%, #eef0f7 45%, #d6dbe9 100%);
+  background-repeat: no-repeat;
+  background-position: center calc(50% - 5px), center calc(50% - 3.5px), center 50%, center calc(50% + 1.5px), center calc(50% + 5px), center calc(50% + 6.5px), center;
+  background-size: 8px 1.5px, 8px 1px, 8px 1.5px, 8px 1px, 8px 1.5px, 8px 1px, 100% 100%;
+  box-shadow: inset 1px 1px 1px #fff, inset -1px -1px 2px rgba(110, 118, 150, .45);
+}
+html.es-light::-webkit-scrollbar-thumb:hover { background-image:
+    linear-gradient(#4a5278, #4a5278), linear-gradient(#fff, #fff),
+    linear-gradient(#4a5278, #4a5278), linear-gradient(#fff, #fff),
+    linear-gradient(#4a5278, #4a5278), linear-gradient(#fff, #fff),
+    linear-gradient(90deg, #ffffff 0%, #e6e9f4 45%, #c9cfe2 100%); }
+html.es-light::-webkit-scrollbar-thumb:active { box-shadow: inset 2px 2px 4px rgba(110, 118, 150, .5), inset -1px -1px 2px #fff; }
+html.es-light::-webkit-scrollbar-button { display: none; }
+/* Firefox cannot draw grooves; it gets a thin handle in the same colours */
+@supports not selector(::-webkit-scrollbar) { html.es-light { scrollbar-width: thin; scrollbar-color: #b9c0d6 #e9ecf4; } }
+@supports selector(::-webkit-scrollbar) { html.es-light { scrollbar-width: auto; } }
