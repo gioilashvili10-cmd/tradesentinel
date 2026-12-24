@@ -6002,9 +6002,12 @@ html:not(.light-canvas) .sd, html:not(.light-canvas) .sdx { --nm-rim: rgba(255, 
 .sdx-meter:active .sdx-core { box-shadow: var(--rl-sink); }
 .sdx-core svg { width: 66%; height: 66%; fill: none; stroke: color-mix(in srgb, var(--nm-mute) 78%, var(--nm-face)); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
-.sdx-fold { position: absolute; top: 18.62rem; display: grid; place-items: center; width: 2.66rem; height: 2.66rem; border: 0; border-radius: 50%; opacity: 0; transition: opacity 250ms ease; }
-.sdx-left .sdx-fold { left: .8rem; }
-.sdx-right .sdx-fold { right: .8rem; }
+/* the closing key is as small as the « key and nests in the notch under the drawer, where the arc rests */
+.sdx-fold { position: absolute; top: 18.95rem; display: grid; place-items: center; width: 1.625rem; height: 1.625rem; border: 0; border-radius: 50%; opacity: 0; transition: opacity 250ms ease; }
+.sdx-fold::after { content: ""; position: absolute; inset: -.45rem; border-radius: 50%; }
+.sdx-left .sdx-fold { left: .96rem; }
+.sdx-right .sdx-fold { right: .96rem; }
+.sdx-drawer:has(.sdx-fold:hover) .sd-arc, .sdx-drawer:has(.sdx-fold:focus-visible) .sd-arc { opacity: 0; }
 .sdx-fold:hover, .sdx-fold:focus-visible { opacity: 1; }
 
 .sdx [data-tone="ok"] { --c: color-mix(in srgb, rgb(var(--theme-text-rgb)) 75%, var(--rl-surface)); }
