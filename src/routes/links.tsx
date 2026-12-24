@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, Check, Copy, ExternalLink, Eye, EyeOff, GripVertical, Link2, Loader2, Monitor, Pencil, Plus, Search, Share2, Smartphone, Trash2, Upload, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Copy, ExternalLink, Eye, GripVertical, Link2, Loader2, Monitor, Pencil, Plus, Search, Share2, Smartphone, Trash2, Upload, X } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -473,7 +473,9 @@ function Content({ data, accounts, busy, setData, setBlocks, upload }: {
                   <button type="button" aria-label="Edit" onClick={() => setOpen(isOpen ? null : b.id)} className="rounded-md p-1.5 hover:bg-muted"><Pencil className="h-4 w-4" /></button>
                 </div>
 
-                {isOpen && (
+                {/* always mounted so it can glide open and shut; invisible also takes it out of the tab order while closed */}
+                <div className={`grid transition-[grid-template-rows,opacity,visibility] duration-300 ease-out motion-reduce:transition-none ${isOpen ? "visible grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"}`}>
+                  <div className="min-h-0 overflow-hidden">
                   <div className="space-y-3 border-t border-border p-3">
                     <Input value={b.title} maxLength={80} placeholder="Title" onChange={(e) => patch(b.id, { title: e.target.value })} />
                     {b.type === "link" && (
@@ -513,15 +515,19 @@ function Content({ data, accounts, busy, setData, setBlocks, upload }: {
                     <div className="flex items-center gap-1">
                       <Button type="button" variant="ghost" size="sm" aria-label="Move up" disabled={i === 0} onClick={() => move(i, i - 1)}><ArrowUp className="h-4 w-4" /></Button>
                       <Button type="button" variant="ghost" size="sm" aria-label="Move down" disabled={i === data.blocks.length - 1} onClick={() => move(i, i + 1)}><ArrowDown className="h-4 w-4" /></Button>
-                      <Button type="button" variant="ghost" size="sm" onClick={() => patch(b.id, { hidden: !b.hidden })}>
-                        {b.hidden ? <><Eye className="mr-1.5 h-4 w-4" />Show</> : <><EyeOff className="mr-1.5 h-4 w-4" />Hide</>}
-                      </Button>
+                      {/* no Hide button; a block that was hidden earlier can still be brought back */}
+                      {b.hidden && (
+                        <Button type="button" variant="ghost" size="sm" onClick={() => patch(b.id, { hidden: false })}>
+                          <Eye className="mr-1.5 h-4 w-4" />Show
+                        </Button>
+                      )}
                       <Button type="button" variant="ghost" size="sm" className="ml-auto" onClick={() => setBlocks((list) => list.filter((x) => x.id !== b.id))}>
                         <Trash2 className="mr-1.5 h-4 w-4" />Delete
                       </Button>
                     </div>
                   </div>
-                )}
+                  </div>
+                </div>
               </div>
             );
           })}
