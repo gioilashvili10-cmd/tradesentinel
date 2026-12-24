@@ -5899,15 +5899,15 @@ html.light-canvas .isl .isl-chip:hover, html.light-canvas .isl .isl-chip[data-st
 @media (max-width: 1099px) { html body .isl .isl-x-word { display: none; } }
 
 /* ── Side docks (SideDocks.tsx): soft shapes in the page's own colour, growing out of both screen edges ── */
-.sd { display: none; }
-.sd {
+.sd, .sd-card, .sd-toggle { display: none; }
+.sd, .sd-card, .sd-toggle {
   --sd-face: color-mix(in srgb, var(--background) 93%, #fff);
   --sd-raised: color-mix(in srgb, var(--background) 82%, #fff);
   --sd-hi: rgba(255, 255, 255, .09);
   --sd-lo: rgba(0, 0, 0, .6);
   --sd-edge: rgba(0, 0, 0, .5);
 }
-html.light-canvas .sd {
+html.light-canvas .sd, html.light-canvas .sd-card, html.light-canvas .sd-toggle {
   --sd-face: var(--background);
   --sd-raised: color-mix(in srgb, var(--background) 30%, #fff);
   --sd-hi: rgba(255, 255, 255, 1);
@@ -5922,7 +5922,25 @@ html.light-canvas .sd {
   .sd-right { right: 0; transform-origin: right center; filter: drop-shadow(-1px 1px 1.5px var(--sd-edge)) drop-shadow(4px -5px 6px var(--sd-hi)) drop-shadow(-6px 6px 9px var(--sd-lo)); }
   /* pages keep clear of the docks */
   .sd-room { padding-inline: 2.5rem; }
+
+  /* the small chevron button in the middle of each dock */
+  .sd-toggle { display: grid; place-items: center; position: fixed; z-index: 26; top: calc(50% - .8125rem); width: 1.625rem; height: 1.625rem; padding: 0; border: 0; border-radius: .5rem; cursor: pointer; background: color-mix(in srgb, var(--sd-raised) 65%, var(--sd-face)); box-shadow: -2px -2px 5px var(--sd-hi), 2px 3px 7px var(--sd-lo), 0 0 0 1px var(--sd-edge); animation: sd-fade 700ms ease 1000ms both; transition: box-shadow 160ms ease, transform 160ms ease; }
+  /* a set grey: the theme's button text colour would leave the arrows too faint on the pale face */
+  .sd-toggle svg { width: .9375rem; height: .9375rem; color: rgba(255, 255, 255, .72) !important; }
+  html.light-canvas .sd-toggle svg { color: #5d6272 !important; }
+  .sd-toggle:hover svg { color: #fff !important; }
+  html.light-canvas .sd-toggle:hover svg { color: #15171c !important; }
+  .sd-toggle:active { transform: scale(.94); box-shadow: inset 2px 2px 5px var(--sd-lo), inset -2px -2px 4px var(--sd-hi); }
+  .sd-toggle-left { left: .3125rem; }
+  .sd-toggle-right { right: .3125rem; }
+
+  /* the card that slides out from under a dock */
+  .sd-card { display: block; position: fixed; z-index: 24; top: max(6.25rem, calc(50% - 17rem)); width: 19rem; height: min(34rem, calc(100vh - 7.5rem)); border-radius: 1.5rem; background: var(--sd-face); box-shadow: 0 0 0 1px var(--sd-edge), -6px -6px 16px var(--sd-hi), 10px 14px 34px var(--sd-lo); visibility: hidden; opacity: 0; transition: transform 620ms cubic-bezier(.16, 1, .3, 1), opacity 300ms ease, visibility 0s linear 620ms; }
+  .sd-card-left { left: 2.875rem; transform: translateX(calc(-100% - 3rem)) scale(.96); transform-origin: left center; }
+  .sd-card-right { right: 2.875rem; transform: translateX(calc(100% + 3rem)) scale(.96); transform-origin: right center; }
+  .sd-card.is-open { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
 }
+html:not(.light-canvas) .sd-card { border: 1px solid rgba(255, 255, 255, .08); }
 .sd-body { fill: var(--sd-face); pointer-events: visiblePainted; }
 /* shadows barely show on a dark page, so the face is a touch lighter there and gets a hairline */
 html:not(.light-canvas) .sd-body { stroke: rgba(255, 255, 255, .08); stroke-width: 6; }
@@ -5937,4 +5955,4 @@ html:not(.light-canvas) .sd-body { stroke: rgba(255, 255, 255, .08); stroke-widt
 @keyframes sd-emerge { from { transform: scale(0, .82); } to { transform: none; } }
 @keyframes sd-fade { from { opacity: 0; } to { opacity: 1; } }
 .sd-knob { animation: sd-fade 900ms ease 900ms both; }
-@media (prefers-reduced-motion: reduce) { .sd, .sd-knob { animation: none !important; } .sd-button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sd, .sd-knob, .sd-toggle { animation: none !important; } .sd-button, .sd-card { transition: none !important; } }
