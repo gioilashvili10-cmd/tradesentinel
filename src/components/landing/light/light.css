@@ -870,7 +870,7 @@ html body .es .es-hero-panel .es-hero-note svg { color: #2f8f6f !important; widt
 .es .es-art img { display: block; position: absolute; max-width: none; }
 .es .es-art .es-art-bg { left: 0; top: 0; width: 100%; height: 100%; }
 .es .es-art .es-art-br .es-art-bg { display: none; } /* wide screens: one background is enough */
-.es-art-f { left: var(--x); top: var(--y); height: auto; will-change: transform; animation: es-float 14s ease-in-out infinite; }
+.es-art-f { left: var(--x); top: var(--y); height: auto; will-change: transform; animation: var(--float, es-float) var(--t, 14s) ease-in-out var(--d, 0s) infinite; }
 .es-art.is-paused .es-art-f { animation-play-state: paused; }
 @media (orientation: landscape) { .es-art-f { left: var(--wx, var(--x)); top: var(--wy, var(--y)); } }
 /* the scale never drops below 1.02, so a drifting form keeps covering the spot it was cut from */
@@ -880,8 +880,8 @@ html body .es .es-hero-panel .es-hero-note svg { color: #2f8f6f !important; widt
   70% { transform: translate3d(calc(var(--dx) * -.55), calc(var(--dy) * -.3), 0) rotate(calc(var(--r) * -.6)) scale(1.03); }
 }
 /* the two forms that touch the picture's edge only move outwards, so their flat side never shows */
-.es .es-art .es-art-f-c { animation-name: es-float-l; }
-.es .es-art .es-art-f-d { animation-name: es-float-r; }
+.es .es-art .es-art-f-c { --float: es-float-l; }
+.es .es-art .es-art-f-d { --float: es-float-r; }
 @keyframes es-float-l {
   0%, 100% { transform: translate3d(0, 0, 0) scale(1.03); }
   50% { transform: translate3d(var(--dx), var(--dy), 0) scale(1.07); }
@@ -902,6 +902,38 @@ html body .es .es-hero-panel .es-hero-note svg { color: #2f8f6f !important; widt
 }
 @media (prefers-reduced-motion: reduce) { .es .es-art .es-art-f { animation: none; } }
 html.perf-lite .es .es-art .es-art-f { animation: none; }
+
+/* ---------- arriving (HeroArt): waves slide in from their corners, then the forms fly in after them ----------
+   Entrance uses translate / scale / rotate, which add to the floating "transform" without interrupting it. */
+.es-art[data-stage="wait"], .es-art[data-stage="go"] { background: linear-gradient(60deg, #f7fbfb 25%, #f1f5f9 52%, #ecf0f3 80%); }
+.es-art[data-stage="wait"] .es-art-bg, .es-art[data-stage="go"] .es-art-bg { opacity: 0; }
+.es .es-art .es-art-bg { transition: opacity .5s ease; }
+.es-wave { position: absolute; inset: 0; will-change: translate, scale; }
+.es .es-art .es-wave img { left: 0; top: 0; width: 100%; height: 100%; }
+.es-wave i { position: absolute; inset: 0; background: #1d1d1e; }
+.es-art-tl .es-wave { --wx0: -50%; --wy0: -62%; transform-origin: 0 0; }
+.es-art-br .es-wave { --wx0: 68%; --wy0: 64%; transform-origin: 100% 100%; }
+.es-art[data-stage="wait"] .es-wave { visibility: hidden; }
+.es-art[data-stage="go"] .es-wave-back { animation: es-wave-in 1.5s cubic-bezier(.16, 1, .3, 1) both; }
+.es-art[data-stage="go"] .es-wave-front { animation: es-wave-in 1.75s cubic-bezier(.16, 1, .3, 1) .16s both; }
+@keyframes es-wave-in { from { translate: var(--wx0) var(--wy0); scale: 1.18; } to { translate: 0 0; scale: 1; } }
+.es-art[data-stage="wait"] .es-art-f { opacity: 0; }
+.es .es-art:not([data-stage="wait"]) .es-art-f { animation: var(--float, es-float) var(--t, 14s) ease-in-out var(--d, 0s) infinite, es-form-in 1.55s cubic-bezier(.2, 1.18, .32, 1) var(--in, .3s) both; }
+/* the two on the picture's edge must not overshoot inwards, or their flat side would show */
+.es .es-art:not([data-stage="wait"]) .es-art-f-c, .es .es-art:not([data-stage="wait"]) .es-art-f-d { animation-timing-function: ease-in-out, cubic-bezier(.16, 1, .3, 1); }
+@keyframes es-form-in {
+  from { translate: var(--fx) var(--fy); scale: .3; rotate: var(--fr); opacity: 0; }
+  30% { opacity: 1; }
+  to { translate: 0 0; scale: 1; rotate: 0deg; opacity: 1; }
+}
+/* if the script never gets going, show the picture anyway */
+.es-art[data-stage="wait"] .es-art-bg, .es-art[data-stage="wait"] .es-art-f { animation: es-late 0s 6s forwards; }
+@keyframes es-late { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .es-art[data-stage="wait"] .es-art-bg, .es .es-art[data-stage] .es-art-f { opacity: 1; animation: none; }
+}
+html.perf-lite .es .es-art[data-stage] .es-art-f { opacity: 1; animation: none; }
+html.perf-lite .es-art[data-stage="wait"] .es-art-bg { opacity: 1; }
 
 /* the top-left corner of the picture is dark: the links sit on a soft white chip so they stay readable */
 html body .es .es-nav:not(.is-scrolled) .es-links, html body .es .es-nav:not(.is-scrolled) .es-nav-r { padding: 2px 0.25rem; border-radius: 62.4375rem; background: rgba(255, 255, 255, .84); box-shadow: 0 0.5rem 1.375rem -0.875rem rgba(10, 12, 24, .45); }
