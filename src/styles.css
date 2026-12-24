@@ -5950,7 +5950,7 @@ html:not(.light-canvas) .sd, html:not(.light-canvas) .sdx { --nm-rim: rgba(255, 
 @keyframes sd-breathe { from { opacity: 1; } to { opacity: .72; } }
 @media (prefers-reduced-motion: reduce) { .sd, .sd-under, .sd-steady, .sd-comet, .sd-knob { animation: none !important; } .sd-button, .sd-edge { transition: none; } }
 
-/* ── the « key, the drawer of rings it opens, and the card behind each ring ── */
+/* ── the grab bar, the drawer of rings it pulls out, and the card behind each ring ── */
 .sdx { display: none; }
 @media screen and (min-width: 1000px) and (hover: hover) and (pointer: fine) {
   .sdx { display: block; position: fixed; z-index: 26; top: 50%; height: 0; width: 0; animation: sd-fade 900ms ease 1300ms both; }
@@ -5958,17 +5958,16 @@ html:not(.light-canvas) .sd, html:not(.light-canvas) .sdx { --nm-rim: rgba(255, 
   .sdx-right { right: 0; --dir: -1; }
 }
 .sdx button { font: inherit; cursor: pointer; }
-.sdx-key, .sdx-close, .sdx-fold, .sdx-empty button { background: linear-gradient(145deg, var(--nm-face-hi), var(--nm-face)); box-shadow: var(--rl-raise-sm); }
-/* buttons are centred with margins: the app-wide :active rule replaces transform, which would move them from under the pointer */
-.sdx-key { position: absolute; top: 0; display: grid; place-items: center; width: 1.625rem; height: 1.625rem; margin-top: -.8125rem; border: 0; border-radius: .5rem; transition: box-shadow 250ms ease, opacity 250ms ease, visibility 0s; }
-.sdx-left .sdx-key { left: .3125rem; }
-.sdx-right .sdx-key { right: .3125rem; }
-.sdx-key:hover { box-shadow: var(--rl-raise); }
-.sdx-key:active, .sdx-close:active, .sdx-empty button:active { box-shadow: var(--rl-sink); }
-.sdx-key svg, .sdx-fold svg { width: .875rem; height: .875rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-/* the arrows point where pressing will send the drawer */
-.sdx-left .sdx-key svg, .sdx-right .sdx-fold svg { transform: scaleX(-1); }
-.sdx[data-open="true"] .sdx-key { opacity: 0; visibility: hidden; }
+.sdx-close, .sdx-empty button { background: linear-gradient(145deg, var(--nm-face-hi), var(--nm-face)); box-shadow: var(--rl-raise-sm); }
+/* margins and left/right only, never transform: the app-wide :active rule replaces it, which would move the bar away */
+.sdx .sdx-grip { position: absolute; z-index: 2; top: -2rem; width: 1rem; height: 4rem; padding: 0; border: 0; background: none !important; box-shadow: none !important; cursor: grab; touch-action: none; transition: left 1000ms cubic-bezier(.16, 1, .3, 1), right 1000ms cubic-bezier(.16, 1, .3, 1); }
+.sdx-grip::before { content: ""; position: absolute; top: .625rem; bottom: .625rem; left: .34375rem; width: .3125rem; border-radius: 1rem; background: color-mix(in srgb, var(--nm-ink) 30%, var(--nm-face)); transition: top 250ms ease, bottom 250ms ease, background-color 250ms ease; }
+.sdx-grip:hover::before, .sdx-grip:focus-visible::before, .sdx[data-drag] .sdx-grip::before { top: .25rem; bottom: .25rem; background: color-mix(in srgb, var(--nm-ink) 55%, var(--nm-face)); }
+.sdx-left .sdx-grip { left: .625rem; }
+.sdx-right .sdx-grip { right: .625rem; }
+.sdx-left[data-open="true"] .sdx-grip { left: 3.5rem; }
+.sdx-right[data-open="true"] .sdx-grip { right: 3.5rem; }
+.sdx-close:active, .sdx-empty button:active { box-shadow: var(--rl-sink); }
 /* the small dock makes way for the drawer */
 .sd { transition: opacity 250ms ease 350ms; }
 .sd-left:has(~ .sdx-left[data-open="true"]), .sd-right:has(~ .sdx-right[data-open="true"]) { opacity: 0; transition: opacity 200ms ease 120ms; }
@@ -6002,18 +6001,17 @@ html:not(.light-canvas) .sd, html:not(.light-canvas) .sdx { --nm-rim: rgba(255, 
 .sdx-meter:active .sdx-core { box-shadow: var(--rl-sink); }
 .sdx-core svg { width: 66%; height: 66%; fill: none; stroke: color-mix(in srgb, var(--nm-mute) 78%, var(--nm-face)); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
-/* the closing key is as small as the « key and nests in the notch under the drawer, where the arc rests */
-.sdx-fold { position: absolute; top: 18.95rem; display: grid; place-items: center; width: 1.625rem; height: 1.625rem; border: 0; border-radius: 50%; opacity: 0; transition: opacity 250ms ease; }
-.sdx-fold::after { content: ""; position: absolute; inset: -.45rem; border-radius: 50%; }
-.sdx-left .sdx-fold { left: .96rem; }
-.sdx-right .sdx-fold { right: .96rem; }
-.sdx-drawer:has(.sdx-fold:hover) .sd-arc, .sdx-drawer:has(.sdx-fold:focus-visible) .sd-arc { opacity: 0; }
-.sdx-fold:hover, .sdx-fold:focus-visible { opacity: 1; }
 
 .sdx [data-tone="ok"] { --c: color-mix(in srgb, rgb(var(--theme-text-rgb)) 75%, var(--rl-surface)); }
 .sdx [data-tone="win"] { --c: #12a566; }
 .sdx [data-tone="warn"] { --c: #d98a06; }
 .sdx [data-tone="bad"] { --c: #e23d5c; }
+
+/* while dragged, everything sits exactly where the mouse has pulled it (--p: 0 shut, 1 open) */
+.sdx[data-drag] .sdx-drawer { visibility: visible; opacity: min(1, calc(var(--p) * 6)); transform: scale(calc(.53 + .47 * var(--p)), calc(.66 + .34 * var(--p))); transition: none; }
+.sdx[data-drag] .sdx-meter { opacity: var(--p); transform: translateX(calc(var(--dir) * -1.25rem * (1 - var(--p)))); transition: none; }
+.sdx-left[data-drag] .sdx-grip { left: calc(.625rem + 2.875rem * var(--p)); cursor: grabbing; transition: none; }
+.sdx-right[data-drag] .sdx-grip { right: calc(.625rem + 2.875rem * var(--p)); cursor: grabbing; transition: none; }
 
 /* the card unfolds beside the drawer */
 .sdx-card { position: absolute; top: 0; width: 19.5rem; max-height: calc(100vh - 2rem); overflow: hidden auto; scrollbar-width: none; padding: 1.125rem 1.25rem 1.25rem; border-radius: 1.75rem; background: linear-gradient(145deg, var(--nm-face-hi), var(--nm-face) 55%); color: var(--nm-ink); text-align: left; box-shadow: 0 1.5rem 3.5rem -.5rem var(--nm-shade), 0 .25rem 1rem rgba(var(--rl-lo), .12), inset 0 0 0 1px var(--nm-rim); visibility: hidden; opacity: 0; transform: translate(calc(var(--dir) * -2.5rem), -50%) scale(.92); transition: transform 650ms cubic-bezier(.16, 1, .3, 1), opacity 260ms ease, visibility 0s 650ms; }
@@ -6081,7 +6079,7 @@ html:not(.light-canvas) .sd, html:not(.light-canvas) .sdx { --nm-rim: rgba(255, 
 .sdx-caption { margin: .5rem 0 0; font-size: .625rem; text-align: center; }
 @media (prefers-reduced-motion: reduce) {
   .sdx, .sdx-flag, .sdx-halo, .sdx-wave, .sdx-dot, .sdx-cal i, .sdx-col { animation: none !important; }
-  .sd, .sdx-drawer, .sdx-meter, .sdx-card, .sdx-arc, .sdx-bar i { transition: none !important; }
+  .sd, .sdx-grip, .sdx-drawer, .sdx-meter, .sdx-card, .sdx-arc, .sdx-bar i { transition: none !important; }
 }
 /* firm logos are drawn in white for dark ground: give them a dark chip to sit on */
 .sdx-card header > span { padding: .25rem; border: 0; border-radius: .625rem; background: #15171d; box-shadow: var(--rl-raise-sm); }
@@ -6091,7 +6089,7 @@ html:not(.light-canvas) .sd, html:not(.light-canvas) .sdx { --nm-rim: rgba(255, 
   .sdx h3, .sdx-pair b, .sdx-rows dd, .sdx-meter b, .sdx-empty button { color: var(--nm-ink) !important; text-shadow: none !important; }
   .sdx-card header p, .sdx-pair span, .sdx-line span, .sdx-rows dt, .sdx-empty p, .sdx p.sdx-caption, .sdx p.sdx-note { color: var(--nm-mute) !important; text-shadow: none !important; }
   .sdx-pair b[data-tone], .sdx-rows dd[data-tone], .sdx p.sdx-note[data-tone] { color: var(--c) !important; }
-  .sdx-key, .sdx-close, .sdx-fold { color: var(--nm-mute) !important; }
+  .sdx-close { color: var(--nm-mute) !important; }
   .sdx-card header > span span { color: #fff !important; }
-  .sdx-key:hover, .sdx-close:hover, .sdx-fold:hover { color: var(--nm-ink) !important; }
+  .sdx-close:hover { color: var(--nm-ink) !important; }
 }
