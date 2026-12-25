@@ -9,9 +9,11 @@ html.num-default.light-canvas body .dashboard-shell .gp-pill.gp-pill-pos { color
 /* plain cards (other card styles from Appearance still apply to them) */
 .premium-card.db-card { border-radius: 0.875rem; -webkit-backdrop-filter: none; backdrop-filter: none; min-width: 0; }
 .premium-card.db-card:hover { transform: none; }
+/* these cards are not buttons, so the shadow stays put under the mouse */
+html.light-canvas .db-wrap .premium-card.db-card { --card-shadow-hover: var(--card-shadow); }
 .premium-card.db-card::before, .premium-card.db-card::after { display: none; }
 :is(html[data-cards="solid"], html:not([data-cards])) .db-wrap .premium-card.db-card { background: rgba(var(--bg-elev-rgb), .8); border: 1px solid var(--db-line); box-shadow: 0 0.5rem 1.25rem -0.875rem rgba(0, 0, 0, .35); }
-:is(html[data-cards="solid"], html:not([data-cards])).light-canvas .db-wrap .premium-card.db-card { background: color-mix(in srgb, #fff 72%, rgb(var(--bg-rgb))); box-shadow: 0 1px 2px rgba(20, 24, 32, .05), 0 0.625rem 1.5rem -1rem rgba(20, 24, 32, .22); }
+:is(html[data-cards="solid"], html:not([data-cards])).light-canvas .db-wrap .premium-card.db-card { background: color-mix(in srgb, #fff 72%, rgb(var(--bg-rgb))); border-color: transparent; box-shadow: var(--card-shadow); }
 
 .db-wrap h2 { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.01em; text-transform: uppercase; }
 .db-wrap h3 { font-size: 0.9375rem; font-weight: 600; line-height: 1.3; }
