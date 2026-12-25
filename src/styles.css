@@ -6090,10 +6090,9 @@ html:not(.light-canvas) .sdx { --nm-rim: rgba(255, 255, 255, .16); --nm-shade: r
 
 .sdx-ring { position: relative; display: block; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: linear-gradient(145deg, var(--nm-face-hi), var(--nm-face)); box-shadow: var(--rl-raise-sm), inset 0 0 0 1px var(--nm-rim); transition: box-shadow 350ms ease; }
 .sdx-meter:hover .sdx-ring { box-shadow: var(--rl-raise), inset 0 0 0 1px var(--nm-rim); }
-.sdx-meter[aria-expanded="true"] .sdx-ring { box-shadow: var(--rl-raise-sm), 0 0 .875rem color-mix(in srgb, var(--c) 55%, transparent); }
 .sdx-groove { position: absolute; inset: 7%; border-radius: 50%; background: var(--nm-face); box-shadow: var(--rl-sink); }
 .sdx-gauge { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform: rotate(-90deg); }
-.sdx-arc { fill: none; stroke: var(--c); stroke-width: 3.6; stroke-linecap: round; stroke-dasharray: 100 100; filter: drop-shadow(0 0 2.5px var(--c)); transition: stroke-dashoffset 1600ms cubic-bezier(.16, 1, .3, 1) 450ms, stroke 400ms ease; }
+.sdx-arc { fill: none; stroke: var(--c); stroke-width: 3.6; stroke-linecap: round; stroke-dasharray: 100 100; transition: stroke-dashoffset 1600ms cubic-bezier(.16, 1, .3, 1) 450ms, stroke 400ms ease; }
 /* a round cap would leave a dot on an empty ring */
 .sdx-arc[data-empty="true"] { opacity: 0; }
 .sdx-core { position: absolute; inset: 21%; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(145deg, var(--nm-face-hi), var(--nm-face)); box-shadow: var(--rl-raise-sm), inset 0 0 0 1px var(--nm-rim); }
