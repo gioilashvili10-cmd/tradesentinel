@@ -325,7 +325,7 @@ type NubHandlers = Pick<React.ButtonHTMLAttributes<HTMLButtonElement>, "onPointe
 function PullDock({ side, open, out, held, nub, meters, stats }: { side: Side; open: boolean; out: boolean; held: number | null; nub: NubHandlers; meters: ReactNode; stats: ReactNode }) {
   const p = useGlide(out ? 1 : 0, held);
   const width = NARROW + GROW_X * p;
-  const shape = drawerShape((GROW_X * p) / UNIT);
+  const shape = drawerShape((GROW_X * p) / UNIT, clamp(p));
   const edge = side === "left" ? "left" : "right";
   // the page moves over by exactly as much as the dock has come out, and spreads back as it goes in
   const root = useRef<HTMLDivElement>(null);
