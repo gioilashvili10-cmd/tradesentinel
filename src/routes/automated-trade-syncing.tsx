@@ -8,8 +8,8 @@ export const Route = createFileRoute("/automated-trade-syncing")({
     contentHead({
       path: "/automated-trade-syncing",
       crumb: "Automated trade syncing",
-      title: "Automated Trade Syncing: What Realm Does and Doesn’t Do",
-      description: "Realm does not import trades from brokers automatically today. You log trades yourself, and your journal then syncs across your devices.",
+      title: "Automated Trade Syncing in Realm: In Development",
+      description: "Automated trade syncing is in development for Realm and is not available yet. Today you log trades yourself, and your journal syncs across devices.",
     }),
   component: Page,
 });
@@ -19,13 +19,13 @@ function Page() {
     <LegalPageLayout
       icon="journal"
       title="Automated trade syncing"
-      subtitle="Short answer: Realm does not currently sync trades from a broker or trading platform. There is no broker connection or automatic import. You log trades yourself."
+      subtitle="Automated trade syncing is in development and is not available yet. Today Realm has no broker connection or automatic import: you log trades yourself."
       cta={<ProductPageFooter />}
     >
       <h2 className="text-xl font-semibold text-foreground">Two different meanings of “sync”</h2>
       <ul className="list-disc space-y-2 pl-6">
         <li>
-          <strong>Trade import from a broker or platform:</strong> a journal pulls your fills in automatically. Realm does not do this.
+          <strong>Trade import from a broker or platform:</strong> a journal pulls your fills in automatically. Realm is building this; you cannot use it yet.
         </li>
         <li>
           <strong>Sync across your devices:</strong> your journal is saved to your account and appears where you sign in. Realm does
@@ -40,7 +40,7 @@ function Page() {
       </ul>
       <h2 className="text-xl font-semibold text-foreground">Which should you choose?</h2>
       <p>
-        If you take many trades a day and need every fill imported without typing, choose a journal that supports your broker. If you
+        If you need every fill imported without typing right now, choose a journal that already supports your broker. If you
         want to write down the reasoning and emotion behind each decision as you go, manual logging suits that.
       </p>
     </LegalPageLayout>

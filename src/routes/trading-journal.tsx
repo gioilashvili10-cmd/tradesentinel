@@ -47,7 +47,7 @@ function Page() {
       </p>
       <h2 className="text-xl font-semibold text-foreground">How trades get in</h2>
       <p>
-        You add trades yourself. Realm does not connect to brokers or import trades automatically; see{" "}
+        Today you add trades yourself. Automatic syncing from brokers is in development and not available yet; see{" "}
         <Link to="/automated-trade-syncing" className="underline">automated trade syncing</Link>.
       </p>
     </LegalPageLayout>

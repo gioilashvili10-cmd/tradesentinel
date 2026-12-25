@@ -10,7 +10,7 @@ const FAQ: { q: string; a: string }[] = [
             { q: "What is Realm?", a: DEFINITION },
             {
               q: "Does Realm import or sync trades from my broker automatically?",
-              a: "No. Realm does not currently connect to brokers or trading platforms, and it does not import trades automatically. You log each trade yourself. Your journal then syncs across your devices through your account.",
+              a: "Not yet. Automated trade syncing is in development. Today Realm does not connect to brokers or trading platforms, so you log each trade yourself. Your journal then syncs across your devices through your account.",
             },
             {
               q: "How much does Realm cost?",

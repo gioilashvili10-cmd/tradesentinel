@@ -35,7 +35,7 @@ function Page() {
       <p>
         A web journal with notes, screenshots, psychology tags, results in R, a profit and loss calendar and{" "}
         <Link to="/futures-trading-journal" className="underline">futures and prop firm support</Link>. The free plan covers unlimited trades and up to{" "}
-        {FREE_ACCOUNT_LIMIT} accounts. Realm has no automatic broker import today, so if that is essential for you, another tool will
+        {FREE_ACCOUNT_LIMIT} accounts. Realm has no automatic broker import yet (it is in development), so if you need that now, another tool will
         fit better.
       </p>
     </LegalPageLayout>

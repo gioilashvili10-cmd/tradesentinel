@@ -47,7 +47,7 @@ function Page() {
         <li>Record the same trade on several accounts with the Copy-Trading option. It records trades; it does not place or copy orders.</li>
       </ul>
       <p>
-        Realm does not connect to Tradovate, Rithmic, TopstepX or other platforms. Trades are{" "}
+        Realm does not connect to Tradovate, Rithmic, TopstepX or other platforms yet. Automated syncing is in development; for now trades are{" "}
         <Link to="/automated-trade-syncing" className="underline">logged by you</Link>.
       </p>
     </LegalPageLayout>
