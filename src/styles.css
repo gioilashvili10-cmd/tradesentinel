@@ -5510,9 +5510,9 @@ html .mp-card .mp-pill[data-loss] { color: color-mix(in srgb, rgb(var(--theme-te
   --ss-ink: #1d2136;
   --ss-ink2: #646a80;
   --ss-face: linear-gradient(145deg, #fbfcfd, #e9ebf1);
-  --ss-raise: 0.1875rem 0.25rem 0.5625rem var(--nm-lo), -0.1875rem -0.1875rem 0.5rem var(--nm-hi), inset 1px 1px 0 var(--nm-hi);
-  --ss-raise-lg: 0.3125rem 0.4375rem 0.8125rem var(--nm-lo), -0.25rem -0.25rem 0.625rem var(--nm-hi), inset 1px 1px 0 var(--nm-hi);
-  --ss-inset: inset 0.1875rem 0.1875rem 0.4375rem var(--nm-lo), inset -0.1875rem -0.1875rem 0.4375rem var(--nm-hi);
+  --ss-raise: 0 0 0 1px rgba(16, 24, 40, .07), 0 1px 2px rgba(16, 24, 40, .07), 0 0.1875rem 0.5rem -0.1875rem rgba(16, 24, 40, .12);
+  --ss-raise-lg: 0 0 0 1px rgba(16, 24, 40, .08), 0 2px 0.25rem rgba(16, 24, 40, .07), 0 0.5rem 1.125rem -0.375rem rgba(16, 24, 40, .16);
+  --ss-inset: inset 0 1px 0.1875rem rgba(16, 24, 40, .16), inset 0 0 0 1px rgba(16, 24, 40, .06);
   /* readable ink on the light window: remap the theme tokens for everything inside the dialog */
   --background: #eceef3; --foreground: var(--ss-ink); --card: #f3f4f7; --card-foreground: var(--ss-ink);
   --popover: #f3f4f7; --popover-foreground: var(--ss-ink);
@@ -5565,7 +5565,7 @@ html .mp-card .mp-pill[data-loss] { color: color-mix(in srgb, rgb(var(--theme-te
 .share-silver .ss-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3125rem; width: 4.25rem; height: 4rem; padding: 0; border: 0; border-radius: 1.125rem; background: transparent; font-size: 0.625rem; font-weight: 600; cursor: pointer; transition: box-shadow .2s ease, background .2s ease; }
 .ss-tab svg { width: 1.1875rem; height: 1.1875rem; }
 .share-silver .ss-tab:hover { background: rgba(255, 255, 255, .6); }
-.share-silver .ss-tab[aria-pressed="true"] { background: #fff; box-shadow: 0.1875rem 0.3125rem 0.75rem var(--nm-lo), -0.125rem -0.125rem 0.375rem var(--nm-hi); }
+.share-silver .ss-tab[aria-pressed="true"] { background: #fff; box-shadow: var(--ss-raise); }
 .ss-spacer { display: none; }
 @media (min-width: 1024px) {
   .ss-rail { flex-direction: column; }
@@ -5636,7 +5636,7 @@ html .mp-card .mp-pill[data-loss] { color: color-mix(in srgb, rgb(var(--theme-te
 .share-silver .ss-primary.ss-primary {
   border: 0; border-radius: 1rem; color: #f4f5f8 !important; font-weight: 700; letter-spacing: .01em; opacity: 1;
   background: linear-gradient(165deg, #343b66, #171b34) !important;
-  box-shadow: 0 0.875rem 1.5rem -0.75rem rgba(23, 27, 52, .75), -0.1875rem -0.1875rem 0.5rem var(--nm-hi), inset 0 1px 0 rgba(255, 255, 255, .24) !important;
+  box-shadow: 0 0.875rem 1.5rem -0.75rem rgba(23, 27, 52, .75), inset 0 1px 0 rgba(255, 255, 255, .14) !important;
   transition: filter .2s ease, box-shadow .2s ease;
 }
 .share-silver .ss-primary.ss-primary:hover:not(:disabled) { filter: brightness(1.12); }
@@ -5647,7 +5647,7 @@ html .mp-card .mp-pill[data-loss] { color: color-mix(in srgb, rgb(var(--theme-te
 
 /* dim slider inside the backdrop menu */
 .share-silver .ss-meter { border-radius: 0.75rem; background: rgba(128, 136, 162, .1); box-shadow: var(--ss-inset); }
-.share-silver [role="slider"] { width: 1.125rem; height: 1.125rem; border: 0; background: var(--ss-face); box-shadow: 2px 2px 0.3125rem var(--nm-lo), -2px -2px 0.3125rem var(--nm-hi); }
+.share-silver [role="slider"] { width: 1.125rem; height: 1.125rem; border: 0; background: var(--ss-face); box-shadow: var(--ss-raise); }
 
 /* secondary ink beats the global !important text rule */
 html body .share-silver .ss-studio, html body .share-silver .ss-ready, html body .share-silver .ss-tab, html body .share-silver .ss-tiletext small, html body .share-silver .ss-chev { color: var(--ss-ink2) !important; }
