@@ -464,17 +464,8 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
   // the page that is really on screen (the address changes the moment you click, the page a moment later)
   const shownPath = useRouterState({ select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname });
 
-  // the chart workspaces use the whole width, so the side docks stay off them
-  const sideDocks = !["/backtest", "/reviews", "/galaxy", "/board"].some((p) => shownPath.startsWith(p));
-
-  // the docks make their entrance again every time the dashboard is opened
-  const onDashboard = shownPath.startsWith("/dashboard");
-  const [dockEntrance, setDockEntrance] = useState(0);
-  const wasOnDashboard = useRef(onDashboard);
-  useEffect(() => {
-    if (onDashboard && !wasOnDashboard.current) setDockEntrance((n) => n + 1);
-    wasOnDashboard.current = onDashboard;
-  }, [onDashboard]);
+  // the side docks belong to the dashboard alone; arriving there mounts them, so they make their entrance each time
+  const sideDocks = shownPath.startsWith("/dashboard");
 
   // Render the suspension overlay as soon as we know the user is banned.
   // We still mount Toaster so the sign-out button can surface errors.
@@ -535,7 +526,7 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
           {/* the island is fixed to the viewport (not sticky): menus lock the body's scroll, which would break sticky and throw the island to the top of the page */}
           <div className={`h-14 shrink-0 min-[1100px]:h-[4.5rem] ${autoHideIsland ? "isl-spacer-hide" : ""}`} aria-hidden />
           {autoHideIsland && <div className="isl-hot" aria-hidden />}
-          {sideDocks && <SideDocks key={dockEntrance} />}
+          {sideDocks && <SideDocks />}
           <header className={`pointer-events-none fixed inset-x-0 top-0 z-30 flex h-14 min-[1100px]:h-[4.5rem] items-start justify-center px-3 pt-2 ${autoHideIsland ? "isl-hide" : ""}`}>
             <div
               className="isl pointer-events-auto"
