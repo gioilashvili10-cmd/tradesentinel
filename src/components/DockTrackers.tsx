@@ -142,6 +142,9 @@ type Cell = [label: string, value: ReactNode, tone?: Tone];
 
 interface Stat {
   big: string;
+  /** One word beside the headline, where the number alone would not say what it is. */
+  note?: string;
+  /** The headline in full, shown on hover. */
   caption: string;
   tone?: Tone;
   /** The bar under the headline, 0..1. */
@@ -156,14 +159,15 @@ function evalStat(kind: Kind, state: RuleState, trades: Trade[], account: Accoun
     const passed = state.profit >= state.target && !state.breached;
     return {
       big: state.breached ? "Failed" : passed ? "Passed" : usd(left),
+      note: state.breached || passed ? undefined : "to go",
       caption: state.breached ? "loss limit hit" : passed ? "target reached" : "left until passed",
       tone: state.breached ? "bad" : passed ? "win" : undefined,
       level: state.progress,
       cells: [
-        ["Profit so far", signed(state.profit), signTone(state.profit)],
+        ["Profit", signed(state.profit), signTone(state.profit)],
         ["Target", usd(state.target)],
-        ["Avg green day", avg > 0 ? usd(avg) : "—"],
-        ["Green days to go", avg > 0 && left > 0 && !state.breached ? Math.ceil(left / avg) : "—"],
+        ["Avg day", avg > 0 ? usd(avg) : "—"],
+        ["Days left", avg > 0 && left > 0 && !state.breached ? Math.ceil(left / avg) : "—"],
       ],
     };
   }
@@ -172,14 +176,15 @@ function evalStat(kind: Kind, state: RuleState, trades: Trade[], account: Accoun
     const tone: Tone = state.breached || level < 0.25 ? "bad" : level < 0.5 ? "warn" : "win";
     return {
       big: usd(Math.max(0, state.buffer)),
+      note: "left",
       caption: "you can still lose",
       tone,
       level,
       cells: [
         ["Limit", usd(state.mll)],
         ["Used", usd((1 - level) * state.mll)],
-        ["Fails at", usd(state.floor)],
-        ["Equity now", usd(state.equity)],
+        ["Fails", usd(state.floor)],
+        ["Equity", usd(state.equity)],
       ],
     };
   }
@@ -188,14 +193,15 @@ function evalStat(kind: Kind, state: RuleState, trades: Trade[], account: Accoun
   const count = trades.filter((t) => t.accountId === account.id && new Date(t.datetime).toLocaleDateString("en-CA") === today).length;
   return {
     big: usd(left),
+    note: "left",
     caption: state.dllBreached ? "limit hit: stop for today" : "left to lose today",
     tone: state.dllUsed > 0.75 ? "bad" : "win",
     level: 1 - state.dllUsed,
     cells: [
-      ["Daily limit", usd(state.dll)],
-      ["Used today", `${Math.round(clamp(state.dllUsed) * 100)}%`],
+      ["Limit", usd(state.dll)],
+      ["Used", `${Math.round(clamp(state.dllUsed) * 100)}%`],
       ["Today", signed(state.todayPnL), signTone(state.todayPnL)],
-      ["Trades today", count],
+      ["Trades", count],
     ],
   };
 }
@@ -208,10 +214,10 @@ function habitStat(kind: Kind, p: Performance): Stat {
       caption: `${p.wins} won · ${p.losses} lost`,
       level: p.winRate ?? 0,
       cells: [
-        ["Average win", p.wins ? signed(p.avgWin) : "—", "win"],
-        ["Average loss", p.losses ? usd(p.avgLoss) : "—", "bad"],
-        ["Win ÷ loss", p.wins && p.losses ? `${(p.avgWin / -p.avgLoss).toFixed(2)}×` : "—"],
-        ["Profit factor", lost > 0 ? ((p.avgWin * p.wins) / lost).toFixed(2) : "—"],
+        ["Avg W", p.wins ? signed(p.avgWin) : "—", "win"],
+        ["Avg L", p.losses ? usd(p.avgLoss) : "—", "bad"],
+        ["W/L", p.wins && p.losses ? `${(p.avgWin / -p.avgLoss).toFixed(2)}×` : "—"],
+        ["PF", lost > 0 ? ((p.avgWin * p.wins) / lost).toFixed(2) : "—"],
       ],
     };
   }
@@ -222,10 +228,10 @@ function habitStat(kind: Kind, p: Performance): Stat {
       caption: `${p.green} green · ${p.red} red`,
       level: p.greenShare ?? 0,
       cells: [
-        ["Days traded", p.days.length],
-        ["Green in a row", p.streak, p.streak ? "win" : undefined],
-        ["Best day", p.best > 0 ? signed(p.best) : "—", "win"],
-        ["Worst day", worst < 0 ? usd(worst) : "—", "bad"],
+        ["Days", p.days.length],
+        ["Streak", p.streak, p.streak ? "win" : undefined],
+        ["Best", p.best > 0 ? signed(p.best) : "—", "win"],
+        ["Worst", worst < 0 ? usd(worst) : "—", "bad"],
       ],
     };
   }
@@ -235,10 +241,10 @@ function habitStat(kind: Kind, p: Performance): Stat {
     caption: "of profit from one day",
     level: p.bestShare ?? 0,
     cells: [
-      ["Net profit", signed(p.net), signTone(p.net)],
-      ["Best day", p.best > 0 ? usd(p.best) : "—"],
-      ["Average day", p.days.length ? signed(p.net / p.days.length) : "—", signTone(p.net)],
-      ["Last 5 days", p.days.length ? signed(recent) : "—", signTone(recent)],
+      ["Net", signed(p.net), signTone(p.net)],
+      ["Best", p.best > 0 ? usd(p.best) : "—"],
+      ["Avg", p.days.length ? signed(p.net / p.days.length) : "—", signTone(p.net)],
+      ["5 days", p.days.length ? signed(recent) : "—", signTone(recent)],
     ],
   };
 }
@@ -246,13 +252,17 @@ function habitStat(kind: Kind, p: Performance): Stat {
 function StatBlock({ meter, stat, empty }: { meter: Meter; stat: Stat | null; empty: ReactNode }) {
   return (
     <section className="sdx-stat" data-hue={meter.hue} aria-label={meter.title}>
-      <h3>{meter.title}</h3>
+      <header className="sdx-head" title={stat?.caption}>
+        <h3>{meter.title}</h3>
+        {stat && (
+          <p>
+            <b className="metric-num" data-tone={stat.tone}>{stat.big}</b>
+            {stat.note && <span>{stat.note}</span>}
+          </p>
+        )}
+      </header>
       {stat ? (
         <>
-          <p className="sdx-head">
-            <b className="metric-num" data-tone={stat.tone}>{stat.big}</b>
-            <span>{stat.caption}</span>
-          </p>
           <div className="sdx-bar"><i style={{ transform: `scaleX(${clamp(stat.level)})` }} /></div>
           <dl className="sdx-cells">
             {stat.cells.map(([label, value, tone]) => (
@@ -269,8 +279,8 @@ function StatBlock({ meter, stat, empty }: { meter: Meter; stat: Stat | null; em
 
 /* ── the dock itself ── */
 
-// sizes in rem: the narrow drawer as it rests, and how much it grows when pulled out
-const NARROW = 3.25, SHORT = 16.38, GROW_X = 15.75, GROW_Y = 14.5, METERS = 10.75;
+// sizes in rem: the width of the narrow drawer as it rests, and how much further it comes when pulled out
+const NARROW = 3.25, GROW_X = 10.5;
 const UNIT = NARROW / 480; // rem per drawing unit of the shape
 
 /** Glides to `target` (0..1), or sits exactly on `held` while the mouse is holding it. */
@@ -300,8 +310,7 @@ type NubHandlers = Pick<React.ButtonHTMLAttributes<HTMLButtonElement>, "onPointe
 function PullDock({ side, open, out, held, nub, meters, stats }: { side: Side; open: boolean; out: boolean; held: number | null; nub: NubHandlers; meters: ReactNode; stats: ReactNode }) {
   const p = useGlide(out ? 1 : 0, held);
   const width = NARROW + GROW_X * p;
-  const height = SHORT + GROW_Y * p;
-  const shape = drawerShape((GROW_X * p) / UNIT, (GROW_Y * p) / UNIT);
+  const shape = drawerShape((GROW_X * p) / UNIT);
   const edge = side === "left" ? "left" : "right";
   // the page moves over by exactly as much as the dock has come out, and spreads back as it goes in
   const root = useRef<HTMLDivElement>(null);
@@ -313,14 +322,14 @@ function PullDock({ side, open, out, held, nub, meters, stats }: { side: Side; o
   }, [p, side]);
   return (
     <div ref={root} className={`sdx sdx-${side}`} data-open={open} data-out={out} data-drag={held !== null || undefined}>
-      <div className="sdx-drawer" style={{ width: `${width}rem`, height: `${height}rem`, top: `${-7.7 - (GROW_Y * p) / 2}rem` }}>
+      <div className="sdx-drawer" style={{ width: `${width}rem` }}>
         <svg className="sdx-shell" viewBox={`0 0 ${shape.width} ${shape.height}`} preserveAspectRatio="none" aria-hidden focusable="false">
           <DockArt shape={shape} side={side} />
         </svg>
-        <div className="sdx-meters" style={{ height: `${METERS + GROW_Y * p}rem` }}>{meters}</div>
+        <div className="sdx-meters">{meters}</div>
         {/* the figures keep their size and slide out with the drawer's front edge */}
-        <div className="sdx-stats" style={{ width: `${GROW_X * p}rem`, height: `${METERS + GROW_Y * p}rem`, opacity: clamp((p - 0.25) / 0.6), visibility: p > 0.02 ? "visible" : "hidden" }} aria-hidden={!out}>
-          <div style={{ width: `${GROW_X}rem`, height: `${METERS + GROW_Y}rem` }}>{stats}</div>
+        <div className="sdx-stats" style={{ width: `${GROW_X * p}rem`, opacity: clamp((p - 0.25) / 0.6), visibility: p > 0.02 ? "visible" : "hidden" }} aria-hidden={!out}>
+          <div style={{ width: `${GROW_X}rem` }}>{stats}</div>
         </div>
       </div>
       <button type="button" className="sdx-nub" style={{ [edge]: `${width}rem` }} aria-expanded={out} aria-label={`${out ? "Close" : "Open"} ${side === "left" ? "evaluation" : "trading"} details`} {...nub} />
@@ -396,14 +405,17 @@ export function DockTrackers() {
         : account && state
           ? meter.kind === "eval" ? "This account has no profit target to pass." : meter.kind === "maxloss" ? "This account has no max loss limit." : "This account has no daily loss limit."
           : "Choose an account with evaluation rules.";
-      const choose = s === "left" && first ? others.filter((a) => a.id !== account?.id) : [];
+      const choose = s === "left" && first ? others.filter((a) => a.id !== account?.id).slice(0, 2) : [];
       return (
         <>
-          <p>{nothing}</p>
-          {choose.slice(0, 2).map((a) => (
-            <button key={a.id} type="button" tabIndex={out ? 0 : -1} onClick={() => setActiveAccountId(a.id)}>{a.name}</button>
-          ))}
-          {s === "left" && first && others.length === 0 && <p>Create a prop firm evaluation from the account menu and it will be tracked here.</p>}
+          <p>{s === "left" && first && others.length === 0 ? "Create a prop firm evaluation in the account menu." : nothing}</p>
+          {choose.length > 0 && (
+            <div>
+              {choose.map((a) => (
+                <button key={a.id} type="button" tabIndex={out ? 0 : -1} onClick={() => setActiveAccountId(a.id)}>{a.name}</button>
+              ))}
+            </div>
+          )}
         </>
       );
     };

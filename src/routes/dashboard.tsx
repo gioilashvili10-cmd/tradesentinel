@@ -36,7 +36,7 @@ function Index() {
           <GroupPnLCard />
         </section>
 
-        <section className="mx-auto mb-10 w-full max-w-[77.5rem] rise-in" style={{ animationDelay: "100ms" }}>
+        <section className="sd-stretch mx-auto mb-10 w-full max-w-[77.5rem] rise-in" style={{ animationDelay: "100ms" }}>
           <DashboardOverview trades={trades} />
         </section>
       </div>
