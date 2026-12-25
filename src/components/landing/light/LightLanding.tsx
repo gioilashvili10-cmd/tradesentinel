@@ -33,6 +33,7 @@ const NAV = [
   { id: "product", label: "Product" },
   { id: "features", label: "Features" },
   { id: "pricing", label: "Pricing" },
+  { id: "integrations", label: "Integrations" },
 ] as const;
 
 const Tick = () => <svg viewBox="0 0 16 16" aria-hidden><path d="M3.5 8.5l3 3 6-7" /></svg>;
@@ -67,6 +68,14 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
   const root = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState(false);
   const [active, setActive] = useState("");
+  // Once the page leaves the top, the header becomes one white bar.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 60);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   const [cycle, setCycle] = useState<"monthly" | "yearly">("monthly");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [secOpen, setSecOpen] = useState(false);
@@ -136,7 +145,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
       <div className="es-winter" aria-hidden />
       <Snowfall />
       {/* ───────── nav ───────── */}
-      <header className="es-nav">
+      <header className={`es-nav${scrolled ? " is-scrolled" : ""}`}>
         <div className="es-nav-in">
           <nav className="es-links" aria-label="Primary">
             {NAV.map((n) => (
@@ -145,6 +154,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
           </nav>
           <a href="#top" className="es-brand-mark-link" aria-label="Realm" onClick={(e) => { e.preventDefault(); setMenu(false); scrollToId(null); }}>
             <img src="/logo-mark.webp" width="28" height="28" alt="" draggable={false} />
+            <span className="es-nav-word">Realm</span>
           </a>
           <div className="es-nav-r">
             {signedIn ? (
@@ -155,6 +165,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
                 <button className="es-nav-cta" onClick={onStart}>Get started <ArrowRight size={13} /></button>
               </>
             )}
+            <button className="es-nav-explore" onClick={() => go("product")}>Explore the platform</button>
           </div>
           <button className="es-burger" aria-label={menu ? "Close menu" : "Open menu"} aria-expanded={menu} aria-controls="es-sheet" onClick={() => setMenu((m) => !m)}><span /></button>
         </div>
