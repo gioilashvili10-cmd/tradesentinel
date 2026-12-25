@@ -5,6 +5,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { accountEquity, loadAccounts } from "@/lib/accounts";
 import { loadTrades, type Trade } from "@/lib/trades";
 import type { PnlCardData } from "@/lib/shareCard/model";
+import { money, periodFacts } from "./overview/dashStats";
 
 // the share dialog (canvas renderer, video export) is only fetched when someone opens it
 const ShareDialog = lazy(() => import("@/components/journal/TradeShareDialog").then((m) => ({ default: m.TradeShareDialog })));
@@ -117,6 +118,7 @@ export function GroupPnLCard() {
   const heroInt = Math.abs(shown).toLocaleString("en-US", { maximumFractionDigits: 0 });
   const heroSign = shown > 0.004 ? "+" : shown < -0.004 ? "−" : "";
   const label = PERIODS.find((p) => p.id === period)!.label;
+  const facts = useMemo(() => periodFacts(trades, inRange), [trades, inRange]);
 
   // what the share card shows: the same figure, the dates it covers, and how many accounts / trades made it
   const [shareOpen, setShareOpen] = useState(false);
@@ -199,7 +201,13 @@ export function GroupPnLCard() {
           <ShareDialog trade={null} pnl={card} open={shareOpen} onClose={() => setShareOpen(false)} />
         </Suspense>
       )}
-      <div className="gp-rule" aria-hidden />
+      {inRange.length > 0 && (
+        <p className="gp-facts">
+          {facts.streak > 0 && <span>{facts.streak} consecutive {facts.streakWon ? (facts.streak === 1 ? "win" : "wins") : facts.streak === 1 ? "loss" : "losses"}</span>}
+          <span>Peak drawdown {money(facts.drawdown, { cents: true })}</span>
+          {facts.top && <span>Top trade: {money(facts.top.returned, { signed: true })} ({facts.top.ticker})</span>}
+        </p>
+      )}
     </section>
   );
 }

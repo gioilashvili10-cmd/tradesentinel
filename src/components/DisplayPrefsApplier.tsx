@@ -102,6 +102,7 @@ export function DisplayPrefsApplier() {
     else root.removeAttribute("data-cards");
     root.setAttribute("data-motion", prefs.cardMotion);
     root.classList.toggle("pnl-ink-black", prefs.pnlInk === "black");
+    root.classList.toggle("pnl-ink-violet", prefs.pnlInk === "violet");
     const font = NUM_FONTS.find((f) => f.id === fontForPage(prefs, pageKeyForPath(pathname)));
     if (!font || !font.stack) {
       root.removeAttribute("data-numfont");

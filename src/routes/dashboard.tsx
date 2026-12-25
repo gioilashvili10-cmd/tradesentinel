@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { GroupPnLCard } from "@/components/dashboard/GroupPnLCard";
-import { MonthlyPnlCard } from "@/components/dashboard/MonthlyPnlCard";
+import { DashboardOverview } from "@/components/dashboard/overview/DashboardOverview";
 import { useEffect, useState } from "react";
 import { loadTrades, type Trade } from "@/lib/trades";
 import { onAccountsChange } from "@/lib/accounts";
@@ -15,7 +15,7 @@ export const Route = createFileRoute("/dashboard")({
   component: Index,
 });
 
-/** The dashboard is being rebuilt from a clean slate: the Daily P&L figure and the monthly P&L card. */
+/** The big P&L figure (all accounts), then the chosen account in cards. */
 function Index() {
   const [trades, setTrades] = useState<Trade[]>([]);
   useEffect(() => {
@@ -36,8 +36,8 @@ function Index() {
           <GroupPnLCard />
         </section>
 
-        <section aria-label="Monthly P&L" className="sd-stretch mx-auto mb-10 w-full max-w-[37.5rem] rise-in" style={{ animationDelay: "100ms" }}>
-          <MonthlyPnlCard trades={trades} />
+        <section className="mx-auto mb-10 w-full max-w-[77.5rem] rise-in" style={{ animationDelay: "100ms" }}>
+          <DashboardOverview trades={trades} />
         </section>
       </div>
     </div>

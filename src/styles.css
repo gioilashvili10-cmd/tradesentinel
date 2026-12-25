@@ -3338,7 +3338,8 @@ html .metric-num.gp-flat { color: var(--theme-text-accent) !important; text-shad
 .gp-pill-neg { background: rgba(var(--theme-neg-rgb), 0.12); color: rgb(var(--theme-neg-rgb)); }
 html body .gp-pill-cta { font-weight: 700; transition: background 200ms, transform 200ms; }
 .gp-pill-cta:hover { background: rgba(var(--theme-ui-rgb), 0.16); transform: translateY(-1px); }
-.gp-rule { width: 100%; height: 1px; margin-top: 1.125rem; background: linear-gradient(90deg, transparent, rgba(var(--tint-rgb), 0.14) 20%, rgba(var(--tint-rgb), 0.14) 80%, transparent); }
+.gp-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.125rem 0.5rem; margin-top: 0.125rem; font-size: 0.75rem; color: rgba(var(--theme-text-rgb), 0.6); }
+.gp-facts span + span::before { content: "•"; margin-right: 0.5rem; opacity: 0.6; }
 @keyframes gp-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes gp-ping { 0% { transform: scale(0.8); opacity: 0.9; } 100% { transform: scale(3.2); opacity: 0; } }
 
@@ -5108,9 +5109,14 @@ html.hero-ink-light .metric-num.gp-hero-num.gp-hero-num { --gp-top: #ffffff; --g
 html.hero-ink-light .metric-num.gp-hero-num.gp-hero-num.neon-neg {
   --gp-top: var(--gp-neg-top, #ffb4b8); --gp-mid: var(--gp-neg-mid, #ff8d94); --gp-bot: var(--gp-neg-bot, #e5484d);
 }
-/* indigo ink (default; Appearance → P&L figure can switch back to black). Only the colours change: same fall-off, gloss,
-   reflection and shadows. Losses keep the loss colour. --gp-ind-* are contrast-checked in theme-preferences (heroInkVars). */
+/* coloured ink (green by default; Appearance → P&L figure can switch to indigo or black). Only the colours change: same
+   fall-off, gloss, reflection and shadows. Losses keep the loss colour. --gp-grn-* and --gp-ind-* are contrast-checked in
+   theme-preferences (heroInkVars). */
 html:not(.pnl-ink-black) .metric-num.gp-hero-num.gp-hero-num:not(.neon-neg) {
+  --gp-top: var(--gp-grn-top, #2a8c78); --gp-mid: var(--gp-grn-mid, #1f7161); --gp-bot: var(--gp-grn-bot, #155348);
+  --gp-sh: 16, 78, 64;
+}
+html.pnl-ink-violet .metric-num.gp-hero-num.gp-hero-num:not(.neon-neg) {
   --gp-top: var(--gp-ind-top, #4b39c9); --gp-mid: var(--gp-ind-mid, #31209f); --gp-bot: var(--gp-ind-bot, #1d0f6e);
   --gp-sh: 36, 22, 120;
 }

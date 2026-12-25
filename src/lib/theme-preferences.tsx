@@ -211,9 +211,16 @@ export function heroInkVars(bgColor: string, negColor: string): { inkLight: bool
     ind = indBase.map((c) => mixHex(c, inkLight ? "#ffffff" : "#050208", k));
     if (ind.every((c) => contrastRatio(c, bgColor) >= 3.2)) break;
   }
+  // the green P&L ink (the default)
+  const grnBase = inkLight ? ["#c9f3e8", "#83dcc6", "#45bfa3"] : ["#2a8c78", "#1f7161", "#155348"];
+  let grn = grnBase;
+  for (let k = 0; k <= 0.9; k += 0.05) {
+    grn = grnBase.map((c) => mixHex(c, inkLight ? "#ffffff" : "#03100d", k));
+    if (grn.every((c) => contrastRatio(c, bgColor) >= 3.2)) break;
+  }
   return {
     inkLight,
-    vars: { "--gp-neg-top": ink[0], "--gp-neg-mid": ink[1], "--gp-neg-bot": ink[2], "--gp-ind-top": ind[0], "--gp-ind-mid": ind[1], "--gp-ind-bot": ind[2] },
+    vars: { "--gp-grn-top": grn[0], "--gp-grn-mid": grn[1], "--gp-grn-bot": grn[2], "--gp-neg-top": ink[0], "--gp-neg-mid": ink[1], "--gp-neg-bot": ink[2], "--gp-ind-top": ind[0], "--gp-ind-mid": ind[1], "--gp-ind-bot": ind[2] },
   };
 }
 
@@ -287,6 +294,8 @@ function apply(prefs: ThemePrefs) {
   // light button colours (Ivory, Amber…) need dark lettering
   root.style.setProperty("--theme-btn-ink", luminance(prefs.btnAccent) > 0.42 ? "#0a0a0a" : "#ffffff");
   root.style.setProperty("--theme-metric-rgb", mcRgb);
+  // nobody picked a "Numbers" colour: the dashboard uses its own green for gains
+  root.classList.toggle("num-default", [DEFAULTS.metricAccent, "#f2f2f2"].includes(prefs.metricAccent.toLowerCase()));
 
   const neg = hexToRgb(prefs.negColor);
   const negRgb = `${neg.r}, ${neg.g}, ${neg.b}`;

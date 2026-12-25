@@ -89,11 +89,11 @@ export interface DisplayPrefs {
   pnlInk: PnlInk;
 }
 
-export type PnlInk = "indigo" | "black";
+export type PnlInk = "green" | "violet" | "black"; // "violet" is shown as Indigo
 
 const KEY = "ts:display-prefs:v1";
 /* Default look for everyone who has not chosen their own: solid tiles, still cards, badge win rate, segment tiles, radar score. */
-const DEFAULTS: DisplayPrefs = { numFontAll: "default", numFonts: {}, winRateStyle: "badge", statStyle: "segments", cardStyle: "solid", cardMotion: "off", scoreStyle: "radar", pnlInk: "indigo" };
+const DEFAULTS: DisplayPrefs = { numFontAll: "default", numFonts: {}, winRateStyle: "badge", statStyle: "segments", cardStyle: "solid", cardMotion: "off", scoreStyle: "radar", pnlInk: "green" };
 const EVT = "ts:display-prefs-change";
 
 const fontIds = new Set(NUM_FONTS.map((f) => f.id));
@@ -116,7 +116,7 @@ function sanitize(raw: unknown): DisplayPrefs {
     cardMotion: CARD_MOTIONS.some((m) => m.id === r.cardMotion) ? (r.cardMotion as CardMotion) : DEFAULTS.cardMotion,
     statStyle: styleIds.has(r.statStyle as WinRateStyle) ? (r.statStyle as WinRateStyle) : DEFAULTS.statStyle,
     winRateStyle: styleIds.has(r.winRateStyle as WinRateStyle) ? (r.winRateStyle as WinRateStyle) : DEFAULTS.winRateStyle,
-    pnlInk: r.pnlInk === "black" ? "black" : DEFAULTS.pnlInk,
+    pnlInk: r.pnlInk === "black" || r.pnlInk === "violet" ? r.pnlInk : DEFAULTS.pnlInk,
   };
 }
 

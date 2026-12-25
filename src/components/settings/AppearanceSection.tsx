@@ -473,7 +473,8 @@ export function AppearanceSection() {
             <Row title="P&L figure" desc="The big profit number. Black turns white on a dark canvas; losses keep the loss colour.">
               <div className="flex gap-2" role="group" aria-label="P&L figure colour">
                 {([
-                  { id: "indigo", name: "Indigo", swatch: "linear-gradient(180deg,#4b39c9,#1d0f6e)" },
+                  { id: "green", name: "Green", swatch: "linear-gradient(180deg,#2a8c78,#14524a)" },
+                  { id: "violet", name: "Indigo", swatch: "linear-gradient(180deg,#4b39c9,#1d0f6e)" },
                   { id: "black", name: "Black", swatch: "linear-gradient(180deg,#2a2e3c,#030304)" },
                 ] as const).map((o) => (
                   <button
