@@ -50,7 +50,9 @@ const VIEWS = [
   { id: "story", label: "Story", hint: "See it as a 9:16 story", Icon: Smartphone },
 ] as const;
 /** The room a preview frame takes around the card. */
-const FRAME_PAD: Record<"card" | "x" | "story", { w: number; h: number }> = { card: { w: 16, h: 16 }, x: { w: 104, h: 140 }, story: { w: 32, h: 124 } };
+const FRAME_PAD: Record<"card" | "story", { w: number; h: number }> = { card: { w: 16, h: 16 }, story: { w: 32, h: 124 } };
+/** From this width the post shows the card on the left and its replies beside it. */
+const POST_SIDE_MIN = 640;
 
 const PREVIEW_BOUNDS: Record<ShareRatio, { w: number; h: number }> = {
   "9:16": { w: 440, h: 900 },
@@ -181,6 +183,14 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
     const bounds = PREVIEW_BOUNDS[options.ratio];
     // in the Discord view the card sits inside a message: leave room for the avatar column and the replies below it
     const chat = viewMode === "discord";
+    if (viewMode === "x") {
+      const side = availW >= POST_SIDE_MIN;
+      // beside the replies (a 20rem column) the card takes the whole height; stacked, it leaves room for the text around it
+      const rem = typeof window === "undefined" ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const room = availW > 0 ? availW - (side ? 20 * rem + 44 : 40) : bounds.w;
+      const tall = availH > 0 ? Math.max(170, side ? availH - 44 : availH * 0.5) : Math.min(bounds.h, 460);
+      return Math.min(Math.min(bounds.w, room) / CW, Math.min(bounds.h, tall) / CH);
+    }
     const pad = chat ? { w: 88, h: 0 } : FRAME_PAD[viewMode];
     const w = availW > 0 ? Math.min(bounds.w, availW - pad.w) : bounds.w;
     const h = availH > 0 ? Math.min(bounds.h, chat ? Math.max(170, (availH - 42) * 0.56) : Math.max(140, availH - pad.h)) : bounds.h;
@@ -821,7 +831,8 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
     }
   };
 
-  const isWin = pnl ? pnl.amount >= 0 : Number(trade?.returned ?? 0) >= 0;
+  const resultAmount = pnl ? pnl.amount : Number(trade?.returned ?? 0);
+  const isWin = resultAmount >= 0;
   const canvasNode = (
     <canvas
       ref={setCanvasEl}
@@ -891,7 +902,13 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
               </div>
             ) : viewMode === "x" ? (
               <div className="relative min-w-0 lg:min-h-0 lg:flex-1">
-                <PostFrame panelRef={setPreviewBox} cardW={canvasW} caption={pnl ? "P&L recap" : "Trade recap"}>
+                <PostFrame
+                  panelRef={setPreviewBox}
+                  cardW={canvasW}
+                  side={availW >= POST_SIDE_MIN}
+                  tone={resultAmount > 0 ? "win" : resultAmount < 0 ? "loss" : "flat"}
+                  tags={trade?.ticker ? `#${trade.ticker} #futures` : "#daytrading #futures"}
+                >
                   {canvasNode}
                 </PostFrame>
               </div>
