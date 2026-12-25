@@ -4,8 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { toast } from "@/lib/island-toast";
 import type { Trade } from "@/lib/trades";
-import { Copy, Download, ImageIcon, ImagePlus, Loader2, MessagesSquare, Music, Video, X } from "lucide-react";
+import { AtSign, ChevronDown, Copy, Download, ImageIcon, ImagePlus, Loader2, MessagesSquare, Music, Smartphone, Trash2, Upload, Video, X } from "lucide-react";
 import { DiscordFrame } from "@/components/journal/DiscordFrame";
+import { PostFrame, StoryFrame } from "@/components/journal/ShareFrames";
 import { traceChartLine } from "@/lib/chartTrace";
 import { illustrativeLine, loadMarketLine, type TradeLine } from "@/lib/tradeLine";
 import { useServerFn } from "@tanstack/react-start";
@@ -40,6 +41,17 @@ interface Props {
 
 const RATIO_LIST: ShareRatio[] = ["4:5", "1:1", "9:16", "16:9"];
 
+/** How the preview shows the card. Only the preview changes: the exported picture or video is always the card itself. */
+type ViewMode = "card" | "discord" | "x" | "story";
+const VIEWS = [
+  { id: "card", label: "Card", hint: "Just the card", Icon: ImageIcon },
+  { id: "discord", label: "Discord", hint: "See it posted in a Discord channel", Icon: MessagesSquare },
+  { id: "x", label: "Twitter / X", hint: "See it in a post", Icon: AtSign },
+  { id: "story", label: "Story", hint: "See it as a 9:16 story", Icon: Smartphone },
+] as const;
+/** The room a preview frame takes around the card. */
+const FRAME_PAD: Record<"card" | "x" | "story", { w: number; h: number }> = { card: { w: 16, h: 16 }, x: { w: 104, h: 140 }, story: { w: 32, h: 124 } };
+
 const PREVIEW_BOUNDS: Record<ShareRatio, { w: number; h: number }> = {
   "9:16": { w: 440, h: 900 },
   "4:5": { w: 680, h: 850 },
@@ -49,6 +61,9 @@ const PREVIEW_BOUNDS: Record<ShareRatio, { w: number; h: number }> = {
 
 /** The video is always exported in HD (1080p). A card with a backdrop video longer than this is rendered at 30 fps: the picture is the same, it just takes half as many frames. */
 const SMOOTH_UP_TO_MS = 15_000;
+
+/** In a low window the controls scroll, so an opened backdrop menu is brought fully into view. */
+const revealMenu = (el: HTMLDivElement | null) => el?.scrollIntoView({ block: "nearest" });
 
 /** While a video is rendered the rest of the page (background video, blurred dashboard) is stopped, so it does not compete for the computer. */
 function quietPage(): () => void {
@@ -134,7 +149,22 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
   const [availW, setAvailW] = useState(0);
   const [availH, setAvailH] = useState(0);
   // "discord" shows the card posted in a mock Discord channel with replies; "card" shows just the card
-  const [viewMode, setViewMode] = useState<"discord" | "card">("discord");
+  const [viewMode, setViewMode] = useState<ViewMode>("discord");
+  const ratioBeforeStory = useRef<ShareRatio | null>(null);
+  // the open menu of one of the two backdrop tiles
+  const [menu, setMenu] = useState<"bg" | "audio" | null>(null);
+  const [bgName, setBgName] = useState<string>();
+  useEffect(() => {
+    if (!open) setMenu(null);
+  }, [open]);
+  useEffect(() => {
+    if (!menu) return;
+    const off = (e: PointerEvent) => {
+      if (!(e.target as Element | null)?.closest?.(".ss-tilewrap")) setMenu(null);
+    };
+    document.addEventListener("pointerdown", off, true);
+    return () => document.removeEventListener("pointerdown", off, true);
+  }, [menu]);
   useEffect(() => {
     if (!previewBox) return;
     const read = () => {
@@ -151,8 +181,9 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
     const bounds = PREVIEW_BOUNDS[options.ratio];
     // in the Discord view the card sits inside a message: leave room for the avatar column and the replies below it
     const chat = viewMode === "discord";
-    const w = availW > 0 ? Math.min(bounds.w, availW - (chat ? 88 : 0)) : bounds.w;
-    const h = availH > 0 ? Math.min(bounds.h, chat ? Math.max(170, (availH - 42) * 0.56) : availH) : bounds.h;
+    const pad = chat ? { w: 88, h: 0 } : FRAME_PAD[viewMode];
+    const w = availW > 0 ? Math.min(bounds.w, availW - pad.w) : bounds.w;
+    const h = availH > 0 ? Math.min(bounds.h, chat ? Math.max(170, (availH - 42) * 0.56) : Math.max(140, availH - pad.h)) : bounds.h;
     return Math.min(w / CW, h / CH);
   }, [CW, CH, options.ratio, availW, availH, viewMode]);
   const dpr = typeof window === "undefined" ? 1 : Math.min(2, window.devicePixelRatio || 1);
@@ -255,6 +286,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
     setBgVideoUrl(undefined);
     setBgImage(undefined);
     const url = URL.createObjectURL(file);
+    setBgName(file.name);
     if (file.type.startsWith("video/")) {
       const v = document.createElement("video");
       v.src = url;
@@ -269,6 +301,23 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
       setBgImage(url);
     }
   }
+  function chooseView(next: ViewMode) {
+    if (next === viewMode) return;
+    // a story is 9:16; going back restores the shape the card had before
+    if (next === "story") {
+      ratioBeforeStory.current = options.ratio;
+      set("ratio", "9:16");
+    } else if (viewMode === "story" && ratioBeforeStory.current) {
+      set("ratio", ratioBeforeStory.current);
+      ratioBeforeStory.current = null;
+    }
+    setViewMode(next);
+  }
+  function chooseRatio(r: ShareRatio) {
+    if (viewMode === "story" && r !== "9:16") setViewMode("card");
+    ratioBeforeStory.current = null;
+    set("ratio", r);
+  }
   function pickAudio(file: File) {
     if (audioFile) URL.revokeObjectURL(audioFile.url);
     setAudioFile({ url: URL.createObjectURL(file), name: file.name });
@@ -280,6 +329,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
     bgVideoRef.current = null;
     setBgVideoUrl(undefined);
     setBgImage(undefined);
+    setBgName(undefined);
   }
 
   // The backdrop as something the canvas can draw: the picked video or photo, else the trade's own chart screenshot
@@ -777,31 +827,61 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
       ref={setCanvasEl}
       width={Math.round(canvasW * dpr)}
       height={Math.round(canvasH * dpr)}
-      style={{ width: canvasW, height: canvasH, borderRadius: 18, display: "block", boxShadow: "0 0 0 1px rgba(255, 255, 255, .35), 0 1.875rem 3.5rem -1.625rem rgba(20, 26, 56, .7), 0 0.25rem 0.75rem rgba(20, 26, 56, .22)" }}
+      style={{ width: canvasW, height: canvasH, borderRadius: 18, display: "block", boxShadow: "0 0 0 0.3125rem rgba(255, 255, 255, .85), 0 0 0 calc(0.3125rem + 1px) rgba(128, 136, 160, .22), 0 1.5rem 3rem -1.25rem rgba(44, 52, 88, .55), 0 0.25rem 0.75rem rgba(44, 52, 88, .18)" }}
     />
   );
 
+  const hasCustomBg = !!(bgImage || bgVideoUrl);
+  const canDim = hasCustomBg || (!pnl && options.showChart);
+  const bgLabel = hasCustomBg ? (bgName ?? "Your file") : chartBackdrop ? "Chart screenshot" : "None";
+  const audioLabel = audioFile ? audioFile.name : bgVideoUrl && useVideoSound ? "Video's sound" : "None";
+
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="share-silver max-h-[94vh] w-[96vw] max-w-[73.75rem] overflow-y-auto p-0 lg:flex lg:h-[min(94vh,56.25rem)] lg:flex-col lg:overflow-hidden">
-        <DialogHeader className="ss-head px-6 pb-0 pt-6 sm:px-9 sm:text-center lg:shrink-0">
-          {/* the accessible name stays; the visible heading is just "Preview" */}
+      <DialogContent
+        hideClose
+        onEscapeKeyDown={(e) => {
+          if (menu) {
+            e.preventDefault();
+            setMenu(null);
+          }
+        }}
+        className="share-silver max-h-[94vh] w-[96vw] max-w-[73.75rem] gap-0 overflow-y-auto p-0 lg:flex lg:h-[min(94vh,56.25rem)] lg:flex-col lg:overflow-hidden"
+      >
+        <DialogHeader className="ss-head space-y-0 lg:shrink-0">
           <DialogTitle className="sr-only">{pnl ? "Share P&L Card" : "Share Trade Card"}</DialogTitle>
-          <div aria-hidden className="ss-preview-title">Preview</div>
+          <div className="ss-window">
+            <div className="ss-lights">
+              <button type="button" className="ss-light" data-c="red" aria-label="Close window" onClick={onClose} />
+              <span className="ss-light" data-c="yellow" aria-hidden />
+              <span className="ss-light" data-c="green" aria-hidden />
+            </div>
+            <span className="ss-studio">Realm Studio • Export &amp; Share</span>
+          </div>
+          <div className="ss-title">
+            <div aria-hidden className="ss-preview-title">Preview</div>
+            <div className="ss-ready" role="status" data-busy={busy || undefined}>
+              <i aria-hidden />
+              <span>{busy ? "Working…" : "Ready to Share"}</span>
+            </div>
+          </div>
+          <button type="button" className="ss-x" aria-label="Close" onClick={onClose}>
+            <X />
+          </button>
         </DialogHeader>
 
-        <div className="ss-body flex flex-col gap-6 p-5 pb-6 sm:px-9 sm:pb-8 sm:pt-4 lg:min-h-0 lg:flex-1">
-          {/* Preview: a switch on the left, then the card (alone, or posted in a mock Discord channel) */}
+        <div className="ss-body flex flex-col lg:min-h-0 lg:flex-1">
+          {/* Preview: the tabs on the left, then the card (alone, or inside a mock post, chat or story) */}
           <div className="ss-stage flex min-w-0 flex-col gap-3 lg:min-h-0 lg:flex-1 lg:flex-row lg:gap-5">
-            <div className="flex shrink-0 justify-center gap-2 lg:w-[3.75rem] lg:flex-col lg:justify-center" role="group" aria-label="Preview style">
-              <button type="button" className="ss-opt ss-switch-btn" aria-pressed={viewMode === "card"} onClick={() => setViewMode("card")} title="Just the card">
-                <ImageIcon />
-                <span>Card</span>
-              </button>
-              <button type="button" className="ss-opt ss-switch-btn" aria-pressed={viewMode === "discord"} onClick={() => setViewMode("discord")} title="See it posted in a Discord channel">
-                <MessagesSquare />
-                <span>Discord</span>
-              </button>
+            <div className="ss-railwrap">
+              <div className="ss-rail" role="group" aria-label="Preview style">
+                {VIEWS.map(({ id, label, hint, Icon }) => (
+                  <button key={id} type="button" className="ss-tab" aria-pressed={viewMode === id} onClick={() => chooseView(id)} title={hint}>
+                    <Icon />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
             {viewMode === "discord" ? (
               <div className="relative min-w-0 lg:min-h-0 lg:flex-1">
@@ -809,134 +889,172 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
                   {canvasNode}
                 </DiscordFrame>
               </div>
+            ) : viewMode === "x" ? (
+              <div className="relative min-w-0 lg:min-h-0 lg:flex-1">
+                <PostFrame panelRef={setPreviewBox} cardW={canvasW} caption={pnl ? "P&L recap" : "Trade recap"}>
+                  {canvasNode}
+                </PostFrame>
+              </div>
+            ) : viewMode === "story" ? (
+              <div className="relative min-w-0 lg:min-h-0 lg:flex-1">
+                <StoryFrame panelRef={setPreviewBox} cardW={canvasW}>
+                  {canvasNode}
+                </StoryFrame>
+              </div>
             ) : (
               <div ref={setPreviewBox} className="relative min-w-0 lg:min-h-0 lg:flex-1">
                 <div className="flex items-center justify-center lg:absolute lg:inset-0">{canvasNode}</div>
               </div>
             )}
-            <div className="hidden w-[3.75rem] shrink-0 lg:block" aria-hidden />
+            <div className="ss-spacer" aria-hidden />
           </div>
 
-          {/* Controls dock */}
-          <div className="ss-dock flex shrink-0 flex-wrap items-end gap-x-8 gap-y-5 pt-5">
-            {/* look */}
-            <section className="w-full space-y-2.5 sm:w-[14.5rem]">
-              <Cap>Look</Cap>
-              <div className="grid grid-cols-4 gap-2">
-                {RATIO_LIST.map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    onClick={() => set("ratio", r)}
-                    aria-pressed={options.ratio === r}
-                    className="ss-opt h-8 text-[0.6875rem] font-semibold tabular-nums"
-                  >
-                    {r}
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            {/* what to show */}
-            {/* (the P&L card has nothing to toggle, so the section only exists for trade cards) */}
-            {!pnl && (
-            <section className="min-w-[15rem] flex-1 space-y-2.5">
-              <Cap>Show</Cap>
-              <div className="flex flex-wrap gap-2">
-                <Chip label="Prices" hint="Entry & exit levels" on={options.showPrices} onChange={(v) => set("showPrices", v)} />
-                <Chip label="Size" hint="Contracts / position size" on={options.showSize} onChange={(v) => set("showSize", v)} />
-                <Chip label="Date" hint="Execution date in the header" on={options.showDate} onChange={(v) => set("showDate", v)} />
-                <Chip label="Username" hint={`${displayName} @${handle}`} on={options.showUsername} onChange={(v) => set("showUsername", v)} />
-                <Chip label="Logo" hint="Realm mark at the top" on={options.showLogo} onChange={(v) => set("showLogo", v)} />
-                <Chip label="% not $" hint="Show return on risk instead of the dollar amount" on={options.hideAmount} onChange={(v) => set("hideAmount", v)} />
-                <Chip
-                  label="Price line"
-                  hint={
-                    !priceLine
-                      ? "Needs entry and exit prices on the trade"
-                      : lineBusy
-                        ? "Loading the candles…"
-                        : priceLine.kind === "market"
-                          ? "Thin line from the real candles, with entry and exit markers"
-                          : priceLine.kind === "traced"
-                            ? "Thin line read off your chart screenshot (every swing and wick), with the entry and exit markers from its buy / sell arrows"
-                            : "A made-up, market-like path through your entry and exit prices, labelled illustrative. Real candles need entry and exit times and a supported futures contract; a chart screenshot with buy / sell arrows works too"
-                  }
-                  on={options.showLine}
-                  onChange={(v) => set("showLine", v)}
-                />
-                <Chip label="Chart" hint="Your chart screenshot as the backdrop" on={options.showChart} onChange={(v) => set("showChart", v)} />
-                {options.showChart && <Chip label="Blur chart" hint="Keep the vibe, hide the levels" on={options.blurChart} onChange={(v) => set("blurChart", v)} />}
-              </div>
-            </section>
-            )}
-
-            {/* media */}
-            <section className="w-full min-w-[17.5rem] flex-1 space-y-2.5">
-              <Cap>Backdrop &amp; sound</Cap>
-              <div className="grid grid-cols-2 gap-1.5">
-                <div className="relative min-w-0">
-                  <Button type="button" variant="outline" size="sm" onClick={() => bgFileRef.current?.click()} className={`ss-btn h-9 w-full min-w-0 gap-1.5 px-2.5 text-xs ${bgImage || bgVideoUrl ? "pr-8" : ""}`} title="A video plays behind the card and is baked into the MP4">
-                    <ImagePlus className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{bgImage || bgVideoUrl ? "Change" : "Photo / video"}</span>
-                  </Button>
-                  {(bgImage || bgVideoUrl) && (
-                    <Button type="button" variant="ghost" size="icon" onClick={clearBackground} aria-label="Remove background" className="ss-ghost absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2">
-                      <X className="h-3.5 w-3.5" />
-                    </Button>
-                  )}
+          {/* Controls: looks and backdrop on the left, export on the right */}
+          <div className="ss-dock">
+            <div className="ss-panel">
+              <section className="ss-look">
+                <Cap>Look</Cap>
+                <div className="ss-ratios">
+                  {RATIO_LIST.map((r) => (
+                    <button key={r} type="button" onClick={() => chooseRatio(r)} aria-pressed={options.ratio === r} className="ss-opt ss-ratio">
+                      <i aria-hidden style={{ aspectRatio: r.replace(":", " / ") }} />
+                      <span>{r}</span>
+                    </button>
+                  ))}
                 </div>
-                <div className="relative min-w-0">
-                  <Button type="button" variant="outline" size="sm" onClick={() => audioFileRef.current?.click()} className={`ss-btn h-9 w-full min-w-0 gap-1.5 px-2.5 text-xs ${audioFile ? "pr-8" : ""}`} title="Music is mixed into the MP4 and fades out at the end">
-                    <Music className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{audioFile ? audioFile.name : "Music"}</span>
-                  </Button>
-                  {audioFile && (
-                    <Button
+              </section>
+              <div className="ss-rule" aria-hidden />
+              <section className="ss-media">
+                <Cap>Backdrop &amp; style</Cap>
+                <div className="ss-tiles">
+                  <div className="ss-tilewrap">
+                    <button
                       type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label="Remove audio"
-                      className="ss-ghost absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2"
-                      onClick={() => {
-                        URL.revokeObjectURL(audioFile.url);
-                        setAudioFile(undefined);
-                      }}
+                      className="ss-tile"
+                      aria-expanded={menu === "bg"}
+                      title="A video plays behind the card and is baked into the MP4"
+                      onClick={() => (canDim ? setMenu((m) => (m === "bg" ? null : "bg")) : bgFileRef.current?.click())}
                     >
-                      <X className="h-3.5 w-3.5" />
-                    </Button>
-                  )}
+                      <span className="ss-thumb">
+                        {bgImage ? <img src={bgImage} alt="" /> : bgVideoUrl ? <video src={`${bgVideoUrl}#t=0.1`} muted playsInline preload="metadata" /> : <ImagePlus />}
+                      </span>
+                      <span className="ss-tiletext">
+                        <b>Photo / Video</b>
+                        <small>{bgLabel}</small>
+                      </span>
+                      <ChevronDown className="ss-chev" />
+                    </button>
+                    {menu === "bg" && (
+                      <div className="ss-pop" ref={revealMenu}>
+                        <button type="button" className="ss-item" onClick={() => { setMenu(null); bgFileRef.current?.click(); }}>
+                          <Upload /> {hasCustomBg ? "Change photo or video" : "Choose photo or video"}
+                        </button>
+                        {hasCustomBg && (
+                          <button type="button" className="ss-item" onClick={() => { clearBackground(); setMenu(null); }}>
+                            <Trash2 /> Remove
+                          </button>
+                        )}
+                        {canDim && (
+                          <Meter label="Backdrop dim" value={Math.round(options.dim * 100)}>
+                            <Slider value={[options.dim * 100]} min={0} max={80} step={5} onValueChange={([v]) => set("dim", v / 100)} />
+                          </Meter>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <div className="ss-tilewrap">
+                    <button
+                      type="button"
+                      className="ss-tile"
+                      aria-expanded={menu === "audio"}
+                      title="Music is mixed into the MP4 and fades out at the end"
+                      onClick={() => (audioFile || bgVideoUrl ? setMenu((m) => (m === "audio" ? null : "audio")) : audioFileRef.current?.click())}
+                    >
+                      <span className="ss-thumb ss-wave" data-on={audioLabel !== "None" || undefined}>
+                        {[35, 70, 100, 55, 85, 45, 65].map((h, n) => (
+                          <i key={n} style={{ height: `${h}%` }} />
+                        ))}
+                      </span>
+                      <span className="ss-tiletext">
+                        <b>Audio</b>
+                        <small>{audioLabel}</small>
+                      </span>
+                      <ChevronDown className="ss-chev" />
+                    </button>
+                    {menu === "audio" && (
+                      <div className="ss-pop" ref={revealMenu}>
+                        <button type="button" className="ss-item" onClick={() => { setMenu(null); audioFileRef.current?.click(); }}>
+                          <Music /> {audioFile ? "Change music" : "Choose music"}
+                        </button>
+                        {audioFile && (
+                          <button
+                            type="button"
+                            className="ss-item"
+                            onClick={() => {
+                              URL.revokeObjectURL(audioFile.url);
+                              setAudioFile(undefined);
+                              setMenu(null);
+                            }}
+                          >
+                            <Trash2 /> Remove
+                          </button>
+                        )}
+                        {bgVideoUrl && !audioFile && <Chip label="Use the video's sound" on={useVideoSound} onChange={setUseVideoSound} />}
+                      </div>
+                    )}
+                  </div>
+                  <input ref={bgFileRef} type="file" accept="image/*,video/*" className="hidden"
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) pickBackground(f); e.target.value = ""; }} />
+                  <input ref={audioFileRef} type="file" accept="audio/*" className="hidden"
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) pickAudio(f); e.target.value = ""; }} />
                 </div>
-                <input ref={bgFileRef} type="file" accept="image/*,video/*" className="hidden"
-                  onChange={(e) => { const f = e.target.files?.[0]; if (f) pickBackground(f); e.target.value = ""; }} />
-                <input ref={audioFileRef} type="file" accept="audio/*" className="hidden"
-                  onChange={(e) => { const f = e.target.files?.[0]; if (f) pickAudio(f); e.target.value = ""; }} />
-              </div>
-              {((bgVideoUrl && !audioFile) || (!pnl && options.showChart) || bgImage || bgVideoUrl) && (
-                <div className="flex flex-wrap items-center gap-2">
-                  {bgVideoUrl && !audioFile && <Chip label="Use the video's sound" on={useVideoSound} onChange={setUseVideoSound} />}
-                  {((!pnl && options.showChart) || bgImage || bgVideoUrl) && (
-                    <div className="min-w-[11.25rem] flex-1">
-                      <Meter label="Backdrop dim" value={Math.round(options.dim * 100)}>
-                        <Slider value={[options.dim * 100]} min={0} max={80} step={5} onValueChange={([v]) => set("dim", v / 100)} />
-                      </Meter>
-                    </div>
-                  )}
-                </div>
-              )}
-            </section>
+              </section>
 
-            {/* export */}
-            <section className="w-full shrink-0 space-y-2.5 sm:ml-auto sm:w-[18.75rem]">
-              <Button onClick={handleCopy} disabled={busy} className="ss-primary h-11 w-full justify-center gap-2">
+              {/* what to show (the P&L card has nothing to toggle, so the section only exists for trade cards) */}
+              {!pnl && (
+                <section className="ss-show">
+                  <Cap>Show</Cap>
+                  <div className="ss-chips">
+                    <Chip label="Prices" hint="Entry & exit levels" on={options.showPrices} onChange={(v) => set("showPrices", v)} />
+                    <Chip label="Size" hint="Contracts / position size" on={options.showSize} onChange={(v) => set("showSize", v)} />
+                    <Chip label="Date" hint="Execution date in the header" on={options.showDate} onChange={(v) => set("showDate", v)} />
+                    <Chip label="Username" hint={`${displayName} @${handle}`} on={options.showUsername} onChange={(v) => set("showUsername", v)} />
+                    <Chip label="Logo" hint="Realm mark at the top" on={options.showLogo} onChange={(v) => set("showLogo", v)} />
+                    <Chip label="% not $" hint="Show return on risk instead of the dollar amount" on={options.hideAmount} onChange={(v) => set("hideAmount", v)} />
+                    <Chip
+                      label="Price line"
+                      hint={
+                        !priceLine
+                          ? "Needs entry and exit prices on the trade"
+                          : lineBusy
+                            ? "Loading the candles…"
+                            : priceLine.kind === "market"
+                              ? "Thin line from the real candles, with entry and exit markers"
+                              : priceLine.kind === "traced"
+                                ? "Thin line read off your chart screenshot (every swing and wick), with the entry and exit markers from its buy / sell arrows"
+                                : "A made-up, market-like path through your entry and exit prices, labelled illustrative. Real candles need entry and exit times and a supported futures contract; a chart screenshot with buy / sell arrows works too"
+                      }
+                      on={options.showLine}
+                      onChange={(v) => set("showLine", v)}
+                    />
+                    <Chip label="Chart" hint="Your chart screenshot as the backdrop" on={options.showChart} onChange={(v) => set("showChart", v)} />
+                    {options.showChart && <Chip label="Blur chart" hint="Keep the vibe, hide the levels" on={options.blurChart} onChange={(v) => set("blurChart", v)} />}
+                  </div>
+                </section>
+              )}
+            </div>
+
+            <section className="ss-export">
+              <Cap>Export</Cap>
+              <Button onClick={handleCopy} disabled={busy} className="ss-primary h-12 w-full justify-center gap-2 text-sm">
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Copy className="h-4 w-4" />}
                 Copy image
               </Button>
               <div className="grid grid-cols-2 gap-2">
-                <Button onClick={handleDownload} disabled={busy} variant="outline" className="ss-btn h-9 justify-center gap-1.5 text-xs">
+                <Button onClick={handleDownload} disabled={busy} variant="outline" className="ss-btn h-10 justify-center gap-1.5 text-xs">
                   <Download className="h-3.5 w-3.5" /> PNG
                 </Button>
-                <Button onClick={handleVideo} disabled={busy} variant="outline" className="ss-btn h-9 justify-center gap-1.5 text-xs" title="HD 1080p video with your sound">
+                <Button onClick={handleVideo} disabled={busy} variant="outline" className="ss-btn h-10 justify-center gap-1.5 text-xs" title="HD 1080p video with your sound">
                   {busy && status ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Video className="h-3.5 w-3.5" />} MP4 video
                 </Button>
               </div>
@@ -965,7 +1083,7 @@ function Chip({ label, hint, on, onChange }: { label: string; hint?: string; on:
       title={hint}
       aria-pressed={on}
       onClick={() => onChange(!on)}
-      className="ss-opt h-9 justify-start gap-2 px-3 text-left text-xs font-medium"
+      className="ss-opt ss-chip h-8 justify-start gap-2 px-3 text-left text-xs font-medium"
     >
       <span className="ss-dot h-1.5 w-1.5 shrink-0 rounded-full" />
       <span className="truncate">{label}</span>
