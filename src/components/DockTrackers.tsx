@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, useLayoutEffect } from "react";
 import { DockArt, drawerShape } from "@/components/DockArt";
 import { getActiveAccountId, isAllAccounts, loadAccounts, onAccountsChange, setActiveAccountId, type Account } from "@/lib/accounts";
 import { computeRuleState, hasRules, type RuleState } from "@/lib/account-rules";
@@ -303,8 +303,16 @@ function PullDock({ side, open, out, held, nub, meters, stats }: { side: Side; o
   const height = SHORT + GROW_Y * p;
   const shape = drawerShape((GROW_X * p) / UNIT, (GROW_Y * p) / UNIT);
   const edge = side === "left" ? "left" : "right";
+  // the page moves over by exactly as much as the dock has come out, and spreads back as it goes in
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const room = root.current?.closest<HTMLElement>(".sd-room");
+    if (!room) return;
+    room.style.setProperty(`--sd-push-${side}`, `${GROW_X * p}rem`);
+    return () => { room.style.removeProperty(`--sd-push-${side}`); };
+  }, [p, side]);
   return (
-    <div className={`sdx sdx-${side}`} data-open={open} data-out={out} data-drag={held !== null || undefined}>
+    <div ref={root} className={`sdx sdx-${side}`} data-open={open} data-out={out} data-drag={held !== null || undefined}>
       <div className="sdx-drawer" style={{ width: `${width}rem`, height: `${height}rem`, top: `${-7.7 - (GROW_Y * p) / 2}rem` }}>
         <svg className="sdx-shell" viewBox={`0 0 ${shape.width} ${shape.height}`} preserveAspectRatio="none" aria-hidden focusable="false">
           <DockArt shape={shape} side={side} />
@@ -370,14 +378,12 @@ export function DockTrackers() {
     onClick: (e) => { if (e.detail === 0) pull(s, !wide[s]); },
   });
 
+  // a pulled dock stays out while the page beside it is used; Escape puts both back
   useEffect(() => {
     if (!wide.left && !wide.right) return;
-    const shut = () => setWide({ left: false, right: false });
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") shut(); };
-    const press = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest?.(".sdx")) shut(); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) setWide({ left: false, right: false }); };
     window.addEventListener("keydown", key);
-    window.addEventListener("pointerdown", press);
-    return () => { window.removeEventListener("keydown", key); window.removeEventListener("pointerdown", press); };
+    return () => window.removeEventListener("keydown", key);
   }, [wide]);
 
   const side = (s: Side) => {

@@ -5913,9 +5913,15 @@ html.light-canvas .isl .isl-chip:hover, html.light-canvas .isl .isl-chip[data-st
 html:not(.light-canvas) .sdx { --nm-rim: rgba(255, 255, 255, .16); --nm-shade: rgba(0, 0, 0, .65); }
 
 @media screen and (min-width: 1000px) and (hover: hover) and (pointer: fine) {
-  /* pages keep clear of the docks */
-  .sd-room { padding-inline: 3.5rem; }
+  /* pages keep clear of the docks, and move over further while one is pulled out */
+  .sd-room { padding-left: calc(3.5rem + var(--sd-push-left)); padding-right: calc(3.5rem + var(--sd-push-right)); }
+  /* with the docks away, the dashboard spreads over the whole width between them */
+  .sd-room .sd-wide { max-width: none; }
+  /* and its month card widens and narrows with the room it has */
+  .sd-room .sd-stretch { max-width: max(37.5rem, 62%); }
 }
+@property --sd-push-left { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --sd-push-right { syntax: "<length>"; inherits: false; initial-value: 0px; }
 .sd-body { fill: var(--nm-face); stroke: var(--nm-rim); stroke-width: 9; pointer-events: visiblePainted; }
 @keyframes sd-fade { from { opacity: 0; } to { opacity: 1; } }
 /* a white light comes on beneath the edge, over the soft shade that lifts the shape off the page */
