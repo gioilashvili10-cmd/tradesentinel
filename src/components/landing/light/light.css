@@ -1105,3 +1105,10 @@ html body .es .es-show .es-slab.es-folder::before, html body .es .es-show .es-sl
 .es-folder .es-folder-line.is-l { left: 2rem; width: calc(var(--tl) - 2rem - .875rem); }
 .es-folder .es-folder-line.is-r { left: calc(var(--tl) + var(--tw) + .875rem); right: 2rem; }
 @media (max-width: 640px) { .es .es-show { margin-top: -8svh; } html body .es .es-show .es-slab.es-folder { border-radius: 1.5rem; --tl: 9%; } }
+
+/* ---------- Platforms: plain white, no cream tint; cards and shadows in neutral greys ---------- */
+html body .es .es-plats { background: #fff; }
+html body .es .es-plats .es-plat { background: linear-gradient(178deg, #ffffff 0%, #fbfbfc 55%, #f5f6f8 100%);
+  box-shadow: inset 0 calc(var(--k) * 2px) calc(var(--k) * 2px) #fff, inset 0 calc(var(--k) * -6px) calc(var(--k) * 10px) rgba(70, 76, 96, .06), inset calc(var(--k) * -4px) 0 calc(var(--k) * 8px) rgba(70, 76, 96, .045),
+    0 calc(var(--k) * 3px) calc(var(--k) * 6px) rgba(30, 34, 52, .06), 0 calc(var(--k) * 15px) calc(var(--k) * 30px) calc(var(--k) * -6px) rgba(30, 34, 52, .16), 0 0 0 1px rgba(30, 34, 52, .035); }
+html body .es .es-plats .es-plats-pill { background: #fff; box-shadow: 0 0 0 1px rgba(30, 34, 52, .05), 0 3px 6px rgba(30, 34, 52, .06), 0 12px 22px -8px rgba(30, 34, 52, .16); }
