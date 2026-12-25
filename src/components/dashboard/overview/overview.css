@@ -60,10 +60,19 @@ html.light-canvas .db-wrap .premium-card.db-card { --card-shadow-hover: var(--ca
   .db-col { display: contents; }
   .db-traj { order: 1; } .db-radar-card { order: 2; } .db-play { order: 3; } .db-recent-card { order: 4; } .db-news { order: 5; }
 }
-@container (min-width: 44rem) { .db-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .db-col-b { grid-column: 1 / -1; order: -1; } }
-@container (min-width: 64rem) { .db-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.48fr) minmax(0, 1fr); } .db-col-b { grid-column: auto; order: 0; } }
+/* side by side, the cards share rows, so their tops and bottoms line up and the playbook runs the full height beside them */
+@container (min-width: 44rem) {
+  .db-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "traj traj" "recent recent" "radar play" "news play"; align-items: stretch; }
+  .db-col { display: contents; }
+  .db-traj { grid-area: traj; } .db-recent-card { grid-area: recent; } .db-radar-card { grid-area: radar; } .db-news { grid-area: news; } .db-play { grid-area: play; }
+}
+@container (min-width: 64rem) {
+  .db-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.48fr) minmax(0, 1fr); grid-template-areas: "radar traj play" "news recent play"; }
+}
+/* a card given more height than it needs puts it to use */
+.db-traj, .db-radar-card, .db-play { display: flex; flex-direction: column; }
 
-.db-radar { display: block; width: 100%; max-width: 22rem; margin: 0.5rem auto 0; overflow: visible; }
+.db-radar { display: block; width: 100%; max-width: 22rem; margin: auto; padding-top: 0.5rem; overflow: visible; }
 .db-radar .db-web { fill: none; stroke: rgba(var(--theme-text-rgb), .14); stroke-width: 0.8; }
 .db-radar .db-shape { fill: color-mix(in srgb, var(--db-up) 18%, transparent); stroke: var(--db-up); stroke-width: 1.8; stroke-linejoin: round; }
 .db-radar .db-dot { fill: var(--db-up); }
@@ -74,9 +83,9 @@ html.light-canvas .db-wrap .premium-card.db-card { --card-shadow-hover: var(--ca
 .db-traj-total span { font-size: 0.75rem; color: var(--db-soft); }
 .db-traj-total em { font-style: normal; font-weight: 600; color: var(--db-up); }
 .db-traj-total em[data-neg] { color: var(--db-down); }
-.db-bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: 1.125rem; }
+.db-bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); flex: 1; margin-top: 1.125rem; }
 .db-bar { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; outline: none; }
-.db-track { display: flex; align-items: flex-end; width: 1.6875rem; max-width: 80%; height: 9rem; border-radius: 1rem; overflow: hidden; background: linear-gradient(90deg, rgba(var(--theme-text-rgb), .1), rgba(var(--theme-text-rgb), .04) 45%, rgba(var(--theme-text-rgb), .09)); }
+.db-track { display: flex; align-items: flex-end; width: 1.6875rem; max-width: 80%; flex: 1; min-height: 9rem; border-radius: 1rem; overflow: hidden; background: linear-gradient(90deg, rgba(var(--theme-text-rgb), .1), rgba(var(--theme-text-rgb), .04) 45%, rgba(var(--theme-text-rgb), .09)); }
 .db-track i { display: block; width: 100%; border-radius: 1rem; background: linear-gradient(180deg, color-mix(in srgb, var(--db-ink) 96%, rgb(var(--bg-rgb))), color-mix(in srgb, var(--db-ink) 74%, rgb(var(--bg-rgb)))); }
 .db-track i[data-neg] { background: linear-gradient(180deg, var(--db-down), color-mix(in srgb, var(--db-down) 65%, rgb(var(--bg-rgb)))); }
 .db-bar:focus-visible .db-track { outline: 2px solid rgb(var(--theme-ui-rgb)); outline-offset: 2px; }
@@ -89,6 +98,8 @@ html.light-canvas .db-wrap .premium-card.db-card { --card-shadow-hover: var(--ca
 .db-tip b { font-size: 0.8125rem; }
 
 .db-strats { margin-top: 0.875rem; display: grid; gap: 0.875rem; }
+/* the summary and buttons stay at the foot of the playbook, however tall it stands */
+.db-play :is(.db-strats, .db-empty) { margin-bottom: 1rem; }
 .db-strats li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 0.875rem; text-align: right; font-variant-numeric: tabular-nums; }
 .db-strats li > div:first-child { text-align: left; min-width: 0; }
 .db-strats b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78125rem; font-weight: 600; }
@@ -102,7 +113,7 @@ html.light-canvas .db-wrap .premium-card.db-card { --card-shadow-hover: var(--ca
 .db-meter[data-i="3"] i { background: color-mix(in srgb, var(--db-up) 20%, #3b6ea8); }
 .db-play h3 { font-size: 0.875rem; }
 .db-play .db-pick { padding: 0 0.5rem; }
-.db-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.375rem; margin-top: 1rem; padding: 0.4375rem 0.625rem; border: 1px solid var(--db-line); border-radius: 0.5rem; background: rgba(var(--theme-text-rgb), .03); font-size: 0.65625rem; }
+.db-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.375rem; margin-top: auto; padding: 0.4375rem 0.625rem; border: 1px solid var(--db-line); border-radius: 0.5rem; background: rgba(var(--theme-text-rgb), .03); font-size: 0.65625rem; }
 .db-foot svg { width: 0.8125rem; height: 0.8125rem; opacity: .7; }
 .db-foot span + span::before { content: "•"; margin-right: 0.375rem; opacity: .5; }
 .db-actions { display: flex; flex-wrap: wrap; gap: 0.625rem; margin-top: 0.75rem; }
