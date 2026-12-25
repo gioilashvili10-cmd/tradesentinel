@@ -1,0 +1,123 @@
+/**
+ * The real candles around one logged trade, for the chart on the Trade Log.
+ *
+ * Genuine data only, from the same two sources as the share card: the Databento history (through `/api/bars`, cached in the
+ * browser) for older days, the backtester's live source for the last weeks. When there are no candles, or they do not contain
+ * the prices the trader logged, the caller is told why and draws no chart: nothing is made up.
+ */
+import { csvToBars, databentoSymbol, MICRO_START, MICRO_TWIN } from "@/lib/backtest/databento";
+import type { Bar } from "@/lib/backtest/core";
+import { etToUtc } from "@/lib/news-impact";
+import { fetchCsv, lineSymbol, toMinutes, type RecentBars } from "@/lib/tradeLine";
+import type { Trade } from "@/lib/trades";
+
+const MIN = 60_000;
+const DAY = 86_400_000;
+
+export type CandleFail = "no_time" | "no_symbol" | "no_data" | "mismatch";
+export type CandleResult =
+  | { ok: true; bars: Bar[]; stepMin: number; entryT: number; exitT: number | null }
+  | { ok: false; reason: CandleFail };
+
+const price = (v: unknown): number | undefined => {
+  const n = typeof v === "number" ? v : parseFloat(String(v ?? ""));
+  return Number.isFinite(n) ? n : undefined;
+};
+
+/** Join 1-minute bars into bigger ones, on round multiples of the step. */
+export function aggregate(bars: Bar[], stepMin: number): Bar[] {
+  if (stepMin <= 1) return bars;
+  const ms = stepMin * MIN;
+  const out: Bar[] = [];
+  for (const b of bars) {
+    const t = Math.floor(b.t / ms) * ms;
+    const last = out[out.length - 1];
+    if (last && last.t === t) {
+      last.h = Math.max(last.h, b.h);
+      last.l = Math.min(last.l, b.l);
+      last.c = b.c;
+      last.v = (last.v ?? 0) + (b.v ?? 0);
+    } else out.push({ t, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v });
+  }
+  return out;
+}
+
+async function load(trade: Trade, token: string | undefined, recent: RecentBars | undefined): Promise<CandleResult> {
+  const symbol0 = lineSymbol(trade.ticker);
+  if (!symbol0) return { ok: false, reason: "no_symbol" };
+  const day = /^\d{4}-\d{2}-\d{2}/.exec(trade.datetime ?? "")?.[0];
+  const a = toMinutes(trade.entryTime);
+  if (!day || a === null) return { ok: false, reason: "no_time" };
+  const b = toMinutes(trade.exitTime);
+  const entryT = etToUtc(day, Math.floor(a / 60), a % 60);
+  if (!Number.isFinite(entryT)) return { ok: false, reason: "no_time" };
+  let held = b === null ? 0 : b - a;
+  if (held < 0) held += 24 * 60; // crossed midnight
+  const exitT = b === null ? null : entryT + held * MIN;
+
+  const before = Math.min(240, Math.max(60, Math.round(held * 0.75)));
+  const after = Math.min(180, Math.max(45, Math.round(held * 0.5)));
+  const t0 = entryT - before * MIN;
+  const t1 = (exitT ?? entryT) + after * MIN;
+  const inWindow = (all: Bar[]) => all.filter((x) => x.t + MIN > t0 && x.t < t1);
+
+  const dayMs = Date.parse(`${day}T00:00:00Z`);
+  const old = dayMs <= Date.now() - 3 * DAY;
+  const symbol = day < MICRO_START && MICRO_TWIN[symbol0] ? MICRO_TWIN[symbol0] : symbol0;
+  let bars: Bar[] = [];
+  if (old && databentoSymbol(symbol)) {
+    const csv = await fetchCsv(symbol, day, 3, token);
+    if (csv) bars = inWindow(csvToBars(csv, 1));
+  }
+  if (bars.length < 10 && recent) {
+    const age = Date.now() - entryT;
+    const range = age < 4.5 * DAY ? "5d" : age < 13 * DAY ? "2w" : age < 27 * DAY ? "4w" : null;
+    if (range) {
+      const got = await recent(symbol0, range).catch(() => null);
+      if (got) bars = inWindow(got);
+    }
+  }
+  if (bars.length < 10) return { ok: false, reason: "no_data" };
+
+  // the logged prices must sit on these candles (0.1% room for the contract month), otherwise it is not this trade's market
+  const fits = (p: number | undefined, at: number) => {
+    if (p === undefined) return true;
+    const near = bars.filter((x) => Math.abs(x.t - at) <= 2 * MIN);
+    if (!near.length) return false;
+    return p >= Math.min(...near.map((x) => x.l)) - p * 0.001 && p <= Math.max(...near.map((x) => x.h)) + p * 0.001;
+  };
+  if (!fits(price(trade.entryPrice), entryT) || (exitT !== null && !fits(price(trade.exitPrice), exitT))) return { ok: false, reason: "mismatch" };
+
+  const stepMin = [1, 2, 3, 5, 10, 15, 30].find((s) => bars.length / s <= 170) ?? 60;
+  return { ok: true, bars: aggregate(bars, stepMin), stepMin, entryT, exitT };
+}
+
+/* one request per trade per visit, and only a couple at a time (the list asks for every row it shows) */
+const memo = new Map<string, Promise<CandleResult>>();
+let running = 0;
+const waiting: Array<() => void> = [];
+async function slot<T>(job: () => Promise<T>): Promise<T> {
+  if (running >= 2) await new Promise<void>((r) => waiting.push(r));
+  running++;
+  try {
+    return await job();
+  } finally {
+    running--;
+    waiting.shift()?.();
+  }
+}
+
+export const candleKey = (t: Trade) => `${t.id}|${t.ticker}|${t.datetime}|${t.entryTime}|${t.exitTime}|${t.entryPrice}|${t.exitPrice}`;
+
+export function loadTradeCandles(trade: Trade, token: () => Promise<string | undefined>, recent?: RecentBars): Promise<CandleResult> {
+  const key = candleKey(trade);
+  const hit = memo.get(key);
+  if (hit) return hit;
+  const run = slot(async () => load(trade, await token(), recent)).catch((): CandleResult => ({ ok: false, reason: "no_data" }));
+  memo.set(key, run);
+  // a failed load may work later (a weak connection): do not keep it
+  void run.then((r) => {
+    if (!r.ok && r.reason === "no_data") window.setTimeout(() => memo.delete(key), 60_000);
+  });
+  return run;
+}

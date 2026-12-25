@@ -13,10 +13,10 @@ import {
 import { MetricCard } from "@/components/journal/MetricCard";
 import { TradesTable } from "@/components/journal/TradesTable";
 import { TradesGrid } from "@/components/journal/TradesGrid";
+import { SplitView } from "@/components/journal/log/SplitView";
 import { TradesMobileList } from "@/components/journal/TradesMobileList";
 import { MobileActionBar } from "@/components/journal/MobileActionBar";
 import { AddTradeForm } from "@/components/journal/AddTradeForm";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -35,6 +35,7 @@ import { getActiveAccountId, isAllAccounts, setActiveAccountId, onAccountsChange
 import {
   Activity,
   ArrowUpRight,
+  Columns2,
   LayoutGrid,
   List,
   Percent,
@@ -79,7 +80,7 @@ function LogTradePage() {
   const [addOpen, setAddOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState<"date" | "pnl" | "rr">("date");
-  const [view, setView] = useState<"grid" | "list">("grid");
+  const [view, setView] = useState<"split" | "list" | "grid">("split");
   const [outcome, setOutcome] = useState<"all" | "Win" | "Loss" | "Break-Even" | "Partials">("all");
   const [prefill, setPrefill] = useState<Partial<Trade> | undefined>();
   const [reviewTrade, setReviewTrade] = useState<Trade | null>(null);
@@ -117,8 +118,9 @@ function LogTradePage() {
     sync();
     setHydrated(true);
     try {
-      const saved = window.localStorage.getItem("ts-journal-view");
-      if (saved === "grid" || saved === "list") setView(saved);
+      // a new key: everyone starts on the split view, and a choice made from now on is kept
+      const saved = window.localStorage.getItem("ts-journal-layout");
+      if (saved === "split" || saved === "grid" || saved === "list") setView(saved);
     } catch { /* ignore */ }
     const raf = requestAnimationFrame(() => setMounted(true));
     const onKey = (e: KeyboardEvent) => {
@@ -145,10 +147,10 @@ function LogTradePage() {
     };
   }, []);
 
-  const changeView = useCallback((v: "grid" | "list") => {
+  const changeView = useCallback((v: "split" | "list" | "grid") => {
     setView(v);
     try {
-      syncedSet("ts-journal-view", v);
+      syncedSet("ts-journal-layout", v);
     } catch { /* ignore */ }
   }, []);
 
@@ -220,7 +222,7 @@ function LogTradePage() {
     if (outcome !== "all") list = list.filter((t) => t.status === outcome);
     if (q) {
       list = list.filter((t) =>
-        [t.ticker, t.notes, t.emotion, t.session, ...(t.confluences || []), ...(t.psychTags || [])]
+        [t.ticker, t.notes, t.emotion, t.session, t.direction, t.status, ...(t.confluences || []), ...(t.psychTags || [])]
           .filter(Boolean)
           .some((v) => String(v).toLowerCase().includes(q)),
       );
@@ -311,87 +313,109 @@ function LogTradePage() {
       />
 
       <div
-        className={`relative mx-auto w-full max-w-7xl px-4 py-8 pb-28 sm:px-6 md:pb-8 transition-all duration-500 ease-out ${
+        className={`relative mx-auto w-full max-w-7xl px-4 py-5 pb-28 sm:px-6 md:pb-8 transition-all duration-500 ease-out ${
           mounted
             ? "opacity-100 translate-y-0"
             : "opacity-0 translate-y-4"
         }`}
       >
-        {/* Header */}
-        <div className="mb-6 flex flex-wrap items-center justify-end gap-4">
-          <h1 className="sr-only">Realm</h1>
-          <Button
-            onClick={handleAddClick}
-            className="bg-primary text-primary-foreground shadow-[0_0_1.25rem_-0.25rem_rgba(var(--theme-ui-rgb),calc(0.5*var(--glow)))] hover:bg-primary/90"
-          >
-            <Plus className="h-4 w-4" /> Add Trade
-          </Button>
+        {/* Header: title, outcome filters, search and the view switch */}
+        <div className="tl tl-top">
+          <div className="tl-titlerow">
+            <h1>
+              Trade Log <span>• {trades.length} trade{trades.length === 1 ? "" : "s"}</span>
+            </h1>
+            <Button onClick={handleAddClick} size="sm" className="tl-new">
+              <Plus className="h-4 w-4" /> Add Trade
+            </Button>
+          </div>
+          <div className="tl-bar">
+            <div className="tl-chips" role="group" aria-label="Filter by result">
+              {(["all", "Win", "Loss", "Break-Even", "Partials"] as const).map((key) => (
+                <button key={key} type="button" data-k={key} onClick={() => setOutcome(key)} aria-pressed={outcome === key} className="tl-chip">
+                  {key === "all" ? "All" : key === "Win" ? "Wins" : key === "Loss" ? "Losses" : key}
+                  <span>{outcomeCounts[key]}</span>
+                </button>
+              ))}
+            </div>
+            <div className="tl-search">
+              <Search />
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search symbol, setup, tags..." aria-label="Search trades" />
+              {query && (
+                <button type="button" onClick={() => setQuery("")} aria-label="Clear search">
+                  <X />
+                </button>
+              )}
+            </div>
+            <div className="tl-views" role="group" aria-label="View">
+              {([["list", List, "List"], ["split", Columns2, "Split View"], ["grid", LayoutGrid, "Grid"]] as const).map(([id, Icon, label]) => (
+                <button key={id} type="button" onClick={() => changeView(id)} aria-pressed={view === id}>
+                  <Icon /> {label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
-        {/* Top stats */}
-        <section aria-label="Performance" className="mb-6">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
-            <MetricCard
-              label="Total Trades"
-              value={m.total}
-              sub="All logged"
-              icon={<Activity className="h-4 w-4" />}
-            />
-            <MetricCard
-              label="Win Rate"
-              value={`${m.winRate.toFixed(1)}%`}
-              sub={`${m.wins}W · ${m.losses}L`}
-              tone="accent"
-              icon={<Percent className="h-4 w-4" />}
-            />
-            <MetricCard
-              label="Avg P&L"
-              value={fmtMoney(avgPnL)}
-              sub="Per trade"
-              tone={avgPnL >= 0 ? "positive" : "negative"}
-              icon={<ArrowUpRight className="h-4 w-4" />}
-            />
-            <MetricCard
-              label="Expectancy"
-              value={`${m.avgRR >= 0 ? "+" : ""}${m.avgRR.toFixed(2)}R`}
-              sub="Avg R per trade"
-              icon={<Scale className="h-4 w-4" />}
-            />
-            <MetricCard
-              label="Total P&L"
-              value={fmtMoney(m.netPnL)}
-              sub="Net"
-              tone={m.netPnL >= 0 ? "positive" : "negative"}
-              icon={<Wallet className="h-4 w-4" />}
-            />
-          </div>
-        </section>
+        <PartialsFixBanner trades={trades} onUpdate={handleUpdateTrade} />
 
-        {/* Controls */}
-        <section className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative w-full sm:max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search trades, symbols, tags…"
-              className="h-11 rounded-full border-foreground/10 bg-foreground/[0.05] pl-10 pr-9 backdrop-blur-xl"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery("")}
-                aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/10 hover:text-foreground"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
+        {view === "split" ? (
+          <div className="tl">
+            {hydrated && (
+              <SplitView
+                trades={filtered}
+                all={trades}
+                sort={sortBy}
+                onSort={setSortBy}
+                onDelete={handleDeleteTrade}
+                onUpdate={handleUpdateTrade}
+                onDuplicate={handleDuplicateTrade}
+              />
             )}
           </div>
-          <div className="flex items-center gap-2">
-            <span className="hidden text-xs uppercase tracking-widest text-muted-foreground sm:inline">
-              Sort by
-            </span>
+        ) : (
+          <>
+          {/* Top stats */}
+          <section aria-label="Performance" className="mb-6">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+              <MetricCard
+                label="Total Trades"
+                value={m.total}
+                sub="All logged"
+                icon={<Activity className="h-4 w-4" />}
+              />
+              <MetricCard
+                label="Win Rate"
+                value={`${m.winRate.toFixed(1)}%`}
+                sub={`${m.wins}W · ${m.losses}L`}
+                tone="accent"
+                icon={<Percent className="h-4 w-4" />}
+              />
+              <MetricCard
+                label="Avg P&L"
+                value={fmtMoney(avgPnL)}
+                sub="Per trade"
+                tone={avgPnL >= 0 ? "positive" : "negative"}
+                icon={<ArrowUpRight className="h-4 w-4" />}
+              />
+              <MetricCard
+                label="Expectancy"
+                value={`${m.avgRR >= 0 ? "+" : ""}${m.avgRR.toFixed(2)}R`}
+                sub="Avg R per trade"
+                icon={<Scale className="h-4 w-4" />}
+              />
+              <MetricCard
+                label="Total P&L"
+                value={fmtMoney(m.netPnL)}
+                sub="Net"
+                tone={m.netPnL >= 0 ? "positive" : "negative"}
+                icon={<Wallet className="h-4 w-4" />}
+              />
+            </div>
+          </section>
+
+            <div className="mb-4 flex items-center justify-end gap-2">
+              <span className="text-xs uppercase tracking-widest text-muted-foreground">Sort by</span>
             <Select value={sortBy} onValueChange={(v) => setSortBy(v as typeof sortBy)}>
               <SelectTrigger className="h-10 w-[8.125rem] rounded-full border-foreground/10 bg-foreground/[0.05] backdrop-blur-xl">
                 <SelectValue />
@@ -402,110 +426,48 @@ function LogTradePage() {
                 <SelectItem value="rr">R:R</SelectItem>
               </SelectContent>
             </Select>
-            <div role="group" aria-label="View" className="relative ml-2 inline-flex rounded-full border border-foreground/10 bg-foreground/[0.04] p-1 shadow-[inset_0_1px_2px_rgba(0,0,0,0.35)]">
-              <span
-                aria-hidden
-                className="pointer-events-none absolute left-1 top-1 h-8 w-10 rounded-full transition-transform duration-500 [transition-timing-function:cubic-bezier(.34,1.45,.64,1)] motion-reduce:transition-none"
-                style={{
-                  transform: `translateX(${view === "grid" ? 0 : 100}%)`,
-                  background: "linear-gradient(180deg, rgba(var(--tint-rgb),0.95), rgba(var(--tint-rgb),0.78))",
-                  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.55), 0 0.25rem 0.625rem -0.25rem rgba(0,0,0,0.7)",
-                }}
+            </div>
+
+          {/* Trades */}
+          <section className="mt-2">
+            {isMobile ? (
+              <TradesMobileList
+                trades={shown}
+                onDelete={handleDeleteTrade}
+                onUpdate={handleUpdateTrade}
+                onDuplicate={handleDuplicateTrade}
+                onBulkDelete={handleBulkDelete}
               />
-              {([["grid", LayoutGrid, "Grid view"], ["list", List, "List view"]] as const).map(([id, Icon, label]) => (
+            ) : view === "grid" ? (
+              <TradesGrid
+                trades={shown}
+                onDelete={handleDeleteTrade}
+                onUpdate={handleUpdateTrade}
+                onDuplicate={handleDuplicateTrade}
+              />
+            ) : (
+              <TradesTable
+                trades={shown}
+                onDelete={handleDeleteTrade}
+                onUpdate={handleUpdateTrade}
+                onDuplicate={handleDuplicateTrade}
+                onBulkDelete={handleBulkDelete}
+              />
+            )}
+            {hasMore && (
+              <div ref={moreRef} className="flex items-center justify-center py-6">
                 <button
-                  key={id}
                   type="button"
-                  onClick={() => changeView(id)}
-                  aria-label={label}
-                  aria-pressed={view === id}
-                  className={`relative z-10 flex h-8 w-10 items-center justify-center rounded-full transition-[color,transform] duration-300 active:scale-90 ${
-                    view === id ? "text-[rgb(var(--bg-rgb))]" : "text-muted-foreground hover:text-foreground"
-                  }`}
+                  onClick={() => setVisibleCount((c) => c + 24)}
+                  className="rounded-full border border-white/12 bg-white/[0.04] px-5 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-white/[0.09] hover:text-foreground"
                 >
-                  <Icon className="h-4 w-4" />
+                  Show more · {filtered.length - shown.length} left
                 </button>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <PartialsFixBanner trades={trades} onUpdate={handleUpdateTrade} />
-
-        {/* Outcome filters */}
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          {(["all", "Win", "Loss", "Break-Even", "Partials"] as const).map((key) => {
-            const active = outcome === key;
-            const label =
-              key === "all" ? "All" : key === "Break-Even" || key === "Partials" ? key : key + "s";
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setOutcome(key)}
-                aria-pressed={active}
-                className={`jn-chip inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold ${
-                  active
-                    ? "border-primary/40 bg-primary/15 text-primary shadow-[0_0_1.125rem_-0.375rem_rgba(var(--theme-ui-rgb),calc(0.7*var(--glow)))]"
-                    : "border-foreground/10 bg-foreground/[0.04] text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground"
-                }`}
-              >
-                {label}
-                <span className="metric-num rounded-full bg-foreground/10 px-1.5 text-[0.625rem] leading-4">
-                  {outcomeCounts[key]}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Trades */}
-        <section className="mt-2">
-          <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
-              Trade Log
-            </h2>
-            <span className="text-xs text-muted-foreground">
-              {filtered.length} entr{filtered.length === 1 ? "y" : "ies"}
-            </span>
-          </div>
-          {isMobile ? (
-            <TradesMobileList
-              trades={shown}
-              onDelete={handleDeleteTrade}
-              onUpdate={handleUpdateTrade}
-              onDuplicate={handleDuplicateTrade}
-              onBulkDelete={handleBulkDelete}
-            />
-          ) : view === "grid" ? (
-            <TradesGrid
-              trades={shown}
-              onDelete={handleDeleteTrade}
-              onUpdate={handleUpdateTrade}
-              onDuplicate={handleDuplicateTrade}
-            />
-          ) : (
-            <TradesTable
-              trades={shown}
-              onDelete={handleDeleteTrade}
-              onUpdate={handleUpdateTrade}
-              onDuplicate={handleDuplicateTrade}
-              onBulkDelete={handleBulkDelete}
-            />
-          )}
-          {hasMore && (
-            <div ref={moreRef} className="flex items-center justify-center py-6">
-              <button
-                type="button"
-                onClick={() => setVisibleCount((c) => c + 24)}
-                className="rounded-full border border-white/12 bg-white/[0.04] px-5 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-white/[0.09] hover:text-foreground"
-              >
-                Show more · {filtered.length - shown.length} left
-              </button>
-            </div>
-          )}
-        </section>
-
+              </div>
+            )}
+          </section>
+          </>
+        )}
 
         {trades.length === 0 ? (
           <Card className="mt-6 border-dashed border-border/60 bg-card/40 p-10 text-center backdrop-blur">
