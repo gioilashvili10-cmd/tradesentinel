@@ -71,6 +71,11 @@ export const CARD_MOTIONS: { id: CardMotion; name: string; hint: string }[] = [
   { id: "off", name: "Off", hint: "Cards stay still" },
 ];
 
+/** Card corner rounding in px (at full desktop size). 0 = the look's own rounding, untouched. */
+export const CARD_RADIUS = { min: 8, max: 32 };
+export type CardDepth = "flat" | "subtle" | "elevated";
+export type Density = "compact" | "comfortable" | "spacious";
+
 export interface DisplayPrefs {
   /** Surface of every card: themed glass (default) or flat clean. */
   cardStyle: CardStyle;
@@ -85,6 +90,16 @@ export interface DisplayPrefs {
   winRateStyle: WinRateStyle;
   /** Look of the other stat tiles (Expectancy, Max Win …). */
   statStyle: WinRateStyle;
+  cardRadius: number;
+  /** How see-through cards are, 0 (solid) – 100 (glass). */
+  cardFrost: number;
+  cardDepth: CardDepth;
+  /** Size of the whole interface. */
+  density: Density;
+  /** The two panels at the screen edges on the dashboard. */
+  sideDocks: boolean;
+  /** Keep every page icon visible in the top bar. */
+  barOpen: boolean;
   /** Ink of the big P&L figure (losses keep the loss colour). */
   pnlInk: PnlInk;
 }
@@ -93,12 +108,15 @@ export type PnlInk = "green" | "violet" | "black"; // "violet" is shown as Indig
 
 const KEY = "ts:display-prefs:v1";
 /* Default look for everyone who has not chosen their own: solid tiles, still cards, badge win rate, segment tiles, radar score. */
-const DEFAULTS: DisplayPrefs = { numFontAll: "default", numFonts: {}, winRateStyle: "badge", statStyle: "segments", cardStyle: "solid", cardMotion: "off", scoreStyle: "radar", pnlInk: "green" };
+const DEFAULTS: DisplayPrefs = { cardRadius: 0, cardFrost: 0, cardDepth: "subtle", density: "comfortable", sideDocks: true, barOpen: false, numFontAll: "default", numFonts: {}, winRateStyle: "badge", statStyle: "segments", cardStyle: "solid", cardMotion: "off", scoreStyle: "radar", pnlInk: "green" };
 const EVT = "ts:display-prefs-change";
 
 const fontIds = new Set(NUM_FONTS.map((f) => f.id));
 const styleIds = new Set(WIN_RATE_STYLES.map((s) => s.id));
 const pageKeys = new Set(PAGES.map((p) => p.key));
+
+const within = (n: unknown, lo: number, hi: number, fallback: number) =>
+  typeof n === "number" && Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : fallback;
 
 function sanitize(raw: unknown): DisplayPrefs {
   const r = (raw ?? {}) as Partial<DisplayPrefs>;
@@ -117,6 +135,12 @@ function sanitize(raw: unknown): DisplayPrefs {
     statStyle: styleIds.has(r.statStyle as WinRateStyle) ? (r.statStyle as WinRateStyle) : DEFAULTS.statStyle,
     winRateStyle: styleIds.has(r.winRateStyle as WinRateStyle) ? (r.winRateStyle as WinRateStyle) : DEFAULTS.winRateStyle,
     pnlInk: r.pnlInk === "black" || r.pnlInk === "violet" ? r.pnlInk : DEFAULTS.pnlInk,
+    cardRadius: r.cardRadius ? within(r.cardRadius, CARD_RADIUS.min, CARD_RADIUS.max, 0) : 0,
+    cardFrost: within(r.cardFrost, 0, 100, DEFAULTS.cardFrost),
+    cardDepth: r.cardDepth === "flat" || r.cardDepth === "elevated" ? r.cardDepth : DEFAULTS.cardDepth,
+    density: r.density === "compact" || r.density === "spacious" ? r.density : DEFAULTS.density,
+    sideDocks: r.sideDocks !== false,
+    barOpen: r.barOpen === true,
   };
 }
 
@@ -133,6 +157,12 @@ const canon = (p: DisplayPrefs) =>
     cardMotion: p.cardMotion,
     scoreStyle: p.scoreStyle,
     pnlInk: p.pnlInk,
+    cardRadius: p.cardRadius,
+    cardFrost: p.cardFrost,
+    cardDepth: p.cardDepth,
+    density: p.density,
+    sideDocks: p.sideDocks,
+    barOpen: p.barOpen,
   });
 function loadSavedSnap(): string {
   try {

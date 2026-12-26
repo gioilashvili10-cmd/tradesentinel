@@ -103,6 +103,26 @@ export function DisplayPrefsApplier() {
     root.setAttribute("data-motion", prefs.cardMotion);
     root.classList.toggle("pnl-ink-black", prefs.pnlInk === "black");
     root.classList.toggle("pnl-ink-violet", prefs.pnlInk === "violet");
+    // Card shape and depth: nothing is set at the default value, so the app's own look stays exactly as designed.
+    if (prefs.cardRadius) {
+      root.setAttribute("data-radius", "");
+      root.style.setProperty("--card-radius", `${prefs.cardRadius / 16}rem`);
+    } else {
+      root.removeAttribute("data-radius");
+      root.style.removeProperty("--card-radius");
+    }
+    if (prefs.cardFrost > 0) {
+      root.setAttribute("data-frost", "");
+      root.style.setProperty("--card-frost", String(prefs.cardFrost / 100));
+    } else {
+      root.removeAttribute("data-frost");
+      root.style.removeProperty("--card-frost");
+    }
+    if (prefs.cardDepth === "subtle") root.removeAttribute("data-depth");
+    else root.setAttribute("data-depth", prefs.cardDepth);
+    if (prefs.density === "comfortable") root.removeAttribute("data-density");
+    else root.setAttribute("data-density", prefs.density);
+    root.classList.toggle("bar-open", prefs.barOpen);
     const font = NUM_FONTS.find((f) => f.id === fontForPage(prefs, pageKeyForPath(pathname)));
     if (!font || !font.stack) {
       root.removeAttribute("data-numfont");

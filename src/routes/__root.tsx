@@ -27,6 +27,7 @@ import { IslandToast } from "@/components/IslandToast";
 import { SideDocks } from "@/components/SideDocks";
 import { ThemePreferencesProvider, useThemePreferences } from "@/lib/theme-preferences";
 import { DisplayPrefsApplier } from "@/components/DisplayPrefsApplier";
+import { useDisplayPrefs } from "@/lib/display-prefs";
 import { AppBackdrop } from "@/components/AppBackdrop";
 import { NewsNotifier } from "@/components/NewsNotifier";
 import { useAmbientPerf } from "@/hooks/use-ambient-perf";
@@ -465,7 +466,8 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
   const shownPath = useRouterState({ select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname });
 
   // the side docks belong to the dashboard alone; arriving there mounts them, so they make their entrance each time
-  const sideDocks = shownPath.startsWith("/dashboard");
+  const { prefs: layout } = useDisplayPrefs();
+  const sideDocks = layout.sideDocks && shownPath.startsWith("/dashboard");
 
   // Render the suspension overlay as soon as we know the user is banned.
   // We still mount Toaster so the sign-out button can surface errors.

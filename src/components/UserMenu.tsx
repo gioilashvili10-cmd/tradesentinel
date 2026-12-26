@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { ArrowUpRight, Bug, Crown, Handshake, Lightbulb, LogOut, Palette, Settings, ShieldCheck, Sparkles } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,6 +17,9 @@ import { useSubscription } from "@/hooks/useSubscription";
 import { triggerRenewFlow } from "@/components/SubscriptionGate";
 import { DISCORD_URL, MenuDialogs, type MenuDialog } from "@/components/MenuDialogs";
 import { toast } from "@/lib/island-toast";
+
+/** Fetched the first time it is opened: it carries its own preview of the dashboard. */
+const AppearanceDialog = lazy(() => import("@/components/settings/AppearanceStudio").then((m) => ({ default: m.AppearanceDialog })));
 import { cn } from "@/lib/utils";
 
 const SIGNED_URL_TTL = 60 * 60 * 24 * 365;
@@ -64,6 +67,7 @@ export function UserMenu({ session }: Props) {
   const [displayUrl, setDisplayUrl] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [dialog, setDialog] = useState<MenuDialog>(null);
+  const [looks, setLooks] = useState(false);
   // the menu has to finish closing before a window opens, or the two fight over focus
   const openDialog = (which: MenuDialog) => { setOpen(false); window.setTimeout(() => setDialog(which), 0); };
   useEffect(() => {
@@ -173,7 +177,7 @@ export function UserMenu({ session }: Props) {
             onSelect={(e) => {
               e.preventDefault();
               setOpen(false);
-              navigate({ to: "/settings", search: { tab: "appearance" } });
+              window.setTimeout(() => setLooks(true), 0);
             }}
           >
             <span className={chip}><Palette className="h-3.5 w-3.5" /></span>
@@ -261,6 +265,11 @@ export function UserMenu({ session }: Props) {
         </DropdownMenuContent>
       </DropdownMenu>
       <MenuDialogs which={dialog} userId={session.userId} onClose={() => setDialog(null)} />
+      {looks && (
+        <Suspense fallback={null}>
+          <AppearanceDialog open={looks} onOpenChange={setLooks} />
+        </Suspense>
+      )}
     </>
   );
 }

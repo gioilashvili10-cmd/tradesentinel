@@ -12,11 +12,12 @@ import { getActiveUserId, syncedSet } from "./storage";
 export type BgKind = "none" | "photo" | "video";
 export type BgSource = "file" | "url" | "template";
 
-/** Ready-made looping backgrounds shipped with the app (public/backgrounds). */
+/** Ready-made backgrounds shipped with the app: looping videos (public/backgrounds) and a still photo. */
 export const BG_TEMPLATES = [
   { id: "cosmic-void", name: "Cosmic Void", src: "/backgrounds/cosmic-void.mp4", hd: "/backgrounds/cosmic-void-1080.mp4", poster: "/backgrounds/cosmic-void.webp" },
   { id: "dot-matrix", name: "Dot Matrix", src: "/backgrounds/dot-matrix.mp4", hd: "/backgrounds/dot-matrix-1080.mp4", poster: "/backgrounds/dot-matrix.webp" },
   { id: "storm-front", name: "Storm Front", src: "/backgrounds/storm-front.mp4", hd: "/backgrounds/storm-front-1080.mp4", poster: "/backgrounds/storm-front.webp" },
+  { id: "snow", name: "Snow Panorama", src: "/landing/winter-4k.webp", hd: "/landing/winter-2k.webp", poster: "/landing/winter-1k.webp", photo: true },
 ] as const;
 export type BgTemplateId = (typeof BG_TEMPLATES)[number]["id"];
 const templateById = (id: string) => BG_TEMPLATES.find((t) => t.id === id);
@@ -341,7 +342,7 @@ export function setAppBgTemplate(id: string): string | null {
   setFileUrl(null);
   fileError = "";
   syncState = "idle"; syncNote = "";
-  prefs = sanitize({ ...prefs, kind: "video", source: "template", template: id, url: "", fileName: "", fileId: "" });
+  prefs = sanitize({ ...prefs, kind: "photo" in templateById(id)! ? "photo" : "video", source: "template", template: id, url: "", fileName: "", fileId: "" });
   persist();
   publish();
   return null;

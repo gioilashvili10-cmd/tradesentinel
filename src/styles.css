@@ -4639,7 +4639,7 @@ html body .pg-card .pg-chip, html body .pg-card .pg-key { animation: none; }
 .pg-chip { position: relative; display: inline-flex; align-items: center; gap: 0.3125rem; border-radius: 62.4375rem; background: linear-gradient(180deg, #38383c, #0c0c0d 55%, #000); color: #f4f4f5; padding: 0.3125rem 0.6875rem; font: 600 0.71875rem/1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .04em; box-shadow: inset 0 1px 0 rgba(255,255,255,.34), inset 0 -2px 0.1875rem rgba(0,0,0,.55), 0 0 0 1px #000, 0 2px 0 #000, 0 0.5rem 0.75rem -0.375rem rgba(0,0,0,.6); }
 .pg-key {
   position: relative; overflow: hidden; display: flex; width: 100%; align-items: center; justify-content: center; height: 3.375rem; border-radius: 62.4375rem; border: 1px solid #000;
-  color: #f4f4f5; font-weight: 600; font-size: 1rem; letter-spacing: -.005em;
+  color: #f4f4f5 !important; font-weight: 600; font-size: 1rem; letter-spacing: -.005em;
   background: linear-gradient(180deg, #3a3a3e 0%, #18181a 48%, #0a0a0b 100%);
   box-shadow: inset 0 1.5px 0 rgba(255,255,255,.28), inset 0 -0.1875rem 0.3125rem rgba(0,0,0,.5), 0 0.25rem 0 #000, 0 0.875rem 1.375rem -0.5rem rgba(0,0,0,.65);
   transition: transform 220ms cubic-bezier(.2,.8,.2,1), box-shadow 220ms ease, filter 200ms ease;
@@ -6547,3 +6547,36 @@ html body .tdn .tdn-rows dt { color: var(--n-mute) !important; }
   .tdn-track { order: 3; flex: 1 0 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .tdn-key { transition: none; } }
+/* ==================== APPEARANCE → card shape, frost, depth and density ====================
+   Set on <html> by DisplayPrefsApplier only when the value differs from the app's own look. The `#_` inside :is() lifts
+   these above the per-card-style rules without changing what they match. */
+html[data-radius] :is(.premium-card, .dashboard-widget, .glass-card, .tg-card, #_) { border-radius: var(--card-radius) !important; }
+html[data-frost] :is(.premium-card, .dashboard-widget, .glass-card, .tg-card, #_):not(.cs-stage *) {
+  background: color-mix(in srgb, rgb(var(--bg-elev-rgb)) calc(100% - var(--card-frost) * 70%), transparent) !important;
+  border-color: rgba(var(--tint-rgb), 0.09) !important;
+}
+html[data-frost].light-canvas :is(.premium-card, .dashboard-widget, .glass-card, .tg-card, #_):not(.cs-stage *) {
+  background: color-mix(in srgb, rgb(var(--card-white, 255, 255, 255)) calc(100% - var(--card-frost) * 68%), transparent) !important;
+}
+/* blur only where there is a picture behind to blur, and never in performance mode (many blurred cards are heavy) */
+html[data-frost].has-bgmedia:not(.perf-lite):not(.perf-auto) :is(.premium-card, .dashboard-widget, .glass-card, .tg-card, #_):not(.cs-stage *) {
+  -webkit-backdrop-filter: blur(calc(var(--card-frost) * 1rem)) !important;
+  backdrop-filter: blur(calc(var(--card-frost) * 1rem)) !important;
+}
+html[data-depth="flat"] :is(.premium-card, .dashboard-widget, .glass-card, .tg-card, #_):not(.cs-stage *),
+html[data-depth="flat"] :is(.premium-card, .dashboard-widget, .glass-card, .tg-card, #_):not(.cs-stage *):hover { box-shadow: 0 0 0 1px rgba(var(--tint-rgb), 0.09) !important; }
+html[data-depth="elevated"] :is(.premium-card, .dashboard-widget, .glass-card, .tg-card, #_):not(.cs-stage *) {
+  box-shadow: 0 0 0 1px rgba(var(--tint-rgb), 0.07), 0 0.5rem 0.875rem -0.375rem rgba(0, 0, 0, 0.55), 0 1.75rem 2.75rem -1.25rem rgba(0, 0, 0, 0.9) !important;
+}
+html[data-depth="elevated"].light-canvas :is(.premium-card, .dashboard-widget, .glass-card, .tg-card, #_):not(.cs-stage *) {
+  box-shadow: 0 0 0 1px rgba(16, 24, 40, 0.06), 0 0.375rem 0.75rem -0.25rem rgba(16, 24, 40, 0.14), 0 1.75rem 2.75rem -1.125rem rgba(16, 24, 40, 0.3) !important;
+}
+
+html[data-density="compact"] { font-size: 93.75%; }
+html[data-density="spacious"] { font-size: 106.25%; }
+@media screen and (min-width: 700px) and (hover: hover) and (pointer: fine) {
+  html[data-density="compact"] { font-size: calc(clamp(0.6875rem, min(1.25vw, 2.75vh), 100%) * 0.92); }
+  html[data-density="spacious"] { font-size: calc(clamp(0.6875rem, min(1.25vw, 2.75vh), 100%) * 1.08); }
+}
+/* "keep the top bar open": every page icon stays out, not only the one you are on */
+html.bar-open .isl .isl-nav-item:not(.is-active) { max-width: 2.75rem; min-width: 2rem; margin-left: 2px; padding: 0 0.5rem; opacity: 1; pointer-events: auto; }

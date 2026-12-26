@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { BillingSection } from "@/components/settings/BillingSection";
-import { AppearanceSection } from "@/components/settings/AppearanceSection";
+import { AppearanceWindow } from "@/components/settings/AppearanceStudio";
 import { ArchivesSection } from "@/components/settings/ArchivesSection";
 import { ProGate } from "@/components/ProGate";
 import { useLang, LANGS } from "@/lib/i18n";
@@ -351,7 +351,7 @@ function SettingsPage() {
 
         <TabsContent value="appearance" className="mt-0">
           <ProGate title="Appearance studio" blurb="Colours, backgrounds, fonts, card styles and saved looks. Included in Pro.">
-            <AppearanceSection />
+            <div className="aps aps-page"><AppearanceWindow /></div>
           </ProGate>
         </TabsContent>
 
