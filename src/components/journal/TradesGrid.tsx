@@ -1,194 +1,249 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Trade } from "@/lib/trades";
-import { countsInRR, tradeStrategy, tradeTimeframe } from "@/lib/trades";
-import { fmtMoney } from "@/lib/format";
-import { ArrowUpRight, ArrowDownRight, Copy, ImageIcon, Pencil, Trash2 } from "lucide-react";
+import { plainConfluences, PSYCH_TAGS, tradeStrategy, tradeTimeframe } from "@/lib/trades";
+import { ArrowDownRight, ArrowUpRight, Copy, ImageIcon, Pencil, Tag, Trash2, X } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { TradeDetailsModal } from "./TradeDetailsModal";
 import { EditTradeModal } from "./EditTradeModal";
 
 interface Props {
   trades: Trade[];
+  /** how many trades the filters leave in total (more than are rendered so far) */
+  total: number;
   onDelete: (id: string) => void;
   onUpdate?: (t: Trade) => void;
   onDuplicate?: (t: Trade) => void;
 }
 
-function dateFmt(s: string) {
-  const d = new Date(s);
-  return d.toLocaleDateString(undefined, {
-    month: "short",
-    day: "2-digit",
-    year: "numeric",
-  });
+/** the page counter in the corner counts two rows of three */
+const PER_PAGE = 6;
+
+const day = (iso: string) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
+};
+const money = (n: number) => {
+  const r = Math.round(n * 100) / 100;
+  return `${r > 0 ? "+" : r < 0 ? "-" : ""}$${Math.abs(r).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
+const fmtR = (r: number) => `${r > 0 ? "+" : ""}${r.toFixed(2)}R`;
+const STATUS: Record<Trade["status"], string> = { Win: "win", Loss: "loss", "Break-Even": "be", Partials: "part" };
+
+/** which page of the grid is on screen */
+function PageCounter({ grid, rendered, total }: { grid: HTMLDivElement | null; rendered: number; total: number }) {
+  const [page, setPage] = useState(1);
+  const pages = Math.ceil(total / PER_PAGE);
+  useEffect(() => {
+    if (!grid || typeof IntersectionObserver === "undefined") return;
+    const seen = new Set<number>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const i = Number((e.target as HTMLElement).dataset.i);
+          if (e.isIntersecting) seen.add(i);
+          else seen.delete(i);
+        }
+        if (seen.size) setPage(Math.floor(Math.max(...seen) / PER_PAGE) + 1);
+      },
+      { rootMargin: "0px 0px -20% 0px" },
+    );
+    grid.querySelectorAll("[data-i]").forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [grid, rendered, total]);
+  if (pages < 2 || typeof document === "undefined") return null;
+  const now = Math.min(page, pages);
+  // straight on <body>: the page wrapper is transformed, which would pin a fixed box to the end of the page
+  return createPortal(
+    <div className="tl tg-pager" aria-hidden>
+      <b>
+        {now} of {pages} pages
+      </b>
+      <span>{now < pages ? "Scroll for older trades" : "That was the oldest one"}</span>
+    </div>,
+    document.body,
+  );
 }
 
-export function TradesGrid({ trades, onDelete, onUpdate, onDuplicate }: Props) {
+function TagButton({ trade, onUpdate }: { trade: Trade; onUpdate: (t: Trade) => void }) {
+  const [custom, setCustom] = useState("");
+  const tags = trade.psychTags ?? [];
+  const toggle = (tag: string) => onUpdate({ ...trade, psychTags: tags.includes(tag) ? tags.filter((x) => x !== tag) : [...tags, tag] });
+  const add = () => {
+    const v = custom.trim();
+    if (!v) return;
+    const tag = v.startsWith("#") ? v : `#${v.replace(/\s+/g, "")}`;
+    if (!tags.includes(tag)) onUpdate({ ...trade, psychTags: [...tags, tag] });
+    setCustom("");
+  };
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type="button" className="tg-act" aria-label="Tag trade" title="Tags">
+          <Tag />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="tg-pop">
+        <div role="group" aria-label="Tags">
+          {[...new Set([...PSYCH_TAGS, ...tags])].map((tag) => (
+            <button key={tag} type="button" aria-pressed={tags.includes(tag)} onClick={() => toggle(tag)}>
+              {tag}
+            </button>
+          ))}
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            add();
+          }}
+        >
+          <input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="New tag" maxLength={30} aria-label="New tag" />
+          <button type="submit">Add</button>
+        </form>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function Card({ trade: t, index, onOpen, onEdit, onDelete, onUpdate, onDuplicate }: {
+  trade: Trade;
+  index: number;
+  onOpen: () => void;
+  onEdit?: () => void;
+  onDelete: () => void;
+  onUpdate?: (t: Trade) => void;
+  onDuplicate?: () => void;
+}) {
+  const src = t.chartImage || t.chartImages?.[0] || t.chartUrl;
+  const [broken, setBroken] = useState<string | null>(null);
+  // deleting asks for a second click, as in the split view
+  const [sure, setSure] = useState(false);
+  useEffect(() => {
+    if (!sure) return;
+    const timer = window.setTimeout(() => setSure(false), 3000);
+    return () => window.clearTimeout(timer);
+  }, [sure]);
+
+  const r = t.risked > 0 ? t.returned / t.risked : null;
+  const tone = t.returned > 0 ? "tg-pos" : t.returned < 0 ? "tg-neg" : "";
+  const timeframe = tradeTimeframe(t);
+  const facts = [
+    t.quantity ? `${t.quantity} contract${t.quantity === 1 ? "" : "s"}` : "",
+    tradeStrategy(t) ?? "",
+    r !== null ? `${fmtR(r)} Return` : "",
+  ].filter(Boolean);
+  const tags = [...new Set([...plainConfluences(t), ...(t.psychTags ?? []), t.session && t.session !== "Out of Session" ? t.session : ""].filter(Boolean))].map(
+    (x) => `#${String(x).replace(/^#/, "").replace(/\s+/g, "")}`,
+  );
+
+  return (
+    <article className="tg-card" data-i={index}>
+      <header className="tg-head">
+        <time dateTime={t.datetime}>{day(t.datetime)}</time>
+        <div className="tg-badges">
+          <span data-k="symbol">{t.ticker.toUpperCase()}</span>
+          <span data-k={t.direction === "Long" ? "buy" : "sell"}>{t.direction === "Long" ? "BUY" : "SELL"}</span>
+          <span data-k={STATUS[t.status]}>
+            {t.status}
+            {r !== null && ` ${fmtR(r)}`}
+          </span>
+          {timeframe && <em>{timeframe}</em>}
+        </div>
+      </header>
+
+      <button type="button" className="tg-chart" onClick={onOpen} aria-label={`Open ${t.ticker} trade details`}>
+        {src && broken !== src ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(src)} /> : <ImageIcon />}
+      </button>
+
+      <footer className="tg-foot">
+        <button type="button" className="tg-result" onClick={onOpen} title="Open trade details">
+          <strong className={tone}>
+            {t.returned > 0 && <ArrowUpRight />}
+            {t.returned < 0 && <ArrowDownRight />}
+            {money(t.returned)}
+          </strong>
+          {facts.length > 0 && (
+            <span>
+              {facts.map((f, i) => (
+                <span key={f}>
+                  {i > 0 && <i aria-hidden>•</i>}
+                  {f}
+                </span>
+              ))}
+            </span>
+          )}
+        </button>
+        <div className="tg-row">
+          <div className="tg-tags">
+            {tags.slice(0, 2).map((x) => (
+              <span key={x} title={x}>
+                {x}
+              </span>
+            ))}
+            {tags.length > 2 && (
+              <span data-more title={tags.slice(2).join(" ")}>
+                +{tags.length - 2}
+              </span>
+            )}
+          </div>
+          <div className="tg-acts">
+            {onDuplicate && (
+              <button type="button" className="tg-act" onClick={onDuplicate} aria-label="Duplicate trade" title="Duplicate">
+                <Copy />
+              </button>
+            )}
+            {onEdit && (
+              <button type="button" className="tg-act" onClick={onEdit} aria-label="Edit trade" title="Edit">
+                <Pencil />
+              </button>
+            )}
+            {onUpdate && <TagButton trade={t} onUpdate={onUpdate} />}
+            <button
+              type="button"
+              className="tg-act"
+              data-danger
+              data-sure={sure || undefined}
+              onClick={() => (sure ? onDelete() : setSure(true))}
+              aria-label={sure ? "Click again to delete" : "Delete trade"}
+              title={sure ? "Click again to delete" : "Delete"}
+            >
+              {sure ? <X /> : <Trash2 />}
+              {sure && "Delete?"}
+            </button>
+          </div>
+        </div>
+      </footer>
+    </article>
+  );
+}
+
+export function TradesGrid({ trades, total, onDelete, onUpdate, onDuplicate }: Props) {
   const [details, setDetails] = useState<Trade | null>(null);
   const [editing, setEditing] = useState<Trade | null>(null);
+  const [grid, setGrid] = useState<HTMLDivElement | null>(null);
 
   if (trades.length === 0) return null;
 
   return (
-    <>
-      <div className="stagger grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
-        {trades.map((t) => {
-          const chartSrc = t.chartImage || t.chartUrl;
-          const setup = [tradeStrategy(t), tradeTimeframe(t)].filter(Boolean).join(" · ");
-          const isWin = t.returned > 0;
-          const isLoss = t.returned < 0;
-          const pnlTone = isWin ? "neon-pos" : isLoss ? "neon-neg" : "";
-          const toneText = isWin ? "text-primary" : isLoss ? "text-destructive" : "text-foreground/70";
-          const toneChip = isWin
-            ? "bg-primary/15 text-primary"
-            : isLoss
-              ? "bg-destructive/15 text-destructive"
-              : "bg-foreground/[0.08] text-foreground/70";
-          const rr = t.risked > 0 && countsInRR(t.status) ? t.returned / t.risked : 0;
-
-          return (
-            <article key={t.id} className="trade-card group relative flex flex-col overflow-hidden">
-              {/* Chart (clickable → details) */}
-              <button
-                type="button"
-                onClick={() => setDetails(t)}
-                className="relative block aspect-[16/10] w-full overflow-hidden bg-black/40"
-                aria-label={`Open ${t.ticker} trade details`}
-              >
-                {chartSrc ? (
-                  <img
-                    src={chartSrc}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(60%_60%_at_50%_40%,rgba(var(--tint-rgb),0.06),transparent)] text-muted-foreground/40">
-                    <ImageIcon className="h-8 w-8" />
-                  </div>
-                )}
-                {/* soft fade into the card body */}
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-card via-card/40 to-transparent"
-                />
-                {/* glass chips over the image */}
-                <span className="absolute left-3.5 top-3.5 flex items-center gap-1.5">
-                  <span className="inline-flex h-7 items-center rounded-full border border-violet-300/25 bg-violet-500/25 px-3 text-[0.6875rem] font-bold uppercase tracking-wider text-violet-100 backdrop-blur-md">
-                    {t.ticker}
-                  </span>
-                  <span
-                    className={`inline-flex h-7 items-center rounded-full border border-foreground/10 px-3 text-[0.6875rem] font-bold uppercase tracking-wider backdrop-blur-md ${
-                      t.direction === "Long" ? "bg-black/45 text-primary" : "bg-black/45 text-foreground/85"
-                    }`}
-                  >
-                    {t.direction === "Long" ? "BUY" : "SELL"}
-                  </span>
-                </span>
-                <span
-                  className={`absolute right-3.5 top-3.5 inline-flex h-7 items-center rounded-full border border-foreground/10 bg-black/45 px-3 text-[0.6875rem] font-semibold backdrop-blur-md ${toneText}`}
-                >
-                  {t.status}
-                </span>
-              </button>
-
-              {/* Meta */}
-              <div className="flex flex-1 flex-col gap-3 px-5 pb-4 pt-1">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-[0.8125rem] font-medium text-muted-foreground">{dateFmt(t.datetime)}</span>
-                  {setup && (
-                    <span className="max-w-[55%] truncate rounded-full bg-foreground/[0.06] px-2.5 py-1 text-[0.6875rem] font-medium text-foreground/85">
-                      {setup}
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex items-end justify-between gap-3">
-                  <div
-                    className={`metric-num flex items-center gap-2.5 font-mono text-[1.9rem] font-bold leading-none tabular-nums tracking-tight ${pnlTone}`}
-                  >
-                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${toneChip}`}>
-                      {t.returned >= 0 ? (
-                        <ArrowUpRight className="h-[1.125rem] w-[1.125rem]" />
-                      ) : (
-                        <ArrowDownRight className="h-[1.125rem] w-[1.125rem]" />
-                      )}
-                    </span>
-                    {fmtMoney(t.returned)}
-                  </div>
-                  {rr !== 0 && (
-                    <span className={`mb-0.5 shrink-0 rounded-full px-2.5 py-1 font-mono text-[0.6875rem] font-semibold tabular-nums ${toneChip}`}>
-                      {rr > 0 ? "+" : ""}
-                      {rr.toFixed(2)}R
-                    </span>
-                  )}
-                </div>
-
-                {/* Bottom row */}
-                <div className="mt-auto flex items-center justify-between border-t border-foreground/[0.07] pt-3">
-                  <span className="text-xs text-muted-foreground">1 contract</span>
-                  <div className="flex items-center gap-1">
-                    {onDuplicate && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDuplicate(t);
-                        }}
-                        aria-label="Duplicate trade"
-                        title="Duplicate trade"
-                        className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-all duration-200 hover:bg-foreground/[0.08] hover:text-foreground active:scale-90"
-                      >
-                        <Copy className="h-4 w-4" />
-                      </button>
-                    )}
-                    {onUpdate && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setEditing(t);
-                        }}
-                        aria-label="Edit trade"
-                        title="Edit trade"
-                        className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-all duration-200 hover:bg-foreground/[0.08] hover:text-foreground active:scale-90"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDelete(t.id);
-                      }}
-                      aria-label="Delete trade"
-                      title="Delete trade"
-                      className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-all duration-200 hover:bg-destructive/15 hover:text-destructive active:scale-90"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </article>
-          );
-        })}
+    <div className="tl tg">
+      <div ref={setGrid} className="stagger tg-grid">
+        {trades.map((t, i) => (
+          <Card
+            key={t.id}
+            trade={t}
+            index={i}
+            onOpen={() => setDetails(t)}
+            onEdit={onUpdate ? () => setEditing(t) : undefined}
+            onDelete={() => onDelete(t.id)}
+            onUpdate={onUpdate}
+            onDuplicate={onDuplicate ? () => onDuplicate(t) : undefined}
+          />
+        ))}
       </div>
+      <PageCounter grid={grid} rendered={trades.length} total={total} />
 
-      <TradeDetailsModal
-        trade={details}
-        onClose={() => setDetails(null)}
-        onEdit={onUpdate ? (t) => setEditing(t) : undefined}
-        onDelete={onDelete}
-      />
-      {onUpdate && (
-        <EditTradeModal
-          trade={editing}
-          onClose={() => setEditing(null)}
-          onUpdate={onUpdate}
-        />
-      )}
-    </>
+      <TradeDetailsModal trade={details} onClose={() => setDetails(null)} onEdit={onUpdate ? (t) => setEditing(t) : undefined} onDelete={onDelete} />
+      {onUpdate && <EditTradeModal trade={editing} onClose={() => setEditing(null)} onUpdate={onUpdate} />}
+    </div>
   );
 }

@@ -320,10 +320,10 @@ function LogTradePage() {
         }`}
       >
         {/* Header: title, outcome filters, search and the view switch */}
-        <div className="tl tl-top">
+        <div className="tl tl-top" data-grid={view === "grid" || undefined}>
           <div className="tl-titlerow">
             <h1>
-              Trade Log <span>• {trades.length} trade{trades.length === 1 ? "" : "s"}</span>
+              Trade Log <span>• {trades.length} {view === "grid" ? (trades.length === 1 ? "Entry" : "Entries") : trades.length === 1 ? "trade" : "trades"}</span>
             </h1>
             <Button onClick={handleAddClick} size="sm" className="tl-new">
               <Plus className="h-4 w-4" /> Add Trade
@@ -347,10 +347,24 @@ function LogTradePage() {
                 </button>
               )}
             </div>
+            {view === "grid" && (
+              <Select value={sortBy} onValueChange={(v) => setSortBy(v as typeof sortBy)}>
+                <SelectTrigger className="tl-sort" aria-label="Sort by">
+                  <span>
+                    Sort: <b><SelectValue /></b>
+                  </span>
+                </SelectTrigger>
+                <SelectContent align="end">
+                  <SelectItem value="date">Newest First</SelectItem>
+                  <SelectItem value="pnl">Biggest P&L</SelectItem>
+                  <SelectItem value="rr">Best R</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
             <div className="tl-views" role="group" aria-label="View">
               {([["list", List, "List"], ["split", Columns2, "Split View"], ["grid", LayoutGrid, "Grid"]] as const).map(([id, Icon, label]) => (
-                <button key={id} type="button" onClick={() => changeView(id)} aria-pressed={view === id}>
-                  <Icon /> {label}
+                <button key={id} type="button" onClick={() => changeView(id)} aria-pressed={view === id} aria-label={label} title={label}>
+                  <Icon /> <span>{label}</span>
                 </button>
               ))}
             </div>
@@ -374,6 +388,8 @@ function LogTradePage() {
             )}
           </div>
         ) : (
+          <>
+          {view !== "grid" && (
           <>
           {/* Top stats */}
           <section aria-label="Performance" className="mb-6">
@@ -427,23 +443,26 @@ function LogTradePage() {
               </SelectContent>
             </Select>
             </div>
+          </>
+          )}
 
           {/* Trades */}
           <section className="mt-2">
-            {isMobile ? (
+            {view === "grid" ? (
+              <TradesGrid
+                trades={shown}
+                total={filtered.length}
+                onDelete={handleDeleteTrade}
+                onUpdate={handleUpdateTrade}
+                onDuplicate={handleDuplicateTrade}
+              />
+            ) : isMobile ? (
               <TradesMobileList
                 trades={shown}
                 onDelete={handleDeleteTrade}
                 onUpdate={handleUpdateTrade}
                 onDuplicate={handleDuplicateTrade}
                 onBulkDelete={handleBulkDelete}
-              />
-            ) : view === "grid" ? (
-              <TradesGrid
-                trades={shown}
-                onDelete={handleDeleteTrade}
-                onUpdate={handleUpdateTrade}
-                onDuplicate={handleDuplicateTrade}
               />
             ) : (
               <TradesTable
