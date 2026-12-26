@@ -5,7 +5,7 @@ import { calcPnl, pointValueOf } from "@/lib/tradeCalc";
 import { fetchTradeImages } from "@/lib/cloudSync";
 import type { CandleFail, CandleResult } from "@/lib/tradeCandles";
 import { TradeChart } from "./TradeChart";
-import { useCandles } from "./useCandles";
+import { useCandles, useSymbolHint } from "./useCandles";
 import { TradeDetailsModal } from "@/components/journal/TradeDetailsModal";
 import { EditTradeModal } from "@/components/journal/EditTradeModal";
 
@@ -76,7 +76,7 @@ const WHY: Record<CandleFail, string> = {
   no_time: "Log the entry time to see the candles of this trade.",
   no_symbol: "Candles are available for futures such as NQ, MNQ, ES, CL and GC.",
   no_data: "There are no candles available for this day.",
-  mismatch: "The logged prices don't match the market at that time, so no candles are shown. Check the price and the time (New York).",
+  mismatch: "The logged prices don't match this symbol's market at that time. Check the symbol, the price and the time (New York).",
 };
 
 /* ───────────── the selected trade ───────────── */
@@ -91,6 +91,8 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
   onDuplicate: () => void;
 }) {
   const candles = useCandles(trade);
+  const failed = candles && !candles.ok ? candles.reason : null;
+  const hint = useSymbolHint(trade, failed === "mismatch");
   const [remote, setRemote] = useState<{ id: string; list: string[] } | null>(null);
   const local = shots(trade);
   const images = local.length ? local : remote?.id === trade.id ? remote.list : [];
@@ -195,6 +197,22 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
         </button>
       </header>
 
+      {/* a screenshot takes the chart's place: still say why there are no candles */}
+      {showShot && failed && (
+        <p className="tl-why" role="status">
+          <span>{hint ? `These prices match ${hint}, not ${trade.ticker.toUpperCase()}, at that time. Is the symbol right?` : `No candles. ${WHY[failed]}`}</span>
+          {hint ? (
+            <button type="button" className="tl-btn" onClick={() => onUpdate({ ...trade, ticker: hint })} title="Only the symbol changes; the P&L stays as you logged it">
+              Change to {hint}
+            </button>
+          ) : (
+            <button type="button" className="tl-btn" onClick={onEdit}>
+              Edit trade
+            </button>
+          )}
+        </p>
+      )}
+
       <div className="tl-stage">
         {showShot ? (
           <button type="button" className="tl-shot" onClick={onDetails} aria-label="Open the screenshot in full details">
@@ -220,7 +238,12 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
         ) : (
           <div className="tl-empty">
             <ImageIcon />
-            <p>{WHY[candles.reason]}</p>
+            <p>{hint ? `These prices match ${hint}, not ${trade.ticker.toUpperCase()}, at that time. Is the symbol right?` : WHY[candles.reason]}</p>
+            {hint && (
+              <button type="button" className="tl-btn" onClick={() => onUpdate({ ...trade, ticker: hint })} title="Only the symbol changes; the P&L stays as you logged it">
+                Change to {hint}
+              </button>
+            )}
             <button type="button" className="tl-btn" onClick={onEdit}>
               <Pencil /> Edit trade or add a screenshot
             </button>

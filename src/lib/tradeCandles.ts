@@ -135,3 +135,21 @@ export function loadTradeCandles(trade: Trade, token: () => Promise<string | und
   });
   return run;
 }
+
+/** The index futures a symbol is easily confused with. NQ and MNQ (and so on) trade at the same prices: one entry each. */
+const LOOKALIKES: Record<string, string> = { MES: "ES", MNQ: "NQ", MYM: "YM", M2K: "RTY" };
+
+/**
+ * The logged prices are not on this symbol's candles: are they on another index future's at those very times? Then the
+ * symbol was probably mistyped, and the trader is told which one it looks like. Nothing is changed here.
+ */
+export async function suggestSymbol(trade: Trade, token: () => Promise<string | undefined>, recent?: RecentBars): Promise<string | null> {
+  if (price(trade.entryPrice) === undefined) return null;
+  const own = lineSymbol(trade.ticker)?.replace("=F", "");
+  for (const [micro, full] of Object.entries(LOOKALIKES)) {
+    if (own === micro || own === full) continue;
+    const found = await loadTradeCandles({ ...trade, ticker: micro }, token, recent);
+    if (found.ok) return micro;
+  }
+  return null;
+}

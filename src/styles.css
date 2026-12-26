@@ -6205,6 +6205,9 @@ html body .tl .tl-pos { color: rgb(var(--tl-pos)) !important; }
 html body .tl .tl-neg { color: rgb(var(--tl-neg)) !important; }
 html body .tl .tl-mut { color: rgba(var(--tl-ink), .6) !important; font-style: normal; }
 
+.tl-why { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.375rem 0.75rem; padding: 0.375rem 0.5rem 0.375rem 0.875rem; border-bottom: 1px solid var(--tl-line); background: rgba(230, 154, 46, .12); font-size: 0.75rem; font-weight: 500; }
+.tl-why > span { flex: 1 1 14rem; min-width: 0; }
+.tl-why .tl-btn { height: 1.75rem; }
 .tl-stage { position: relative; flex: 1 1 0; min-height: max(17rem, 280px); }
 @media (min-width: 1024px) { .tl-stage { min-height: 11rem; } }
 .tl-chart { position: absolute; inset: 0.375rem 0.25rem 0 0; touch-action: pan-y; cursor: crosshair; }
