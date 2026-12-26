@@ -25,7 +25,7 @@ export function PlaybookCard({ trades }: { trades: Trade[] }) {
       <div className="db-head">
         <h3>Playbook &amp; Strategy Breakdown</h3>
         <DropdownMenu>
-          <DropdownMenuTrigger className="db-pick">{monthLabel(month)}<ChevronDown /></DropdownMenuTrigger>
+          <DropdownMenuTrigger className="db-pick">{MONTHS_LONG[Number(month.slice(5)) - 1].slice(0, 3)} {month.slice(0, 4)}<ChevronDown /></DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="max-h-64 overflow-y-auto">
             {months.map((k) => <DropdownMenuItem key={k} onSelect={() => setPicked(k)}>{monthLabel(k)}</DropdownMenuItem>)}
           </DropdownMenuContent>
