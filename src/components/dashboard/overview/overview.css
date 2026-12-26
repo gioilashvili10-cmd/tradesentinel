@@ -154,20 +154,18 @@ html body .db-wrap .db-btn-main:hover { background: color-mix(in srgb, var(--db-
 .db-recent span, .db-recent time { color: var(--db-soft); }
 .db-recent em { font-style: normal; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 
-/* ---- arrival: motes fly to each card (storm.ts), then it opens from its middle with a green wave running off its edge.
-   useUnfold.ts sets the order. ---- */
-.db-storm { position: fixed; inset: 0; z-index: 25; width: 100%; height: 100%; pointer-events: none; }
+/* ---- arrival: a droplet of the logo splats over each card and a logo-shaped window opens in it (ink.ts); the card
+   beneath settles like jelly. useUnfold.ts sets the order. ---- */
+.db-ink { position: fixed; inset: 0; z-index: 25; width: 100%; height: 100%; pointer-events: none; }
 html .db-wrap .db-card:not([data-unfold]) { visibility: hidden; }
 html .db-wrap .db-card:not([data-unfold="done"]) { transition: none !important; }
-html .db-wrap .db-card[data-unfold="open"] { animation: db-iris .55s cubic-bezier(.22, 1, .36, 1) var(--db-delay) backwards, db-wave .7s cubic-bezier(.22, 1, .36, 1) calc(var(--db-delay) + .5s); }
-/* the circle ends well past the corners so that the shadow is uncovered too */
-@keyframes db-iris {
-  from { clip-path: circle(0% at 50% 50%); transform: scale(1.08); }
-  to { clip-path: circle(90% at 50% 50%); transform: scale(1); }
-}
-@keyframes db-wave {
-  from { outline: 3px solid var(--db-up); outline-offset: 0; }
-  to { outline: 0 solid var(--db-up); outline-offset: 1.25rem; }
+html .db-wrap .db-card[data-unfold="open"] { animation: db-emerge .85s cubic-bezier(.3, .6, .3, 1) var(--db-delay) backwards; }
+@keyframes db-emerge {
+  0% { visibility: hidden; transform: scale(.93); }
+  1% { visibility: visible; }
+  48% { transform: scale(1.022); }
+  74% { transform: scale(.994); }
+  100% { visibility: visible; transform: scale(1); }
 }
 
 /* then what is inside comes to life: bars rise, rings and lines draw, rows roll out */
