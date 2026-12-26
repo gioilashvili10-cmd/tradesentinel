@@ -48,8 +48,12 @@ html.light-canvas .db-wrap .premium-card.db-card { --card-shadow-hover: var(--ca
 .db-ring circle { fill: none; stroke: var(--db-line); stroke-width: 5; }
 .db-ring circle.db-ring-on { stroke: var(--db-up); }
 .db-ring span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.6875rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.db-orb { display: grid; flex: none; place-items: center; width: 3.375rem; height: 3.375rem; border-radius: 50%; background: rgba(var(--theme-text-rgb), .06); }
-.db-orb svg { width: 2.125rem; height: 2.125rem; stroke-width: 1.6; }
+/* the narrative dial: the compass in a ring of ticks */
+.db-dial { position: relative; flex: none; display: grid; place-items: center; width: 4.5rem; height: 4.5rem; margin-block: -0.625rem; }
+.db-dial svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; }
+.db-dial line { stroke: rgba(var(--theme-text-rgb), .14); stroke-width: 3; stroke-linecap: round; }
+.db-dial line.is-on { stroke: rgb(var(--theme-text-rgb)); }
+.db-dial > svg:last-child { width: 1.75rem; height: 1.75rem; stroke-width: 1.6; }
 .db-chip { flex: none; padding: 0.25rem 0.625rem; border-radius: 0.5rem; background: rgba(var(--theme-text-rgb), .06); font-size: 0.8125rem; font-weight: 700; white-space: nowrap; }
 
 /* three columns */

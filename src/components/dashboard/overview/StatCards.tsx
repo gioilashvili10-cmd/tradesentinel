@@ -2,6 +2,23 @@ import { Compass } from "lucide-react";
 import type { Trade } from "@/lib/trades";
 import { compactMoney, money, narrative, profitFactor, riskReward, winRate } from "./dashStats";
 
+const TICKS = 40;
+
+/** The compass inside a dial of ticks, filled clockwise from the top as far as the thesis was right. */
+function CompassDial({ value }: { value: number | null }) {
+  const lit = Math.round(((value ?? 0) / 100) * TICKS);
+  return (
+    <div className="db-dial" aria-hidden>
+      <svg viewBox="0 0 80 80">
+        {Array.from({ length: TICKS }, (_, i) => (
+          <line key={i} x1="40" y1="3" x2="40" y2="13" transform={`rotate(${(i * 360) / TICKS} 40 40)`} className={i < lit ? "is-on" : undefined} />
+        ))}
+      </svg>
+      <Compass />
+    </div>
+  );
+}
+
 /** The row of four headline statistics. */
 export function StatCards({ trades }: { trades: Trade[] }) {
   const pf = profitFactor(trades);
@@ -53,7 +70,7 @@ export function StatCards({ trades }: { trades: Trade[] }) {
             <span>{nr.right}/{nr.total} Trades</span>
           </p>
         </div>
-        <div className="db-orb" aria-hidden><Compass /></div>
+        <CompassDial value={nr.value} />
       </section>
 
       <section className="premium-card db-card db-stat" aria-label="Average risk to reward">
