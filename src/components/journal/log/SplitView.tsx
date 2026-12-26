@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKey } from "react";
-import { CircleDot, Clock3, Copy, ImageIcon, Maximize2, Pencil, Share2, Tag, Timer, Trash2, X } from "lucide-react";
+import { Copy, ImageIcon, Maximize2, Pencil, Share2, Tag, Trash2, X } from "lucide-react";
 import { computeMetrics, plainConfluences, PSYCH_TAGS, tradeStrategy, tradeTimeframe, type Trade } from "@/lib/trades";
 import { calcPnl, pointValueOf } from "@/lib/tradeCalc";
 import { fetchTradeImages } from "@/lib/cloudSync";
@@ -148,7 +148,6 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
   const playbook = [
     ...plainConfluences(trade),
     trade.session ? (trade.session === "Out of Session" ? trade.session : `${trade.session} Session`) : "",
-    r !== null ? `${r.toFixed(2)}R` : "",
     timeframe ?? "",
     ...tags,
   ].filter(Boolean);
@@ -168,17 +167,8 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
 
   return (
     <section className="tl-panel tl-selected" aria-label="Selected trade">
-      <header className="tl-head">
-        <span className="tl-title">
-          <CircleDot className="tl-dot-icon" /> Selected trade • {day(trade.datetime)}
-        </span>
-        <button type="button" className="tl-icon" onClick={onDetails} aria-label="Open full trade details" title="Full details">
-          <Maximize2 />
-        </button>
-      </header>
-      <div className="tl-symbol">
+      <header className="tl-symbol">
         <b>{trade.ticker.toUpperCase()}</b>
-        <i aria-hidden>•</i>
         <span className="tl-badge" data-k={trade.direction === "Long" ? "buy" : "sell"}>
           {trade.direction === "Long" ? "BUY" : "SELL"}
         </span>
@@ -186,8 +176,10 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
           {trade.status.toUpperCase()}
           {r !== null && ` (${fmtR(r)})`}
         </span>
+        <span className="tl-when" title="Trade date, entry time in New York, time in the trade">
+          {[day(trade.datetime), trade.entryTime ? `${trade.entryTime} ET` : "", duration ?? timeframe ?? ""].filter(Boolean).join(" · ")}
+        </span>
         <span className="tl-grow" />
-        <span className="tl-metas">
         {chartReady && images.length > 0 && (
           <span className="tl-switch" role="group" aria-label="Chart or screenshot">
             <button type="button" aria-pressed={mode === "chart"} onClick={() => setMode("chart")}>
@@ -198,18 +190,10 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
             </button>
           </span>
         )}
-        {trade.entryTime && (
-          <span className="tl-meta" title="Entry time, New York">
-            <Clock3 /> {trade.entryTime} ET
-          </span>
-        )}
-        {(duration || timeframe) && (
-          <span className="tl-meta" title={duration ? "Time in the trade" : "Timeframe"}>
-            <Timer /> {duration ?? timeframe}
-          </span>
-        )}
-        </span>
-      </div>
+        <button type="button" className="tl-icon" onClick={onDetails} aria-label="Open full trade details" title="Full details">
+          <Maximize2 />
+        </button>
+      </header>
 
       <div className="tl-stage">
         {showShot ? (
@@ -245,72 +229,77 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
       </div>
 
       <footer className="tl-foot">
-        <div className="tl-facts">
-          <div className="tl-result">
-            <strong className={tone(trade.returned)}>{money(trade.returned)}</strong>
-            <span className="tl-mut">
-              Risk: {money(trade.risked, false)}
-              {calc && ` • ${calc.points > 0 ? "+" : ""}${price(Math.round(calc.points * 100) / 100)} pts`}
+        <div className="tl-line">
+          <strong className={`tl-pnl ${tone(trade.returned)}`}>{money(trade.returned)}</strong>
+          <span className="tl-mut tl-facts">
+            {[
+              `Risk ${money(trade.risked, false)}`,
+              calc ? `${calc.points > 0 ? "+" : ""}${price(Math.round(calc.points * 100) / 100)} pts` : "",
+              qty ? `${qty} contract${qty === 1 ? "" : "s"}` : "",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+          <div className="tl-actions">
+            <button type="button" onClick={onDuplicate} aria-label="Copy" title="Duplicate this trade">
+              <Copy />
+            </button>
+            <button type="button" onClick={onEdit} aria-label="Edit" title="Edit">
+              <Pencil />
+            </button>
+            <span className="tl-tagwrap">
+              <button type="button" onClick={() => setTagOpen((o) => !o)} aria-expanded={tagOpen} aria-label="Tag" title="Tags">
+                <Tag />
+              </button>
+              {tagOpen && (
+                <div className="tl-pop" role="group" aria-label="Tags">
+                  {[...new Set([...PSYCH_TAGS, ...tags])].map((tag) => (
+                    <button key={tag} type="button" className="tl-pick" aria-pressed={tags.includes(tag)} onClick={() => toggleTag(tag)}>
+                      {tag}
+                    </button>
+                  ))}
+                  <div className="tl-custom">
+                    <input
+                      value={custom}
+                      onChange={(e) => setCustom(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && addCustom()}
+                      placeholder="New tag"
+                      maxLength={30}
+                      aria-label="New tag"
+                    />
+                    <button type="button" className="tl-btn" onClick={addCustom}>
+                      Add
+                    </button>
+                  </div>
+                </div>
+              )}
             </span>
-            <span className="tl-mut">
-              {qty ? `${qty} contract${qty === 1 ? "" : "s"}` : "Size not logged"}
-              {entry !== undefined && exit !== undefined && ` • ${price(entry)} → ${price(exit)}`}
-            </span>
-          </div>
-          <div className="tl-book">
-            <h3>Playbook</h3>
-            <div className="tl-tags">
-              {playbook.length ? playbook.map((p, i) => <span key={`${p}-${i}`}>{p}</span>) : <em className="tl-mut">No setup logged</em>}
-            </div>
-          </div>
-          <div className="tl-notes">
-            <h3>
-              <Pencil /> Notes
-            </h3>
-            {trade.notes ? <p title={trade.notes}>{trade.notes}</p> : <button type="button" className="tl-add" onClick={onEdit}>Add a note</button>}
+            <button type="button" onClick={onShare} aria-label="Share" title="Share">
+              <Share2 />
+            </button>
+            <button type="button" data-danger data-sure={sure || undefined} onClick={() => (sure ? onDelete() : setSure(true))} aria-label={sure ? "Click again to delete" : "Delete"} title="Delete">
+              {sure ? <X /> : <Trash2 />}
+              {sure && " Click again to delete"}
+            </button>
           </div>
         </div>
-        <div className="tl-actions">
-          <button type="button" onClick={onDuplicate}>
-            <Copy /> Copy
-          </button>
-          <button type="button" onClick={onEdit}>
-            <Pencil /> Edit
-          </button>
-          <span className="tl-tagwrap">
-            <button type="button" onClick={() => setTagOpen((o) => !o)} aria-expanded={tagOpen}>
-              <Tag /> Tag
-            </button>
-            {tagOpen && (
-              <div className="tl-pop" role="group" aria-label="Tags">
-                {[...new Set([...PSYCH_TAGS, ...tags])].map((tag) => (
-                  <button key={tag} type="button" className="tl-pick" aria-pressed={tags.includes(tag)} onClick={() => toggleTag(tag)}>
-                    {tag}
-                  </button>
+        {(playbook.length > 0 || trade.notes) && (
+          <div className="tl-line tl-extra">
+            {playbook.length > 0 && (
+              <div className="tl-tags" aria-label="Playbook">
+                {playbook.slice(0, 4).map((p, i) => (
+                  <span key={`${p}-${i}`}>{p}</span>
                 ))}
-                <div className="tl-custom">
-                  <input
-                    value={custom}
-                    onChange={(e) => setCustom(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && addCustom()}
-                    placeholder="New tag"
-                    maxLength={30}
-                    aria-label="New tag"
-                  />
-                  <button type="button" className="tl-btn" onClick={addCustom}>
-                    Add
-                  </button>
-                </div>
+                {playbook.length > 4 && <span title={playbook.slice(4).join(", ")}>+{playbook.length - 4}</span>}
               </div>
             )}
-          </span>
-          <button type="button" onClick={onShare}>
-            <Share2 /> Share
-          </button>
-          <button type="button" data-danger data-sure={sure || undefined} onClick={() => (sure ? onDelete() : setSure(true))}>
-            {sure ? <X /> : <Trash2 />} {sure ? "Click again to delete" : "Delete"}
-          </button>
-        </div>
+            {trade.notes && (
+              <button type="button" className="tl-note" onClick={onDetails} title={trade.notes}>
+                {trade.notes}
+              </button>
+            )}
+          </div>
+        )}
       </footer>
     </section>
   );

@@ -28,7 +28,7 @@ function niceStep(raw: number) {
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * pow;
 }
 
-/** A candle chart of the trade: the market around it, the entry, the exit, the risk level and volume. */
+/** A candle chart of the trade: the market around it, the two executions, the price travelled between them and the risk level. */
 export function TradeChart({ bars, stepMin, entryT, exitT, entry, exit, stop, direction, outcome }: Props) {
   const [box, setBox] = useState<HTMLDivElement | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -45,8 +45,6 @@ export function TradeChart({ bars, stepMin, entryT, exitT, entry, exit, stop, di
   const { w, h } = size;
   const plotW = Math.max(0, w - AXIS_R);
   const plotH = Math.max(0, h - AXIS_B);
-  const volH = plotH * 0.16;
-  const priceH = plotH - volH - 6;
 
   let lo = Math.min(...bars.map((b) => b.l));
   let hi = Math.max(...bars.map((b) => b.h));
@@ -56,14 +54,13 @@ export function TradeChart({ bars, stepMin, entryT, exitT, entry, exit, stop, di
     lo = Math.min(lo, stopShown);
     hi = Math.max(hi, stopShown);
   }
-  const pad = Math.max((hi - lo) * 0.08, hi * 0.0001);
+  const pad = Math.max((hi - lo) * 0.11, hi * 0.0001); // room for the execution labels
   lo -= pad;
   hi += pad;
-  const y = (p: number) => 6 + ((hi - p) / (hi - lo)) * (priceH - 6);
+  const y = (p: number) => 4 + ((hi - p) / (hi - lo)) * (plotH - 8);
   const slot = plotW / (bars.length + 4);
   const x = (i: number) => (i + 0.5) * slot;
-  const body = Math.max(1, Math.min(11, slot * 0.66));
-  const vMax = Math.max(1, ...bars.map((b) => b.v ?? 0));
+  const body = Math.max(1, Math.min(12, slot * 0.68));
   const idx = (t: number) => {
     let i = 0;
     while (i < bars.length - 1 && bars[i + 1].t <= t) i++;
@@ -74,22 +71,52 @@ export function TradeChart({ bars, stepMin, entryT, exitT, entry, exit, stop, di
   const entryP = entry ?? bars[ei].c;
   const exitP = exit ?? (xi === null ? undefined : bars[xi].c);
 
-  const step = niceStep((hi - lo) / 6);
+  const step = niceStep((hi - lo) / Math.max(3, Math.min(8, plotH / 52)));
   const ticks: number[] = [];
   for (let p = Math.ceil(lo / step) * step; p <= hi; p += step) ticks.push(p);
   const every = Math.max(1, Math.ceil(68 / Math.max(slot, 0.001)));
   const times = bars.map((b, i) => ({ i, t: b.t })).filter(({ i }) => i % every === Math.floor(every / 2));
-  const last = bars[bars.length - 1];
-  const lastUp = last.c >= bars[0].o;
   const hb = hover ? bars[hover.i] : null;
 
-  // the two executions on the chart, and the arrow between them (only when there is room for one)
-  const from = { x: x(ei), y: y(entryP) };
-  const to = exitP !== undefined && xi !== null ? { x: x(xi), y: y(exitP) } : null;
-  const far = to ? Math.hypot(to.x - from.x, to.y - from.y) : 0;
-  const arrow = to && far >= 18 ? { x1: from.x + ((to.x - from.x) / far) * 6, y1: from.y + ((to.y - from.y) / far) * 6, x2: to.x, y2: to.y } : null;
-  // a risk level sitting on the exit itself (stopped out) is already marked by the exit zone
-  const stopLine = stopShown !== undefined && !(to && Math.abs(y(stopShown) - to.y) < 14) ? stopShown : undefined;
+  // the two executions: a marker on the exact price, its label below a buy and above a sell
+  const long = direction === "Long";
+  const fill = (side: "BUY" | "SELL", px: number, p: number) => {
+    const buy = side === "BUY";
+    const py = y(p);
+    const text = `${side} ${fmtPrice(p).replace(/\.00$/, "")}`;
+    const width = text.length * 6.1 + 12;
+    const label = {
+      x: Math.max(2, Math.min(plotW - width - 2, px - width / 2)),
+      y: Math.max(2, Math.min(plotH - 18, buy ? py + 14 : py - 31)),
+      width,
+    };
+    return { side, px, py, p, text, label, tri: `${px},${py} ${px - 6.5},${py + (buy ? 11 : -11)} ${px + 6.5},${py + (buy ? 11 : -11)}` };
+  };
+  const inFill = fill(long ? "BUY" : "SELL", x(ei), entryP);
+  const outFill = exitP !== undefined && xi !== null ? fill(long ? "SELL" : "BUY", x(xi), exitP) : null;
+  if (outFill) {
+    const a = inFill.label;
+    const b = outFill.label;
+    if (a.x < b.x + b.width + 3 && b.x < a.x + a.width + 3 && Math.abs(a.y - b.y) < 19) {
+      b.x = a.x + a.width + 4 + b.width <= plotW ? a.x + a.width + 4 : Math.max(2, a.x - b.width - 4);
+    }
+  }
+
+  // entry and exit on the price axis, pushed apart when they are close
+  const tags: Array<{ k: "in" | "out"; p: number; y: number }> = [{ k: "in", p: entryP, y: y(entryP) }];
+  if (outFill) tags.push({ k: "out", p: outFill.p, y: outFill.py });
+  if (tags.length === 2 && Math.abs(tags[0].y - tags[1].y) < 19) {
+    const mid = (tags[0].y + tags[1].y) / 2;
+    const up = tags[0].y <= tags[1].y ? 0 : 1;
+    tags[up].y = mid - 9.5;
+    tags[1 - up].y = mid + 9.5;
+  }
+
+  // the box of the trade: from the entry to the exit, in time and in price
+  const span = outFill ? { x: inFill.px, w: Math.max(slot, outFill.px - inFill.px), y: Math.min(inFill.py, outFill.py), h: Math.max(1, Math.abs(outFill.py - inFill.py)) } : null;
+  // a risk level sitting on the exit itself (stopped out) is already marked by the exit
+  const stopLine = stopShown !== undefined && !(outFill && Math.abs(y(stopShown) - outFill.py) < 14) ? stopShown : undefined;
+  const stopTo = Math.min(plotW, Math.max((span?.x ?? inFill.px) + (span?.w ?? 0), inFill.px + 56));
 
   return (
     <div
@@ -106,13 +133,15 @@ export function TradeChart({ bars, stepMin, entryT, exitT, entry, exit, stop, di
       onPointerLeave={() => setHover(null)}
     >
       {w > 80 && h > 80 && (
-        <svg width={w} height={h} role="img" aria-label="Price chart of the trade">
+        <svg width={w} height={h} role="img" aria-label={`Price chart: ${inFill.text}${outFill ? `, ${outFill.text}` : ""}`}>
           {ticks.map((p) => (
             <g key={p}>
               <line className="tl-grid" x1={0} x2={plotW} y1={y(p)} y2={y(p)} />
-              <text className="tl-axis" x={plotW + 8} y={y(p) + 3.5}>
-                {fmtPrice(p)}
-              </text>
+              {!tags.some((t) => Math.abs(t.y - y(p)) < 13) && (
+                <text className="tl-axis" x={plotW + 8} y={y(p) + 3.5}>
+                  {fmtPrice(p)}
+                </text>
+              )}
             </g>
           ))}
           {times.map(({ i, t }) => (
@@ -123,74 +152,78 @@ export function TradeChart({ bars, stepMin, entryT, exitT, entry, exit, stop, di
               </text>
             </g>
           ))}
+          <text className="tl-axis" x={plotW + 8} y={h - 7}>
+            ET
+          </text>
 
-          {exitP !== undefined && xi !== null && (
-            <g>
-              <rect className="tl-zone" x={x(ei)} width={Math.max(0, plotW - x(ei))} y={y(exitP) - 7} height={14} />
-              <line className="tl-zone-line" x1={x(ei)} x2={plotW} y1={y(exitP)} y2={y(exitP)} />
-            </g>
-          )}
+          {span && <rect className="tl-box" x={span.x} y={span.y} width={span.w} height={span.h} />}
 
           {bars.map((b, i) => {
             const up = b.c >= b.o;
-            const vh = ((b.v ?? 0) / vMax) * volH;
             return (
               <g key={b.t}>
-                <rect className={up ? "tl-vol-up" : "tl-vol-dn"} x={x(i) - body / 2} width={body} y={plotH - vh} height={vh} />
                 <line className="tl-wick" x1={x(i)} x2={x(i)} y1={y(b.h)} y2={y(b.l)} />
                 <rect className={up ? "tl-up" : "tl-dn"} x={x(i) - body / 2} width={body} y={y(Math.max(b.o, b.c))} height={Math.max(1, Math.abs(y(b.o) - y(b.c)))} />
               </g>
             );
           })}
 
-          <line className="tl-entry-line" x1={0} x2={x(ei)} y1={y(entryP)} y2={y(entryP)} />
+          <line className="tl-level" x1={inFill.px} x2={plotW} y1={inFill.py} y2={inFill.py} />
+          {outFill && <line className="tl-level tl-level-out" x1={outFill.px} x2={plotW} y1={outFill.py} y2={outFill.py} />}
           {stopLine !== undefined && (
             <g>
-              <line className="tl-stop" x1={x(ei)} x2={Math.min(plotW, x(xi ?? ei) + 48)} y1={y(stopLine)} y2={y(stopLine)} />
-              <text className="tl-stop-text" x={Math.min(plotW, x(xi ?? ei) + 48) - 2} y={y(stopLine) + (direction === "Long" ? 12 : -5)} textAnchor="end">
-                RISK
+              <line className="tl-stop" x1={inFill.px} x2={stopTo} y1={y(stopLine)} y2={y(stopLine)} />
+              <text className="tl-stop-text" x={stopTo - 2} y={y(stopLine) + (long ? 11 : -5)} textAnchor="end">
+                STOP
               </text>
             </g>
           )}
-          {arrow && (
+          {outFill && (
             <g>
-              <defs>
-                <marker id="tl-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path className="tl-arrow" d="M0 0 10 5 0 10z" />
-                </marker>
-              </defs>
-              <line className="tl-halo" {...arrow} />
-              <line className="tl-path" {...arrow} markerEnd="url(#tl-arrow)" />
+              <line className="tl-halo" x1={inFill.px} y1={inFill.py} x2={outFill.px} y2={outFill.py} />
+              <line className="tl-path" x1={inFill.px} y1={inFill.py} x2={outFill.px} y2={outFill.py} />
             </g>
           )}
-          {to && !arrow && <circle className="tl-exit" cx={to.x} cy={to.y} r={3.5} />}
-          <circle className="tl-dot" cx={from.x} cy={from.y} r={4.5} />
+          {[inFill, outFill].map(
+            (f, i) =>
+              f && (
+                <g key={i} className="tl-fill" data-side={f.side}>
+                  <polygon points={f.tri} />
+                  <circle cx={f.px} cy={f.py} r={2} />
+                  <rect x={f.label.x} y={f.label.y} width={f.label.width} height={17} rx={4.5} />
+                  <text x={f.label.x + f.label.width / 2} y={f.label.y + 12} textAnchor="middle">
+                    {f.text}
+                  </text>
+                </g>
+              ),
+          )}
 
-          <line className="tl-last-line" x1={0} x2={plotW} y1={y(last.c)} y2={y(last.c)} />
-          <rect className={lastUp ? "tl-tag-up" : "tl-tag-dn"} x={plotW + 2} y={y(last.c) - 9} width={AXIS_R - 3} height={18} rx={3} />
-          <text className="tl-tag-text" x={plotW + 8} y={y(last.c) + 3.5}>
-            {fmtPrice(last.c)}
-          </text>
+          {tags.map((t) => (
+            <g key={t.k}>
+              <rect className={t.k === "in" ? "tl-tag-in" : "tl-tag-out"} x={plotW + 2} y={t.y - 9} width={AXIS_R - 3} height={18} rx={3} />
+              <text className="tl-tag-text" x={plotW + 8} y={t.y + 3.5}>
+                {fmtPrice(t.p)}
+              </text>
+            </g>
+          ))}
 
           {hover && hb && (
             <g>
               <line className="tl-cross" x1={x(hover.i)} x2={x(hover.i)} y1={0} y2={plotH} />
               <line className="tl-cross" x1={0} x2={plotW} y1={hover.y} y2={hover.y} />
-              {hover.y <= priceH && (
-                <g>
-                  <rect className="tl-tag-cross" x={plotW + 2} y={hover.y - 9} width={AXIS_R - 3} height={18} rx={3} />
-                  <text className="tl-tag-text" x={plotW + 8} y={hover.y + 3.5}>
-                    {fmtPrice(hi - ((hover.y - 6) / (priceH - 6)) * (hi - lo))}
-                  </text>
-                </g>
-              )}
+              <rect className="tl-tag-cross" x={plotW + 2} y={hover.y - 9} width={AXIS_R - 3} height={18} rx={3} />
+              <text className="tl-tag-text" x={plotW + 8} y={hover.y + 3.5}>
+                {fmtPrice(hi - ((hover.y - 4) / (plotH - 8)) * (hi - lo))}
+              </text>
             </g>
           )}
         </svg>
       )}
-      <div className="tl-legend">
-        {hb ? `${clock.format(hb.t)} ET  O ${fmtPrice(hb.o)}  H ${fmtPrice(hb.h)}  L ${fmtPrice(hb.l)}  C ${fmtPrice(hb.c)}` : `${stepMin}m candles · New York time`}
-      </div>
+      {hb && (
+        <div className="tl-legend">
+          {`${clock.format(hb.t)} ET · ${stepMin}m  O ${fmtPrice(hb.o)}  H ${fmtPrice(hb.h)}  L ${fmtPrice(hb.l)}  C ${fmtPrice(hb.c)}`}
+        </div>
+      )}
     </div>
   );
 }
