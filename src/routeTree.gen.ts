@@ -30,6 +30,7 @@ import { Route as RefundsRouteImport } from './routes/refunds'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ReviewsRouteImport } from './routes/reviews'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SignatureRouteImport } from './routes/signature'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ThankYouRouteImport } from './routes/thank-you'
 import { Route as TradingJournalRouteImport } from './routes/trading-journal'
@@ -144,6 +145,11 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignatureRoute = SignatureRouteImport.update({
+  id: '/signature',
+  path: '/signature',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
@@ -208,6 +214,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/reviews': typeof ReviewsRoute
   '/settings': typeof SettingsRoute
+  '/signature': typeof SignatureRoute
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
   '/trading-journal': typeof TradingJournalRoute
@@ -239,6 +246,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/reviews': typeof ReviewsRoute
   '/settings': typeof SettingsRoute
+  '/signature': typeof SignatureRoute
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
   '/trading-journal': typeof TradingJournalRoute
@@ -271,6 +279,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/reviews': typeof ReviewsRoute
   '/settings': typeof SettingsRoute
+  '/signature': typeof SignatureRoute
   '/terms': typeof TermsRoute
   '/thank-you': typeof ThankYouRoute
   '/trading-journal': typeof TradingJournalRoute
@@ -304,6 +313,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/reviews'
     | '/settings'
+    | '/signature'
     | '/terms'
     | '/thank-you'
     | '/trading-journal'
@@ -335,6 +345,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/reviews'
     | '/settings'
+    | '/signature'
     | '/terms'
     | '/thank-you'
     | '/trading-journal'
@@ -366,6 +377,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/reviews'
     | '/settings'
+    | '/signature'
     | '/terms'
     | '/thank-you'
     | '/trading-journal'
@@ -398,6 +410,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   ReviewsRoute: typeof ReviewsRoute
   SettingsRoute: typeof SettingsRoute
+  SignatureRoute: typeof SignatureRoute
   TermsRoute: typeof TermsRoute
   ThankYouRoute: typeof ThankYouRoute
   TradingJournalRoute: typeof TradingJournalRoute
@@ -557,6 +570,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/signature': {
+      id: '/signature'
+      path: '/signature'
+      fullPath: '/signature'
+      preLoaderRoute: typeof SignatureRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/terms': {
       id: '/terms'
       path: '/terms'
@@ -638,6 +658,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   ReviewsRoute: ReviewsRoute,
   SettingsRoute: SettingsRoute,
+  SignatureRoute: SignatureRoute,
   TermsRoute: TermsRoute,
   ThankYouRoute: ThankYouRoute,
   TradingJournalRoute: TradingJournalRoute,

@@ -419,7 +419,7 @@ function AuthLoadingScreen() {
   );
 }
 
-const APP_PAGES = ["/dashboard", "/log", "/calendar", "/news", "/discipline", "/reviews", "/board", "/galaxy", "/links", "/settings", "/trade/$id"];
+const APP_PAGES = ["/dashboard", "/log", "/calendar", "/news", "/discipline", "/reviews", "/board", "/galaxy", "/signature", "/links", "/settings", "/trade/$id"];
 
 /**
  * Fetches the other pages' code one at a time once the app has settled. A page change then has nothing to wait for, and
