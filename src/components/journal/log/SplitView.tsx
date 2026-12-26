@@ -226,7 +226,8 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
           <TradeChart
             key={trade.id}
             bars={candles.bars}
-            stepMin={candles.stepMin}
+            from={candles.from}
+            to={candles.to}
             entryT={candles.entryT}
             exitT={candles.exitT}
             entry={entry}
@@ -234,6 +235,8 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
             stop={riskPrice(trade)}
             direction={trade.direction}
             outcome={STATUS[trade.status]}
+            qty={qty}
+            summary={[money(trade.returned), r !== null ? fmtR(r) : "", duration ?? ""].filter(Boolean).join(" · ")}
           />
         ) : (
           <div className="tl-empty">
@@ -386,14 +389,18 @@ function Spark({ trade }: { trade: Trade }) {
   const cls = trade.status === "Break-Even" ? "be" : trade.status === "Partials" ? "part" : trade.returned >= 0 ? "win" : "loss";
   let body = null;
   if (candles?.ok) {
-    const pts = candles.bars.map((b) => b.c);
+    const own = candles.bars.filter((b) => b.t + 60_000 > candles.from && b.t < candles.to);
+    // about eighty points are all a line this small can show
+    const every = Math.max(1, Math.ceil(own.length / 80));
+    const thin = own.filter((_, i) => i % every === 0);
+    const pts = thin.map((b) => b.c);
     const lo = Math.min(...pts);
     const span = Math.max(...pts) - lo || 1;
     const x = (i: number) => (i / Math.max(1, pts.length - 1)) * 96 + 2;
     const y = (v: number) => 30 - ((v - lo) / span) * 27;
     const at = (t: number) => {
       let i = 0;
-      while (i < candles.bars.length - 1 && candles.bars[i + 1].t <= t) i++;
+      while (i < thin.length - 1 && thin[i + 1].t <= t) i++;
       return i;
     };
     const a = at(candles.entryT);

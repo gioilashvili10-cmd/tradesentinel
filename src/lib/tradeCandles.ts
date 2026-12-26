@@ -16,7 +16,8 @@ const DAY = 86_400_000;
 
 export type CandleFail = "no_time" | "no_symbol" | "no_data" | "mismatch";
 export type CandleResult =
-  | { ok: true; bars: Bar[]; stepMin: number; entryT: number; exitT: number | null }
+  /** `bars` are 1-minute candles far around the trade; `from`–`to` is the stretch that belongs to it */
+  | { ok: true; bars: Bar[]; from: number; to: number; entryT: number; exitT: number | null }
   | { ok: false; reason: CandleFail };
 
 const price = (v: unknown): number | undefined => {
@@ -71,9 +72,11 @@ async function load(trade: Trade, token: string | undefined, recent: RecentBars 
 
   const before = Math.min(240, Math.max(60, Math.round(held * 0.75)));
   const after = Math.min(180, Math.max(45, Math.round(held * 0.5)));
-  const t0 = entryT - before * MIN;
-  const t1 = (exitT ?? entryT) + after * MIN;
-  const inWindow = (all: Bar[]) => all.filter((x) => x.t + MIN > t0 && x.t < t1);
+  const from = entryT - before * MIN;
+  const to = (exitT ?? entryT) + after * MIN;
+  // the chart can be dragged and zoomed out: keep most of a day on both sides
+  const inWindow = (all: Bar[]) => all.filter((x) => x.t > entryT - 20 * 60 * MIN && x.t < (exitT ?? entryT) + 20 * 60 * MIN);
+  const enough = (all: Bar[]) => all.filter((x) => x.t + MIN > from && x.t < to).length >= 10;
 
   const dayMs = Date.parse(`${day}T00:00:00Z`);
   const old = dayMs <= Date.now() - 3 * DAY;
@@ -83,7 +86,7 @@ async function load(trade: Trade, token: string | undefined, recent: RecentBars 
     const csv = await fetchCsv(symbol, day, 3, token);
     if (csv) bars = inWindow(csvToBars(csv, 1));
   }
-  if (bars.length < 10 && recent) {
+  if (!enough(bars) && recent) {
     const age = Date.now() - entryT;
     const range = age < 4.5 * DAY ? "5d" : age < 13 * DAY ? "2w" : age < 27 * DAY ? "4w" : null;
     if (range) {
@@ -91,7 +94,7 @@ async function load(trade: Trade, token: string | undefined, recent: RecentBars 
       if (got) bars = inWindow(got);
     }
   }
-  if (bars.length < 10) return { ok: false, reason: "no_data" };
+  if (!enough(bars)) return { ok: false, reason: "no_data" };
 
   // the logged prices must sit on these candles (0.1% room for the contract month), otherwise it is not this trade's market
   const fits = (p: number | undefined, at: number) => {
@@ -102,8 +105,7 @@ async function load(trade: Trade, token: string | undefined, recent: RecentBars 
   };
   if (!fits(price(trade.entryPrice), entryT) || (exitT !== null && !fits(price(trade.exitPrice), exitT))) return { ok: false, reason: "mismatch" };
 
-  const stepMin = [1, 2, 3, 5, 10, 15, 30].find((s) => bars.length / s <= 170) ?? 60;
-  return { ok: true, bars: aggregate(bars, stepMin), stepMin, entryT, exitT };
+  return { ok: true, bars, from, to, entryT, exitT };
 }
 
 /* one request per trade per visit, and only a couple at a time (the list asks for every row it shows) */
