@@ -36,6 +36,12 @@ type Listener = (t: ToastItem | null, dismissId?: string | number) => void;
 const listeners = new Set<Listener>();
 let mounted = 0;
 let seq = 0;
+let away = false;
+
+/** While the top bar is put away (a full window is open), messages use the corner toast. */
+export function setIslandAway(v: boolean) {
+  away = v;
+}
 
 /** The top bar registers itself here while it is on screen. */
 export function registerIsland(l: Listener): () => void {
@@ -51,7 +57,7 @@ const DURATION: Record<ToastKind, number> = { default: 4200, info: 4200, success
 
 function push(kind: ToastKind, title: ReactNode, opts?: ToastOptions): string | number {
   const id = opts?.id ?? `t${++seq}`;
-  if (mounted > 0) {
+  if (mounted > 0 && !away) {
     const item: ToastItem = {
       id,
       kind,

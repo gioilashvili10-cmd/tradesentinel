@@ -9,6 +9,9 @@ import { BackgroundMediaSection } from "@/components/settings/BackgroundMediaSec
 import { CardStyles, NumberFonts } from "@/components/settings/DisplaySection";
 import { SavedThemes } from "@/components/settings/SavedThemes";
 import { clearAppBg, setAppBgQuality, setAppBgTemplate, setAppBgUrl, updateAppBg, useAppBg } from "@/lib/app-background";
+import { tuckIsland } from "@/lib/island-tuck";
+import { createPortal } from "react-dom";
+import { Toaster } from "@/components/ui/sonner";
 import { CARD_RADIUS, applyDisplayPrefs, getDisplayPrefs, saveDisplayPrefs, useDisplayDirty, useDisplayPrefs, type DisplayPrefs } from "@/lib/display-prefs";
 import { CLASSIC_DARK_LOOK, FROST_LOOK, canvasPatch, luminance, useThemePreferences, type ThemePrefs } from "@/lib/theme-preferences";
 import { cn } from "@/lib/utils";
@@ -401,7 +404,12 @@ function AppearanceWindow({ onClose, cancelRef }: { onClose: () => void; cancelR
 export function AppearanceDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const cancelRef = useRef<(() => void) | null>(null);
   const close = () => onOpenChange(false);
+  // the top bar makes way for as long as the window is open
+  useEffect(() => (open ? tuckIsland() : undefined), [open]);
   return (
+    <>
+    {/* the bar normally writes the messages; while it is away they need somewhere to appear */}
+    {open && createPortal(<Toaster />, document.body)}
     <DialogPrimitive.Root open={open} onOpenChange={(next) => { if (!next) close(); }}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="aps-overlay" />
@@ -428,5 +436,6 @@ export function AppearanceDialog({ open, onOpenChange }: { open: boolean; onOpen
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
+    </>
   );
 }

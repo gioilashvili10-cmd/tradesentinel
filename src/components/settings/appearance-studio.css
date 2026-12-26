@@ -5,12 +5,16 @@
 .aps { --aps-bg: rgb(var(--bg-elev-rgb)); --aps-ink: rgb(var(--theme-text-rgb)); --aps-soft: rgba(var(--theme-text-rgb), .6); --aps-line: rgba(var(--theme-text-rgb), .1); --aps-well: rgba(var(--theme-text-rgb), .055); --aps-ease: cubic-bezier(.32, .72, 0, 1); color: var(--aps-ink); }
 html.light-canvas .aps { --aps-bg: #fbfcfe; }
 
-/* the top bar stays in view above the window */
-.aps-overlay { position: fixed; inset: 4.5rem 0 0 0; z-index: 60; background: rgba(var(--bg-rgb), .72); animation: aps-fade 220ms ease both; }
-.aps-float { position: fixed; z-index: 61; inset: 4.5rem 0 0 0; display: flex; align-items: stretch; justify-content: center; gap: 0.875rem; padding: 0.25rem 1.25rem 0.875rem; outline: none; animation: aps-rise 420ms var(--aps-ease) both; }
+/* the top bar puts itself away first (island-tuck.ts); the window follows it up into the whole screen */
+.aps-overlay { position: fixed; inset: 0; z-index: 60; background: rgba(var(--bg-rgb), .72); animation: aps-fade 420ms ease both; }
+.aps-overlay[data-state="closed"] { animation: aps-fade-out 320ms ease both; }
+.aps-float { position: fixed; z-index: 61; inset: 0; display: flex; align-items: stretch; justify-content: center; gap: 0.875rem; padding: 0.875rem 1.25rem; outline: none; animation: aps-rise 600ms var(--aps-ease) 260ms both; }
+.aps-float[data-state="closed"] { animation: aps-sink 240ms ease both; pointer-events: none !important; }
 .aps-float > .aps-locked { align-self: center; width: min(40rem, 100%); }
 @keyframes aps-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes aps-rise { from { opacity: 0; transform: translateY(0.75rem); } to { opacity: 1; transform: none; } }
+@keyframes aps-rise { from { opacity: 0; transform: translateY(1.75rem) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes aps-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes aps-sink { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(1.25rem) scale(.985); } }
 
 /* only shown when the window itself (with its own Close) is not there, i.e. behind the Pro lock */
 .aps-x { display: none; }
@@ -107,7 +111,7 @@ html.has-bgmedia .aps-pv-stage { background: rgba(var(--bg-rgb), .55); }
 
 /* ---------- narrower windows and phones ---------- */
 @media (max-width: 1023px) {
-  .aps-float { flex-direction: column; align-items: center; justify-content: flex-start; gap: 0.625rem; padding: 0.25rem 0.5rem 0.5rem; }
+  .aps-float { flex-direction: column; align-items: center; justify-content: flex-start; gap: 0.625rem; padding: 0.625rem 0.5rem 0.5rem; }
   .aps-panel { flex: 1; }
   /* the island lies down */
   .aps-isl { flex-direction: row; gap: 0.375rem; width: max-content; border-radius: 2rem; }
@@ -127,7 +131,7 @@ html.has-bgmedia .aps-pv-stage { background: rgba(var(--bg-rgb), .55); }
   .aps-line { flex-wrap: wrap; row-gap: 0.5rem; }
   .aps-slide { width: 100%; }
 }
-@media (prefers-reduced-motion: reduce) { .aps-overlay, .aps-float, .aps-isl, .aps-thumb { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .aps-overlay, .aps-overlay[data-state="closed"], .aps-float, .aps-float[data-state="closed"], .aps-isl, .aps-thumb { animation: none; transition: none; } }
 .aps-saved input { min-width: 0; }
 /* the dashboard keeps its cards hidden until they unfold; in the picture they are simply there */
 .aps .aps-pv .db-wrap .db-card { visibility: visible; }

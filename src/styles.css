@@ -6606,3 +6606,10 @@ html.bar-open .isl .isl-nav-item:not(.is-active) { max-width: 2.75rem; min-width
 .sdx .sdx-cells dd { font-size: .5625rem; font-weight: 650; letter-spacing: -.005em; }
 .sdx .sdx-empty { margin-top: .3125rem; font-size: .5625rem; line-height: 1.45; }
 .sdx .sdx-stat + .sdx-stat { border-top-color: color-mix(in srgb, var(--nm-line) 65%, transparent); }
+
+/* ---------- the top bar put away while a full window is open (island-tuck.ts does the movement) ---------- */
+.isl-tuck { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; pointer-events: none; }
+/* the page column is its own layer, which would hold the bar under the window while it leaves */
+.page-col:has(header.isl-away) { z-index: auto; }
+header.isl-away { z-index: 70 !important; }
+header.isl-away .isl { overflow: hidden; pointer-events: none !important; }
