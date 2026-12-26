@@ -12,6 +12,8 @@ interface Props {
   /** where the logged risk would have been hit */
   stop?: number;
   direction: Direction;
+  /** win | loss | be | part: the colour of the entry → exit markers */
+  outcome: string;
 }
 
 const AXIS_R = 62;
@@ -27,7 +29,7 @@ function niceStep(raw: number) {
 }
 
 /** A candle chart of the trade: the market around it, the entry, the exit, the risk level and volume. */
-export function TradeChart({ bars, stepMin, entryT, exitT, entry, exit, stop, direction }: Props) {
+export function TradeChart({ bars, stepMin, entryT, exitT, entry, exit, stop, direction, outcome }: Props) {
   const [box, setBox] = useState<HTMLDivElement | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [hover, setHover] = useState<{ i: number; y: number } | null>(null);
@@ -81,10 +83,19 @@ export function TradeChart({ bars, stepMin, entryT, exitT, entry, exit, stop, di
   const lastUp = last.c >= bars[0].o;
   const hb = hover ? bars[hover.i] : null;
 
+  // the two executions on the chart, and the arrow between them (only when there is room for one)
+  const from = { x: x(ei), y: y(entryP) };
+  const to = exitP !== undefined && xi !== null ? { x: x(xi), y: y(exitP) } : null;
+  const far = to ? Math.hypot(to.x - from.x, to.y - from.y) : 0;
+  const arrow = to && far >= 18 ? { x1: from.x + ((to.x - from.x) / far) * 6, y1: from.y + ((to.y - from.y) / far) * 6, x2: to.x, y2: to.y } : null;
+  // a risk level sitting on the exit itself (stopped out) is already marked by the exit zone
+  const stopLine = stopShown !== undefined && !(to && Math.abs(y(stopShown) - to.y) < 14) ? stopShown : undefined;
+
   return (
     <div
       ref={setBox}
       className="tl-chart"
+      data-k={outcome}
       onPointerMove={(e) => {
         const r = e.currentTarget.getBoundingClientRect();
         const px = e.clientX - r.left;
@@ -115,7 +126,7 @@ export function TradeChart({ bars, stepMin, entryT, exitT, entry, exit, stop, di
 
           {exitP !== undefined && xi !== null && (
             <g>
-              <rect className="tl-zone" x={x(ei)} width={Math.max(0, plotW - x(ei))} y={y(exitP) - 9} height={18} />
+              <rect className="tl-zone" x={x(ei)} width={Math.max(0, plotW - x(ei))} y={y(exitP) - 7} height={14} />
               <line className="tl-zone-line" x1={x(ei)} x2={plotW} y1={y(exitP)} y2={y(exitP)} />
             </g>
           )}
@@ -133,26 +144,27 @@ export function TradeChart({ bars, stepMin, entryT, exitT, entry, exit, stop, di
           })}
 
           <line className="tl-entry-line" x1={0} x2={x(ei)} y1={y(entryP)} y2={y(entryP)} />
-          {stopShown !== undefined && (
+          {stopLine !== undefined && (
             <g>
-              <line className="tl-stop" x1={x(ei)} x2={Math.min(plotW, x(xi ?? ei) + 48)} y1={y(stopShown)} y2={y(stopShown)} />
-              <text className="tl-stop-text" x={Math.min(plotW, x(xi ?? ei) + 48) - 2} y={y(stopShown) + (direction === "Long" ? 12 : -5)} textAnchor="end">
+              <line className="tl-stop" x1={x(ei)} x2={Math.min(plotW, x(xi ?? ei) + 48)} y1={y(stopLine)} y2={y(stopLine)} />
+              <text className="tl-stop-text" x={Math.min(plotW, x(xi ?? ei) + 48) - 2} y={y(stopLine) + (direction === "Long" ? 12 : -5)} textAnchor="end">
                 RISK
               </text>
             </g>
           )}
-          {exitP !== undefined && xi !== null && (
+          {arrow && (
             <g>
-              <line className="tl-path" x1={x(ei)} y1={y(entryP)} x2={x(xi)} y2={y(exitP)} markerEnd="url(#tl-arrow)" />
               <defs>
                 <marker id="tl-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                   <path className="tl-arrow" d="M0 0 10 5 0 10z" />
                 </marker>
               </defs>
-              <circle className="tl-dot" cx={x(xi)} cy={y(exitP)} r={3} />
+              <line className="tl-halo" {...arrow} />
+              <line className="tl-path" {...arrow} markerEnd="url(#tl-arrow)" />
             </g>
           )}
-          <circle className="tl-dot" cx={x(ei)} cy={y(entryP)} r={4.5} />
+          {to && !arrow && <circle className="tl-exit" cx={to.x} cy={to.y} r={3.5} />}
+          <circle className="tl-dot" cx={from.x} cy={from.y} r={4.5} />
 
           <line className="tl-last-line" x1={0} x2={plotW} y1={y(last.c)} y2={y(last.c)} />
           <rect className={lastUp ? "tl-tag-up" : "tl-tag-dn"} x={plotW + 2} y={y(last.c) - 9} width={AXIS_R - 3} height={18} rx={3} />

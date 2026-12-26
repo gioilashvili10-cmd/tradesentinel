@@ -231,6 +231,7 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
             exit={exit}
             stop={riskPrice(trade)}
             direction={trade.direction}
+            outcome={STATUS[trade.status]}
           />
         ) : (
           <div className="tl-empty">
@@ -392,22 +393,24 @@ function Spark({ trade }: { trade: Trade }) {
         <path className="tl-spark-dot" d={`M${x(b)} ${y(pts[b])}h0`} />
       </>
     );
-  } else if (candles) {
-    // no candles: only the two logged prices, joined by a dashed line
+  }
+  // no candles: say so with the two logged prices instead of drawing a made-up path
+  if (candles && !candles.ok) {
     const a = num(trade.entryPrice);
     const b = num(trade.exitPrice);
-    if (a !== undefined && b !== undefined) {
-      const up = b > a;
-      const flat = a === b;
-      const [y1, y2] = flat ? [17, 17] : up ? [27, 6] : [6, 27];
-      body = (
-        <>
-          <line className="tl-spark-two" x1={12} x2={88} y1={y1} y2={y2} />
-          <path className="tl-spark-start" d={`M12 ${y1}h0`} />
-          <path className="tl-spark-dot" d={`M88 ${y2}h0`} />
-        </>
-      );
-    }
+    const points = a !== undefined && b !== undefined ? Math.round((b - a) * (trade.direction === "Long" ? 1 : -1) * 100) / 100 : null;
+    const why = a !== undefined && b !== undefined ? `${price(a)} → ${price(b)}. ${WHY[candles.reason]}` : WHY[candles.reason];
+    return (
+      <span ref={setBox} className="tl-spark tl-spark-none" title={why}>
+        {points !== null && (
+          <b>
+            {points > 0 ? "+" : ""}
+            {price(points)} pts
+          </b>
+        )}
+        <small>no chart</small>
+      </span>
+    );
   }
   return (
     <span ref={setBox} className="tl-spark" data-k={cls} aria-hidden>

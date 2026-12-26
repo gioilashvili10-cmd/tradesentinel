@@ -42,6 +42,20 @@ export function aggregate(bars: Bar[], stepMin: number): Bar[] {
   return out;
 }
 
+/* the live source sends weeks of 1-minute candles at once: every trade of a symbol shares one download */
+const recentMemo = new Map<string, { at: number; run: Promise<Bar[] | null> }>();
+function recentOnce(recent: RecentBars, symbol: string, range: "5d" | "2w" | "4w"): Promise<Bar[] | null> {
+  const key = `${symbol}|${range}`;
+  const hit = recentMemo.get(key);
+  if (hit && Date.now() - hit.at < 5 * MIN) return hit.run;
+  const run = recent(symbol, range).catch(() => null);
+  recentMemo.set(key, { at: Date.now(), run });
+  void run.then((bars) => {
+    if (!bars) recentMemo.delete(key);
+  });
+  return run;
+}
+
 async function load(trade: Trade, token: string | undefined, recent: RecentBars | undefined): Promise<CandleResult> {
   const symbol0 = lineSymbol(trade.ticker);
   if (!symbol0) return { ok: false, reason: "no_symbol" };
@@ -73,7 +87,7 @@ async function load(trade: Trade, token: string | undefined, recent: RecentBars 
     const age = Date.now() - entryT;
     const range = age < 4.5 * DAY ? "5d" : age < 13 * DAY ? "2w" : age < 27 * DAY ? "4w" : null;
     if (range) {
-      const got = await recent(symbol0, range).catch(() => null);
+      const got = await recentOnce(recent, symbol0, range);
       if (got) bars = inWindow(got);
     }
   }
@@ -82,7 +96,7 @@ async function load(trade: Trade, token: string | undefined, recent: RecentBars 
   // the logged prices must sit on these candles (0.1% room for the contract month), otherwise it is not this trade's market
   const fits = (p: number | undefined, at: number) => {
     if (p === undefined) return true;
-    const near = bars.filter((x) => Math.abs(x.t - at) <= 2 * MIN);
+    const near = bars.filter((x) => Math.abs(x.t - at) <= 5 * MIN); // times are typed by hand
     if (!near.length) return false;
     return p >= Math.min(...near.map((x) => x.l)) - p * 0.001 && p <= Math.max(...near.map((x) => x.h)) + p * 0.001;
   };
