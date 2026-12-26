@@ -27,7 +27,7 @@ function CallTrail({ trades }: { trades: Trade[] }) {
         {calls.length === 0 ? (
           <path className="db-trail-idle" d="M5 24H85" />
         ) : (
-          <polyline points={points.map((p) => `${p.x},${p.y}`).join(" ")} />
+          <polyline pathLength={1} points={points.map((p) => `${p.x},${p.y}`).join(" ")} />
         )}
         {calls.map((right, i) => i < calls.length - 1 && (
           <circle key={i} cx={points[i + 1].x} cy={points[i + 1].y} r="2.6" className={right ? "is-right" : "is-wrong"} />

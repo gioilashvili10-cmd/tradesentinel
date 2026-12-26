@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { onDisciplineChange } from "@/lib/discipline";
 import type { Trade } from "@/lib/trades";
 import { NewsStream } from "./NewsStream";
@@ -7,14 +7,17 @@ import { PnlTrajectory } from "./PnlTrajectory";
 import { RecentList } from "./RecentList";
 import { StatCards } from "./StatCards";
 import { TraderRadar } from "./TraderRadar";
+import { useUnfold } from "./useUnfold";
 import "./overview.css";
 
 /** Everything under the big P&L figure: four statistics, then radar / trajectory / playbook, news and recent trades. */
 export function DashboardOverview({ trades }: { trades: Trade[] }) {
   const [, redraw] = useState(0);
   useEffect(() => onDisciplineChange(() => redraw((n) => n + 1)), []);
+  const wrap = useRef<HTMLDivElement>(null);
+  useUnfold(wrap);
   return (
-    <div className="db-wrap">
+    <div className="db-wrap" ref={wrap}>
       <StatCards trades={trades} />
       <div className="db-grid">
         <div className="db-col db-col-a">
