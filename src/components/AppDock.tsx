@@ -4,7 +4,6 @@ import { GalaxyIcon } from "@/components/icons/GalaxyIcon";
 import { ISLAND_ICONS } from "@/components/icons/IslandIcons";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { CalendarDays, Newspaper, FlaskConical, LayoutDashboard, ListChecks, NotebookPen, PencilLine, PenTool, ShieldCheck } from "lucide-react";
-import { ChainIcon } from "@/components/icons/ChainIcon";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 
 const items = [
@@ -16,7 +15,6 @@ const items = [
   { title: "Reviews", url: "/reviews", icon: NotebookPen },
   { title: "Whiteboard", url: "/board", icon: PenTool },
   { title: "Galaxy", url: "/galaxy", icon: GalaxyIcon },
-  { title: "Links", url: "/links", icon: ChainIcon },
 ] as const;
 
 function useNavItems() {

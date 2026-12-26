@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { ArrowUpRight, Bug, Crown, Handshake, Lightbulb, LogOut, Palette, Settings, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowUpRight, Bug, Crown, Handshake, Lightbulb, Link as LinkIcon, LogOut, Palette, Settings, ShieldCheck, Sparkles } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { logout, type Session } from "@/lib/auth";
@@ -182,6 +182,18 @@ export function UserMenu({ session }: Props) {
           >
             <span className={chip}><Palette className="h-3.5 w-3.5" /></span>
             <span className="flex-1">Appearance</span>
+          </DropdownMenuItem>
+
+          <DropdownMenuItem
+            className={item}
+            onSelect={(e) => {
+              e.preventDefault();
+              setOpen(false);
+              navigate({ to: "/links" });
+            }}
+          >
+            <span className={chip}><LinkIcon className="h-3.5 w-3.5" /></span>
+            <span className="flex-1">Links</span>
           </DropdownMenuItem>
 
           <DropdownMenuItem
