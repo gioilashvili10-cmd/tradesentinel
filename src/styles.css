@@ -6593,3 +6593,16 @@ html[data-density="spacious"] { font-size: 106.25%; }
 }
 /* "keep the top bar open": every page icon stays out, not only the one you are on */
 html.bar-open .isl .isl-nav-item:not(.is-active) { max-width: 2.75rem; min-width: 2rem; margin-left: 2px; padding: 0 0.5rem; opacity: 1; pointer-events: auto; }
+/* ---------- side docks: calmer, roomier figures that always fit ---------- */
+.sdx .sdx-stat { margin: 0 .75rem 0 .6875rem; }
+.sdx .sdx-head { gap: .5rem; line-height: 1.1; }
+.sdx .sdx-head h3 { font-size: .5rem; font-weight: 700; letter-spacing: .11em; opacity: .72; }
+.sdx .sdx-head b { font-size: .8125rem; font-weight: 700; letter-spacing: -.015em; font-variant-numeric: tabular-nums; }
+.sdx .sdx-head span { font-size: .5rem; font-weight: 500; }
+.sdx .sdx-bar { height: .25rem; margin: .3125rem 0 .25rem; }
+.sdx .sdx-cells { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: .75rem; row-gap: .0625rem; line-height: 1.35; }
+.sdx .sdx-cells > div { min-width: 0; gap: .25rem; }
+.sdx .sdx-cells dt { font-size: .5rem; font-weight: 500; }
+.sdx .sdx-cells dd { font-size: .5625rem; font-weight: 650; letter-spacing: -.005em; }
+.sdx .sdx-empty { margin-top: .3125rem; font-size: .5625rem; line-height: 1.45; }
+.sdx .sdx-stat + .sdx-stat { border-top-color: color-mix(in srgb, var(--nm-line) 65%, transparent); }

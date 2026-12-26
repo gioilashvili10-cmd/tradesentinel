@@ -249,6 +249,14 @@ function habitStat(kind: Kind, p: Performance): Stat {
   };
 }
 
+/** Five-figure amounts and up read as $150K / $145.5K in the small cells, so a row never runs out of room. */
+const compact = (v: ReactNode) => typeof v === "string"
+  ? v.replace(/\$(\d{2,3}(?:,\d{3})+)(?:\.\d+)?/g, (full, int) => {
+      const n = Number(int.replace(/,/g, ""));
+      return n >= 10000 ? `$${+(n / 1000).toFixed(1)}K` : full;
+    })
+  : v;
+
 function StatBlock({ meter, stat, empty }: { meter: Meter; stat: Stat | null; empty: ReactNode }) {
   return (
     <section className="sdx-stat" data-hue={meter.hue} aria-label={meter.title}>
@@ -266,7 +274,7 @@ function StatBlock({ meter, stat, empty }: { meter: Meter; stat: Stat | null; em
           <div className="sdx-bar"><i style={{ transform: `scaleX(${clamp(stat.level)})` }} /></div>
           <dl className="sdx-cells">
             {stat.cells.map(([label, value, tone]) => (
-              <div key={label}><dt>{label}</dt><dd data-tone={tone}>{value}</dd></div>
+              <div key={label} title={typeof value === "string" ? value : undefined}><dt>{label}</dt><dd data-tone={tone}>{compact(value)}</dd></div>
             ))}
           </dl>
         </>
@@ -280,7 +288,7 @@ function StatBlock({ meter, stat, empty }: { meter: Meter; stat: Stat | null; em
 /* ── the dock itself ── */
 
 // sizes in rem: the width of the narrow drawer as it rests, and how much further it comes when pulled out
-const NARROW = 3.25, GROW_X = 10.5;
+const NARROW = 3.25, GROW_X = 11.5;
 const UNIT = NARROW / 480; // rem per drawing unit of the shape
 
 /**
