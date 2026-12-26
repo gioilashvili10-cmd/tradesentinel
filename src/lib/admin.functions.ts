@@ -318,3 +318,50 @@ export const adminStats = createServerFn({ method: "GET" })
     ).length;
     return { total, verified, signupsLast7d: last7, activeLast7d: active7 };
   });
+
+export type AdminFeedback = { userId: string; key: string; kind: "bug" | "idea"; at: string; text: string; page: string; screen: string; who: string; email: string };
+
+/** Bug reports and suggestions from the account menu, newest first (see lib/feedback.ts). */
+export const adminListFeedback = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<AdminFeedback[]> => {
+    const admin = await assertAdmin(context.userId);
+    const { data, error } = await admin.from("user_kv").select("user_id,key,value,updated_at").like("key", "feedback:%").order("updated_at", { ascending: false }).limit(100);
+    if (error) throw new Error(error.message);
+    const rows = data ?? [];
+    const ids = [...new Set(rows.map((r) => r.user_id))];
+    const people = new Map(
+      await Promise.all(
+        ids.map(async (id) => {
+          const { data: found } = await admin.auth.admin.getUserById(id);
+          const meta = (found?.user?.user_metadata ?? {}) as { full_name?: string };
+          return [id, { who: meta.full_name ?? "", email: found?.user?.email ?? "" }] as const;
+        }),
+      ),
+    );
+    return rows.map((r) => {
+      let body: { text?: unknown; page?: unknown; screen?: unknown } = {};
+      try { body = JSON.parse(r.value) as typeof body; } catch { body = { text: r.value }; }
+      return {
+        userId: r.user_id,
+        key: r.key,
+        kind: r.key.startsWith("feedback:bug:") ? "bug" : "idea",
+        at: r.updated_at,
+        text: String(body.text ?? "").slice(0, 2000),
+        page: String(body.page ?? "").slice(0, 200),
+        screen: String(body.screen ?? "").slice(0, 20),
+        who: people.get(r.user_id)?.who ?? "",
+        email: people.get(r.user_id)?.email ?? "",
+      };
+    });
+  });
+
+export const adminDeleteFeedback = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ userId: z.string().uuid(), key: z.string().startsWith("feedback:").max(80) }))
+  .handler(async ({ data, context }) => {
+    const admin = await assertAdmin(context.userId);
+    const { error } = await admin.from("user_kv").delete().eq("user_id", data.userId).eq("key", data.key);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
