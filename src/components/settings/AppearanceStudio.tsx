@@ -261,22 +261,15 @@ const SECTIONS = [
 
 /* ---------- the side island ---------- */
 
-/** The section list as a dynamic island standing on its side: icons at rest, names unfold under the pointer. */
+/** The section list as a dynamic island standing on its side: icons only, a pill sliding to the chosen one. */
 function SideIsland({ active, onPick }: { active: number; onPick: (i: number) => void }) {
-  // open for a moment on arrival, so the names are seen once before it folds
-  const [intro, setIntro] = useState(true);
-  useEffect(() => {
-    const t = window.setTimeout(() => setIntro(false), 1800);
-    return () => window.clearTimeout(t);
-  }, []);
   return (
     <div className="aps-slot">
-      <nav className="aps-isl" data-open={intro ? "1" : undefined} aria-label="Appearance sections" style={{ "--i": active } as CSSProperties}>
+      <nav className="aps-isl" aria-label="Appearance sections" style={{ "--i": active } as CSSProperties}>
         <span className="aps-thumb" aria-hidden />
         {SECTIONS.map((s, i) => (
-          <button key={s.id} type="button" title={s.name} aria-current={i === active ? "true" : undefined} onClick={() => { setIntro(false); onPick(i); }}>
+          <button key={s.id} type="button" aria-label={s.name} aria-current={i === active ? "true" : undefined} onClick={() => onPick(i)}>
             <s.icon />
-            <span>{s.name}</span>
           </button>
         ))}
       </nav>
@@ -295,7 +288,7 @@ function useSnapshot() {
     look: getDisplayPrefs(),
     bg: { kind: bg.kind, source: bg.source, template: bg.template, url: bg.url, dim: bg.dim, blur: bg.blur, quality: bg.quality },
   });
-  const [snap, setSnap] = useState(now);
+  const [snap] = useState(now);
   const current = now();
   const changed = JSON.stringify(current) !== JSON.stringify(snap);
   const restore = () => {
@@ -310,29 +303,28 @@ function useSnapshot() {
     if (a.dim !== b.dim || a.blur !== b.blur) updateAppBg({ dim: b.dim, blur: b.blur });
     if (a.quality !== b.quality) setAppBgQuality(b.quality);
   };
-  return { changed, restore, keep: () => setSnap(now()) };
+  return { changed, restore };
 }
 
-export function AppearanceWindow({ onClose, cancelRef }: { onClose?: () => void; cancelRef?: MutableRefObject<(() => void) | null> }) {
+function AppearanceWindow({ onClose, cancelRef }: { onClose: () => void; cancelRef: MutableRefObject<(() => void) | null> }) {
   const { prefs, setPrefs, savePrefs, isSaving, saveError, hasPendingChanges } = useThemePreferences();
   const { reset: resetDisplay } = useDisplayPrefs();
   const displayDirty = useDisplayDirty();
   const bg = useAppBg();
-  const { changed, restore, keep } = useSnapshot();
+  const { changed, restore } = useSnapshot();
   const [active, setActive] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
   const main = useRef<HTMLDivElement>(null);
   const section = SECTIONS[active];
   const Body = section.body;
 
   const cancel = () => {
     restore();
-    onClose?.();
+    onClose();
   };
   useEffect(() => {
-    if (cancelRef) cancelRef.current = cancel;
+    cancelRef.current = cancel;
   });
 
   const apply = async () => {
@@ -341,9 +333,7 @@ export function AppearanceWindow({ onClose, cancelRef }: { onClose?: () => void;
     try {
       if (hasPendingChanges && !(await savePrefs())) throw new Error("Theme save failed. Try again.");
       if (displayDirty) await saveDisplayPrefs();
-      keep();
-      setSaved(true);
-      onClose?.();
+      onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save. Try again.");
     } finally {
@@ -358,8 +348,6 @@ export function AppearanceWindow({ onClose, cancelRef }: { onClose?: () => void;
   };
 
   const problem = error ?? saveError;
-  const Title = onClose ? DialogPrimitive.Title : "h2";
-  const Subtitle = onClose ? DialogPrimitive.Description : "p";
 
   return (
     <>
@@ -368,14 +356,12 @@ export function AppearanceWindow({ onClose, cancelRef }: { onClose?: () => void;
         <header className="aps-head">
           <Palette className="h-6 w-6 shrink-0" strokeWidth={1.7} />
           <div className="min-w-0 flex-1">
-            <Title className="aps-title">Appearance Settings</Title>
-            <Subtitle className="aps-lead">Personalize your trading workspace, colors, and layout</Subtitle>
+            <DialogPrimitive.Title className="aps-title">Appearance Settings</DialogPrimitive.Title>
+            <DialogPrimitive.Description className="aps-lead">Personalize your trading workspace, colors, and layout</DialogPrimitive.Description>
           </div>
-          {onClose && (
-            <button type="button" className="aps-btn" onClick={cancel}>
-              <X /> Close
-            </button>
-          )}
+          <button type="button" className="aps-btn" onClick={cancel}>
+            <X /> Close
+          </button>
         </header>
 
         <div className="aps-body">
@@ -397,9 +383,9 @@ export function AppearanceWindow({ onClose, cancelRef }: { onClose?: () => void;
             <RotateCcw /> <span>Reset to Default</span>
           </button>
           <span className="aps-status" role="status">
-            {problem ? <span className="aps-warn">{problem}</span> : changed ? "Previewing changes" : saved ? "Saved to your account" : ""}
+            {problem ? <span className="aps-warn">{problem}</span> : changed ? "Previewing changes" : ""}
           </span>
-          <button type="button" className="aps-btn" onClick={cancel} disabled={!onClose && !changed}>Cancel</button>
+          <button type="button" className="aps-btn" onClick={cancel}>Cancel</button>
           <button type="button" className="aps-btn aps-btn-main" onClick={() => void apply()} disabled={busy || isSaving}>
             {(busy || isSaving) && <Loader2 className="animate-spin" />}
             <span className="aps-wide">Apply & Save Appearance</span>
