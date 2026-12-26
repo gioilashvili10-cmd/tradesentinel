@@ -5,7 +5,7 @@ const SETTLED = 2400; // a card and everything inside it have finished moving
 
 /**
  * Opens the dashboard cards one after another, top to bottom and left to right, each as it first comes into view.
- * Until then CSS keeps a card folded back along its top edge (see "unfold" in overview.css).
+ * Until then CSS keeps a card out of sight (see "unfold" in overview.css).
  */
 export function useUnfold(wrap: RefObject<HTMLElement | null>) {
   useEffect(() => {

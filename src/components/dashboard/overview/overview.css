@@ -154,17 +154,15 @@ html body .db-wrap .db-btn-main:hover { background: color-mix(in srgb, var(--db-
 .db-recent span, .db-recent time { color: var(--db-soft); }
 .db-recent em { font-style: normal; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 
-/* ---- unfold: on arrival each card swings open from its top edge, one after another (useUnfold.ts sets the order) ---- */
-html .db-wrap .db-card { transform-origin: 50% 0; }
-html .db-wrap .db-card:not([data-unfold]) { transform: perspective(90rem) rotateX(-90deg); }
+/* ---- unfold: on arrival each card opens outwards from its own middle, like the island does, one after another
+   (useUnfold.ts sets the order). One calm movement: no tilting and no bounce. ---- */
+html .db-wrap .db-card:not([data-unfold]) { visibility: hidden; }
 html .db-wrap .db-card:not([data-unfold="done"]) { transition: none !important; }
-html .db-wrap .db-card[data-unfold="open"] { animation: db-unfold 1.15s cubic-bezier(.34, 0, .24, 1) var(--db-delay) backwards; }
+html .db-wrap .db-card[data-unfold="open"] { animation: db-unfold .9s cubic-bezier(.45, 0, .1, 1) var(--db-delay) backwards; }
+/* it ends past the edges so that the shadow is uncovered too */
 @keyframes db-unfold {
-  0% { transform: perspective(90rem) rotateX(-90deg); filter: brightness(.8); }
-  50% { transform: perspective(90rem) rotateX(9deg); filter: brightness(1.02); }
-  70% { transform: perspective(90rem) rotateX(-4.5deg); filter: brightness(.99); }
-  86% { transform: perspective(90rem) rotateX(1.6deg); filter: brightness(1); }
-  100% { transform: perspective(90rem) rotateX(0deg); filter: brightness(1); }
+  from { clip-path: inset(50% 50% 50% 50% round 4rem); transform: scale(.94); }
+  to { clip-path: inset(-3rem -3rem -3rem -3rem round 1.5rem); transform: scale(1); }
 }
 
 /* then what is inside comes to life: bars rise, rings and lines draw, rows roll out */
@@ -191,13 +189,13 @@ html .db-wrap .db-card[data-unfold="open"] { animation: db-unfold 1.15s cubic-be
 .db-card .db-trail circle:nth-of-type(8) { --db-i: 7; }
 .db-card .db-trail circle:nth-of-type(9) { --db-i: 8; }
 .db-card .db-trail circle:nth-of-type(10) { --db-i: 9; }
-.db-card[data-unfold="open"] :is(.db-track i, .db-split i) { transform-origin: 50% 100%; animation: db-rise .85s cubic-bezier(.22, .9, .28, 1.18) calc(var(--db-delay) + .5s + var(--db-i) * 70ms) backwards; }
+.db-card[data-unfold="open"] :is(.db-track i, .db-split i) { transform-origin: 50% 100%; animation: db-rise .85s cubic-bezier(.22, 1, .36, 1) calc(var(--db-delay) + .5s + var(--db-i) * 70ms) backwards; }
 .db-card[data-unfold="open"] .db-meter i { transform-origin: 0 50%; animation: db-stretch .9s cubic-bezier(.22, .9, .28, 1) calc(var(--db-delay) + .6s) backwards; }
 .db-card[data-unfold="open"] .db-ring-on { animation: db-ring 1.1s cubic-bezier(.4, 0, .2, 1) calc(var(--db-delay) + .45s) backwards; }
-.db-card[data-unfold="open"] :is(.db-shape, .db-dot) { transform-box: view-box; transform-origin: 150px 104px; animation: db-grow .9s cubic-bezier(.22, .9, .28, 1.3) calc(var(--db-delay) + .45s) backwards; }
+.db-card[data-unfold="open"] :is(.db-shape, .db-dot) { transform-box: view-box; transform-origin: 150px 104px; animation: db-grow .9s cubic-bezier(.22, 1, .36, 1) calc(var(--db-delay) + .45s) backwards; }
 .db-card[data-unfold="open"] :is(.db-list, .db-strats) li { animation: db-wipe .6s cubic-bezier(.3, .7, .2, 1) calc(var(--db-delay) + .45s + var(--db-i) * 80ms) backwards; }
 .db-card[data-unfold="open"] .db-trail polyline { animation: db-draw .9s linear calc(var(--db-delay) + .45s) backwards; }
-.db-card[data-unfold="open"] .db-trail :is(circle, g path) { transform-box: fill-box; transform-origin: center; animation: db-grow .35s cubic-bezier(.3, .8, .3, 1.6) calc(var(--db-delay) + .54s + var(--db-i) * 90ms) backwards; }
+.db-card[data-unfold="open"] .db-trail :is(circle, g path) { transform-box: fill-box; transform-origin: center; animation: db-grow .35s cubic-bezier(.22, 1, .36, 1) calc(var(--db-delay) + .54s + var(--db-i) * 90ms) backwards; }
 .db-card[data-unfold="open"] .db-trail g path { animation-delay: calc(var(--db-delay) + 1.35s); }
 @keyframes db-rise { from { transform: scaleY(0); } }
 @keyframes db-stretch { from { transform: scaleX(0); } }
@@ -207,6 +205,6 @@ html .db-wrap .db-card[data-unfold="open"] { animation: db-unfold 1.15s cubic-be
 @keyframes db-draw { from { stroke-dasharray: 1 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1 1; stroke-dashoffset: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  html .db-wrap .db-card:not([data-unfold]) { transform: none; }
+  html .db-wrap .db-card:not([data-unfold]) { visibility: visible; }
   html .db-wrap .db-card[data-unfold="open"], .db-card[data-unfold="open"] * { animation: none !important; }
 }
