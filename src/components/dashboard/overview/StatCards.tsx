@@ -1,20 +1,42 @@
-import { Compass } from "lucide-react";
 import type { Trade } from "@/lib/trades";
 import { compactMoney, money, narrative, profitFactor, riskReward, winRate } from "./dashStats";
 
-const TICKS = 40;
+const CALLS = 10;
 
-/** The compass inside a dial of ticks, filled clockwise from the top as far as the thesis was right. */
-function CompassDial({ value }: { value: number | null }) {
-  const lit = Math.round(((value ?? 0) / 100) * TICKS);
+/**
+ * The course of the latest reads on the market: each thesis that played out steps the line up, each that did not
+ * steps it down, and a compass needle at the end points the way it last went.
+ */
+function CallTrail({ trades }: { trades: Trade[] }) {
+  const calls = trades
+    .filter((t) => typeof t.narrativeCorrect === "boolean")
+    .sort((a, b) => new Date(a.datetime).getTime() - new Date(b.datetime).getTime())
+    .slice(-CALLS)
+    .map((t) => t.narrativeCorrect === true);
+  const levels = calls.reduce((all, right) => [...all, all[all.length - 1] + (right ? 1 : -1)], [0]);
+  const low = Math.min(...levels), span = Math.max(...levels) - low;
+  const points = levels.map((v, i) => ({
+    x: 5 + (i * 80) / Math.max(1, calls.length),
+    y: span ? 40 - ((v - low) / span) * 32 : 24,
+  }));
+  const end = points[points.length - 1], before = points[points.length - 2] ?? end;
+  const heading = (Math.atan2(end.y - before.y, end.x - before.x) * 180) / Math.PI;
   return (
-    <div className="db-dial" aria-hidden>
-      <svg viewBox="0 0 80 80">
-        {Array.from({ length: TICKS }, (_, i) => (
-          <line key={i} x1="40" y1="3" x2="40" y2="13" transform={`rotate(${(i * 360) / TICKS} 40 40)`} className={i < lit ? "is-on" : undefined} />
+    <div className="db-trail" aria-hidden>
+      <svg viewBox="0 0 100 48">
+        {calls.length === 0 ? (
+          <path className="db-trail-idle" d="M5 24H85" />
+        ) : (
+          <polyline points={points.map((p) => `${p.x},${p.y}`).join(" ")} />
+        )}
+        {calls.map((right, i) => i < calls.length - 1 && (
+          <circle key={i} cx={points[i + 1].x} cy={points[i + 1].y} r="2.6" className={right ? "is-right" : "is-wrong"} />
         ))}
+        <g transform={`translate(${calls.length ? end.x : 91} ${end.y}) rotate(${calls.length ? heading : 0})`}>
+          <path className={calls.length ? (calls[calls.length - 1] ? "is-right" : "is-wrong") : "db-trail-rest"} d="M9 0L-4 -6L-1 0L-4 6Z" />
+        </g>
       </svg>
-      <Compass />
+      <span>{calls.length ? `Last ${calls.length} call${calls.length === 1 ? "" : "s"}` : "No calls yet"}</span>
     </div>
   );
 }
@@ -70,7 +92,7 @@ export function StatCards({ trades }: { trades: Trade[] }) {
             <span>{nr.right}/{nr.total} Trades</span>
           </p>
         </div>
-        <CompassDial value={nr.value} />
+        <CallTrail trades={trades} />
       </section>
 
       <section className="premium-card db-card db-stat" aria-label="Average risk to reward">

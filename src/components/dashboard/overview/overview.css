@@ -48,12 +48,15 @@ html.light-canvas .db-wrap .premium-card.db-card { --card-shadow-hover: var(--ca
 .db-ring circle { fill: none; stroke: var(--db-line); stroke-width: 5; }
 .db-ring circle.db-ring-on { stroke: var(--db-up); }
 .db-ring span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.6875rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-/* the narrative dial: the compass in a ring of ticks */
-.db-dial { position: relative; flex: none; display: grid; place-items: center; width: 4.5rem; height: 4.5rem; margin-block: -0.625rem; }
-.db-dial svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; }
-.db-dial line { stroke: rgba(var(--theme-text-rgb), .14); stroke-width: 3; stroke-linecap: round; }
-.db-dial line.is-on { stroke: rgb(var(--theme-text-rgb)); }
-.db-dial > svg:last-child { width: 1.75rem; height: 1.75rem; stroke-width: 1.6; }
+/* the narrative trail: the last calls as a course, with a compass needle at its head */
+.db-trail { display: grid; flex: none; justify-items: end; width: 5.25rem; margin-block: -0.375rem; }
+.db-trail svg { width: 100%; height: 3rem; overflow: visible; }
+.db-trail polyline, .db-trail .db-trail-idle { fill: none; stroke: rgba(var(--theme-text-rgb), .35); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.db-trail .db-trail-idle { stroke-dasharray: 2 5; }
+.db-trail .is-right { fill: var(--db-up); }
+.db-trail .is-wrong { fill: var(--db-card-bg, #fff); stroke: rgba(var(--theme-text-rgb), .55); stroke-width: 1.5; stroke-linejoin: round; }
+.db-trail .db-trail-rest { fill: rgba(var(--theme-text-rgb), .35); }
+.db-trail span { font-size: 0.5625rem; color: var(--db-soft); white-space: nowrap; }
 .db-chip { flex: none; padding: 0.25rem 0.625rem; border-radius: 0.5rem; background: rgba(var(--theme-text-rgb), .06); font-size: 0.8125rem; font-weight: 700; white-space: nowrap; }
 
 /* three columns */
