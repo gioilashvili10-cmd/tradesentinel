@@ -1,5 +1,5 @@
-import { useEffect, type RefObject } from "react";
-import { createInk } from "./ink";
+import { useLayoutEffect, type RefObject } from "react";
+import { playIntro } from "./intro/intro";
 
 const SETTLED = 2400; // a card and everything inside it have finished moving
 
@@ -35,13 +35,15 @@ function countUp(card: HTMLElement, delay: number) {
   return () => stops.forEach((stop) => stop());
 }
 
+/** The film plays once per visit to the site (a reload plays it again); after that the cards simply fly in. */
+let played = false;
+
 /**
- * Brings the dashboard cards in, top to bottom and left to right, each as it first comes into view: a droplet of the
- * logo splats into its shape and opens on it (ink.ts). Until then CSS keeps a card out of sight (see "arrival" in
- * overview.css).
+ * Brings the dashboard in: the opening film (intro/), then the cards flying up out of the middle of the screen, each as
+ * it first comes into view. Until then CSS keeps a card out of sight (see "arrival" in overview.css).
  */
 export function useUnfold(wrap: RefObject<HTMLElement | null>) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = wrap.current;
     if (!root) return;
     const cards = Array.from(root.querySelectorAll<HTMLElement>(".db-card"));
@@ -49,37 +51,44 @@ export function useUnfold(wrap: RefObject<HTMLElement | null>) {
       cards.forEach((c) => { c.dataset.unfold = "done"; });
       return;
     }
-    const ink = createInk(root);
     const timers: number[] = [];
     const counts: Array<() => void> = [];
-    let first = true, left = false;
+    let seen: IntersectionObserver | null = null;
     const open = (card: HTMLElement, delay: number) => {
+      // it sets off from towards the middle of the screen
+      const r = card.getBoundingClientRect();
+      card.style.setProperty("--db-fx", `${Math.round((window.innerWidth / 2 - r.left - r.width / 2) * 0.8)}px`);
+      card.style.setProperty("--db-fy", `${Math.round((window.innerHeight / 2 - r.top - r.height / 2) * 0.8)}px`);
       card.style.setProperty("--db-delay", `${Math.round(delay)}ms`);
       card.dataset.unfold = "open";
-      counts.push(countUp(card, delay + 200));
+      counts.push(countUp(card, delay + 250));
       timers.push(window.setTimeout(() => { card.dataset.unfold = "done"; }, delay + SETTLED));
     };
-    const seen = new IntersectionObserver((entries) => {
-      const batch = entries
-        .filter((e) => e.isIntersecting)
-        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left)
-        .map((e) => e.target as HTMLElement);
-      if (!batch.length) return;
-      batch.forEach((c) => seen.unobserve(c));
-      const opening = first;
-      first = false;
-      // two frames' grace, so the page has its data and its size before the cards are measured
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (left) return;
-        const delays = ink.add(batch, opening);
-        batch.forEach((card, i) => open(card, delays[i]));
-      }));
-    });
-    cards.filter((c) => c.dataset.unfold !== "done").forEach((c) => seen.observe(c));
+    const watch = () => {
+      seen = new IntersectionObserver((entries) => {
+        const batch = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left)
+          .map((e) => e.target as HTMLElement);
+        batch.forEach((card, i) => {
+          seen?.unobserve(card);
+          open(card, i * 75);
+        });
+      });
+      cards.filter((c) => c.dataset.unfold !== "done").forEach((c) => seen?.observe(c));
+    };
+
+    let intro: ReturnType<typeof playIntro> | null = null;
+    if (!played) {
+      played = true;
+      intro = playIntro(watch);
+    } else watch();
+
     return () => {
-      left = true;
-      seen.disconnect();
-      ink.stop();
+      // torn down before a frame was shown (React's double mount in development): let the next mount play it
+      if (intro && !intro.started()) played = false;
+      intro?.stop();
+      seen?.disconnect();
       counts.forEach((stop) => stop());
       timers.forEach(window.clearTimeout);
       cards.forEach((c) => { if (c.dataset.unfold) c.dataset.unfold = "done"; });

@@ -1,0 +1,16 @@
+/* the dashboard's opening film (intro.ts) */
+.db-intro { position: fixed; inset: 0; z-index: 2000; cursor: pointer; pointer-events: auto; }
+.db-intro-stage { position: absolute; inset: 0; background: #040507; }
+.db-intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.db-intro-word { position: absolute; left: 0; right: 0; top: 76%; display: flex; justify-content: center; gap: .7em; padding-left: .7em; color: #f4f6fa; font-size: clamp(1.25rem, 2.4vw, 2.2rem); font-weight: 600; line-height: 1.4; pointer-events: none; }
+.db-intro-word span { display: block; opacity: 0; }
+.db-intro.is-playing .db-intro-word span { animation: db-intro-rise .75s cubic-bezier(.16, 1, .3, 1) calc(1.22s + var(--i) * .055s) forwards, db-intro-drawn .42s cubic-bezier(.6, 0, .9, .4) calc(2.06s + var(--i) * .024s) forwards; }
+@keyframes db-intro-rise { from { opacity: 0; transform: translateY(.7em); filter: blur(9px); } to { opacity: 1; transform: translateY(0); filter: blur(0); } }
+/* pulled in through the doorway */
+@keyframes db-intro-drawn { from { opacity: 1; transform: translate(0, 0) scale(1); filter: blur(0); } to { opacity: 0; transform: translate(calc((2 - var(--i)) * 1.4em), -24vh) scale(.1); filter: blur(5px); } }
+.db-intro-skip { position: absolute; right: 1.25rem; bottom: 1rem; color: rgba(255, 255, 255, .38); font-size: .75rem; letter-spacing: .04em; }
+.db-intro-rim { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.db-intro-rim path { fill: none; stroke: #eafff7; stroke-linejoin: round; filter: drop-shadow(0 0 10px rgb(var(--film-up, 47, 224, 168))) drop-shadow(0 0 28px rgba(var(--film-up, 47, 224, 168), .7)); }
+.db-intro-flyer { position: fixed; z-index: 2001; pointer-events: none; filter: drop-shadow(0 6px 8px rgba(10, 14, 28, .35)); }
+.db-intro-ripple { position: fixed; z-index: 2001; width: 2.5rem; height: 2.5rem; margin: -1.25rem 0 0 -1.25rem; border: 2px solid rgb(var(--film-up, 47, 224, 168)); border-radius: 50%; pointer-events: none; animation: db-intro-ripple .75s cubic-bezier(.16, 1, .3, 1) forwards; }
+@keyframes db-intro-ripple { to { transform: scale(3.4); border-width: 0; } }
