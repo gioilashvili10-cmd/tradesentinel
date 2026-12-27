@@ -49,8 +49,9 @@ export const SCORE_STYLES: { id: ScoreStyle; name: string; hint: string }[] = [
   { id: "minimal", name: "Minimal", hint: "Type + hairlines" },
 ];
 
-export type CardStyle = "glass" | "liquid" | "obsidian" | "aurora" | "quiet" | "clean" | "solid" | "outline" | "elevated" | "tinted";
+export type CardStyle = "frost" | "glass" | "liquid" | "obsidian" | "aurora" | "quiet" | "clean" | "solid" | "outline" | "elevated" | "tinted";
 export const CARD_STYLES: { id: CardStyle; name: string; hint: string }[] = [
+  { id: "frost", name: "Frosted", hint: "Glass over your photo" },
   { id: "glass", name: "Glass", hint: "Themed glow" },
   { id: "liquid", name: "Liquid", hint: "iOS liquid glass" },
   { id: "obsidian", name: "Obsidian", hint: "Polished stone" },
