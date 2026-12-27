@@ -206,16 +206,6 @@ function LogTradePage() {
     () => (trades.length ? m.netPnL / trades.length : 0),
     [m, trades.length],
   );
-  const outcomeCounts = useMemo(
-    () => ({
-      all: trades.length,
-      Win: trades.filter((t) => t.status === "Win").length,
-      Loss: trades.filter((t) => t.status === "Loss").length,
-      "Break-Even": trades.filter((t) => t.status === "Break-Even").length,
-      Partials: trades.filter((t) => t.status === "Partials").length,
-    }),
-    [trades],
-  );
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     let list = trades;
@@ -334,7 +324,6 @@ function LogTradePage() {
               {(["all", "Win", "Loss", "Break-Even", "Partials"] as const).map((key) => (
                 <button key={key} type="button" data-k={key} onClick={() => setOutcome(key)} aria-pressed={outcome === key} className="tl-chip">
                   {key === "all" ? "All" : key === "Win" ? "Wins" : key === "Loss" ? "Losses" : key}
-                  <span>{outcomeCounts[key]}</span>
                 </button>
               ))}
             </div>

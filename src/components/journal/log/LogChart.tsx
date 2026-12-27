@@ -117,7 +117,8 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
   }, [box]);
 
   const narrow = width > 0 && width < 560;
-  const rail = railOn ?? !narrow;
+  // the small chart stays bare: the tools come out with the pencil, or in full screen
+  const rail = railOn ?? (full && !narrow);
   // candles thinner than about 4px lose their bodies: the opening size follows the trade's length and the chart's width
   const room = Math.max(40, ((width || 800) - 74 - (rail ? 40 : 0)) / 4.5);
   const tf = picked ?? FRAMES.find((m) => (to - from) / 60_000 / m <= room) ?? 15;
@@ -263,20 +264,6 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
   }, [bars, entryT, exitT, entry, exit, qty, long]);
   const lines = useMemo<ChartLine[]>(() => (stop === undefined ? [] : [{ id: "stop", price: stop, tone: "down", label: "STOP", dashed: true, bare: true }]), [stop]);
   const home = useMemo(() => ({ from, to }), [from, to]);
-  // how far the price went for and against the trade while it was open
-  const excursion = useMemo(() => {
-    if (exitT === null || entry === undefined) return null;
-    let top = -Infinity;
-    let bottom = Infinity;
-    for (const b of bars) {
-      if (b.t + 60_000 <= entryT || b.t > exitT) continue;
-      top = Math.max(top, b.h);
-      bottom = Math.min(bottom, b.l);
-    }
-    if (top < bottom) return null;
-    return { best: Math.max(0, long ? top - entry : entry - bottom), worst: Math.max(0, long ? entry - bottom : top - entry) };
-  }, [bars, entryT, exitT, entry, long]);
-
   /* ── menus and full screen ── */
   useEffect(() => {
     if (!menu) return;
@@ -327,60 +314,72 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
     <div ref={setBox} className={full ? "lc lc-full" : "lc"} data-light={light || undefined} data-narrow={narrow || undefined} onKeyDown={keys}>
       <div className="lc-top" role="toolbar" aria-label="Chart">
         <span className="lc-group" role="group" aria-label="Candle size">
-          {FRAMES.map((m) => (
+          {(full ? FRAMES : [...new Set([1, 5, 15, tf])].sort((a, b) => a - b)).map((m) => (
             <button key={m} type="button" aria-pressed={tf === m} onClick={() => setPicked(m)}>
               {tfLabel(m)}
             </button>
           ))}
         </span>
-        <button type="button" onClick={() => { setIndEdit(null); setIndOpen(true); }} title="Indicators" aria-label="Indicators">
-          <Activity /> <span className="lc-word">Indicators</span>
-        </button>
-        <button type="button" onClick={() => setEditChart(true)} title="Edit chart" aria-label="Edit chart">
-          <Settings2 /> <span className="lc-word">Edit chart</span>
-        </button>
+        {full && (
+          <>
+            <button type="button" onClick={() => { setIndEdit(null); setIndOpen(true); }} title="Indicators" aria-label="Indicators">
+              <Activity /> <span className="lc-word">Indicators</span>
+            </button>
+            <button type="button" onClick={() => setEditChart(true)} title="Edit chart" aria-label="Edit chart">
+              <Settings2 /> <span className="lc-word">Edit chart</span>
+            </button>
+          </>
+        )}
         <button type="button" aria-pressed={rail} onClick={() => setRailOn(!rail)} title="Drawing tools" aria-label="Drawing tools">
           <PencilRuler />
         </button>
-        <button type="button" onClick={undo} title="Undo (Ctrl+Z)" aria-label="Undo">
-          <Undo2 />
-        </button>
-        <button type="button" onClick={redo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">
-          <Redo2 />
-        </button>
+        {(full || rail) && (
+          <>
+            <button type="button" onClick={undo} title="Undo (Ctrl+Z)" aria-label="Undo">
+              <Undo2 />
+            </button>
+            <button type="button" onClick={redo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">
+              <Redo2 />
+            </button>
+          </>
+        )}
         <span className="lc-space" />
-        <select value={zone} onChange={(e) => restyle({ ...style, tz: e.target.value })} aria-label="Time zone" title="Time zone of the chart">
-          {ZONES.map((z) => (
-            <option key={z.id} value={z.id}>
-              {z.name}
-            </option>
-          ))}
-          {!ZONES.some((z) => z.id === zone) && <option value={zone}>{zone}</option>}
-        </select>
-        <button type="button" onClick={() => chart.current?.zoomBy(1.35)} title="Zoom out" aria-label="Zoom out">
-          <Minus />
-        </button>
-        <button type="button" onClick={() => chart.current?.zoomBy(0.74)} title="Zoom in" aria-label="Zoom in">
-          <Plus />
-        </button>
-        <button type="button" onClick={() => chart.current?.resetView()} title="Back to the trade" aria-label="Back to the trade">
-          <Scan />
-        </button>
-        <button
-          type="button"
-          title="Save screenshot"
-          aria-label="Screenshot"
-          onClick={() => {
-            const url = chart.current?.snapshot();
-            if (!url) return;
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = `${trade.ticker.toUpperCase()}-${day}.png`;
-            a.click();
-          }}
-        >
-          <Camera />
-        </button>
+        {full && (
+          <>
+            <select value={zone} onChange={(e) => restyle({ ...style, tz: e.target.value })} aria-label="Time zone" title="Time zone of the chart">
+              {ZONES.map((z) => (
+                <option key={z.id} value={z.id}>
+                  {z.name}
+                </option>
+              ))}
+              {!ZONES.some((z) => z.id === zone) && <option value={zone}>{zone}</option>}
+            </select>
+            <button type="button" onClick={() => chart.current?.zoomBy(1.35)} title="Zoom out" aria-label="Zoom out">
+              <Minus />
+            </button>
+            <button type="button" onClick={() => chart.current?.zoomBy(0.74)} title="Zoom in" aria-label="Zoom in">
+              <Plus />
+            </button>
+            <button type="button" onClick={() => chart.current?.resetView()} title="Back to the trade" aria-label="Back to the trade">
+              <Scan />
+            </button>
+            <button
+              type="button"
+              title="Save screenshot"
+              aria-label="Screenshot"
+              onClick={() => {
+                const url = chart.current?.snapshot();
+                if (!url) return;
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `${trade.ticker.toUpperCase()}-${day}.png`;
+                a.click();
+              }}
+            >
+              <Camera />
+            </button>
+          </>
+        )}
         <button type="button" className="lc-max" onClick={() => setFull((f) => !f)} title={full ? "Exit full screen (Esc)" : "Full screen"} aria-label={full ? "Exit full screen" : "Full screen"}>
           {full ? <Minimize2 /> : <Maximize2 />}
         </button>
@@ -461,13 +460,7 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
               />
             </div>
           )}
-          {(hover || excursion) && (
-            <div className="lc-read" title={hover ? undefined : "Furthest the price went for and against the trade while it was open (1-minute candles)"}>
-              {hover
-                ? `O ${price2(hover.o)}  H ${price2(hover.h)}  L ${price2(hover.l)}  C ${price2(hover.c)}`
-                : `While open: best +${short(excursion!.best)} · worst −${short(excursion!.worst)} pts`}
-            </div>
-          )}
+          {full && hover && <div className="lc-read">{`O ${price2(hover.o)}  H ${price2(hover.h)}  L ${price2(hover.l)}  C ${price2(hover.c)}`}</div>}
         </div>
       </div>
     </div>

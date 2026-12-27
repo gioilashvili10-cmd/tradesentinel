@@ -127,7 +127,7 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
       onPointerDownCapture={p.onActivate}
       style={{ position: "relative", flex: 1, minWidth: 0, minHeight: 0, overflow: "hidden", background: p.style?.bg || "rgba(8,8,10,.6)", boxShadow: p.multi && p.active ? "inset 0 0 0 1px rgba(255,255,255,.32)" : "none" }}
     >
-      <div style={{ position: "absolute", left: 12, top: 8, zIndex: 2, pointerEvents: "none", display: "flex", gap: 8, alignItems: "baseline", fontSize: "0.75rem", color: headColor, textShadow: lightBg ? "0 1px 3px rgba(255,255,255,.85)" : "0 1px 4px #000", whiteSpace: "nowrap", maxWidth: "calc(100% - 6rem)", overflow: "hidden" }}>
+      <div className="bt-name" style={{ position: "absolute", left: 12, top: 8, zIndex: 2, pointerEvents: "none", display: "flex", gap: 8, alignItems: "baseline", fontSize: "0.75rem", color: headColor, textShadow: lightBg ? "0 1px 3px rgba(255,255,255,.85)" : "0 1px 4px #000", whiteSpace: "nowrap", maxWidth: "calc(100% - 6rem)", overflow: "hidden" }}>
         <span style={{ fontWeight: 600, flexShrink: 0 }}>{p.name}</span>
         <span style={{ opacity: 0.6, flexShrink: 0 }}>{tfLabel(tfMin)}</span>
       </div>
