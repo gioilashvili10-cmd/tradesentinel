@@ -154,12 +154,12 @@ html body .db-wrap .db-btn-main:hover { background: color-mix(in srgb, var(--db-
 .db-recent span, .db-recent time { color: var(--db-soft); }
 .db-recent em { font-style: normal; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 
-/* ---- arrival: after the opening film (intro/) the cards simply fade in, one after another in reading order.
+/* ---- arrival: after the opening film (intro/) the cards rise slowly into place as they fade in, one after another in reading order.
    useUnfold.ts sets the order. ---- */
 html .db-wrap .db-card:not([data-unfold]) { visibility: hidden; }
 html .db-wrap .db-card:not([data-unfold="done"]) { transition: none !important; }
-html .db-wrap .db-card[data-unfold="open"] { animation: db-fade .6s ease var(--db-delay) backwards; }
-@keyframes db-fade { from { opacity: 0; } }
+html .db-wrap .db-card[data-unfold="open"] { animation: db-arrive 1.1s cubic-bezier(.22, .75, .25, 1) var(--db-delay) backwards; }
+@keyframes db-arrive { from { opacity: 0; transform: translateY(2.75rem); } }
 
 @media (prefers-reduced-motion: reduce) {
   html .db-wrap .db-card:not([data-unfold]) { visibility: visible; }

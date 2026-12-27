@@ -1,14 +1,14 @@
 import { useLayoutEffect, type RefObject } from "react";
 import { playIntro } from "./intro/intro";
 
-const FADE = 600; // the fade in overview.css
-const STEP = 60; // between one card and the next
+const RISE = 1100; // the slow rise in overview.css
+const STEP = 90; // between one card and the next
 
-/** The film plays once per visit to the site (a reload plays it again); after that the cards simply fade in. */
+/** The film plays once per visit to the site (a reload plays it again); after that the cards simply rise in. */
 let played = false;
 
 /**
- * Brings the dashboard in: the opening film (intro/), then the cards fading in, each as it first comes into view.
+ * Brings the dashboard in: the opening film (intro/), then the cards rising in, each as it first comes into view.
  * Until then CSS keeps a card out of sight (see "arrival" in overview.css).
  */
 export function useUnfold(wrap: RefObject<HTMLElement | null>) {
@@ -25,7 +25,7 @@ export function useUnfold(wrap: RefObject<HTMLElement | null>) {
     const open = (card: HTMLElement, delay: number) => {
       card.style.setProperty("--db-delay", `${delay}ms`);
       card.dataset.unfold = "open";
-      timers.push(window.setTimeout(() => { card.dataset.unfold = "done"; }, delay + FADE + 100));
+      timers.push(window.setTimeout(() => { card.dataset.unfold = "done"; }, delay + RISE + 100));
     };
     const watch = () => {
       seen = new IntersectionObserver((entries) => {
