@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
-import { DATABENTO_DATASET, databentoSymbol, windowFor } from "@/lib/backtest/databento";
+import { DATABENTO_DATASET, databentoSymbol, secondWindow, windowFor } from "@/lib/backtest/databento";
 
 /**
  * Futures candles for the backtester, streamed.
@@ -52,7 +52,7 @@ export const Route = createFileRoute("/api/bars")({
         const { isAdminUser } = await import("@/lib/admin-role.server");
         if (!(await isAdminUser(userId))) return json("forbidden", "not available", 403);
 
-        let b: { symbol?: unknown; from?: unknown; days?: unknown; tier?: unknown };
+        let b: { symbol?: unknown; from?: unknown; days?: unknown; tier?: unknown; start?: unknown; end?: unknown };
         try {
           b = await request.json();
         } catch {
@@ -61,22 +61,24 @@ export const Route = createFileRoute("/api/bars")({
         const symbol = typeof b.symbol === "string" && /^[A-Za-z0-9.=^_-]{1,20}$/.test(b.symbol) ? b.symbol : "";
         const from = typeof b.from === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.from) ? b.from : "";
         const days = typeof b.days === "number" && Number.isInteger(b.days) && b.days >= 3 && b.days <= 1700 ? b.days : 0;
-        if (!symbol || !from || !days) return json("bad_range", "bad request", 400);
         const hour = b.tier === "hour";
-        if (!hour && days > 190) return json("bad_range", "minute data: at most 190 days per request");
+        // one-second candles: only ever a few hours around a trade, asked for by the exact stretch
+        const sec = b.tier === "sec";
+        if (!symbol || (!sec && (!from || !days))) return json("bad_range", "bad request", 400);
+        if (!hour && !sec && days > 190) return json("bad_range", "minute data: at most 190 days per request");
 
         const key = process.env.DATABENTO_API_KEY;
         if (!key) return json("no_key");
         const sym = databentoSymbol(symbol);
         if (!sym) return json("unsupported");
         // Databento serves history up to ~yesterday on historical-only plans
-        const win = windowFor(from, days, Date.now() - 2 * 86_400_000);
+        const win = sec ? secondWindow(Number(b.start), Number(b.end), Date.now() - 2 * 86_400_000) : windowFor(from, days, Date.now() - 2 * 86_400_000);
         if (!win) return json("bad_range");
 
         const body = new URLSearchParams({
           dataset: DATABENTO_DATASET,
           symbols: sym,
-          schema: hour ? "ohlcv-1h" : "ohlcv-1m",
+          schema: sec ? "ohlcv-1s" : hour ? "ohlcv-1h" : "ohlcv-1m",
           stype_in: "continuous",
           start: win.start,
           end: win.end,

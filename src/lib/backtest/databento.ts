@@ -38,6 +38,18 @@ export function windowFor(from: string, days: number, latestEnd: number): { star
   return { start: iso(start), end: iso(end) };
 }
 
+/** The longest stretch of one-second candles that may be asked for at once. */
+export const SECOND_SPAN = 6 * 3_600_000;
+
+/** The window of a one-second request (epoch ms in), or null when it is not one we serve. */
+export function secondWindow(start: number, end: number, latestEnd: number): { start: string; end: string } | null {
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start < Date.UTC(2010, 5, 7)) return null;
+  const to = Math.min(end, latestEnd);
+  if (end - start > SECOND_SPAN || to - start < 60_000) return null;
+  const iso = (x: number) => new Date(x).toISOString().slice(0, 19) + "Z";
+  return { start: iso(start), end: iso(to) };
+}
+
 /**
  * Line parser for the CSV of an OHLCV schema (ohlcv-1m / ohlcv-1h / …). Columns are found by header name, so extra
  * columns are fine. The first line it sees is the header; after that it returns one candle per row (null for junk).

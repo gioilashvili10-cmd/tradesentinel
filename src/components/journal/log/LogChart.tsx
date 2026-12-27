@@ -15,7 +15,7 @@ import { ChartSettings } from "@/components/backtest/ChartSettings";
 import { IndicatorModal } from "@/components/backtest/IndicatorModal";
 import { BT_CSS } from "@/components/backtest/btCss";
 import { fetchBacktestBars } from "@/lib/backtest.functions";
-import { INSTRUMENTS, type Bar } from "@/lib/backtest/core";
+import { INSTRUMENTS, resample, type Bar } from "@/lib/backtest/core";
 import { loadChartTemplates, saveChartTemplates, type ChartTemplate } from "@/lib/backtest/chartTemplates";
 import { rememberDrawStyle } from "@/lib/backtest/drawDefaults";
 import { scriptNeeds, type IndConfig } from "@/lib/backtest/indicators";
@@ -23,7 +23,8 @@ import { readJSON, writeJSON } from "@/lib/backtest/persist";
 import { supabase } from "@/integrations/supabase/client";
 import { nsGet, nsSet } from "@/lib/storage";
 import { toast } from "@/lib/island-toast";
-import { loadCompanionBars } from "@/lib/tradeCandles";
+import { loadCompanionBars, loadSecondCandles } from "@/lib/tradeCandles";
+import { useSubscription } from "@/hooks/useSubscription";
 import { lineSymbol } from "@/lib/tradeLine";
 import type { Trade } from "@/lib/trades";
 
@@ -44,6 +45,8 @@ interface Props {
 }
 
 const FRAMES = [1, 3, 5, 15, 30, 60];
+/** 15 and 30 seconds, built from one-second candles that are only loaded when asked for */
+const SECOND_FRAMES = [0.25, 0.5];
 /** the colours "Edit chart" shows as automatic on the light site */
 const LIGHT_AUTO = { bg: "#ffffff", textColor: "#26262c", grid: "#f0f0f1", crosshair: "#8a8a8e" };
 const ZONES = [
@@ -124,6 +127,31 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
   // candles thinner than about 4px lose their bodies: the opening size follows the trade's length and the chart's width
   const room = Math.max(40, ((width || 800) - 74 - (rail ? 40 : 0)) / 4.5);
   const tf = picked ?? FRAMES.find((m) => (to - from) / 60_000 / m <= room) ?? 15;
+
+  /* ── seconds (the paid data source is the admin's) ── */
+  const { isAdmin } = useSubscription();
+  const [seconds, setSeconds] = useState<Bar[] | null>(null);
+  const [waiting, setWaiting] = useState<number | null>(null);
+  const wanted = useRef<number | null>(null);
+  const pick = (m: number) => {
+    wanted.current = m;
+    if (m >= 1 || seconds) {
+      setWaiting(null);
+      setPicked(m);
+      return;
+    }
+    setWaiting(m);
+    void loadSecondCandles(trade, entryT, exitT, token).then((r) => {
+      if (wanted.current !== m) return; // another size was chosen meanwhile
+      setWaiting(null);
+      if (r.ok) {
+        setSeconds(r.bars);
+        setPicked(m);
+      } else toast.error(r.message);
+    });
+  };
+  const fine = tf < 1 && !!seconds;
+  const shown = useMemo(() => (tf < 1 && seconds ? resample(seconds, tf) : bars), [tf, seconds, bars]);
 
   /* ── drawings, kept with the trade ── */
   const key = `ts-log-draw-${trade.id}`;
@@ -260,12 +288,19 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
       return found.c;
     };
     const mark = (t: number, p: number, buy: boolean): ExecMark => ({ t, price: p, side: buy ? "buy" : "sell", label: `${buy ? "Buy" : "Sell"}${qty ? ` ${qty}` : ""} @ ${short(p)}`, ...(qty ? { size: qty } : {}) });
-    const out = [mark(entryT, entry ?? near(entryT), long)];
-    if (exitT !== null) out.push(mark(exitT, exit ?? near(exitT), !long));
+    // times are logged to the minute: on a seconds chart the mark sits on the first candle of that minute that traded the price
+    const at = (t: number, p: number) => (fine ? (shown.find((b) => b.t >= t && b.t < t + 60_000 && b.l <= p && b.h >= p)?.t ?? t) : t);
+    const inPrice = entry ?? near(entryT);
+    const out = [mark(at(entryT, inPrice), inPrice, long)];
+    if (exitT !== null) {
+      const outPrice = exit ?? near(exitT);
+      out.push(mark(at(exitT, outPrice), outPrice, !long));
+    }
     return out;
-  }, [bars, entryT, exitT, entry, exit, qty, long]);
+  }, [bars, shown, fine, entryT, exitT, entry, exit, qty, long]);
   const lines = useMemo<ChartLine[]>(() => (stop === undefined ? [] : [{ id: "stop", price: stop, tone: "down", label: "STOP", dashed: true, bare: true }]), [stop]);
-  const home = useMemo(() => ({ from, to }), [from, to]);
+  // seconds open closer in, so the candles stay readable
+  const home = useMemo(() => (fine ? { from: entryT - 5 * 60_000, to: (exitT ?? entryT) + 5 * 60_000 } : { from, to }), [fine, from, to, entryT, exitT]);
   /* ── menus and full screen ── */
   useEffect(() => {
     if (!menu) return;
@@ -316,9 +351,9 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
     <div ref={setBox} className={full ? "lc lc-full" : "lc"} data-light={light || undefined} data-narrow={narrow || undefined} onKeyDown={keys}>
       <div className="lc-top" role="toolbar" aria-label="Chart">
         <span className="lc-group" role="group" aria-label="Candle size">
-          {(full ? FRAMES : [...new Set([1, 5, 15, tf])].sort((a, b) => a - b)).map((m) => (
-            <button key={m} type="button" aria-pressed={tf === m} onClick={() => setPicked(m)}>
-              {tfLabel(m)}
+          {[...(isAdmin ? SECOND_FRAMES : []), ...(full ? FRAMES : [...new Set([1, 5, 15, ...(tf >= 1 ? [tf] : [])])].sort((a, b) => a - b))].map((m) => (
+            <button key={m} type="button" aria-pressed={tf === m} aria-busy={waiting === m} onClick={() => pick(m)}>
+              {waiting === m ? "…" : tfLabel(m)}
             </button>
           ))}
         </span>
@@ -415,8 +450,8 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
             name={name}
             symbol={symbol}
             decimals={decimals}
-            bars={bars}
-            nowT={bars[bars.length - 1].t + 60_000}
+            bars={shown}
+            nowT={shown[shown.length - 1].t + 60_000}
             tfMin={tf}
             inds={inds}
             onInds={keepInds}
@@ -424,7 +459,7 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
               setIndEdit(id);
               setIndOpen(true);
             }}
-            companions={others}
+            companions={fine ? {} : others /* one-minute candles of another market cannot be compared with seconds */}
             style={chartStyle}
             active
             multi={false}

@@ -5,7 +5,7 @@
  * browser) for older days, the backtester's live source for the last weeks. When there are no candles, or they do not contain
  * the prices the trader logged, the caller is told why and draws no chart: nothing is made up.
  */
-import { csvToBars, databentoSymbol, MICRO_START, MICRO_TWIN } from "@/lib/backtest/databento";
+import { csvToBars, databentoSymbol, MICRO_START, MICRO_TWIN, parseOhlcvCsv, SECOND_SPAN } from "@/lib/backtest/databento";
 import type { Bar } from "@/lib/backtest/core";
 import { etToUtc } from "@/lib/news-impact";
 import { fetchCsv, lineSymbol, toMinutes, type RecentBars } from "@/lib/tradeLine";
@@ -152,4 +152,62 @@ export async function loadCompanionBars(symbol: string, like: Bar[], day: string
   const age = Date.now() - like[0].t;
   if (!recent || age >= 27 * DAY) return [];
   return inSpan((await recentOnce(recent, symbol, age < 4.5 * DAY ? "5d" : age < 13 * DAY ? "2w" : "4w")) ?? []);
+}
+
+export type SecondResult = { ok: true; bars: Bar[] } | { ok: false; message: string };
+const secondMemo = new Map<string, Promise<SecondResult>>();
+/** How far before the entry and after the exit the second-by-second chart reaches. */
+const SECOND_PAD = 30 * MIN;
+
+async function loadSeconds(symbol: string, start: number, end: number, token: string | undefined): Promise<SecondResult> {
+  const url = `/__bars/sec/${encodeURIComponent(symbol)}/${start}/${end}`;
+  let store: Cache | null = null;
+  try {
+    store = typeof caches !== "undefined" ? await caches.open("essence-bars-v1") : null;
+    const hit = store ? await store.match(url) : undefined;
+    if (hit) return { ok: true, bars: parseOhlcvCsv(await hit.text()) };
+  } catch {
+    /* no browser cache here: carry on */
+  }
+  try {
+    const res = await fetch("/api/bars", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ symbol, tier: "sec", start, end }),
+    });
+    if (!res.ok || !(res.headers.get("content-type") ?? "").includes("text/csv")) {
+      const why = (await res.json().catch(() => null)) as { error?: string; detail?: string } | null;
+      return { ok: false, message: why?.detail ? `The data provider didn't send second candles (${why.detail}).` : "The data provider didn't send second candles." };
+    }
+    const text = await res.text();
+    const bars = parseOhlcvCsv(text);
+    if (!bars.length) return { ok: false, message: "No second candles exist for this stretch." };
+    if (store && end < Date.now() - 4 * DAY) store.put(url, new Response(text, { headers: { "Content-Type": "text/csv" } })).catch(() => {});
+    return { ok: true, bars };
+  } catch {
+    return { ok: false, message: "Couldn't load second candles. Check the connection and try again." };
+  }
+}
+
+/** One-second candles around a trade: the source behind the 15s and 30s charts (Databento, two days after the day itself). */
+export function loadSecondCandles(trade: Trade, entryT: number, exitT: number | null, token: () => Promise<string | undefined>): Promise<SecondResult> {
+  const symbol0 = lineSymbol(trade.ticker);
+  const day = (trade.datetime ?? "").slice(0, 10);
+  const symbol = symbol0 && day < MICRO_START && MICRO_TWIN[symbol0] ? MICRO_TWIN[symbol0] : symbol0;
+  if (!symbol || !databentoSymbol(symbol)) return Promise.resolve({ ok: false, message: "Second candles are available for CME futures only." });
+  const start = entryT - SECOND_PAD;
+  const end = (exitT ?? entryT) + SECOND_PAD;
+  // a longer trade would be cut off, leaving its exit off the chart
+  if (end - start > SECOND_SPAN) return Promise.resolve({ ok: false, message: "Second candles are for trades of up to five hours." });
+  if (start > Date.now() - 2 * DAY - MIN) return Promise.resolve({ ok: false, message: "Second candles appear two days after the trading day." });
+  const key = `${symbol}|${start}|${end}`;
+  let run = secondMemo.get(key);
+  if (!run) {
+    run = token().then((t) => loadSeconds(symbol, start, end, t));
+    secondMemo.set(key, run);
+    void run.then((r) => {
+      if (!r.ok) secondMemo.delete(key); // it may work on the next try
+    });
+  }
+  return run;
 }
