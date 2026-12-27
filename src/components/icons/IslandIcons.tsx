@@ -166,16 +166,7 @@ export const IslandAdmin = make("adm", ({ A, B, hl, S }) => (
 /** the chain the owner picked, in the same graphite as the rest */
 export const IslandLinks = make("links", ({ A }) => <ChainShape fill={A} />);
 
-/** REALM Signature: an orbit around a four-point light */
-export const IslandSignature = make("sig", ({ A, B, hl, S }) => (
-  <>
-    <ellipse cx="12" cy="12" rx="10" ry="4.2" stroke={A} strokeWidth="1.8" transform="rotate(-30 12 12)" />
-    <path d="M12 3.5c.9 5 3.500 7.600 8.500 8.500-5 .9-7.600 3.500-8.500 8.500-.9-5-3.500-7.600-8.500-8.500 5-.9 7.600-3.500 8.500-8.500z" fill={B} filter={S} {...rim(hl)} />
-  </>
-));
-
 export const ISLAND_ICONS: Record<string, ReturnType<typeof make>> = {
-  "/signature": IslandSignature,
   "/dashboard": IslandDashboard,
   "/log": IslandLog,
   "/calendar": IslandCalendar,

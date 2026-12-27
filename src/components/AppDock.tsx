@@ -3,7 +3,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { GalaxyIcon } from "@/components/icons/GalaxyIcon";
 import { ISLAND_ICONS } from "@/components/icons/IslandIcons";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { CalendarDays, Newspaper, FlaskConical, LayoutDashboard, ListChecks, NotebookPen, PencilLine, PenTool, ShieldCheck, Sparkles } from "lucide-react";
+import { CalendarDays, Newspaper, FlaskConical, LayoutDashboard, ListChecks, NotebookPen, PencilLine, PenTool, ShieldCheck } from "lucide-react";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 
 const items = [
@@ -15,7 +15,6 @@ const items = [
   { title: "Reviews", url: "/reviews", icon: NotebookPen },
   { title: "Whiteboard", url: "/board", icon: PenTool },
   { title: "Galaxy", url: "/galaxy", icon: GalaxyIcon },
-  { title: "Signature", url: "/signature", icon: Sparkles },
 ] as const;
 
 function useNavItems() {
