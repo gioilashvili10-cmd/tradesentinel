@@ -92,7 +92,7 @@ export function DisplayPrefsApplier() {
   }, []);
 
   // Liquid glass: real edge refraction (Chromium browsers only; elsewhere it stays the plain frosted look).
-  const lens = ["liquid", "crystal", "droplet"].includes(prefs.cardStyle) || pathname.startsWith("/settings");
+  const lens = ["liquid", "droplet"].includes(prefs.cardStyle) || pathname.startsWith("/settings");
   useEffect(() => (lens ? startLiquidLens() : undefined), [lens]);
 
   // Layout effect: the look is on <html> before the browser paints, so nothing flashes in the default style first.

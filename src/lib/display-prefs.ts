@@ -51,8 +51,8 @@ export const SCORE_STYLES: { id: ScoreStyle; name: string; hint: string }[] = [
 
 export type CardStyle = "crystal" | "droplet" | "frost" | "glass" | "liquid" | "obsidian" | "aurora" | "quiet" | "clean" | "solid" | "outline" | "elevated" | "tinted";
 export const CARD_STYLES: { id: CardStyle; name: string; hint: string }[] = [
-  { id: "crystal", name: "Crystal", hint: "Clear glass, bends the photo" },
-  { id: "droplet", name: "Droplet", hint: "Thick water glass" },
+  { id: "crystal", name: "Crystal", hint: "Frosted glass, hairline edge" },
+  { id: "droplet", name: "Droplet", hint: "Clear water, bends the photo" },
   { id: "frost", name: "Frosted", hint: "Glass over your photo" },
   { id: "glass", name: "Glass", hint: "Themed glow" },
   { id: "liquid", name: "Liquid", hint: "iOS liquid glass" },

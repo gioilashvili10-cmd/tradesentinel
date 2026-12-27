@@ -1,5 +1,5 @@
 /**
- * Glass lens for the "Liquid", "Crystal" and "Droplet" card styles.
+ * Glass lens for the "Liquid" and "Droplet" card styles.
  *
  * iOS glass bends the light at its rim: the background looks pulled in and split into colours right at the edge.
  * That needs a real refraction filter, so each card gets its own tiny SVG filter (a displacement map of the card's size,
@@ -15,8 +15,7 @@
 // whether red / green / blue bend differently (split: the rainbow fringe, at three times the drawing cost)
 const LOOKS: Record<string, { rim: number; bend: number; split: number }> = {
   liquid: { rim: 36, bend: 28, split: 0.09 },
-  crystal: { rim: 22, bend: 18, split: 0 },
-  droplet: { rim: 40, bend: 34, split: 0 },
+  droplet: { rim: 34, bend: -20, split: 0 }, // negative: the edge magnifies what is under the card, with nothing to mirror in from outside
 };
 const CARDS = ":is(.premium-card,.dashboard-widget,.glass-card)";
 const SCOPE = Object.keys(LOOKS).map((k) => `html[data-cards="${k}"] ${CARDS}:not(.cs-stage *), .cs-stage[data-cards="${k}"] ${CARDS}`).join(", ");

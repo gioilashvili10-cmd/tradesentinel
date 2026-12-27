@@ -6609,43 +6609,87 @@ html[data-cards="frost"][data-cards] .sdx[data-out="true"] .sdx-drawer::before {
 html[data-cards="frost"][data-cards] .sdx.sdx-right[data-out="true"] .sdx-drawer::before { border-radius: 1.25rem 0 0 1.25rem; }
 @media (prefers-reduced-transparency: reduce) { html[data-cards="frost"], .cs-stage[data-cards="frost"] { --fr-fill: linear-gradient(180deg, var(--card), var(--card)); --fr-solid: var(--card); } }
 
-/* ==================== Card styles "Crystal" and "Droplet": clear glass, like a drop of water ====================
-   Almost no blur: what is behind stays sharp and is bent at the rim (--lens, from src/lib/liquidLens.ts, Chromium only).
+/* ==================== Card styles "Crystal" and "Droplet": liquid glass ====================
+   Both end in a hairline rim that catches the light, not a painted border: bright along the top and bottom and at two
+   opposite corners, nearly gone at the sides. Crystal is frosted (what is behind it is softly blurred). Droplet is clear
+   water: what is behind stays sharp and is bent at the edge (--lens, from src/lib/liquidLens.ts, Chromium only).
    The `#_` lifts these above the frost slider, which would otherwise milk the glass over. */
 html[data-cards="crystal"], .cs-stage[data-cards="crystal"], html[data-cards="droplet"], .cs-stage[data-cards="droplet"] {
-  --cr-fill: linear-gradient(165deg, rgba(255, 255, 255, .10), rgba(8, 11, 18, .20) 46%, rgba(8, 11, 18, .30));
-  --cr-hi: rgba(255, 255, 255, .62); --cr-lo: rgba(255, 255, 255, .28); --cr-ring: rgba(255, 255, 255, .20);
+  --cr-fill: linear-gradient(165deg, rgba(255, 255, 255, .08), rgba(8, 11, 18, .20) 46%, rgba(8, 11, 18, .28));
+  --cr-rim-hi: rgba(255, 255, 255, .72); --cr-rim-mid: rgba(255, 255, 255, .26); --cr-rim-lo: rgba(255, 255, 255, .11);
+  --cr-line: rgba(255, 255, 255, .42); --cr-edge: rgba(0, 0, 0, .22);
 }
 html[data-cards="crystal"].light-canvas, html.light-canvas .cs-stage[data-cards="crystal"],
 html[data-cards="droplet"].light-canvas, html.light-canvas .cs-stage[data-cards="droplet"] {
-  --cr-fill: linear-gradient(165deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .16) 46%, rgba(255, 255, 255, .28));
-  --cr-hi: #fff; --cr-lo: rgba(255, 255, 255, .85); --cr-ring: rgba(255, 255, 255, .55);
+  --cr-fill: linear-gradient(165deg, rgba(255, 255, 255, .56), rgba(255, 255, 255, .38) 46%, rgba(255, 255, 255, .50));
+  --cr-rim-hi: rgba(255, 255, 255, .95); --cr-rim-mid: rgba(255, 255, 255, .55); --cr-rim-lo: rgba(255, 255, 255, .30);
+  --cr-line: rgba(255, 255, 255, .72); --cr-edge: rgba(16, 24, 40, .09);
+}
+html[data-cards="crystal"].light-canvas, html.light-canvas .cs-stage[data-cards="crystal"] {
+  --cr-fill: linear-gradient(165deg, rgba(255, 255, 255, .68), rgba(255, 255, 255, .56) 46%, rgba(255, 255, 255, .62));
 }
 html[data-cards="crystal"][data-cards] :is(.premium-card, .dashboard-widget, .glass-card, #_):not(.cs-stage *), .cs-stage[data-cards="crystal"] :is(.premium-card, .dashboard-widget, .glass-card, #_),
 html[data-cards="droplet"][data-cards] :is(.premium-card, .dashboard-widget, .glass-card, #_):not(.cs-stage *), .cs-stage[data-cards="droplet"] :is(.premium-card, .dashboard-widget, .glass-card, #_) {
   background: var(--cr-fill) !important;
-  border: 1px solid transparent !important;
-  -webkit-backdrop-filter: var(--lens, blur(0px)) blur(.03125rem) saturate(1.3) !important;
-  backdrop-filter: var(--lens, blur(0px)) blur(.03125rem) saturate(1.3) !important;
-  --card-shadow: inset 1.5px 1.5px 1px -0.5px var(--cr-hi), inset -1.5px -1.5px 1px -0.5px var(--cr-lo), inset 0 0 0 1px var(--cr-ring), 0 0 0 1px rgba(16, 24, 40, .10), 0 1rem 2rem -1rem rgba(10, 16, 30, .42);
+  border: 0 !important;
+  --card-shadow: 0 0 0 1px var(--cr-edge), 0 1rem 2rem -1.125rem rgba(10, 16, 30, .42);
   --card-shadow-hover: var(--card-shadow);
   box-shadow: var(--card-shadow) !important;
 }
-/* the droplet is thicker: rounder, with a soft band of light and shade inside the rim */
-html[data-cards="droplet"][data-cards] :is(.premium-card, .dashboard-widget, .glass-card, #_):not(.cs-stage *), .cs-stage[data-cards="droplet"] :is(.premium-card, .dashboard-widget, .glass-card, #_) {
-  --card-shadow: inset 2px 2px 1px -0.5px var(--cr-hi), inset -2px -2px 1px -0.5px var(--cr-lo), inset 0 0 0 1px var(--cr-ring), inset 0 .625rem .875rem -.625rem var(--cr-hi), inset 0 -.75rem 1rem -.75rem rgba(12, 18, 34, .38), 0 0 0 1px rgba(16, 24, 40, .12), 0 1.25rem 2.25rem -1rem rgba(10, 16, 30, .5);
+html[data-cards="crystal"][data-cards] :is(.premium-card, .dashboard-widget, .glass-card, #_):not(.cs-stage *), .cs-stage[data-cards="crystal"] :is(.premium-card, .dashboard-widget, .glass-card, #_) {
+  -webkit-backdrop-filter: blur(.875rem) saturate(1.45) !important;
+  backdrop-filter: blur(.875rem) saturate(1.45) !important;
 }
-html[data-cards="crystal"][data-cards]:not([data-radius]) :is(.premium-card, .dashboard-widget, .glass-card, #_):not(.cs-stage *), .cs-stage[data-cards="crystal"] :is(.premium-card, .dashboard-widget, .glass-card, #_) { border-radius: 1.5rem !important; }
+html[data-cards="droplet"][data-cards] :is(.premium-card, .dashboard-widget, .glass-card, #_):not(.cs-stage *), .cs-stage[data-cards="droplet"] :is(.premium-card, .dashboard-widget, .glass-card, #_) {
+  -webkit-backdrop-filter: var(--lens, blur(0px)) blur(.03125rem) saturate(1.3) !important;
+  backdrop-filter: var(--lens, blur(0px)) blur(.03125rem) saturate(1.3) !important;
+  --card-shadow: inset 0 0 .875rem -.375rem var(--cr-rim-mid), 0 0 0 1px var(--cr-edge), 0 1.25rem 2.25rem -1.125rem rgba(10, 16, 30, .48);
+}
+/* round corners (not the squircle of the other styles, which looks much tighter at the same radius) */
+html[data-cards="crystal"][data-cards] :is(.premium-card, .dashboard-widget, .glass-card, #_):not(.cs-stage *), .cs-stage[data-cards="crystal"] :is(.premium-card, .dashboard-widget, .glass-card, #_),
+html[data-cards="droplet"][data-cards] :is(.premium-card, .dashboard-widget, .glass-card, #_):not(.cs-stage *), .cs-stage[data-cards="droplet"] :is(.premium-card, .dashboard-widget, .glass-card, #_) { corner-shape: round !important; }
+html[data-cards="crystal"][data-cards]:not([data-radius]) :is(.premium-card, .dashboard-widget, .glass-card, #_):not(.cs-stage *), .cs-stage[data-cards="crystal"] :is(.premium-card, .dashboard-widget, .glass-card, #_) { border-radius: 1.75rem !important; }
 html[data-cards="droplet"][data-cards]:not([data-radius]) :is(.premium-card, .dashboard-widget, .glass-card, #_):not(.cs-stage *), .cs-stage[data-cards="droplet"] :is(.premium-card, .dashboard-widget, .glass-card, #_) { border-radius: 2.5rem !important; }
-html[data-cards="crystal"][data-cards] :is(.premium-card, .dashboard-widget, .glass-card, #_):not(.cs-stage *)::before, .cs-stage[data-cards="crystal"] :is(.premium-card, .dashboard-widget, .glass-card, #_)::before,
-html[data-cards="droplet"][data-cards] :is(.premium-card, .dashboard-widget, .glass-card, #_):not(.cs-stage *)::before, .cs-stage[data-cards="droplet"] :is(.premium-card, .dashboard-widget, .glass-card, #_)::before,
 html[data-cards="crystal"][data-cards] :is(.premium-card, .dashboard-widget, .glass-card, #_):not(.cs-stage *)::after, .cs-stage[data-cards="crystal"] :is(.premium-card, .dashboard-widget, .glass-card, #_)::after,
 html[data-cards="droplet"][data-cards] :is(.premium-card, .dashboard-widget, .glass-card, #_):not(.cs-stage *)::after, .cs-stage[data-cards="droplet"] :is(.premium-card, .dashboard-widget, .glass-card, #_)::after { display: none !important; }
+/* the rim: a ring one pixel wide, cut out of two gradients */
+html[data-cards="crystal"][data-cards] :is(.premium-card, #_):not(.cs-stage *)::before, .cs-stage[data-cards="crystal"] :is(.premium-card, #_)::before,
+html[data-cards="droplet"][data-cards] :is(.premium-card, #_):not(.cs-stage *)::before, .cs-stage[data-cards="droplet"] :is(.premium-card, #_)::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  padding: 1px !important;
+  border: 0 !important;
+  border-radius: inherit !important;
+  corner-shape: round !important;
+  background:
+    linear-gradient(90deg, transparent 6%, var(--cr-line) 34%, var(--cr-line) 66%, transparent 94%),
+    linear-gradient(135deg, var(--cr-rim-hi), var(--cr-rim-mid) 14%, var(--cr-rim-lo) 34%, var(--cr-rim-lo) 66%, var(--cr-rim-mid) 86%, var(--cr-rim-hi)) !important;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0) !important;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0) !important;
+  -webkit-mask-composite: xor !important;
+  mask-composite: exclude !important;
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+  pointer-events: none !important;
+}
+/* the droplet's rim is a touch thicker, like the meniscus of water */
+html[data-cards="droplet"][data-cards] :is(.premium-card, #_):not(.cs-stage *)::before, .cs-stage[data-cards="droplet"] :is(.premium-card, #_)::before {
+  padding: 1.5px !important;
+}
+html[data-cards="crystal"][data-cards] :is(.dashboard-widget, .glass-card, #_):not(.premium-card):not(.cs-stage *), .cs-stage[data-cards="crystal"] :is(.dashboard-widget, .glass-card, #_):not(.premium-card),
+html[data-cards="droplet"][data-cards] :is(.dashboard-widget, .glass-card, #_):not(.premium-card):not(.cs-stage *), .cs-stage[data-cards="droplet"] :is(.dashboard-widget, .glass-card, #_):not(.premium-card) { box-shadow: inset 0 0 0 1px var(--cr-rim-mid), 0 0 0 1px var(--cr-edge) !important; }
 /* the picker samples need a picture behind them to look like glass */
 .cs-stage[data-cards="crystal"], .cs-stage[data-cards="droplet"] { border-radius: .875rem; padding: .375rem; background: url("/landing/winter-1k.webp") center 70% / cover; }
-/* performance mode, and a card still on its way in: plain clear glass, nothing to bend */
-html.perf-lite[data-cards="crystal"] :is(.premium-card, .dashboard-widget, .glass-card, #_), html.perf-auto[data-cards="crystal"] :is(.premium-card, .dashboard-widget, .glass-card, #_), html.perf-lite[data-cards="droplet"] :is(.premium-card, .dashboard-widget, .glass-card, #_), html.perf-auto[data-cards="droplet"] :is(.premium-card, .dashboard-widget, .glass-card, #_),
-html[data-cards="crystal"] .db-wrap .db-card[data-unfold="open"]:is(.db-card, #_):is(*, #_), html[data-cards="droplet"] .db-wrap .db-card[data-unfold="open"]:is(.db-card, #_):is(*, #_) {
+/* a card still on its way in has nothing to bend yet; performance mode drops the glass work altogether */
+html[data-cards="droplet"] .db-wrap .db-card[data-unfold="open"]:is(.db-card, #_):is(*, #_) {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html.perf-lite[data-cards="crystal"] :is(.premium-card, .dashboard-widget, .glass-card, #_), html.perf-auto[data-cards="crystal"] :is(.premium-card, .dashboard-widget, .glass-card, #_), html.perf-lite[data-cards="droplet"] :is(.premium-card, .dashboard-widget, .glass-card, #_), html.perf-auto[data-cards="droplet"] :is(.premium-card, .dashboard-widget, .glass-card, #_) {
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
 /* The page wrapper's fade keeps hold of it as a layer of its own, and glass inside such a layer cannot see the wallpaper.
