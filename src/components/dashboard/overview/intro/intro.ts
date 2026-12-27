@@ -1,8 +1,7 @@
 /**
  * A new account's first sight of the dashboard: light slides over the Realm mark, its middle opens like a door, we fly
- * through it down openings of its own shape in the same matte black, into the light at the far end. That light becomes
- * the page: the mark comes to rest in the middle of it, then glides to its place in the top bar as the dashboard shows
- * through. A click or any key skips it.
+ * through it down openings of its own shape in the same matte black, and straight on into the dashboard, whose pieces
+ * come at us out of the far end while the mark unrolls into the top bar (ending.ts). A click or any key skips it.
  * The 3D part (scene.ts, three.js) is only fetched when the film actually plays.
  */
 import { releaseScreen } from "@/lib/introFilm";
@@ -12,7 +11,8 @@ import "./intro.css";
 
 const LOAD_LIMIT = 3500; // on a slow line, don't keep anyone waiting for a film
 
-export function playIntro(onArrive: () => void, onDone: () => void) {
+/** `onArrive(skipped)`: the dashboard must be there now; after a skip it may make its own entrance. */
+export function playIntro(onArrive: (skipped: boolean) => void, onDone: () => void) {
   const root = document.createElement("div");
   root.className = "db-intro";
   root.setAttribute("aria-hidden", "true");
@@ -32,10 +32,10 @@ export function playIntro(onArrive: () => void, onDone: () => void) {
   const timers: number[] = [];
   const ending = createEnding(root, stage, barMarks);
 
-  const arrive = () => {
+  const arrive = (skipped: boolean) => {
     if (arrived) return;
     arrived = true;
-    onArrive();
+    onArrive(skipped);
   };
   const showBar = () => barMarks.forEach((el) => { el.style.visibility = ""; });
   const close = () => {
@@ -43,6 +43,7 @@ export function playIntro(onArrive: () => void, onDone: () => void) {
     cancelAnimationFrame(frame);
     timers.forEach(window.clearTimeout);
     window.removeEventListener("keydown", skip, true);
+    ending.dispose();
     root.remove();
     scene?.dispose();
     scene = null;
@@ -52,7 +53,7 @@ export function playIntro(onArrive: () => void, onDone: () => void) {
   const skip = () => {
     if (over) return;
     close();
-    arrive();
+    arrive(true);
     onDone();
   };
   root.addEventListener("pointerdown", skip);
@@ -104,9 +105,9 @@ export function playIntro(onArrive: () => void, onDone: () => void) {
         last = now;
         const t = (now - start) / 1000;
         fit();
-        if (t < T.full) film.render(t);
+        if (t <= T.cut + 0.2) film.render(t);
+        if (t >= T.portal - 0.1) arrive(false); // behind the film, so the ending has the pieces to move
         ending.update(t, W, H);
-        if (t >= T.lift) arrive();
         if (t >= T.end) {
           close();
           return onDone();

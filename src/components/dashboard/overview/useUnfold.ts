@@ -48,7 +48,11 @@ export function useUnfold(wrap: RefObject<HTMLElement | null>) {
     let intro: ReturnType<typeof playIntro> | null = null;
     if (film) {
       setFilmPlaying(true);
-      intro = playIntro(watch, () => setFilmPlaying(false));
+      // the film brings the cards in itself; only after a skip do they make their usual entrance
+      intro = playIntro(
+        (skipped) => (skipped ? watch() : cards.forEach((c) => { c.dataset.unfold = "done"; })),
+        () => setFilmPlaying(false),
+      );
     } else {
       releaseScreen();
       watch();

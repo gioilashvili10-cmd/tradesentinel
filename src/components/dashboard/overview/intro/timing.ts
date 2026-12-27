@@ -7,11 +7,12 @@ export const T = {
   warp: 2.84, // and are through, flying
   slow: 3.2, // easing off, so the shapes we pass can be seen
   portal: 3.76, // the light at the far end comes up to meet us
-  full: 4.24, // and has filled the screen: the page's own colour, the mark coming to rest in the middle of it
+  cut: 4.12, // through it: the flash, and the page on the other side
   out: 4.56, // the flight's own last push and turn are reckoned to here
-  lift: 4.66, // the mark leaves for the top bar, the page shows through and the cards set off
-  land: 5.44, // it is in its place
-  end: 5.7, // and has settled
+  lift: 4.74, // the mark jumps for the top
+  pill: 5.14, // and becomes a capsule there
+  unroll: 5.42, // which unrolls into the top bar
+  end: 6.4, // everything is in its place
 };
 
 export const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
