@@ -34,7 +34,7 @@ export interface TradeLine {
 const MIN = 60_000;
 const DAY = 86_400_000;
 
-function toMinutes(v?: string): number | null {
+export function toMinutes(v?: string): number | null {
   if (!v) return null;
   const m = /(\d{1,2}):(\d{2})\s*(am|pm)?/i.exec(v);
   if (!m) return null;
@@ -187,7 +187,7 @@ function thin(pts: Array<[number, number]>, max: number): Array<[number, number]
 
 const cacheUrl = (symbol: string, from: string, days: number) => `${location.origin}/__bars/${symbol}/m/${from}/${days}`;
 
-async function fetchCsv(symbol: string, from: string, days: number, token: string | undefined): Promise<string | null> {
+export async function fetchCsv(symbol: string, from: string, days: number, token: string | undefined): Promise<string | null> {
   let store: Cache | null = null;
   const ck = cacheUrl(symbol, from, days);
   try {

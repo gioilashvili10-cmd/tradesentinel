@@ -64,7 +64,7 @@ export function Platforms() {
   }, []);
   const second = [...PLATFORMS.slice(3), ...PLATFORMS.slice(0, 3)];
   return (
-    <section className="es-sec es-plats" aria-labelledby="es-plats-h" data-run={run ? "1" : "0"} ref={ref}>
+    <section id="integrations" className="es-sec es-plats" aria-labelledby="es-plats-h" data-run={run ? "1" : "0"} ref={ref}>
       <div className="es-wrap">
         <div className="es-head">
           <span className="es-plats-pill" data-rv>

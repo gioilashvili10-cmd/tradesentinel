@@ -164,7 +164,7 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } {
   return { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) };
 }
 
-function luminance(hex: string): number {
+export function luminance(hex: string): number {
   const { r, g, b } = hexToRgb(hex);
   const lin = (c: number) => {
     const s = c / 255;
@@ -441,7 +441,7 @@ type SaveState = "idle" | "saved" | "error";
 type Ctx = {
   prefs: ThemePrefs;
   setPrefs: (p: Partial<ThemePrefs>) => void;
-  savePrefs: () => Promise<void>;
+  savePrefs: () => Promise<boolean>;
   resetToDefaults: () => Promise<void>;
   hasPendingChanges: boolean;
   isSaving: boolean;
@@ -481,7 +481,7 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
   // While true, a cloud refresh (tab focus, minimize/restore) must NOT overwrite the edit.
   const userEditedRef = useRef(false);
   const savingRef = useRef(false);
-  const savePrefsRef = useRef<() => Promise<void>>(async () => {});
+  const savePrefsRef = useRef<() => Promise<unknown>>(async () => {});
   // Bumped on every local edit/save. A cloud read that began before the bump is stale and must be dropped.
   const seqRef = useRef(0);
   // Wall-clock of the last local change; cloud reads right after it are ignored (replication lag).
@@ -618,7 +618,7 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
   const savePrefs = useCallback(async () => {
     if (savingRef.current) {
       resaveRef.current = true;
-      return;
+      return true;
     }
     const next = normalizePrefs(prefsRef.current);
     userEditedRef.current = false;
@@ -643,10 +643,12 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
       setState((cur) => (userEditedRef.current ? cur : next));
       setSavedPrefs(next);
       setSaveState("saved");
+      return true;
     } catch (error) {
       console.error("theme preferences save failed", error);
       setSaveState("error");
       setSaveError("Theme save failed. Try again.");
+      return false;
     } finally {
       savingRef.current = false;
       setIsSaving(false);

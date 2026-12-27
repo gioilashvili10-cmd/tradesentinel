@@ -68,6 +68,7 @@ import { ManageUserAccess } from "@/components/admin/ManageUserAccess";
 import { PhotoMigration } from "@/components/admin/PhotoMigration";
 import { AdminIntro } from "@/components/admin/AdminIntro";
 import { RevenueCard } from "@/components/admin/RevenueCard";
+import { FeedbackInbox } from "@/components/admin/FeedbackInbox";
 import { AdmAreaChart, AdmDonut, AdmHeat, AdmKpi } from "@/components/admin/AdmUi";
 
 export const Route = createFileRoute("/admin")({
@@ -598,6 +599,8 @@ function AdminPage() {
           </div>
         </div>
       </section>
+
+      <FeedbackInbox />
 
       {/* ───────────── users ───────────── */}
       <div ref={tableRef} className="adm-card adm-card-flush scroll-mt-4">

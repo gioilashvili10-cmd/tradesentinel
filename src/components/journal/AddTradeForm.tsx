@@ -415,11 +415,11 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
         <FormSection n={2} icon={<Gauge className="h-4 w-4" />} title="Execution" delay={60}>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="entryTime">Entry Time</Label>
+              <Label htmlFor="entryTime">Entry Time (New York)</Label>
               <TimeField id="entryTime" value={entryTime} onChange={setEntryTime} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="exitTime">Exit Time</Label>
+              <Label htmlFor="exitTime">Exit Time (New York)</Label>
               <TimeField id="exitTime" value={exitTime} onChange={setExitTime} />
             </div>
             <div className="space-y-2">

@@ -249,6 +249,14 @@ function habitStat(kind: Kind, p: Performance): Stat {
   };
 }
 
+/** Five-figure amounts and up read as $150K / $145.5K in the small cells, so a row never runs out of room. */
+const compact = (v: ReactNode) => typeof v === "string"
+  ? v.replace(/\$(\d{2,3}(?:,\d{3})+)(?:\.\d+)?/g, (full, int) => {
+      const n = Number(int.replace(/,/g, ""));
+      return n >= 10000 ? `$${+(n / 1000).toFixed(1)}K` : full;
+    })
+  : v;
+
 function StatBlock({ meter, stat, empty }: { meter: Meter; stat: Stat | null; empty: ReactNode }) {
   return (
     <section className="sdx-stat" data-hue={meter.hue} aria-label={meter.title}>
@@ -266,7 +274,7 @@ function StatBlock({ meter, stat, empty }: { meter: Meter; stat: Stat | null; em
           <div className="sdx-bar"><i style={{ transform: `scaleX(${clamp(stat.level)})` }} /></div>
           <dl className="sdx-cells">
             {stat.cells.map(([label, value, tone]) => (
-              <div key={label}><dt>{label}</dt><dd data-tone={tone}>{value}</dd></div>
+              <div key={label} title={typeof value === "string" ? value : undefined}><dt>{label}</dt><dd data-tone={tone}>{compact(value)}</dd></div>
             ))}
           </dl>
         </>
@@ -280,28 +288,43 @@ function StatBlock({ meter, stat, empty }: { meter: Meter; stat: Stat | null; em
 /* ── the dock itself ── */
 
 // sizes in rem: the width of the narrow drawer as it rests, and how much further it comes when pulled out
-const NARROW = 3.25, GROW_X = 10.5;
+const NARROW = 3.25, GROW_X = 11.5;
 const UNIT = NARROW / 480; // rem per drawing unit of the shape
 
-/** Glides to `target` (0..1), or sits exactly on `held` while the mouse is holding it. */
-function useGlide(target: number, held: number | null, ms = 750) {
+/**
+ * Glides to `target` (0..1) on a critically damped spring, or sits exactly on `held` while the mouse is holding it.
+ * The spring sets off gently, lands without a bounce, and picks up the hand's own speed when a drag is let go.
+ */
+function useGlide(target: number, held: number | null, stiffness = 9) {
   const [p, setP] = useState(0);
-  const now = useRef(0);
+  const pos = useRef(0), speed = useRef(0), heldAt = useRef(0);
   useEffect(() => {
-    const put = (v: number) => { now.current = v; setP(v); };
-    if (held !== null) return put(held);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return put(target);
-    const from = now.current, t0 = performance.now();
-    if (from === target) return;
-    let raf = 0;
-    const tick = (t: number) => {
-      const k = clamp((t - t0) / ms);
-      put(from + (target - from) * (1 - Math.pow(1 - k, 4)));
-      if (k < 1) raf = requestAnimationFrame(tick);
+    const put = (v: number) => { pos.current = v; setP(v); };
+    if (held !== null) {
+      const t = performance.now(), dt = (t - heldAt.current) / 1000;
+      heldAt.current = t;
+      speed.current = dt > 0 && dt < 0.1 ? Math.max(-4, Math.min(4, (held - pos.current) / dt)) : 0;
+      return put(held);
+    }
+    // a hand that rested before letting go passes no speed on
+    if (performance.now() - heldAt.current < 80) heldAt.current = 0;
+    else if (heldAt.current) { speed.current = 0; heldAt.current = 0; }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { speed.current = 0; return put(target); }
+    let raf = 0, last = 0;
+    const tick = (now: number) => {
+      // a slow frame slows the glide for a moment instead of making it leap
+      const dt = last ? Math.min((now - last) / 1000, 1 / 24) : 1 / 60;
+      last = now;
+      const away = pos.current - target, carry = speed.current + stiffness * away, fade = Math.exp(-stiffness * dt);
+      const left = (away + carry * dt) * fade;
+      speed.current = (carry - stiffness * (away + carry * dt)) * fade;
+      if (Math.abs(left) < 0.0015 && Math.abs(speed.current) < 0.02) { speed.current = 0; return put(target); }
+      put(Math.max(0, target + left));
+      raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
+    if (pos.current !== target || speed.current) raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [target, held, ms]);
+  }, [target, held, stiffness]);
   return p;
 }
 
@@ -310,16 +333,20 @@ type NubHandlers = Pick<React.ButtonHTMLAttributes<HTMLButtonElement>, "onPointe
 function PullDock({ side, open, out, held, nub, meters, stats }: { side: Side; open: boolean; out: boolean; held: number | null; nub: NubHandlers; meters: ReactNode; stats: ReactNode }) {
   const p = useGlide(out ? 1 : 0, held);
   const width = NARROW + GROW_X * p;
-  const shape = drawerShape((GROW_X * p) / UNIT);
+  const shape = drawerShape((GROW_X * p) / UNIT, clamp(p));
   const edge = side === "left" ? "left" : "right";
   // the page moves over by exactly as much as the dock has come out, and spreads back as it goes in
   const root = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const room = root.current?.closest<HTMLElement>(".sd-room");
     if (!room) return;
-    room.style.setProperty(`--sd-push-${side}`, `${GROW_X * p}rem`);
-    return () => { room.style.removeProperty(`--sd-push-${side}`); };
+    // written on just the two boxes that move: an inherited variable would restyle the whole page on every frame
+    for (const box of [room, room.querySelector<HTMLElement>(".sd-stretch")]) box?.style.setProperty(`--sd-push-${side}`, `${GROW_X * p}rem`);
   }, [p, side]);
+  useLayoutEffect(() => {
+    const room = root.current?.closest<HTMLElement>(".sd-room");
+    return () => { for (const box of [room, room?.querySelector<HTMLElement>(".sd-stretch")]) box?.style.removeProperty(`--sd-push-${side}`); };
+  }, [side]);
   return (
     <div ref={root} className={`sdx sdx-${side}`} data-open={open} data-out={out} data-drag={held !== null || undefined}>
       <div className="sdx-drawer" style={{ width: `${width}rem` }}>

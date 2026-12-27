@@ -140,7 +140,13 @@ export function DashboardPreview() {
   const lift = useScrollProgress<HTMLDivElement>();
   return (
     <div className="es-lift" ref={lift}>
-      <div className="es-app es-slab" aria-hidden="true" />
+      <div className="es-app es-slab es-folder" aria-hidden="true">
+        <span className="es-folder-art" />
+        <span className="es-folder-body" />
+        <span className="es-folder-tab" />
+        <span className="es-folder-line is-l" />
+        <span className="es-folder-line is-r" />
+      </div>
     </div>
   );
 }

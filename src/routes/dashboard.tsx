@@ -30,13 +30,13 @@ function Index() {
   }, []);
 
   return (
-    <div className="dashboard-shell relative w-full overflow-x-hidden">
+    <div className="dashboard-shell relative w-full overflow-x-clip">
       <div className="sd-wide relative mx-auto w-full max-w-[90rem] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         <section className="mb-8 rise-in" style={{ animationDelay: "60ms" }}>
           <GroupPnLCard />
         </section>
 
-        <section className="sd-stretch mx-auto mb-10 w-full max-w-[77.5rem] rise-in" style={{ animationDelay: "100ms" }}>
+        <section className="sd-stretch mx-auto mb-10 w-full max-w-[77.5rem]">
           <DashboardOverview trades={trades} />
         </section>
       </div>

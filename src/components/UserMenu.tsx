@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { ArrowUpRight, Crown, LogOut, Settings, ShieldCheck, Sparkles } from "lucide-react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { ArrowUpRight, Bug, Crown, Handshake, Lightbulb, Link as LinkIcon, LogOut, Palette, Settings, ShieldCheck, Sparkles } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { logout, type Session } from "@/lib/auth";
@@ -15,7 +15,11 @@ import {
 import { useIsAdmin } from "@/hooks/use-is-admin";
 import { useSubscription } from "@/hooks/useSubscription";
 import { triggerRenewFlow } from "@/components/SubscriptionGate";
+import { DISCORD_URL, MenuDialogs, type MenuDialog } from "@/components/MenuDialogs";
 import { toast } from "@/lib/island-toast";
+
+/** Fetched the first time it is opened: it carries its own preview of the dashboard. */
+const AppearanceDialog = lazy(() => import("@/components/settings/AppearanceStudio").then((m) => ({ default: m.AppearanceDialog })));
 import { cn } from "@/lib/utils";
 
 const SIGNED_URL_TTL = 60 * 60 * 24 * 365;
@@ -62,6 +66,10 @@ export function UserMenu({ session }: Props) {
   const { isPro, tier, isWelcomeTrial, welcomeDaysLeft } = useSubscription();
   const [displayUrl, setDisplayUrl] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const [dialog, setDialog] = useState<MenuDialog>(null);
+  const [looks, setLooks] = useState(false);
+  // the menu has to finish closing before a window opens, or the two fight over focus
+  const openDialog = (which: MenuDialog) => { setOpen(false); window.setTimeout(() => setDialog(which), 0); };
   useEffect(() => {
     const h = (e: Event) => { if ((e as CustomEvent).detail !== "user") setOpen(false); };
     window.addEventListener("essence:header-menu", h);
@@ -90,7 +98,7 @@ export function UserMenu({ session }: Props) {
   const planLabel = isPro ? (tier === "lifetime_pro" ? "Lifetime" : "Pro") : isWelcomeTrial ? `Trial · ${welcomeDaysLeft ?? 0}d` : "Free";
 
   const item =
-    "group/item gap-3 rounded-lg px-2.5 py-2 text-[0.8125rem] font-medium text-foreground/85 transition-colors focus:bg-white/[.05] focus:text-foreground";
+    "group/item gap-3 rounded-lg px-2.5 py-2 text-[0.8125rem] font-medium text-foreground/85 transition-colors focus:bg-foreground/[.06] focus:text-foreground";
   const chip =
     "flex h-5 w-5 shrink-0 items-center justify-center text-muted-foreground transition-colors group-focus/item:text-foreground";
 
@@ -120,8 +128,8 @@ export function UserMenu({ session }: Props) {
           align="end"
           sideOffset={10}
           className={cn(
-            "relative w-[16.5rem] origin-top overflow-hidden rounded-2xl border border-white/[.08] bg-[rgba(14,14,17,.92)] p-1 backdrop-blur-2xl",
-            "shadow-[0_1.75rem_4.375rem_-1.125rem_rgba(0,0,0,.85),inset_0_1px_0_rgba(255,255,255,.06)]",
+            "relative w-[16.5rem] origin-top rounded-2xl border border-foreground/10 bg-background p-1 text-foreground",
+            "shadow-[0_1.75rem_4.375rem_-1.125rem_rgba(0,0,0,.45)]",
             "data-[state=open]:animate-in data-[state=closed]:animate-out",
             "data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0",
             "data-[state=open]:slide-in-from-top-2 data-[state=closed]:slide-out-to-top-2",
@@ -130,7 +138,7 @@ export function UserMenu({ session }: Props) {
         >
           {/* identity */}
           <div className="flex items-center gap-3 px-2.5 pb-2.5 pt-2.5">
-            <Avatar className="h-10 w-10 ring-1 ring-white/12">
+            <Avatar className="h-10 w-10 ring-1 ring-foreground/10">
               {displayUrl && <AvatarImage src={displayUrl} alt={session.fullName} />}
               <AvatarFallback className="bg-primary/10 text-sm font-semibold text-primary">
                 {initials(session.fullName, session.email)}
@@ -150,7 +158,7 @@ export function UserMenu({ session }: Props) {
             </div>
           </div>
 
-          <DropdownMenuSeparator className="mx-2 my-1 bg-white/[.06]" />
+          <DropdownMenuSeparator className="mx-2 my-1 bg-foreground/[.08]" />
 
           <DropdownMenuItem
             className={item}
@@ -162,6 +170,30 @@ export function UserMenu({ session }: Props) {
           >
             <span className={chip}><Settings className="h-3.5 w-3.5" /></span>
             <span className="flex-1">Settings</span>
+          </DropdownMenuItem>
+
+          <DropdownMenuItem
+            className={item}
+            onSelect={(e) => {
+              e.preventDefault();
+              setOpen(false);
+              window.setTimeout(() => setLooks(true), 0);
+            }}
+          >
+            <span className={chip}><Palette className="h-3.5 w-3.5" /></span>
+            <span className="flex-1">Appearance</span>
+          </DropdownMenuItem>
+
+          <DropdownMenuItem
+            className={item}
+            onSelect={(e) => {
+              e.preventDefault();
+              setOpen(false);
+              navigate({ to: "/links" });
+            }}
+          >
+            <span className={chip}><LinkIcon className="h-3.5 w-3.5" /></span>
+            <span className="flex-1">Links</span>
           </DropdownMenuItem>
 
           <DropdownMenuItem
@@ -183,6 +215,11 @@ export function UserMenu({ session }: Props) {
             ) : null}
           </DropdownMenuItem>
 
+          <DropdownMenuItem className={item} onSelect={(e) => { e.preventDefault(); openDialog("affiliate"); }}>
+            <span className={chip}><Handshake className="h-3.5 w-3.5" /></span>
+            <span className="flex-1">Affiliate</span>
+          </DropdownMenuItem>
+
           {isAdmin && (
             <DropdownMenuItem
               className={item}
@@ -197,14 +234,14 @@ export function UserMenu({ session }: Props) {
               </DropdownMenuItem>
           )}
 
-          <DropdownMenuSeparator className="mx-2 my-1 bg-white/[.06]" />
+          <DropdownMenuSeparator className="mx-2 my-1 bg-foreground/[.08]" />
 
           <DropdownMenuItem
             className={item}
             onSelect={(e) => {
               e.preventDefault();
               setOpen(false);
-              window.open("https://discord.gg/pmMZvKJ7vY", "_blank", "noopener,noreferrer");
+              window.open(DISCORD_URL, "_blank", "noopener,noreferrer");
             }}
           >
             <span className={chip}>
@@ -214,7 +251,17 @@ export function UserMenu({ session }: Props) {
             <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground/50" />
           </DropdownMenuItem>
 
-          <DropdownMenuSeparator className="mx-2 my-1 bg-white/[.06]" />
+          <DropdownMenuItem className={item} onSelect={(e) => { e.preventDefault(); openDialog("bug"); }}>
+            <span className={chip}><Bug className="h-3.5 w-3.5" /></span>
+            <span className="flex-1">Report a bug</span>
+          </DropdownMenuItem>
+
+          <DropdownMenuItem className={item} onSelect={(e) => { e.preventDefault(); openDialog("idea"); }}>
+            <span className={chip}><Lightbulb className="h-3.5 w-3.5" /></span>
+            <span className="flex-1">Any suggestions?</span>
+          </DropdownMenuItem>
+
+          <DropdownMenuSeparator className="mx-2 my-1 bg-foreground/[.08]" />
 
           <DropdownMenuItem
             className={cn(item, "text-foreground/70 focus:bg-destructive/10 focus:text-destructive")}
@@ -229,6 +276,12 @@ export function UserMenu({ session }: Props) {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <MenuDialogs which={dialog} userId={session.userId} onClose={() => setDialog(null)} />
+      {looks && (
+        <Suspense fallback={null}>
+          <AppearanceDialog open={looks} onOpenChange={setLooks} />
+        </Suspense>
+      )}
     </>
   );
 }
