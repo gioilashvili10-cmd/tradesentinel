@@ -35,11 +35,15 @@ function countUp(card: HTMLElement, delay: number) {
   return () => stops.forEach((stop) => stop());
 }
 
-/** The film plays once per visit to the site (a reload plays it again); after that the cards simply fly in. */
+const FALL = 760; // the snowflake fall in overview.css
+/** Which card sets off when: scattered like snowfall, not left to right. */
+const SCATTER = [1, 3, 0, 2, 5, 4, 7, 6];
+
+/** The film plays once per visit to the site (a reload plays it again); after that the cards simply settle in. */
 let played = false;
 
 /**
- * Brings the dashboard in: the opening film (intro/), then the cards flying up out of the middle of the screen, each as
+ * Brings the dashboard in: the opening film (intro/), then the cards settling down like snowflakes, each as
  * it first comes into view. Until then CSS keeps a card out of sight (see "arrival" in overview.css).
  */
 export function useUnfold(wrap: RefObject<HTMLElement | null>) {
@@ -54,15 +58,14 @@ export function useUnfold(wrap: RefObject<HTMLElement | null>) {
     const timers: number[] = [];
     const counts: Array<() => void> = [];
     let seen: IntersectionObserver | null = null;
-    const open = (card: HTMLElement, delay: number) => {
-      // it sets off from towards the middle of the screen
-      const r = card.getBoundingClientRect();
-      card.style.setProperty("--db-fx", `${Math.round((window.innerWidth / 2 - r.left - r.width / 2) * 0.8)}px`);
-      card.style.setProperty("--db-fy", `${Math.round((window.innerHeight / 2 - r.top - r.height / 2) * 0.8)}px`);
+    const open = (card: HTMLElement, delay: number, side: 1 | -1) => {
+      card.style.setProperty("--db-sway", `${side * 1.5}rem`);
+      card.style.setProperty("--db-tilt", `${side * 2.2}deg`);
       card.style.setProperty("--db-delay", `${Math.round(delay)}ms`);
       card.dataset.unfold = "open";
-      counts.push(countUp(card, delay + 250));
-      timers.push(window.setTimeout(() => { card.dataset.unfold = "done"; }, delay + SETTLED));
+      counts.push(countUp(card, delay + 180));
+      timers.push(window.setTimeout(() => { card.dataset.landed = ""; }, delay + FALL));
+      timers.push(window.setTimeout(() => { card.dataset.unfold = "done"; delete card.dataset.landed; }, delay + SETTLED));
     };
     const watch = () => {
       seen = new IntersectionObserver((entries) => {
@@ -72,7 +75,7 @@ export function useUnfold(wrap: RefObject<HTMLElement | null>) {
           .map((e) => e.target as HTMLElement);
         batch.forEach((card, i) => {
           seen?.unobserve(card);
-          open(card, i * 75);
+          open(card, 40 + (SCATTER[i] ?? i) * 55, i % 2 ? 1 : -1);
         });
       });
       cards.filter((c) => c.dataset.unfold !== "done").forEach((c) => seen?.observe(c));
@@ -91,7 +94,7 @@ export function useUnfold(wrap: RefObject<HTMLElement | null>) {
       seen?.disconnect();
       counts.forEach((stop) => stop());
       timers.forEach(window.clearTimeout);
-      cards.forEach((c) => { if (c.dataset.unfold) c.dataset.unfold = "done"; });
+      cards.forEach((c) => { if (c.dataset.unfold) c.dataset.unfold = "done"; delete c.dataset.landed; });
     };
   }, [wrap]);
 }
