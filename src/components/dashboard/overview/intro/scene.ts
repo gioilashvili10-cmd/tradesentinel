@@ -1,7 +1,7 @@
 /**
  * The film's pictures, each one a function of the second it is drawn at (intro.ts runs the clock):
  * close on the matte mark as light slides over it, back to see it whole, its middle opens like a door, through the door,
- * down a passage walled with candlestick charts, to the light at the end.
+ * down through openings of its own shape in the same matte black, to the light at the end.
  */
 import * as THREE from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
@@ -31,7 +31,7 @@ const speedAt = (t: number) =>
 const STEP = 1 / 240;
 const flown = (() => {
   const d = [0];
-  for (let t = STEP; t <= T.end + 0.2; t += STEP) d.push(d[d.length - 1] + speedAt(t) * 21 * STEP);
+  for (let t = STEP; t <= T.end + 0.2; t += STEP) d.push(d[d.length - 1] + speedAt(t) * 14 * STEP);
   return (t: number) => d[Math.round(clamp(t, 0, T.end + 0.19) / STEP)] ?? d[d.length - 1];
 })();
 
@@ -69,8 +69,8 @@ function speck() {
   return new THREE.CanvasTexture(c);
 }
 
-export function createScene(canvas: HTMLCanvasElement, colours: { up: string; down: string }) {
-  const up = glow(colours.up, GREEN), down = glow(colours.down, 0xd06767);
+export function createScene(canvas: HTMLCanvasElement, accent: string) {
+  const up = glow(accent, GREEN);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.setClearColor(0x010203);
@@ -104,9 +104,8 @@ export function createScene(canvas: HTMLCanvasElement, colours: { up: string; do
     uRoll: { value: 0 },
     uZoom: { value: 1 },
     uEnd: { value: 0 },
-    uTaps: { value: 13 },
+    uTaps: { value: 6 },
     uUp: { value: up },
-    uDown: { value: down },
   };
   const door = new THREE.Mesh(
     new THREE.ShapeGeometry(new THREE.Shape(outlinePoints())),
@@ -145,7 +144,7 @@ export function createScene(canvas: HTMLCanvasElement, colours: { up: string; do
     return points;
   };
   const dust = cloud(1100, 0.055, 0.5, 26, 16, 3, -10);
-  const motes = cloud(18, 0.38, 0.06, 14, 8, 7, 2);
+  const motes = cloud(10, 0.26, 0.05, 14, 8, 5, 2);
 
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
@@ -180,7 +179,7 @@ export function createScene(canvas: HTMLCanvasElement, colours: { up: string; do
 
     passage.uTravel.value = flown(t);
     passage.uSpeed.value = speedAt(t);
-    passage.uBlur.value = Math.pow(speedAt(t), 3) * 1.8;
+    passage.uBlur.value = Math.pow(speedAt(t), 2) * 0.32;
     passage.uRoll.value = roll;
     passage.uEnd.value = Math.pow(span(t, T.portal - 0.45, T.portal + 0.25), 2);
 
@@ -258,7 +257,7 @@ export function createScene(canvas: HTMLCanvasElement, colours: { up: string; do
     /** Spares a machine that cannot keep up: no glow, fewer samples, no extra pixels. */
     lighten() {
       bloom.enabled = false;
-      passage.uTaps.value = 5;
+      passage.uTaps.value = 3;
       resize(width, height, 1);
     },
     dispose() {

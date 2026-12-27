@@ -1,6 +1,6 @@
 /**
  * The dashboard's opening: light slides over the Realm mark, its middle opens like a door, we fly through it down a
- * passage walled with candlestick charts and come out through a logo-shaped opening onto the dashboard. A click or any
+ * openings of its own shape in the same matte black and come out through one of them onto the dashboard. A click or any
  * key skips it.
  * The 3D part (scene.ts, three.js) is only fetched when the intro actually plays.
  */
@@ -94,11 +94,11 @@ export function playIntro(onArrive: () => void) {
   import("./scene")
     .then(({ createScene }) => {
       if (over) return;
-      // the charts on the walls and every glow take the colours the viewer chose in Appearance
+      // every glow takes the viewer's own accent from Appearance (their profit colour)
       const style = getComputedStyle(document.querySelector(".db-wrap") ?? document.documentElement);
-      const up = style.getPropertyValue("--theme-metric-rgb").trim(), down = style.getPropertyValue("--theme-neg-rgb").trim();
+      const up = style.getPropertyValue("--theme-metric-rgb").trim();
       if (up) root.style.setProperty("--film-up", up);
-      const film = createScene(canvas, { up, down });
+      const film = createScene(canvas, up);
       scene = film;
       const ratio = Math.min(window.devicePixelRatio || 1, 1.35);
       let W = 0, H = 0;

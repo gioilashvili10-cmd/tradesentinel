@@ -28,20 +28,20 @@ void main() {
 }`;
 
 /**
- * Inside: a passage with the mark's cross-section, its walls six candlestick charts running away from us. Drawn per
- * pixel, so it is as sharp as the screen and smears into light on its own when we fly fast.
+ * Inside the mark: its own shape in soft matte black, one opening behind another, turning as they recede towards a
+ * light. Drawn per pixel, so it is as sharp as the screen.
  */
 export const PASSAGE = /* glsl */ `
 uniform vec2 uRes;
 uniform float uOutline[72];
-uniform float uTravel, uBlur, uSpeed, uRoll, uZoom, uEnd;
-uniform vec3 uUp, uDown; /* the viewer's profit and loss colours */
+uniform float uTravel, uBlur, uRoll, uZoom, uEnd;
+uniform vec3 uUp; /* the viewer's accent: their profit colour */
 uniform int uTaps;
 
 const float TAU = 6.28318530718;
-const vec3 PALE = vec3(0.56, 0.66, 0.84);
-
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+const float SPACING = 1.2;
+const float FOCAL = 1.9;
+const vec3 WHITE = vec3(0.78, 0.9, 0.95);
 
 float outline(float a) {
   float u = fract(a / TAU) * 72.0;
@@ -51,80 +51,61 @@ float outline(float a) {
   return p1 + 0.5 * f * (p2 - p0 + f * (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3 + f * (3.0 * (p1 - p2) + p3 - p0)));
 }
 
-/* a price that wanders */
-float price(float chart, float i) {
-  float a = i * 0.23 + chart * 17.0, b = i * 0.71 + chart * 5.0;
-  float wa = mix(hash(vec2(floor(a), chart)), hash(vec2(floor(a) + 1.0, chart)), smoothstep(0.0, 1.0, fract(a)));
-  float wb = mix(hash(vec2(floor(b), chart + 9.0)), hash(vec2(floor(b) + 1.0, chart + 9.0)), smoothstep(0.0, 1.0, fract(b)));
-  return 0.14 + 0.72 * (wa * 0.68 + wb * 0.32);
+/* one opening's rounded lip; d: how far out from its edge, n: which one, z: how far off */
+vec3 lip(float d, vec2 dir, float n, float z) {
+  float s = clamp(d / 0.42, 0.0, 1.0);
+  float nr = -(1.0 - s) * 0.985; /* at the edge it turns in towards the middle, further out it faces us */
+  vec3 normal = vec3(dir * nr, sqrt(1.0 - nr * nr));
+  vec3 key = normalize(vec3(-0.45, 0.78, 1.44)), side = normalize(vec3(0.72, -0.62, 0.62));
+
+  vec3 col = vec3(0.0016, 0.002, 0.0027);
+  col += vec3(0.070, 0.078, 0.094) * pow(max(dot(normal, key), 0.0), 9.0); /* the broad soft sheen of the artwork */
+  col += uUp * 0.13 * pow(max(dot(normal, side), 0.0), 9.0);
+  col *= 1.0 - 0.65 * smoothstep(0.42, 1.3, d);
+  /* the light from the far end catching the very edge */
+  float edge = exp(-d * 46.0) * 1.25 + exp(-d * 10.0) * 0.13;
+  col += mix(WHITE, uUp * 1.25, mod(n, 4.0) < 0.5 ? 0.9 : 0.08) * edge * (0.13 + 0.42 * smoothstep(1.5, 13.0, z));
+  return mix(col, vec3(0.034, 0.056, 0.058) * (1.0 + uEnd * 3.0), 1.0 - exp(-z * 0.04));
 }
 
-/* u: how far round the wall (0..1), v: how far along; au, av: a pixel's size in those */
-vec3 candles(float u, float v, float au, float av) {
-  float su = u * 6.0;
-  float chart = mod(floor(su), 6.0), x = fract(su);
-  float step_ = 0.56;
-  float i = floor(v / step_), y = fract(v / step_) - 0.5;
-  float open = price(chart, i), close = price(chart, i + 1.0);
-  float lo = min(open, close), hi = max(open, close);
-  hi = max(hi, lo + 0.035);
-  float ax = au * 6.0, ay = av / step_;
-  float body = (1.0 - smoothstep(0.30 - ay, 0.30 + ay, abs(y))) * smoothstep(lo - ax, lo + ax, x) * (1.0 - smoothstep(hi - ax, hi + ax, x));
-  float low = lo - 0.11 * hash(vec2(chart, i)), high = hi + 0.11 * hash(vec2(i, chart));
-  float wick = (1.0 - smoothstep(0.045 - ay, 0.045 + ay, abs(y))) * smoothstep(low - ax, low + ax, x) * (1.0 - smoothstep(high - ax, high + ax, x));
-  /* a soft light round each body */
-  float away = max(max(lo - x, x - hi), 0.0) * 9.0 + max(abs(y) - 0.30, 0.0) * 3.2;
-  vec3 tint = close >= open ? uUp : uDown * 0.7;
-  /* lit at the edges, deeper in the middle: coloured glass rather than a painted block */
-  float edge = max(smoothstep(0.17, 0.30, abs(y)), 1.0 - smoothstep(0.0, 0.045, min(x - lo, hi - x)));
-  return tint * (body * (0.62 + 0.85 * edge) + wick * (1.0 - body) * 0.9 + exp(-away * 3.0) * 0.10);
+/* the nearest opening this pixel falls outside of is what it sees */
+vec3 openings(float r, vec2 dir, float angle, float travel, float px) {
+  vec3 sum = vec3(0.0);
+  float got = 0.0, shade = 1.0;
+  float first = floor(travel / SPACING), along = fract(travel / SPACING);
+  for (int k = 1; k <= 26; k++) {
+    float z = (float(k) - along) * SPACING;
+    float n = first + float(k);
+    float rr = r * z / (FOCAL * outline(angle + n * 0.15));
+    float aa = px / r * rr;
+    float cover = smoothstep(1.0 - aa, 1.0 + aa, rr);
+    if (cover > 0.0) {
+      sum += (1.0 - got) * cover * lip(rr - 1.0, dir, n, z) * shade;
+      got += (1.0 - got) * cover;
+      if (got > 0.995) break;
+    }
+    shade = mix(0.16, 1.0, smoothstep(0.0, 0.42, 1.0 - rr)); /* the next one lies in this one's shadow */
+  }
+  return sum + (1.0 - got) * WHITE * (0.22 + uEnd * 2.6);
 }
 
 void main() {
   vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / (0.5 * min(uRes.x, uRes.y)) / uZoom;
   float r = max(length(p), 0.0005);
   float px = 2.0 / (min(uRes.x, uRes.y) * uZoom);
-  float cw = atan(-p.y, p.x) + uRoll;
-  float rr = r / outline(cw); /* distance from the middle, counted in mark radii */
-  float z = 1.9 / rr; /* how far down the passage this pixel looks */
-  float u = fract((cw + z * 0.11) / TAU);
-  float au = px / (TAU * r), av = z / rr * px;
-  float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); /* even noise, not sand */
+  float angle = atan(-p.y, p.x) + uRoll;
+  float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
 
-  vec3 col = vec3(0.0016, 0.0034, 0.0058) * (0.6 + 0.4 * cos(cw * 3.0 + z * 0.5));
-  float seen = exp(-z * 0.15) * smoothstep(0.03, 0.22, rr);
-
-  vec3 walls = vec3(0.0);
-  int taps = int(clamp(ceil(uBlur / 0.13), 1.0, float(uTaps))); /* as many as the smear needs */
-  for (int k = 0; k < 14; k++) {
+  vec3 col = vec3(0.0);
+  int taps = int(clamp(ceil(uBlur / 0.055), 1.0, float(uTaps))); /* as many as the smear needs */
+  for (int k = 0; k < 8; k++) {
     if (k >= taps) break;
     float shift = taps > 1 ? ((float(k) + jitter) / float(taps) - 0.5) * uBlur : 0.0;
-    walls += candles(u, z + uTravel + shift, au, max(av, 0.003));
+    col += openings(r, p / r, angle, uTravel + shift, px);
   }
-  col += walls / float(taps) * seen * (1.0 + uBlur * 0.55);
+  col /= float(taps);
 
-  /* hoops of light in the mark's shape, coming past */
-  float n = floor((z + uTravel) / 3.6);
-  float d = (fract((z + uTravel) / 3.6) - 0.5) * 3.6;
-  float thick = 0.026 + av * 0.7 + uBlur * 0.022;
-  float hoop = exp(-d * d / (thick * thick)) * (0.028 / thick + 0.25) + exp(-abs(d) * 5.0) * 0.09;
-  col += (mod(n, 2.0) < 0.5 ? uUp * 1.5 : PALE * 0.9) * hoop * exp(-z * 0.11) * smoothstep(0.05, 0.3, rr);
-
-  /* streaks, only while we are fast */
-  float lane = floor(u * 240.0);
-  float h = hash(vec2(lane, 3.0));
-  if (h > 0.8) {
-    float along = fract((z + uTravel * 1.35 + h * 53.0) / 9.0);
-    float tail = 0.08 + 0.55 * uSpeed;
-    float line = smoothstep(tail, 0.0, along) * smoothstep(0.0, 0.015, along);
-    float side = 1.0 - smoothstep(0.08, 0.3 + au * 240.0, abs(fract(u * 240.0) - 0.5));
-    col += (h > 0.93 ? uUp : PALE) * line * side * uSpeed * uSpeed * 2.6 * exp(-z * 0.06) * smoothstep(0.05, 0.4, rr);
-  }
-
-  /* the light at the far end */
-  vec3 white = vec3(0.72, 1.0, 0.9);
-  col += white * (exp(-rr * 10.0) * (0.5 + uEnd * 3.6) + exp(-rr * 3.4) * (0.015 + uEnd * 0.7));
-
+  col += WHITE * (exp(-r * 11.0) * (0.3 + uEnd * 3.4) + exp(-r * 3.6) * (0.006 + uEnd * 0.45));
   gl_FragColor = vec4(col, 1.0);
 }`;
 

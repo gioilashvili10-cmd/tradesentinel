@@ -5,10 +5,10 @@ export const T = {
   open: 2.02, // its middle opens: there is somewhere inside
   dive: 2.42, // we rush at the doorway
   warp: 2.84, // and are through, flying
-  slow: 3.3, // easing off, so the charts on the walls can be read
-  portal: 4.02, // the far end opens onto the dashboard
-  arrive: 4.26, // the cards set off
-  end: 4.82, // the opening is past the edges of the screen
+  slow: 3.2, // easing off, so the shapes we pass can be seen
+  portal: 3.76, // the far end opens onto the dashboard
+  arrive: 4, // the cards set off
+  end: 4.56, // the opening is past the edges of the screen
 };
 
 export const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
