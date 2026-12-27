@@ -6598,8 +6598,6 @@ html.bar-open .isl .isl-nav-item:not(.is-active) { max-width: 2.75rem; min-width
 .sdx .sdx-stat + .sdx-stat { border-top-color: color-mix(in srgb, var(--nm-line) 65%, transparent); }
 
 /* ---------- the top bar put away while a full window is open (island-tuck.ts does the movement) ---------- */
-.isl-tuck { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; pointer-events: none; }
-/* the page column is its own layer, which would hold the bar under the window while it leaves */
-.page-col:has(header.isl-away) { z-index: auto; }
-header.isl-away { z-index: 70 !important; }
-header.isl-away .isl { overflow: hidden; pointer-events: none !important; }
+.isl.isl-away, .isl.isl-away * { pointer-events: none !important; }
+html body > .isl.isl-pill { position: fixed; z-index: 70; display: grid; place-items: center; margin: 0; padding: 0; border-radius: 9999px; animation: none; transition: none; pointer-events: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.isl-pill > * { width: 1.5rem; height: 1.5rem; }

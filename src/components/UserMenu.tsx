@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import { ArrowUpRight, Bug, Crown, Handshake, Lightbulb, Link as LinkIcon, LogOut, Palette, Settings, ShieldCheck, Sparkles } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,9 +18,12 @@ import { triggerRenewFlow } from "@/components/SubscriptionGate";
 import { DISCORD_URL, MenuDialogs, type MenuDialog } from "@/components/MenuDialogs";
 import { toast } from "@/lib/island-toast";
 
-/** Fetched the first time it is opened: it carries its own preview of the dashboard. */
-const AppearanceDialog = lazy(() => import("@/components/settings/AppearanceStudio").then((m) => ({ default: m.AppearanceDialog })));
 import { cn } from "@/lib/utils";
+
+/** Appearance is fetched when the account menu first opens: it carries its own preview of the dashboard.
+ *  (Not React.lazy: that holds a newly arrived window back for a further third of a second.) */
+type Studio = ComponentType<{ open: boolean; onOpenChange: (open: boolean) => void }>;
+const loadStudio = () => import("@/components/settings/AppearanceStudio").then((m): Studio => m.AppearanceDialog);
 
 const SIGNED_URL_TTL = 60 * 60 * 24 * 365;
 
@@ -69,6 +72,11 @@ export function UserMenu({ session }: Props) {
   const [dialog, setDialog] = useState<MenuDialog>(null);
   const [looks, setLooks] = useState(false);
   const [looksSeen, setLooksSeen] = useState(false); // stays mounted afterwards, so it can leave gracefully
+  // fetched as soon as the menu opens, so choosing Appearance does not wait on the network
+  const [Studio, setStudio] = useState<Studio | null>(null);
+  useEffect(() => {
+    if ((open || looks) && !Studio) void loadStudio().then((c) => setStudio(() => c), () => setLooks(false));
+  }, [open, looks, Studio]);
   // the menu has to finish closing before a window opens, or the two fight over focus
   const openDialog = (which: MenuDialog) => { setOpen(false); window.setTimeout(() => setDialog(which), 0); };
   useEffect(() => {
@@ -278,10 +286,8 @@ export function UserMenu({ session }: Props) {
         </DropdownMenuContent>
       </DropdownMenu>
       <MenuDialogs which={dialog} userId={session.userId} onClose={() => setDialog(null)} />
-      {looksSeen && (
-        <Suspense fallback={null}>
-          <AppearanceDialog open={looks} onOpenChange={setLooks} />
-        </Suspense>
+      {looksSeen && Studio && (
+          <Studio open={looks} onOpenChange={setLooks} />
       )}
     </>
   );

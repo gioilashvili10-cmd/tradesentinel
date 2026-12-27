@@ -313,6 +313,11 @@ function AppearanceWindow({ onClose, cancelRef }: { onClose: () => void; cancelR
   const { prefs, setPrefs, savePrefs, isSaving, saveError, hasPendingChanges } = useThemePreferences();
   const { reset: resetDisplay } = useDisplayPrefs();
   const displayDirty = useDisplayDirty();
+  const [preview, setPreview] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setPreview(true), 460);
+    return () => window.clearTimeout(t);
+  }, []);
   const bg = useAppBg();
   const { changed, restore } = useSnapshot();
   const [active, setActive] = useState(0);
@@ -377,7 +382,8 @@ function AppearanceWindow({ onClose, cancelRef }: { onClose: () => void; cancelR
               <h3 className="aps-h !mb-0 uppercase">Live preview</h3>
               <span className="aps-live"><i /> Real-time preview</span>
             </div>
-            <AppearancePreview />
+            {/* the heaviest part: it follows once the window has arrived */}
+            {preview ? <AppearancePreview /> : <div className="aps-fit" />}
           </aside>
         </div>
 
@@ -404,13 +410,24 @@ function AppearanceWindow({ onClose, cancelRef }: { onClose: () => void; cancelR
 export function AppearanceDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const cancelRef = useRef<(() => void) | null>(null);
   const close = () => onOpenChange(false);
-  // the top bar makes way for as long as the window is open
-  useEffect(() => (open ? tuckIsland() : undefined), [open]);
+  // The top bar makes way for as long as the window is open. The window is only built once the bar has drawn in:
+  // building both at once is what stuttered on slower machines.
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (!open) { setShown(false); return; }
+    const bringBack = tuckIsland();
+    // the page behind is covered: let its endless animations rest too
+    const resting = document.getAnimations().filter((x) => x.playState === "running" && x.effect?.getComputedTiming().iterations === Infinity);
+    resting.forEach((x) => x.pause());
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const t = window.setTimeout(() => setShown(true), calm ? 0 : 420);
+    return () => { window.clearTimeout(t); resting.forEach((x) => x.play()); bringBack(); };
+  }, [open]);
   return (
     <>
     {/* the bar normally writes the messages; while it is away they need somewhere to appear */}
     {open && createPortal(<Toaster />, document.body)}
-    <DialogPrimitive.Root open={open} onOpenChange={(next) => { if (!next) close(); }}>
+    <DialogPrimitive.Root open={open && shown} onOpenChange={(next) => { if (!next) close(); }}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="aps-overlay" />
         <DialogPrimitive.Content

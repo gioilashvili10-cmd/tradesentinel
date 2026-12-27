@@ -3,17 +3,34 @@ import { setIslandAway } from "@/lib/island-toast";
 /**
  * Puts the top bar away while a full window is open: it draws in to a small pill round the mark, then rises out of sight.
  * Returns the function that brings it back the same way (drop, then open out).
+ *
+ * Only transform and opacity move. The browser runs those off the main thread, so the movement stays smooth on a slow
+ * machine while the window is being built (animating the bar's width froze half-way there). The pill is therefore a
+ * separate little element, not the bar itself resized.
  */
-let running: Animation[] = [];
+let clear: (() => void) | null = null;
 
 export function tuckIsland(): () => void {
   const bar = document.querySelector<HTMLElement>("header .isl");
   const header = bar?.closest("header");
   const row = bar?.querySelector<HTMLElement>(".isl-row");
-  const mark = bar?.querySelector<HTMLElement>(".isl-tuck");
+  const mark = bar?.querySelector(".isl-brand > :first-child");
   if (!bar || !header || !row || !mark || !bar.animate) return () => {};
+  clear?.();
 
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const pill = document.createElement("div");
+  pill.className = "isl isl-pill";
+  pill.setAttribute("aria-hidden", "true");
+  pill.appendChild(mark.cloneNode(true));
+  // offset* ignores transforms, so this finds the bar's home even while a page has it hidden
+  const place = () => {
+    const h = row.offsetHeight + 2 * (row.offsetTop + bar.clientTop);
+    const w = row.offsetHeight * 1.7;
+    Object.assign(pill.style, { width: `${w}px`, height: `${h}px`, top: `${header.offsetTop + bar.offsetTop}px`, left: `${bar.offsetLeft + (bar.offsetWidth - w) / 2}px` });
+  };
+
+  let running: Animation[] = [];
   const stop = () => {
     running.forEach((a) => a.cancel());
     running = [];
@@ -23,42 +40,56 @@ export function tuckIsland(): () => void {
     running.push(a);
     return a;
   };
-  const up = "translateY(-5.5rem) scale(0.72)";
+  const finish = () => {
+    stop();
+    pill.remove();
+    bar.classList.remove("isl-away");
+    clear = null;
+  };
 
-  stop();
-  const full = `${bar.offsetWidth}px`;
-  const tall = `${bar.offsetHeight}px`; // taller than its row only while it greets or reports
-  const low = `${row.offsetHeight + 2 * (row.offsetTop + bar.clientTop)}px`;
-  const small = `${Math.round(row.offsetHeight * 1.7)}px`;
+  const up = "translateY(-5.5rem) scale(0.72)";
+  const wide = "scale(1.3, 1)";
+  const thin = "scaleX(0.14)";
+
   delete bar.dataset.open; // it comes back folded
-  header.classList.add("isl-away");
+  place();
+  document.body.appendChild(pill);
+  bar.classList.add("isl-away");
   setIslandAway(true); // messages go to the corner meanwhile: the bar cannot show them
   play(bar, [
-    { width: full, height: tall, transform: "none", opacity: 1, easing: "cubic-bezier(.65, 0, .25, 1)" },
-    { width: small, height: low, transform: "scale(0.94)", opacity: 1, offset: 0.56, easing: "cubic-bezier(.55, 0, .85, .35)" },
-    { width: small, height: low, transform: up, opacity: 0 },
-  ], 780, "forwards");
-  play(row, [{ opacity: 1 }, { opacity: 0, offset: 0.22 }, { opacity: 0 }], 780, "forwards");
-  play(mark, [{ opacity: 0 }, { opacity: 0, offset: 0.18 }, { opacity: 1, offset: 0.46 }, { opacity: 1 }], 780, "forwards");
+    { transform: "none", opacity: 1, easing: "cubic-bezier(.6, 0, .35, 1)" },
+    { transform: thin, opacity: 0 },
+  ], 300, "forwards");
+  play(pill, [
+    { transform: wide, opacity: 0 },
+    { transform: "none", opacity: 1, offset: 0.42 },
+    { transform: "none", opacity: 1, offset: 0.54, easing: "cubic-bezier(.55, 0, .85, .35)" },
+    { transform: up, opacity: 0 },
+  ], 700, "forwards");
+  clear = finish;
 
   return () => {
-    stop(); // back to its own size for a moment (nothing is painted in between), so it can be measured
+    stop();
     // the window is portalled from inside the bar, so pointing at it counted as pointing at the bar
     delete bar.dataset.open;
-    const home = `${bar.offsetWidth}px`;
-    const rest = `${bar.offsetHeight}px`;
     setIslandAway(false);
+    place();
+    play(pill, [
+      { transform: up, opacity: 0, easing: "cubic-bezier(.22, 1.25, .36, 1)" },
+      { transform: "none", opacity: 1, offset: 0.46 },
+      { transform: "none", opacity: 1, offset: 0.53, easing: "ease-out" },
+      { transform: wide, opacity: 0, offset: 0.66 },
+      { transform: wide, opacity: 0 },
+    ], 760, "both", 120);
     const back = play(bar, [
-      { width: small, height: low, transform: up, opacity: 0, easing: "cubic-bezier(.22, 1.25, .36, 1)" },
-      { width: small, height: low, transform: "none", opacity: 1, offset: 0.44, easing: "cubic-bezier(.65, 0, .2, 1)" },
-      { width: home, height: rest, transform: "none", opacity: 1 },
-    ], 940, "backwards", 120);
-    play(row, [{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], 940, "backwards", 120);
-    play(mark, [{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0, offset: 0.72 }, { opacity: 0 }], 940, "backwards", 120);
+      { transform: thin, opacity: 0 },
+      { transform: thin, opacity: 0, offset: 0.54, easing: "cubic-bezier(.25, 1.12, .4, 1)" },
+      { transform: "none", opacity: 1 },
+    ], 760, "backwards", 120);
     back.finished.then(() => {
-      header.classList.remove("isl-away");
+      finish();
       // on pages where the bar hides itself (Reviews) it says hello, then slips away again instead of blinking out
-      if (header.classList.contains("isl-hide")) play(bar, [{ transform: "none", opacity: 1 }, { transform: up, opacity: 0 }], 460, "backwards", 900);
+      if (header.classList.contains("isl-hide")) bar.animate([{ transform: "none", opacity: 1 }, { transform: up, opacity: 0 }], { duration: calm ? 1 : 460, delay: 900, fill: "backwards" });
     }, () => {});
   };
 }

@@ -6,9 +6,9 @@
 html.light-canvas .aps { --aps-bg: #fbfcfe; }
 
 /* the top bar puts itself away first (island-tuck.ts); the window follows it up into the whole screen */
-.aps-overlay { position: fixed; inset: 0; z-index: 60; background: rgba(var(--bg-rgb), .72); animation: aps-fade 420ms ease both; }
+.aps-overlay { position: fixed; inset: 0; z-index: 60; background: rgba(var(--bg-rgb), .72); animation: aps-fade 260ms ease both; }
 .aps-overlay[data-state="closed"] { animation: aps-fade-out 320ms ease both; }
-.aps-float { position: fixed; z-index: 61; inset: 0; display: flex; align-items: stretch; justify-content: center; gap: 0.875rem; padding: 0.875rem 1.25rem; outline: none; animation: aps-rise 600ms var(--aps-ease) 260ms both; }
+.aps-float { position: fixed; z-index: 61; inset: 0; display: flex; align-items: stretch; justify-content: center; gap: 0.875rem; padding: 0.875rem 1.25rem; outline: none; animation: aps-rise 420ms var(--aps-ease) both; }
 .aps-float[data-state="closed"] { animation: aps-sink 240ms ease both; pointer-events: none !important; }
 .aps-float > .aps-locked { align-self: center; width: min(40rem, 100%); }
 @keyframes aps-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -84,7 +84,7 @@ html.light-canvas .aps { --aps-bg: #fbfcfe; }
 .aps-live i { width: 0.375rem; height: 0.375rem; border-radius: 50%; background: #22a06b; }
 /* the picture takes what room there is, and shrinks to it whole */
 .aps-fit { flex: 1; min-height: 0; }
-.aps-pv { position: relative; overflow: hidden; margin: 0 auto; }
+.aps-pv { position: relative; overflow: hidden; margin: 0 auto; animation: aps-fade 320ms ease both; }
 .aps-pv-stage { position: absolute; top: 0; left: 0; width: 64rem; padding: 1.125rem; border: 1px solid var(--aps-line); border-radius: 1.25rem; background: rgb(var(--bg-rgb)); transform-origin: top left; pointer-events: none; user-select: none; }
 html.has-bgmedia .aps-pv-stage { background: rgba(var(--bg-rgb), .55); }
 .aps-pv-bar { display: flex; align-items: center; gap: 0.875rem; width: max-content; margin: 0 auto 0.875rem; padding: 0.375rem 1rem; border: 1px solid var(--aps-line); border-radius: 2rem; background: var(--aps-bg); font-size: 0.875rem; }
