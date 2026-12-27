@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Session } from "@/lib/auth";
+import { FILM_DONE, isFilmPlaying, isFilmQueued } from "@/lib/introFilm";
 import { WELCOME_FLOW_FROM, isWelcomePending } from "@/lib/welcome";
 
 const SERIF = '"Instrument Serif", "Times New Roman", serif';
@@ -58,15 +59,23 @@ export function WelcomeBack({ session }: { session: Session }) {
   }, [session.userId]);
 
   useEffect(() => {
-    if (handled) return;
-    if (isWelcomePending(session)) return; // its first-run screen comes first; the greeting follows it
-    handled = true;
-    let last: string | null = null;
-    try { last = localStorage.getItem(`ts:wb:${session.userId}`); } catch { /* ignore */ }
-    if (last === dayKey()) { setPhase("gone"); return; }
-    const created = Date.parse(session.createdAt || "");
-    const isNewAccount = Number.isFinite(created) && created >= WELCOME_FLOW_FROM;
-    run(isNewAccount && last === null ? "Welcome" : "Welcome back", 1000);
+    const greet = () => {
+      if (handled) return;
+      if (isWelcomePending(session)) return; // its first-run screen comes first; the greeting follows it
+      handled = true;
+      let last: string | null = null;
+      try { last = localStorage.getItem(`ts:wb:${session.userId}`); } catch { /* ignore */ }
+      if (last === dayKey()) { setPhase("gone"); return; }
+      const created = Date.parse(session.createdAt || "");
+      const isNewAccount = Number.isFinite(created) && created >= WELCOME_FLOW_FROM;
+      run(isNewAccount && last === null ? "Welcome" : "Welcome back", 1000);
+    };
+    // a new account watches the opening film first: greet it when the film is over
+    if (isFilmPlaying() || (location.pathname.startsWith("/dashboard") && isFilmQueued(session.userId))) {
+      window.addEventListener(FILM_DONE, greet, { once: true });
+      return () => window.removeEventListener(FILM_DONE, greet);
+    }
+    greet();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

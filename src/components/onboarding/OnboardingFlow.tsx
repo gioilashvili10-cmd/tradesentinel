@@ -6,6 +6,7 @@ import { markOnboarded, type Session } from "@/lib/auth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { nsSet } from "@/lib/storage";
 import { enterRealm } from "@/lib/enterRealm";
+import { holdScreen, isFilmQueued, preloadFilm, queueFilm } from "@/lib/introFilm";
 import {
   DISCOVERY, EXPERIENCE, MARKETS, PLATFORMS, GOALS, EMPTY_ANSWERS,
   cleanAnswers, clearDraft, loadOnboarding, pauseOnboarding, readDraft, saveOnboarding, writeDraft,
@@ -45,7 +46,17 @@ export function OnboardingFlow({ session, restart, onLeave }: { session: Session
   const leave = useRef(onLeave);
   leave.current = onLeave;
   // leaving on purpose (finish or skip) gets the animated hand-over; automatic redirects stay instant
-  const enter = useCallback(() => enterRealm(() => leave.current()), []);
+  // A new account gets the opening film on its way in (the page changes under a dark screen); otherwise the curtain.
+  const enter = useCallback(() => {
+    if (!isFilmQueued(uid) || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      enterRealm(() => leave.current());
+      return;
+    }
+    holdScreen();
+    window.setTimeout(() => leave.current(), 320);
+  }, [uid]);
+
+  useEffect(() => { if (!restart) preloadFilm(); }, [restart]);
 
   // Pick up where the person left off: the saved row, or this device's newer draft.
   useEffect(() => {
@@ -119,6 +130,7 @@ export function OnboardingFlow({ session, restart, onLeave }: { session: Session
     if (!ok) { setFailed(true); return; }
     clearDraft(uid);
     markOnboarded(uid);
+    if (!restart) queueFilm(uid);
     // the welcome/trial note is part of the last screen, so the older pop-up is not stacked on the dashboard
     try { nsSet("ts-welcome-trial-seen-v1", "1"); } catch { /* ignore */ }
     window.dispatchEvent(new Event("ts:welcome-done"));
@@ -133,6 +145,7 @@ export function OnboardingFlow({ session, restart, onLeave }: { session: Session
     if (ok) {
       clearDraft(uid);
       markOnboarded(uid);
+      queueFilm(uid);
       try { nsSet("ts-welcome-trial-seen-v1", "1"); } catch { /* ignore */ }
       window.dispatchEvent(new Event("ts:welcome-done"));
     } else {

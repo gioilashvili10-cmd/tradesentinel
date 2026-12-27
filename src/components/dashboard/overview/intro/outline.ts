@@ -7,13 +7,3 @@ export function radiusAt(angle: number) {
   const p0 = OUTLINE[(i + 71) % 72], p1 = OUTLINE[i % 72], p2 = OUTLINE[(i + 1) % 72], p3 = OUTLINE[(i + 2) % 72];
   return p1 + 0.5 * f * (p2 - p0 + f * (2 * p0 - 5 * p1 + 4 * p2 - p3 + f * (3 * (p1 - p2) + p3 - p0)));
 }
-
-/** The outline as an SVG path, `size` being its longest radius. */
-export function logoPath(x: number, y: number, size: number, turn: number) {
-  let d = "";
-  for (let i = 0; i < 180; i++) {
-    const at = (i / 180) * Math.PI * 2, a = at + turn, r = radiusAt(at) * size;
-    d += `${i ? "L" : "M"}${(x + Math.cos(a) * r).toFixed(1)} ${(y + Math.sin(a) * r).toFixed(1)}`;
-  }
-  return `${d}Z`;
-}

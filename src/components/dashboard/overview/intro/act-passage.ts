@@ -14,18 +14,18 @@ const END = 52; // how far off the light is
 
 /** How fast we are flying (0..1) at second `t`: a surge, a long easing, a last push. */
 const speedAt = (t: number) =>
-  0.1 + 0.9 * inOut(span(t, T.dive, T.warp + 0.05)) - 0.8 * inOut(span(t, T.warp + 0.25, T.slow + 0.4)) + 0.55 * inOut(span(t, T.portal - 0.3, T.end));
+  0.1 + 0.9 * inOut(span(t, T.dive, T.warp + 0.05)) - 0.8 * inOut(span(t, T.warp + 0.25, T.slow + 0.4)) + 0.55 * inOut(span(t, T.portal - 0.3, T.out));
 
 /** The distance flown by second `t`, added up once so that any moment can be drawn on its own. */
 const STEP = 1 / 240;
 const flown = (() => {
   const d = [0];
-  for (let t = STEP; t <= T.end + 0.2; t += STEP) d.push(d[d.length - 1] + (t < T.open ? 0 : speedAt(t)) * 14 * STEP);
-  return (t: number) => d[Math.round(clamp(t, 0, T.end + 0.19) / STEP)] ?? d[d.length - 1];
+  for (let t = STEP; t <= T.out + 0.2; t += STEP) d.push(d[d.length - 1] + (t < T.open ? 0 : speedAt(t)) * 14 * STEP);
+  return (t: number) => d[Math.round(clamp(t, 0, T.out + 0.19) / STEP)] ?? d[d.length - 1];
 })();
 
-/** How far the passage has turned by second `t`: the way out (intro.ts) turns with it. */
-export const rollAt = (t: number) => inOut(span(t, T.dive, T.end)) * 1.7;
+/** How far the passage has turned by second `t`. */
+const rollAt = (t: number) => inOut(span(t, T.dive, T.out)) * 1.7;
 
 export function createPassage(stage: Stage): Act {
   const { renderer, accent } = stage;

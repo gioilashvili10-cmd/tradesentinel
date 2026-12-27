@@ -9,7 +9,7 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { createOpening } from "./act-mark";
-import { createPassage, rollAt } from "./act-passage";
+import { createPassage } from "./act-passage";
 import { FINISH } from "./shaders";
 import { createStage, glow } from "./studio";
 import { T } from "./timing";
@@ -50,7 +50,7 @@ export function createScene(canvas: HTMLCanvasElement, accent: string) {
     opening.resize(size.x, size.y);
   };
 
-  /** Draws the film at second `t`; says how far the passage has turned, so the way out can turn with it. */
+  /** Draws the film at second `t`. */
   const render = (t: number) => {
     const inside = t >= T.warp;
     let look;
@@ -72,7 +72,6 @@ export function createScene(canvas: HTMLCanvasElement, accent: string) {
     finish.uniforms.uFringe.value = look.fringe ?? 0;
     finish.uniforms.uFlash.value = inside ? 0.7 * Math.max(0, 1 - Math.abs(t - T.warp) / 0.14) : (look.flash ?? 0);
     composer.render();
-    return rollAt(t);
   };
 
   return {

@@ -1,14 +1,14 @@
 import { useLayoutEffect, type RefObject } from "react";
+import { queueFilm, releaseScreen, setFilmPlaying, takeFilm } from "@/lib/introFilm";
+import { getActiveUserId } from "@/lib/storage";
 import { playIntro } from "./intro/intro";
 
 const RISE = 1100; // the slow rise in overview.css
 const STEP = 90; // between one card and the next
 
-/** The film plays once per visit to the site (a reload plays it again); after that the cards simply rise in. */
-let played = false;
-
 /**
- * Brings the dashboard in: the opening film (intro/), then the cards rising in, each as it first comes into view.
+ * Brings the dashboard in: the cards rise in, each as it first comes into view; for a brand-new account the opening
+ * film (intro/) plays before them.
  * Until then CSS keeps a card out of sight (see "arrival" in overview.css).
  */
 export function useUnfold(wrap: RefObject<HTMLElement | null>) {
@@ -16,8 +16,12 @@ export function useUnfold(wrap: RefObject<HTMLElement | null>) {
     const root = wrap.current;
     if (!root) return;
     const cards = Array.from(root.querySelectorAll<HTMLElement>(".db-card"));
+    const uid = getActiveUserId();
+    const film = !!uid && takeFilm(uid); // queued by onboarding, for a new account only
     if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       cards.forEach((c) => { c.dataset.unfold = "done"; });
+      releaseScreen();
+      if (film) setFilmPlaying(false);
       return;
     }
     const timers: number[] = [];
@@ -42,14 +46,18 @@ export function useUnfold(wrap: RefObject<HTMLElement | null>) {
     };
 
     let intro: ReturnType<typeof playIntro> | null = null;
-    if (!played) {
-      played = true;
-      intro = playIntro(watch);
-    } else watch();
+    if (film) {
+      setFilmPlaying(true);
+      intro = playIntro(watch, () => setFilmPlaying(false));
+    } else {
+      releaseScreen();
+      watch();
+    }
 
     return () => {
       // torn down before a frame was shown (React's double mount in development): let the next mount play it
-      if (intro && !intro.started()) played = false;
+      if (intro && !intro.started()) queueFilm(uid!);
+      else if (intro) setFilmPlaying(false);
       intro?.stop();
       seen?.disconnect();
       timers.forEach(window.clearTimeout);
