@@ -39,6 +39,13 @@ export function syncedSet(key: string, val: string) {
   writeHook?.(key, val, prev);
 }
 
+/** Removes a device-wide key and its copy on the account. */
+export function syncedRemove(key: string) {
+  let prev: string | null = null;
+  try { prev = localStorage.getItem(key); localStorage.removeItem(key); } catch { /* ignore */ }
+  writeHook?.(key, null, prev);
+}
+
 export function nsSet(key: string, val: string) {
   if (typeof window === "undefined") return;
   try {

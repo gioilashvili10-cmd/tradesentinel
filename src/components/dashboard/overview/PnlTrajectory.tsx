@@ -1,3 +1,4 @@
+import { syncedSet } from "@/lib/storage";
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -45,7 +46,7 @@ export function PnlTrajectory({ trades }: { trades: Trade[] }) {
           <DropdownMenuTrigger className="db-pick">{meta.label}<ChevronDown /></DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             {GRAINS.map((g) => (
-              <DropdownMenuItem key={g.id} onSelect={() => { setGrain(g.id); try { localStorage.setItem("ts-trajectory-grain", g.id); } catch { /* ignore */ } }}>
+              <DropdownMenuItem key={g.id} onSelect={() => { setGrain(g.id); try { syncedSet("ts-trajectory-grain", g.id); } catch { /* ignore */ } }}>
                 {g.label}
               </DropdownMenuItem>
             ))}

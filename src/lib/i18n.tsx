@@ -1,3 +1,4 @@
+import { syncedSet } from "./storage";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 /**
@@ -21,7 +22,7 @@ try {
 
 export function setLang(l: Lang) {
   current = l;
-  try { localStorage.setItem(KEY, l); } catch { /* storage blocked */ }
+  try { syncedSet(KEY, l); } catch { /* storage blocked */ }
   try { document.documentElement.lang = l; } catch { /* no document */ }
   listeners.forEach((f) => f());
 }

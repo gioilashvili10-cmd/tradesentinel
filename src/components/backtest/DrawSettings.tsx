@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { X } from "lucide-react";
+import { Grid2x2Plus, X } from "lucide-react";
 import { BG_KINDS, TOOL_META, defaultLevels, hasLevels, levelColor, levelsOf, type DPoint, type Drawing } from "@/lib/backtest/drawings";
+import { TemplateMenu } from "./TemplateMenu";
 import { ColorPicker, joinColor, splitColor } from "./ColorPicker";
 
 const NO_WIDTH = ["text", "arrowup", "arrowdown", "long", "short", "flag", "note", "pricelabel"];
@@ -190,6 +191,9 @@ export function DrawSettings({ d, onChange, onClose, onCancel }: { d: Drawing; o
           )}
         </div>
         <div className="ds-f">
+          <TemplateMenu d={d} onApply={onChange} className="ds-btn" style={{ marginRight: "auto", display: "inline-flex", alignItems: "center", gap: 7 }}>
+            <Grid2x2Plus size={15} /> Template
+          </TemplateMenu>
           <button type="button" className="ds-btn" onClick={() => onCancel(orig)}>Cancel</button>
           <button type="button" className="ds-btn ds-pri" onClick={onClose}>Ok</button>
         </div>

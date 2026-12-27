@@ -1,3 +1,4 @@
+import { syncedSet, syncedRemove } from "@/lib/storage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toPng } from "html-to-image";
 import { Copy, Download, ImagePlus, Loader2, RotateCcw, Share2, X } from "lucide-react";
@@ -148,7 +149,7 @@ export function CalendarShareDialog({
 
   const set = useCallback(<K extends keyof Opts>(k: K, v: Opts[K]) => setOpts((o) => ({ ...o, [k]: v })), []);
   useEffect(() => {
-    try { localStorage.setItem(OPT_KEY, JSON.stringify(opts)); } catch { /* private mode */ }
+    try { syncedSet(OPT_KEY, JSON.stringify(opts)); } catch { /* private mode */ }
   }, [opts]);
 
   // The dialog body mounts a moment after `open` flips, so wait for it, then keep the preview fitted:
@@ -346,7 +347,8 @@ export function CalendarShareDialog({
       const jpeg = await fileToJpeg(f);
       setBg(jpeg);
       setOpts((o) => ({ ...o, bg: "photo", zoom: 100, posX: 50, posY: 50, blur: 0 }));
-      try { localStorage.setItem(BG_KEY, jpeg); } catch { toast.message("Photo is used now, but couldn't be remembered on this device."); }
+      syncedSet(BG_KEY, jpeg);
+      if (localStorage.getItem(BG_KEY) !== jpeg) { toast.message("Photo is used now, but couldn't be remembered on this device."); }
     } catch {
       toast.error("Couldn't read that image");
     }
@@ -354,7 +356,7 @@ export function CalendarShareDialog({
   function clearPhoto() {
     setBg(null);
     setOpts((o) => (o.bg === "photo" ? { ...o, bg: "theme" } : o));
-    try { localStorage.removeItem(BG_KEY); } catch { /* ignore */ }
+    try { syncedRemove(BG_KEY); } catch { /* ignore */ }
   }
 
   const capture = async () => {

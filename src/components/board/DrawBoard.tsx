@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { syncedSet } from "@/lib/storage";
+import { getActiveUserId, syncedSet } from "@/lib/storage";
+import { boardStamp, downloadBoard, uploadBoard } from "@/lib/boardCloud";
 import { toast } from "@/lib/island-toast";
 import {
   ArrowUpRight,
@@ -88,6 +89,11 @@ const STORE = "kv";
 const BOARD_KEY = "board";
 const LEGACY_KEY = "ts:board:v1";
 const PREFS_KEY = "ts:board:prefs:v2"; // v2: board defaults to a clean white canvas
+const boardKey = () => {
+  const uid = getActiveUserId();
+  return uid ? `${BOARD_KEY}:${uid}` : BOARD_KEY;
+};
+type SavedBoard = { shapes?: Shape[]; cam?: Cam; stamp?: string | null; unsent?: boolean };
 
 /** IndexedDB holds far more than localStorage's ~5 MB, so screenshots no longer fill the board. */
 function idbOpen(): Promise<IDBDatabase> {
@@ -218,6 +224,13 @@ export function DrawBoard() {
   const saveTimerRef = useRef<number | null>(null);
   const loadedRef = useRef(false);
   const quotaWarnedRef = useRef(false);
+  // the account's copy: which version of it this board is built on, and whether there is anything it does not have yet
+  const stampRef = useRef<string | null>(null);
+  const unsentRef = useRef(false);
+  const savedShapesRef = useRef<Shape[]>([]);
+  const cloudTimerRef = useRef<number | null>(null);
+  const cloudChainRef = useRef<Promise<void>>(Promise.resolve());
+  const cloudWarnedRef = useRef(false);
   const accentRef = useRef("#00ff88");
 
   // ── UI state ──
@@ -250,12 +263,11 @@ export function DrawBoard() {
   }, []);
 
   // ── persistence ──
-  const saveNow = useCallback(() => {
-    if (!loadedRef.current) return; // never overwrite a board that has not finished loading
-    const payload = { v: 2, shapes: shapesRef.current, cam: camRef.current };
-    idbSet(BOARD_KEY, payload).catch(() => {
+  const writeLocalBoard = useCallback(() => {
+    const payload = { v: 2, shapes: shapesRef.current, cam: camRef.current, stamp: stampRef.current, unsent: unsentRef.current };
+    idbSet(boardKey(), payload).catch(() => {
       try {
-        window.localStorage.setItem(LEGACY_KEY, JSON.stringify(payload));
+        window.localStorage.setItem(`${LEGACY_KEY}:${getActiveUserId() ?? ""}`, JSON.stringify(payload));
       } catch {
         if (!quotaWarnedRef.current) {
           quotaWarnedRef.current = true;
@@ -264,6 +276,67 @@ export function DrawBoard() {
       }
     });
   }, []);
+
+  /** Brings this board and the account's together, then sends what the account lacks. One run at a time. */
+  const syncCloud = useCallback(() => {
+    const run = async () => {
+      const uid = getActiveUserId();
+      if (!uid || !loadedRef.current) return;
+      try {
+        const remoteStamp = await boardStamp(uid);
+        if (remoteStamp && remoteStamp !== stampRef.current) {
+          // drawn in another browser since we last looked
+          const remote = await downloadBoard<SavedBoard>(uid, remoteStamp);
+          const theirs = Array.isArray(remote.shapes) ? remote.shapes : [];
+          const mine = shapesRef.current;
+          if (dragRef.current || editingRef.current) return; // not under the user's hand: next time
+          const keepMine = mine.length > 0 && (unsentRef.current || stampRef.current === null);
+          const ids = new Set(mine.map((s) => s.id));
+          const next = keepMine ? [...theirs.filter((s) => !ids.has(s.id)), ...mine] : theirs;
+          unsentRef.current = keepMine;
+          stampRef.current = remoteStamp;
+          shapesRef.current = next;
+          savedShapesRef.current = next;
+          undoRef.current = [];
+          redoRef.current = [];
+          if (!mine.length && remote.cam && Number.isFinite(remote.cam.z)) {
+            camRef.current = remote.cam;
+            setZoomPct(Math.round(remote.cam.z * 100));
+          }
+          setSelectedState([]);
+          selectedRef.current = [];
+          writeLocalBoard();
+          bump();
+          requestDraw();
+        }
+        if (!remoteStamp && shapesRef.current.length) unsentRef.current = true;
+        if (!unsentRef.current) return;
+        const sent = shapesRef.current;
+        await uploadBoard(uid, { v: 2, shapes: sent, cam: camRef.current });
+        stampRef.current = await boardStamp(uid);
+        unsentRef.current = shapesRef.current !== sent;
+        writeLocalBoard();
+      } catch {
+        if (unsentRef.current && !cloudWarnedRef.current) {
+          cloudWarnedRef.current = true;
+          toast.error("The board couldn't be saved to your account. It is kept in this browser and will be sent again.");
+        }
+      }
+    };
+    cloudChainRef.current = cloudChainRef.current.then(run);
+    return cloudChainRef.current;
+  }, [bump, requestDraw, writeLocalBoard]);
+
+  const saveNow = useCallback(() => {
+    if (!loadedRef.current) return; // never overwrite a board that has not finished loading
+    if (shapesRef.current !== savedShapesRef.current) {
+      savedShapesRef.current = shapesRef.current;
+      unsentRef.current = true;
+      if (cloudTimerRef.current) window.clearTimeout(cloudTimerRef.current);
+      cloudTimerRef.current = window.setTimeout(() => void syncCloud(), 3000);
+    }
+    writeLocalBoard();
+  }, [syncCloud, writeLocalBoard]);
 
   const scheduleSave = useCallback(() => {
     if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
@@ -439,15 +512,23 @@ export function DrawBoard() {
       /* ignore */
     }
     (async () => {
-      let data: { shapes?: Shape[]; cam?: Cam } | undefined;
+      let data: SavedBoard | undefined;
       try {
-        data = await idbGet<{ shapes?: Shape[]; cam?: Cam }>(BOARD_KEY);
+        data = await idbGet<SavedBoard>(boardKey());
+        if (!data && getActiveUserId()) {
+          // the board from before each account had its own: it moves to the account that opens it first
+          data = await idbGet<SavedBoard>(BOARD_KEY);
+          if (data) {
+            await idbSet(boardKey(), data);
+            await idbSet(BOARD_KEY, undefined);
+          }
+        }
       } catch {
         /* IndexedDB unavailable → fall back below */
       }
       if (!data) {
         try {
-          const raw = window.localStorage.getItem(LEGACY_KEY); // boards saved by the first version
+          const raw = window.localStorage.getItem(`${LEGACY_KEY}:${getActiveUserId() ?? ""}`) ?? window.localStorage.getItem(LEGACY_KEY); // boards saved by the first version
           if (raw) data = JSON.parse(raw);
         } catch {
           /* corrupted → empty board */
@@ -459,14 +540,20 @@ export function DrawBoard() {
         camRef.current = data.cam;
         setZoomPct(Math.round(data.cam.z * 100));
       }
+      stampRef.current = data?.stamp ?? null;
+      unsentRef.current = data?.unsent ?? false;
+      savedShapesRef.current = shapesRef.current;
       loadedRef.current = true;
       bump();
       requestDraw();
+      void syncCloud();
     })();
     // The handwriting font loads lazily; redraw once it is ready so text metrics are right.
     void document.fonts?.load(`28px ${FONT_FAMILY}`).then(() => requestDraw());
     const flush = () => {
-      if (document.visibilityState === "hidden") saveNow();
+      saveNow();
+      // leaving: send now; coming back: pick up what was drawn elsewhere
+      void syncCloud();
     };
     document.addEventListener("visibilitychange", flush);
     return () => {
@@ -476,8 +563,10 @@ export function DrawBoard() {
       document.removeEventListener("visibilitychange", flush);
       if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
       saveNow();
+      if (cloudTimerRef.current) window.clearTimeout(cloudTimerRef.current);
+      void syncCloud();
     };
-  }, [bump, requestDraw, saveNow]);
+  }, [bump, requestDraw, saveNow, syncCloud]);
 
   useEffect(() => {
     try {

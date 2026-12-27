@@ -29,8 +29,11 @@ const NS_EXACT = new Set([
   "trading-journal-tilt-until",
   "trading-journal-breath-count-v1",
   "trading-journal-rules-streak-v1",
+  "ts-log-execmarks-v1",
+  "ts-log-tz-v1",
+  "ts-log-inds-v1",
 ]);
-const NS_PREFIX = ["ts-backtest-draw-"];
+const NS_PREFIX = ["ts-backtest-draw-", "ts-log-draw-"];
 /** Device-wide keys (plain localStorage). */
 const RAW_EXACT = new Set([
   "bt.favTools",
@@ -43,6 +46,19 @@ const RAW_EXACT = new Set([
   "ts:app-bg:v1",
   "ts:board:prefs:v2",
   "trade-sentinel-vision-v1",
+  "ts-journal-layout",
+  "ts-pnl-period",
+  "ts-trajectory-grain",
+  "ts-reviews-tab",
+  "ts-reviews-view",
+  "ts-analyses-view-v1",
+  "ts-analyses-pins-v1",
+  "ts-folder-names-v1",
+  "ts-review-graph-pos-v2",
+  "ts-cal-share-opts-v1",
+  "ts-cal-share-bg-v1",
+  "ts:aff-mine",
+  "essence:lang",
 ]);
 const RAW_PREFIX = ["bt.drawTpl."];
 /** backtest/persist.ts also keeps a `ts-device:` copy of these. */
@@ -56,7 +72,18 @@ const DEVICE_COPY = new Set([
   "ts-backtest-drawdef-v1",
   "ts-backtest-inddef-v1",
   "ts-backtest-chart-tpl-v1",
+  "ts-log-execmarks-v1",
+  "ts-log-tz-v1",
+  "ts-log-inds-v1",
 ]);
+/** Collections the user builds up by hand: when a browser meets the account for the first time, nothing on either side is dropped. */
+const UNION = new Set([
+  "ts-backtest-chart-tpl-v1", "ts-backtest-drawdef-v1", "ts-backtest-inddef-v1",
+  "ts.customColors", "bt.favTools", "bt.favTf", "ts-analyses-pins-v1", "ts-folder-names-v1", "ts-review-graph-pos-v2",
+]);
+const UNION_PREFIX = ["bt.drawTpl.", "ts-backtest-draw-", "ts-log-draw-"];
+/** The only keys the app ever removes: everything else is kept here even if its row on the account is gone. */
+const REMOVABLE = new Set(["ts-review-graph-pos-v2", "ts-cal-share-bg-v1", "trading-journal-tilt-until"]);
 /** Lists of records with an id: if two devices both have some, keep the union instead of dropping one side. */
 const MERGE_BY_ID = new Set(["ts-backtest-sessions-v1", "ts-backtest-sessions-v2"]);
 
@@ -168,6 +195,119 @@ function mergeById(a: string, b: string): string | null {
   } catch { return null; }
 }
 
+/** Both sides of a list or a name->value map together; the account wins where they disagree. Null when they are neither. */
+function unionOf(local: string, cloud: string): string | null {
+  try {
+    const a = JSON.parse(local) as unknown, b = JSON.parse(cloud) as unknown;
+    if (Array.isArray(a) && Array.isArray(b)) {
+      const idOf = (x: unknown) => {
+        const o = x as { id?: unknown; name?: unknown } | null;
+        return o && typeof o === "object" ? String(o.id ?? o.name ?? JSON.stringify(o)) : String(x);
+      };
+      const by = new Map<string, unknown>();
+      for (const x of [...a, ...b]) by.set(idOf(x), x);
+      return JSON.stringify([...by.values()]);
+    }
+    const plain = (x: unknown) => !!x && typeof x === "object" && !Array.isArray(x);
+    return plain(a) && plain(b) ? JSON.stringify({ ...(a as object), ...(b as object) }) : null;
+  } catch { return null; }
+}
+
+type Row = { key: string; value: string; updated_at: string };
+/** Every row of the account: the server hands out at most 1000 at a time, and drawings add up. */
+async function allRows(uid: string): Promise<Row[]> {
+  const out: Row[] = [];
+  for (let from = 0; ; from += 500) {
+    const { data, error } = await supabase.from("user_kv").select("key,value,updated_at").eq("user_id", uid).order("key").range(from, from + 499);
+    if (error) throw error;
+    out.push(...((data ?? []) as Row[]));
+    if (!data || data.length < 500) return out;
+  }
+}
+
+/** Device-wide keys of the account that used this browser before are set aside (not lost) and ours brought back. */
+function swapOwner(from: string, to: string) {
+  const stash = (uid: string) => `ts-kv-stash:${uid}:`;
+  try {
+    const theirs: string[] = [], mine: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      if (isRaw(k)) theirs.push(k);
+      else if (k.startsWith(stash(to))) mine.push(k);
+    }
+    for (const k of theirs) {
+      const v = localStorage.getItem(k);
+      localStorage.removeItem(k);
+      if (v !== null) try { localStorage.setItem(stash(from) + k, v); } catch { /* full: it is on their account already */ }
+    }
+    for (const k of mine) {
+      const v = localStorage.getItem(k);
+      localStorage.removeItem(k);
+      if (v !== null) localStorage.setItem(k.slice(stash(to).length), v);
+    }
+  } catch { /* storage blocked */ }
+}
+
+/**
+ * A list the user edits by hand (templates). The change is made on top of what the account holds right now, so a second
+ * device that is open at the same time cannot wipe it, and it is saved at once. `saved` is false when the account could
+ * not be reached: the change is then kept here and sent later.
+ */
+export async function editSyncedList<T>(key: string, change: (list: T[]) => T[]): Promise<{ list: T[]; saved: boolean }> {
+  const parse = (v: string | null): T[] => { try { const x = JSON.parse(v || "[]"); return Array.isArray(x) ? (x as T[]) : []; } catch { return []; } };
+  const uid = getActiveUserId();
+  const base = (await readSyncedList<T>(key)) ?? parse(readLocal(key));
+  const list = change(base);
+  const value = JSON.stringify(list);
+  writeLocal(key, value);
+  if (!uid) return { list, saved: false };
+  pending.delete(key);
+  const now = new Date();
+  const meta = readMeta(uid);
+  meta[key] = { changed: now.getTime(), synced: meta[key]?.synced ?? 0 };
+  writeMeta(uid, meta);
+  try {
+    const { error } = await supabase.from("user_kv").upsert([{ user_id: uid, key, value, updated_at: now.toISOString() }], { onConflict: "user_id,key" });
+    if (error) throw error;
+    const m = readMeta(uid);
+    m[key] = { changed: now.getTime(), synced: now.getTime() };
+    writeMeta(uid, m);
+    return { list, saved: true };
+  } catch (e) {
+    warnOnce("could not save to the account (kept on this device, will retry)", e);
+    pending.set(key, value);
+    if (!timer) timer = setTimeout(() => void flush(), 15_000);
+    return { list, saved: false };
+  }
+}
+
+/** The list as the account holds it now (and keeps this browser's copy in step). Null when the account can't be asked. */
+export async function readSyncedList<T>(key: string): Promise<T[] | null> {
+  const uid = getActiveUserId();
+  if (!uid) return null;
+  try {
+    const { data, error } = await supabase.from("user_kv").select("value,updated_at").eq("user_id", uid).eq("key", key).maybeSingle();
+    if (error) throw error;
+    const meta = readMeta(uid);
+    const m = meta[key];
+    const local = readLocal(key);
+    // changes made here that have not reached the account yet come first
+    if (m && m.changed > m.synced && local !== null) return JSON.parse(local) as T[];
+    if (!data) return null;
+    const value = local !== null && !m ? (unionOf(local, data.value) ?? data.value) : data.value;
+    writeLocal(key, value);
+    const t = Date.parse(data.updated_at) || 0;
+    meta[key] = value === data.value ? { changed: t, synced: t } : { changed: Date.now(), synced: t };
+    writeMeta(uid, meta);
+    if (value !== data.value) { pending.set(key, value); if (!timer) timer = setTimeout(() => void flush(), PUSH_DELAY); }
+    return JSON.parse(value) as T[];
+  } catch (e) {
+    warnOnce("could not read from the account", e);
+    return null;
+  }
+}
+
 /** Reconciles this browser with the account. Resolves to the keys whose local value was replaced by a newer cloud value. */
 export async function pullKv(): Promise<string[]> {
   const uid = getActiveUserId();
@@ -175,23 +315,12 @@ export async function pullKv(): Promise<string[]> {
   pulling = true;
   const changed: string[] = [];
   try {
-    const { data, error } = await supabase.from("user_kv").select("key,value,updated_at").eq("user_id", uid);
-    if (error) throw error;
-    type Row = { key: string; value: string; updated_at: string };
-    const rows = new Map<string, Row>(((data ?? []) as Row[]).map((r) => [r.key, r]));
+    const rows = new Map<string, Row>((await allRows(uid)).map((r) => [r.key, r]));
 
     // Device-wide keys belong to whoever used this browser last; never push another account's values.
     let owner: string | null = null;
     try { owner = localStorage.getItem(OWNER_KEY); } catch { /* ignore */ }
-    if (owner && owner !== uid) {
-      for (const k of [...RAW_EXACT]) { try { localStorage.removeItem(k); } catch { /* ignore */ } }
-      try {
-        for (let i = localStorage.length - 1; i >= 0; i--) {
-          const k = localStorage.key(i);
-          if (k && RAW_PREFIX.some((p) => k.startsWith(p))) localStorage.removeItem(k);
-        }
-      } catch { /* ignore */ }
-    }
+    if (owner && owner !== uid) swapOwner(owner, uid);
     try { localStorage.setItem(OWNER_KEY, uid); } catch { /* ignore */ }
 
     const meta = readMeta(uid);
@@ -216,6 +345,16 @@ export async function pullKv(): Promise<string[]> {
           writeLocal(key, merged);
           push.push({ user_id: uid, key, value: merged, updated_at: stamp });
           changed.push(key);
+          continue;
+        }
+      }
+      if (local !== null && !m && (UNION.has(key) || UNION_PREFIX.some((p) => key.startsWith(p)))) {
+        const merged = unionOf(local, row.value);
+        if (merged) {
+          writeLocal(key, merged);
+          if (merged === row.value) meta[key] = { changed: cloudT, synced: cloudT };
+          else push.push({ user_id: uid, key, value: merged, updated_at: stamp });
+          if (merged !== local) changed.push(key);
           continue;
         }
       }
@@ -246,6 +385,14 @@ export async function pullKv(): Promise<string[]> {
     } catch { /* ignore */ }
     for (const key of new Set(localKeys)) {
       if (rows.has(key)) continue;
+      const m = meta[key];
+      if (REMOVABLE.has(key) && m && m.synced > 0 && m.changed <= m.synced) {
+        // it was on the account and is gone from there: removed on another device, not something to upload again
+        writeLocal(key, null);
+        delete meta[key];
+        changed.push(key);
+        continue;
+      }
       const v = readLocal(key);
       if (v === null || v === "" || v === "null" || v.length > MAX_VALUE) continue;
       push.push({ user_id: uid, key, value: v, updated_at: stamp });

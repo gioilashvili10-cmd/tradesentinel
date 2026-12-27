@@ -1,3 +1,4 @@
+import { syncedSet } from "@/lib/storage";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, ChevronDown, Share2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -147,7 +148,7 @@ export function GroupPnLCard() {
   const pick = (p: Period) => {
     setPeriod(p);
     try {
-      localStorage.setItem("ts-pnl-period", p);
+      syncedSet("ts-pnl-period", p);
     } catch {
       /* ignore */
     }

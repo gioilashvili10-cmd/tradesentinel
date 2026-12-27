@@ -1,3 +1,4 @@
+import { syncedSet, syncedRemove } from "@/lib/storage";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowUpRight, Maximize2, Minus, Plus, RotateCcw, Search, X } from "lucide-react";
@@ -296,21 +297,21 @@ export function ReviewGraph({ reviews, lead, onOpenReview, onOpenAnalysis, onWri
     if (d.type === "node" && d.id) {
       if (!d.moved) setSelected((s) => (s === d.id ? null : (d.id as string)));
       else {
-        try { localStorage.setItem(POS_KEY, JSON.stringify(posRef.current)); } catch { /* storage blocked */ }
+        try { syncedSet(POS_KEY, JSON.stringify(posRef.current)); } catch { /* storage blocked */ }
       }
     } else if (d.type === "pan" && !d.moved) setSelected(null);
   };
   // persist after the last drag state has landed
   useEffect(() => {
     const t = window.setTimeout(() => {
-      try { localStorage.setItem(POS_KEY, JSON.stringify(pos)); } catch { /* storage blocked */ }
+      try { syncedSet(POS_KEY, JSON.stringify(pos)); } catch { /* storage blocked */ }
     }, 400);
     return () => window.clearTimeout(t);
   }, [pos]);
 
   const resetLayout = () => {
     setPos({});
-    try { localStorage.removeItem(POS_KEY); } catch { /* storage blocked */ }
+    try { syncedRemove(POS_KEY); } catch { /* storage blocked */ }
     window.setTimeout(() => fit(), 0);
   };
 

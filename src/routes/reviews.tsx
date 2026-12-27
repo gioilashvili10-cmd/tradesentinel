@@ -1,3 +1,4 @@
+import { syncedSet } from "@/lib/storage";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
@@ -71,7 +72,7 @@ function ReviewsPage() {
   const pick = (t: "analyses" | "journal") => {
     setTab(t);
     try {
-      localStorage.setItem("ts-reviews-tab", t);
+      syncedSet("ts-reviews-tab", t);
     } catch {
       /* ignore */
     }
@@ -142,7 +143,7 @@ function JournalTab({ onOpenAnalysis }: { onOpenAnalysis?: (id: string) => void 
   });
   const setView = (v: "write" | "graph") => {
     setViewState(v);
-    try { localStorage.setItem("ts-reviews-view", v); } catch { /* ignore */ }
+    try { syncedSet("ts-reviews-view", v); } catch { /* ignore */ }
   };
   const [type, setType] = useState<ReviewType>("daily");
   const [start, setStart] = useState(() => periodStartFor("daily", new Date()));

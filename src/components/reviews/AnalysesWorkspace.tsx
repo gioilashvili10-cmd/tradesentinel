@@ -1,3 +1,4 @@
+import { syncedSet } from "@/lib/storage";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, ChevronRight, FilePlus2, Folder, FolderOpen, FileText, Image as ImageIcon, Pin, PinOff, Search, Trash2, X } from "lucide-react";
 import { ReviewGraph } from "@/components/reviews/ReviewGraph";
@@ -294,7 +295,7 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
   });
   const setView = (v: View) => {
     setViewState(v);
-    try { localStorage.setItem(VIEW_KEY, v); } catch { /* ignore */ }
+    try { syncedSet(VIEW_KEY, v); } catch { /* ignore */ }
   };
 
   const [reviews, setReviews] = useState<PeriodReview[]>([]);
@@ -310,7 +311,7 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
   const togglePin = (id: string) =>
     setPins((p) => {
       const next = p.includes(id) ? p.filter((x) => x !== id) : [...p, id];
-      try { localStorage.setItem(PIN_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      try { syncedSet(PIN_KEY, JSON.stringify(next)); } catch { /* ignore */ }
       return next;
     });
 
@@ -322,7 +323,7 @@ export function AnalysesWorkspace({ analyses, onOpen, note }: { analyses: Analys
       const next = { ...m };
       if (v) next[key] = v;
       else delete next[key];
-      try { localStorage.setItem(NAMES_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      try { syncedSet(NAMES_KEY, JSON.stringify(next)); } catch { /* ignore */ }
       return next;
     });
 

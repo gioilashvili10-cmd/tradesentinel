@@ -1,4 +1,5 @@
 /** The windows the account menu opens: report a bug, send a suggestion, and the affiliate link. */
+import { syncedSet } from "@/lib/storage";
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -95,7 +96,7 @@ function AffiliateLink() {
         placeholder="Your Whop username"
         value={name}
         maxLength={41}
-        onChange={(e) => { setName(e.target.value); setCopied(false); try { localStorage.setItem(NAME_KEY, e.target.value); } catch { /* storage blocked */ } }}
+        onChange={(e) => { setName(e.target.value); setCopied(false); try { syncedSet(NAME_KEY, e.target.value); } catch { /* storage blocked */ } }}
       />
       {link && (
         <div className="flex items-center gap-2">
