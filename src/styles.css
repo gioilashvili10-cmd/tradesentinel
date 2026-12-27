@@ -6570,41 +6570,50 @@ html.bar-open .isl .isl-nav-item:not(.is-active) { max-width: 2.75rem; min-width
 .isl.isl-away, .isl.isl-away * { pointer-events: none !important; }
 html body > .isl.isl-pill { position: fixed; z-index: 70; display: grid; place-items: center; margin: 0; padding: 0; border-radius: 9999px; animation: none; transition: none; pointer-events: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .isl-pill > * { width: 1.5rem; height: 1.5rem; }
-/* ==================== Card style "Frosted": thick white glass over the page or the wallpaper ==================== */
+/* ==================== Card style "Frosted": clear white glass with a bright rim, over the page or a wallpaper ==================== */
 html[data-cards="frost"], .cs-stage[data-cards="frost"] {
-  --fr-fill: linear-gradient(180deg, rgba(36, 40, 49, .50), rgba(22, 25, 32, .40)); --fr-solid: rgba(30, 34, 42, .72);
-  --fr-edge: rgba(255, 255, 255, .17); --fr-top: rgba(255, 255, 255, .26); --fr-line: rgba(0, 0, 0, .25); --fr-shade: rgba(0, 0, 0, .50);
+  --fr-fill: linear-gradient(180deg, rgba(36, 40, 49, .50), rgba(22, 25, 32, .38)); --fr-solid: rgba(30, 34, 42, .74);
+  --fr-rim: rgba(255, 255, 255, .22); --fr-ctl: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .06)); --fr-shade: rgba(0, 0, 0, .50);
 }
 html[data-cards="frost"].light-canvas, html.light-canvas .cs-stage[data-cards="frost"] {
-  --fr-fill: linear-gradient(180deg, rgba(255, 255, 255, .52), rgba(238, 241, 245, .30)); --fr-solid: rgba(255, 255, 255, .72);
-  --fr-edge: rgba(255, 255, 255, .88); --fr-top: #fff; --fr-line: rgba(88, 98, 118, .14); --fr-shade: rgba(28, 36, 52, .26);
+  --fr-fill: linear-gradient(165deg, rgba(255, 255, 255, .58) 0%, rgba(246, 248, 250, .40) 45%, rgba(232, 236, 241, .34) 100%); --fr-solid: rgba(246, 248, 250, .76);
+  --fr-rim: rgba(255, 255, 255, .96); --fr-ctl: linear-gradient(180deg, rgba(255, 255, 255, .80), rgba(255, 255, 255, .42)); --fr-shade: rgba(28, 36, 52, .34);
 }
+/* cards */
 html[data-cards="frost"][data-cards] :is(.premium-card, .dashboard-widget, .glass-card):not(.cs-stage *), .cs-stage[data-cards="frost"] :is(.premium-card, .dashboard-widget, .glass-card) {
-  background: var(--fr-fill) !important; border: 1px solid var(--fr-edge) !important;
-  -webkit-backdrop-filter: blur(.4375rem) saturate(1.15) !important; backdrop-filter: blur(.4375rem) saturate(1.15) !important;
-  --card-shadow: inset 0 1px 0 var(--fr-top), inset 0 0 0 1px rgba(255, 255, 255, .14), inset 0 -1px 0 var(--fr-line), 0 .75rem 1.625rem -.625rem var(--fr-shade), 0 .125rem .375rem rgba(20, 26, 40, .08);
-  --card-shadow-hover: var(--card-shadow);
-  box-shadow: var(--card-shadow) !important;
+  background: var(--fr-fill) !important; border: 1.5px solid var(--fr-rim) !important;
+  -webkit-backdrop-filter: blur(.4375rem) saturate(1.1) !important; backdrop-filter: blur(.4375rem) saturate(1.1) !important;
+  --card-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), 0 .625rem 1.5rem -.5rem var(--fr-shade), 0 .125rem .4375rem rgba(20, 26, 40, .12);
+  --card-shadow-hover: var(--card-shadow); box-shadow: var(--card-shadow) !important;
 }
 html[data-cards="frost"][data-cards]:not([data-radius]) :is(.premium-card, .dashboard-widget, .glass-card):not(.cs-stage *), .cs-stage[data-cards="frost"] :is(.premium-card, .dashboard-widget, .glass-card) { border-radius: 1.125rem !important; }
 html[data-cards="frost"] :is(.premium-card, .dashboard-widget, .glass-card):not(.cs-stage *)::before, html[data-cards="frost"] .premium-card:not(.cs-stage *)::after,
 .cs-stage[data-cards="frost"] .premium-card::before, .cs-stage[data-cards="frost"] .premium-card::after { display: none; }
-/* the picker sample needs something behind the glass to look like glass */
 .cs-stage[data-cards="frost"] { border-radius: .875rem; padding: .375rem; background: radial-gradient(60% 70% at 20% 85%, #8b96a8 0%, transparent 70%), radial-gradient(70% 60% at 85% 20%, #b9c3d3 0%, transparent 70%), linear-gradient(160deg, #e9edf3, #c5cdda); }
 
+/* near-black type on the light glass, as in the reference */
+html[data-cards="frost"].light-canvas[data-cards] .db-wrap { --db-ink: #0f141c; --db-soft: rgba(15, 20, 28, .84); --db-line: rgba(15, 20, 28, .09); }
+html[data-cards="frost"].light-canvas[data-cards] .db-wrap :is(h2, h3, .db-value) { color: #0f141c; }
+
+/* every small control inside a card is its own piece of glass: gauge, ring, trail, pickers, chips, month capsules */
+html[data-cards="frost"][data-cards] .db-wrap :is(.db-split, .db-ring, .db-pick, .db-chip, .db-track), html[data-cards="frost"][data-cards] .mp-card :is(.mp-track, .mp-chev) {
+  background: var(--fr-ctl); border: 1.5px solid var(--fr-rim); box-shadow: 0 .3125rem .75rem -.3125rem var(--fr-shade), inset 0 -1px 2px rgba(28, 36, 52, .08); }
+html[data-cards="frost"][data-cards] .db-wrap .db-split { width: .625rem; height: 3.75rem; }
+html[data-cards="frost"][data-cards] .db-wrap .db-ring { width: 3.625rem; height: 3.625rem; border-radius: 50%; }
+html[data-cards="frost"][data-cards] .db-wrap .db-ring svg circle:not(.db-ring-on) { stroke: rgba(15, 20, 28, .07); }
+html[data-cards="frost"][data-cards] .db-wrap .db-trail svg { border-radius: .875rem; background: var(--fr-ctl); box-shadow: 0 .3125rem .75rem -.3125rem var(--fr-shade), inset 0 0 0 1.5px var(--fr-rim); }
+
 /* the top bar and its account pill */
-html[data-cards="frost"][data-cards] .isl { background: var(--fr-solid); border: 1px solid var(--fr-edge); -webkit-backdrop-filter: blur(1.125rem) saturate(1.3); backdrop-filter: blur(1.125rem) saturate(1.3);
-  box-shadow: inset 0 1px 0 var(--fr-top), inset 0 -1px 0 var(--fr-line), 0 .75rem 1.75rem -.75rem var(--fr-shade), 0 .125rem .375rem rgba(20, 26, 40, .08); }
-html[data-cards="frost"][data-cards] .isl .isl-chip { background: var(--fr-solid); box-shadow: inset 0 1px 0 var(--fr-top), 0 .25rem .75rem -.375rem var(--fr-shade); }
+html[data-cards="frost"][data-cards] .isl { background: var(--fr-solid); border: 1.5px solid var(--fr-rim); -webkit-backdrop-filter: blur(1.125rem) saturate(1.2); backdrop-filter: blur(1.125rem) saturate(1.2);
+  box-shadow: 0 .75rem 1.75rem -.75rem var(--fr-shade), 0 .125rem .4375rem rgba(20, 26, 40, .10); }
+html[data-cards="frost"][data-cards] .isl .isl-chip { background: var(--fr-ctl); border: 1px solid var(--fr-rim); box-shadow: 0 .3125rem .875rem -.375rem var(--fr-shade); }
 
-/* the month card: white glass pills for tracks and buttons */
-html[data-cards="frost"][data-cards] .mp-card .mp-track { background: var(--fr-fill); box-shadow: inset 0 1px 0 var(--fr-top), inset 0 0 0 1px var(--fr-edge), 0 .25rem .625rem -.25rem var(--fr-shade); }
-html[data-cards="frost"][data-cards] .mp-card .mp-chev { background: var(--fr-solid); box-shadow: inset 0 1px 0 var(--fr-top), 0 .25rem .75rem -.375rem var(--fr-shade); }
-
-/* the side docks: the same glass; the drawn shape turns translucent and, once pulled out, blurs what is behind it */
+/* the side docks: the same frosted pane, glass rings, dark type; once pulled out it blurs what is behind */
+html[data-cards="frost"].light-canvas[data-cards] .sdx { --nm-ink: #0f141c; --nm-mute: rgba(15, 20, 28, .66); --nm-line: rgba(15, 20, 28, .10); }
 html[data-cards="frost"][data-cards] .sdx .sd-under { display: none; }
 html[data-cards="frost"][data-cards] .sdx .sd-shade { opacity: 0; }
-html[data-cards="frost"][data-cards] .sdx .sd-body { fill: var(--fr-solid); stroke: var(--fr-edge); stroke-width: 7; filter: drop-shadow(0 .75rem 1.5rem var(--fr-shade)); }
+html[data-cards="frost"][data-cards] .sdx .sd-body { fill: var(--fr-solid); stroke: var(--fr-rim); stroke-width: 10; filter: drop-shadow(0 .75rem 1.375rem var(--fr-shade)); }
+html[data-cards="frost"][data-cards] .sdx .sdx-ring { background: var(--fr-ctl); box-shadow: 0 .3125rem .75rem -.3125rem var(--fr-shade), inset 0 0 0 1.5px var(--fr-rim); }
 html[data-cards="frost"][data-cards] .sdx[data-out="true"] .sdx-drawer::before { content: ""; position: absolute; inset: 8.4% 0 14% 0; border-radius: 0 1.25rem 1.25rem 0; -webkit-backdrop-filter: blur(.75rem); backdrop-filter: blur(.75rem); pointer-events: none; }
 html[data-cards="frost"][data-cards] .sdx.sdx-right[data-out="true"] .sdx-drawer::before { border-radius: 1.25rem 0 0 1.25rem; }
 @media (prefers-reduced-transparency: reduce) { html[data-cards="frost"], .cs-stage[data-cards="frost"] { --fr-fill: linear-gradient(180deg, var(--card), var(--card)); --fr-solid: var(--card); } }
