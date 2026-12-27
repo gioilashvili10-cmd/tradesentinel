@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { LogoMark } from "@/components/LogoMark";
+import { ObIcon } from "./ObIcon";
+import { ObGuide, ObRings } from "./ObStage";
+import "./onboarding.css";
 import { CreateAccountDialog } from "@/components/CreateAccountDialog";
 import { markOnboarded, type Session } from "@/lib/auth";
 import { useSubscription } from "@/hooks/useSubscription";
@@ -42,6 +45,7 @@ export function OnboardingFlow({ session, restart, onLeave }: { session: Session
   const [busy, setBusy] = useState<null | "finish" | "skip">(null);
   const [failed, setFailed] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [rushing, setRushing] = useState(false); // on the way in: the openings behind rush past
   const heading = useRef<HTMLHeadingElement>(null);
   const leave = useRef(onLeave);
   leave.current = onLeave;
@@ -52,8 +56,9 @@ export function OnboardingFlow({ session, restart, onLeave }: { session: Session
       enterRealm(() => leave.current());
       return;
     }
-    holdScreen();
-    window.setTimeout(() => leave.current(), 320);
+    setRushing(true);
+    window.setTimeout(holdScreen, 240);
+    window.setTimeout(() => leave.current(), 560);
   }, [uid]);
 
   useEffect(() => { if (!restart) preloadFilm(); }, [restart]);
@@ -154,6 +159,15 @@ export function OnboardingFlow({ session, restart, onLeave }: { session: Session
     enter();
   };
 
+  // the light on an answer sits under the pointer
+  const lightUnder = (e: React.PointerEvent<HTMLDivElement>) => {
+    const card = (e.target as HTMLElement).closest<HTMLElement>(".ob-opt");
+    if (!card) return;
+    const box = card.getBoundingClientRect();
+    card.style.setProperty("--mx", `${e.clientX - box.left}px`);
+    card.style.setProperty("--my", `${e.clientY - box.top}px`);
+  };
+
   // Keyboard: 1–9 pick an option, Enter continues.
   useEffect(() => {
     if (loading || createOpen) return;
@@ -194,6 +208,7 @@ export function OnboardingFlow({ session, restart, onLeave }: { session: Session
 
   return (
     <div className="ob">
+      <ObRings depth={step} rushing={rushing} />
       <header className="ob-top">
         <span className="ob-brand">
           <LogoMark className="h-[1.375rem] w-[1.375rem]" tone="light" />
@@ -215,6 +230,7 @@ export function OnboardingFlow({ session, restart, onLeave }: { session: Session
       )}
 
       <main className="ob-main">
+        {q && !loading && <ObGuide step={step} answers={answers} />}
         {loading ? (
           <div className="ob-spin late-in" role="status" aria-label="Loading" />
         ) : (
@@ -237,9 +253,15 @@ export function OnboardingFlow({ session, restart, onLeave }: { session: Session
             {q && (
               <>
                 <p className="ob-kicker">{step - 1} of 5</p>
-                <h1 ref={heading} tabIndex={-1} className="ob-title">{q.title}</h1>
+                <h1 ref={heading} tabIndex={-1} className="ob-title" aria-label={q.title}>
+                  {q.title.split(" ").map((word, i) => (
+                    <span key={i} aria-hidden>
+                      <span className="ob-word" style={{ "--i": i } as React.CSSProperties}>{word}</span>{" "}
+                    </span>
+                  ))}
+                </h1>
                 <p className="ob-sub">{q.multi ? "Choose all that apply." : "Choose one."}</p>
-                <div className={`ob-grid cols-${q.cols}`} role={q.multi ? "group" : "radiogroup"} aria-label={q.title} onKeyDown={onArrows}>
+                <div className={`ob-grid cols-${q.cols}`} role={q.multi ? "group" : "radiogroup"} aria-label={q.title} onKeyDown={onArrows} onPointerMove={lightUnder}>
                   {q.options.map((o, i) => {
                     const on = picked(answers, q).includes(o.id);
                     return (
@@ -253,8 +275,13 @@ export function OnboardingFlow({ session, restart, onLeave }: { session: Session
                         style={{ animationDelay: `${60 + i * 35}ms` }}
                         onClick={() => toggle(q, o.id)}
                       >
-                        <span>{o.label}</span>
-                        <i className={q.multi ? "ob-mark is-box" : "ob-mark"} aria-hidden><Check className="h-3 w-3" strokeWidth={3.2} /></i>
+                        <ObIcon question={q.key} id={o.id} />
+                        <span className="ob-name">{o.label}</span>
+                        <i className={q.multi ? "ob-mark is-box" : "ob-mark"} aria-hidden>
+                          <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="#06140f" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M4.5 12.5 9.5 17.5 19.5 7" pathLength={1} />
+                          </svg>
+                        </i>
                       </button>
                     );
                   })}

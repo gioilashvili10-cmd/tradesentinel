@@ -1,0 +1,76 @@
+/* The life in the onboarding screens, on top of the layout in styles.css (.ob …). */
+.ob { --ob-mint: #2fe0a8; isolation: isolate; }
+.ob-top, .ob-progress, html .ob .ob-main { position: relative; z-index: 1; }
+html .ob .ob-main { flex-direction: column; justify-content: center; align-items: center; }
+
+/* ---- the openings behind everything ---- */
+.ob-rings { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; animation: ob-fade 1.6s ease both;
+  -webkit-mask-image: radial-gradient(ellipse 62% 70% at 50% 52%, rgba(0, 0, 0, .28) 25%, #000 100%); mask-image: radial-gradient(ellipse 62% 70% at 50% 52%, rgba(0, 0, 0, .28) 25%, #000 100%); }
+.ob-rings svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.ob-rings .ob-turning { animation: ob-turn 140s linear infinite; }
+.ob-rings .ob-turning > g { transition: transform 1.25s cubic-bezier(.6, 0, .18, 1), opacity 1.25s ease; }
+.ob-rings path { fill: none; stroke-linejoin: round; }
+.ob-rings .ob-body { stroke: rgba(255, 255, 255, .026); stroke-width: 30px; }
+.ob-rings .ob-lip { stroke-width: 1.6px; }
+.ob-rings.is-rushing svg { transform: scale(2.6); opacity: 0; transition: transform .7s cubic-bezier(.6, 0, .9, .4), opacity .6s ease .1s; }
+@keyframes ob-fade { from { opacity: 0; } }
+
+/* ---- the mark above the question ---- */
+.ob-guide { width: 3.75rem; height: 3.75rem; margin-bottom: 1.25rem; animation: ob-pop .8s cubic-bezier(.2, 1.4, .4, 1) both; }
+.ob-guide span { display: block; width: 100%; height: 100%; animation: ob-float 4.6s ease-in-out infinite; }
+.ob-guide img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 .75rem 1rem rgba(0, 0, 0, .65)); transition: rotate .9s cubic-bezier(.34, 1.3, .45, 1); }
+@keyframes ob-pop { from { opacity: 0; transform: scale(.4); } }
+@keyframes ob-float { 50% { transform: translateY(-.375rem); } }
+
+/* ---- the question, a word at a time ---- */
+.ob-title .ob-word { display: inline-block; animation: ob-word .72s cubic-bezier(.16, 1, .3, 1) backwards; animation-delay: calc(90ms + var(--i) * 45ms); }
+@keyframes ob-word { from { opacity: 0; transform: translateY(.55em); filter: blur(.4rem); } }
+
+/* ---- answers ---- */
+html .ob .ob-opt { position: relative; overflow: hidden; justify-content: flex-start; padding-left: .8125rem; min-height: 4rem; animation-name: ob-card; animation-duration: .6s; }
+@keyframes ob-card { from { opacity: 0; transform: translateY(1rem) scale(.96); } }
+.ob-opt > .ob-name { flex: 1; min-width: 0; }
+.ob-opt > .ob-mark { margin-left: auto; }
+/* a light that follows the pointer */
+.ob .ob-opt::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(9rem circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, .09), transparent 65%); }
+@media (hover: hover) { .ob .ob-opt:hover::before { opacity: 1; } }
+.ob-ico { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: .75rem; background: linear-gradient(150deg, #1d1f24, #101114);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 .25rem .625rem rgba(0, 0, 0, .5); transition: transform .45s cubic-bezier(.34, 1.56, .64, 1), box-shadow .3s; }
+html .ob .ob-opt .ob-ico { color: #b9bec8 !important; transition: color .3s, transform .45s cubic-bezier(.34, 1.56, .64, 1), box-shadow .3s; }
+.ob-ico svg { width: 1.0625rem; height: 1.0625rem; }
+.ob-ico img { width: 1.5rem; height: 1.5rem; object-fit: contain; border-radius: .375rem; }
+.ob-ico.is-letter { font-size: .9375rem; font-weight: 700; }
+@media (hover: hover) { html .ob .ob-opt:hover .ob-ico { transform: scale(1.08) rotate(-5deg); color: #fff !important; } }
+/* picked */
+html .ob .ob-opt[aria-checked="true"] { border-color: color-mix(in srgb, var(--ob-mint) 55%, transparent); animation: none;
+  box-shadow: inset .25rem .3125rem .75rem rgba(0, 0, 0, .6), 0 0 0 1px color-mix(in srgb, var(--ob-mint) 16%, transparent), 0 .5rem 1.75rem -.75rem color-mix(in srgb, var(--ob-mint) 55%, transparent); }
+html .ob .ob-opt[aria-checked="true"] .ob-ico { color: var(--ob-mint) !important; transform: scale(1.06); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ob-mint) 35%, transparent), inset .125rem .1875rem .375rem rgba(0, 0, 0, .55); }
+.ob .ob-opt[aria-checked="true"]::after { content: ""; position: absolute; left: 1.9375rem; top: 50%; width: 2.25rem; height: 2.25rem; margin: -1.125rem 0 0 -1.125rem; border-radius: 50%; pointer-events: none;
+  border: 1px solid var(--ob-mint); animation: ob-ripple .7s cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes ob-ripple { from { opacity: .8; transform: scale(.6); } to { opacity: 0; transform: scale(5); } }
+.ob .ob-opt[aria-checked="true"] .ob-mark { background: linear-gradient(160deg, #7ff5cd, #1fb987); box-shadow: 0 0 .75rem color-mix(in srgb, var(--ob-mint) 45%, transparent); }
+.ob-mark path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .35s ease .08s; }
+.ob-opt[aria-checked="true"] .ob-mark path { stroke-dashoffset: 0; }
+
+/* ---- progress and the way forward ---- */
+.ob-progress i { overflow: visible; }
+.ob-progress i::after { border-radius: inherit; background: linear-gradient(90deg, #1fb987, #9ff5d6); box-shadow: 0 0 .5rem rgba(47, 224, 168, .5); transition-duration: .9s; }
+.ob-progress i:not(.is-on)::after { box-shadow: none; }
+.ob .ob-primary { position: relative; overflow: hidden; }
+.ob .ob-primary:not(:disabled)::after { content: ""; position: absolute; top: -20%; bottom: -20%; width: 2.5rem; left: -4rem; transform: skewX(-22deg); background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .85), transparent); animation: ob-sheen 3.4s ease-in-out .25s infinite; }
+@keyframes ob-sheen { 0% { left: -4rem; } 32%, 100% { left: calc(100% + 2rem); } }
+
+@media (max-width: 640px) {
+  html .ob .ob-main { justify-content: flex-start; }
+  .ob-guide { width: 2.75rem; height: 2.75rem; margin-bottom: .875rem; }
+  html .ob .ob-opt { min-height: 3.375rem; padding-left: .5625rem; gap: .5625rem; }
+  .ob-ico { width: 2rem; height: 2rem; border-radius: .625rem; }
+  .ob .ob-opt[aria-checked="true"]::after { left: 1.5625rem; }
+}
+@media (max-height: 720px) and (min-width: 641px) { .ob-guide { width: 2.75rem; height: 2.75rem; margin-bottom: .75rem; } }
+@media (prefers-reduced-motion: reduce) {
+  .ob-rings, .ob-rings .ob-turning, .ob-guide, .ob-guide span, .ob-title .ob-word, html .ob .ob-opt, .ob .ob-opt::after, .ob .ob-primary::after { animation: none !important; }
+  .ob .ob-opt[aria-checked="true"]::after, .ob .ob-primary::after { display: none; }
+  .ob-rings .ob-turning > g, .ob-guide img, .ob-mark path { transition: none; }
+}
