@@ -1,7 +1,6 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { syncedSet } from "@/lib/storage";
+import { createContext, useContext, useMemo, useState } from "react";
 import { X } from "lucide-react";
-import { createPortal } from "react-dom";
+import { ColorPicker, joinColor, splitColor } from "./ColorPicker";
 import { DEFAULT_CHART_STYLE, type ChartStyle } from "./ReplayChart";
 import type { ChartTemplate } from "@/lib/backtest/chartTemplates";
 
@@ -12,9 +11,8 @@ function toHex(css: string, fallback: string) {
     c.fillStyle = "#000";
     c.fillStyle = css || fallback;
     const v = c.fillStyle as string;
-    if (v.startsWith("#")) return v.length === 7 ? v : fallback;
-    const m = v.match(/\d+(\.\d+)?/g);
-    if (m && m.length >= 3) return "#" + m.slice(0, 3).map((x) => Math.round(Number(x)).toString(16).padStart(2, "0")).join("");
+    const { hex, a } = splitColor(v);
+    return joinColor(hex, a);
   } catch {
     /* ignore */
   }
@@ -26,104 +24,15 @@ type ColorKey = "execBuy" | "execSell" | "execLabel" | "textColor" | "bg" | "gri
 
 const SettingsCtx = createContext<{ value: ChartStyle; set: (patch: Partial<ChartStyle>) => void; defaults: Record<ColorKey, string> }>(null as never);
 
-const GRAYS = ["#ffffff", "#dbdbdb", "#b2b5be", "#9598a1", "#787b86", "#5d606b", "#434651", "#2a2e39", "#131722", "#000000"];
-const HUES = ["#f23645", "#ff9800", "#ffeb3b", "#4caf50", "#089981", "#00bcd4", "#2962ff", "#673ab7", "#9c27b0", "#e91e63"];
-function mixHex(h: string, to: number, t: number) {
-  const n = parseInt(h.slice(1), 16);
-  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (to - v) * t));
-  return "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
-}
-const TINTS = [0.85, 0.7, 0.55, 0.4, 0.25].map((t) => HUES.map((h) => mixHex(h, 255, t))).concat([0.25, 0.5].map((t) => HUES.map((h) => mixHex(h, 0, t))));
-const CUSTOM_KEY = "ts.customColors";
-function loadCustom(): string[] {
-  try { const v = JSON.parse(localStorage.getItem(CUSTOM_KEY) || "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, 10) : []; } catch { return []; }
-}
-function saveCustom(list: string[]) { try { syncedSet(CUSTOM_KEY, JSON.stringify(list)); } catch { /* ignore */ } }
-
-function Swatch({ c, cur, onPick }: { c: string; cur: string; onPick: (c: string) => void }) {
-  const on = cur.toLowerCase() === c.toLowerCase();
-  return (
-    <button type="button" aria-label={c} onClick={() => onPick(c)}
-      style={{ width: 20, height: 20, borderRadius: 4, background: c, border: on ? "2px solid #fff" : "1px solid rgba(255,255,255,.12)", padding: 0, cursor: "pointer", boxShadow: on ? "0 0 0 1px #2962ff" : undefined }} />
-  );
-}
-
 function Color({ k, label }: { k: ColorKey; label: string }) {
   const { value, set, defaults } = useContext(SettingsCtx);
-  const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const [custom, setCustom] = useState<string[]>([]);
-  const btn = useRef<HTMLButtonElement>(null);
-  const pop = useRef<HTMLDivElement>(null);
-  const pending = useRef<string | null>(null);
-  const cur = toHex(value[k], defaults[k]);
-
-  const commit = () => {
-    const c = pending.current;
-    pending.current = null;
-    if (!c) return;
-    setCustom((prev) => { const n = [c, ...prev.filter((x) => x.toLowerCase() !== c.toLowerCase())].slice(0, 10); saveCustom(n); return n; });
-  };
-  const close = () => { commit(); setOpen(false); };
-
-  useEffect(() => {
-    if (!open) return;
-    const down = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (pop.current?.contains(t) || btn.current?.contains(t)) return;
-      close();
-    };
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
-    document.addEventListener("mousedown", down);
-    document.addEventListener("keydown", key);
-    return () => { document.removeEventListener("mousedown", down); document.removeEventListener("keydown", key); };
-  });
-
-  const toggle = () => {
-    if (open) return close();
-    const r = btn.current!.getBoundingClientRect();
-    const W = 250, H = 330;
-    setPos({ x: Math.max(8, Math.min(window.innerWidth - W - 8, r.right - W)), y: r.bottom + 6 + H > window.innerHeight ? Math.max(8, r.top - H - 6) : r.bottom + 6 });
-    setCustom(loadCustom());
-    setOpen(true);
-  };
-  const pick = (c: string) => set({ [k]: c } as Partial<ChartStyle>);
-
   return (
     <div className="flex items-center gap-3 py-1.5">
       <span className="flex-1 text-[0.8125rem]">{label}</span>
       {value[k] && (
         <button type="button" onClick={() => set({ [k]: "" } as Partial<ChartStyle>)} className="text-[0.6875rem] text-muted-foreground underline-offset-2 hover:underline">Auto</button>
       )}
-      <button ref={btn} type="button" aria-label={label} onClick={toggle}
-        style={{ width: 34, height: 26, padding: 0, border: open ? "2px solid #2962ff" : "1px solid rgba(255,255,255,.2)", borderRadius: 7, background: cur, cursor: "pointer" }} />
-      {open && createPortal(
-        <div ref={pop} role="dialog" aria-label={label + " colours"}
-          style={{ position: "fixed", left: pos.x, top: pos.y, width: 250, zIndex: 1000, background: "#1c1c1f", border: "1px solid rgba(255,255,255,.12)", borderRadius: 10, padding: 12, boxShadow: "0 0.75rem 2.25rem rgba(0,0,0,.6)" }}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(10, 1.25rem)", gap: 4 }}>
-            {GRAYS.map((c) => <Swatch key={c} c={c} cur={cur} onPick={pick} />)}
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(10, 1.25rem)", gap: 4, marginTop: 8 }}>
-            {HUES.map((c) => <Swatch key={c} c={c} cur={cur} onPick={pick} />)}
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(10, 1.25rem)", gap: 4, marginTop: 8 }}>
-            {TINTS.flat().map((c, i) => <Swatch key={i} c={c} cur={cur} onPick={pick} />)}
-          </div>
-          <div style={{ height: 1, background: "rgba(255,255,255,.1)", margin: "0.625rem 0" }} />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(10, 1.25rem)", gap: 4 }}>
-            {custom.map((c) => <Swatch key={c} c={c} cur={cur} onPick={pick} />)}
-            <label title="Add custom colour" aria-label="Add custom colour"
-              style={{ position: "relative", width: 20, height: 20, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", fontSize: "1.125rem", lineHeight: 1, color: "rgba(255,255,255,.7)" }}>
-              +
-              <input type="color" value={cur}
-                onChange={(e) => { pending.current = e.target.value; pick(e.target.value); }}
-                onBlur={commit}
-                style={{ position: "absolute", inset: 0, opacity: 0, width: "100%", height: "100%", cursor: "pointer" }} />
-            </label>
-          </div>
-        </div>,
-        document.body,
-      )}
+      <ColorPicker label={label} value={toHex(value[k], defaults[k])} onChange={(c) => set({ [k]: c } as Partial<ChartStyle>)} />
     </div>
   );
 }
@@ -147,8 +56,10 @@ const Sel = ({ label, v, opts, on }: { label: string; v: string; opts: [string, 
 );
 const H = ({ children }: { children: React.ReactNode }) => <div className="mb-1 mt-4 text-[0.6875rem] uppercase tracking-[0.14em] text-muted-foreground first:mt-0">{children}</div>;
 
-export function ChartSettings({ value, onChange, onClose, templates = [], onSaveTemplate, onApplyTemplate, onDeleteTemplate }: {
+export function ChartSettings({ value, onChange, onClose, auto, templates = [], onSaveTemplate, onApplyTemplate, onDeleteTemplate }: {
   value: ChartStyle; onChange: (v: ChartStyle) => void; onClose: () => void;
+  /** what "automatic" colours look like on this page, when not the replay's dark ones */
+  auto?: Partial<Record<ColorKey, string>>;
   templates?: ChartTemplate[]; onSaveTemplate?: () => void; onApplyTemplate?: (t: ChartTemplate) => void; onDeleteTemplate?: (id: string) => void;
 }) {
   const [tplOpen, setTplOpen] = useState(false);
@@ -156,8 +67,8 @@ export function ChartSettings({ value, onChange, onClose, templates = [], onSave
     const cs = getComputedStyle(document.documentElement);
     const up = toHex(cs.getPropertyValue("--theme-metric-accent").trim(), "#9be3b4");
     const down = toHex(cs.getPropertyValue("--theme-neg-accent").trim(), "#ee8b8b");
-    return { execBuy: "#2962ff", execSell: "#f23645", execLabel: "#5b5fe0", textColor: "#9a9a9c", bg: "#08080a", grid: "#1a1a1c", crosshair: "#5a5a5c", upBody: up, downBody: down, upWick: up, downWick: down, upBorder: up, downBorder: down } as Record<ColorKey, string>;
-  }, []);
+    return { execBuy: "#2962ff", execSell: "#f23645", execLabel: "#5b5fe0", textColor: "#9a9a9c", bg: "#08080a", grid: "#1a1a1c", crosshair: "#5a5a5c", upBody: up, downBody: down, upWick: up, downWick: down, upBorder: up, downBorder: down, ...auto } as Record<ColorKey, string>;
+  }, [auto]);
   const set = (patch: Partial<ChartStyle>) => onChange({ ...value, ...patch });
 
 

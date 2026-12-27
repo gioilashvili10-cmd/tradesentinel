@@ -35,6 +35,8 @@ export interface Drawing {
   pts?: DPoint[];
   text?: string;
   color?: string;
+  /** inside colour of a shape (with its own opacity); without it the line colour is used, faintly */
+  bg?: string;
   w?: number;
   dash?: boolean;
   /** Long / Short position tool settings (TradingView-style). */
@@ -160,7 +162,6 @@ export const TOOL_HOTKEY: Partial<Record<DrawKind, { key: string; shift?: boolea
   rect: { key: "r", shift: true, label: "Alt + Shift + R" },
 };
 
-export const DRAW_COLORS = ["#f2f2ee", "#ffd34d", "#ff9f43", "#ff6b6b", "#51e08a", "#4dd8ff", "#4f8dff", "#b46eff", "#ff7ad9"];
 export const FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
 export const FIB_EXT = [0, 0.618, 1, 1.272, 1.618, 2.618];
 
@@ -200,11 +201,15 @@ export interface Geo {
 
 const THREE = new Set<DrawKind>(["channel", "fibext", "triangle", "pitchfork", "schiff", "modschiff", "fibchannel", "rotrect", "arc", "projection"]);
 
-/** a = whole tool (entry end), b = target, c = stop, w = width (long / short tools) */
-export type Handle = "a" | "b" | "c" | "w" | `m${number}`;
+/**
+ * a = whole tool (entry end), b = target, c = stop, w = width (long / short tools).
+ * A rectangle also has its other two corners (c1 = a's time and b's price, c2 = the reverse) and the middle of each side,
+ * named after the point the side belongs to: at / bt move that point in time, ap / bp move it in price.
+ */
+export type Handle = "a" | "b" | "c" | "w" | "c1" | "c2" | "at" | "bt" | "ap" | "bp" | `m${number}`;
 
 /** Where the draggable handles of a drawing are on screen. */
-export function handlesOf(d: Drawing, g: Geo): { key: Handle; x: number; y: number }[] {
+export function handlesOf(d: Drawing, g: Geo): { key: Handle; x: number; y: number; square?: boolean }[] {
   const A = g.toPx(d.a);
   if (d.m) return d.m.map((q, i) => ({ key: `m${i}` as Handle, ...g.toPx(q) }));
   if (d.kind === "pricelabel" || d.kind === "flag" || d.kind === "note") return [{ key: "a", x: A.x, y: A.y }];
@@ -218,7 +223,16 @@ export function handlesOf(d: Drawing, g: Geo): { key: Handle; x: number; y: numb
   if (d.kind === "hline" || d.kind === "vline" || d.kind === "cross" || d.kind === "hray" || d.kind === "text" || d.kind === "arrowup" || d.kind === "arrowdown" || d.kind === "avwap") return [{ key: "a", x: A.x, y: A.y }];
   if (d.kind === "brush" || d.kind === "highlighter") return [];
   if (!d.b) return [];
-  const out = [{ key: "a" as Handle, x: A.x, y: A.y }, { key: "b" as Handle, ...g.toPx(d.b) }];
+  if (d.kind === "rect") {
+    const B = g.toPx(d.b), mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
+    // corners first: on a tiny rectangle they win over the side handles
+    return [
+      { key: "a", x: A.x, y: A.y }, { key: "b", x: B.x, y: B.y }, { key: "c1", x: A.x, y: B.y }, { key: "c2", x: B.x, y: A.y },
+      { key: "at", x: A.x, y: my, square: true }, { key: "bt", x: B.x, y: my, square: true },
+      { key: "ap", x: mx, y: A.y, square: true }, { key: "bp", x: mx, y: B.y, square: true },
+    ];
+  }
+  const out: { key: Handle; x: number; y: number }[] = [{ key: "a", x: A.x, y: A.y }, { key: "b", ...g.toPx(d.b) }];
   if (d.c && THREE.has(d.kind)) out.push({ key: "c", ...g.toPx(d.c) });
   return out;
 }
@@ -349,7 +363,30 @@ export function dragDrawing(o: Drawing, mode: Handle | "move", from: DPoint, now
     if (mode === "w") return { ...o, b: { t: Math.max(now.t, o.a.t + 1), p: o.b?.p ?? o.a.p } };
     return { ...o, c: { t: o.a.t, p: now.p } };
   }
+  if (o.kind === "rect" && o.b && mode !== "a" && mode !== "b") {
+    const a = { ...o.a }, b = { ...o.b };
+    if (mode === "c1") { a.t = now.t; b.p = now.p; }
+    else if (mode === "c2") { b.t = now.t; a.p = now.p; }
+    else if (mode === "at") a.t = now.t;
+    else if (mode === "bt") b.t = now.t;
+    else if (mode === "ap") a.p = now.p;
+    else if (mode === "bp") b.p = now.p;
+    return { ...o, a, b };
+  }
   return { ...o, [mode]: now } as Drawing;
+}
+
+/** The pointer shown over a handle, the way it will move. */
+export function handleCursor(d: Drawing, mode: Handle | "move", g: Geo): string {
+  if (mode === "move") return "move";
+  if (d.kind === "long" || d.kind === "short") return mode === "w" ? "ew-resize" : mode === "b" || mode === "c" ? "ns-resize" : "pointer";
+  if (d.kind !== "rect" || !d.b) return "pointer";
+  if (mode === "at" || mode === "bt") return "ew-resize";
+  if (mode === "ap" || mode === "bp") return "ns-resize";
+  const h = handlesOf(d, g).find((x) => x.key === mode);
+  const A = g.toPx(d.a), B = g.toPx(d.b);
+  if (!h) return "pointer";
+  return h.x < (A.x + B.x) / 2 === h.y < (A.y + B.y) / 2 ? "nwse-resize" : "nesw-resize";
 }
 
 /** Stop level of a position tool when it is first drawn: mirrors the target (1:1). */
@@ -372,6 +409,11 @@ export function avwapPoints(cs: Bar[], d: Drawing): DPoint[] {
   return out;
 }
 
+const HANDLE_BLUE = "#2962ff";
+
+/** Tools whose inside takes its own colour. */
+export const BG_KINDS: DrawKind[] = ["rect", "ellipse", "circle", "triangle", "channel", "daterange", "datepricerange", "rotrect", "arc", "projection", "pitchfork", "schiff", "modschiff", "xabcd"];
+
 export interface PaintEnv {
   ctx: CanvasRenderingContext2D;
   g: Geo;
@@ -380,6 +422,8 @@ export interface PaintEnv {
   UP: string;
   DOWN: string;
   ACC: string;
+  /** chart background: the inside of the handles */
+  bg?: string;
   /** the drawing / handle the pointer is over (or dragging) */
   hover?: { id: string; mode: Handle | "move" } | null;
 }
@@ -408,7 +452,7 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
   const { plotW, top, plotH } = g;
   const col = d.color || env.ACC;
   const A = g.toPx(d.a);
-  const lw = (d.w || 1.4) + (selected ? 0.6 : 0);
+  const lw = d.w || 1.4;
   const fa = (def: number) => (d.fill ?? def) * (preview ? 1.2 : 1);
   ctx.lineWidth = lw;
   ctx.strokeStyle = col;
@@ -416,6 +460,14 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
   ctx.globalAlpha = preview ? 0.7 : 1;
   ctx.setLineDash(d.dash ? [6, 4] : []);
   ctx.textBaseline = "middle";
+  /** Fill the inside of a shape: its own colour as chosen, otherwise the line colour at a light `def` opacity. */
+  const area = (def: number, paint: () => void) => {
+    ctx.save();
+    if (d.bg) ctx.fillStyle = d.bg;
+    ctx.globalAlpha = d.bg ? (preview ? 0.7 : 1) : fa(def);
+    paint();
+    ctx.restore();
+  };
   const line = (x1: number, y1: number, x2: number, y2: number) => {
     ctx.beginPath();
     ctx.moveTo(x1, y1);
@@ -555,9 +607,7 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
         const r = Math.hypot(B.x - A.x, B.y - A.y);
         ctx.beginPath();
         ctx.arc(A.x, A.y, Math.max(r, 0.5), 0, Math.PI * 2);
-        ctx.globalAlpha = fa(0.1);
-        ctx.fill();
-        ctx.globalAlpha = preview ? 0.7 : 1;
+        area(0.1, () => ctx.fill());
         ctx.stroke();
       } else if (d.kind === "triangle") {
         const C = d.c ? g.toPx(d.c) : null;
@@ -567,9 +617,7 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
         if (C) {
           ctx.lineTo(C.x, C.y);
           ctx.closePath();
-          ctx.globalAlpha = fa(0.1);
-          ctx.fill();
-          ctx.globalAlpha = preview ? 0.7 : 1;
+          area(0.1, () => ctx.fill());
         }
         ctx.stroke();
       } else if (d.kind === "pricerange") {
@@ -596,9 +644,7 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
         const bars = Math.abs(Math.round(idxOfT(cs, d.b.t) - idxOfT(cs, d.a.t)));
         const mins = Math.round(Math.abs(d.b.t - d.a.t) / 60000);
         const dur = mins >= 1440 ? `${Math.floor(mins / 1440)}d ${Math.floor((mins % 1440) / 60)}h` : mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
-        ctx.globalAlpha = fa(0.11);
-        ctx.fillRect(x1, y1, Math.max(x2 - x1, 2), Math.max(y2 - y1, 2));
-        ctx.globalAlpha = preview ? 0.7 : 1;
+        area(0.11, () => ctx.fillRect(x1, y1, Math.max(x2 - x1, 2), Math.max(y2 - y1, 2)));
         line(x1, A.y, x2, A.y);
         line(x1, y1, x1, y2);
         line(x2, y1, x2, y2);
@@ -625,17 +671,13 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
         chip(ctx, `${dp >= 0 ? "+" : ""}${dp.toFixed(dec)} (${((dp / d.a.p) * 100).toFixed(2)}%) · ${bars} bars`, (A.x + B.x) / 2, (A.y + B.y) / 2 - 18, dp >= 0 ? UP : DOWN, plotW);
       } else if (d.kind === "rect") {
         const x = Math.min(A.x, B.x), y = Math.min(A.y, B.y), w = Math.abs(B.x - A.x), h = Math.abs(B.y - A.y);
-        ctx.globalAlpha = fa(0.1);
-        ctx.fillRect(x, y, w, h);
-        ctx.globalAlpha = preview ? 0.7 : 1;
+        area(0.1, () => ctx.fillRect(x, y, w, h));
         ctx.strokeRect(x, y, w, h);
       } else if (d.kind === "ellipse") {
         const cx = (A.x + B.x) / 2, cy = (A.y + B.y) / 2, rx = Math.abs(B.x - A.x) / 2, ry = Math.abs(B.y - A.y) / 2;
         ctx.beginPath();
         ctx.ellipse(cx, cy, Math.max(rx, 0.5), Math.max(ry, 0.5), 0, 0, Math.PI * 2);
-        ctx.globalAlpha = fa(0.1);
-        ctx.fill();
-        ctx.globalAlpha = preview ? 0.7 : 1;
+        area(0.1, () => ctx.fill());
         ctx.stroke();
       } else if (d.kind === "channel") {
         line(A.x, A.y, B.x, B.y);
@@ -644,14 +686,13 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
           const base = A.y + ((B.y - A.y) * (C.x - A.x)) / (B.x - A.x || 1);
           const off = C.y - base;
           line(A.x, A.y + off, B.x, B.y + off);
-          ctx.globalAlpha = d.fill ?? 0.07;
           ctx.beginPath();
           ctx.moveTo(A.x, A.y);
           ctx.lineTo(B.x, B.y);
           ctx.lineTo(B.x, B.y + off);
           ctx.lineTo(A.x, A.y + off);
           ctx.closePath();
-          ctx.fill();
+          area(0.07, () => ctx.fill());
           ctx.globalAlpha = preview ? 0.5 : 0.6;
           ctx.setLineDash([3, 4]);
           line(A.x, A.y + off / 2, B.x, B.y + off / 2);
@@ -666,18 +707,18 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
         lvs.forEach((l, k) => {
           const price = fibPrice(d, l.v);
           const y = Math.round(g.yOf(price)) + 0.5;
-          const c2 = l.c || col;
+          const c2 = levelColor(d, l, col);
           ctx.strokeStyle = c2;
           ctx.fillStyle = c2;
-          ctx.globalAlpha = (preview ? 0.7 : 1) * (k === 0 || k === lvs.length - 1 ? 0.9 : 0.6);
+          ctx.globalAlpha = preview ? 0.7 : 1;
           line(x1, y, x2, y);
           if (d.lab !== "off") {
             ctx.globalAlpha = 0.9;
-            ctx.fillText(lvText(l.v, price, d.lab, dec), x2 + 6, y);
+            levelText(ctx, lvText(l.v, price, d.lab, dec), x1, y);
           }
           if (k < lvs.length - 1) {
             const nextY = g.yOf(fibPrice(d, lvs[k + 1].v));
-            ctx.globalAlpha = d.fill ?? (k % 2 === 0 ? 0.05 : 0.025);
+            ctx.globalAlpha = d.fill ?? 0.1;
             ctx.fillRect(x1, Math.min(y, nextY), x2 - x1, Math.abs(nextY - y));
           }
         });
@@ -693,14 +734,14 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
           activeLv(d).forEach((l, k) => {
             const price = d.c!.p + (d.b!.p - d.a.p) * l.v;
             const y = Math.round(g.yOf(price)) + 0.5;
-            const c2 = l.c || col;
+            const c2 = levelColor(d, l, col);
             ctx.strokeStyle = c2;
             ctx.fillStyle = c2;
-            ctx.globalAlpha = (preview ? 0.7 : 1) * (k === 0 ? 0.9 : 0.65);
+            ctx.globalAlpha = preview ? 0.7 : 1;
             line(x1, y, x2, y);
             if (d.lab !== "off") {
               ctx.globalAlpha = 0.9;
-              ctx.fillText(lvText(l.v, price, d.lab, dec), x2 + 6, y);
+              levelText(ctx, lvText(l.v, price, d.lab, dec), x1, y);
             }
           });
         }
@@ -826,22 +867,16 @@ export function paintDrawing(env: PaintEnv, d: Drawing, preview: boolean, select
   ctx.setLineDash([]);
   const hov = env.hover && env.hover.id === d.id ? env.hover.mode : null;
   if (selected || hov) {
-    ctx.lineWidth = 1.6;
-    ctx.strokeStyle = col;
+    // TradingView-style handles: hollow blue rings at the points, small squares on the sides
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = HANDLE_BLUE;
     for (const h of handlesOf(d, g)) {
-      const hot = hov === h.key;
-      if (hot) {
-        // the handle under the pointer swells and glows, so you can tell it's grabbed
-        ctx.globalAlpha = 0.22;
-        ctx.fillStyle = col;
-        ctx.beginPath();
-        ctx.arc(h.x, h.y, 13, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = selected || hot ? 1 : 0.7;
-      ctx.fillStyle = hot ? col : "#050505";
+      const r = hov === h.key ? 7 : 6;
+      ctx.fillStyle = env.bg || "#0f1014";
       ctx.beginPath();
-      ctx.arc(h.x, h.y, hot ? 7 : 5, 0, Math.PI * 2);
+      if (h.square) ctx.roundRect(h.x - r + 0.5, h.y - r + 0.5, r * 2 - 1, r * 2 - 1, 3);
+      else ctx.arc(h.x, h.y, r, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
@@ -876,6 +911,21 @@ export function defaultLevels(k: DrawKind): { v: number; on: boolean; c?: string
 }
 export const levelsOf = (d: Drawing) => d.levels ?? defaultLevels(d.kind);
 export const activeLv = (d: Drawing) => levelsOf(d).filter((l) => l.on);
+/** TradingView's colour for each Fibonacci level, used until the drawing is given one colour of its own. */
+const LEVEL_COLORS: Record<string, string> = {
+  "0": "#787b86", "0.236": "#f23645", "0.382": "#ff9800", "0.5": "#4caf50", "0.618": "#089981", "0.705": "#00bcd4",
+  "0.786": "#00bcd4", "0.886": "#64b5f6", "1": "#787b86", "1.272": "#ff9800", "1.618": "#2962ff", "2": "#4caf50",
+  "2.618": "#f23645", "3.618": "#9c27b0", "4.236": "#e91e63",
+};
+/** A level's own colour, else the drawing's, else TradingView's. */
+export const levelColor = (d: Drawing, l: { v: number; c?: string }, col: string) => l.c || (d.color ? col : LEVEL_COLORS[String(l.v)] || col);
+/** Level text sits left of the lines, as in TradingView; inside them when there is no room on the left. */
+function levelText(ctx: CanvasRenderingContext2D, text: string, x1: number, y: number) {
+  const left = x1 - 10 - ctx.measureText(text).width >= 4;
+  ctx.textAlign = left ? "right" : "left";
+  ctx.fillText(text, left ? x1 - 10 : x1 + 10, y);
+  ctx.textAlign = "left";
+}
 function lvText(lv: number, price: number, mode: Drawing["lab"], dec: number) {
   return mode === "price" ? price.toFixed(dec) : mode === "level" ? String(lv) : `${lv} (${price.toFixed(dec)})`;
 }
@@ -926,10 +976,10 @@ function buildExtra(d: Drawing, g: Geo, dec: number, cs: Bar[]): XBuilt {
       if (!B) break;
       if (!C) { seg(A, B); break; }
       const off = C.y - (A.y + ((B.y - A.y) * (C.x - A.x)) / (B.x - A.x || 1));
-      activeLv(d).forEach((l, k) => {
+      activeLv(d).forEach((l) => {
         const lv = l.v;
-        segs.push({ x1: A.x, y1: A.y + off * lv, x2: B.x, y2: B.y + off * lv, k: k === 0 || lv === 1 ? 0 : 2, c: l.c });
-        if (d.lab !== "off") labels.push({ x: B.x + 6, y: B.y + off * lv, text: String(lv), align: "left", c: l.c });
+        segs.push({ x1: A.x, y1: A.y + off * lv, x2: B.x, y2: B.y + off * lv, k: 0, c: levelColor(d, l, "") || undefined });
+        if (d.lab !== "off") labels.push({ x: B.x + 6, y: B.y + off * lv, text: String(lv), align: "left", c: levelColor(d, l, "") || undefined });
       });
       break;
     }
@@ -1126,8 +1176,9 @@ function paintExtra(env: PaintEnv, d: Drawing, preview: boolean, col: string) {
   const base = preview ? 0.7 : 1;
   for (const f of built.fills) {
     if (f.pts.length < 3) continue;
-    ctx.globalAlpha = f.a >= 1 ? base : (d.fill ?? f.a) * (preview ? 1.2 : 1);
-    ctx.fillStyle = f.c || col;
+    const own = f.a < 1 && !f.c && BG_KINDS.includes(d.kind) ? d.bg : undefined;
+    ctx.globalAlpha = own || f.a >= 1 ? base : (d.fill ?? f.a) * (preview ? 1.2 : 1);
+    ctx.fillStyle = own || f.c || col;
     ctx.beginPath();
     f.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
     ctx.closePath();

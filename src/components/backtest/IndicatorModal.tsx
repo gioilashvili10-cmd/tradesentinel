@@ -5,6 +5,7 @@ import { SCRIPTS, isScriptKind } from "@/lib/backtest/scripts";
 import { defaultsOf, type Field } from "@/lib/backtest/scripts/types";
 import { INDICATOR_CATALOG, indicatorName, newIndicator, type IndConfig } from "@/lib/backtest/indicators";
 import { cleanOpts, clearIndDefault, effectiveIndDefaults, sameOpts, saveIndDefault, savedIndDefault } from "@/lib/backtest/indDefaults";
+import { ColorPicker } from "./ColorPicker";
 
 /** Period box that can be cleared and retyped (a clamped controlled input turned "14" into "2" at the first keystroke). */
 function PeriodInput({ value, label, onCommit }: { value: number; label: string; onCommit: (n: number) => void }) {
@@ -59,7 +60,7 @@ export function IndicatorModal({ inds, onChange, onClose, initialEdit = null, mu
     const ctl = (f: Field) => {
       const v = vals[f.k];
       if (f.type === "bool") return <input type="checkbox" checked={!!v} aria-label={f.label} onChange={(e) => setOpt(f.k, e.target.checked)} style={{ width: 18, height: 18 }} />;
-      if (f.type === "color") return <input type="color" value={String(v)} aria-label={f.label} onChange={(e) => setOpt(f.k, e.target.value)} style={{ width: 32, height: 24, padding: 0, border: "1px solid rgba(255,255,255,.2)", borderRadius: 6, background: "transparent", cursor: "pointer" }} />;
+      if (f.type === "color") return <ColorPicker label={f.label} value={String(v)} onChange={(c) => setOpt(f.k, c)} />;
       if (f.type === "int" || f.type === "float") return <NumField value={Number(v)} min={f.min} max={f.max} int={f.type === "int"} label={f.label} onCommit={(n) => setOpt(f.k, n)} />;
       if (f.type === "select") return <select className="ctl" value={String(v)} aria-label={f.label} onChange={(e) => setOpt(f.k, e.target.value)} style={{ minWidth: 110, height: 28, fontSize: "0.75rem" }}>{f.options!.map((o) => <option key={o} value={o}>{o}</option>)}</select>;
       if (f.type === "symbol") return <select className="ctl" value={String(v)} aria-label={f.label} onChange={(e) => setOpt(f.k, e.target.value)} style={{ minWidth: 150, height: 28, fontSize: "0.75rem" }}>{INSTRUMENTS.map((i) => <option key={i.symbol} value={i.symbol}>{i.name}</option>)}</select>;
@@ -169,8 +170,7 @@ export function IndicatorModal({ inds, onChange, onClose, initialEdit = null, mu
                   {c.period > 0 && (
                     <PeriodInput value={c.period} label={`${indicatorName(c)} period`} onCommit={(n) => onChange(inds.map((x) => (x.id === c.id ? { ...x, period: n } : x)))} />
                   )}
-                  {!isScriptKind(c.kind) && <input type="color" value={c.color} aria-label="Colour" onChange={(e) => onChange(inds.map((x) => (x.id === c.id ? { ...x, color: e.target.value } : x)))}
-                    style={{ width: 28, height: 24, padding: 0, border: "1px solid rgba(255,255,255,.2)", borderRadius: 6, background: "transparent", cursor: "pointer" }} />}
+                  {!isScriptKind(c.kind) && <ColorPicker label="Colour" value={c.color} onChange={(color) => onChange(inds.map((x) => (x.id === c.id ? { ...x, color } : x)))} />}
                   {/* "visible" = on and not hidden from the chart legend; showing it always clears both, so it can never stay stuck */}
                   <button type="button" className="bt-tbtn" aria-label={c.on && !c.hide ? "Hide" : "Show"} onClick={() => onChange(inds.map((x) => (x.id === c.id ? { ...x, on: !(x.on && !x.hide), hide: false } : x)))}>
                     {c.on && !c.hide ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}

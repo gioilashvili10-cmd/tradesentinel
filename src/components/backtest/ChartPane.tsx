@@ -118,7 +118,7 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
     }
     return out;
   }, [ind]);
-  const bgM = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec((p.style?.bg || "").trim());
+  const bgM = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})(?:[0-9a-f]{2})?$/i.exec((p.style?.bg || "").trim());
   const lightBg = bgM ? (0.2126 * parseInt(bgM[1], 16) + 0.7152 * parseInt(bgM[2], 16) + 0.0722 * parseInt(bgM[3], 16)) / 255 > 0.55 : false;
   const headColor = p.style?.textColor || (lightBg ? "#26262c" : undefined);
 

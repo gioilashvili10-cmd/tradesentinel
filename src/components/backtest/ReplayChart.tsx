@@ -4,7 +4,7 @@ import { candleDate, type Bar } from "@/lib/backtest/core";
 import type { Figures } from "@/lib/backtest/scripts/types";
 import type { Pane } from "@/lib/backtest/indicators";
 import { withDrawDefaults } from "@/lib/backtest/drawDefaults";
-import { TOOL_META, defaultStop, dragDrawing, hitDrawing as hitDrawingGeo, idxOfT, paintDrawing, tOfIdx, type DPoint, type DrawKind, type Drawing, type Geo, type Handle } from "@/lib/backtest/drawings";
+import { TOOL_META, defaultStop, dragDrawing, handleCursor, hitDrawing as hitDrawingGeo, idxOfT, paintDrawing, tOfIdx, type DPoint, type DrawKind, type Drawing, type Geo, type Handle } from "@/lib/backtest/drawings";
 
 export interface ChartLine {
   id: string;
@@ -237,7 +237,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     const cs_ = props.current.chartStyle;
     // light canvas backgrounds need dark ink for scales, text, crosshair labels and the frame
     const lum = (() => {
-      const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec((cs_.bg || "").trim());
+      const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})(?:[0-9a-f]{2})?$/i.exec((cs_.bg || "").trim());
       return m ? (0.2126 * parseInt(m[1], 16) + 0.7152 * parseInt(m[2], 16) + 0.0722 * parseInt(m[3], 16)) / 255 : 0;
     })();
     const LIGHT = lum > 0.55;
@@ -674,7 +674,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     const HT = halfTf(props.current.tfMin);
     const px = (pt: DPoint) => ({ x: (idxOfT(cs, pt.t - HT) - first) * step + step / 2, y: yOf(pt.p) });
     const dg: Geo = { cs, toPx: px, yOf, plotW, top, plotH };
-    const penv = { ctx, g: dg, cs, dec, UP, DOWN, ACC, hover: dDrag.current ? { id: dDrag.current.id, mode: dDrag.current.mode } : hoverRef.current };
+    const penv = { ctx, g: dg, cs, dec, UP, DOWN, ACC, bg: props.current.chartStyle.bg, hover: dDrag.current ? { id: dDrag.current.id, mode: dDrag.current.mode } : hoverRef.current };
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, top, W, plotH);
@@ -1477,7 +1477,8 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       const hd = props.current.tool ? null : hitDrawing(p.x, p.y);
       hoverRef.current = hd;
       if (hd && !hitBox(p.x, p.y) && !hitLine(p.y, p.x)) {
-        cv.current.style.cursor = hd.mode === "move" ? "move" : hd.mode === "w" ? "ew-resize" : hd.mode === "b" || hd.mode === "c" ? "ns-resize" : "pointer";
+        const under = props.current.drawings.find((x) => x.id === hd.id);
+        cv.current.style.cursor = under ? handleCursor(under, hd.mode, makeGeo()) : "pointer";
       } else
       cv.current.style.cursor = p.x > geo.current.plotW ? (p.y >= Hc - AXIS_H ? "pointer" : "ns-resize") : p.y >= Hc - AXIS_H ? "ew-resize" : props.current.tool ? "crosshair" : hitBox(p.x, p.y) ? (p.x >= hitBox(p.x, p.y)!.cx ? "pointer" : "grab") : hitLine(p.y, p.x) ? "ns-resize" : hitDrawing(p.x, p.y) ? "move" : "crosshair";
     }

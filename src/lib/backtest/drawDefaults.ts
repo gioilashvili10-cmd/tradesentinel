@@ -4,7 +4,7 @@ import type { Drawing, DrawKind } from "./drawings";
 import { getActiveUserId, readJSON, writeJSON } from "./persist";
 
 const KEY = "ts-backtest-drawdef-v1";
-export const STYLE_KEYS = ["color", "w", "dash", "fill", "levels", "lab", "ext", "rev", "pos"] as const;
+export const STYLE_KEYS = ["color", "bg", "w", "dash", "fill", "levels", "lab", "ext", "rev", "pos"] as const;
 
 let cache: Record<string, Partial<Drawing>> | null = null;
 let cacheUid: string | null | undefined;

@@ -44,6 +44,8 @@ interface Props {
 }
 
 const FRAMES = [1, 3, 5, 15, 30, 60];
+/** the colours "Edit chart" shows as automatic on the light site */
+const LIGHT_AUTO = { bg: "#ffffff", textColor: "#26262c", grid: "#f0f0f1", crosshair: "#8a8a8e" };
 const ZONES = [
   { id: "America/New_York", name: "New York" },
   { id: "local", name: "My time" },
@@ -505,7 +507,7 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
           )}
           {indOpen && <IndicatorModal inds={inds} onChange={keepInds} initialEdit={indEdit} onClose={() => { setIndOpen(false); setIndEdit(null); }} />}
           {editChart && (
-            <ChartSettings value={style} onChange={restyle} onClose={() => setEditChart(false)} templates={templates} onSaveTemplate={saveTemplate} onApplyTemplate={applyTemplate} onDeleteTemplate={deleteTemplate} />
+            <ChartSettings value={style} auto={light ? LIGHT_AUTO : undefined} onChange={restyle} onClose={() => setEditChart(false)} templates={templates} onSaveTemplate={saveTemplate} onApplyTemplate={applyTemplate} onDeleteTemplate={deleteTemplate} />
           )}
           {inSettings && (
             <DrawSettings

@@ -38,10 +38,11 @@ export const defaultsOf = (schema: Field[]): Opts => Object.fromEntries(schema.m
 
 /** "#rrggbb" + transparency 0..100 (Pine style: 100 = invisible) -> rgba(). */
 export function rgba(hex: string, transparency = 0): string {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  const m = /^#?([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(hex.trim());
   if (!m) return hex;
+  const own = m[2] ? parseInt(m[2], 16) / 255 : 1;
   const v = parseInt(m[1], 16);
-  return `rgba(${(v >> 16) & 255},${(v >> 8) & 255},${v & 255},${Math.max(0, Math.min(1, 1 - transparency / 100)).toFixed(3)})`;
+  return `rgba(${(v >> 16) & 255},${(v >> 8) & 255},${v & 255},${(Math.max(0, Math.min(1, 1 - transparency / 100)) * own).toFixed(3)})`;
 }
 
 /* ------------------------------------------------------------------ time zones */

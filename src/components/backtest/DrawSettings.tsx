@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { X } from "lucide-react";
-import { DRAW_COLORS, TOOL_META, defaultLevels, hasLevels, levelsOf, type DPoint, type Drawing } from "@/lib/backtest/drawings";
+import { BG_KINDS, TOOL_META, defaultLevels, hasLevels, levelColor, levelsOf, type DPoint, type Drawing } from "@/lib/backtest/drawings";
+import { ColorPicker, joinColor, splitColor } from "./ColorPicker";
 
 const NO_WIDTH = ["text", "arrowup", "arrowdown", "long", "short", "flag", "note", "pricelabel"];
 const NO_DASH = ["text", "arrowup", "arrowdown", "brush", "highlighter", "avwap", "flag", "note", "pricelabel"];
 const HAS_FILL = ["rect", "ellipse", "circle", "triangle", "channel", "pricerange", "daterange", "datepricerange", "rotrect", "arc", "projection", "gannbox", "pitchfork", "schiff", "modschiff", "xabcd", "fib"];
 
-const hex = (c?: string) => (c && /^#[0-9a-f]{6}$/i.test(c) ? c : "#f2f2ee");
 const pad = (n: number) => String(n).padStart(2, "0");
 const toLocal = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const fromLocal = (v: string) => { const t = new Date(v).getTime(); return Number.isFinite(t) ? t : null; };
@@ -35,8 +35,6 @@ select.ds-in{appearance:none;padding-right:1.625rem;background-image:url("data:i
 .ds-c{width:1rem;height:1rem;border-radius:62.4375rem;border:1px solid rgba(255,255,255,.2);padding:0;cursor:pointer;transition:transform .1s}
 .ds-c:hover{transform:scale(1.15)}
 .ds-c[aria-pressed=true]{box-shadow:0 0 0 2px #101013,0 0 0 0.21875rem #fff}
-.ds-col{width:2rem;height:1.625rem;padding:0;border:1px solid rgba(255,255,255,.18);border-radius:0.5rem;background:transparent;cursor:pointer;overflow:hidden}
-.ds-col::-webkit-color-swatch-wrapper{padding:0}.ds-col::-webkit-color-swatch{border:0;border-radius:0.375rem}
 .ds-sw2{position:relative;width:2.375rem;height:1.375rem;border-radius:62.4375rem;border:0;background:rgba(255,255,255,.14);cursor:pointer;flex-shrink:0;transition:background .15s}
 .ds-sw2::after{content:"";position:absolute;top:0.1875rem;left:0.1875rem;width:1rem;height:1rem;border-radius:62.4375rem;background:#fff;transition:transform .15s}
 .ds-sw2[aria-checked=true]{background:#4f8dff}.ds-sw2[aria-checked=true]::after{transform:translateX(1rem)}
@@ -62,10 +60,6 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return <button type="button" role="switch" aria-checked={on} aria-label={label} className="ds-sw2" onClick={() => onChange(!on)} />;
 }
-function ColorInput({ value, onChange, label }: { value: string; onChange: (c: string) => void; label: string }) {
-  return <input type="color" className="ds-col" aria-label={label} value={hex(value)} onChange={(e) => onChange(e.target.value)} />;
-}
-
 /** TradingView-style settings dialog for one drawing (opened from its right-click menu). */
 export function DrawSettings({ d, onChange, onClose, onCancel }: { d: Drawing; onChange: (patch: Partial<Drawing>) => void; onClose: () => void; onCancel: (orig: Drawing) => void }) {
   const [orig] = useState(d);
@@ -107,13 +101,9 @@ export function DrawSettings({ d, onChange, onClose, onCancel }: { d: Drawing; o
           {tab === "style" ? (
             <>
               {!["long", "short"].includes(d.kind) && (
-                <Row label="Colour">
-                  <div className="ds-sw">
-                    {DRAW_COLORS.map((c) => (
-                      <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={col === c} className="ds-c" style={{ background: c }} onClick={() => onChange({ color: c })} />
-                    ))}
-                    <ColorInput value={col} onChange={(c) => onChange({ color: c })} label="Custom colour" />
-                  </div>
+                <Row label={BG_KINDS.includes(d.kind) ? "Line colour" : "Colour"}>
+                  {isFib && d.color && <button type="button" className="ds-ghost" title="One colour per level again" onClick={() => onChange({ color: undefined })}>Auto</button>}
+                  <ColorPicker label="Line colour" value={col} onChange={(c) => onChange({ color: c })} />
                 </Row>
               )}
               {!NO_WIDTH.includes(d.kind) && (
@@ -131,7 +121,12 @@ export function DrawSettings({ d, onChange, onClose, onCancel }: { d: Drawing; o
                   </select>
                 </Row>
               )}
-              {HAS_FILL.includes(d.kind) && (
+              {BG_KINDS.includes(d.kind) && (
+                <Row label="Fill colour">
+                  <ColorPicker label="Fill colour" value={d.bg || ""} fallback={joinColor(splitColor(col || "#808080").hex, d.fill ?? 0.1)} onChange={(c) => onChange({ bg: c })} />
+                </Row>
+              )}
+              {HAS_FILL.includes(d.kind) && !BG_KINDS.includes(d.kind) && (
                 <Row label={`Fill opacity · ${Math.round((d.fill ?? 0.1) * 100)}%`}>
                   <input type="range" min={0} max={50} value={Math.round((d.fill ?? 0.1) * 100)} onChange={(e) => onChange({ fill: Number(e.target.value) / 100 })} aria-label="Fill opacity" />
                 </Row>
@@ -148,7 +143,7 @@ export function DrawSettings({ d, onChange, onClose, onCancel }: { d: Drawing; o
                     <div key={i} className="ds-lv">
                       <Switch on={l.on} onChange={(v) => setLevel(i, { on: v })} label={`Level ${l.v}`} />
                       <input type="number" step="0.001" className="ds-in" value={l.v} onChange={(e) => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) setLevel(i, { v }); }} aria-label="Level value" style={{ width: 92 }} />
-                      <ColorInput value={l.c || col} onChange={(c) => setLevel(i, { c })} label={`Level ${l.v} colour`} />
+                      <ColorPicker label={`Level ${l.v} colour`} value={levelColor(d, l, col)} onChange={(c) => setLevel(i, { c })} />
                       {l.c && <button type="button" className="ds-ghost" onClick={() => setLevel(i, { c: undefined })}>Auto</button>}
                       <span style={{ flex: 1 }} />
                       <button type="button" aria-label="Remove level" className="ds-x" style={{ width: 24, height: 24 }} onClick={() => onChange({ levels: levels.filter((_, k) => k !== i) })}><X size={13} /></button>

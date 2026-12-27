@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { syncedSet } from "@/lib/storage";
 import { createPortal } from "react-dom";
-import { Eye, EyeOff, GripVertical, LayoutTemplate, Lock, LockOpen, Magnet, MousePointer2, Star, Trash2 } from "lucide-react";
-import { DRAW_COLORS, POS_STATS, TOOL_GROUPS, TOOL_HOTKEY, TOOL_META, posOpts, type DrawKind, type Drawing, type PosStat } from "@/lib/backtest/drawings";
+import { Eye, EyeOff, GripVertical, LayoutTemplate, Lock, LockOpen, Magnet, MousePointer2, Star, Trash2, PaintBucket, Pencil } from "lucide-react";
+import { ColorPicker, joinColor, paintOver, splitColor } from "./ColorPicker";
+import { BG_KINDS, POS_STATS, TOOL_GROUPS, TOOL_HOTKEY, TOOL_META, posOpts, type DrawKind, type Drawing, type PosStat } from "@/lib/backtest/drawings";
 
 /** Small line icons for every drawing tool (24x24 grid, stroke = currentColor). */
 export function ToolIcon({ kind, size = 20 }: { kind: DrawKind; size?: number }) {
@@ -309,6 +310,9 @@ function TplItem({ children, onClick, onRemove }: { key?: string; children: Reac
   );
 }
 
+/** The line colour (or the default one) at the light opacity a shape is filled with until a fill colour is picked. */
+const faint = (c: string, a: number) => joinColor(splitColor(c || "#808080").hex, a);
+
 /** Floating style bar for the selected drawing. */
 export function DrawStyleBar({ d, onChange, onDelete, onClone }: { d: Drawing; onChange: (patch: Partial<Drawing>) => void; onDelete: () => void; onClone: () => void }) {
   const col = d.color || "";
@@ -317,7 +321,7 @@ export function DrawStyleBar({ d, onChange, onDelete, onClone }: { d: Drawing; o
   const po = isPos ? posOpts(d) : null;
   const setPos = (patch: Partial<NonNullable<Drawing["pos"]>>) => onChange({ pos: { ...(d.pos ?? {}), ...patch } });
   // drawing templates: saved style presets per tool, like TradingView
-  const TPL_KEYS = ["color", "w", "dash", "fill", "levels", "lab", "ext", "rev", "pos"] as const;
+  const TPL_KEYS = ["color", "bg", "w", "dash", "fill", "levels", "lab", "ext", "rev", "pos"] as const;
   type Tpl = { name: string; style: Partial<Drawing> };
   const tplKey = `bt.drawTpl.${d.kind}`;
   const readTpls = (): Tpl[] => {
@@ -372,21 +376,26 @@ export function DrawStyleBar({ d, onChange, onDelete, onClone }: { d: Drawing; o
         <div className="bt-swatches" style={{ gap: 10 }}>
           <label title="Target colour" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.6875rem", opacity: 0.85 }}>
             Target
-            <input type="color" aria-label="Target colour" value={po.targetColor && /^#[0-9a-f]{6}$/i.test(po.targetColor) ? po.targetColor : "#22ab94"} onChange={(e) => setPos({ targetColor: e.target.value })} style={{ width: 22, height: 22, padding: 0, border: 0, background: "none" }} />
+            <ColorPicker label="Target colour" value={po.targetColor || ""} fallback="#22ab94" onChange={(c) => setPos({ targetColor: c })} />
           </label>
           <label title="Stop colour" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.6875rem", opacity: 0.85 }}>
             Stop
-            <input type="color" aria-label="Stop colour" value={po.stopColor && /^#[0-9a-f]{6}$/i.test(po.stopColor) ? po.stopColor : "#f23645"} onChange={(e) => setPos({ stopColor: e.target.value })} style={{ width: 22, height: 22, padding: 0, border: 0, background: "none" }} />
+            <ColorPicker label="Stop colour" value={po.stopColor || ""} fallback="#f23645" onChange={(c) => setPos({ stopColor: c })} />
           </label>
         </div>
       ) : (
       <div className="bt-swatches">
-        {DRAW_COLORS.map((c) => (
-          <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={col === c} className="bt-sw" style={{ background: c }} onClick={() => onChange({ color: c })} />
-        ))}
-        <label className="bt-sw bt-sw-custom" title="Custom colour">
-          <input type="color" aria-label="Custom colour" value={/^#[0-9a-f]{6}$/i.test(col) ? col : "#f2f2ee"} onChange={(e) => onChange({ color: e.target.value })} />
-        </label>
+        {/* TradingView's two buttons: the line's colour and, on shapes, the inside's */}
+        <ColorPicker label={d.kind === "text" ? "Text colour" : "Line colour"} value={col} onChange={(c) => onChange({ color: c })} className="bt-sbtn bt-cbtn">
+          <Pencil className="h-3.5 w-3.5" />
+          <i style={{ background: paintOver(col || "var(--theme-ui-accent, #f2f2ee)") }} />
+        </ColorPicker>
+        {BG_KINDS.includes(d.kind) && (
+          <ColorPicker label="Fill colour" value={d.bg || ""} fallback={faint(col, d.fill ?? 0.1)} onChange={(c) => onChange({ bg: c })} className="bt-sbtn bt-cbtn">
+            <PaintBucket className="h-3.5 w-3.5" />
+            <i style={{ background: paintOver(d.bg || faint(col, d.fill ?? 0.1)) }} />
+          </ColorPicker>
+        )}
       </div>
       )}
       {hasWidth && (
@@ -424,9 +433,9 @@ export function DrawStyleBar({ d, onChange, onDelete, onClone }: { d: Drawing; o
             >
               <div style={{ display: "grid", gridTemplateColumns: "1fr auto", alignItems: "center", rowGap: 8 }}>
                 <span>Stop color</span>
-                <input type="color" aria-label="Stop colour" value={po.stopColor && /^#[0-9a-f]{6}$/i.test(po.stopColor) ? po.stopColor : "#f23645"} onChange={(e) => setPos({ stopColor: e.target.value })} />
+                <ColorPicker label="Stop colour" value={po.stopColor || ""} fallback="#f23645" onChange={(c) => setPos({ stopColor: c })} />
                 <span>Target color</span>
-                <input type="color" aria-label="Target colour" value={po.targetColor && /^#[0-9a-f]{6}$/i.test(po.targetColor) ? po.targetColor : "#22ab94"} onChange={(e) => setPos({ targetColor: e.target.value })} />
+                <ColorPicker label="Target colour" value={po.targetColor || ""} fallback="#22ab94" onChange={(c) => setPos({ targetColor: c })} />
                 <span>Zone opacity</span>
                 <input type="range" min={5} max={60} value={Math.round(po.fill * 100)} onChange={(e) => setPos({ fill: Number(e.target.value) / 100 })} style={{ width: 110 }} />
               </div>

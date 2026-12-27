@@ -42,6 +42,8 @@ export const BT_CSS = `
       .bt-sw[aria-pressed=true]{border-color:#fff}
       .bt-sw-custom{background:conic-gradient(#f66,#fd4,#5e8,#4df,#85f,#f6c,#f66);position:relative;overflow:hidden}
       .bt-sw-custom input{position:absolute;inset:-0.375rem;opacity:0;cursor:pointer;width:2.125rem;height:2.125rem}
+      .bt-cbtn{flex-direction:column;gap:2px;width:1.875rem;padding:0}
+      .bt-cbtn i{display:block;width:1.125rem;height:3px;border-radius:2px}
       .bt-widths{display:flex;gap:0.1875rem}
       .bt-wd{width:1.75rem;height:1.625rem;border-radius:0.4375rem;display:flex;align-items:center;justify-content:center}
       .bt-wd span{display:block;width:1rem;background:currentColor;border-radius:2px}
