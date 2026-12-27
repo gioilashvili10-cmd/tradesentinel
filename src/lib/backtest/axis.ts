@@ -134,9 +134,7 @@ export function timeAxis(inp: AxisInput): AxisOut {
       out.grid.push(i);
       if (dayCandle.has(i) || (i === i0 && every > 1)) continue;
       const x = wallDate(cs[i].t);
-      // candles shorter than a minute: a label between two minutes says which second it is
-      const sec = x.getUTCSeconds() ? `:${pad2(x.getUTCSeconds())}` : "";
-      out.timeMarks.push({ i, text: `${pad2(x.getUTCHours())}:${pad2(x.getUTCMinutes())}${sec}` });
+      out.timeMarks.push({ i, text: `${pad2(x.getUTCHours())}:${pad2(x.getUTCMinutes())}` });
     }
     return out;
   }

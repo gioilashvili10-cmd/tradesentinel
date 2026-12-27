@@ -1004,7 +1004,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         const mon = (m: number) => new Date(2000, m, 15).toLocaleString(undefined, { month: "short" });
         const tl = sd
           ? tfm >= 43200 ? `${mon(sd.m)} ${sd.y}` : `${mon(sd.m)} ${sd.d}, ${sd.y}`
-          : `${mon(d.getUTCMonth())} ${d.getUTCDate()} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}${tfm > 0 && tfm < 1 ? `:${pad2(d.getUTCSeconds())}` : ""}`;
+          : `${mon(d.getUTCMonth())} ${d.getUTCDate()} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
         ctx.textAlign = "center";
         const w = ctx.measureText(tl).width + 14;
         const x = Math.min(Math.max(m.x, w / 2), plotW - w / 2);

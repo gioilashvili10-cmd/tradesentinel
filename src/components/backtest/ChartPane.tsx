@@ -7,7 +7,6 @@ import { SCRIPTS, isScriptKind } from "@/lib/backtest/scripts";
 import { defaultsOf } from "@/lib/backtest/scripts/types";
 
 export function tfLabel(min: number) {
-  if (min < 1) return `${Math.round(min * 60)}s`;
   if (min % 43200 === 0) return `${min / 43200}M`;
   if (min % 10080 === 0) return `${min / 10080}W`;
   if (min % 1440 === 0) return `${min / 1440}D`;
