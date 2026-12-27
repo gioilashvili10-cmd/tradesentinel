@@ -55,6 +55,9 @@ interface Props {
   locked?: boolean;
   hidden?: boolean;
   onContext: (x: number, y: number, price: number, drawingId?: string) => void;
+  home?: { from: number; to: number } | null;
+  pageScroll?: boolean;
+  onHoverBar?: (bar: Bar | null) => void;
 }
 
 /** One chart of the workspace: any symbol / timeframe, locked to the shared replay clock. */
@@ -195,6 +198,9 @@ export const ChartPane = forwardRef<ChartHandle, Props>(function ChartPane(p, re
           locked={p.locked}
           hidden={p.hidden}
           onContext={p.onContext}
+          home={p.home}
+          pageScroll={p.pageScroll}
+          onHoverBar={p.onHoverBar ? (i) => p.onHoverBar?.(i === null ? null : (candles[i] ?? null)) : undefined}
           className="text-foreground"
           fill
         />

@@ -4,7 +4,7 @@ import { computeMetrics, plainConfluences, PSYCH_TAGS, tradeStrategy, tradeTimef
 import { calcPnl, pointValueOf } from "@/lib/tradeCalc";
 import { fetchTradeImages } from "@/lib/cloudSync";
 import type { CandleFail, CandleResult } from "@/lib/tradeCandles";
-import { TradeChart } from "./TradeChart";
+import { LogChart } from "./LogChart";
 import { useCandles, useSymbolHint } from "./useCandles";
 import { TradeDetailsModal } from "@/components/journal/TradeDetailsModal";
 import { EditTradeModal } from "@/components/journal/EditTradeModal";
@@ -223,8 +223,9 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
             <span className="tl-spin" aria-hidden /> Loading the candles…
           </div>
         ) : candles.ok ? (
-          <TradeChart
+          <LogChart
             key={trade.id}
+            trade={trade}
             bars={candles.bars}
             from={candles.from}
             to={candles.to}
@@ -233,10 +234,7 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
             entry={entry}
             exit={exit}
             stop={riskPrice(trade)}
-            direction={trade.direction}
-            outcome={STATUS[trade.status]}
             qty={qty}
-            summary={[money(trade.returned), r !== null ? fmtR(r) : "", duration ?? ""].filter(Boolean).join(" · ")}
           />
         ) : (
           <div className="tl-empty">

@@ -25,24 +25,6 @@ const price = (v: unknown): number | undefined => {
   return Number.isFinite(n) ? n : undefined;
 };
 
-/** Join 1-minute bars into bigger ones, on round multiples of the step. */
-export function aggregate(bars: Bar[], stepMin: number): Bar[] {
-  if (stepMin <= 1) return bars;
-  const ms = stepMin * MIN;
-  const out: Bar[] = [];
-  for (const b of bars) {
-    const t = Math.floor(b.t / ms) * ms;
-    const last = out[out.length - 1];
-    if (last && last.t === t) {
-      last.h = Math.max(last.h, b.h);
-      last.l = Math.min(last.l, b.l);
-      last.c = b.c;
-      last.v = (last.v ?? 0) + (b.v ?? 0);
-    } else out.push({ t, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v });
-  }
-  return out;
-}
-
 /* the live source sends weeks of 1-minute candles at once: every trade of a symbol shares one download */
 const recentMemo = new Map<string, { at: number; run: Promise<Bar[] | null> }>();
 function recentOnce(recent: RecentBars, symbol: string, range: "5d" | "2w" | "4w"): Promise<Bar[] | null> {
@@ -74,8 +56,8 @@ async function load(trade: Trade, token: string | undefined, recent: RecentBars 
   const after = Math.min(180, Math.max(45, Math.round(held * 0.5)));
   const from = entryT - before * MIN;
   const to = (exitT ?? entryT) + after * MIN;
-  // the chart can be dragged and zoomed out: keep most of a day on both sides
-  const inWindow = (all: Bar[]) => all.filter((x) => x.t > entryT - 20 * 60 * MIN && x.t < (exitT ?? entryT) + 20 * 60 * MIN);
+  // the chart can be dragged and zoomed out: keep a few days on both sides
+  const inWindow = (all: Bar[]) => all.filter((x) => x.t > entryT - 3 * DAY && x.t < (exitT ?? entryT) + 2 * DAY);
   const enough = (all: Bar[]) => all.filter((x) => x.t + MIN > from && x.t < to).length >= 10;
 
   const dayMs = Date.parse(`${day}T00:00:00Z`);
@@ -154,4 +136,20 @@ export async function suggestSymbol(trade: Trade, token: () => Promise<string | 
     if (found.ok) return micro;
   }
   return null;
+}
+
+/** Candles of another market over the same stretch as `like`, for indicators that compare markets. */
+export async function loadCompanionBars(symbol: string, like: Bar[], day: string, token: () => Promise<string | undefined>, recent?: RecentBars): Promise<Bar[]> {
+  if (!like.length) return [];
+  const inSpan = (all: Bar[]) => all.filter((x) => x.t >= like[0].t && x.t <= like[like.length - 1].t);
+  if (Date.parse(`${day}T00:00:00Z`) <= Date.now() - 3 * DAY && databentoSymbol(symbol)) {
+    const csv = await fetchCsv(symbol, day, 3, await token());
+    if (csv) {
+      const bars = inSpan(csvToBars(csv, 1));
+      if (bars.length) return bars;
+    }
+  }
+  const age = Date.now() - like[0].t;
+  if (!recent || age >= 27 * DAY) return [];
+  return inSpan((await recentOnce(recent, symbol, age < 4.5 * DAY ? "5d" : age < 13 * DAY ? "2w" : "4w")) ?? []);
 }

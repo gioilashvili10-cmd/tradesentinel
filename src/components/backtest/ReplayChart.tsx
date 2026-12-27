@@ -13,6 +13,8 @@ export interface ChartLine {
   label: string;
   draggable?: boolean;
   dashed?: boolean;
+  /** Name the line with plain words instead of a framed chip. */
+  bare?: boolean;
   /** TopStep-style tag on the line: [grip] text | size | ✕ */
   box?: { text: string; size: number; fill: "up" | "down" | "muted"; grip?: boolean; dragSide?: "long" | "short"; reverse?: boolean };
 }
@@ -127,8 +129,14 @@ interface Props {
   /** The ✕ on a tag was clicked. */
   onLineClose?: (id: string) => void;
   className?: string;
+  /** The stretch of time the chart opens on and returns to (default: the latest candles). */
+  home?: { from: number; to: number } | null;
+  /** The chart sits inside a scrolling page: a swipe or a plain wheel moves the page, a pinch still zooms. */
+  pageScroll?: boolean;
 }
 export interface ChartHandle {
+  /** Zoom around the right edge: below 1 zooms in, above 1 zooms out. */
+  zoomBy: (factor: number) => void;
   resetView: () => void;
   /** Zoom out so every loaded candle is on screen. */
   fitAll: () => void;
@@ -178,7 +186,7 @@ function niceStep(range: number, target: number) {
 /** Drawings are anchored to the MIDDLE of a candle (open + half the timeframe), so switching timeframes keeps them on the same spot. */
 const halfTf = (tfMin: number | undefined) => (tfMin && tfMin > 0 ? tfMin * 30_000 : 0);
 
-export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, className, tool = null, drawings = [], onDrawings, onToolDone, onSelect, onReachStart, overlays = [], panes = [], chartStyle = DEFAULT_CHART_STYLE, watermarkText = "", tfMin = 0, marks = [], figures, onContext, onHoverBar, syncCross = false, fill = false, magnet = false, locked = false, hidden = false }, ref) {
+export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, className, tool = null, drawings = [], onDrawings, onToolDone, onSelect, onReachStart, overlays = [], panes = [], chartStyle = DEFAULT_CHART_STYLE, watermarkText = "", tfMin = 0, marks = [], figures, onContext, onHoverBar, syncCross = false, fill = false, magnet = false, locked = false, hidden = false, home = null, pageScroll = false }, ref) {
   const wrap = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const view = useRef<{ visible: number; offset: number; tz?: number }>({ visible: 90, offset: 0 });
@@ -194,8 +202,8 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
   const hoverBar = useRef<number | null>(null);
   const hoverRef = useRef<{ id: string; mode: "move" | Handle } | null>(null);
   const dDrag = useRef<{ id: string; mode: "move" | Handle; from: DPoint; orig: Drawing } | null>(null);
-  const props = useRef({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, onReachStart, overlays, panes, chartStyle, watermarkText, tfMin, marks, figures, onContext, onHoverBar, syncCross, magnet, locked, hidden });
-  props.current = { candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, onReachStart, overlays, panes, chartStyle, watermarkText, tfMin, marks, figures, onContext, onHoverBar, syncCross, magnet, locked, hidden };
+  const props = useRef({ candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, onReachStart, overlays, panes, chartStyle, watermarkText, tfMin, marks, figures, onContext, onHoverBar, syncCross, magnet, locked, hidden, home, pageScroll });
+  props.current = { candles, decimals, lines, onLineDrag, onLineDrop, onLineClose, tool, drawings, onDrawings, onToolDone, onSelect, onReachStart, overlays, panes, chartStyle, watermarkText, tfMin, marks, figures, onContext, onHoverBar, syncCross, magnet, locked, hidden, home, pageScroll };
   const raf = useRef(0);
   const token = useRef({}).current;
 
@@ -848,7 +856,13 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       ctx.stroke();
       ctx.setLineDash([]);
       // chip on the left (only for plain lines — lines with a tag box already say what they are)
-      if (!l.box) {
+      if (l.bare) {
+        ctx.font = "700 10px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif";
+        ctx.fillStyle = col;
+        ctx.textAlign = "right";
+        ctx.fillText(l.label, plotW - 8, y - 8);
+        ctx.textAlign = "left";
+      } else if (!l.box) {
         ctx.font = "600 11px -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif";
         const tw = ctx.measureText(l.label).width + 14;
         ctx.fillStyle = "rgba(8,8,10,0.92)";
@@ -1018,6 +1032,26 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     if (!raf.current) raf.current = requestAnimationFrame(draw);
   }, [draw]);
 
+  /** Back to the opening view: the home stretch in the middle, or the latest candles. */
+  const goHome = () => {
+    const { candles: cs, home: h } = props.current;
+    vr.current = null;
+    if (!h || !cs.length) {
+      view.current = { visible: 90, offset: 0 };
+      return;
+    }
+    const i0 = idxOfT(cs, h.from), i1 = idxOfT(cs, h.to);
+    const visible = Math.max(30, Math.min(MAX_VISIBLE, i1 - i0 + 6));
+    view.current = { visible, offset: cs.length - 1 - ((i0 + i1) / 2 + visible / 2) };
+  };
+  const hasCandles = candles.length > 0;
+  useEffect(() => {
+    if (!props.current.home) return;
+    goHome();
+    schedule();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [home?.from, home?.to, tfMin, hasCandles, schedule]);
+
   useEffect(schedule, [figures, marks, candles, lines, decimals, drawings, overlays, panes, tool, chartStyle, schedule]);
 
   useEffect(() => {
@@ -1052,8 +1086,11 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
       schedule();
     },
     resetView: () => {
-      view.current = { visible: 90, offset: 0 };
-      vr.current = null;
+      goHome();
+      schedule();
+    },
+    zoomBy: (factor) => {
+      view.current.tz = Math.max(4, Math.min(MAX_VISIBLE, (view.current.tz ?? view.current.visible) * factor));
       schedule();
     },
     deleteSelected: () => {
@@ -1184,10 +1221,12 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         e.preventDefault();
         const id = selected.current;
         selected.current = null;
+        props.current.onSelect?.(null);
         commit(props.current.drawings.filter((d) => d.id !== id));
         schedule();
       } else if (e.key === "Escape") {
         draft.current = null;
+        if (selected.current) props.current.onSelect?.(null);
         selected.current = null;
         props.current.onToolDone?.();
         schedule();
@@ -1216,10 +1255,38 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     props.current.onToolDone?.();
   };
 
+  /* two fingers: the candle under their middle stays there while they spread or close */
+  const touches = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ dist: number; visible: number; anchor: number } | null>(null);
+  const spread = () => {
+    const [a, b] = [...touches.current.values()];
+    return { dist: Math.max(8, Math.hypot(a.x - b.x, a.y - b.y)), mid: (a.x + b.x) / 2 };
+  };
+  const liftTouch = (e: React.PointerEvent) => {
+    touches.current.delete(e.pointerId);
+    if (!pinch.current) return false;
+    if (touches.current.size < 2) pinch.current = null;
+    return true;
+  };
   const onPointerDown = (e: React.PointerEvent) => {
     readMods(e);
     const p = local(e);
     cv.current!.setPointerCapture(e.pointerId);
+    if (e.pointerType === "touch") {
+      if (e.isPrimary) touches.current.clear();
+      touches.current.set(e.pointerId, p);
+      if (touches.current.size === 2) {
+        const { dist, mid } = spread();
+        const g0 = geo.current;
+        drag.current = null;
+        draft.current = null;
+        dDrag.current = null;
+        mouse.current = null;
+        view.current.tz = undefined;
+        pinch.current = { dist, visible: view.current.visible, anchor: g0.first + (mid - g0.step / 2) / g0.step };
+        return;
+      }
+    }
     const g = geo.current;
     const inPlot = p.x <= g.plotW && p.y >= g.top && p.y <= g.top + g.plotH;
     const tl = props.current.tool;
@@ -1327,6 +1394,18 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
   const onPointerMove = (e: React.PointerEvent) => {
     readMods(e);
     const p = local(e);
+    if (e.pointerType === "touch" && touches.current.has(e.pointerId)) touches.current.set(e.pointerId, p);
+    if (pinch.current) {
+      if (touches.current.size < 2) return;
+      const { dist, mid } = spread();
+      const visible = Math.max(4, Math.min(MAX_VISIBLE, pinch.current.visible * (pinch.current.dist / dist)));
+      const step = geo.current.plotW / (visible + Math.max(2, visible * 0.05));
+      const first = pinch.current.anchor - (mid - step / 2) / step;
+      view.current.visible = visible;
+      view.current.offset = props.current.candles.length - 1 - (first + visible - 1);
+      schedule();
+      return;
+    }
     mouse.current = p;
     if (props.current.syncCross && p.x <= geo.current.plotW && props.current.candles.length) {
       crossBus.src = token;
@@ -1347,7 +1426,8 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
         view.current.offset = d.startOffset + (p.x - d.startX) / geo.current.step;
         // vertical drag pans the prices too (and switches off auto-fit) — like TradingView
         const dy = p.y - (d.startY ?? p.y);
-        if (d.sMin != null && d.sMax != null && (vr.current || Math.abs(dy) > 14)) {
+        // in a scrolling page an up-and-down swipe belongs to the page
+        if (d.sMin != null && d.sMax != null && (vr.current || Math.abs(dy) > 14) && !(props.current.pageScroll && e.pointerType === "touch")) {
           const dp = (dy / geo.current.plotH) * (d.sMax - d.sMin);
           vr.current = { min: d.sMin + dp, max: d.sMax + dp };
         }
@@ -1404,6 +1484,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     schedule();
   };
   const onPointerUp = (e: React.PointerEvent) => {
+    if (e.pointerType === "touch" && liftTouch(e)) return;
     const d = drag.current;
     drag.current = null;
     try {
@@ -1435,6 +1516,7 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
     const el = cv.current;
     if (!el) return;
     const h = (e: WheelEvent) => {
+      if (props.current.pageScroll && !e.ctrlKey) return;
       e.preventDefault();
       const f = e.deltaY > 0 ? 1.12 : 1 / 1.12;
       const r = el.getBoundingClientRect();
@@ -1457,13 +1539,21 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
   }, [schedule]);
 
   return (
-    <div ref={wrap} className={className} style={{ position: "relative", touchAction: "none", userSelect: "none", ...(fill ? { width: "100%", height: "100%" } : null) }}>
+    <div ref={wrap} className={className} style={{ position: "relative", touchAction: pageScroll ? "pan-y" : "none", userSelect: "none", ...(fill ? { width: "100%", height: "100%" } : null) }}>
       <canvas
         ref={cv}
         style={{ position: "absolute", inset: 0, width: "100%", height: "100%", cursor: "crosshair" }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
+        onPointerCancel={(e) => {
+          if (liftTouch(e)) return;
+          drag.current = null;
+          dDrag.current = null;
+          draft.current = null;
+          mouse.current = null;
+          schedule();
+        }}
         onPointerLeave={() => {
           mouse.current = null;
           if (hoverBar.current !== null) { hoverBar.current = null; props.current.onHoverBar?.(null); }
@@ -1487,8 +1577,8 @@ export const ReplayChart = forwardRef<ChartHandle, Props>(function ReplayChart({
           const r = cv.current!.getBoundingClientRect();
           const x = e.clientX - r.left, y = e.clientY - r.top;
           if (x > geo.current.plotW) vr.current = null; // price axis: back to auto-fit
-          else if (y >= r.height - AXIS_H) view.current = { visible: 90, offset: 0 }; // time axis: default zoom
-          else { view.current = { visible: 90, offset: 0 }; vr.current = null; }
+          else if (y >= r.height - AXIS_H) { const keep = vr.current; goHome(); vr.current = keep; } // time axis: default zoom
+          else goHome();
           schedule();
         }}
       />
