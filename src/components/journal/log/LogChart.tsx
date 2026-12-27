@@ -229,7 +229,9 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
   };
 
   // indicators that compare markets need the other market's candles over the same stretch
-  const needs = useMemo(() => scriptNeeds(inds).filter((s) => s !== symbol), [inds, symbol]);
+  // indicators belong to the big view: the small chart stays clean (they are kept, and come back when it is enlarged)
+  const shownInds = useMemo(() => (full ? inds : []), [full, inds]);
+  const needs = useMemo(() => scriptNeeds(shownInds).filter((s) => s !== symbol), [shownInds, symbol]);
   const fetchWindow = useServerFn(fetchWindowBars);
   const fetchRef = useRef(fetchWindow);
   fetchRef.current = fetchWindow;
@@ -428,7 +430,7 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
             bars={bars}
             nowT={bars[bars.length - 1].t + 60_000}
             tfMin={tf}
-            inds={inds}
+            inds={shownInds}
             onInds={keepInds}
             onEditInd={(id) => {
               setIndEdit(id);
@@ -494,7 +496,7 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
                   ]
                 : [
                     ["Edit chart…", () => setEditChart(true)],
-                    ["Indicators…", () => setIndOpen(true)],
+                    ...(full ? [["Indicators…", () => setIndOpen(true)]] : []),
                     ["Back to the trade", () => chart.current?.resetView()],
                     ["Show all data", () => chart.current?.fitAll()],
                     ["Remove drawings", () => { change([]); setSelId(null); }],
