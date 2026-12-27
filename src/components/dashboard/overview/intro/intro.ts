@@ -14,11 +14,11 @@ export function playIntro(onArrive: () => void) {
   const root = document.createElement("div");
   root.className = "db-intro";
   root.setAttribute("aria-hidden", "true");
-  root.innerHTML = `<div class="db-intro-stage"><canvas></canvas><div class="db-intro-word">${[..."REALM"].map((c, i) => `<span style="--i:${i}">${c}</span>`).join("")}</div><div class="db-intro-skip">click to skip</div></div><svg class="db-intro-rim"><path /></svg>`;
+  root.innerHTML = `<div class="db-intro-stage"><canvas></canvas><div class="db-intro-word">${[..."Realm"].map((c, i) => `<span style="--i:${i}">${c}</span>`).join("")}</div><div class="db-intro-skip">click to skip</div></div><svg class="db-intro-rim"><defs><linearGradient id="db-intro-sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75" /><stop offset=".45" stop-color="#fff" stop-opacity=".04" /><stop offset="1" style="stop-color: rgb(var(--film-up, 47, 224, 168))" stop-opacity=".8" /></linearGradient></defs><path class="shade" /><path class="lip" /><path class="sheen" /></svg>`;
   document.body.appendChild(root);
   const stage = root.firstElementChild as HTMLElement;
   const canvas = stage.querySelector("canvas") as HTMLCanvasElement;
-  const rim = root.querySelector("path") as SVGPathElement;
+  const [shade, lip, sheen] = Array.from(root.querySelectorAll<SVGPathElement>("path"));
 
   // the mark in the top bar is away until ours flies there
   const bar = () => Array.from(document.querySelectorAll<HTMLElement>(".isl-brand .lm-img"));
@@ -28,6 +28,7 @@ export function playIntro(onArrive: () => void) {
   let frame = 0, arrived = false, over = false, started = false;
   let scene: { dispose: () => void } | null = null;
   const extras: HTMLElement[] = [];
+  const moves: Animation[] = [];
   const timers: number[] = [];
 
   const arrive = () => {
@@ -59,25 +60,36 @@ export function playIntro(onArrive: () => void) {
     extras.push(img);
     const dx = window.innerWidth / 2 - (to.left + to.width / 2), dy = window.innerHeight * 0.46 - (to.top + to.height / 2);
     const big = Math.min(window.innerWidth, window.innerHeight) * 0.2 / to.width;
+    const at = (x: number, y: number, turn: number, sx: number, sy: number) => `translate(${x}px, ${y}px) rotate(${turn}deg) scale(${sx}, ${sy})`;
     const run = img.animate(
       [
-        { transform: `translate(${dx}px, ${dy}px) scale(0) rotate(-240deg)`, easing: "cubic-bezier(.16, 1, .3, 1)" },
-        { transform: `translate(${dx}px, ${dy}px) scale(${big}) rotate(0deg)`, offset: 0.38, easing: "cubic-bezier(.7, 0, .2, 1)" },
-        { transform: "translate(0, 0) scale(1.5) rotate(360deg)", offset: 0.86 },
-        { transform: "translate(0, 0) scale(1) rotate(360deg)" },
+        { transform: at(dx, dy, -120, 0, 0), easing: "cubic-bezier(.2, 1.5, .4, 1)" }, // it pops up out of the doorway
+        { transform: at(dx, dy, 0, big, big), offset: 0.24, easing: "ease-in-out" },
+        { transform: at(dx, dy + 34, 8, big * 1.2, big * 0.78), offset: 0.38, easing: "cubic-bezier(.5, 0, .9, .5)" }, // gathers itself
+        { transform: at(dx * 0.74, dy * 0.45, -52, big * 0.48, big * 0.82), offset: 0.56, easing: "cubic-bezier(.1, .5, .4, 1)" }, // leaps
+        { transform: at(dx * 0.16, -18, -112, 1.25, 2.1), offset: 0.74, easing: "cubic-bezier(.6, 0, 1, .6)" },
+        { transform: at(0, 2, -120, 2, 0.95), offset: 0.82, easing: "ease-out" }, // lands flat (a third of a turn leaves it as it was)
+        { transform: at(0, -5, -120, 0.86, 1.18), offset: 0.9 },
+        { transform: at(0, 0, -120, 1, 1) },
       ],
       { duration: 1250, fill: "forwards" },
     );
+    // the bar takes the blow as it lands
+    const bar_ = target.closest<HTMLElement>(".isl") ?? target.parentElement;
+    const give = bar_?.animate(
+      [
+        { transform: "translateY(0) scale(1, 1)" },
+        { transform: "translateY(7px) scale(1.035, .9)", offset: 0.22 },
+        { transform: "translateY(-4px) scale(.985, 1.05)", offset: 0.48 },
+        { transform: "translateY(2px) scale(1.008, .985)", offset: 0.72 },
+        { transform: "translateY(0) scale(1, 1)" },
+      ],
+      { duration: 620, delay: 1250 * 0.82, easing: "ease-in-out", composite: "add" },
+    );
+    if (give) moves.push(give);
     run.onfinish = () => {
       showBar();
       img.remove();
-      const ripple = document.createElement("i");
-      ripple.className = "db-intro-ripple";
-      ripple.style.setProperty("--film-up", root.style.getPropertyValue("--film-up"));
-      ripple.style.cssText += `left:${to.left + to.width / 2}px;top:${to.top + to.height / 2}px`;
-      document.body.appendChild(ripple);
-      extras.push(ripple);
-      timers.push(window.setTimeout(() => ripple.remove(), 800));
     };
   };
 
@@ -144,8 +156,13 @@ export function playIntro(onArrive: () => void) {
           const size = 6 * Math.pow(full / 6, k * k * 0.35 + inOut(k) * 0.65);
           const hole = logoPath(W / 2, H / 2, size, -roll); // turned as the passage is
           stage.style.clipPath = `path(evenodd, "M0 0H${W}V${H}H0Z${hole}")`;
-          rim.setAttribute("d", hole);
-          rim.style.strokeWidth = `${clamp(size / 45, 2, 14)}px`;
+          const wide = clamp(size / 16, 2.5, Math.min(W, H) * 0.034);
+          shade.setAttribute("d", hole);
+          lip.setAttribute("d", hole);
+          sheen.setAttribute("d", hole);
+          shade.style.strokeWidth = `${wide * 3}px`;
+          lip.style.strokeWidth = `${wide}px`;
+          sheen.style.strokeWidth = `${wide * 0.2}px`;
         }
         if (t >= T.arrive) arrive();
         if (t >= T.arrive + 0.1 && !flew) {
@@ -164,6 +181,7 @@ export function playIntro(onArrive: () => void) {
     stop() {
       if (!over) close();
       extras.forEach((el) => el.remove());
+      moves.forEach((m) => m.cancel());
       showBar();
     },
   };
