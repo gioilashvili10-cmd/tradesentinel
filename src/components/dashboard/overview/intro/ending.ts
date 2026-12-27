@@ -122,7 +122,9 @@ export function createEnding(root: HTMLElement, stage: HTMLElement, barMarks: HT
       set(isl, "clip-path", `inset(${y}px ${x}px round ${height / 2}px)`);
       set(isl, "opacity", born > 0 ? "1" : "0");
       others.forEach((el, i) => {
-        const k = span(t, T.unroll + 0.2 + i * 0.04, T.unroll + 0.56 + i * 0.04);
+        // the name waits until the mark, riding past where it is written, is clear of it
+        const from = T.unroll + (el.matches(".isl-x-word") ? 0.5 : 0.2 + i * 0.04);
+        const k = span(t, from, from + 0.36);
         set(el, "transition", "none");
         set(el, "opacity", `${clamp(k * 2.5)}`);
         set(el, "scale", `${k <= 0 ? 0.3 : mix(0.3, 1, spring(k))}`);
