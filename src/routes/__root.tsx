@@ -523,7 +523,7 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
           />
         </div>
 
-        <div className={`relative z-10 flex min-w-0 flex-1 flex-col overflow-x-clip ${sideDocks ? "sd-room" : ""}`}>
+        <div className={`page-col relative z-10 flex min-w-0 flex-1 flex-col overflow-x-clip ${sideDocks ? "sd-room" : ""}`}>
           <SubscriptionGate />
           {/* the island is fixed to the viewport (not sticky): menus lock the body's scroll, which would break sticky and throw the island to the top of the page */}
           <div className={`h-14 shrink-0 min-[1100px]:h-[4.5rem] ${autoHideIsland ? "isl-spacer-hide" : ""}`} aria-hidden />
@@ -549,6 +549,8 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
                 else islTimer = window.setTimeout(() => delete el.dataset.open, 2000);
               }}
             >
+              {/* the only thing left while the bar is put away (see island-tuck) */}
+              <span className="isl-tuck" aria-hidden><LogoMark className="h-[1.5rem] w-[1.5rem] text-foreground" /></span>
               <div className="isl-row">
                 <div className="isl-brand">
                   <LogoMark className="h-[1.875rem] w-[1.875rem] text-foreground" />

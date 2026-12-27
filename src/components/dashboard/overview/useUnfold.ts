@@ -1,5 +1,5 @@
 import { useEffect, type RefObject } from "react";
-import { createStorm } from "./storm";
+import { createInk } from "./ink";
 
 const SETTLED = 2400; // a card and everything inside it have finished moving
 
@@ -36,8 +36,9 @@ function countUp(card: HTMLElement, delay: number) {
 }
 
 /**
- * Brings the dashboard cards in, top to bottom and left to right, each as it first comes into view: motes gather and
- * fly to it (storm.ts), then it opens. Until then CSS keeps a card out of sight (see "arrival" in overview.css).
+ * Brings the dashboard cards in, top to bottom and left to right, each as it first comes into view: a droplet of the
+ * logo splats into its shape and opens on it (ink.ts). Until then CSS keeps a card out of sight (see "arrival" in
+ * overview.css).
  */
 export function useUnfold(wrap: RefObject<HTMLElement | null>) {
   useEffect(() => {
@@ -48,7 +49,7 @@ export function useUnfold(wrap: RefObject<HTMLElement | null>) {
       cards.forEach((c) => { c.dataset.unfold = "done"; });
       return;
     }
-    const storm = createStorm(root);
+    const ink = createInk(root);
     const timers: number[] = [];
     const counts: Array<() => void> = [];
     let first = true, left = false;
@@ -70,7 +71,7 @@ export function useUnfold(wrap: RefObject<HTMLElement | null>) {
       // two frames' grace, so the page has its data and its size before the cards are measured
       requestAnimationFrame(() => requestAnimationFrame(() => {
         if (left) return;
-        const delays = storm.add(batch, opening);
+        const delays = ink.add(batch, opening);
         batch.forEach((card, i) => open(card, delays[i]));
       }));
     });
@@ -78,7 +79,7 @@ export function useUnfold(wrap: RefObject<HTMLElement | null>) {
     return () => {
       left = true;
       seen.disconnect();
-      storm.stop();
+      ink.stop();
       counts.forEach((stop) => stop());
       timers.forEach(window.clearTimeout);
       cards.forEach((c) => { if (c.dataset.unfold) c.dataset.unfold = "done"; });

@@ -78,12 +78,16 @@ interface Props {
   onClear: () => void;
   /** Focus mode: the rail is hidden, only the floating favourites bar stays. */
   compact?: boolean;
+  /** Open the flyouts straight under the page body (needed when the rail sits inside a card). */
+  portal?: boolean;
+  /** No floating favourites bar (it belongs to a full-screen workspace). */
+  noFavBar?: boolean;
 }
 
 /** TradingView-style left toolbar: tool groups with flyout menus, magnet, lock, hide, remove all. */
-export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, hidden, onHidden, hasObjects, onClear, compact }: Props) {
+export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, hidden, onHidden, hasObjects, onClear, compact, portal, noFavBar }: Props) {
   const [last, setLast] = useState<Record<string, DrawKind>>(() => Object.fromEntries(TOOL_GROUPS.map((g) => [g.id, g.sections[0].tools[0]])));
-  const [open, setOpen] = useState<{ id: string; top: number } | null>(null);
+  const [open, setOpen] = useState<{ id: string; top: number; left: number } | null>(null);
   const railRef = useRef<HTMLDivElement>(null);
   // favourite tools: starred in the flyouts, shown in a floating bar you can drag anywhere
   const [favs, setFavs] = useState<DrawKind[]>([]);
@@ -166,6 +170,7 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
     setOpen(null);
   };
   const grp = open ? TOOL_GROUPS.find((g) => g.id === open.id) : null;
+  const inBody = (node: React.ReactNode) => (portal ? createPortal(<div className="lc-dark lc-over">{node}</div>, document.body) : node);
 
   return (
     <div className="bt-left" ref={railRef} style={compact ? { display: "none" } : undefined}>
@@ -185,7 +190,7 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
             </button>
             {multi && (
               <button type="button" data-flyout-btn aria-label={`${g.name} tools`} aria-expanded={open?.id === g.id} className="bt-tchev"
-                onClick={(e) => { const r = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect(); setOpen(open?.id === g.id ? null : { id: g.id, top: r.top }); }}>
+                onClick={(e) => { const r = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect(); setOpen(open?.id === g.id ? null : { id: g.id, top: r.top, left: r.right + 6 }); }}>
                 <svg width="7" height="10" viewBox="0 0 7 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M1.5 1.5 5 5l-3.5 3.5" /></svg>
               </button>
             )}
@@ -197,15 +202,15 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
       <button type="button" title={locked ? "Unlock drawings" : "Lock drawings"} aria-label="Lock drawings" aria-pressed={locked} className="bt-tool" onClick={() => onLocked(!locked)}>
         {locked ? <Lock className="h-[1.125rem] w-[1.125rem]" /> : <LockOpen className="h-[1.125rem] w-[1.125rem]" />}
       </button>
-      <button type="button" title={barOn ? "Hide favourite tools bar" : "Show favourite tools bar"} aria-label="Favourite tools bar" aria-pressed={barOn} className="bt-tool" onClick={toggleBar}><Star className="h-[1.125rem] w-[1.125rem]" fill={barOn ? "currentColor" : "none"} /></button>
+      {!noFavBar && <button type="button" title={barOn ? "Hide favourite tools bar" : "Show favourite tools bar"} aria-label="Favourite tools bar" aria-pressed={barOn} className="bt-tool" onClick={toggleBar}><Star className="h-[1.125rem] w-[1.125rem]" fill={barOn ? "currentColor" : "none"} /></button>}
       <button type="button" title={hidden ? "Show drawings" : "Hide drawings"} aria-label="Hide drawings" aria-pressed={hidden} className="bt-tool" onClick={() => onHidden(!hidden)}>
         {hidden ? <EyeOff className="h-[1.125rem] w-[1.125rem]" /> : <Eye className="h-[1.125rem] w-[1.125rem]" />}
       </button>
       <div className="bt-hsep" />
       <button type="button" title="Remove all drawings" aria-label="Clear all drawings" disabled={!hasObjects} className="bt-tool" onClick={onClear}><Trash2 className="h-[1.125rem] w-[1.125rem]" /></button>
 
-      {grp && open && (
-        <div data-flyout role="menu" aria-label={grp.name} className="bt-fly" style={{ top: Math.max(8, Math.min(open.top - 6, (typeof window !== "undefined" ? window.innerHeight : 800) - 420)) }}>
+      {grp && open && inBody(
+        <div data-flyout role="menu" aria-label={grp.name} className="bt-fly" style={{ left: open.left, top: Math.max(8, Math.min(open.top - 6, (typeof window !== "undefined" ? window.innerHeight : 800) - 420)) }}>
           {grp.sections.map((sec) => (
             <div key={sec.title}>
               <div className="bt-fly-h">{sec.title}</div>
@@ -229,10 +234,12 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
           ))}
         </div>
       )}
-      {barOn && favs.length > 0 && typeof document !== "undefined" &&
+      {!noFavBar && barOn && favs.length > 0 && typeof document !== "undefined" &&
         createPortal(
+          <div className={portal ? "lc-dark" : undefined} style={{ display: "contents" }}>
           <div
             ref={barRef}
+            className="bt-favbar"
             onPointerDown={(e) => { if (e.target === e.currentTarget) dragBar(e); }}
             style={{
               position: "fixed",
@@ -275,6 +282,7 @@ export function DrawToolbar({ tool, onTool, magnet, onMagnet, locked, onLocked, 
                 <ToolIcon kind={k} size={22} />
               </button>
             ))}
+          </div>
           </div>,
           document.body,
         )}

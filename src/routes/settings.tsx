@@ -10,7 +10,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { BillingSection } from "@/components/settings/BillingSection";
-import { AppearanceWindow } from "@/components/settings/AppearanceStudio";
 import { ArchivesSection } from "@/components/settings/ArchivesSection";
 import { ProGate } from "@/components/ProGate";
 import { useLang, LANGS } from "@/lib/i18n";
@@ -20,7 +19,7 @@ export const Route = createFileRoute("/settings")({
   validateSearch: (s: Record<string, unknown>) => {
     const v = s.tab as string;
     return {
-      tab: v === "billing" || v === "appearance" || v === "archives" ? v : "profile",
+      tab: v === "billing" || v === "archives" ? v : "profile",
     };
   },
 
@@ -30,7 +29,7 @@ export const Route = createFileRoute("/settings")({
       {
         name: "description",
         content:
-          "Manage your Realm profile, appearance theme, and billing plan from one place.",
+          "Manage your Realm profile and billing plan from one place.",
       },
       { property: "og:title", content: "Settings — Realm" },
       {
@@ -177,14 +176,14 @@ function SettingsPage() {
         onValueChange={(v) =>
           navigate({
             to: "/settings",
-            search: { tab: v as "profile" | "billing" | "appearance" | "archives" },
+            search: { tab: v as "profile" | "billing" | "archives" },
             replace: true,
           })
         }
         className="w-full"
       >
         <TabsList className="mb-8 flex h-auto w-full items-end justify-start gap-8 rounded-none border-b border-white/[0.08] bg-transparent p-0">
-          {(["profile", "appearance", "archives", "billing"] as const).map((v) => (
+          {(["profile", "archives", "billing"] as const).map((v) => (
             <TabsTrigger
               key={v}
               value={v}
@@ -347,12 +346,6 @@ function SettingsPage() {
         </Button>
       </section>
           <div className="mt-6"><DesktopAppCard /></div>
-        </TabsContent>
-
-        <TabsContent value="appearance" className="mt-0">
-          <ProGate title="Appearance studio" blurb="Colours, backgrounds, fonts, card styles and saved looks. Included in Pro.">
-            <div className="aps aps-page"><AppearanceWindow /></div>
-          </ProGate>
         </TabsContent>
 
         <TabsContent value="archives" className="mt-0 max-w-3xl">

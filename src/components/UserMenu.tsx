@@ -68,6 +68,7 @@ export function UserMenu({ session }: Props) {
   const [open, setOpen] = useState(false);
   const [dialog, setDialog] = useState<MenuDialog>(null);
   const [looks, setLooks] = useState(false);
+  const [looksSeen, setLooksSeen] = useState(false); // stays mounted afterwards, so it can leave gracefully
   // the menu has to finish closing before a window opens, or the two fight over focus
   const openDialog = (which: MenuDialog) => { setOpen(false); window.setTimeout(() => setDialog(which), 0); };
   useEffect(() => {
@@ -177,7 +178,7 @@ export function UserMenu({ session }: Props) {
             onSelect={(e) => {
               e.preventDefault();
               setOpen(false);
-              window.setTimeout(() => setLooks(true), 0);
+              window.setTimeout(() => { setLooksSeen(true); setLooks(true); }, 0);
             }}
           >
             <span className={chip}><Palette className="h-3.5 w-3.5" /></span>
@@ -277,7 +278,7 @@ export function UserMenu({ session }: Props) {
         </DropdownMenuContent>
       </DropdownMenu>
       <MenuDialogs which={dialog} userId={session.userId} onClose={() => setDialog(null)} />
-      {looks && (
+      {looksSeen && (
         <Suspense fallback={null}>
           <AppearanceDialog open={looks} onOpenChange={setLooks} />
         </Suspense>
