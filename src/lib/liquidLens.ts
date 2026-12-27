@@ -1,5 +1,5 @@
 /**
- * Liquid-glass lens for the "Liquid" card style.
+ * Glass lens for the "Liquid", "Crystal" and "Droplet" card styles.
  *
  * iOS glass bends the light at its rim: the background looks pulled in and split into colours right at the edge.
  * That needs a real refraction filter, so each card gets its own tiny SVG filter (a displacement map of the card's size,
@@ -11,12 +11,17 @@
  * scrolling cheap.
  */
 
-const SCOPE = 'html[data-cards="liquid"] :is(.premium-card,.dashboard-widget,.glass-card):not(.cs-stage *), .cs-stage[data-cards="liquid"] :is(.premium-card,.dashboard-widget,.glass-card)';
+// how deep the bent edge reaches into the card (rim), how far the background is pulled at the very edge (bend), and
+// whether red / green / blue bend differently (split: the rainbow fringe, at three times the drawing cost)
+const LOOKS: Record<string, { rim: number; bend: number; split: number }> = {
+  liquid: { rim: 36, bend: 28, split: 0.09 },
+  crystal: { rim: 22, bend: 18, split: 0 },
+  droplet: { rim: 40, bend: 34, split: 0 },
+};
+const CARDS = ":is(.premium-card,.dashboard-widget,.glass-card)";
+const SCOPE = Object.keys(LOOKS).map((k) => `html[data-cards="${k}"] ${CARDS}:not(.cs-stage *), .cs-stage[data-cards="${k}"] ${CARDS}`).join(", ");
 const MAX_W = 760;
 const MAX_H = 420;
-const RIM = 36; // px: how deep the bent edge reaches into the card
-const BEND = 28; // px: how far the background is pulled at the very edge
-const CARD_RADIUS = 24; // 1.5rem, the card's corner radius
 const NS = "http://www.w3.org/2000/svg";
 
 export function lensSupported(): boolean {
@@ -31,7 +36,7 @@ const sstep = (a: number, b: number, x: number) => { const t = Math.max(0, Math.
  * shape, so the corners curve like a real lens) scaled by how close it is to that edge. 128 = no displacement.
  * It is drawn at half size (the map is smooth) and stretched by the filter.
  */
-function mapUri(w: number, h: number): string {
+function mapUri(w: number, h: number, rim: number, radius: number): string {
   const k = w * h > 60000 ? 0.5 : 1;
   const mw = Math.max(2, Math.round(w * k)), mh = Math.max(2, Math.round(h * k));
   const cv = document.createElement("canvas");
@@ -40,7 +45,7 @@ function mapUri(w: number, h: number): string {
   if (!c) return "";
   const img = c.createImageData(mw, mh);
   const d = img.data;
-  const rad = Math.min(CARD_RADIUS, w / 2, h / 2);
+  const rad = Math.min(radius, w / 2, h / 2);
   const hx = w / 2 - rad, hy = h / 2 - rad;
   for (let j = 0; j < mh; j++) {
     const py = (j + 0.5) / k - h / 2;
@@ -54,7 +59,7 @@ function mapUri(w: number, h: number): string {
       else if (qx > qy) nx = Math.sign(px);
       else ny = Math.sign(py);
       // lens profile: full strength right at the rim, easing to nothing RIM px inside
-      const t = 1 - sstep(0, RIM, depth);
+      const t = 1 - sstep(0, rim, depth);
       const m = depth < 0 ? 1 : Math.pow(t, 1.7);
       const o = (j * mw + i) * 4;
       d[o] = 128 + 127 * nx * m;
@@ -73,7 +78,7 @@ const CH = {
   b: "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0",
 } as const;
 
-function buildFilter(id: string, w: number, h: number): SVGFilterElement {
+function buildFilter(id: string, w: number, h: number, look: (typeof LOOKS)[string], radius: number): SVGFilterElement {
   const f = document.createElementNS(NS, "filter");
   f.setAttribute("id", id);
   f.setAttribute("x", "0");
@@ -86,10 +91,15 @@ function buildFilter(id: string, w: number, h: number): SVGFilterElement {
     for (const k in attrs) e.setAttribute(k, attrs[k]);
     f.appendChild(e);
   };
-  add("feImage", { href: mapUri(w, h), x: "0", y: "0", width: String(w), height: String(h), preserveAspectRatio: "none", result: "m" });
+  add("feImage", { href: mapUri(w, h, Math.min(look.rim, h * 0.3) /* a short card keeps a calm middle */, radius), x: "0", y: "0", width: String(w), height: String(h), preserveAspectRatio: "none", result: "m" });
+  const bend = (result: string, scale: number) => add("feDisplacementMap", { in: "SourceGraphic", in2: "m", scale: String(scale), xChannelSelector: "R", yChannelSelector: "G", result });
+  if (!look.split) {
+    bend("d", 2 * look.bend);
+    return f;
+  }
   // the three colour channels bend by slightly different amounts: the rainbow fringe of real glass
   (["r", "g", "b"] as const).forEach((c, i) => {
-    add("feDisplacementMap", { in: "SourceGraphic", in2: "m", scale: String(2 * BEND * (1 - i * 0.09)), xChannelSelector: "R", yChannelSelector: "G", result: `d${c}` });
+    bend(`d${c}`, 2 * look.bend * (1 - i * look.split));
     add("feColorMatrix", { in: `d${c}`, type: "matrix", values: CH[c], result: `c${c}` });
   });
   add("feComposite", { in: "cr", in2: "cg", operator: "arithmetic", k1: "0", k2: "1", k3: "1", k4: "0", result: "rg" });
@@ -109,7 +119,7 @@ export function startLiquidLens(): () => void {
   svg.appendChild(defs);
   document.body.appendChild(svg);
 
-  type Rec = { id: string; w: number; h: number };
+  type Rec = { id: string; key: string };
   const recs = new Map<HTMLElement, Rec>();
   let seq = 0;
 
@@ -126,11 +136,16 @@ export function startLiquidLens(): () => void {
     h = Math.round(h);
     const prev = recs.get(el);
     if (w < 40 || h < 40 || w > MAX_W || h > MAX_H) return release(el);
-    if (prev && prev.w === w && prev.h === h) return;
+    const style = el.closest("[data-cards]")?.getAttribute("data-cards") ?? "";
+    const look = LOOKS[style];
+    if (!look) return release(el);
+    const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 24;
+    const key = `${w}x${h} ${style} ${radius}`;
+    if (prev?.key === key) return;
     const id = prev?.id ?? `tl-${++seq}`;
     defs.querySelector(`#${id}`)?.remove();
-    defs.appendChild(buildFilter(id, w, h));
-    recs.set(el, { id, w, h });
+    defs.appendChild(buildFilter(id, w, h, look, radius));
+    recs.set(el, { id, key });
     el.style.setProperty("--lens", `url(#${id})`);
   };
 
@@ -150,13 +165,16 @@ export function startLiquidLens(): () => void {
   const watched = new Set<HTMLElement>();
   const scan = () => {
     const now = new Set(document.querySelectorAll<HTMLElement>(SCOPE));
-    for (const el of now) if (!watched.has(el)) { watched.add(el); ro.observe(el); }
+    for (const el of now) {
+      if (!watched.has(el)) { watched.add(el); ro.observe(el); }
+      else if (recs.has(el)) apply(el, el.offsetWidth, el.offsetHeight); // the style or the corners may have changed
+    }
     for (const el of [...watched]) if (!now.has(el)) { watched.delete(el); ro.unobserve(el); release(el); }
   };
   let raf = 0;
   const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; scan(); }); };
   const mo = new MutationObserver(schedule);
-  mo.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-cards"] });
+  mo.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-cards", "data-radius"] });
   scan();
 
   return () => {
