@@ -8,6 +8,7 @@
  * "Illustrative" on the card itself, or to no line at all if even the two prices are missing.
  */
 import { csvToBars, databentoSymbol, hasDeepHistory, MICRO_START, MICRO_TWIN } from "@/lib/backtest/databento";
+import { libraryBars } from "@/lib/backtest/library";
 import type { Bar } from "@/lib/backtest/core";
 import { etToUtc } from "@/lib/news-impact";
 import type { Trade } from "@/lib/trades";
@@ -255,6 +256,13 @@ export async function loadMarketLine(
   const inWindow = (all: Bar[]) => all.filter((x) => x.t + MIN > t0 && x.t < t1);
   let bars: Bar[] = [];
   if (old) {
+    try {
+      bars = inWindow((await libraryBars(symbol, t0, t1)) ?? []);
+    } catch {
+      /* the uploaded files are unreadable here: try the other sources */
+    }
+  }
+  if (old && bars.length < 6) {
     const csv = await fetchCsv(symbol, day, 3, token);
     if (csv) bars = inWindow(csvToBars(csv, 1));
   }

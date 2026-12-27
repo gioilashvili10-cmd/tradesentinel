@@ -21,7 +21,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * One Yahoo request. "No data in this window" (weekend, holiday, 404) is an empty list; a rate limit, a server error or a
  * network failure is retried and then thrown, so a failed piece can never silently leave a hole in the candles.
  */
-async function chunk(sym: string, interval: "1m" | "5m" | "1d", from: number, to: number): Promise<Raw[]> {
+async function chunk(sym: string, interval: "1m" | "5m" | "1h" | "1d", from: number, to: number): Promise<Raw[]> {
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?period1=${Math.floor(from / 1000)}&period2=${Math.floor(to / 1000)}&interval=${interval}&includePrePost=true`;
   let lastErr: unknown = null;
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -119,6 +119,41 @@ export const fetchBacktestBars = createServerFn({ method: "POST" })
     const pointValue = data.symbol.endsWith("=X") ? (await fxPointValue(data.symbol)) ?? undefined : undefined;
     cache.set(key, { at: Date.now(), bars, interval: intervalMin, pointValue });
     return { ok: true as const, bars, intervalMin, pointValue };
+  });
+
+/** How many days back Yahoo keeps each candle size. */
+const KEPT = { "1m": 29, "5m": 59, "1h": 729, "1d": 20_000 } as const;
+const windowCache = new Map<string, { at: number; bars: Raw[] }>();
+
+/** Candles of one size around a given moment: the chart of a logged trade. */
+export const fetchWindowBars = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ symbol: z.string().regex(/^[A-Za-z0-9.=^_-]{1,20}$/), interval: z.enum(["1m", "5m", "1h", "1d"]), from: z.number().finite(), to: z.number().finite() }))
+  .handler(async ({ data }) => {
+    const now = Date.now();
+    const from = Math.max(data.from, now - KEPT[data.interval] * DAY);
+    const to = Math.min(data.to, now);
+    if (!(to - from >= 60_000) || to - from > 400 * DAY) return { ok: true as const, bars: [] as Raw[] };
+    const key = `${data.symbol}|${data.interval}|${Math.floor(data.from / 60_000)}|${Math.floor(data.to / 60_000)}`;
+    const hit = windowCache.get(key);
+    if (hit && now - hit.at < 10 * 60_000) return { ok: true as const, bars: hit.bars };
+    const step = data.interval === "1m" ? 7 * DAY : to - from;
+    const jobs: (() => Promise<Raw[]>)[] = [];
+    for (let a = from; a < to; a += step) {
+      const x = a, y = Math.min(to, a + step);
+      jobs.push(() => chunk(data.symbol, data.interval, x, y));
+    }
+    let all: Raw[] = [];
+    try {
+      all = (await pool(jobs)).flat();
+    } catch {
+      return { ok: false as const, bars: [] as Raw[] };
+    }
+    all.sort((x, y) => x.t - y.t);
+    const bars = all.filter((b, i) => i === 0 || b.t !== all[i - 1].t);
+    if (windowCache.size > 200) windowCache.clear();
+    windowCache.set(key, { at: now, bars });
+    return { ok: true as const, bars };
   });
 
 const dailyCache = new Map<string, { at: number; bars: Raw[] }>();

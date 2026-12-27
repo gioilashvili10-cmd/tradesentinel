@@ -1,26 +1,33 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { fetchBacktestBars } from "@/lib/backtest.functions";
+import { fetchWindowBars } from "@/lib/backtest.functions";
 import { supabase } from "@/integrations/supabase/client";
-import { candleKey, loadTradeCandles, suggestSymbol, type CandleResult } from "@/lib/tradeCandles";
+import { candleKey, loadTradeCandles, suggestSymbol, type CandleResult, type WindowBars } from "@/lib/tradeCandles";
 import type { Trade } from "@/lib/trades";
 
 const token = async () => (await supabase.auth.getSession()).data.session?.access_token;
 
+/** The free live source, as the candle loader asks for it. */
+function useWindowBars(): WindowBars {
+  const fetchWindow = useServerFn(fetchWindowBars);
+  const ref = useRef(fetchWindow);
+  ref.current = fetchWindow;
+  const [get] = useState<WindowBars>(() => async (symbol: string, interval: Parameters<WindowBars>[1], from: number, to: number) => {
+    const r = await ref.current({ data: { symbol, interval, from, to } });
+    return r.ok ? r.bars : null;
+  });
+  return get;
+}
+
 /** For a trade whose prices miss its symbol's market: the symbol they do fit, or null. Only asked while `on`. */
 export function useSymbolHint(trade: Trade, on: boolean): string | null {
-  const fetchRecent = useServerFn(fetchBacktestBars);
-  const fetchRef = useRef(fetchRecent);
-  fetchRef.current = fetchRecent;
+  const get = useWindowBars();
   const key = candleKey(trade);
   const [state, setState] = useState<{ key: string; symbol: string | null } | null>(null);
   useEffect(() => {
     if (!on) return;
     let alive = true;
-    void suggestSymbol(trade, token, async (symbol, range) => {
-      const r = await fetchRef.current({ data: { symbol, range } });
-      return r.ok ? r.bars : null;
-    }).then((symbol) => {
+    void suggestSymbol(trade, token, get).then((symbol) => {
       if (alive) setState({ key, symbol });
     });
     return () => {
@@ -33,18 +40,13 @@ export function useSymbolHint(trade: Trade, on: boolean): string | null {
 
 /** The candles of a trade: null while loading (or while `on` is false). */
 export function useCandles(trade: Trade | null, on = true): CandleResult | null {
-  const fetchRecent = useServerFn(fetchBacktestBars);
-  const fetchRef = useRef(fetchRecent);
-  fetchRef.current = fetchRecent;
+  const get = useWindowBars();
   const key = trade ? candleKey(trade) : "";
   const [state, setState] = useState<{ key: string; result: CandleResult } | null>(null);
   useEffect(() => {
     if (!trade || !on) return;
     let alive = true;
-    void loadTradeCandles(trade, token, async (symbol, range) => {
-      const r = await fetchRef.current({ data: { symbol, range } });
-      return r.ok ? r.bars : null;
-    }).then((result) => {
+    void loadTradeCandles(trade, token, get).then((result) => {
       if (alive) setState({ key, result });
     });
     return () => {
