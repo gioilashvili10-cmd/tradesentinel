@@ -11,10 +11,10 @@ const STEP = 90; // between one card and the next
  * film (intro/) plays before them.
  * Until then CSS keeps a card out of sight (see "arrival" in overview.css).
  */
-export function useUnfold(wrap: RefObject<HTMLElement | null>) {
+export function useUnfold(wrap: RefObject<HTMLElement | null>, still = false) {
   useLayoutEffect(() => {
     const root = wrap.current;
-    if (!root) return;
+    if (!root || still) return; // a still copy (the Appearance preview) must not take the film or wait to be seen
     const cards = Array.from(root.querySelectorAll<HTMLElement>(".db-card"));
     const uid = getActiveUserId();
     const film = !!uid && takeFilm(uid); // queued by onboarding, for a new account only
@@ -67,5 +67,5 @@ export function useUnfold(wrap: RefObject<HTMLElement | null>) {
       timers.forEach(window.clearTimeout);
       cards.forEach((c) => { if (c.dataset.unfold) c.dataset.unfold = "done"; });
     };
-  }, [wrap]);
+  }, [wrap, still]);
 }

@@ -1,11 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { LayoutGrid, Share2 } from "lucide-react";
-import { LogoMark } from "@/components/LogoMark";
-import { PnlTrajectory } from "@/components/dashboard/overview/PnlTrajectory";
-import { StatCards } from "@/components/dashboard/overview/StatCards";
-import { TraderRadar } from "@/components/dashboard/overview/TraderRadar";
-import { money } from "@/components/dashboard/overview/dashStats";
-import "@/components/dashboard/overview/overview.css";
+import { BackdropStill } from "@/components/AppBackdrop";
+import { DashboardBody } from "@/components/dashboard/DashboardBody";
+import { SideDocks } from "@/components/SideDocks";
+import { useDisplayPrefs } from "@/lib/display-prefs";
 import { loadTrades, type Trade } from "@/lib/trades";
 
 /** Figures for a journal that is still empty, so the preview has something to show. */
@@ -24,61 +21,85 @@ function sampleTrades(): Trade[] {
   })) as Trade[];
 }
 
-/** A small, live copy of the dashboard: the real cards, so every setting shows exactly as it will on the page. */
+/**
+ * The dashboard as it is on this screen, made small: the same page, wallpaper, top bar and side docks, as wide as the
+ * window (so every column falls where it does for real) less the empty margins of a very wide one. It can be scrolled.
+ */
 export function AppearancePreview() {
   const [trades] = useState<Trade[]>(() => (typeof window === "undefined" ? [] : loadTrades(true)));
   const sample = useMemo(sampleTrades, []);
   const list = trades.length >= 4 ? trades : sample;
-  const total = list.reduce((s, t) => s + t.returned, 0);
+  const { prefs } = useDisplayPrefs();
 
   const room = useRef<HTMLDivElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
-  const [fit, setFit] = useState({ scale: 0.5, width: 0, height: 0 });
+  const page = useRef<HTMLDivElement>(null);
+  const chrome = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  // w / h: the page being pictured; scale: how much smaller the picture is; tall: the picture's height in the page's own pixels
+  const [fit, setFit] = useState({ w: 1280, h: 720, scale: 0.4, tall: 720 });
   useLayoutEffect(() => {
-    const r = room.current, s = stage.current;
-    if (!r || !s) return;
+    const r = room.current;
+    if (!r) return;
     const measure = () => {
-      // side by side it must fit the column's height too; stacked (narrow windows) only the width matters
-      const tall = window.matchMedia("(min-width: 1024px)").matches && r.clientHeight > 0 ? r.clientHeight / s.offsetHeight : 1;
-      const scale = Math.min(1, r.clientWidth / s.offsetWidth, tall);
-      setFit({ scale, width: s.offsetWidth * scale, height: s.offsetHeight * scale });
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      // past this width the page only gains empty margins, so the picture leaves them out and comes out bigger
+      const w = Math.min(window.innerWidth, Math.round(89 * rem)), h = window.innerHeight;
+      const scale = Math.min(1, r.clientWidth / w);
+      if (!scale) return;
+      // side by side the picture takes the column's height; stacked (narrow windows) it stays short, above the settings
+      const beside = window.matchMedia("(min-width: 1024px)").matches && r.clientHeight > 0;
+      const tall = (beside ? r.clientHeight : Math.min(h * scale, h * 0.4)) / scale;
+      setFit({ w, h, scale, tall });
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(r);
-    ro.observe(s);
-    return () => ro.disconnect();
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
   }, []);
 
-  // nothing inside is meant to be used: it is a picture that happens to be live
-  useEffect(() => { stage.current?.setAttribute("inert", ""); }, []);
+  // nothing inside is meant to be used: it is a picture that happens to be live (the box around the page still scrolls)
+  useEffect(() => {
+    page.current?.setAttribute("inert", "");
+    chrome.current?.setAttribute("inert", "");
+  }, []);
 
+  // the top bar is a copy of the one on screen, taken again when a setting could have changed what is in it
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      const real = document.querySelector<HTMLElement>("header .isl:not(.isl-pill)");
+      if (!real || !bar.current) return;
+      const copy = real.cloneNode(true) as HTMLElement;
+      copy.classList.remove("isl-away"); // the real one is tucked out of the way while this window is open
+      copy.removeAttribute("style");
+      delete copy.dataset.open;
+      copy.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
+      bar.current.replaceChildren(copy);
+    }, 60);
+    return () => window.clearTimeout(t);
+  }, [prefs]);
+
+  const docks = prefs.sideDocks;
   return (
     <div ref={room} className="aps-fit" aria-hidden>
-    <div className="aps-pv" style={{ width: fit.width || undefined, height: fit.height || undefined }}>
-      <div ref={stage} className="aps-pv-stage" style={{ transform: `scale(${fit.scale})` }}>
-        <div className="aps-pv-bar">
-          <LogoMark className="h-6 w-6" />
-          <b>Realm</b>
-          <span className="aps-pv-tab"><LayoutGrid className="h-3.5 w-3.5" /></span>
-          {Array.from({ length: 7 }, (_, i) => <i key={i} />)}
-        </div>
-        <div className="db-wrap">
-          <section className="premium-card db-card aps-pv-hero">
-            <p>Net P&amp;L</p>
-            <div className={`metric-num gp-hero-num ${total >= 0 ? "neon-pos" : "neon-neg"}`}>{money(total, { cents: true })}</div>
-            <div className="aps-pv-pills">
-              <span><Share2 className="h-3 w-3" />Share</span>
+      <div className="aps-pv" style={{ width: fit.w * fit.scale, height: fit.tall * fit.scale }}>
+        <div className="aps-pv-stage app-shell" style={{ width: fit.w, height: fit.tall, zoom: fit.scale }}>
+          <BackdropStill />
+          <div className="aps-pv-scroll" tabIndex={-1}>
+            <div ref={page} className={`relative flex min-w-0 flex-col overflow-x-clip pb-6 ${docks ? "sd-room" : ""}`}>
+              <div className="h-14 shrink-0 min-[1100px]:h-[4.5rem]" />
+              <DashboardBody trades={list} still />
             </div>
-          </section>
-          <StatCards trades={list} />
-          <div className="aps-pv-grid">
-            <TraderRadar trades={list} />
-            <PnlTrajectory trades={list} />
+          </div>
+          <div ref={chrome} className="aps-pv-chrome" style={{ height: Math.min(fit.h, fit.tall) }}>
+            <div ref={bar} className="absolute inset-x-0 top-0 flex h-14 items-start justify-center px-3 pt-2 min-[1100px]:h-[4.5rem]" />
+            {docks && <SideDocks />}
           </div>
         </div>
       </div>
-    </div>
     </div>
   );
 }

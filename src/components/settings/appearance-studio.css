@@ -85,19 +85,13 @@ html.light-canvas .aps { --aps-bg: #fbfcfe; }
 /* the picture takes what room there is, and shrinks to it whole */
 .aps-fit { flex: 1; min-height: 0; }
 .aps-pv { position: relative; overflow: hidden; margin: 0 auto; animation: aps-fade 320ms ease both; }
-.aps-pv-stage { position: absolute; top: 0; left: 0; width: 64rem; padding: 1.125rem; border: 1px solid var(--aps-line); border-radius: 1.25rem; background: rgb(var(--bg-rgb)); transform-origin: top left; pointer-events: none; user-select: none; }
-html.has-bgmedia .aps-pv-stage { background: rgba(var(--bg-rgb), .55); }
-.aps-pv-bar { display: flex; align-items: center; gap: 0.875rem; width: max-content; margin: 0 auto 0.875rem; padding: 0.375rem 1rem; border: 1px solid var(--aps-line); border-radius: 2rem; background: var(--aps-bg); font-size: 0.875rem; }
-.aps-pv-bar i { width: 0.875rem; height: 0.875rem; border-radius: 0.3125rem; background: rgba(var(--theme-text-rgb), .28); }
-.aps-pv-tab { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 0.625rem; background: var(--aps-ink); color: rgb(var(--bg-rgb)); }
-.aps-pv .premium-card.aps-pv-hero { display: grid; justify-items: center; gap: 0.375rem; margin-bottom: 0.875rem; padding: 0.875rem; }
-.aps-pv-hero p { margin: 0; font-size: 0.6875rem; letter-spacing: .12em; text-transform: uppercase; color: var(--aps-soft) !important; }
-.aps-pv .aps-pv-hero .gp-hero-num.gp-hero-num { font-size: 3rem; animation: none; }
-.aps-pv-pills { display: flex; gap: 0.5rem; font-size: 0.71875rem; font-weight: 600; }
-.aps-pv-pills span { display: inline-flex; align-items: center; gap: 0.3125rem; padding: 0.1875rem 0.625rem; border: 1px solid var(--aps-line); border-radius: 2rem; }
-.aps-pv .db-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.aps-pv-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0.875rem; margin-top: 0.875rem; }
-.aps .aps-pv-grid > .db-card { grid-area: auto; order: 0; }
+/* shrunk with `zoom`, not a transform: under a scale the glass cards picture the wallpaper behind them wrongly (mirrored) */
+.aps-pv-stage { position: absolute; top: 0; left: 0; overflow: hidden; background: rgb(var(--bg-rgb)); user-select: none; }
+.aps-pv::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--aps-line); border-radius: inherit; pointer-events: none; }
+.aps-pv { border-radius: 0.875rem; }
+.aps-pv-scroll { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; outline: none; }
+/* the transform keeps the docks (position: fixed) inside the picture */
+.aps-pv-chrome { position: absolute; inset: 0 0 auto 0; z-index: 30; transform: translateZ(0); pointer-events: none; }
 
 /* ---------- the side island ---------- */
 .aps-slot { flex: none; align-self: center; }

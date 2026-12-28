@@ -11,11 +11,11 @@ import { useUnfold } from "./useUnfold";
 import "./overview.css";
 
 /** Everything under the big P&L figure: four statistics, then radar / trajectory / playbook, news and recent trades. */
-export function DashboardOverview({ trades }: { trades: Trade[] }) {
+export function DashboardOverview({ trades, still }: { trades: Trade[]; still?: boolean }) {
   const [, redraw] = useState(0);
   useEffect(() => onDisciplineChange(() => redraw((n) => n + 1)), []);
   const wrap = useRef<HTMLDivElement>(null);
-  useUnfold(wrap);
+  useUnfold(wrap, still);
   return (
     <div className="db-wrap" ref={wrap}>
       <StatCards trades={trades} />
