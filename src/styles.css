@@ -144,6 +144,18 @@
      and the accent-coloured glows that sit behind a plain page are not laid over a picture. */
   html.light-canvas { --photo-veil: 255, 255, 255; }
   html.has-bgmedia .app-atmosphere { display: none; }
+  /* ...and neither is the chosen background colour laid over it through the cards, menus and panels: over a picture every
+     surface is neutral. (!important because the theme writes these on <html> itself.) */
+  html.has-bgmedia {
+    --background: #0e0e0e !important; --bg-rgb: 14, 14, 14 !important; --bg-elev-rgb: 27, 27, 27 !important;
+    --sidebar: #151515 !important; --sidebar-accent: #262626 !important; --card: #1c1c1c !important; --popover: #1a1a1a !important;
+    --secondary: #262626 !important; --muted: #262626 !important; --input: #2b2b2b !important;
+  }
+  html.has-bgmedia.light-canvas {
+    --background: #f6f6f7 !important; --bg-rgb: 246, 246, 247 !important; --bg-elev-rgb: 233, 233, 234 !important;
+    --sidebar: #efeff0 !important; --sidebar-accent: #dedee0 !important; --card: #ffffff !important; --popover: #ffffff !important;
+    --secondary: #dedee0 !important; --muted: #dedee0 !important; --input: #d9d9db !important;
+  }
   .font-mono { font-family: var(--font-sans); font-weight: 800; font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 0, "tnum" 1, "lnum" 1, "kern" 1; letter-spacing: -0.03em; }
   .font-terminal { font-family: var(--font-terminal); font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 1, "tnum" 1, "lnum" 1; }
   .tabular-nums, [class*="tabular-nums"] { font-family: var(--font-sans); font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 0, "tnum" 1, "lnum" 1, "kern" 1; font-variant-ligatures: none; letter-spacing: -0.02em; }
@@ -6714,3 +6726,9 @@ html.perf-lite[data-cards="crystal"] :is(.premium-card, .dashboard-widget, .glas
 /* The page wrapper's fade keeps hold of it as a layer of its own, and glass inside such a layer cannot see the wallpaper.
    For the clear styles it lets go once it has faded in. */
 html:is([data-cards="crystal"], [data-cards="droplet"]) .route-transition { will-change: auto; animation-fill-mode: backwards; }
+
+/* The two card styles that paint their cards with the accent colour go neutral over a photo or video as well. */
+html.has-bgmedia:is([data-cards="tinted"], [data-cards="aurora"]) :is(.premium-card, .dashboard-widget, .glass-card):not(.cs-stage *) {
+  background: rgba(var(--bg-elev-rgb), 0.82);
+  border: 1px solid rgba(var(--tint-rgb), 0.12);
+}
