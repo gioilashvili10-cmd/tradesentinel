@@ -1,50 +1,29 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { ChainShape } from "@/components/icons/ChainIcon";
 
 /**
- * Duotone "soft glass" icons for the top bar island. Every icon is a dark graphite back shape with a frosted light front shape that
- * has a bright rim and casts a soft shadow on the back one. Fills are gradients driven by CSS variables (--ic-a1/--ic-a2 strong,
- * --ic-b1/--ic-b2/--ic-b3 frosted, --ic-hl rim) so they follow the theme. The gradients live inside every icon, so the variables
- * resolve against the key the icon sits in.
+ * The icons of the top bar island: solid, one colour (white on a dark island, black on a light one; the colour comes from CSS),
+ * each with its own silhouette so no two pages look alike. Details are cut out of the solid shape through a mask.
  */
-type Paint = {
-  /** strong graphite fill */
-  A: string;
-  /** frosted front fill */
-  B: string;
-  /** rim colour for front shapes */
-  hl: string;
-  /** soft shadow filter for front shapes */
-  S: string;
-};
+type Draw = { shape: ReactNode; cut?: ReactNode; over?: ReactNode };
 
-function make(name: string, draw: (p: Paint) => ReactNode) {
+function make(name: string, { shape, cut, over }: Draw) {
   const Icon = ({ className }: { className?: string; strokeWidth?: number }) => {
-    const A = `url(#isl-${name}-a)`;
-    const B = `url(#isl-${name}-b)`;
-    const S = `url(#isl-${name}-s)`;
+    const id = `isl-${name}-${useId().replace(/:/g, "")}`;
     return (
-      <svg viewBox="0 0 24 24" className={className} aria-hidden fill="none">
-        <defs>
-          <linearGradient id={`isl-${name}-a`} x1="0.2" y1="0" x2="0.8" y2="1">
-            <stop offset="0" style={{ stopColor: "var(--ic-a1)" }} />
-            <stop offset="1" style={{ stopColor: "var(--ic-a2)" }} />
-          </linearGradient>
-          <linearGradient id={`isl-${name}-b`} x1="0.1" y1="0" x2="0.4" y2="1">
-            <stop offset="0" style={{ stopColor: "var(--ic-b1)" }} />
-            <stop offset="0.48" style={{ stopColor: "var(--ic-b2)" }} />
-            <stop offset="1" style={{ stopColor: "var(--ic-b3)" }} />
-          </linearGradient>
-          <linearGradient id={`isl-${name}-r`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" style={{ stopColor: "var(--ic-hl)" }} />
-            <stop offset="0.45" style={{ stopColor: "var(--ic-hl)", stopOpacity: 0.35 }} />
-            <stop offset="1" style={{ stopColor: "var(--ic-hl)", stopOpacity: 0.08 }} />
-          </linearGradient>
-          <filter id={`isl-${name}-s`} x="-30%" y="-30%" width="160%" height="170%" colorInterpolationFilters="sRGB">
-            <feDropShadow dx="0" dy="0.7" stdDeviation="0.75" floodColor="#10131c" floodOpacity="0.34" />
-          </filter>
-        </defs>
-        {draw({ A, B, hl: `url(#isl-${name}-r)`, S })}
+      <svg viewBox="0 0 24 24" className={className} aria-hidden fill="currentColor">
+        {cut ? (
+          <>
+            <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+              <rect width="24" height="24" fill="#fff" />
+              <g fill="#000">{cut}</g>
+            </mask>
+            <g mask={`url(#${id})`}>{shape}</g>
+          </>
+        ) : (
+          shape
+        )}
+        {over}
       </svg>
     );
   };
@@ -52,119 +31,135 @@ function make(name: string, draw: (p: Paint) => ReactNode) {
   return Icon;
 }
 
-const rim = (hl: string) => ({ stroke: hl, strokeWidth: 0.8 });
+const line = (width: number) => ({ stroke: "#000", strokeWidth: width, fill: "none", strokeLinecap: "round" as const, strokeLinejoin: "round" as const });
+const ink = (width: number) => ({ stroke: "currentColor", strokeWidth: width, fill: "none", strokeLinecap: "round" as const, strokeLinejoin: "round" as const });
 
-/** four tiles: two graphite, two frosted */
-export const IslandDashboard = make("dash", ({ A, B, hl, S }) => (
-  <>
-    <rect x="3" y="3" width="8.4" height="8.4" rx="2.7" fill={A} />
-    <rect x="12.6" y="12.6" width="8.4" height="8.4" rx="2.7" fill={A} />
-    <rect x="12.6" y="3" width="8.4" height="8.4" rx="2.7" fill={B} filter={S} {...rim(hl)} />
-    <rect x="3" y="12.6" width="8.4" height="8.4" rx="2.7" fill={B} filter={S} {...rim(hl)} />
-  </>
-));
+/** four tiles */
+export const IslandDashboard = make("dash", {
+  shape: (
+    <>
+      <rect x="3" y="3" width="8.4" height="8.4" rx="2.7" />
+      <rect x="12.6" y="3" width="8.4" height="8.4" rx="2.7" />
+      <rect x="3" y="12.6" width="8.4" height="8.4" rx="2.7" />
+      <rect x="12.6" y="12.6" width="8.4" height="8.4" rx="2.7" />
+    </>
+  ),
+});
 
-/** a frosted page with a graphite pencil */
-export const IslandLog = make("log", ({ A, B, hl, S }) => (
-  <>
-    <g transform="rotate(40 17 13.6)">
-      <rect x="15" y="4.6" width="4" height="12.4" rx="1.6" fill={A} />
-      <path d="M15 17h4l-2 4.6z" fill={A} />
-    </g>
-    <rect x="3" y="3.4" width="13" height="17.4" rx="3.6" fill={B} filter={S} {...rim(hl)} />
-    <rect x="6" y="8.2" width="6.6" height="1.6" rx=".8" fill={A} />
-    <rect x="6" y="11.6" width="4.4" height="1.6" rx=".8" fill={A} />
-  </>
-));
+/** one big pencil */
+export const IslandLog = make("log", {
+  shape: <path d="M15 4.1a3 3 0 0 1 4.3 0l.7.7a3 3 0 0 1 0 4.3L9.7 19.4 4 21a.8.8 0 0 1-1-1l1.6-5.7z" />,
+  cut: <path d="M13 6.1l5 5" {...line(1.5)} />,
+});
 
-/** the reference calendar: graphite header with pegs, frosted body with a bold 17 */
-export const IslandCalendar = make("cal", ({ A, B, hl, S }) => (
-  <>
-    <path d="M3.2 9.4V8a3.6 3.6 0 0 1 3.6-3.6h10.4A3.6 3.6 0 0 1 20.8 8v1.4z" fill={A} />
-    <rect x="7.2" y="2.3" width="2" height="3.6" rx="1" fill={A} />
-    <rect x="14.8" y="2.3" width="2" height="3.6" rx="1" fill={A} />
-    <path d="M3.2 10.2a2 2 0 0 1 2-2h13.6a2 2 0 0 1 2 2v7.2a3.4 3.4 0 0 1-3.4 3.4H6.6a3.4 3.4 0 0 1-3.4-3.4z" fill={B} filter={S} {...rim(hl)} />
-    <path d="M7.1 13.3l2.3-1.5h1.5v6.5H9.3v-4.5l-1.2.8z" fill={A} stroke={A} strokeWidth=".5" strokeLinejoin="round" />
-    <path d="M12.3 11.8h5.1v1.5l-2.9 5h-2l2.8-4.8h-3z" fill={A} stroke={A} strokeWidth=".5" strokeLinejoin="round" />
-  </>
-));
+/** a calendar page with a bold 17 cut into it */
+export const IslandCalendar = make("cal", {
+  shape: (
+    <>
+      <rect x="3" y="4.2" width="18" height="17" rx="4" />
+      <rect x="7.1" y="2" width="2.2" height="4.6" rx="1.1" />
+      <rect x="14.7" y="2" width="2.2" height="4.6" rx="1.1" />
+    </>
+  ),
+  cut: (
+    <>
+      <rect x="3" y="8.6" width="18" height="1.3" />
+      <path d="M7.1 13.3l2.3-1.5h1.5v6.5H9.3v-4.5l-1.2.8z" stroke="#000" strokeWidth=".5" strokeLinejoin="round" />
+      <path d="M12.3 11.8h5.1v1.5l-2.9 5h-2l2.8-4.8h-3z" stroke="#000" strokeWidth=".5" strokeLinejoin="round" />
+    </>
+  ),
+});
 
-/** the reference cards: a graphite card behind a frosted one with two bars */
-export const IslandNews = make("news", ({ A, B, hl, S }) => (
-  <>
-    <rect x="9" y="3" width="12" height="12.4" rx="3.6" fill={A} />
-    <rect x="3" y="8.2" width="12.2" height="12.4" rx="3.6" fill={B} filter={S} {...rim(hl)} />
-    <rect x="5.8" y="12.2" width="6.6" height="1.5" rx=".75" fill={A} />
-    <rect x="5.8" y="15.4" width="4.2" height="1.5" rx=".75" fill={A} />
-  </>
-));
+/** a folded newspaper */
+export const IslandNews = make("news", {
+  shape: (
+    <>
+      <rect x="6.2" y="3.4" width="15" height="17.4" rx="3" />
+      <path d="M8 8.2H5a2.4 2.4 0 0 0-2.4 2.4v7.8a2.4 2.4 0 0 0 2.4 2.4h5z" />
+    </>
+  ),
+  cut: (
+    <>
+      <path d="M6.3 9v8.6" {...line(1.3)} />
+      <rect x="9.3" y="6.6" width="8.8" height="4.6" rx="1.2" />
+      <rect x="9.3" y="13.2" width="8.8" height="1.6" rx=".8" />
+      <rect x="9.3" y="16.4" width="6" height="1.6" rx=".8" />
+    </>
+  ),
+});
 
-/** a graphite clipboard behind a frosted checklist card */
-export const IslandDiscipline = make("disc", ({ A, B, hl, S }) => (
-  <>
-    <rect x="8.4" y="3" width="12.6" height="14" rx="3.6" fill={A} />
-    <rect x="3" y="7.2" width="13.6" height="13.8" rx="3.8" fill={B} filter={S} {...rim(hl)} />
-    <path d="M6 11.6l1 1 1.8-2" stroke={A} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-    <rect x="10.2" y="11" width="3.8" height="1.5" rx=".75" fill={A} />
-    <path d="M6 16l1 1 1.8-2" stroke={A} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-    <rect x="10.2" y="15.4" width="3.8" height="1.5" rx=".75" fill={A} />
-  </>
-));
+/** a shield with a tick: the rules you keep */
+export const IslandDiscipline = make("disc", {
+  shape: <path d="M11.5 2.4a1.4 1.4 0 0 1 1 0l7 2.6c.6.2 1 .8 1 1.5v4.9c0 4.8-3.3 8.3-8 10.2a1.4 1.4 0 0 1-1 0c-4.700-1.900-8-5.400-8-10.200V6.500c0-.7.4-1.300 1-1.500z" />,
+  cut: <path d="M8.2 11.9l2.6 2.6 5-5.200" {...line(2.2)} />,
+});
 
-/** the reference folder: graphite back with a tab, frosted front panel */
-export const IslandReviews = make("rev", ({ A, B, hl, S }) => (
-  <>
-    <path d="M3.2 7a3.2 3.2 0 0 1 3.2-3.2h3.5c.8 0 1.5.3 2.1.9l.8.9h5a3.2 3.2 0 0 1 3.2 3.2v9a3.2 3.2 0 0 1-3.2 3.2H6.4a3.2 3.2 0 0 1-3.2-3.2z" fill={A} />
-    <path d="M3.2 12.4a3 3 0 0 1 3-3h11.6a3 3 0 0 1 3 3v5.4a3 3 0 0 1-3 3H6.2a3 3 0 0 1-3-3z" fill={B} filter={S} {...rim(hl)} />
-  </>
-));
+/** a folder */
+export const IslandReviews = make("rev", {
+  shape: <path d="M3 7a3.200 3.200 0 0 1 3.200-3.200h3.600c.8 0 1.500.3 2.100.9l.8.9h5.100A3.200 3.200 0 0 1 21 8.800v8.800a3.200 3.200 0 0 1-3.200 3.200H6.200A3.200 3.200 0 0 1 3 17.600z" />,
+  cut: <path d="M3 9.800h18" {...line(1.4)} />,
+});
 
-/** a frosted board with a graphite pen */
-export const IslandBoard = make("board", ({ A, B, hl, S }) => (
-  <>
-    <rect x="3" y="3.6" width="16.4" height="14.6" rx="4" fill={B} filter={S} {...rim(hl)} />
-    <path d="M6.8 10.4c1.3-1.5 2.3 1.5 3.7 0s1.8-.3 2.5-.3" stroke={A} strokeWidth="1.5" strokeLinecap="round" />
-    <g transform="rotate(42 17.4 16.6)">
-      <rect x="15.5" y="8.4" width="3.8" height="11.4" rx="1.5" fill={A} />
-      <path d="M15.5 19.8h3.8l-1.9 3.6z" fill={A} />
-    </g>
-  </>
-));
+/** a board on its stand, with a line drawn across it */
+export const IslandBoard = make("board", {
+  shape: <rect x="2.6" y="3" width="18.8" height="13.6" rx="3" />,
+  cut: <path d="M6.4 11.800c1.300-3 2.600 1 4-.8s1.800-3.200 3.200-2 2.200.2 3.800-1.800" {...line(1.6)} />,
+  over: <path d="M8.600 17.400L6.600 21.400M15.400 17.400l2 4" {...ink(2)} />,
+});
 
-/** a frosted planet with a graphite ring passing behind and in front of it */
-export const IslandGalaxy = make("gal", ({ A, B, hl, S }) => (
-  <>
-    <g transform="rotate(-24 12 12)">
-      <path d="M2 12a10 3.7 0 0 1 20 0" stroke={A} strokeWidth="1.9" strokeLinecap="round" />
-    </g>
-    <circle cx="12" cy="12" r="6.2" fill={B} filter={S} {...rim(hl)} />
-    <g transform="rotate(-24 12 12)">
-      <path d="M2 12a10 3.7 0 0 0 20 0" stroke={A} strokeWidth="1.9" strokeLinecap="round" />
-    </g>
-  </>
-));
+/** a planet with its ring */
+export const IslandGalaxy = make("gal", {
+  shape: (
+    <>
+      <path d="M2 12a10 3.700 0 0 1 20 0" transform="rotate(-24 12 12)" {...ink(1.8)} />
+      <circle cx="12" cy="12" r="6.400" />
+    </>
+  ),
+  cut: <path d="M2 12a10 3.700 0 0 0 20 0" transform="rotate(-24 12 12)" {...line(3.6)} />,
+  over: <path d="M2 12a10 3.700 0 0 0 20 0" transform="rotate(-24 12 12)" {...ink(1.8)} />,
+});
 
-/** a frosted flask with graphite liquid */
-export const IslandBacktest = make("bt", ({ A, B, hl, S }) => (
-  <>
-    <path d="M9.2 3.6h5.6v5l4.5 7.9a3.2 3.2 0 0 1-2.8 4.8H7.5a3.2 3.2 0 0 1-2.8-4.8l4.5-7.9z" fill={B} filter={S} {...rim(hl)} />
-    <rect x="7.8" y="2.4" width="8.4" height="2.4" rx="1.2" fill={A} />
-    <path d="M6.2 14.6h11.6l1.5 2.7a2.4 2.4 0 0 1-2.1 3.6H6.8a2.4 2.4 0 0 1-2.1-3.6z" fill={A} />
-  </>
-));
+/** a lab flask */
+export const IslandBacktest = make("bt", {
+  shape: (
+    <>
+      <path d="M9.200 3.600h5.600v5l4.500 7.900a3.200 3.200 0 0 1-2.800 4.800H7.500a3.200 3.200 0 0 1-2.800-4.800l4.500-7.900z" />
+      <rect x="7.600" y="2.200" width="8.800" height="2.500" rx="1.250" />
+    </>
+  ),
+  cut: (
+    <>
+      <path d="M6.200 14.400c2-1.400 3.700.9 5.900.2s3.600-1.500 5.800-.4" {...line(1.5)} />
+      <circle cx="10.200" cy="18" r="1.150" />
+      <circle cx="14" cy="17" r=".8" />
+    </>
+  ),
+});
 
-/** the reference pair of people: graphite one behind, frosted one in front */
-export const IslandAdmin = make("adm", ({ A, B, hl, S }) => (
-  <>
-    <circle cx="16.2" cy="6.8" r="3.3" fill={A} />
-    <path d="M9.8 20.8v-.4a6.2 6.4 0 0 1 12.4 0v.4z" fill={A} />
-    <circle cx="8.6" cy="9" r="3.4" fill={B} filter={S} {...rim(hl)} />
-    <path d="M2.2 21.6v-.4a6.4 6.6 0 0 1 12.8 0v.4z" fill={B} filter={S} {...rim(hl)} />
-  </>
-));
+/** two people */
+export const IslandAdmin = make("adm", {
+  shape: (
+    <>
+      <circle cx="16.400" cy="7" r="3.200" />
+      <path d="M10.200 19.800v-.4a6.200 6.400 0 0 1 12.200 0v.4z" />
+    </>
+  ),
+  cut: (
+    <>
+      <circle cx="8.600" cy="9" r="4.700" />
+      <path d="M.8 22v-1a7.800 8 0 0 1 15.6 0v1z" />
+    </>
+  ),
+  over: (
+    <>
+      <circle cx="8.600" cy="9" r="3.500" />
+      <path d="M2.200 21.400v-.4a6.400 6.600 0 0 1 12.8 0v.4z" />
+    </>
+  ),
+});
 
-/** the chain the owner picked, in the same graphite as the rest */
-export const IslandLinks = make("links", ({ A }) => <ChainShape fill={A} />);
+/** the chain the owner picked */
+export const IslandLinks = make("links", { shape: <ChainShape fill="currentColor" /> });
 
 export const ISLAND_ICONS: Record<string, ReturnType<typeof make>> = {
   "/dashboard": IslandDashboard,

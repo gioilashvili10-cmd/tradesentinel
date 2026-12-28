@@ -6796,3 +6796,10 @@ html.has-bgmedia:is([data-cards="tinted"], [data-cards="aurora"]) :is(.premium-c
   background: rgba(var(--bg-elev-rgb), 0.82);
   border: 1px solid rgba(var(--tint-rgb), 0.12);
 }
+
+/* ---------- Top bar icons: flat and solid. White on a dark island, black on a light one. ---------- */
+.isl { --ic-solid: #ffffff; }
+html.light-canvas .isl { --ic-solid: #111216; }
+/* on a light island the page you are on sits on a dark key, so its icon turns white (once the gliding key has arrived) */
+html.light-canvas .isl .isl-nav:not([data-sliding]) .isl-nav-item.is-active { --ic-solid: #ffffff; }
+html body .isl .isl-nav-item .isl-nav-icon { color: var(--ic-solid); opacity: 1; filter: none !important; }
