@@ -616,9 +616,9 @@ function NewsStyles() {
       .nws-main{max-width:56rem;margin:0 auto;min-width:0}
       .nws-rail{display:none}
       @media (min-width:1280px){
-        .nws-shell{display:grid;grid-template-columns:minmax(11rem,1fr) minmax(0,50rem) minmax(11rem,1fr);column-gap:1.75rem;align-items:start}
+        .nws-shell{display:grid;grid-template-columns:minmax(16rem,1fr) minmax(0,50rem) minmax(16rem,1fr);column-gap:1.75rem;align-items:start}
         .nws-main{max-width:none;width:100%;margin:0}
-        .nws-rail{display:block;position:sticky;top:5.25rem;width:100%;max-width:15rem;padding-top:0.375rem}
+        .nws-rail{display:block;position:sticky;top:5.25rem;width:100%;max-width:17.5rem;padding-top:0.375rem}
         .nws-rail-l{justify-self:end}
         .nws-rail-r{justify-self:start}
         .nws-strip{display:none}

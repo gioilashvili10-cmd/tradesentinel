@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
+import { Activity, DollarSign, Droplet, Percent } from "lucide-react";
 import { monotonePath } from "@/lib/chart-path";
 import { useMarkets } from "@/lib/news-store";
 import type { NewsEvent, Quote } from "@/lib/news.functions";
@@ -10,52 +11,89 @@ const pctText = (n: number) => `${n > 0.0049 ? "+" : n < -0.0049 ? MINUS : ""}${
 const priceText = (q: Quote) => (q.kind === "yield" ? `${q.price.toFixed(3)}%` : group(q.price, q.price >= 1000 ? 2 : 2));
 const tone = (s: number) => (s > 0 ? "is-up" : s < 0 ? "is-dn" : "");
 
-/** Intraday line with the previous close as a faint dashed reference, so "above / below yesterday" reads at a glance. */
+/** Intraday line over a soft fill of its own colour: green when up on the day, red when down. */
 function Spark({ q }: { q: Quote }) {
-  const W = 64, H = 26, P = 2;
+  const W = 64, H = 30, P = 2;
+  const fill = `mk-fill-${useId().replace(/:/g, "")}`;
   const d = useMemo(() => {
     const v = q.spark;
     if (v.length < 2) return null;
-    const lo = Math.min(...v, q.prev), hi = Math.max(...v, q.prev);
-    const span = hi - lo || 1;
-    const y = (n: number) => P + (1 - (n - lo) / span) * (H - P * 2);
-    const pts = v.map((n, i) => ({ x: P + (i / (v.length - 1)) * (W - P * 2), y: y(n) }));
-    return { path: monotonePath(pts), base: y(q.prev), end: pts[pts.length - 1] };
-  }, [q.spark, q.prev]);
+    const lo = Math.min(...v), hi = Math.max(...v);
+    const range = hi - lo || 1;
+    const pts = v.map((n, i) => ({ x: (i / (v.length - 1)) * W, y: P + (1 - (n - lo) / range) * (H - P * 2 - 3) }));
+    const path = monotonePath(pts);
+    return { path, area: `${path} L ${W} ${H} L 0 ${H} Z` };
+  }, [q.spark]);
   if (!d) return <span className="mk-spark" />;
   return (
-    <svg className={`mk-spark ${tone(sign(q.chg))}`} viewBox={`0 0 ${W} ${H}`} aria-hidden>
-      <line x1={P} x2={W - P} y1={d.base} y2={d.base} className="mk-base" />
-      <path d={d.path} className="mk-line" fill="none" />
-      <circle cx={d.end.x} cy={d.end.y} r={1.9} className="mk-dot" />
+    <svg className={`mk-spark ${tone(sign(q.chg))}`} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden>
+      <defs>
+        <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="currentColor" stopOpacity="0.3" />
+          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={d.area} fill={`url(#${fill})`} />
+      <path d={d.path} className="mk-line" fill="none" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
 
+/** Two bars of bullion, one resting on the other. */
+function Ingots() {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+      <path d="M8.6 5h6.8l2.1 6.2h-11z" />
+      <path d="M3.9 12.8h6.6l1.9 6.2H2z" />
+      <path d="M13.5 12.8h6.6l1.9 6.2H11.6z" />
+    </svg>
+  );
+}
+
+/** The square badge of each ticker: its own colour, with its letters or a plain symbol. */
+const BADGES: Record<string, { bg: string; mark: React.ReactNode }> = {
+  nq: { bg: "#3a78c2", mark: "NQ" },
+  es: { bg: "#d1464b", mark: "ES" },
+  ym: { bg: "#7458c4", mark: "YM" },
+  rty: { bg: "#1f8f83", mark: "RTY" },
+  gold: { bg: "#d29b25", mark: <Ingots /> },
+  cl: { bg: "#111318", mark: <Droplet fill="currentColor" strokeWidth={0} /> },
+  vix: { bg: "#d9662b", mark: <Activity strokeWidth={2.4} /> },
+  dxy: { bg: "#2c8a57", mark: <DollarSign strokeWidth={2.4} /> },
+  tnx: { bg: "#56647a", mark: <Percent strokeWidth={2.4} /> },
+  nvda: { bg: "#5d9a12", mark: "NV" },
+  aapl: { bg: "#2b2d33", mark: "AP" },
+  msft: { bg: "#1873c4", mark: "MS" },
+  amzn: { bg: "#c87a14", mark: "AM" },
+  meta: { bg: "#2f5fd0", mark: "ME" },
+  googl: { bg: "#c24a3a", mark: "GO" },
+  tsla: { bg: "#b92f3a", mark: "TS" },
+};
+
 function Row({ q }: { q: Quote }) {
   const s = sign(q.chg);
-  const range = q.hi > q.lo ? Math.min(1, Math.max(0, (q.price - q.lo) / (q.hi - q.lo))) : 0.5;
+  const badge = BADGES[q.id] ?? { bg: "#56647a", mark: q.label.slice(0, 2) };
+  const change = q.kind === "yield"
+    ? `${q.chg > 0.049 ? "+" : q.chg < -0.049 ? MINUS : ""}${Math.abs(q.chg).toFixed(1)}bp`
+    : `${pctText(q.chg)}%`;
   return (
-    <li className="mk-row" title={`${q.name} · day range ${group(q.lo, 2)} – ${group(q.hi, 2)}`}>
+    <li className="mk-row" title={`${q.name} · day range ${group(q.lo, 2)} – ${group(q.hi, 2)} · vs previous close`}>
+      <i className="mk-badge" style={{ background: badge.bg }} aria-hidden>{badge.mark}</i>
       <div className="mk-id">
         <b>{q.label}</b>
         <span>{q.name}</span>
       </div>
-      <Spark q={q} />
       <div className={`mk-val ${tone(s)}`}>
-        <b>
-          <span>{q.kind === "yield" ? `${q.chg > 0.049 ? "+" : q.chg < -0.049 ? MINUS : ""}${Math.abs(q.chg).toFixed(1)}` : pctText(q.chg)}</span>
-          <small>{q.kind === "yield" ? "bp" : "%"}</small>
-        </b>
-        <span className="mk-px">{priceText(q)}</span>
+        <b><span>{priceText(q)}</span></b>
+        <span className="mk-chg">{change}</span>
       </div>
-      <div className="mk-range" aria-hidden><i style={{ left: `${range * 100}%` }} /></div>
+      <Spark q={q} />
     </li>
   );
 }
 
 function Rail({ title, ids, extra, sortByMove }: { title: string; ids: string[]; extra?: React.ReactNode; sortByMove?: boolean }) {
-  const { quotes, status, at } = useMarkets();
+  const { quotes, status } = useMarkets();
   const list = ids.map((id) => quotes.find((q) => q.id === id)).filter((q): q is Quote => !!q);
   if (sortByMove) list.sort((a, b) => b.chg - a.chg);
   const newest = Math.max(0, ...list.map((q) => q.ts));
@@ -71,13 +109,12 @@ function Rail({ title, ids, extra, sortByMove }: { title: string; ids: string[];
       ) : (
         <p className="mk-empty">{status === "error" ? "Quotes unavailable right now." : "Loading…"}</p>
       )}
-      {list.length > 0 && at > 0 && <p className="mk-foot">vs previous close</p>}
       {extra}
     </section>
   );
 }
 
-export const FuturesRail = () => <Rail title="Futures" ids={["nq", "es", "ym", "rty"]} />;
+export const FuturesRail = () => <Rail title="Futures" ids={["nq", "es", "ym", "rty", "gold", "cl"]} />;
 const MEGACAPS = ["nvda", "aapl", "msft", "amzn", "meta", "googl", "tsla"];
 
 /** One segment per megacap, lit up or down: how broad the move in the Nasdaq leaders really is. */
@@ -96,7 +133,7 @@ function Breadth() {
 }
 
 export const StocksRail = () => <Rail title="Megacaps" ids={MEGACAPS} sortByMove extra={<Breadth />} />;
-export const MacroRail = () => <Rail title="Macro" ids={["vix", "dxy", "tnx", "gold"]} />;
+export const MacroRail = () => <Rail title="Macro" ids={["vix", "dxy", "tnx"]} />;
 
 /** One quiet line for screens too narrow for the side rails. */
 export function MarketStrip() {
@@ -227,41 +264,40 @@ export function SessionsRail() {
 export function MarketStyles() {
   return (
     <style>{`
-      .mk-sec{padding:0 0 1.625rem}
-      .mk-h{display:flex;align-items:center;justify-content:space-between;padding:0 0 0.75rem;font-size:0.65625rem;font-weight:600;letter-spacing:.17em;text-transform:uppercase;color:var(--dim)}
-      .mk-h i{width:0.3125rem;height:0.3125rem;border-radius:6.1875rem;background:rgba(var(--tint-rgb),.25)}
-      .mk-h i.is-live{background:rgb(var(--theme-metric-rgb));box-shadow:0 0 0.5rem rgba(var(--theme-metric-rgb),calc(.7*var(--glow)))}
+      .mk-sec{container-type:inline-size;margin:0 0 0.875rem;padding:0.875rem 0.875rem 0.75rem;border-radius:1rem;border:1px solid var(--line);background:color-mix(in srgb,var(--background) 80%,transparent);box-shadow:0 0.625rem 1.75rem -1rem rgba(0,0,0,.45)}
+      html.light-canvas .mk-sec{background:rgba(255,255,255,.93);border-color:rgba(20,30,50,.07);box-shadow:0 0.625rem 1.75rem -1.125rem rgba(20,30,50,.3)}
+      .mk-sec{--up:var(--theme-gain-rgb,32,170,104)}
+      .mk-h{display:flex;align-items:center;justify-content:space-between;padding:0 0 0.625rem;font-size:0.8125rem;font-weight:700;letter-spacing:-.005em;color:var(--foreground)}
+      .mk-h i{width:0.375rem;height:0.375rem;border-radius:6.1875rem;background:rgba(var(--tint-rgb),.25)}
+      .mk-h i.is-live{background:rgb(var(--up));box-shadow:0 0 0 0.1875rem rgba(var(--up),.18)}
       .mk-list{list-style:none;margin:0;padding:0}
-      .mk-row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 4rem auto;align-items:center;column-gap:0.625rem;padding:0.8125rem 0 0.9375rem;border-top:1px solid var(--line)}
+      .mk-row{display:grid;grid-template-columns:2rem minmax(0,1fr) auto 3.5rem;align-items:center;column-gap:0.5625rem;padding:0.5625rem 0;border-top:1px solid var(--line)}
+      .mk-badge{display:grid;place-items:center;width:2rem;height:2rem;border-radius:0.5rem;color:#fff;font-style:normal;font-size:0.6875rem;font-weight:700;letter-spacing:.01em}
+      .mk-badge svg{width:1.0625rem;height:1.0625rem}
       .mk-id{min-width:0}
-      .mk-id b{display:block;font-size:0.75rem;font-weight:600;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-      .mk-id span{display:block;margin-top:2px;font-size:0.625rem;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-      .mk-val{text-align:right}
-      .mk-val b{display:block;font-size:0.875rem;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;line-height:1.1;color:var(--mute)}
-      .mk-val b small{margin-left:1px;font-size:0.625rem;font-weight:500;opacity:.7}
-      .mk-val.is-up b{color:rgb(var(--theme-metric-rgb))}
-      .mk-val.is-dn b{color:rgb(var(--theme-neg-rgb))}
-      .mk-px{display:block;margin-top:0.25rem;font-size:0.65625rem;color:var(--dim);font-variant-numeric:tabular-nums}
-      .mk-spark{width:4rem;height:1.625rem;flex:none;overflow:visible}
-      .mk-base{stroke:rgba(var(--tint-rgb),.16);stroke-width:1;stroke-dasharray:2 3}
-      .mk-line{stroke:rgba(var(--tint-rgb),.5);stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
-      .mk-dot{fill:rgba(var(--tint-rgb),.7)}
-      .mk-spark.is-up .mk-line{stroke:rgba(var(--theme-metric-rgb),.85)}.mk-spark.is-up .mk-dot{fill:rgb(var(--theme-metric-rgb))}
-      .mk-spark.is-dn .mk-line{stroke:rgba(var(--theme-neg-rgb),.85)}.mk-spark.is-dn .mk-dot{fill:rgb(var(--theme-neg-rgb))}
-      .mk-range{position:absolute;left:0;right:0;bottom:0.4375rem;height:1px;background:linear-gradient(90deg,transparent,rgba(var(--tint-rgb),.1) 12%,rgba(var(--tint-rgb),.1) 88%,transparent);opacity:0;transition:opacity .2s}
-      .mk-range i{position:absolute;top:-2px;width:0.3125rem;height:0.3125rem;margin-left:-2px;border-radius:6.1875rem;background:rgb(var(--theme-ui-rgb))}
-      .mk-row:hover .mk-range{opacity:1}
+      .mk-id b{display:block;font-size:0.8125rem;font-weight:700;line-height:1.15;white-space:nowrap}
+      .mk-id span{display:block;margin-top:1px;font-size:0.65625rem;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .mk-val{text-align:right;font-variant-numeric:tabular-nums}
+      .mk-val b{display:block;font-size:0.8125rem;font-weight:700;letter-spacing:-.01em;line-height:1.15}
+      .mk-chg{display:block;margin-top:1px;font-size:0.6875rem;font-weight:600;color:var(--mute)}
+      .mk-val.is-up .mk-chg{color:rgb(var(--up))}
+      .mk-val.is-dn .mk-chg{color:rgb(var(--theme-neg-rgb))}
+      .mk-spark{width:3.5rem;height:1.875rem;display:block;color:var(--mute)}
+      .mk-spark.is-up{color:rgb(var(--up))}.mk-spark.is-dn{color:rgb(var(--theme-neg-rgb))}
+      .mk-line{stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+      @container (max-width:15rem){.mk-row{grid-template-columns:1.75rem minmax(0,1fr) auto 2.75rem;column-gap:0.4375rem}.mk-badge{width:1.75rem;height:1.75rem;font-size:0.625rem}.mk-spark{width:2.75rem}}
+      @container (max-width:12rem){.mk-row{grid-template-columns:1.75rem minmax(0,1fr) auto}.mk-spark{display:none}}
       .mk-ses{padding:0.875rem 0 0.9375rem;border-top:1px solid var(--line)}
       .mk-ses-top{display:flex;align-items:center;gap:0.5625rem}
       .mk-ses-top i{width:0.3125rem;height:0.3125rem;border-radius:6.1875rem;background:rgba(var(--tint-rgb),.22)}
-      .mk-ses.is-open .mk-ses-top i{background:rgb(var(--theme-metric-rgb));box-shadow:0 0 0.5rem rgba(var(--theme-metric-rgb),calc(.7*var(--glow)))}
+      .mk-ses.is-open .mk-ses-top i{background:rgb(var(--up));box-shadow:0 0 0 0.1875rem rgba(var(--up),.18)}
       .mk-ses-top b{font-size:0.8125rem;font-weight:600;letter-spacing:.01em}
       .mk-ses:not(.is-open) .mk-ses-top b{color:var(--mute)}
       .mk-ses-top span{margin-left:auto;font-size:0.65625rem;color:var(--dim);font-variant-numeric:tabular-nums}
       .mk-ses-sub{margin:0.4375rem 0 0 0.875rem;font-size:0.65625rem;letter-spacing:.01em;color:var(--dim);font-variant-numeric:tabular-nums}
       .mk-ses-bar{height:2px;margin-top:0.625rem;border-radius:6.1875rem;background:var(--line);overflow:hidden}
-      .mk-ses-bar span{display:block;height:100%;border-radius:6.1875rem;background:rgba(var(--theme-metric-rgb),.8)}
-      .mk-breadth{margin-top:0.875rem}.mk-bsegs{display:flex;gap:0.1875rem;margin-bottom:0.5rem}.mk-bsegs i{flex:1;height:0.1875rem;border-radius:2px;background:rgba(255,255,255,.14)}.mk-bsegs i.is-up{background:rgb(var(--theme-metric-rgb))}.mk-bsegs i.is-dn{background:rgb(var(--theme-neg-rgb))}
+      .mk-ses-bar span{display:block;height:100%;border-radius:6.1875rem;background:rgb(var(--up))}
+      .mk-breadth{margin-top:0.875rem}.mk-bsegs{display:flex;gap:0.1875rem;margin-bottom:0.5rem}.mk-bsegs i{flex:1;height:0.1875rem;border-radius:2px;background:rgba(var(--tint-rgb),.14)}.mk-bsegs i.is-up{background:rgb(var(--up))}.mk-bsegs i.is-dn{background:rgb(var(--theme-neg-rgb))}
       .mk-foot{margin:2px 0 0;font-size:0.65625rem;color:var(--dim);letter-spacing:.02em}
       .mk-empty{margin:0;padding:0.875rem 0;font-size:0.75rem;color:var(--dim)}
       .mk-big{display:flex;align-items:baseline;gap:0.625rem;padding:2px 0 1rem}
