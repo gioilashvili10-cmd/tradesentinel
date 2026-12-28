@@ -79,14 +79,18 @@ function CalendarPage() {
     return map;
   }, [monthTrades]);
 
-  const weeks = useMemo(() => buildWeeks(cursor), [cursor]);
   /* weekends only take space when something was actually traded on them */
   const cols = useMemo(() => (monthTrades.some((t) => { const g = new Date(t.datetime).getDay(); return g === 0 || g === 6; }) ? 7 : 5), [monthTrades]);
+  /* a month that starts on a weekend would otherwise open with an empty row */
+  const weeks = useMemo(() => buildWeeks(cursor).filter((w) => w.slice(0, cols).some((c) => c.inMonth)), [cursor, cols]);
   const { greenDays, redDays, dayWinRate } = useMemo(() => {
     let g = 0, r = 0;
     byDay.forEach((v) => { if (v.pnl > 0.005) g++; else if (v.pnl < -0.005) r++; });
     return { greenDays: g, redDays: r, dayWinRate: g + r ? (g / (g + r)) * 100 : null };
   }, [byDay]);
+
+  /* the month's biggest day, for the size bar under each amount */
+  const peak = useMemo(() => Math.max(0, ...Array.from(byDay.values(), (v) => Math.abs(v.pnl))), [byDay]);
 
   const openInfo = openDay ? byDay.get(dayKey(openDay)) : null;
 
@@ -103,6 +107,7 @@ function CalendarPage() {
 
   return (
     <div className="cj relative mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-6xl flex-col px-4 py-6 sm:px-6 sm:py-8 rise-in">
+      <section className="cj-panel cj-hero">
       <div className="cj-topbar">
         <span className="cj-mono cj-dim">P&amp;L Calendar</span>
         <div className="cj-nav">
@@ -155,12 +160,15 @@ function CalendarPage() {
         </div>
       </div>
 
-      <div key={monthLabel} className="cj-board" style={{ "--cols": cols } as CSSProperties}>
+      </section>
+
+      <section className="cj-panel cj-sheet">
+      <div key={monthLabel} className={`cj-board ${cols === 7 ? "is-wide" : ""}`} style={{ "--cols": cols } as CSSProperties}>
         <div className="cj-row cj-dow">
           {DAYS.slice(0, cols).map((d) => (
             <span key={d} className="cj-mono cj-dim">{d}</span>
           ))}
-          <span className="cj-mono cj-dim cj-right">Week</span>
+          <span className="cj-mono cj-dim">Week</span>
         </div>
 
         {weeks.map((week, wi) => {
@@ -176,7 +184,8 @@ function CalendarPage() {
                 const isToday = sameDay(c.date, new Date());
                 const flat = !!info && Math.abs(info.pnl) < 0.005;
                 const positive = !!info && info.pnl > 0;
-                const tone = !info ? "is-empty" : flat ? "is-flat" : positive ? "is-pos" : "is-neg";
+                const future = !info && c.date > new Date();
+                const tone = !info ? (future ? "is-empty is-future" : "is-empty") : flat ? "is-flat" : positive ? "is-pos" : "is-neg";
                 return (
                   <button
                     key={i}
@@ -196,6 +205,7 @@ function CalendarPage() {
                         <span className="cj-mono cj-dim cj-small">
                           {info.count}<span className="cj-long"> trade{info.count === 1 ? "" : "s"}</span><span className="cj-tiny">T</span>
                         </span>
+                        <span className="cj-meter" aria-hidden><i style={{ width: flat || !peak ? "0%" : `${Math.max(12, (Math.abs(info.pnl) / peak) * 100)}%` }} /></span>
                       </span>
                     )}
                   </button>
@@ -219,7 +229,7 @@ function CalendarPage() {
                     </>
                   )}
                 </span>
-                <span className="cj-mono cj-faint cj-tiny-label">{weekTrades.length} trade{weekTrades.length === 1 ? "" : "s"}</span>
+                {weekTrades.length > 0 && <span className="cj-mono cj-faint cj-tiny-label">{weekTrades.length} trade{weekTrades.length === 1 ? "" : "s"}</span>}
               </button>
             </div>
           );
@@ -229,6 +239,7 @@ function CalendarPage() {
       <div className="cj-foot cj-mono cj-dim">
         <span>{byDay.size} trading day{byDay.size === 1 ? "" : "s"} · {monthTrades.length} trade{monthTrades.length === 1 ? "" : "s"}</span>
       </div>
+      </section>
 
       <TradesModal
         open={!!(openDay && openInfo)}
