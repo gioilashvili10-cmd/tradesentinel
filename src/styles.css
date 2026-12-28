@@ -3406,8 +3406,6 @@ html .metric-num.gp-flat { color: var(--theme-text-accent) !important; text-shad
 .gp-pill-neg { background: rgba(var(--theme-neg-rgb), 0.12); color: rgb(var(--theme-neg-rgb)); }
 html body .gp-pill-cta { font-weight: 700; transition: background 200ms, transform 200ms; }
 .gp-pill-cta:hover { background: rgba(var(--theme-ui-rgb), 0.16); transform: translateY(-1px); }
-.gp-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.125rem 0.5rem; margin-top: 0.125rem; font-size: 0.75rem; color: rgba(var(--theme-text-rgb), 0.6); }
-.gp-facts span + span::before { content: "•"; margin-right: 0.5rem; opacity: 0.6; }
 @keyframes gp-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes gp-ping { 0% { transform: scale(0.8); opacity: 0.9; } 100% { transform: scale(3.2); opacity: 0; } }
 

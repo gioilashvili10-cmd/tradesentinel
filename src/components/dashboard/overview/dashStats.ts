@@ -145,18 +145,3 @@ export function strategies(trades: Trade[]): Strategy[] {
     .sort((a, b) => b.pnl - a.pnl)
     .slice(0, 4);
 }
-
-/** The line under the big figure: the run you are on, the deepest dip inside the period, and its best trade. */
-export function periodFacts(all: Trade[], inPeriod: Trade[]) {
-  const newest = decided(all).sort((a, b) => time(b) - time(a));
-  let streak = 0;
-  while (streak < newest.length && newest[streak].status === newest[0].status) streak += 1;
-  let run = 0, peak = 0, drawdown = 0;
-  for (const t of [...inPeriod].sort((a, b) => time(a) - time(b))) {
-    run += t.returned;
-    peak = Math.max(peak, run);
-    drawdown = Math.max(drawdown, peak - run);
-  }
-  const top = inPeriod.reduce<Trade | null>((best, t) => (t.returned > 0 && (!best || t.returned > best.returned) ? t : best), null);
-  return { streak, streakWon: newest[0]?.status === "Win", drawdown, top };
-}
