@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { GroupPnLCard } from "@/components/dashboard/GroupPnLCard";
 import { DashboardOverview } from "@/components/dashboard/overview/DashboardOverview";
+import { TestIntroButton } from "@/components/dashboard/TestIntroButton";
 import { useEffect, useState } from "react";
 import { loadTrades, type Trade } from "@/lib/trades";
 import { onAccountsChange } from "@/lib/accounts";
@@ -40,6 +41,7 @@ function Index() {
           <DashboardOverview trades={trades} />
         </section>
       </div>
+      <TestIntroButton />
     </div>
   );
 }

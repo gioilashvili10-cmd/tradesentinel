@@ -5,13 +5,14 @@ import { getSession, onAuthChange, type Session } from "@/lib/auth";
 import { isOnboardingPending } from "@/lib/onboardingProfile";
 
 export const Route = createFileRoute("/onboarding")({
-  validateSearch: (search: Record<string, unknown>): { restart?: boolean } => (search.restart ? { restart: true } : {}),
+  validateSearch: (search: Record<string, unknown>): { restart?: boolean; test?: boolean } =>
+    search.test ? { test: true } : search.restart ? { restart: true } : {},
   head: () => ({ meta: [{ title: "Set up — Realm" }, { name: "robots", content: "noindex" }] }),
   component: OnboardingPage,
 });
 
 function OnboardingPage() {
-  const { restart } = Route.useSearch();
+  const { restart, test } = Route.useSearch();
   const navigate = useNavigate();
   const [session, setSession] = useState<Session | null>(null);
   useEffect(() => {
@@ -25,11 +26,11 @@ function OnboardingPage() {
   const [allowed, setAllowed] = useState<boolean | null>(null);
   useEffect(() => {
     if (!session || allowed !== null) return;
-    const ok = !!restart || isOnboardingPending(session);
+    const ok = !!restart || !!test || isOnboardingPending(session);
     setAllowed(ok);
     if (!ok) leave();
-  }, [session, allowed, restart, leave]);
+  }, [session, allowed, restart, test, leave]);
 
   if (!session || !allowed) return <div className="ob" />;
-  return <OnboardingFlow key={session.userId} session={session} restart={!!restart} onLeave={leave} />;
+  return <OnboardingFlow key={session.userId} session={session} restart={!!restart} test={!!test} onLeave={leave} />;
 }
