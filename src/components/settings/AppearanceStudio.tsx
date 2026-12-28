@@ -7,6 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { AppearancePreview } from "@/components/settings/AppearancePreview";
 import { BackgroundMediaSection } from "@/components/settings/BackgroundMediaSection";
 import { CardStyles, NumberFonts } from "@/components/settings/DisplaySection";
+import { PaletteFan } from "@/components/settings/PaletteFan";
 import { SavedThemes } from "@/components/settings/SavedThemes";
 import { clearAppBg, setAppBgQuality, setAppBgTemplate, setAppBgUrl, updateAppBg, useAppBg } from "@/lib/app-background";
 import { tuckIsland } from "@/lib/island-tuck";
@@ -62,22 +63,6 @@ const TOPS = ["#f0f4fa", "#f5f4ef", "#141821", "#1c1f26", "#0b1220", "#1a0f24", 
 const BOTTOMS = ["#e1e7f0", "#e7e5df", "#000000", "#08090b", "#050914", "#0d0409", "#0a0a0f"];
 
 /* ---------- building blocks ---------- */
-
-/** A palette as a hand of stitched swatch cards, fanned out, each with its code. */
-function PaletteFan({ colours }: { colours: string[] }) {
-  const mid = (colours.length - 1) / 2;
-  return (
-    <span className="aps-fan" style={{ "--gaps": colours.length - 1 } as CSSProperties}>
-      {colours.map((c, i) => (
-        // --k: places from the middle; --t: the same as -1 … 1, for the tilt and the arc
-        <i key={c} style={{ background: c, color: luminance(c) > 0.35 ? "#262a33" : "#fff", "--k": i - mid, "--t": (i - mid) / mid } as CSSProperties}>
-          <span>#</span>
-          <span>{c.slice(1).toUpperCase()}</span>
-        </i>
-      ))}
-    </span>
-  );
-}
 
 function Colour({ title, desc, value, presets, onChange, dim }: { title: string; desc?: string; value: string; presets: string[]; onChange: (hex: string) => void; dim?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
