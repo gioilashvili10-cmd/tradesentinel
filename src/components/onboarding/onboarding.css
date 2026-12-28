@@ -4,15 +4,13 @@
 html .ob .ob-main { flex-direction: column; justify-content: center; align-items: center; }
 
 /* ---- the openings behind everything ---- */
-.ob-rings { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; animation: ob-fade 1.6s ease both;
-  -webkit-mask-image: radial-gradient(ellipse 62% 70% at 50% 52%, rgba(0, 0, 0, .28) 25%, #000 100%); mask-image: radial-gradient(ellipse 62% 70% at 50% 52%, rgba(0, 0, 0, .28) 25%, #000 100%); }
-.ob-rings svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.ob-rings .ob-turning { animation: ob-turn 140s linear infinite; }
-.ob-rings .ob-turning > g { transition: transform 1.25s cubic-bezier(.6, 0, .18, 1), opacity 1.25s ease; }
-.ob-rings path { fill: none; stroke-linejoin: round; }
-.ob-rings .ob-body { stroke: rgba(255, 255, 255, .026); stroke-width: 30px; }
-.ob-rings .ob-lip { stroke-width: 1.6px; }
-.ob-rings.is-rushing svg { transform: scale(2.6); opacity: 0; transition: transform .7s cubic-bezier(.6, 0, .9, .4), opacity .6s ease .1s; }
+.ob-rings { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; animation: ob-fade 1.6s ease both; }
+.ob-ringlayer { position: absolute; left: 50%; top: 50%; width: 100vmax; height: 100vmax; margin: -50vmax 0 0 -50vmax; transition: transform 1.1s cubic-bezier(.6, 0, .18, 1), opacity 1.1s ease; }
+.ob-ringlayer svg { width: 100%; height: 100%; display: block; overflow: visible; fill: none; stroke-linejoin: round; }
+.ob-rings .ob-body { stroke: rgba(255, 255, 255, .02); stroke-width: 5; }
+.ob-rings .ob-lip { stroke: rgba(255, 255, 255, .16); stroke-width: .34; }
+.ob-rings .ob-lip.is-mint { stroke: rgba(47, 224, 168, .34); }
+.ob-rings.is-rushing { transform: scale(2.6); opacity: 0; transition: transform .7s cubic-bezier(.6, 0, .9, .4), opacity .6s ease .1s; }
 @keyframes ob-fade { from { opacity: 0; } }
 
 /* ---- the mark above the question ---- */
@@ -24,7 +22,7 @@ html .ob .ob-main { flex-direction: column; justify-content: center; align-items
 
 /* ---- the question, a word at a time ---- */
 .ob-title .ob-word { display: inline-block; animation: ob-word .72s cubic-bezier(.16, 1, .3, 1) backwards; animation-delay: calc(90ms + var(--i) * 45ms); }
-@keyframes ob-word { from { opacity: 0; transform: translateY(.55em); filter: blur(.4rem); } }
+@keyframes ob-word { from { opacity: 0; transform: translateY(.55em); } }
 
 /* ---- answers ---- */
 html .ob .ob-opt { position: relative; overflow: hidden; justify-content: flex-start; padding-left: .8125rem; min-height: 4rem; animation-name: ob-card; animation-duration: .6s; }
@@ -58,8 +56,8 @@ html .ob .ob-opt[aria-checked="true"] .ob-ico { color: var(--ob-mint) !important
 .ob-progress i::after { border-radius: inherit; background: linear-gradient(90deg, #1fb987, #9ff5d6); box-shadow: 0 0 .5rem rgba(47, 224, 168, .5); transition-duration: .9s; }
 .ob-progress i:not(.is-on)::after { box-shadow: none; }
 .ob .ob-primary { position: relative; overflow: hidden; }
-.ob .ob-primary:not(:disabled)::after { content: ""; position: absolute; top: -20%; bottom: -20%; width: 2.5rem; left: -4rem; transform: skewX(-22deg); background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .85), transparent); animation: ob-sheen 3.4s ease-in-out .25s infinite; }
-@keyframes ob-sheen { 0% { left: -4rem; } 32%, 100% { left: calc(100% + 2rem); } }
+.ob .ob-primary:not(:disabled)::after { content: ""; position: absolute; top: -20%; bottom: -20%; width: 100%; left: 0; transform: translateX(-130%); background: linear-gradient(112deg, transparent 40%, rgba(255, 255, 255, .85) 50%, transparent 60%); animation: ob-sheen 3.4s ease-in-out .25s infinite; }
+@keyframes ob-sheen { 0% { transform: translateX(-130%); } 32%, 100% { transform: translateX(130%); } }
 
 @media (max-width: 640px) {
   html .ob .ob-main { justify-content: flex-start; }
@@ -70,7 +68,7 @@ html .ob .ob-opt[aria-checked="true"] .ob-ico { color: var(--ob-mint) !important
 }
 @media (max-height: 720px) and (min-width: 641px) { .ob-guide { width: 2.75rem; height: 2.75rem; margin-bottom: .75rem; } }
 @media (prefers-reduced-motion: reduce) {
-  .ob-rings, .ob-rings .ob-turning, .ob-guide, .ob-guide span, .ob-title .ob-word, html .ob .ob-opt, .ob .ob-opt::after, .ob .ob-primary::after { animation: none !important; }
+  .ob-rings, .ob-guide, .ob-guide span, .ob-title .ob-word, html .ob .ob-opt, .ob .ob-opt::after, .ob .ob-primary::after { animation: none !important; }
   .ob .ob-opt[aria-checked="true"]::after, .ob .ob-primary::after { display: none; }
-  .ob-rings .ob-turning > g, .ob-guide img, .ob-mark path { transition: none; }
+  .ob-ringlayer, .ob-guide img, .ob-mark path { transition: none; }
 }

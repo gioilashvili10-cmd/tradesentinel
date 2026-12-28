@@ -3,8 +3,8 @@
  * of the same shape (`open` 0 is the logo as it is; towards 1 it is a thin ring).
  */
 import * as THREE from "three";
-import { radiusAt } from "./outline";
-import { mix } from "./timing";
+import { radiusAt } from "../outline";
+import { mix } from "../timing";
 
 const AROUND = 180; // steps round the outline
 const ACROSS = 36; // steps from the inner edge to the outer one

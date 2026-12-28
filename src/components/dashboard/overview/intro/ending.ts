@@ -11,8 +11,7 @@ import { T, clamp, inOut, mix, out, span, spring } from "./timing";
 const CENTRE = 0.48; // of the screen's height: where the passage was heading
 const DEPTH = 1400; // how strong the perspective is
 const FAR = 9000; // how far off the pieces start
-const RINGS = [-0.2, -0.06, 0.1, 0.28]; // when each last opening sets off, from the cut
-const SVG = "http://www.w3.org/2000/svg";
+const RINGS = [-0.2, 0, 0.22]; // when each last opening sets off, from the cut
 
 /** Arrives a touch past its place and comes back. */
 const arriveBack = (k: number) => 1 + 1.9 * Math.pow(k - 1, 3) + 0.9 * Math.pow(k - 1, 2);
@@ -26,27 +25,16 @@ export function createEnding(root: HTMLElement, stage: HTMLElement, barMarks: HT
   };
   const flash = layer("db-intro-flash");
 
-  const wake = document.createElementNS(SVG, "svg");
-  wake.setAttribute("class", "db-intro-wake");
-  root.appendChild(wake);
   let outline = "";
-  for (let i = 0; i < 120; i++) {
-    const a = (i / 120) * Math.PI * 2, r = radiusAt(a) * 100;
+  for (let i = 0; i < 90; i++) {
+    const a = (i / 90) * Math.PI * 2, r = radiusAt(a) * 100;
     outline += `${i ? "L" : "M"}${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}`;
   }
-  wake.innerHTML = `<defs><linearGradient id="db-wake-body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="hi" /><stop offset="1" class="lo" /></linearGradient></defs>`;
+  // each is drawn once and from then on only moved and resized
   const rings = RINGS.map((_, i) => {
-    const group = document.createElementNS(SVG, "g");
-    for (const part of ["shade", "body", "lip"]) {
-      const path = document.createElementNS(SVG, "path");
-      path.setAttribute("d", `${outline}Z`);
-      path.setAttribute("class", `${part}${i % 2 ? " is-accent" : ""}`);
-      path.setAttribute("vector-effect", "non-scaling-stroke");
-      group.appendChild(path);
-    }
-    group.style.opacity = "0";
-    wake.appendChild(group);
-    return group;
+    const el = layer("db-intro-ring");
+    el.innerHTML = `<svg viewBox="-112 -112 224 224">${["shade", "body", "lip"].map((part) => `<path class="${part}${i % 2 ? " is-accent" : ""}" d="${outline}Z" />`).join("")}</svg>`;
+    return el;
   });
 
   const shown = () => barMarks.find((el) => el.getBoundingClientRect().width > 0) as HTMLImageElement | undefined;
@@ -85,11 +73,12 @@ export function createEnding(root: HTMLElement, stage: HTMLElement, barMarks: HT
       places.set(el, { wait, landed: false });
       set(el, "transform-origin", `${W / 2 - r.left}px ${H * CENTRE - r.top}px`);
       set(el, "transition", "none");
+      set(el, "will-change", "transform"); // its own layer while it is still full size, so it stays sharp when moved
     });
   };
   const fly = (t: number) => {
     places.forEach((place, el) => {
-      if (place.landed || !el.isConnected) return;
+      if (place.landed || !el.isConnected || t < T.cut - 0.12) return;
       const from = T.cut - 0.1 + place.wait * 0.45, k = span(t, from, from + 1.05);
       if (k >= 1) {
         place.landed = true;
@@ -102,12 +91,20 @@ export function createEnding(root: HTMLElement, stage: HTMLElement, barMarks: HT
   };
 
   /* ---- the top bar: a capsule round the mark, which unrolls ---- */
-  const bar = (t: number) => {
+  let measured: { isl: HTMLElement; box: DOMRect; target?: DOMRect; others: HTMLElement[] } | null = null;
+  const measure = () => {
+    const target = shown()?.getBoundingClientRect();
     const isl = shown()?.closest<HTMLElement>(".isl") ?? document.querySelector<HTMLElement>(".isl");
     if (!isl) return null;
-    const box = isl.getBoundingClientRect();
-    const born = span(t, T.pill, T.pill + 0.3), open = inOut(span(t, T.unroll, T.unroll + 0.6));
     const others = Array.from(isl.querySelectorAll<HTMLElement>(".isl-row > :not(.isl-brand):not(.isl-nav), .isl-nav > :not(.isl-thumb), .isl-brand .isl-x-word"));
+    return { isl, box: isl.getBoundingClientRect(), target, others };
+  };
+  const bar = (t: number) => {
+    // early on it is measured again each time, in case the page is still settling
+    if (!measured || t < T.lift - 0.1) measured = measure();
+    if (!measured) return null;
+    const { isl, box, others } = measured;
+    const born = span(t, T.pill, T.pill + 0.3), open = inOut(span(t, T.unroll, T.unroll + 0.6));
     const holder = isl.parentElement;
     if (t >= T.end - 0.02) {
       free(isl);
@@ -119,6 +116,8 @@ export function createEnding(root: HTMLElement, stage: HTMLElement, barMarks: HT
       const x = (box.width - width) / 2, y = (box.height - height) / 2;
       if (holder) set(holder, "filter", "drop-shadow(0 8px 14px rgba(40, 52, 78, 0.22)) drop-shadow(0 1px 1px rgba(40, 52, 78, 0.18))");
       set(isl, "transition", "none");
+      set(isl, "backdrop-filter", "none"); // blurring what is behind while changing shape is heavy
+      set(isl, "-webkit-backdrop-filter", "none");
       set(isl, "clip-path", `inset(${y}px ${x}px round ${height / 2}px)`);
       set(isl, "opacity", born > 0 ? "1" : "0");
       others.forEach((el, i) => {
@@ -130,7 +129,7 @@ export function createEnding(root: HTMLElement, stage: HTMLElement, barMarks: HT
         set(el, "scale", `${k <= 0 ? 0.3 : mix(0.3, 1, spring(k))}`);
       });
     }
-    return { box, born, open };
+    return { box, born, open, target: measured.target };
   };
 
   const docks = (t: number) => {
@@ -158,20 +157,11 @@ export function createEnding(root: HTMLElement, stage: HTMLElement, barMarks: HT
       fly(t);
 
       // the last openings of the passage go by
-      wake.setAttribute("viewBox", `0 0 ${W} ${H}`);
-      const far = Math.hypot(W, H);
-      rings.forEach((group, i) => {
+      rings.forEach((el, i) => {
         const k = span(t, T.cut + RINGS[i], T.cut + RINGS[i] + 1.05);
-        const size = (far * 0.025 * Math.pow(48, k * k * 0.5 + k * 0.5)) / 100;
-        group.style.opacity = `${k <= 0 || k >= 1 ? 0 : Math.min(1, k * 5) * (1 - k * k)}`;
-        group.style.transform = `translate(${W / 2}px, ${cy}px) rotate(${i * 34 + k * 70}deg) scale(${size})`;
-        const [shade, body, lip] = Array.from(group.children) as SVGPathElement[];
-        const wide = 5 + 46 * k * k; // thicker as it nears us
-        shade.style.strokeWidth = `${wide * 1.9}px`;
-        shade.style.transform = `scale(${1 + 6 / (size * 100 + 40)})`;
-        body.style.strokeWidth = `${wide}px`;
-        lip.style.strokeWidth = `${1 + 2.5 * k}px`;
-        lip.style.transform = `scale(${1 - wide / 2 / (size * 100 + wide)})`; // the light sits on the inner edge
+        const size = 0.04 * Math.pow(70, k * k * 0.5 + k * 0.5);
+        el.style.opacity = `${k <= 0 || k >= 1 ? 0 : Math.min(1, k * 5) * (1 - k * k)}`;
+        el.style.transform = `translate(${W / 2}px, ${cy}px) rotate(${i * 40 + k * 70}deg) scale(${size})`;
       });
 
       const state = bar(t);
@@ -179,7 +169,7 @@ export function createEnding(root: HTMLElement, stage: HTMLElement, barMarks: HT
       if (t >= T.cut + 0.6) root.classList.add("is-leaving"); // the dashboard can be used from here on
 
       /* ---- the mark: at us, up to the top, into its place ---- */
-      const target = shown()?.getBoundingClientRect();
+      const target = state?.target?.width ? state.target : undefined;
       const big = clamp(Math.min(W, H) * 0.2, 96, 220);
       mark.style.width = `${big}px`;
       const come = span(t, T.cut - 0.08, T.cut + 0.6), near = come <= 0 ? 0 : spring(come);
@@ -215,7 +205,6 @@ export function createEnding(root: HTMLElement, stage: HTMLElement, barMarks: HT
       const k = size / big, tall = (big * (mark.naturalHeight || 1)) / (mark.naturalWidth || 1);
       mark.style.opacity = `${opacity}`;
       mark.style.transform = `translate(${px - big / 2}px, ${py - tall / 2}px) scale(${k * sx}, ${k * sy}) rotate(${turn}deg)`;
-      mark.style.filter = `drop-shadow(0 ${mix(18, 3, x) / k}px ${mix(26, 3, x) / k}px rgba(10, 14, 28, ${mix(0.34, 0.3, x)}))`;
     },
     /** Leaves the page as it was found. */
     dispose() {

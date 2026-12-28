@@ -1,7 +1,7 @@
 /* the dashboard's opening film (intro.ts) */
 .db-intro { position: fixed; inset: 0; z-index: 2000; cursor: pointer; pointer-events: auto; }
 .db-intro-stage { position: absolute; inset: 0; background: #040507; }
-.db-intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.db-intro video { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
 .db-intro-word { position: absolute; left: 0; right: 0; top: 76%; display: flex; justify-content: center; color: #f4f6fa; font-size: clamp(2.2rem, 4.6vw, 4.4rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.25; pointer-events: none; }
 .db-intro-word span { display: block; opacity: 0; transform-origin: 50% 100%; }
 .db-intro.is-playing .db-intro-word span { animation: db-intro-rise .85s linear calc(1.16s + var(--i) * .05s) forwards, db-intro-drawn .44s cubic-bezier(.55, 0, .85, .35) calc(2.04s + var(--i) * .022s) forwards; }
@@ -22,22 +22,20 @@
   100% { opacity: 0; transform: translate(calc((2 - var(--i)) * .55em), -23vh) scale(.06, .3); }
 }
 .db-intro-skip { position: absolute; right: 1.25rem; bottom: 1rem; color: rgba(255, 255, 255, .38); font-size: .75rem; letter-spacing: .04em; }
-/* the way out (ending.ts): a flash, the last openings going by, and the mark */
-.db-intro-flash, .db-intro-wake { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.db-intro-flash { opacity: 0; background: radial-gradient(circle at 50% 48%, #fff 0%, #f4fffb 30%, rgb(214, 244, 232) 100%); }
+/* the way out (ending.ts): a flash, the last openings going by, and the mark.
+   Only position, size and opacity move, on layers of their own: that is what a modest computer can do smoothly. */
+.db-intro-stage { will-change: transform, opacity; }
+.db-intro-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; will-change: opacity; background: radial-gradient(circle at 50% 48%, #fff 0%, #f4fffb 30%, rgb(214, 244, 232) 100%); }
 .db-intro.is-dim .db-intro-flash { background: radial-gradient(circle 60vmax at 50% 48%, #fff 0%, rgba(var(--film-up, 47, 224, 168), .5) 45%, transparent 100%); }
-.db-intro-wake { overflow: visible; }
-.db-intro-wake path { fill: none; stroke-linejoin: round; }
 /* porcelain on a light page, dark matte on a dark one: the same soft openings, seen from the other side */
-.db-intro-wake .hi { stop-color: #fff; }
-.db-intro-wake .lo { stop-color: #d5ddea; }
-.db-intro-wake .shade { stroke: rgba(40, 52, 78, .085); }
-.db-intro-wake .body { stroke: url(#db-wake-body); }
-.db-intro-wake .lip { stroke: #fff; }
-.db-intro-wake .lip.is-accent { stroke: rgb(var(--film-up, 47, 224, 168)); }
-.db-intro.is-dim .db-intro-wake .hi { stop-color: #3a3f4a; }
-.db-intro.is-dim .db-intro-wake .lo { stop-color: #15171c; }
-.db-intro.is-dim .db-intro-wake .shade { stroke: rgba(0, 0, 0, .45); }
-.db-intro.is-dim .db-intro-wake .lip:not(.is-accent) { stroke: rgba(255, 255, 255, .55); }
-.db-intro-mark { position: absolute; left: 0; top: 0; max-width: none; height: auto; opacity: 0; pointer-events: none; will-change: transform; }
+.db-intro-ring { position: absolute; left: 0; top: 0; width: 70vmax; height: 70vmax; margin: -35vmax 0 0 -35vmax; pointer-events: none; opacity: 0; will-change: transform, opacity; }
+.db-intro-ring svg { width: 100%; height: 100%; display: block; overflow: visible; fill: none; stroke-linejoin: round; }
+.db-intro-ring .shade { stroke: rgba(40, 52, 78, .13); stroke-width: 13; }
+.db-intro-ring .body { stroke: #eef2f8; stroke-width: 7; }
+.db-intro-ring .lip { stroke: #fff; stroke-width: .6; }
+.db-intro-ring .lip.is-accent { stroke: rgb(var(--film-up, 47, 224, 168)); stroke-width: 1; }
+.db-intro.is-dim .db-intro-ring .shade { stroke: rgba(0, 0, 0, .45); }
+.db-intro.is-dim .db-intro-ring .body { stroke: #23262e; }
+.db-intro.is-dim .db-intro-ring .lip:not(.is-accent) { stroke: rgba(255, 255, 255, .55); }
+.db-intro-mark { position: absolute; left: 0; top: 0; max-width: none; height: auto; opacity: 0; pointer-events: none; will-change: transform, opacity; filter: drop-shadow(0 10px 14px rgba(10, 14, 28, .3)); }
 .db-intro.is-leaving { pointer-events: none; }

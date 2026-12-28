@@ -7,7 +7,7 @@ import { createMark, outlinePoints } from "./mark";
 import { BACKDROP, DOOR_FRAGMENT, DOOR_VERTEX } from "./mark-shaders";
 import { FULL } from "./shaders";
 import { disposeScene, type Act, type Stage } from "./studio";
-import { T, clamp, inOut, mix, out, span, spring } from "./timing";
+import { T, clamp, inOut, mix, out, span, spring } from "../timing";
 
 export function createOpening(stage: Stage, inside: THREE.Texture): Act {
   const up = stage.accent;
