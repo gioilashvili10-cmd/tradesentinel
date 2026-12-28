@@ -22,7 +22,7 @@ const STATS = { views: 159_000, likes: 4_800, reposts: 612, replies: 248, saves:
 const CAPTIONS: Record<PostTone, string> = {
   win: "Green day. Followed the plan, took what the market gave. ✅",
   loss: "Red day. Logged it, reviewed it, back tomorrow. 📓",
-  flat: "Flat day. No setup, no trade. That counts too. 🧘",
+  flat: "Break-even. Risk managed, capital intact. On to the next. ⚖️",
 };
 
 type Reply = { name: string; color: string; text: string; likes: number; own?: boolean };
@@ -44,10 +44,10 @@ const REPLIES: Record<PostTone, Reply[]> = {
     { name: "okto", color: "#0e7c86", text: "card looks clean even in red 😅", likes: 45 },
   ],
   flat: [
-    { name: "kairo", color: "#d9822b", text: "no trade days are underrated 🫡", likes: 143 },
-    { name: "mav", color: "#4752c4", text: "discipline > boredom", likes: 77 },
-    { name: "Realm", color: "#fff", text: "capital protected, see you at the open 👋", likes: 98, own: true },
-    { name: "ryn", color: "#1f7a45", text: "wish I could sit on my hands like that 😅", likes: 66 },
+    { name: "kairo", color: "#d9822b", text: "BE is not a loss 🤝", likes: 143 },
+    { name: "mav", color: "#4752c4", text: "moved the stop to entry? smart", likes: 77 },
+    { name: "Realm", color: "#fff", text: "yep, protected it once it moved. ⚖️", likes: 98, own: true },
+    { name: "ryn", color: "#1f7a45", text: "I would've turned that into a red one 😅", likes: 66 },
     { name: "zeno", color: "#c2488a", text: "that card is insane, what journal is it?", likes: 39 },
   ],
 };

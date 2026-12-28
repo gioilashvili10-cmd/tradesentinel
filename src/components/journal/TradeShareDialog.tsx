@@ -833,6 +833,8 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
 
   const resultAmount = pnl ? pnl.amount : Number(trade?.returned ?? 0);
   const isWin = resultAmount >= 0;
+  /* the sample replies: a break-even (marked so, or exactly zero) is neither a win nor a loss */
+  const tone: "win" | "loss" | "flat" = (!pnl && trade?.status === "Break-Even") || Math.abs(resultAmount) < 0.005 ? "flat" : resultAmount > 0 ? "win" : "loss";
   const canvasNode = (
     <canvas
       ref={setCanvasEl}
@@ -896,7 +898,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
             </div>
             {viewMode === "discord" ? (
               <div className="relative min-w-0 lg:min-h-0 lg:flex-1">
-                <DiscordFrame isWin={isWin} panelRef={setPreviewBox}>
+                <DiscordFrame tone={tone} panelRef={setPreviewBox}>
                   {canvasNode}
                 </DiscordFrame>
               </div>
@@ -906,7 +908,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
                   panelRef={setPreviewBox}
                   cardW={canvasW}
                   side={availW >= POST_SIDE_MIN}
-                  tone={resultAmount > 0 ? "win" : resultAmount < 0 ? "loss" : "flat"}
+                  tone={tone}
                   tags={trade?.ticker ? `#${trade.ticker} #futures` : "#daytrading #futures"}
                 >
                   {canvasNode}
