@@ -1,4 +1,5 @@
 import { useLayoutEffect, type RefObject } from "react";
+import { whenBooted } from "@/lib/bootVeil";
 import { queueFilm, releaseScreen, setFilmPlaying, takeFilm } from "@/lib/introFilm";
 import { getActiveUserId } from "@/lib/storage";
 import { playIntro } from "./intro/intro";
@@ -46,21 +47,25 @@ export function useUnfold(wrap: RefObject<HTMLElement | null>, still = false) {
     };
 
     let intro: ReturnType<typeof playIntro> | null = null;
-    if (film) {
-      setFilmPlaying(true);
+    if (film) setFilmPlaying(true);
+    // on a reload the loading cover is still up: come in when it lifts
+    const cancel = whenBooted(() => {
+      if (!film) {
+        releaseScreen();
+        watch();
+        return;
+      }
       // the film brings the cards in itself; only after a skip do they make their usual entrance
       intro = playIntro(
         (skipped) => (skipped ? watch() : cards.forEach((c) => { c.dataset.unfold = "done"; })),
         () => setFilmPlaying(false),
       );
-    } else {
-      releaseScreen();
-      watch();
-    }
+    });
 
     return () => {
       // torn down before a frame was shown (React's double mount in development): let the next mount play it
-      if (intro && !intro.started()) queueFilm(uid!);
+      cancel();
+      if (film && !intro?.started()) queueFilm(uid!);
       else if (intro) setFilmPlaying(false);
       intro?.stop();
       seen?.disconnect();

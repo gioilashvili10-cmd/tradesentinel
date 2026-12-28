@@ -85,6 +85,8 @@ let prefs: AppBgPrefs = BG_DEFAULTS;
 let fileUrl = ""; // object URL of the stored file for this tab
 let fileError = "";
 let loaded = false;
+let settled = false; // the saved background has been looked up (and its file found, if there is one)
+export const isAppBgSettled = () => settled;
 let syncState: BgSync = "idle";
 let syncNote = "";
 let quality: BgQuality = "4k";
@@ -269,7 +271,11 @@ export async function loadAppBg(): Promise<void> {
     prefs = BG_DEFAULTS;
   }
   publish();
-  await reconcile();
+  try {
+    await reconcile();
+  } finally {
+    settled = true;
+  }
   publish();
 }
 

@@ -1,4 +1,5 @@
 
+import { BOOT_SCRIPT, runBootVeil, whenBooted } from "@/lib/bootVeil";
 import { LogoMark } from "@/components/LogoMark";
 import { ConnectionError } from "@/components/ConnectionError";
 import { WelcomeFlow } from "@/components/WelcomeFlow";
@@ -130,6 +131,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     // Runs before the first paint: the page already has this device's background colour while the app is still loading.
     scripts: [
+      // a signed-in reload is covered until the app is complete (see lib/bootVeil.ts)
+      { children: BOOT_SCRIPT },
       {
         children:
           '(function(){try{var p=JSON.parse(localStorage.getItem("ts:theme-prefs:v9")||"null");if(p&&/^#[0-9a-f]{6}$/i.test(p.bgColor)){var r=document.documentElement;r.style.setProperty("--background",p.bgColor);r.style.backgroundColor=p.bgColor}}catch(e){}})();',
@@ -226,6 +229,7 @@ function RootComponent() {
   useEffect(() => { if (ready && !sessionUserId) document.documentElement.removeAttribute("data-entering"); }, [ready, sessionUserId]);
   useEffect(() => { if (sessionUserId) document.documentElement.removeAttribute("data-visitor"); }, [sessionUserId]);
   useEffect(() => { captureAffiliate(); }, []);
+  useEffect(() => runBootVeil(), []);
 
   useAmbientPerf();
 
@@ -432,6 +436,7 @@ function usePreloadPages() {
     const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
     if (net?.saveData || /2g/.test(net?.effectiveType ?? "")) return;
     let i = 0, timer = 0, stopped = false;
+    let off = () => {};
     const next = () => {
       if (stopped || i >= APP_PAGES.length) return;
       const route = (router.routesById as unknown as Record<string, Parameters<typeof router.loadRouteChunk>[0] | undefined>)[APP_PAGES[i++]];
@@ -439,8 +444,8 @@ function usePreloadPages() {
         .catch(() => {}) // it is asked for again when the page is opened
         .finally(() => { timer = window.setTimeout(next, 200); });
     };
-    timer = window.setTimeout(next, 1200);
-    return () => { stopped = true; window.clearTimeout(timer); };
+    off = whenBooted(() => { timer = window.setTimeout(next, 2500); });
+    return () => { stopped = true; off(); window.clearTimeout(timer); };
   }, [router]);
 }
 
