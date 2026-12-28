@@ -97,6 +97,8 @@ html.light-canvas .aps { --aps-bg: #fbfcfe; }
 .aps-pv-scroll { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; outline: none; }
 /* the transform keeps the docks (position: fixed) inside the picture */
 .aps-pv-chrome { position: absolute; inset: 0 0 auto 0; z-index: 30; transform: translateZ(0); pointer-events: none; }
+/* the top bar is a fresh copy after every change: it must not make its entrance again each time */
+.aps-pv-chrome .isl, .aps-pv-chrome .isl * { animation: none !important; transition: none !important; }
 
 /* ---------- the side island ---------- */
 .aps-slot { flex: none; align-self: center; }

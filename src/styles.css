@@ -1805,6 +1805,11 @@ html.tab-hidden *::after {
   backface-visibility: hidden;
 }
 
+/* Set for two frames while the colours change (theme-preferences.tsx), so nothing lags behind. */
+html.theme-snap *,
+html.theme-snap *::before,
+html.theme-snap *::after { transition: none !important; }
+
 /* Performance mode — user toggle (html.perf-lite) or weak-device auto detect.
    Progress/loading indicators are exempt: freezing them would hide async state. */
 html.perf-lite *:not(.animate-spin):not(.animate-pulse):not([data-loading]):not(.isl):not(.isl *),
