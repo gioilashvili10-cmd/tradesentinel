@@ -557,6 +557,8 @@ function drawFooterRow(ctx: Ctx, spec: CardSpec, S: number, g: FootGeom, footer:
     x += text(ctx, S, spec.handle, x, cy + 1, { font, color: "rgba(255,255,255,0.85)", base: "middle", shadow: true }) + gap;
     x += text(ctx, S, "|", x, cy + 1, { font, color: "rgba(255,255,255,0.35)", base: "middle", shadow: true }) + gap;
   }
+  /* the site is a quiet signature: fainter than the handle beside it */
+  ctx.globalAlpha = footer * 0.5;
   ctx.save();
   if (SHADOWS) {
     ctx.shadowColor = "rgba(0,0,0,0.65)";
