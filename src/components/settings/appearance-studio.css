@@ -6,7 +6,8 @@
 html.light-canvas .aps { --aps-bg: #fbfcfe; }
 
 /* the top bar puts itself away first (island-tuck.ts); the window follows it up into the whole screen */
-.aps-overlay { position: fixed; inset: 0; z-index: 60; background: rgba(var(--bg-rgb), .72); animation: aps-fade 260ms ease both; }
+/* no veil over the page: it shows clearly behind the window */
+.aps-overlay { position: fixed; inset: 0; z-index: 60; background: transparent; animation: aps-fade 260ms ease both; }
 .aps-overlay[data-state="closed"] { animation: aps-fade-out 320ms ease both; }
 .aps-float { position: fixed; z-index: 61; inset: 0; display: flex; align-items: stretch; justify-content: center; gap: 0.875rem; padding: 0.875rem 1.25rem; outline: none; animation: aps-rise 420ms var(--aps-ease) both; }
 .aps-float[data-state="closed"] { animation: aps-sink 240ms ease both; pointer-events: none !important; }
@@ -66,8 +67,12 @@ html.light-canvas .aps { --aps-bg: #fbfcfe; }
 .aps-palette-name { display: flex; align-items: center; justify-content: space-between; gap: 0.375rem; height: 1.0625rem; font-size: 0.78125rem; font-weight: 600; }
 .aps-palette-name i { display: grid; flex: none; place-items: center; width: 1rem; height: 1rem; border-radius: 50%; background: var(--aps-ink); color: rgb(var(--bg-rgb)); }
 .aps-palette-name svg { width: 0.625rem; height: 0.625rem; stroke-width: 3.5; }
-.aps-palette-dots { display: flex; gap: 0.375rem; margin-top: 0.5625rem; }
-.aps-palette-dots i { width: 1.5rem; height: 1.5rem; max-width: 18%; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .3); }
+/* the swatch cards: the tile's lower edge crops them, like a hand held just below it */
+.aps-fan { position: relative; display: block; height: 6.25rem; margin: 0.5rem -0.5rem 0; overflow: hidden; container-type: inline-size; }
+.aps-fan i { --step: min(3.5rem, (100% - 6.5rem) / var(--gaps)); position: absolute; top: 0.625rem; left: calc(50% - 2.25rem + var(--k) * var(--step)); display: flex; flex-direction: column; width: 4.5rem; height: 8rem; padding: 0.5rem 0 0 0.25rem; border-radius: 0.625rem; font-style: normal; line-height: 1.2; box-shadow: 0 0 0 1px rgba(127, 127, 127, .28), -0.25rem 0.125rem 0.625rem -0.25rem rgba(0, 0, 0, .45); transform: translateY(calc(var(--t) * var(--t) * 1.125rem)) rotate(calc(var(--t) * 15deg)); }
+.aps-fan i::after { content: ""; position: absolute; inset: 0.1875rem; border: 1px dashed currentColor; border-radius: 0.4375rem; opacity: .24; }
+.aps-fan i span:first-child { font-size: 0.625rem; font-weight: 500; opacity: .65; }
+.aps-fan i span:last-of-type { font-size: min(0.65625rem, 2.65cqi); font-weight: 700; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
 
 .aps-colour { padding: 0.6875rem 0; border-bottom: 1px solid var(--aps-line); transition: opacity 160ms ease; }
 .aps-colour.is-dim { opacity: .45; }

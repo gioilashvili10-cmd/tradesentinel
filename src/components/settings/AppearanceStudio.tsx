@@ -26,6 +26,10 @@ const calm = { appGradient: true, neonGlow: false, glowIntensity: 12, showGrid: 
 const PALETTES: Curated[] = [
   { id: "classic", name: "Realm Classic (Default)", look: FROST_LOOK, ink: "green", dots: ["#1f7161", "#2a8c78", "#e9eef5", "#202a3a", "#0f1522"] },
   {
+    id: "cobalt", name: "Cobalt", ink: "black", dots: ["#000000", "#0a0a0a", "#f3f3f3", "#1e5bff", "#ffffff", "#525252", "#003fa3"],
+    look: { uiAccent: "#1e5bff", metricAccent: "#ffffff", btnAccent: "#1e5bff", negColor: "#f0707a", textColor: "#f3f3f3", bgColor: "#0a0a0a", bgAscent: "#0a0a0a", bgDescent: "#000000", ...calm },
+  },
+  {
     id: "obsidian", name: "Midnight Obsidian", ink: "violet", dots: ["#818cf8", "#4f46e5", "#22d3ee", "#1b1e2e", "#07080c"],
     look: { uiAccent: "#818cf8", metricAccent: "#e8eaf6", btnAccent: "#4f46e5", negColor: "#f0707a", textColor: "#dfe2f0", bgColor: "#07080c", bgAscent: "#121426", bgDescent: "#050609", ...calm },
   },
@@ -58,6 +62,22 @@ const TOPS = ["#f0f4fa", "#f5f4ef", "#141821", "#1c1f26", "#0b1220", "#1a0f24", 
 const BOTTOMS = ["#e1e7f0", "#e7e5df", "#000000", "#08090b", "#050914", "#0d0409", "#0a0a0f"];
 
 /* ---------- building blocks ---------- */
+
+/** A palette as a hand of stitched swatch cards, fanned out, each with its code. */
+function PaletteFan({ colours }: { colours: string[] }) {
+  const mid = (colours.length - 1) / 2;
+  return (
+    <span className="aps-fan" style={{ "--gaps": colours.length - 1 } as CSSProperties}>
+      {colours.map((c, i) => (
+        // --k: places from the middle; --t: the same as -1 … 1, for the tilt and the arc
+        <i key={c} style={{ background: c, color: luminance(c) > 0.35 ? "#262a33" : "#fff", "--k": i - mid, "--t": (i - mid) / mid } as CSSProperties}>
+          <span>#</span>
+          <span>{c.slice(1).toUpperCase()}</span>
+        </i>
+      ))}
+    </span>
+  );
+}
 
 function Colour({ title, desc, value, presets, onChange, dim }: { title: string; desc?: string; value: string; presets: string[]; onChange: (hex: string) => void; dim?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
@@ -161,7 +181,7 @@ function ColoursSection() {
   return (
     <>
       <p className="aps-note">Curated palettes</p>
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid gap-2.5">
         {PALETTES.map((p) => {
           const on = look.pnlInk === p.ink && PALETTE_KEYS.every((k) => prefs[k].toLowerCase() === p.look[k].toLowerCase()) && prefs.appGradient === p.look.appGradient;
           return (
@@ -170,7 +190,7 @@ function ColoursSection() {
                 <span className="truncate">{p.name}</span>
                 {on && <i><Check /></i>}
               </span>
-              <span className="aps-palette-dots">{p.dots.map((c) => <i key={c} style={{ background: c }} />)}</span>
+              <PaletteFan colours={p.dots} />
             </button>
           );
         })}
