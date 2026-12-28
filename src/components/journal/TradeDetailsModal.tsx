@@ -382,7 +382,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                     <span key={i} style={{ width: 1 + (c.charCodeAt(0) % 3), height: `${55 + (c.charCodeAt(0) % 5) * 11}%` }} />
                   ))}
                 </div>
-                <div className="tdn-mut tdn-brand">TRADESENTINEL.CO</div>
+                <div className="tdn-mut tdn-brand">REALMJOURNAL.APP</div>
               </div>
             </aside>
           </div>
