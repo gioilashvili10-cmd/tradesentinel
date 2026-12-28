@@ -6021,6 +6021,22 @@ html.light-canvas .isl .isl-chip:hover, html.light-canvas .isl .isl-chip[data-st
   html:not(.light-canvas) body .isl .isl-nav-item:not(.is-active):hover { background: rgba(255, 255, 255, .08) !important; }
   html:not(.light-canvas) body .isl .isl-user [class*="ring-"] { box-shadow: 0 0 0 0.1875rem rgba(255, 255, 255, .85), 0 0 0 0.25rem rgba(0, 0, 0, .5), 0 0.5rem 0.875rem -0.25rem rgba(0, 0, 0, .8); }
 }
+/* Slimmer and longer: the same bar at about 5/6 of the height, with the pages spread further apart. */
+@media (min-width: 1100px) {
+  html body .isl { padding: 0.22rem; }
+  html body .isl .isl-row { height: 2.45rem; gap: 0.55rem; padding: 0 0.25rem 0 1.25rem; }
+  html body .isl .isl-brand { gap: 0.55rem; }
+  html body .isl .isl-brand .lm-img { width: 1.65rem !important; height: 1.65rem !important; }
+  html body .isl .isl-word { font-size: 1.02rem; }
+  html body .isl .isl-div { height: 1.25rem; margin: 0 1.1rem; }
+  html body .isl .isl-nav { gap: 1.15rem; }
+  html body .isl .isl-nav-item, html body .isl .isl-nav-item:not(.is-active) { height: 2.05rem; min-width: 2.05rem; border-radius: 0.7rem; }
+  html body .isl .isl-nav-icon { width: 1.2rem; height: 1.2rem; }
+  html body .isl .isl-thumb { height: 2.05rem; margin-top: -1.025rem; border-radius: 0.7rem; }
+  html body .isl .isl-chip { height: 1.95rem; min-width: 11rem; justify-content: center; }
+  html body .isl .isl-user { height: 2.1rem; width: 2.1rem; }
+  html body .isl .isl-user .h-7 { width: 1.95rem; height: 1.95rem; }
+}
 /* the wordmark belongs to the wide, always-open bar only; below 1100px the bar stays logo-only */
 @media (max-width: 1099px) { html body .isl .isl-x-word { display: none; } }
 
