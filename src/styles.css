@@ -140,7 +140,10 @@
   html.has-bgmedia [data-sidebar="wrapper"],
   html.has-bgmedia :where(.min-h-screen).bg-background { background-color: transparent !important; background-image: none !important; }
   html.has-bgmedia [data-sidebar="sidebar"] { background-color: rgba(var(--bg-rgb), 0.55) !important; backdrop-filter: blur(0.875rem); }
-  html.has-bgmedia .app-atmosphere { opacity: 0.55; }
+  /* The photo keeps its own colours: the darkening veil is neutral (white on light themes, so dark text stays readable),
+     and the accent-coloured glows that sit behind a plain page are not laid over a picture. */
+  html.light-canvas { --photo-veil: 255, 255, 255; }
+  html.has-bgmedia .app-atmosphere { display: none; }
   .font-mono { font-family: var(--font-sans); font-weight: 800; font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 0, "tnum" 1, "lnum" 1, "kern" 1; letter-spacing: -0.03em; }
   .font-terminal { font-family: var(--font-terminal); font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 1, "tnum" 1, "lnum" 1; }
   .tabular-nums, [class*="tabular-nums"] { font-family: var(--font-sans); font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "zero" 0, "tnum" 1, "lnum" 1, "kern" 1; font-variant-ligatures: none; letter-spacing: -0.02em; }

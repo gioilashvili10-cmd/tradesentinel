@@ -80,7 +80,7 @@ export function BackgroundMediaSection() {
               ) : (
                 <img key={bg.src} src={bg.src} alt="" className="h-full w-full object-cover" style={{ filter: bg.blur ? `blur(${bg.blur / 3}px)` : undefined }} />
               )}
-              <div className="absolute inset-0" style={{ background: `rgba(var(--bg-rgb), ${bg.dim / 100})` }} />
+              <div className="absolute inset-0" style={{ background: `rgba(var(--photo-veil, 0, 0, 0), ${bg.dim / 100})` }} />
               <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-black/80 to-transparent px-3 pb-2 pt-8 text-[0.6875rem] text-white/80">
                 <span className="flex min-w-0 items-center gap-1.5">
                   {bg.kind === "video" ? <Film className="h-3.5 w-3.5 shrink-0" /> : <ImageIcon className="h-3.5 w-3.5 shrink-0" />}

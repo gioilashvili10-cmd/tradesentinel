@@ -47,7 +47,7 @@ export function AppBackdrop() {
         <img key={bg.src} src={bg.src} alt="" draggable={false} decoding="async" style={media}
           onError={() => reportAppBgError("This image couldn’t be loaded. Check the file or link.")} />
       )}
-      <div style={{ position: "absolute", inset: 0, background: `rgba(var(--bg-rgb), ${bg.dim / 100})` }} />
+      <div style={{ position: "absolute", inset: 0, background: `rgba(var(--photo-veil, 0, 0, 0), ${bg.dim / 100})` }} />
       <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at 50% 40%, transparent 45%, rgba(0,0,0,.35) 100%)" }} />
     </div>
   );
