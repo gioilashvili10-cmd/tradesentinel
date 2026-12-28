@@ -22,7 +22,7 @@ type Question =
 
 // steps 2..6; step 1 is the welcome and step 7 the finish
 const QUESTIONS: Question[] = [
-  { key: "discovery_source", multi: false, title: "How did you discover REALM?", options: DISCOVERY, cols: 2 },
+  { key: "discovery_source", multi: false, title: "How did you discover REALM?", options: DISCOVERY, cols: 3 },
   { key: "experience_level", multi: false, title: "How long have you been trading?", options: EXPERIENCE, cols: 2 },
   { key: "markets", multi: true, title: "What markets do you trade?", options: MARKETS, cols: 3 },
   { key: "platforms", multi: true, title: "Which platforms do you currently use?", options: PLATFORMS, cols: 3 },

@@ -11,7 +11,7 @@ const opts = (pairs: [string, string][]): Option[] => pairs.map(([id, label]) =>
 
 export const DISCOVERY = opts([
   ["youtube", "YouTube"], ["tiktok", "TikTok"], ["instagram", "Instagram"], ["x", "X (Twitter)"],
-  ["google", "Google Search"], ["friend", "Friend or Colleague"], ["community", "Trading Community"], ["other", "Other"],
+  ["google", "Google Search"], ["ai", "AI"], ["friend", "Friend or Colleague"], ["community", "Trading Community"], ["other", "Other"],
 ]);
 export const EXPERIENCE = opts([
   ["just_started", "Just getting started"], ["lt_6m", "Less than 6 months"], ["6_12m", "6–12 months"],
@@ -104,7 +104,11 @@ export async function saveOnboarding(
     };
     const request = supabase.from("user_onboarding").upsert(row, { onConflict: "user_id" });
     const slow = new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 8000));
-    const { error } = await Promise.race([request, slow]);
+    let { error } = await Promise.race([request, slow]);
+    // a database that has not had the newest answer added to its list yet turns the whole row down: save the rest
+    if (error?.code === "23514" && row.discovery_source === "ai") {
+      ({ error } = await supabase.from("user_onboarding").upsert({ ...row, discovery_source: null }, { onConflict: "user_id" }));
+    }
     return !error;
   } catch {
     return false;
