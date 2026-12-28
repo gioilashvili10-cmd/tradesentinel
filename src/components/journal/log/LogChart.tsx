@@ -122,7 +122,7 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
 
   const narrow = width > 0 && width < 560;
   // the small chart stays bare: the tools come out with the pencil, or in full screen
-  const rail = railOn ?? (full && !narrow);
+  const rail = full && (railOn ?? !narrow); // the small chart is for looking: every tool is in the big view
   // candles thinner than about 4px lose their bodies: the opening size follows the trade's length and the chart's width
   const room = Math.max(40, ((width || 800) - 74 - (rail ? 40 : 0)) / 4.5);
   // only the sizes these candles can build: nothing finer than they are
@@ -303,6 +303,8 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
   // full screen redraws the chart from scratch: nothing is selected on the new one
   useEffect(() => {
     setSelId(null);
+    setTool(null);
+    setMenu(null);
   }, [full]);
   useEffect(() => {
     if (!full || dialog) return;
@@ -315,7 +317,7 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
   }, [full, dialog, tool, selected, menu]);
 
   const keys = (e: React.KeyboardEvent) => {
-    if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z") return;
+    if (!full || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z") return;
     e.preventDefault();
     if (e.shiftKey) redo();
     else undo();
@@ -344,11 +346,11 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
             </button>
           </>
         )}
-        <button type="button" aria-pressed={rail} onClick={() => setRailOn(!rail)} title="Drawing tools" aria-label="Drawing tools">
-          <PencilRuler />
-        </button>
-        {(full || rail) && (
+        {full && (
           <>
+            <button type="button" aria-pressed={rail} onClick={() => setRailOn(!rail)} title="Drawing tools" aria-label="Drawing tools">
+              <PencilRuler />
+            </button>
             <button type="button" onClick={undo} title="Undo (Ctrl+Z)" aria-label="Undo">
               <Undo2 />
             </button>
@@ -394,8 +396,9 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
             </button>
           </>
         )}
-        <button type="button" className="lc-max" onClick={() => setFull((f) => !f)} title={full ? "Exit full screen (Esc)" : "Full screen"} aria-label={full ? "Exit full screen" : "Full screen"}>
+        <button type="button" className="lc-max" onClick={() => setFull((f) => !f)} data-cta={full ? undefined : true} title={full ? "Exit full screen (Esc)" : "Draw, add indicators and edit the chart"} aria-label={full ? "Exit full screen" : "Full screen"}>
           {full ? <Minimize2 /> : <Maximize2 />}
+          {!full && <span>Full screen</span>}
         </button>
       </div>
 
@@ -443,7 +446,7 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
             syncCross={false}
             tool={tool}
             magnet={magnet}
-            locked={locked}
+            locked={locked || !full}
             hidden={hidden}
             drawings={drawings}
             lines={lines}
@@ -455,7 +458,9 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
             onDrawings={change}
             onToolDone={() => setTool(null)}
             onSelect={setSelId}
-            onContext={(x, y, _price, drawing) => setMenu({ x, y, drawing })}
+            onContext={(x, y, _price, drawing) => {
+              if (full) setMenu({ x, y, drawing });
+            }}
           />
           {selected && !hidden && (
             <div className="lc-style lc-dark">
