@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { loadAppBg, reportAppBgError, useAppBg } from "@/lib/app-background";
+import { keepPlaying } from "@/lib/keep-playing";
 import { useThemePreferences } from "@/lib/theme-preferences";
 
 /** The user's own photo / video behind the whole app (Settings → Appearance → Custom background). */
@@ -18,18 +19,14 @@ export function AppBackdrop() {
     return () => root.classList.remove("has-bgmedia");
   }, [active]);
 
-  // Video: play muted & looping; hold still in performance mode / reduced motion / hidden tab.
+  // Video: play muted & looping, and keep it that way; hold still in performance mode / reduced motion.
   const still = prefs.perfMode || (typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
   useEffect(() => {
     const v = vid.current;
     if (!v || bg.kind !== "video") return;
     v.muted = true;
     if (still) { v.pause(); return; }
-    const go = () => { void v.play().catch(() => undefined); };
-    go();
-    const vis = () => (document.hidden ? v.pause() : go());
-    document.addEventListener("visibilitychange", vis);
-    return () => document.removeEventListener("visibilitychange", vis);
+    return keepPlaying(v);
   }, [bg.kind, bg.src, still]);
 
   if (!active) return null;
@@ -51,7 +48,8 @@ function Layers({ bg, video }: { bg: ReturnType<typeof useAppBg>; video?: React.
     <>
       {bg.kind === "video" ? (
         <video ref={video} key={bg.src} src={bg.src} muted loop playsInline autoPlay={!!video} preload={video ? "auto" : "metadata"} disablePictureInPicture
-          style={media} onError={video ? () => reportAppBgError("This video can’t be played in your browser. Try an MP4 (H.264) or WebM.") : undefined} />
+          style={media} onError={video ? () => reportAppBgError("This video can’t be played in your browser. Try an MP4 (H.264) or WebM.") : undefined}
+          onPlaying={video && bg.error ? () => reportAppBgError("") : undefined} />
       ) : (
         <img key={bg.src} src={bg.src} alt="" draggable={false} decoding="async" style={media}
           onError={video ? () => reportAppBgError("This image couldn’t be loaded. Check the file or link.") : undefined} />

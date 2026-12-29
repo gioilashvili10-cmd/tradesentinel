@@ -19,8 +19,9 @@ const LOOKS: Record<string, { rim: number; bend: number; split: number }> = {
 };
 const CARDS = ":is(.premium-card,.dashboard-widget,.glass-card)";
 const SCOPE = Object.keys(LOOKS).map((k) => `html[data-cards="${k}"] ${CARDS}:not(.cs-stage *), .cs-stage[data-cards="${k}"] ${CARDS}`).join(", ");
-const MAX_W = 760;
-const MAX_H = 420;
+// every card of the dashboard, the widest ones included, gets the lens; only something page-sized is left plain
+const MAX_W = 1800;
+const MAX_H = 900;
 const NS = "http://www.w3.org/2000/svg";
 
 export function lensSupported(): boolean {
