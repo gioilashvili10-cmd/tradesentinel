@@ -1,21 +1,24 @@
 /** Pure geometry + rendering helpers for the drawing board (no React). */
 
-export type Tool = "select" | "hand" | "pen" | "highlighter" | "line" | "arrow" | "rect" | "ellipse" | "text" | "eraser" | "capture";
+export type Tool = "select" | "hand" | "pen" | "highlighter" | "line" | "arrow" | "rect" | "ellipse" | "text" | "eraser" | "capture" | "candle";
 export type Size = "s" | "m" | "l" | "xl";
 export type Dash = "solid" | "dashed" | "dotted";
 
 export const STROKE_PX: Record<Size, number> = { s: 2, m: 4, l: 7, xl: 11 };
 export const FONT_PX: Record<Size, number> = { s: 20, m: 28, l: 44, xl: 68 };
 
-type Base = { id: string; color: string; size: Size; locked?: boolean };
+/** `group`: pieces stamped together (a swing point, a fair value gap) select and move as one. */
+type Base = { id: string; color: string; size: Size; locked?: boolean; group?: string };
 export type PenShape = Base & { type: "pen"; pts: [number, number][]; hl?: boolean; dash?: Dash };
 /** `bend` = how far (world px, signed, along the segment normal) the curve bulges away from the straight line. */
 export type LineShape = Base & { type: "line" | "arrow"; x1: number; y1: number; x2: number; y2: number; dash?: Dash; bend?: number };
 export type BoxShape = Base & { type: "rect" | "ellipse"; x: number; y: number; w: number; h: number; fill: boolean; dash?: Dash };
 /** `fs` overrides the preset font size once a text box has been resized by hand. */
 export type TextShape = Base & { type: "text"; x: number; y: number; text: string; fs?: number };
-export type ImageShape = { id: string; color: string; size: Size; locked?: boolean; /** when it was dropped on the board (ms) */ t?: number; type: "image"; x: number; y: number; w: number; h: number; src: string };
-export type Shape = PenShape | LineShape | BoxShape | TextShape | ImageShape;
+export type ImageShape = { id: string; color: string; size: Size; locked?: boolean; group?: string; /** when it was dropped on the board (ms) */ t?: number; type: "image"; x: number; y: number; w: number; h: number; src: string };
+/** x/y/w/h is the box from the high to the low; `top`/`bot` are the body's edges as fractions of h. `color` fills the body. */
+export type CandleShape = Base & { type: "candle"; x: number; y: number; w: number; h: number; top: number; bot: number; bull: boolean; border: string; wick: string };
+export type Shape = PenShape | LineShape | BoxShape | TextShape | ImageShape | CandleShape;
 
 export type Cam = { x: number; y: number; z: number };
 
@@ -120,6 +123,7 @@ export function boxOf(s: Shape, padded = true): Box {
     case "rect":
     case "ellipse":
     case "image":
+    case "candle":
       return normBox(s);
     case "text": {
       const m = measureText(s.text, fontPx(s));
@@ -183,6 +187,12 @@ export function hitShape(s: Shape, x: number, y: number, tol: number): boolean {
       const d = Math.sqrt(nx * nx + ny * ny);
       if (s.fill) return d <= 1 + tol / Math.min(rx, ry);
       return Math.abs(d - 1) * Math.min(rx, ry) <= tol + STROKE_PX[s.size] / 2;
+    }
+    case "candle": {
+      const mid = s.x + s.w / 2;
+      const onWick = Math.abs(x - mid) <= tol + 2 && y >= s.y - tol && y <= s.y + s.h + tol;
+      const onBody = x >= s.x - tol && x <= s.x + s.w + tol && y >= s.y + s.h * s.top - tol && y <= s.y + s.h * s.bot + tol;
+      return onWick || onBody;
     }
     case "image":
     case "text": {
@@ -300,6 +310,28 @@ export function drawShape(
       ctx.setLineDash([]);
       return;
     }
+    case "candle": {
+      const mid = s.x + s.w / 2;
+      const bt = s.y + s.h * s.top;
+      const bh = Math.max(1.5, s.h * (s.bot - s.top));
+      ctx.setLineDash([]);
+      ctx.lineCap = "butt";
+      ctx.lineJoin = "miter";
+      // the wick is drawn in two parts, so it never shows through the body
+      ctx.strokeStyle = resolveColor(s.wick, dark);
+      ctx.lineWidth = Math.max(1.5, s.w * 0.1);
+      ctx.beginPath();
+      ctx.moveTo(mid, s.y);
+      ctx.lineTo(mid, bt);
+      ctx.moveTo(mid, bt + bh);
+      ctx.lineTo(mid, s.y + s.h);
+      ctx.stroke();
+      ctx.fillRect(s.x, bt, s.w, bh);
+      ctx.strokeStyle = resolveColor(s.border, dark);
+      ctx.lineWidth = Math.min(Math.max(1, s.w * 0.08), bh);
+      ctx.strokeRect(s.x + ctx.lineWidth / 2, bt + ctx.lineWidth / 2, s.w - ctx.lineWidth, bh - ctx.lineWidth);
+      return;
+    }
     case "text": {
       const fs = fontPx(s);
       ctx.font = `${fs}px ${FONT_FAMILY}`;
@@ -383,7 +415,8 @@ export function scaleShape(s: Shape, sx: number, sy: number, ox: number, oy: num
       };
     case "rect":
     case "ellipse":
-    case "image": {
+    case "image":
+    case "candle": {
       const nb = normBox(s);
       return { ...s, x: X(nb.x), y: Y(nb.y), w: nb.w * sx, h: nb.h * sy };
     }
@@ -394,12 +427,26 @@ export function scaleShape(s: Shape, sx: number, sy: number, ox: number, oy: num
   }
 }
 
-export type HandleId = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "p1" | "p2" | "mid";
+export type HandleId = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "p1" | "p2" | "mid" | "hi" | "lo" | "bt" | "bb" | "cw";
 export type Handle = { id: HandleId; x: number; y: number };
 
 /** Which resize handles to show for a selection. */
-export function handlesFor(sel: Shape[]): Handle[] {
+export function handlesFor(sel: Shape[], off = 0): Handle[] {
   if (sel.length === 0) return [];
+  if (sel.length === 1 && sel[0].type === "candle") {
+    const c = sel[0];
+    const mid = c.x + c.w / 2;
+    const bt = c.y + c.h * c.top;
+    const bb = c.y + c.h * c.bot;
+    // wick handles stand a little off the tips (`off`), so they never hide under the body's handles
+    return [
+      { id: "bt", x: mid, y: bt },
+      { id: "bb", x: mid, y: bb },
+      { id: "hi", x: mid, y: c.y - off },
+      { id: "lo", x: mid, y: c.y + c.h + off },
+      { id: "cw", x: c.x + c.w, y: (bt + bb) / 2 },
+    ];
+  }
   if (sel.length === 1 && (sel[0].type === "line" || sel[0].type === "arrow")) {
     const l = sel[0];
     const c = lineCurve(l);
@@ -441,6 +488,11 @@ export const HANDLE_CURSOR: Record<HandleId, string> = {
   p1: "crosshair",
   p2: "crosshair",
   mid: "grab",
+  hi: "ns-resize",
+  lo: "ns-resize",
+  bt: "ns-resize",
+  bb: "ns-resize",
+  cw: "ew-resize",
 };
 
 export function boxesOverlap(a: Box, b: Box): boolean {
