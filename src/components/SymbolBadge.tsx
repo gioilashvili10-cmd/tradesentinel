@@ -18,13 +18,12 @@ function Ingots() {
   );
 }
 
-/** An oil barrel with a drop cut out of it: crude. */
-function Barrel() {
+/** Crude's mark: a white drop on a near-black disc. */
+function OilDrop() {
   return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-      <rect x="4.6" y="1.8" width="14.8" height="2.6" rx="1.3" />
-      <rect x="4.6" y="19.6" width="14.8" height="2.6" rx="1.3" />
-      <path fillRule="evenodd" d="M6 5.3h12c1.200 2.100 1.800 4.300 1.800 6.700s-.6 4.600-1.800 6.700H6c-1.200-2.100-1.800-4.300-1.800-6.700S4.800 7.400 6 5.300zM12 7.400c-1.900 2.400-3.100 4.300-3.100 5.900a3.100 3.100 0 0 0 6.200 0c0-1.600-1.200-3.500-3.100-5.900z" />
+    <svg viewBox="0 0 120 120" aria-hidden>
+      <circle cx="60" cy="60" r="59" fill="#090a0c" stroke="rgba(255,255,255,0.16)" strokeWidth="3" />
+      <path d="M60 20C60 20 36.500 51.500 36.500 70.500C36.500 83.500 47 94 60 94S83.500 83.500 83.500 70.500C83.500 51.500 60 20 60 20Z" fill="#fff" />
     </svg>
   );
 }
@@ -65,7 +64,7 @@ const BADGES: Record<string, Badge> = {
   RTY: RUSSELL, M2K: RUSSELL, RUT: RUSSELL,
   GC: GOLD, MGC: GOLD,
   SI: icon(<Ingots />, "#97a1b2"),
-  CL: icon(<Barrel />, "#e2743b"),
+  CL: { shape: "round", mark: <OilDrop /> },
   NG: icon(<Flame fill="currentColor" strokeWidth={0} />, "#2f7de0"),
   VIX: mono("cboe.png", undefined, "wide"),
   "^VIX": mono("cboe.png", undefined, "wide"),
