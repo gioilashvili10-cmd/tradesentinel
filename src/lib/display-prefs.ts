@@ -141,7 +141,7 @@ function sanitize(raw: unknown): DisplayPrefs {
     cardRadius: r.cardRadius ? within(r.cardRadius, CARD_RADIUS.min, CARD_RADIUS.max, 0) : 0,
     cardFrost: within(r.cardFrost, 0, 100, DEFAULTS.cardFrost),
     cardDepth: r.cardDepth === "flat" || r.cardDepth === "elevated" ? r.cardDepth : DEFAULTS.cardDepth,
-    density: r.density === "compact" || r.density === "spacious" ? r.density : DEFAULTS.density,
+    density: DEFAULTS.density, // the size setting was removed: an old "compact" or "spacious" choice no longer applies
     sideDocks: r.sideDocks !== false,
     barOpen: r.barOpen === true,
   };

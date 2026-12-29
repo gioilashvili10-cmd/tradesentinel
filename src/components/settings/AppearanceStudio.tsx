@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { CaseSensitive, Check, Image as ImageIcon, LayoutGrid, Layers, Loader2, Palette, Pipette, RotateCcw, X } from "lucide-react";
+import { CaseSensitive, Check, Image as ImageIcon, Layers, Loader2, Palette, Pipette, RotateCcw, X } from "lucide-react";
 import { ProGate } from "@/components/ProGate";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
@@ -176,23 +176,6 @@ function CardsSection() {
   );
 }
 
-function LayoutSection() {
-  const { prefs: look, update } = useDisplayPrefs();
-  return (
-    <>
-      <Line title="Density" desc="Size of text, cards and spacing">
-        <Segments label="Density" value={look.density} onChange={(density) => update({ density })} options={[{ id: "compact", name: "Compact" }, { id: "comfortable", name: "Default" }, { id: "spacious", name: "Spacious" }]} />
-      </Line>
-      <Line title="Dashboard side panels" desc="The two panels at the screen edges">
-        <Switch checked={look.sideDocks} onCheckedChange={(sideDocks) => update({ sideDocks })} aria-label="Dashboard side panels" />
-      </Line>
-      <Line title="Keep the top bar open" desc="Show every page icon without hovering">
-        <Switch checked={look.barOpen} onCheckedChange={(barOpen) => update({ barOpen })} aria-label="Keep the top bar open" />
-      </Line>
-    </>
-  );
-}
-
 function TypeSection() {
   const { prefs: look, update } = useDisplayPrefs();
   return (
@@ -208,8 +191,15 @@ function TypeSection() {
 
 function EffectsSection() {
   const { prefs, setPrefs } = useThemePreferences();
+  const { prefs: look, update } = useDisplayPrefs();
   return (
     <>
+      <Line title="Dashboard side panels" desc="The two panels at the screen edges">
+        <Switch checked={look.sideDocks} onCheckedChange={(sideDocks) => update({ sideDocks })} aria-label="Dashboard side panels" />
+      </Line>
+      <Line title="Keep the top bar open" desc="Show every page icon without hovering">
+        <Switch checked={look.barOpen} onCheckedChange={(barOpen) => update({ barOpen })} aria-label="Keep the top bar open" />
+      </Line>
       <Line title="Performance mode" desc="Stops ambient motion and blur. This device only.">
         <Switch checked={prefs.perfMode} onCheckedChange={(perfMode) => setPrefs({ perfMode })} aria-label="Performance mode" />
       </Line>
@@ -229,9 +219,8 @@ function EffectsSection() {
 const SECTIONS = [
   { id: "colours", name: "Color Palettes", icon: Palette, body: ColoursSection },
   { id: "cards", name: "Card Styles & Depth", icon: Layers, body: CardsSection },
-  { id: "layout", name: "Layout & Density", icon: LayoutGrid, body: LayoutSection },
   { id: "type", name: "Typography & Numbers", icon: CaseSensitive, body: TypeSection },
-  { id: "effects", name: "Background & Effects", icon: ImageIcon, body: EffectsSection },
+  { id: "effects", name: "Background & Layout", icon: ImageIcon, body: EffectsSection },
 ] as const;
 
 /* ---------- the side island ---------- */
