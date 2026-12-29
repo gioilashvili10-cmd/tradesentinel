@@ -50,7 +50,10 @@ function Ingots() {
   );
 }
 
-/** The square badge of each ticker: its own colour, with its letters or a plain symbol. */
+/** A company's own mark (public/tickers). */
+const Logo = ({ id }: { id: string }) => <img src={`/tickers/${id}.svg`} alt="" draggable={false} />;
+
+/** The square badge of each ticker: the company's mark, or the contract's letters or symbol on its own colour. */
 const BADGES: Record<string, { bg: string; mark: React.ReactNode }> = {
   nq: { bg: "#3a78c2", mark: "NQ" },
   es: { bg: "#d1464b", mark: "ES" },
@@ -61,13 +64,13 @@ const BADGES: Record<string, { bg: string; mark: React.ReactNode }> = {
   vix: { bg: "#d9662b", mark: <Activity strokeWidth={2.4} /> },
   dxy: { bg: "#2c8a57", mark: <DollarSign strokeWidth={2.4} /> },
   tnx: { bg: "#56647a", mark: <Percent strokeWidth={2.4} /> },
-  nvda: { bg: "#5d9a12", mark: "NV" },
-  aapl: { bg: "#2b2d33", mark: "AP" },
-  msft: { bg: "#1873c4", mark: "MS" },
-  amzn: { bg: "#c87a14", mark: "AM" },
-  meta: { bg: "#2f5fd0", mark: "ME" },
-  googl: { bg: "#c24a3a", mark: "GO" },
-  tsla: { bg: "#b92f3a", mark: "TS" },
+  nvda: { bg: "#76b900", mark: <Logo id="nvda" /> },
+  aapl: { bg: "#0b0b0d", mark: <Logo id="aapl" /> },
+  msft: { bg: "#ffffff", mark: <Logo id="msft" /> },
+  amzn: { bg: "#232f3e", mark: <Logo id="amzn" /> },
+  meta: { bg: "#ffffff", mark: <Logo id="meta" /> },
+  googl: { bg: "#ffffff", mark: <Logo id="googl" /> },
+  tsla: { bg: "#cc0000", mark: <Logo id="tsla" /> },
 };
 
 function Row({ q }: { q: Quote }) {
@@ -274,6 +277,8 @@ export function MarketStyles() {
       .mk-row{display:grid;grid-template-columns:2rem minmax(0,1fr) auto 3.5rem;align-items:center;column-gap:0.5625rem;padding:0.5625rem 0;border-top:1px solid var(--line)}
       .mk-badge{display:grid;place-items:center;width:2rem;height:2rem;border-radius:0.5rem;color:#fff;font-style:normal;font-size:0.6875rem;font-weight:700;letter-spacing:.01em}
       .mk-badge svg{width:1.0625rem;height:1.0625rem}
+      .mk-badge img{width:1.25rem;height:1.25rem;object-fit:contain}
+      .mk-badge{box-shadow:inset 0 0 0 1px rgba(20,30,50,.1)}
       .mk-id{min-width:0}
       .mk-id b{display:block;font-size:0.8125rem;font-weight:700;line-height:1.15;white-space:nowrap}
       .mk-id span{display:block;margin-top:1px;font-size:0.65625rem;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
