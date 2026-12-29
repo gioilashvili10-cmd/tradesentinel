@@ -114,14 +114,11 @@ export const revokeUserAccess = createServerFn({ method: "POST" })
         })
         .eq("id", sub.id);
 
-      // Upstream: cancel with the payment provider right away (best-effort; skip on error, e.g. for an old Paddle row)
+      // Upstream: cancel in Creem right away (best-effort; an older row from another provider has nothing to call)
       try {
-        const { whopFetch } = await import("@/lib/whop.server");
         const { creemFetch, isCreemCustomer } = await import("@/lib/creem.server");
-        const id = encodeURIComponent(sub.paddle_subscription_id);
-        const res = isCreemCustomer(sub.paddle_customer_id)
-          ? await creemFetch(`/v1/subscriptions/${id}/cancel`, { method: "POST", body: JSON.stringify({ mode: "immediate" }) })
-          : await whopFetch(`/memberships/${id}/cancel`, { method: "POST", body: JSON.stringify({}) });
+        if (!isCreemCustomer(sub.paddle_customer_id)) continue;
+        const res = await creemFetch(`/v1/subscriptions/${encodeURIComponent(sub.paddle_subscription_id)}/cancel`, { method: "POST", body: JSON.stringify({ mode: "immediate" }) });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         paddleCanceled++;
       } catch (e) {

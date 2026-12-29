@@ -5,10 +5,8 @@ import { DEFINITION, jsonLd, organizationLd, softwareLd, SITE } from "@/lib/seo"
 import { getSession } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { LightLanding } from "@/components/landing/light/LightLanding";
-import { WHOP, type PayProvider } from "@/lib/pay-provider.functions";
-import { usePayProvider } from "@/lib/use-pay-provider";
 
-const faqFor = (pay: PayProvider): { q: string; a: string }[] => [
+const FAQ: { q: string; a: string }[] = [
             { q: "What is Realm?", a: DEFINITION },
             {
               q: "Does Realm import or sync trades from my broker automatically?",
@@ -36,7 +34,7 @@ const faqFor = (pay: PayProvider): { q: string; a: string }[] => [
             },
             {
               q: "How does billing work?",
-              a: `Payments are processed securely by our payment partner, ${pay.name}. You'll receive a receipt by email, and the final price, including any applicable taxes, is shown before you confirm.`,
+              a: "Payments are processed securely by our payment partner, Creem. You'll receive a receipt by email, and the final price, including any applicable taxes, is shown before you confirm.",
             },
             {
               q: "Do you offer refunds?",
@@ -51,42 +49,38 @@ const faqFor = (pay: PayProvider): { q: string; a: string }[] => [
 /** A price that glides from its old value to the new one (a plain rAF tween; no animation library needed). */
 
 export const Route = createFileRoute("/")({
-  head: ({ matches }) => {
-    const faq = faqFor((matches[0]?.loaderData as PayProvider | undefined) ?? WHOP);
-    return {
-      meta: [
-        { property: "og:type", content: "website" },
-        { property: "og:url", content: "https://tradesentinel.co" },
-        { property: "og:image", content: "https://tradesentinel.co/og-image.png" },
-        { property: "og:image:width", content: "1200" },
-        { property: "og:image:height", content: "630" },
-        { name: "twitter:card", content: "summary_large_image" },
-        { name: "twitter:image", content: "https://tradesentinel.co/og-image.png" },
-        { title: "Realm — Trading Journal & Performance Analytics" },
-        { name: "description", content: "Realm is a trading journal for futures, forex, stocks and crypto. Log trades, see results in R, review setups and psychology. Free to start." },
-        { property: "og:title", content: "Realm — Trading Journal & Performance Analytics" },
-        { property: "og:description", content: "A trading journal and performance analytics app for disciplined traders. Free to start." },
-        { property: "og:site_name", content: "Realm" },
-        { name: "twitter:title", content: "Realm — Trading Journal & Performance Analytics" },
-        { name: "twitter:description", content: "A trading journal and performance analytics app for disciplined traders. Free to start." },
-      ],
-      scripts: [
-        jsonLd(
-          organizationLd,
-          { "@type": "WebSite", "@id": `${SITE}/#website`, url: `${SITE}/`, name: "Realm", publisher: { "@id": `${SITE}/#org` } },
-          softwareLd,
-          { "@type": "FAQPage", mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
-        ),
-      ],
-      links: [{ rel: "canonical", href: "https://tradesentinel.co" }, { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" }],
-    };
-  },
+  head: () => ({
+    meta: [
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://tradesentinel.co" },
+      { property: "og:image", content: "https://tradesentinel.co/og-image.png" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: "https://tradesentinel.co/og-image.png" },
+      { title: "Realm — Trading Journal & Performance Analytics" },
+      { name: "description", content: "Realm is a trading journal for futures, forex, stocks and crypto. Log trades, see results in R, review setups and psychology. Free to start." },
+      { property: "og:title", content: "Realm — Trading Journal & Performance Analytics" },
+      { property: "og:description", content: "A trading journal and performance analytics app for disciplined traders. Free to start." },
+      { property: "og:site_name", content: "Realm" },
+      { name: "twitter:title", content: "Realm — Trading Journal & Performance Analytics" },
+      { name: "twitter:description", content: "A trading journal and performance analytics app for disciplined traders. Free to start." },
+    ],
+    scripts: [
+      jsonLd(
+        organizationLd,
+        { "@type": "WebSite", "@id": `${SITE}/#website`, url: `${SITE}/`, name: "Realm", publisher: { "@id": `${SITE}/#org` } },
+        softwareLd,
+        { "@type": "FAQPage", mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
+      ),
+    ],
+    links: [{ rel: "canonical", href: "https://tradesentinel.co" }, { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" }],
+  }),
   component: Landing,
 });
 
 function Landing() {
   const navigate = useNavigate();
-  const pay = usePayProvider();
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => setSignedIn(Boolean(data.session)));
@@ -160,7 +154,7 @@ function Landing() {
   return (
     <LightLanding
       signedIn={signedIn}
-      faq={faqFor(pay)}
+      faq={FAQ}
       freeAccountLimit={FREE_ACCOUNT_LIMIT}
       pendingPlan={pendingPlan}
       onStart={goStart}

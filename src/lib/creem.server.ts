@@ -1,11 +1,14 @@
 import { PRICES, CARD_TRIAL_DAYS } from "@/lib/billing";
-import type { PlanKey } from "@/lib/whop.server";
 
 /**
- * Creem (payments) — server side only. It takes over from Whop as soon as BOTH secrets are set in the server
- * environment: CREEM_API_KEY and CREEM_WEBHOOK_SECRET. Until then every new checkout still goes to Whop.
+ * Creem (payments) — server side only. Checkout opens once BOTH secrets are set in the server environment:
+ * CREEM_API_KEY and CREEM_WEBHOOK_SECRET. The keys never reach the browser.
  * Products are looked up by price + period + trial days, so no product ids need to be copied around.
  */
+export const SITE_URL = (process.env.SITE_URL || "https://tradesentinel.co").replace(/\/+$/, "");
+
+export type PlanKey = "monthly_trial" | "monthly" | "yearly";
+
 const base = () => (process.env.CREEM_API_URL || "https://api.creem.io").replace(/\/+$/, "");
 
 const apiKey = () => process.env.CREEM_API_KEY?.trim() ?? "";
@@ -17,7 +20,7 @@ export function creemOn(): boolean {
   return !key.startsWith("creem_test_") || Boolean(process.env.CREEM_API_URL);
 }
 
-/** Creem customer ids start with `cust_`; rows with any other buyer id belong to Whop. */
+/** Creem customer ids start with `cust_`. Rows with any other buyer id are left over from an earlier provider. */
 export const isCreemCustomer = (id: string | null | undefined): boolean => Boolean(id?.startsWith("cust_"));
 
 export async function creemFetch(path: string, init?: RequestInit): Promise<Response> {

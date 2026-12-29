@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { CARD_TRIAL_FROM } from "@/lib/billing";
-import { SITE_URL, resolvePlanId, whopFetch, type PlanKey } from "@/lib/whop.server";
-import { creemFetch, creemOn, resolveProductId } from "@/lib/creem.server";
+import { SUPPORT_EMAIL } from "@/lib/legal";
+import { SITE_URL, creemFetch, creemOn, resolveProductId, type PlanKey } from "@/lib/creem.server";
 
 type CheckoutCycle = "monthly" | "yearly";
 
@@ -86,45 +86,8 @@ export const createCheckout = createServerFn({ method: "POST" })
     const trialEligible = data.cycle === "monthly" && !profile?.has_used_trial && (subs ?? []).length === 0 && createdMs >= CARD_TRIAL_FROM;
     const key: PlanKey = data.cycle === "yearly" ? "yearly" : trialEligible ? "monthly_trial" : "monthly";
     const affiliate = typeof data.affiliate === "string" && /^[A-Za-z0-9_.-]{2,40}$/.test(data.affiliate) ? data.affiliate : undefined;
-    const startsWithTrial = key === "monthly_trial";
-    if (creemOn()) {
-      const email = typeof context.claims.email === "string" ? context.claims.email : undefined;
-      const url = await creemCheckout(key, context.userId, email, affiliate);
-      return { alreadyActive: false as const, url, startsWithTrial, billingCycle: data.cycle };
-    }
-
-    let planId: string;
-    try {
-      planId = await resolvePlanId(key);
-    } catch (e) {
-      console.error("resolvePlanId failed:", e);
-      throw new Error(`Plans: ${(e as Error).message}`);
-    }
-
-    let res: Response;
-    try {
-      res = await whopFetch("/checkout_configurations", {
-      method: "POST",
-      body: JSON.stringify({
-        mode: "payment",
-        variant_id: planId,
-        redirect_url: `${SITE_URL}/thank-you`,
-        metadata: { user_id: context.userId, plan: key },
-        ...(affiliate ? { affiliate_code: affiliate } : {}),
-      }),
-      });
-    } catch (e) {
-      console.error("Whop checkout configuration request failed:", e);
-      throw new Error(`Checkout request: ${(e as Error).message}`);
-    }
-    if (!res.ok) {
-      const body = (await res.text()).slice(0, 240);
-      console.error("Whop checkout configuration failed:", res.status, body);
-      throw new Error(`Checkout (HTTP ${res.status}): ${body}`);
-    }
-    const cfg = (await res.json()) as { purchase_url?: string; id?: string };
-    const raw = cfg.purchase_url || (cfg.id ? `/checkout/${cfg.id}/` : "");
-    if (!raw) throw new Error("Could not start checkout. Please try again.");
-    const url = /^https?:\/\//.test(raw) ? raw : `https://whop.com${raw.startsWith("/") ? "" : "/"}${raw}`;
-    return { alreadyActive: false as const, url, startsWithTrial, billingCycle: data.cycle };
+    if (!creemOn()) throw new Error(`Payments are not available right now. Please try again later, or write to ${SUPPORT_EMAIL}.`);
+    const email = typeof context.claims.email === "string" ? context.claims.email : undefined;
+    const url = await creemCheckout(key, context.userId, email, affiliate);
+    return { alreadyActive: false as const, url, startsWithTrial: key === "monthly_trial", billingCycle: data.cycle };
   });

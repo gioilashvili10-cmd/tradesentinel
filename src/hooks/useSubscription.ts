@@ -29,7 +29,7 @@ export type SubscriptionState = {
   currentPeriodEnd?: string | null;
   nextBilledAt?: string | null;
   cancelAtPeriodEnd?: boolean;
-  /** Whop membership id (the column keeps its legacy name). */
+  /** Creem subscription id (the column keeps its legacy name). */
   paddleSubscriptionId?: string | null;
   priceId?: string | null;
   hasUsedTrial: boolean;

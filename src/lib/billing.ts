@@ -1,4 +1,4 @@
-/** Billing constants shared by the browser and the server. Payments run through Creem, or Whop until Creem's keys are set (live only). */
+/** Billing constants shared by the browser and the server. Payments run through Creem (live only). */
 
 export type BillingEnv = "live";
 export const getBillingEnvironment = (): BillingEnv => "live";

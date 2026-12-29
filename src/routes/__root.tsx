@@ -35,7 +35,6 @@ import { useAmbientPerf } from "@/hooks/use-ambient-perf";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { SuspendedScreen } from "@/components/SuspendedScreen";
 import { captureAffiliate } from "@/lib/affiliate";
-import { getPayProvider, WHOP } from "@/lib/pay-provider.functions";
 import { SubscriptionGate } from "@/components/SubscriptionGate";
 import { useIsBanned } from "@/hooks/use-is-banned";
 import { getSession, onAuthChange, startAuthSync, type Session } from "@/lib/auth";
@@ -182,10 +181,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: appCss },
     ],
   }),
-  // read once per visit (it only changes with a server setting); a failure must never take the page down
-  loader: () => getPayProvider().catch(() => WHOP),
-  staleTime: Infinity,
-  preloadStaleTime: Infinity,
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
