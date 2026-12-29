@@ -974,6 +974,13 @@ export function DrawBoard() {
   const onContextMenu = (e: React.MouseEvent<HTMLCanvasElement>) => {
     e.preventDefault();
     if (dragRef.current || (e.ctrlKey && toolRef.current !== "select")) return; // Ctrl-click on a Mac: attaching, not a menu
+    // with a tool in hand the right button only puts it down; the menu belongs to Select
+    if (toolRef.current !== "select") {
+      setMenu(null);
+      setTool("select");
+      requestDraw();
+      return;
+    }
     const p = toWorld(e);
     const hit = hitTop(p.x, p.y);
     const lockedHit = hit ? null : hitTop(p.x, p.y, undefined, true);
@@ -1338,6 +1345,7 @@ export function DrawBoard() {
     const cam = camRef.current;
     const t = toolRef.current;
 
+    if (e.pointerType === "mouse" && e.button === 2) return; // handled by onContextMenu
     if (e.button === 1 || spaceRef.current || t === "hand") {
       cv.setPointerCapture(e.pointerId);
       cv.style.cursor = "grabbing";
@@ -2282,7 +2290,7 @@ export function DrawBoard() {
                 ["Arrows", "Nudge (Shift = ×10)"],
                 ["0 / 1", "Fit to content (or selection)"],
                 ["F", "Full screen"],
-                ["Right-click", "Context menu (paste, lock, export…)"],
+                ["Right-click", "Put the tool down; with Select, the menu (paste, lock, export…)"],
                 ["Scroll / Ctrl+Scroll", "Pan / Zoom · pinch on touch"],
               ] as const).map(([k, d]) => (
                 <div key={k} className="contents">
