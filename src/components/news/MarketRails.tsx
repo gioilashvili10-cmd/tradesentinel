@@ -242,7 +242,8 @@ export function MarketStyles() {
       .mk-h i{width:0.375rem;height:0.375rem;border-radius:6.1875rem;background:rgba(var(--tint-rgb),.25)}
       .mk-h i.is-live{background:rgb(var(--up));box-shadow:0 0 0 0.1875rem rgba(var(--up),.18)}
       .mk-list{list-style:none;margin:0;padding:0}
-      .mk-row{display:grid;grid-template-columns:2rem minmax(0,1fr) auto 3.5rem;align-items:center;column-gap:0.5625rem;padding:0.5625rem 0;border-top:1px solid var(--line)}
+      .mk-row{display:grid;grid-template-columns:1.375rem 3.875rem 4.25rem minmax(0,1fr);align-items:center;column-gap:0.5rem;padding:0.5625rem 0;border-top:1px solid var(--line)}
+      .mk-row .sym{width:1.375rem;height:1.375rem;font-size:0.5625rem}
       .mk-id{min-width:0}
       .mk-id b{display:block;font-size:0.8125rem;font-weight:700;line-height:1.15;white-space:nowrap}
       .mk-id span{display:block;margin-top:1px;font-size:0.65625rem;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -251,11 +252,11 @@ export function MarketStyles() {
       .mk-chg{display:block;margin-top:1px;font-size:0.6875rem;font-weight:600;color:var(--mute)}
       .mk-val.is-up .mk-chg{color:rgb(var(--up))}
       .mk-val.is-dn .mk-chg{color:rgb(var(--theme-neg-rgb))}
-      .mk-spark{width:3.5rem;height:1.875rem;display:block;color:var(--mute)}
+      .mk-spark{width:100%;height:2.25rem;display:block;color:var(--mute)}
       .mk-spark.is-up{color:rgb(var(--up))}.mk-spark.is-dn{color:rgb(var(--theme-neg-rgb))}
       .mk-line{stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
-      @container (max-width:15rem){.mk-row{grid-template-columns:1.75rem minmax(0,1fr) auto 2.75rem;column-gap:0.4375rem}.mk-row .sym{width:1.75rem;height:1.75rem;font-size:0.625rem}.mk-spark{width:2.75rem}}
-      @container (max-width:12rem){.mk-row{grid-template-columns:1.75rem minmax(0,1fr) auto}.mk-spark{display:none}}
+      @container (max-width:15rem){.mk-row{grid-template-columns:1.25rem minmax(0,1fr) auto 3.25rem;column-gap:0.4375rem}.mk-row .sym{width:1.25rem;height:1.25rem}}
+      @container (max-width:12rem){.mk-row{grid-template-columns:1.25rem minmax(0,1fr) auto}.mk-spark{display:none}}
       .mk-ses{padding:0.875rem 0 0.9375rem;border-top:1px solid var(--line)}
       .mk-ses-top{display:flex;align-items:center;gap:0.5625rem}
       .mk-ses-top i{width:0.3125rem;height:0.3125rem;border-radius:6.1875rem;background:rgba(var(--tint-rgb),.22)}
