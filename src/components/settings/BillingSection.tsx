@@ -77,7 +77,9 @@ export function BillingSection() {
 
   const handleManage = async () => {
     // Pre-open a blank tab synchronously to avoid popup blockers after await.
-    const win = window.open("about:blank", "_blank", "noopener,noreferrer");
+    // (not "noopener": that makes window.open return nothing, which left an empty tab behind)
+    const win = window.open("about:blank", "_blank");
+    if (win) win.opener = null;
     setBusy(true);
     try {
       const { url } = await openBillingPortal({

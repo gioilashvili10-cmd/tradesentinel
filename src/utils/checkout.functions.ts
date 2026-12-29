@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { CARD_TRIAL_FROM } from "@/lib/billing";
 import { SITE_URL, resolvePlanId, whopFetch, type PlanKey } from "@/lib/whop.server";
+import { creemFetch, creemOn, resolveProductId } from "@/lib/creem.server";
 
 type CheckoutCycle = "monthly" | "yearly";
 
@@ -18,6 +19,39 @@ function hasActiveAccess(sub: { status: string | null; next_billed_at: string | 
   const withinPeriod = endTime === null || (Number.isFinite(endTime) && endTime > Date.now());
   if ((sub.status === "active" || sub.status === "trialing" || sub.status === "past_due") && withinPeriod) return true;
   return sub.status === "canceled" && Boolean(endTime && endTime > Date.now());
+}
+
+/** The Creem payment page for one plan. */
+async function creemCheckout(key: PlanKey, userId: string, email: string | undefined, affiliate: string | undefined): Promise<string> {
+  let productId: string;
+  try {
+    productId = await resolveProductId(key);
+  } catch (e) {
+    console.error("resolveProductId failed:", e);
+    throw new Error(`Plans: ${(e as Error).message}`);
+  }
+  const create = (code: string | undefined) =>
+    creemFetch("/v1/checkouts", {
+      method: "POST",
+      body: JSON.stringify({
+        product_id: productId,
+        success_url: `${SITE_URL}/thank-you`,
+        metadata: { user_id: userId, plan: key },
+        ...(email ? { customer: { email } } : {}),
+        ...(code ? { affiliate_code: code } : {}),
+      }),
+    });
+  let res = await create(affiliate);
+  // Creem refuses a checkout with an unknown affiliate code: an old or mistyped link must not stop the sale.
+  if (affiliate && res.status === 400) res = await create(undefined);
+  if (!res.ok) {
+    const body = (await res.text()).slice(0, 240);
+    console.error("Creem checkout failed:", res.status, body);
+    throw new Error(`Checkout (HTTP ${res.status}). Please try again, or contact support.`);
+  }
+  const { checkout_url } = (await res.json()) as { checkout_url?: string };
+  if (!checkout_url) throw new Error("Could not start checkout. Please try again.");
+  return checkout_url;
 }
 
 /**
@@ -51,6 +85,14 @@ export const createCheckout = createServerFn({ method: "POST" })
     const createdMs = profile?.created_at ? new Date(profile.created_at).getTime() : 0;
     const trialEligible = data.cycle === "monthly" && !profile?.has_used_trial && (subs ?? []).length === 0 && createdMs >= CARD_TRIAL_FROM;
     const key: PlanKey = data.cycle === "yearly" ? "yearly" : trialEligible ? "monthly_trial" : "monthly";
+    const affiliate = typeof data.affiliate === "string" && /^[A-Za-z0-9_.-]{2,40}$/.test(data.affiliate) ? data.affiliate : undefined;
+    const startsWithTrial = key === "monthly_trial";
+    if (creemOn()) {
+      const email = typeof context.claims.email === "string" ? context.claims.email : undefined;
+      const url = await creemCheckout(key, context.userId, email, affiliate);
+      return { alreadyActive: false as const, url, startsWithTrial, billingCycle: data.cycle };
+    }
+
     let planId: string;
     try {
       planId = await resolvePlanId(key);
@@ -59,7 +101,6 @@ export const createCheckout = createServerFn({ method: "POST" })
       throw new Error(`Plans: ${(e as Error).message}`);
     }
 
-    const affiliate = typeof data.affiliate === "string" && /^[A-Za-z0-9_.-]{2,40}$/.test(data.affiliate) ? data.affiliate : undefined;
     let res: Response;
     try {
       res = await whopFetch("/checkout_configurations", {
@@ -85,5 +126,5 @@ export const createCheckout = createServerFn({ method: "POST" })
     const raw = cfg.purchase_url || (cfg.id ? `/checkout/${cfg.id}/` : "");
     if (!raw) throw new Error("Could not start checkout. Please try again.");
     const url = /^https?:\/\//.test(raw) ? raw : `https://whop.com${raw.startsWith("/") ? "" : "/"}${raw}`;
-    return { alreadyActive: false as const, url, startsWithTrial: key === "monthly_trial", billingCycle: data.cycle };
+    return { alreadyActive: false as const, url, startsWithTrial, billingCycle: data.cycle };
   });

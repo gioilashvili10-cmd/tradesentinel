@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalPageLayout } from "@/components/LegalPageLayout";
 import { LEGAL_UPDATED, SUPPORT_EMAIL } from "@/lib/legal";
+import { usePayProvider } from "@/lib/use-pay-provider";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
@@ -20,6 +21,7 @@ export const Route = createFileRoute("/privacy")({
 });
 
 function PrivacyPage() {
+  const pay = usePayProvider();
   return (
     <LegalPageLayout
       title="Privacy Notice"
@@ -65,7 +67,7 @@ function PrivacyPage() {
         </li>
       </ul>
       <p>
-        Payment-card details are collected directly by our payment partner, Whop, and are not
+        Payment-card details are collected directly by our payment partner, {pay.name}, and are not
         stored by Sentinel Ltd.
       </p>
 
@@ -97,7 +99,7 @@ function PrivacyPage() {
           (application hosting, database, storage, and email delivery).
         </li>
         <li>
-          <strong>Whop</strong>, our payment partner, for payments, subscription management and
+          <strong>{pay.name}</strong>, our payment partner, for payments, subscription management and
           receipts.
         </li>
         <li>

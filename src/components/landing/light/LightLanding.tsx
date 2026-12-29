@@ -15,6 +15,8 @@ import { Snowfall } from "../Snowfall";
 import { VerifiedSeal } from "@/components/VerifiedSeal";
 import "./light.css";
 import { HeroArt } from "./HeroArt";
+import { SUPPORT_EMAIL } from "@/lib/legal";
+import { usePayProvider } from "@/lib/use-pay-provider";
 
 export interface FaqItem { q: string; a: string }
 export type PlanId = "pro_monthly" | "pro_yearly";
@@ -65,6 +67,7 @@ function useTween(target: number, ms = 600) {
 }
 
 export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onStart, onLogin, onStartTrial }: Props) {
+  const pay = usePayProvider();
   const root = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState(false);
   const [active, setActive] = useState("");
@@ -349,7 +352,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
                 <div id="es-sec-pop" className="es-sec-pop" role="dialog" aria-label="Why your payment is safe">
                   <h3>Why your payment is safe</h3>
                   <ul>
-                    <li><b>Handled by Whop.</b> Payments are processed by our payment partner, Whop. They handle the transaction and send your receipt.</li>
+                    <li><b>Handled by {pay.name}.</b> Payments are processed by our payment partner, {pay.name}. They handle the transaction and send your receipt.</li>
                     <li><b>Your card never touches us.</b> Card details go straight into the payment partner's checkout. We never see or store them.</li>
                     <li><b>14-day money-back guarantee.</b> Request a full refund within 14 days of your order. It goes back to your original payment method, with no questions about trading results.</li>
                     <li><b>Cancel any time.</b> From your account settings, and you keep access until the end of the period you paid for. New accounts try Pro free for {CARD_TRIAL_DAYS} days: a card is required, nothing is charged during the trial, and cancelling before it ends costs nothing.</li>
@@ -370,7 +373,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
               <h2 id="es-trust" data-rv style={{ marginTop: 16 }}>Paying a new tool should feel <em className="ser">safe.</em></h2>
               <div className="es-trust" data-rv>
                 {[
-                  { t: "Secure payment partner", d: "Payments are processed by Whop. They handle the transaction and send your receipt." },
+                  { t: "Secure payment partner", d: `Payments are processed by ${pay.name}. They handle the transaction and send your receipt.` },
                   { t: "Your card never touches us", d: "Card details go straight into our payment partner's encrypted checkout. We never see or store them." },
                   { t: "14-day money-back guarantee", d: "Not for you? Request a full refund within 14 days of purchase. No questions about trading results." },
                   { t: "Your Realm stays private", d: "Encrypted in transit, isolated per account with row-level access control. We do not sell personal data." },
@@ -449,7 +452,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
           </p>
           <div className="es-copy">
             <span>© {new Date().getFullYear()} Sentinel Ltd. Realm: trade with discipline.</span>
-            <span>Sentinel Ltd., Aghmasheneblis 44, Kobuleti, Georgia. Payments are processed by Whop.</span>
+            <span>Sentinel Ltd., Aghmasheneblis 44, Kobuleti, Georgia. Payments are processed by {pay.name}. Support: <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></span>
           </div>
         </div>
       </footer>

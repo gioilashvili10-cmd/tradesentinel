@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalPageLayout } from "@/components/LegalPageLayout";
-import { SUPPORT_EMAIL } from "@/lib/legal";
+import { LEGAL_UPDATED, SUPPORT_EMAIL } from "@/lib/legal";
+import { usePayProvider } from "@/lib/use-pay-provider";
 
 export const Route = createFileRoute("/refunds")({
   head: () => ({
@@ -20,12 +21,13 @@ export const Route = createFileRoute("/refunds")({
 });
 
 function RefundsPage() {
+  const pay = usePayProvider();
   return (
     <LegalPageLayout
       title="Refund Policy"
       subtitle="Our trial, cancellation, and refund terms for Realm subscriptions."
       icon="refunds"
-      lastUpdated="December 29, 2026"
+      lastUpdated={LEGAL_UPDATED}
     >
       <p>
         This page is maintained by <strong>Sentinel Ltd.</strong> and describes the refund policy for
@@ -49,7 +51,7 @@ function RefundsPage() {
 
       <h2 className="text-xl font-semibold text-foreground">How to request a refund</h2>
       <p>
-        Refunds are issued through our payment partner, <strong>Whop</strong>. To request a refund, write to
+        Refunds are issued through our payment partner, <strong>{pay.name}</strong>. To request a refund, write to
         Sentinel Ltd. at the address below{SUPPORT_EMAIL ? <> or email <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary hover:underline">{SUPPORT_EMAIL}</a></> : null}
         {" "}from the email address you used at checkout, and we will arrange the refund.
       </p>

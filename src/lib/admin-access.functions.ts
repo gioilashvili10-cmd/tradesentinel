@@ -94,7 +94,7 @@ export const revokeUserAccess = createServerFn({ method: "POST" })
     // 2) Cancel any active subscription rows (locally + upstream best-effort)
     const { data: subs } = await supabaseAdmin
       .from("subscriptions")
-      .select("id, paddle_subscription_id, environment, status")
+      .select("id, paddle_subscription_id, paddle_customer_id, environment, status")
       .eq("user_id", data.userId);
 
     let paddleCanceled = 0;
@@ -114,10 +114,14 @@ export const revokeUserAccess = createServerFn({ method: "POST" })
         })
         .eq("id", sub.id);
 
-      // Upstream: cancel in Whop right away (best-effort; skip on error, e.g. for an old Paddle row)
+      // Upstream: cancel with the payment provider right away (best-effort; skip on error, e.g. for an old Paddle row)
       try {
         const { whopFetch } = await import("@/lib/whop.server");
-        const res = await whopFetch(`/memberships/${encodeURIComponent(sub.paddle_subscription_id)}/cancel`, { method: "POST", body: JSON.stringify({}) });
+        const { creemFetch, isCreemCustomer } = await import("@/lib/creem.server");
+        const id = encodeURIComponent(sub.paddle_subscription_id);
+        const res = isCreemCustomer(sub.paddle_customer_id)
+          ? await creemFetch(`/v1/subscriptions/${id}/cancel`, { method: "POST", body: JSON.stringify({ mode: "immediate" }) })
+          : await whopFetch(`/memberships/${id}/cancel`, { method: "POST", body: JSON.stringify({}) });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         paddleCanceled++;
       } catch (e) {
