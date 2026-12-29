@@ -6485,7 +6485,7 @@ html body .tdn .tdn-key-danger, html body .tdn .tdn-key-danger svg { color: rgb(
 }
 
 .tdn-id { display: flex; align-items: center; gap: 1rem; margin-top: 1rem; }
-.tdn-coin { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: 1.125rem; box-shadow: var(--n-up-sm); flex: none; }
+.tdn-coin { display: grid; place-items: center; width: 3rem; height: 3rem; flex: none; }
 .tdn-name { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem; }
 .tdn-name h2 { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; }
 .tdn-sub { font-size: 0.8125rem; }
@@ -6820,15 +6820,20 @@ html[data-boot="on"] body *, html[data-boot="on"] body *::before, html[data-boot
 @media (prefers-reduced-motion: reduce) { html[data-boot]::after { animation: none !important; } }
 
 /* ---------- Symbol badges (components/SymbolBadge) ---------- */
-.sym { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; overflow: hidden; border-radius: 0.5rem; font-style: normal; font-size: 0.6875rem; font-weight: 800; letter-spacing: 0; text-transform: uppercase; box-shadow: inset 0 0 0 1px rgba(20, 30, 50, 0.1); }
-.sym > img { width: 64%; height: 64%; object-fit: contain; }
-.sym.sym-lg { width: 2.75rem; height: 2.75rem; border-radius: 0.8125rem; font-size: 0.8125rem; }
-.sym.is-fill > img { width: 100%; height: 100%; object-fit: cover; }
-.sym > svg { width: 55%; height: 55%; }
-.sym-pair { position: relative; width: 82%; height: 82%; }
-.sym-pair img { position: absolute; width: 68%; height: 68%; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1.5px #e9edf3; }
-.sym-pair img:first-child { left: 0; top: 0; }
+.sym { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; font-style: normal; font-size: 0.75rem; font-weight: 800; letter-spacing: -0.01em; text-transform: uppercase; }
+.sym > img, .sym > .sym-mono { width: 84%; height: 84%; object-fit: contain; }
+.sym.is-wide > img, .sym.is-wide > .sym-mono { width: 100%; height: 100%; }
+.sym.is-round > img { width: 92%; height: 92%; border-radius: 50%; object-fit: cover; }
+.sym > .sym-mono { background: currentColor; mask-position: center; mask-size: contain; mask-repeat: no-repeat; -webkit-mask-position: center; -webkit-mask-size: contain; -webkit-mask-repeat: no-repeat; }
+.sym.sym-lg { width: 2.75rem; height: 2.75rem; font-size: 0.875rem; }
+.sym > svg { width: 76%; height: 76%; }
+.sym-pair { position: relative; width: 100%; height: 100%; }
+.sym-pair img { position: absolute; width: 68%; height: 68%; border-radius: 50%; object-fit: cover; }
+/* the first flag gives way where the second lies on it, so the gap is right on any background */
+.sym-pair img:first-child { left: 0; top: 0; -webkit-mask-image: radial-gradient(57.4% 57.4% at 97% 97%, transparent 99%, #000 100%); mask-image: radial-gradient(57.4% 57.4% at 97% 97%, transparent 99%, #000 100%); }
 .sym-pair img:last-child { right: 0; bottom: 0; }
 
-/* A firm's own logo: most are drawn in white, so on a light page it sits on a dark tile. */
-html.light-canvas .firm-mark.has-logo:not([data-firm="lucid"]) { background: #14161c; padding: 0.1875rem; }
+/* A firm's own logo stands bare; a white one swaps to its dark-ink twin on a light page. */
+.firm-mark > .firm-ink { display: none; }
+html.light-canvas .firm-mark > .firm-own { display: none; }
+html.light-canvas .firm-mark > .firm-ink { display: block; }

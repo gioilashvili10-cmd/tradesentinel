@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { firmById } from "@/lib/prop-firms";
 
+/** Firms whose logo is drawn in white: they have a dark-ink twin (<id>-ink.png) for the light theme. */
+const INK = new Set(["alpha", "apex", "ftmo", "fundednext", "the5ers", "topstep", "tpt", "tradeify"]);
+
 /**
  * A firm's mark. If a logo file exists at /firms/<id>.svg (or .png) it is used; otherwise a quiet monogram tile in the
  * firm's accent colour. Drop official logo files into public/firms/ and they appear everywhere with no code change.
@@ -19,12 +22,15 @@ export function FirmMark({ id, size = 36, className = "" }: { id?: string; size?
       aria-hidden
     >
       {ext ? (
-        <img
-          src={`/firms/${firm.id}.${ext}`}
-          alt=""
-          className="h-full w-full object-contain"
-          onError={() => setExt(ext === "png" ? "svg" : null)}
-        />
+        <>
+          <img
+            src={`/firms/${firm.id}.${ext}`}
+            alt=""
+            className={`h-full w-full object-contain ${INK.has(firm.id) ? "firm-own" : ""}`}
+            onError={() => setExt(ext === "png" ? "svg" : null)}
+          />
+          {INK.has(firm.id) && <img src={`/firms/${firm.id}-ink.png`} alt="" className="firm-ink h-full w-full object-contain" />}
+        </>
       ) : (
         <>
           <span className="font-semibold tracking-tight text-foreground/90" style={{ fontSize: size * 0.36, fontFamily: '"Instrument Serif", ui-serif, serif', letterSpacing: "-0.02em" }}>
