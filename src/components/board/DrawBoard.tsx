@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useLayoutEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { getActiveUserId, syncedSet } from "@/lib/storage";
 import { boardStamp, downloadBoard, uploadBoard } from "@/lib/boardCloud";
@@ -752,6 +752,55 @@ export function DrawBoard() {
     }
     requestDraw();
   };
+
+  // ── the view follows the typing ──
+  const textRef = useRef<HTMLTextAreaElement | null>(null);
+  const typedRef = useRef(false);
+  /** Pans so that the text cursor stays clear of the side panels, the island and the bottom bar. The page never scrolls. */
+  const followCaret = () => {
+    const ed = editingRef.current;
+    const el = textRef.current;
+    if (!ed || !el) return;
+    const cam = camRef.current;
+    const { w, h } = sizeRef.current;
+    const px = fontPx(ed);
+    const lines = ed.text.slice(0, el.selectionStart).split("\n");
+    const last = lines[lines.length - 1];
+    const x = (ed.x + (last ? measureText(last, px).w : 0)) * cam.z + cam.x;
+    const top = (ed.y + (lines.length - 1) * px * LINE_HEIGHT) * cam.z + cam.y;
+    const bottom = top + px * LINE_HEIGHT * cam.z;
+    const right = w - (w >= 900 ? 340 : 24);
+    // coming back to the start of a line, it lands clear of the panels on the left
+    const dx = x > right ? right - x : x < 24 ? (w >= 900 ? 370 : 24) - x : 0;
+    const dy = bottom > h - 150 ? h - 150 - bottom : top < 90 ? 90 - top : 0;
+    if (!dx && !dy) return;
+    camRef.current = { ...cam, x: cam.x + dx, y: cam.y + dy };
+    scheduleSave();
+    requestDraw();
+    bump();
+  };
+  useLayoutEffect(() => {
+    if (!typedRef.current) return; // opening a text does not move the board
+    typedRef.current = false;
+    followCaret();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing?.text]);
+  // the wheel over the text box moves the board and keeps the writing open (Ctrl+wheel would zoom the whole page)
+  const isEditing = editing !== null;
+  useEffect(() => {
+    const el = textRef.current;
+    if (!isEditing || !el) return;
+    const pan = (e: WheelEvent) => {
+      e.preventDefault();
+      if (e.ctrlKey || e.metaKey) return;
+      camRef.current = { ...camRef.current, x: camRef.current.x - e.deltaX, y: camRef.current.y - e.deltaY };
+      scheduleSave();
+      requestDraw();
+      bump();
+    };
+    el.addEventListener("wheel", pan, { passive: false });
+    return () => el.removeEventListener("wheel", pan);
+  }, [isEditing, scheduleSave, requestDraw, bump]);
 
   // ── history ──
   const dropMissingSelection = useCallback(
@@ -1913,7 +1962,7 @@ export function DrawBoard() {
   return (
     <div
       ref={wrapRef}
-      className="relative h-[100dvh] w-full touch-none select-none overflow-hidden"
+      className="relative h-[100dvh] w-full touch-none select-none overflow-clip"
       // the board has its own light or dark, whatever the app's theme: the floating panels and their text follow the board
       style={
         {
@@ -1962,10 +2011,18 @@ export function DrawBoard() {
       {/* inline text editor */}
       {editing && (
         <textarea
+          ref={textRef}
           autoFocus
+          wrap="off"
           value={editing.text}
           spellCheck={false}
-          onChange={(e) => setEditing({ ...editing, text: e.target.value })}
+          onChange={(e) => {
+            typedRef.current = true;
+            setEditing({ ...editing, text: e.target.value });
+          }}
+          onKeyUp={(e) => {
+            if (/^(Arrow|Home|End|Page)/.test(e.key)) followCaret();
+          }}
           onBlur={() => finishEdit()}
           onKeyDown={(e) => {
             e.stopPropagation();
@@ -1974,7 +2031,7 @@ export function DrawBoard() {
               finishEdit();
             }
           }}
-          className="absolute resize-none overflow-hidden border-0 bg-transparent p-0 outline-none"
+          className="absolute resize-none overflow-hidden whitespace-pre border-0 bg-transparent p-0 outline-none"
           style={{
             left: editing.x * cam.z + cam.x,
             top: editing.y * cam.z + cam.y,
