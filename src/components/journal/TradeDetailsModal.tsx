@@ -6,6 +6,7 @@ import { loadAccounts } from "@/lib/accounts";
 import { fmtMoney } from "@/lib/format";
 import { shareTradeToDiscord } from "@/lib/share-trade";
 import { TradeShareDialog } from "./TradeShareDialog";
+import { SymbolBadge } from "@/components/SymbolBadge";
 import {
   ArrowLeft,
   Download,
@@ -224,7 +225,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
           {/* Ticker header */}
           <div className="tdn-wrap tdn-id">
             <div className="tdn-coin" aria-hidden>
-              <span>{t.ticker.slice(0, 3).toUpperCase()}</span>
+              <SymbolBadge symbol={t.ticker} className="sym-lg" />
             </div>
             <div className="min-w-0">
               <div className="tdn-name">

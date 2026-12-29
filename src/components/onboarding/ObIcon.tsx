@@ -51,6 +51,6 @@ export function ObIcon({ question, id }: { question: string; id: string }) {
   const brand = platformFor(`p-${id}`);
   const path = id === "google" ? GOOGLE : brand?.path;
   if (brand?.img) return <span className="ob-ico is-picture" aria-hidden><img src={brand.img} alt="" draggable={false} /></span>;
-  if (path) return <span className="ob-ico" aria-hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d={path} /></svg></span>;
+  if (path) return <span className="ob-ico" aria-hidden><svg viewBox={brand?.box ?? "0 0 24 24"} fill="currentColor"><path d={path} /></svg></span>;
   return <span className="ob-ico is-letter" aria-hidden>{id.charAt(0).toUpperCase()}</span>;
 }

@@ -8,6 +8,7 @@ import { shareTradeToDiscord } from "@/lib/share-trade";
 import { EditTradeModal } from "@/components/journal/EditTradeModal";
 import { TradeComplianceCard } from "@/components/discipline/TradeComplianceCard";
 import { toast } from "@/lib/island-toast";
+import { SymbolBadge } from "@/components/SymbolBadge";
 import {
   ArrowLeft,
   BarChart3,
@@ -150,9 +151,7 @@ function TradeDetailsPage() {
         </div>
 
         <div className="mx-auto mt-4 flex max-w-6xl items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-violet-400/40 bg-violet-500/15 text-[0.6875rem] font-bold tracking-wide text-violet-300">
-            {t.ticker.slice(0, 3).toUpperCase()}
-          </div>
+          <SymbolBadge symbol={t.ticker} className="sym-lg" />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-xl font-bold tracking-tight">{t.ticker}</h2>

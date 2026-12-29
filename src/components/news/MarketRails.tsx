@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState } from "react";
-import { Activity, DollarSign, Droplet, Percent } from "lucide-react";
+import { SymbolBadge } from "@/components/SymbolBadge";
 import { monotonePath } from "@/lib/chart-path";
 import { useMarkets } from "@/lib/news-store";
 import type { NewsEvent, Quote } from "@/lib/news.functions";
@@ -39,49 +39,17 @@ function Spark({ q }: { q: Quote }) {
   );
 }
 
-/** Two bars of bullion, one resting on the other. */
-function Ingots() {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-      <path d="M8.6 5h6.8l2.1 6.2h-11z" />
-      <path d="M3.9 12.8h6.6l1.9 6.2H2z" />
-      <path d="M13.5 12.8h6.6l1.9 6.2H11.6z" />
-    </svg>
-  );
-}
-
-/** A company's own mark (public/tickers). */
-const Logo = ({ id }: { id: string }) => <img src={`/tickers/${id}.svg`} alt="" draggable={false} />;
-
-/** The square badge of each ticker: the company's mark, or the contract's letters or symbol on its own colour. */
-const BADGES: Record<string, { bg: string; mark: React.ReactNode }> = {
-  nq: { bg: "#3a78c2", mark: "NQ" },
-  es: { bg: "#d1464b", mark: "ES" },
-  ym: { bg: "#7458c4", mark: "YM" },
-  rty: { bg: "#1f8f83", mark: "RTY" },
-  gold: { bg: "#d29b25", mark: <Ingots /> },
-  cl: { bg: "#111318", mark: <Droplet fill="currentColor" strokeWidth={0} /> },
-  vix: { bg: "#d9662b", mark: <Activity strokeWidth={2.4} /> },
-  dxy: { bg: "#2c8a57", mark: <DollarSign strokeWidth={2.4} /> },
-  tnx: { bg: "#56647a", mark: <Percent strokeWidth={2.4} /> },
-  nvda: { bg: "#76b900", mark: <Logo id="nvda" /> },
-  aapl: { bg: "#0b0b0d", mark: <Logo id="aapl" /> },
-  msft: { bg: "#ffffff", mark: <Logo id="msft" /> },
-  amzn: { bg: "#232f3e", mark: <Logo id="amzn" /> },
-  meta: { bg: "#ffffff", mark: <Logo id="meta" /> },
-  googl: { bg: "#ffffff", mark: <Logo id="googl" /> },
-  tsla: { bg: "#cc0000", mark: <Logo id="tsla" /> },
-};
+/** Quote ids whose badge goes by another name (an older cached copy may still label gold "GOLD"). */
+const BADGE_OF: Record<string, string> = { gold: "GC", tnx: "10Y" };
 
 function Row({ q }: { q: Quote }) {
   const s = sign(q.chg);
-  const badge = BADGES[q.id] ?? { bg: "#56647a", mark: q.label.slice(0, 2) };
   const change = q.kind === "yield"
     ? `${q.chg > 0.049 ? "+" : q.chg < -0.049 ? MINUS : ""}${Math.abs(q.chg).toFixed(1)}bp`
     : `${pctText(q.chg)}%`;
   return (
     <li className="mk-row" title={`${q.name} · day range ${group(q.lo, 2)} – ${group(q.hi, 2)} · vs previous close`}>
-      <i className="mk-badge" style={{ background: badge.bg }} aria-hidden>{badge.mark}</i>
+      <SymbolBadge symbol={BADGE_OF[q.id] ?? q.label} />
       <div className="mk-id">
         <b>{q.label}</b>
         <span>{q.name}</span>
@@ -275,10 +243,6 @@ export function MarketStyles() {
       .mk-h i.is-live{background:rgb(var(--up));box-shadow:0 0 0 0.1875rem rgba(var(--up),.18)}
       .mk-list{list-style:none;margin:0;padding:0}
       .mk-row{display:grid;grid-template-columns:2rem minmax(0,1fr) auto 3.5rem;align-items:center;column-gap:0.5625rem;padding:0.5625rem 0;border-top:1px solid var(--line)}
-      .mk-badge{display:grid;place-items:center;width:2rem;height:2rem;border-radius:0.5rem;color:#fff;font-style:normal;font-size:0.6875rem;font-weight:700;letter-spacing:.01em}
-      .mk-badge svg{width:1.0625rem;height:1.0625rem}
-      .mk-badge img{width:1.25rem;height:1.25rem;object-fit:contain}
-      .mk-badge{box-shadow:inset 0 0 0 1px rgba(20,30,50,.1)}
       .mk-id{min-width:0}
       .mk-id b{display:block;font-size:0.8125rem;font-weight:700;line-height:1.15;white-space:nowrap}
       .mk-id span{display:block;margin-top:1px;font-size:0.65625rem;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -290,7 +254,7 @@ export function MarketStyles() {
       .mk-spark{width:3.5rem;height:1.875rem;display:block;color:var(--mute)}
       .mk-spark.is-up{color:rgb(var(--up))}.mk-spark.is-dn{color:rgb(var(--theme-neg-rgb))}
       .mk-line{stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
-      @container (max-width:15rem){.mk-row{grid-template-columns:1.75rem minmax(0,1fr) auto 2.75rem;column-gap:0.4375rem}.mk-badge{width:1.75rem;height:1.75rem;font-size:0.625rem}.mk-spark{width:2.75rem}}
+      @container (max-width:15rem){.mk-row{grid-template-columns:1.75rem minmax(0,1fr) auto 2.75rem;column-gap:0.4375rem}.mk-row .sym{width:1.75rem;height:1.75rem;font-size:0.625rem}.mk-spark{width:2.75rem}}
       @container (max-width:12rem){.mk-row{grid-template-columns:1.75rem minmax(0,1fr) auto}.mk-spark{display:none}}
       .mk-ses{padding:0.875rem 0 0.9375rem;border-top:1px solid var(--line)}
       .mk-ses-top{display:flex;align-items:center;gap:0.5625rem}

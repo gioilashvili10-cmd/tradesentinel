@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Search, X } from "lucide-react";
+import { SymbolBadge } from "@/components/SymbolBadge";
 import { INSTRUMENTS, INST_CATEGORIES, instrumentCategory, isPickable, type InstCategory, type Instrument } from "@/lib/backtest/core";
 
 type Mode = "multi" | "single";
@@ -94,7 +95,7 @@ export function SymbolSearch({
             const on = selected.includes(i.symbol);
             return (
               <button key={i.symbol} type="button" className="bt-srow" aria-pressed={on} onClick={() => pick(i)} style={{ opacity: !on && full ? 0.4 : 1 }}>
-                <span className="bt-sico">{i.symbol.replace(/[^A-Za-z]/g, "").slice(0, 2)}</span>
+                <SymbolBadge symbol={i.symbol} />
                 <span style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
                   <div style={{ fontWeight: 600 }}>{mark(i.symbol.replace(/=F$|=X$/, ""))}</div>
                   <div style={{ fontSize: "0.75rem", opacity: 0.6, display: "flex", gap: 8, alignItems: "center" }}>
