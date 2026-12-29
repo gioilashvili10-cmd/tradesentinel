@@ -109,29 +109,7 @@ function Segments<T extends string>({ label, value, options, onChange }: { label
   );
 }
 
-/** The photo backdrop, one switch. It never throws away a background the trader uploaded without asking first. */
-function SnowSwitch() {
-  const bg = useAppBg();
-  const on = bg.kind !== "none" && bg.source === "template" && bg.template === "snow";
-  const own = bg.kind !== "none" && bg.source === "file";
-  const [asking, setAsking] = useState(false);
-  const change = (next: boolean) => {
-    if (!next) { setAsking(false); void clearAppBg(); return; }
-    if (own && !asking) { setAsking(true); return; }
-    setAsking(false);
-    setAppBgTemplate("snow");
-  };
-  return (
-    <Line title="Background" desc={asking ? <span className="aps-warn">This removes your uploaded background. Press again to confirm.</span> : "Snow panorama behind the app"}>
-      <span className="flex shrink-0 items-center gap-2 text-[0.75rem] font-medium">
-        {on ? "On" : "Off"}
-        <Switch checked={on} onCheckedChange={change} aria-label="Snow panorama background" />
-      </span>
-    </Line>
-  );
-}
-
-/** Roundness, frost, shadow and the backdrop: the controls that shape every card. */
+/** How round the corners of every card are. */
 function CardShape() {
   const { prefs: look, update } = useDisplayPrefs();
   const { prefs: theme } = useThemePreferences();
@@ -144,15 +122,6 @@ function CardShape() {
           <Slider min={CARD_RADIUS.min} max={CARD_RADIUS.max} step={1} value={[look.cardRadius || own]} onValueChange={(v) => update({ cardRadius: v[0] })} aria-label="Card corner roundness" />
           <output>{look.cardRadius ? `${look.cardRadius}px` : "Auto"}</output>
         </div>
-      </Line>
-      <Line title="Glass & frost" desc="Solid, frosted or glass">
-        <div className="aps-slide">
-          <Slider min={0} max={100} step={5} value={[look.cardFrost]} onValueChange={(v) => update({ cardFrost: v[0] })} aria-label="Glass and frost" />
-          <output>{look.cardFrost}%</output>
-        </div>
-      </Line>
-      <Line title="Card shadow depth">
-        <Segments label="Card shadow depth" value={look.cardDepth} onChange={(cardDepth) => update({ cardDepth })} options={[{ id: "flat", name: "Flat" }, { id: "subtle", name: "Subtle" }, { id: "elevated", name: "Elevated" }]} />
       </Line>
     </>
   );
@@ -183,7 +152,6 @@ function ColoursSection() {
 
       <h4 className="aps-sub">Card style & design</h4>
       <CardShape />
-      <SnowSwitch />
 
       <h4 className="aps-sub">Fine-tune colours</h4>
       <Colour title="Interface" desc="Outlines, chart frames, navigation" value={prefs.uiAccent} presets={ACCENTS} onChange={(uiAccent) => setPrefs({ uiAccent })} />
@@ -242,7 +210,6 @@ function EffectsSection() {
   const { prefs, setPrefs } = useThemePreferences();
   return (
     <>
-      <SnowSwitch />
       <Line title="Performance mode" desc="Stops ambient motion and blur. This device only.">
         <Switch checked={prefs.perfMode} onCheckedChange={(perfMode) => setPrefs({ perfMode })} aria-label="Performance mode" />
       </Line>
