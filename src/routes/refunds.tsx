@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalPageLayout } from "@/components/LegalPageLayout";
-import { LEGAL_UPDATED, SUPPORT_EMAIL } from "@/lib/legal";
+import { SUPPORT_EMAIL } from "@/lib/legal";
 
 export const Route = createFileRoute("/refunds")({
   head: () => ({
@@ -25,7 +25,7 @@ function RefundsPage() {
       title="Refund Policy"
       subtitle="Our trial, cancellation, and refund terms for Realm subscriptions."
       icon="refunds"
-      lastUpdated={LEGAL_UPDATED}
+      lastUpdated="December 29, 2026"
     >
       <p>
         This page is maintained by <strong>Sentinel Ltd.</strong> and describes the refund policy for
@@ -40,10 +40,10 @@ function RefundsPage() {
         from your account settings.
       </p>
 
-      <h2 className="text-xl font-semibold text-foreground">7-day money-back guarantee</h2>
+      <h2 className="text-xl font-semibold text-foreground">14-day money-back guarantee</h2>
       <p>
-        We offer a <strong>7-day money-back guarantee</strong> on Realm subscriptions. If
-        you are not satisfied with your purchase, you can request a full refund within 7 days of your
+        We offer a <strong>14-day money-back guarantee</strong> on Realm subscriptions. If
+        you are not satisfied with your purchase, you can request a full refund within 14 days of your
         original order date.
       </p>
 
@@ -65,9 +65,9 @@ function RefundsPage() {
         After cancellation, future renewals will not be charged.
       </p>
 
-      <h2 className="text-xl font-semibold text-foreground">After the 7-day refund window</h2>
+      <h2 className="text-xl font-semibold text-foreground">After the 14-day refund window</h2>
       <p>
-        After 7 days, subscriptions are non-refundable for the remainder of the current billing
+        After 14 days, subscriptions are non-refundable for the remainder of the current billing
         period, but you can still cancel at any time to prevent future renewals. You will keep access
         until the end of the period you have already paid for.
       </p>

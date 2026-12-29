@@ -340,7 +340,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
             <div className="es-guar-wrap" ref={secRef}>
               <p className="es-guar" data-rv>
                 <VerifiedSeal size={22} checkColor="#fff" className="es-guar-seal" />
-                7-day money-back guarantee · Secure checkout
+                14-day money-back guarantee · Secure checkout
                 <button type="button" className="es-info" aria-label="Why is checkout secure?" aria-expanded={secOpen} aria-controls="es-sec-pop" onClick={() => setSecOpen((o) => !o)}>
                   <svg viewBox="0 0 24 24" aria-hidden><circle className="es-info-ring" cx="12" cy="12" r="9.4" /><path className="es-info-bar" d="M12 7.3v5.1" /><circle className="es-info-dot" cx="12" cy="16.3" r="1.15" /></svg>
                 </button>
@@ -351,7 +351,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
                   <ul>
                     <li><b>Handled by Whop.</b> Payments are processed by our payment partner, Whop. They handle the transaction and send your receipt.</li>
                     <li><b>Your card never touches us.</b> Card details go straight into the payment partner's checkout. We never see or store them.</li>
-                    <li><b>7-day money-back guarantee.</b> Request a full refund within 7 days of your order. It goes back to your original payment method, with no questions about trading results.</li>
+                    <li><b>14-day money-back guarantee.</b> Request a full refund within 14 days of your order. It goes back to your original payment method, with no questions about trading results.</li>
                     <li><b>Cancel any time.</b> From your account settings, and you keep access until the end of the period you paid for. New accounts try Pro free for {CARD_TRIAL_DAYS} days: a card is required, nothing is charged during the trial, and cancelling before it ends costs nothing.</li>
                     <li><b>Your Realm stays private.</b> Encrypted in transit, isolated per account with row-level access control. We do not sell personal data and use no advertising cookies or cross-site tracking.</li>
                   </ul>
@@ -372,7 +372,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
                 {[
                   { t: "Secure payment partner", d: "Payments are processed by Whop. They handle the transaction and send your receipt." },
                   { t: "Your card never touches us", d: "Card details go straight into our payment partner's encrypted checkout. We never see or store them." },
-                  { t: "7-day money-back guarantee", d: "Not for you? Request a full refund within 7 days of purchase. No questions about trading results." },
+                  { t: "14-day money-back guarantee", d: "Not for you? Request a full refund within 14 days of purchase. No questions about trading results." },
                   { t: "Your Realm stays private", d: "Encrypted in transit, isolated per account with row-level access control. We do not sell personal data." },
                 ].map((x, i) => (
                   <div key={x.t}><span>{String(i + 1).padStart(2, "0")}</span><h3>{x.t}</h3><p>{x.d}</p></div>
