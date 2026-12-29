@@ -1,5 +1,5 @@
 import { Activity, Flame } from "lucide-react";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 /**
  * The mark of a traded symbol: the company's or index's own logo where it has one (public/tickers), two flags for a
@@ -18,12 +18,27 @@ function Ingots() {
   );
 }
 
-/** Crude's mark: a white drop on a near-black disc. */
+/** Crude's mark: a glossy drop with a dark reflection in its belly, on a near-black disc. */
 function OilDrop() {
+  const id = useId().replace(/:/g, "");
   return (
     <svg viewBox="0 0 120 120" aria-hidden>
-      <circle cx="60" cy="60" r="59" fill="#090a0c" stroke="rgba(255,255,255,0.16)" strokeWidth="3" />
-      <path d="M60 20C60 20 36.500 51.500 36.500 70.500C36.500 83.500 47 94 60 94S83.500 83.500 83.500 70.500C83.500 51.500 60 20 60 20Z" fill="#fff" />
+      <defs>
+        <linearGradient id={`oil-disc-${id}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#2b2f36" />
+          <stop offset="0.55" stopColor="#101215" />
+          <stop offset="1" stopColor="#050607" />
+        </linearGradient>
+        <linearGradient id={`oil-drop-${id}`} x1="0.3" y1="0" x2="0.7" y2="1">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="0.55" stopColor="#eef0f3" />
+          <stop offset="1" stopColor="#a9afb9" />
+        </linearGradient>
+      </defs>
+      <circle cx="60" cy="60" r="58.500" fill={`url(#oil-disc-${id})`} stroke="rgba(255,255,255,0.16)" strokeWidth="3" />
+      <path d="M60 17C60 17 34 51 34 71C34 86 45.500 98 60 98S86 86 86 71C86 51 60 17 60 17Z" fill={`url(#oil-drop-${id})`} />
+      {/* the reflection: a dark sickle, thick in the middle and drawn out to points */}
+      <path d="M42.500 66C40.500 79 49 90.500 63 89.500C54.500 85.500 50 78 49.500 68C49 61.500 43.500 61 42.500 66Z" fill="#121418" />
     </svg>
   );
 }
