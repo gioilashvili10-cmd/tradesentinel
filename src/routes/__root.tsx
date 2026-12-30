@@ -35,6 +35,7 @@ import { useAmbientPerf } from "@/hooks/use-ambient-perf";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { SuspendedScreen } from "@/components/SuspendedScreen";
 import { captureAffiliate } from "@/lib/affiliate";
+import { captureAffiliateRef } from "@creem_io/embed";
 import { SubscriptionGate } from "@/components/SubscriptionGate";
 import { useIsBanned } from "@/hooks/use-is-banned";
 import { getSession, onAuthChange, startAuthSync, type Session } from "@/lib/auth";
@@ -228,7 +229,8 @@ function RootComponent() {
   // not signed in after all (expired session, cancelled Google sign-in): the home page shows again
   useEffect(() => { if (ready && !sessionUserId) document.documentElement.removeAttribute("data-entering"); }, [ready, sessionUserId]);
   useEffect(() => { if (sessionUserId) document.documentElement.removeAttribute("data-visitor"); }, [sessionUserId]);
-  useEffect(() => { captureAffiliate(); }, []);
+  // the second one keeps Creem's own referral token: the payment form inside our page gets no cookie
+  useEffect(() => { captureAffiliate(); captureAffiliateRef(); }, []);
   useEffect(() => runBootVeil(), []);
 
   useAmbientPerf();

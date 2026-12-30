@@ -18,6 +18,7 @@
     "electron:build:linux": "electron-builder --linux --publish never"
   },
   "dependencies": {
+    "@creem_io/embed": "0.3.4",
     "@hookform/resolvers": "^5.2.2",
     "@lovable.dev/cloud-auth-js": "^1.1.2",
     "@paddle/paddle-node-sdk": "^3.8.0",

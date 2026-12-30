@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, Check, Loader2, RefreshCw, ArrowRight } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, Loader2, RefreshCw } from "lucide-react";
+import { mount } from "@creem_io/embed";
 import { Button } from "@/components/ui/button";
 import { VerifiedSeal } from "@/components/VerifiedSeal";
 import { createCheckout } from "@/utils/checkout.functions";
@@ -24,13 +25,40 @@ export const Route = createFileRoute("/checkout/$cycle")({
   component: CheckoutPage,
 });
 
+/** Creem's payment form, inside the page. The plan is switched on by the signed webhook, never by what this frame says. */
+function CreemForm({ url }: { url: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (!box.current) return;
+    setShown(false);
+    // after a payment the form itself sends the page on to /thank-you
+    // the same light or dark as the page around it (the class is set by the appearance settings)
+    const theme = document.documentElement.classList.contains("light-canvas") ? "light" : "dark";
+    const form = mount({ checkoutUrl: url, container: box.current, theme, onReady: () => setShown(true) });
+    // if "ready" never arrives, whatever the form shows must not stay hidden behind the spinner
+    const t = window.setTimeout(() => setShown(true), 8_000);
+    return () => { window.clearTimeout(t); form.destroy(); };
+  }, [url]);
+  return (
+    <div className="relative h-[54rem]">
+      <div ref={box} className="h-full" />
+      {!shown && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black text-muted-foreground">
+          <Loader2 className="h-5 w-5 animate-spin text-primary" />
+          <div className="text-[0.8125rem]">Loading the payment form…</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function CheckoutPage() {
   const { cycle } = Route.useParams();
   const navigate = useNavigate();
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = useState<string>("");
   const [payUrl, setPayUrl] = useState<string | null>(null);
-  const [leaving, setLeaving] = useState(false);
   const [startsWithTrial, setStartsWithTrial] = useState(false);
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">(
     cycle === "yearly" ? "yearly" : "monthly",
@@ -76,12 +104,6 @@ function CheckoutPage() {
     void prepare();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cycle]);
-
-  const goPay = () => {
-    if (!payUrl) return;
-    setLeaving(true);
-    window.location.href = payUrl;
-  };
 
   const retry = () => {
     void prepare();
@@ -160,8 +182,11 @@ function CheckoutPage() {
           <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.015] shadow-[0_1.875rem_5rem_-2.5rem_rgba(0,0,0,0.9)]">
             <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-3.5 sm:px-6">
               <span className="text-[0.8125rem] font-medium">Payment</span>
-              <span className="text-[0.71875rem] text-muted-foreground">Card · Apple Pay · Google Pay</span>
+              <span className="text-[0.71875rem] text-muted-foreground">Card · Google Pay</span>
             </div>
+            {status === "ready" && payUrl ? (
+              <CreemForm url={payUrl} />
+            ) : (
             <div className="flex min-h-[20rem] flex-col items-center justify-center gap-5 bg-black/40 px-6 py-12 text-center">
               {status === "loading" && (
                 <div className="flex flex-col items-center gap-3 text-muted-foreground">
@@ -185,21 +210,17 @@ function CheckoutPage() {
                   </Button>
                 </>
               )}
-
-              {status === "ready" && (
-                <>
-                  <p className="max-w-xs text-[0.8125rem] leading-relaxed text-muted-foreground">
-                    You'll finish on our payment partner's secure page and come straight back here.
-                  </p>
-                  <Button onClick={goPay} disabled={leaving} className="h-12 rounded-full bg-white px-8 text-[0.875rem] font-semibold text-black hover:bg-white/90">
-                    {leaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                    {startsWithTrial ? "Start free trial" : "Continue to payment"}
-                    {!leaving && <ArrowRight className="ml-2 h-4 w-4" />}
-                  </Button>
-                </>
-              )}
             </div>
+            )}
           </div>
+
+          {/* Apple Pay only works on Creem's own page, and it is the way through if the form cannot load here */}
+          {status === "ready" && payUrl && (
+            <p className="mt-3 text-center text-[0.71875rem] text-muted-foreground">
+              Want Apple Pay, or the form does not load?{" "}
+              <a href={payUrl} className="underline decoration-white/20 underline-offset-4 hover:text-white">Pay on Creem's page</a>
+            </p>
+          )}
 
           <p className="mt-5 flex items-center justify-center gap-2 text-center text-[0.75rem] text-muted-foreground">
             <VerifiedSeal size={15} className="text-primary" />
