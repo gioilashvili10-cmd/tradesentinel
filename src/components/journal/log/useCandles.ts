@@ -56,7 +56,7 @@ export function useTimeHint(trade: Trade, on: boolean): Trade | null {
   }, [key, on]);
   // the rest of the trade is taken as it is now, not as it was when asked
   const fixed = on && state?.key === key ? state.fixed : null;
-  return fixed && { ...trade, datetime: fixed.datetime, entryTime: fixed.entryTime, exitTime: fixed.exitTime };
+  return fixed && { ...trade, datetime: fixed.datetime, entryTime: fixed.entryTime, exitTime: fixed.exitTime, confluences: fixed.confluences };
 }
 
 /** The candles of a trade: null while loading (or while `on` is false). */

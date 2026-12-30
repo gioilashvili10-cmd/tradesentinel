@@ -89,3 +89,9 @@ export function convertTimes<T extends Times>(v: T, from: string, to: string): T
   }
   return out;
 }
+
+/** A single time of a trade (a partial exit) read on another clock; `entry` is the trade's entry time on `from`. */
+export function convertClock(datetime: string, entry: string | undefined, time: string | undefined, from: string, to: string): string | undefined {
+  if (!time) return undefined;
+  return convertTimes({ datetime, entryTime: entry || time, exitTime: time }, from, to).exitTime;
+}

@@ -25,7 +25,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { nsGet, nsSet } from "@/lib/storage";
 import { toast } from "@/lib/island-toast";
 import { chartSymbol, loadCompanionBars } from "@/lib/tradeCandles";
-import type { Trade } from "@/lib/trades";
+import { tradePartials, type Trade } from "@/lib/trades";
+import { toMinutes } from "@/lib/tradeLine";
 
 interface Props {
   trade: Trade;
@@ -278,10 +279,32 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
       const m = mark(t, logged ?? near(t), buy);
       return off ? { ...m, price: near(t) } : m;
     };
+    const partials = tradePartials(trade);
+    const start = toMinutes(trade.entryTime) ?? 0;
+    const holds = (b: Bar, p: number, room = 0) => p >= b.l - room && p <= b.h + room;
+    // the first candle after the entry that traded at a price (or, failing that, came close): where a partial with no time belongs
+    const held = bars.filter((b) => b.t + base * 60_000 > entryT && (exitT === null || b.t <= exitT));
+    const touch = (p: number) => (held.find((b) => holds(b, p)) ?? held.find((b) => holds(b, p, p * 0.001)))?.t;
+    const sold = (t: number, p: number, size: number | undefined): ExecMark => {
+      const m = mark(t, p, !long);
+      return { ...m, label: `Partial · ${long ? "Sell" : "Buy"}${size ? ` ${size}` : ""} @ ${short(p, decimals)}`, size, ...(off ? { price: near(t) } : {}) };
+    };
     const out = [put(entryT, entry, long)];
-    if (exitT !== null) out.push(put(exitT, exit, !long));
+    for (const p of partials) {
+      const m = toMinutes(p.time);
+      out.push(sold(m === null ? (touch(p.price) ?? exitT ?? entryT) : entryT + ((m - start + 1440) % 1440) * 60_000, p.price, p.qty));
+    }
+    // what the partials left is closed at the exit
+    const left = qty && partials.every((p) => p.qty) ? qty - partials.reduce((s, p) => s + p.qty!, 0) : qty;
+    if (exitT !== null && !(partials.length && (left ?? 1) <= 0)) {
+      // a "Partials" trade with none listed may carry the partial's price: the mark goes where that price traded
+      const at = !off && !partials.length && trade.status === "Partials" && exit !== undefined && !bars.some((b) => b.t <= exitT && b.t + base * 60_000 > exitT && holds(b, exit)) ? (touch(exit) ?? exitT) : exitT;
+      const m = put(at, exit, !long);
+      out.push(partials.length && left ? { ...m, label: `${long ? "Sell" : "Buy"} ${left} @ ${short(exit ?? near(at), decimals)}`, size: left } : m);
+    }
     return out;
-  }, [bars, entryT, exitT, entry, exit, qty, long, off, decimals]);
+    // the partials live in the trade's confluences
+  }, [bars, base, entryT, exitT, entry, exit, qty, long, off, decimals, trade.confluences, trade.entryTime, trade.status]);
   const lines = useMemo<ChartLine[]>(() => (stop === undefined || off ? [] : [{ id: "stop", price: stop, tone: "down", label: "STOP", dashed: true, bare: true }]), [stop, off]);
   const home = useMemo(() => ({ from, to }), [from, to]);
   /* ── menus and full screen ── */

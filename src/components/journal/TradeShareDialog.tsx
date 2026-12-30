@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { toast } from "@/lib/island-toast";
 import type { Trade } from "@/lib/trades";
+import { tradePartials } from "@/lib/trades";
 import { AtSign, ChevronDown, Copy, Download, ImageIcon, ImagePlus, Loader2, MessagesSquare, Music, Smartphone, Trash2, Upload, Video, X } from "lucide-react";
 import { DiscordFrame } from "@/components/journal/DiscordFrame";
 import { PostFrame, StoryFrame } from "@/components/journal/ShareFrames";
@@ -28,7 +29,7 @@ import {
 import { drawCard, releaseCardLayers, renderCardCanvas } from "@/lib/shareCard/draw";
 import { pickQuality } from "@/lib/shareCard/record";
 import { offlineAudioSupported, offlineSupported, renderOffline } from "@/lib/shareCard/offline";
-import { calcPnl } from "@/lib/tradeCalc";
+import { calcExits } from "@/lib/tradeCalc";
 import { openFrameSource, type FrameSource } from "@/lib/shareCard/demux";
 
 interface Props {
@@ -381,7 +382,7 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
   // the result is worked out from entry, exit, contracts and the contract's point value, so the numbers on the card always add up
   const calc = useMemo(() => {
     if (!trade || trade.status === "Partials") return null;
-    const r = calcPnl(trade.ticker, trade.direction, Number(entryPrice), Number(exitPrice), Number(size));
+    const r = calcExits(trade.ticker, trade.direction, Number(entryPrice), Number(exitPrice ?? NaN), Number(size), tradePartials(trade));
     return r ? { pnl: r.pnl, points: Math.round(r.points * 100) / 100 } : null;
   }, [trade, entryPrice, exitPrice, size]);
 

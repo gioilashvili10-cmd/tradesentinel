@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKey } from "react";
 import { Copy, ImageIcon, Info, MoreHorizontal, Pencil, Share2, Tag, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { detectSession, computeMetrics, PSYCH_TAGS, tradeTimeframe, type Trade } from "@/lib/trades";
-import { calcPnl, pointValueOf } from "@/lib/tradeCalc";
+import { detectSession, computeMetrics, PSYCH_TAGS, tradePartials, tradeTimeframe, type Trade } from "@/lib/trades";
+import { calcExits, pointValueOf } from "@/lib/tradeCalc";
 import { fetchTradeImages } from "@/lib/cloudSync";
 import type { CandleFail } from "@/lib/tradeCandles";
 import { LogChart } from "./LogChart";
@@ -149,12 +149,14 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
   const exit = num(trade.exitPrice);
   const qty = num(trade.quantity);
   const tags = trade.psychTags ?? [];
-  const calc = entry !== undefined && exit !== undefined && qty ? calcPnl(trade.ticker, trade.direction, entry, exit, qty) : undefined;
+  const partials = tradePartials(trade);
+  const calc = entry !== undefined ? calcExits(trade.ticker, trade.direction, entry, exit ?? NaN, qty ?? NaN, partials) : undefined;
   // the numbers behind the result, on hover of the P&L
   const facts = [
     `Risk ${money(trade.risked, false)}`,
     calc ? `${calc.points > 0 ? "+" : ""}${price(Math.round(calc.points * 100) / 100)} pts` : "",
     qty ? `${qty} contract${qty === 1 ? "" : "s"}` : "",
+    partials.length ? `${partials.length} partial${partials.length === 1 ? "" : "s"}` : "",
   ]
     .filter(Boolean)
     .join(" · ");

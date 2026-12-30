@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { countsInRR, plainConfluences, tradeStrategy, tradeTimeframe, type Trade } from "@/lib/trades";
+import { countsInRR, plainConfluences, tradeStrategy, tradeTimeframe, type Trade, tradePartials } from "@/lib/trades";
 import { loadAccounts } from "@/lib/accounts";
 import { fmtMoney } from "@/lib/format";
 import { shareTradeToDiscord } from "@/lib/share-trade";
 import { TradeShareDialog } from "./TradeShareDialog";
-import { NY, convertTimes, useJournalZone, zoneTag } from "@/lib/journalTime";
+import { NY, convertTimes, useJournalZone, zoneTag, convertClock } from "@/lib/journalTime";
 import { SymbolBadge } from "@/components/SymbolBadge";
 import {
   ArrowLeft,
@@ -160,6 +160,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
   const times = shown.entryTime || shown.exitTime ? `${shown.entryTime ?? "—"} → ${shown.exitTime ?? "—"} ${zoneTag(zone)}` : "Times not logged";
   const prices = t.entryPrice !== undefined && t.exitPrice !== undefined ? `${price(t.entryPrice)} → ${price(t.exitPrice)}` : "Prices not logged";
   const confluences = plainConfluences(t);
+  const partials = tradePartials(t);
 
   return (
     <>
@@ -279,6 +280,23 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                 </span>
               </div>
               <TapeEnd label="Exit" time={shown.exitTime} price={t.exitPrice} right />
+            </section>
+          )}
+
+          {partials.length > 0 && (
+            <section className="tdn-card rise-in" style={{ animationDelay: "70ms" }}>
+              <h3 className="tdn-cap"><Layers /> Partial exits</h3>
+              <div className="tdn-well tdn-notes">
+                {partials.map((p, i) => {
+                  const at = convertClock(t.datetime, t.entryTime, p.time, NY, zone);
+                  return (
+                    <div key={i} className="flex justify-between gap-4 tabular-nums">
+                      <span>{p.qty ? `${p.qty} contract${p.qty === 1 ? "" : "s"} @ ` : ""}{price(p.price)}</span>
+                      <span className="tdn-mut">{at ? `${at} ${zoneTag(zone)}` : ""}</span>
+                    </div>
+                  );
+                })}
+              </div>
             </section>
           )}
 

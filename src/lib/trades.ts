@@ -100,17 +100,43 @@ export type Confluence = (typeof CONFLUENCES)[number];
  * tagged `tf:` (e.g. `tf:5m`).
  */
 const TF_TAG = "tf:";
+/** Partial exits live in the same list, one entry each: `px:<price>|<contracts>|<HH:MM in New York>` (the last two may be empty). */
+const PX_TAG = "px:";
+export interface PartialExit {
+  price: number;
+  qty?: number;
+  time?: string;
+}
 export const TIMEFRAMES = ["15s", "30s", "1m", "2m", "3m", "5m", "15m", "30m", "1H", "2H", "4H", "Daily"] as const;
 export const isTfTag = (c: string) => c.startsWith(TF_TAG);
-export const tradeStrategy = (t: { confluences?: readonly string[] }): string | undefined => t.confluences?.find((c) => !isTfTag(c));
+/** An entry that is not a setup or tag of the trader's own. */
+export const isMetaTag = (c: string) => isTfTag(c) || c.startsWith(PX_TAG);
+export const tradeStrategy = (t: { confluences?: readonly string[] }): string | undefined => t.confluences?.find((c) => !isMetaTag(c));
 export const tradeTimeframe = (t: { confluences?: readonly string[] }): string | undefined => t.confluences?.find(isTfTag)?.slice(TF_TAG.length) || undefined;
-/** The tags worth showing as chips: everything except the timeframe entry. */
-export const plainConfluences = (t: { confluences?: readonly string[] }): string[] => (t.confluences ?? []).filter((c) => !isTfTag(c));
+/** The tags worth showing as chips: everything except the timeframe and the partial exits. */
+export const plainConfluences = (t: { confluences?: readonly string[] }): string[] => (t.confluences ?? []).filter((c) => !isMetaTag(c));
+export function tradePartials(t: { confluences?: readonly string[] }): PartialExit[] {
+  const out: PartialExit[] = [];
+  for (const c of t.confluences ?? []) {
+    if (!c.startsWith(PX_TAG)) continue;
+    const [p = "", q = "", time = ""] = c.slice(PX_TAG.length).split("|");
+    const price = parseFloat(p);
+    const qty = parseFloat(q);
+    if (Number.isFinite(price)) out.push({ price, qty: qty > 0 ? qty : undefined, time: /^\d{1,2}:\d{2}$/.test(time) ? time : undefined });
+  }
+  return out;
+}
+/** The list with its partial exits replaced by these. */
+export function withPartials(existing: readonly string[] | undefined, partials: PartialExit[]): Confluence[] | undefined {
+  const out = [...(existing ?? []).filter((c) => !c.startsWith(PX_TAG)), ...partials.map((p) => `${PX_TAG}${p.price}|${p.qty ?? ""}|${p.time ?? ""}`)];
+  return out.length ? (out as Confluence[]) : undefined;
+}
 /** Rebuild the list with a new strategy and timeframe, keeping any other entries the trade already had. */
 export function withStrategyTimeframe(existing: readonly string[] | undefined, strategy: string, timeframe: string): Confluence[] | undefined {
-  const plain = (existing ?? []).filter((c) => !isTfTag(c));
+  const plain = (existing ?? []).filter((c) => !isMetaTag(c));
   const others = plain.slice(1);
-  const out = [strategy.trim(), ...others, timeframe ? `${TF_TAG}${timeframe}` : ""].filter(Boolean);
+  const partials = (existing ?? []).filter((c) => c.startsWith(PX_TAG));
+  const out = [strategy.trim(), ...others, timeframe ? `${TF_TAG}${timeframe}` : "", ...partials].filter(Boolean);
   return out.length ? (out as Confluence[]) : undefined;
 }
 

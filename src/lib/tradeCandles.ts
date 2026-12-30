@@ -11,8 +11,8 @@ import { libraryBars } from "@/lib/backtest/library";
 import { baseIntervalMin, type Bar } from "@/lib/backtest/core";
 import { etToUtc } from "@/lib/news-impact";
 import { fetchCsv, lineSymbol, toMinutes } from "@/lib/tradeLine";
-import { NY, convertTimes, differsFromNY } from "@/lib/journalTime";
-import type { Trade } from "@/lib/trades";
+import { NY, convertClock, convertTimes, differsFromNY } from "@/lib/journalTime";
+import { tradePartials, withPartials, type Trade } from "@/lib/trades";
 
 const MIN = 60_000;
 const DAY = 86_400_000;
@@ -96,7 +96,14 @@ async function load(trade: Trade, token: string | undefined, get: WindowBars | u
   let held = b === null ? 0 : b - a;
   if (held < 0) held += 24 * 60; // crossed midnight
   const exitT = b === null ? null : entryT + held * MIN;
-  const end = exitT ?? entryT;
+  // partial exits: a price, and the moment it was taken when that was logged
+  const partials = tradePartials(trade).map((p) => {
+    const m = toMinutes(p.time);
+    return { price: p.price, at: m === null ? null : entryT + ((m - a + 1440) % 1440) * MIN };
+  });
+  const end = Math.max(exitT ?? entryT, ...partials.map((p) => p.at ?? entryT));
+  // a "Partials" trade with no partials listed often carries the partial's price as its exit price
+  const loose = trade.status === "Partials" && !partials.length;
   const entryPrice = price(trade.entryPrice);
   const exitPrice = price(trade.exitPrice);
 
@@ -115,6 +122,13 @@ async function load(trade: Trade, token: string | undefined, get: WindowBars | u
       const c = near(at);
       return p >= Math.min(...c.map((x) => x.l)) - p * 0.001 && p <= Math.max(...c.map((x) => x.h)) + p * 0.001;
     };
+    // was the price traded at any point while the trade was on?
+    const touched = (p: number) => {
+      const c = bars.filter((x) => x.t <= end + 5 * MIN && x.t + min * MIN > entryT - 5 * MIN);
+      return c.some((x) => p >= x.l - p * 0.001 && p <= x.h + p * 0.001);
+    };
+    const partialsFit = () => partials.every((p) => (p.at === null ? touched(p.price) : near(p.at).length > 0 && fits(p.price, p.at)));
+    const exitFits = () => exitT === null || fits(exitPrice, exitT) || (loose && exitPrice !== undefined && touched(exitPrice));
     const before = Math.max(40 * min, Math.min(240, Math.max(60, Math.round(held * 0.75)))) * MIN;
     const after = Math.max(20 * min, Math.min(180, Math.max(45, Math.round(held * 0.5)))) * MIN;
     const found: Found = { ok: true, bars, base: min, from: entryT - before, to: end + after, entryT, exitT };
@@ -126,7 +140,7 @@ async function load(trade: Trade, token: string | undefined, get: WindowBars | u
       }
       return null;
     }
-    if (fits(entryPrice, entryT) && (exitT === null || fits(exitPrice, exitT))) return found;
+    if (fits(entryPrice, entryT) && exitFits() && partialsFit()) return found;
     if (!spare || spare.off === "time") spare = { ...found, off: "price" };
     return null;
   };
@@ -169,7 +183,7 @@ async function slot<T>(job: () => Promise<T>): Promise<T> {
   }
 }
 
-export const candleKey = (t: Trade) => `${t.id}|${t.ticker}|${t.datetime}|${t.entryTime}|${t.exitTime}|${t.entryPrice}|${t.exitPrice}`;
+export const candleKey = (t: Trade) => `${t.id}|${t.ticker}|${t.datetime}|${t.entryTime}|${t.exitTime}|${t.entryPrice}|${t.exitPrice}|${t.status}|${JSON.stringify(tradePartials(t))}`;
 
 export function loadTradeCandles(trade: Trade, token: () => Promise<string | undefined>, get?: WindowBars): Promise<CandleResult> {
   const key = candleKey(trade);
@@ -209,7 +223,8 @@ export async function suggestSymbol(trade: Trade, token: () => Promise<string | 
 export async function suggestOwnTime(trade: Trade, token: () => Promise<string | undefined>, get?: WindowBars): Promise<Trade | null> {
   const day = /^\d{4}-\d{2}-\d{2}/.exec(trade.datetime ?? "")?.[0];
   if (!day || !trade.entryTime || price(trade.entryPrice) === undefined || !differsFromNY(day)) return null;
-  const read = convertTimes(trade, "local", NY);
+  const moved = tradePartials(trade).map((p) => ({ ...p, time: convertClock(trade.datetime, trade.entryTime, p.time, "local", NY) }));
+  const read = { ...convertTimes(trade, "local", NY), confluences: withPartials(trade.confluences, moved) };
   const found = await loadTradeCandles(read, token, get);
   return found.ok && !found.off && found.base <= 5 ? read : null;
 }

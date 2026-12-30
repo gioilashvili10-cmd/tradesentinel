@@ -13,32 +13,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "@/lib/island-toast";
-import {
-  PSYCH_TAGS,
-  SESSIONS,
-  detectSession,
-  SESSION_WINDOWS_ET,
-  TIMEFRAMES,
-  knownStrategies,
-  loadTrades,
-  countsInRR,
-  tradeStrategy,
-  tradeTimeframe,
-  withStrategyTimeframe,
-  type Direction,
-  type Emotion,
-  type Session,
-  type Trade,
-  type TradeStatus,
-} from "@/lib/trades";
+import { PSYCH_TAGS, SESSIONS, detectSession, SESSION_WINDOWS_ET, TIMEFRAMES, knownStrategies, loadTrades, countsInRR, tradeStrategy, tradeTimeframe, withStrategyTimeframe, type Direction, type Emotion, type Session, type Trade, type TradeStatus, tradePartials, withPartials } from "@/lib/trades";
 import { loadAccounts, getLoggingAccountId, type Account } from "@/lib/accounts";
 import { ArrowDownRight, ArrowUpRight, Brain, Check, Crosshair, Gauge, Newspaper, Plus, Wallet, X } from "lucide-react";
 import { TradeTicket, ticketMoney } from "./TradeTicket";
-import { calcPnl } from "@/lib/tradeCalc";
+import { calcExits } from "@/lib/tradeCalc";
 import { ChartUpload } from "./ChartUpload";
 import { DateTimePickerField } from "./DateTimePickerField";
 import { TimeField } from "./TimeField";
-import { NY, convertTimes, journalZone, myCity, setJournalZone } from "@/lib/journalTime";
+import { NY, convertClock, convertTimes, journalZone, myCity, setJournalZone } from "@/lib/journalTime";
 
 interface Props {
   /** When provided, the form pre-fills with this trade and submits as an update. */
@@ -104,6 +87,23 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
   );
   const [entryTime, setEntryTime] = useState(opened.entryTime ?? "");
   const [exitTime, setExitTime] = useState(opened.exitTime ?? "");
+  // partial exits, as typed (times on the chosen clock)
+  const [partials, setPartials] = useState<{ price: string; qty: string; time: string }[]>(() => {
+    const from = initial ?? prefill;
+    return tradePartials(from ?? {}).map((p) => ({
+      price: String(p.price),
+      qty: p.qty ? String(p.qty) : "",
+      time: (from?.datetime ? convertClock(from.datetime, from.entryTime, p.time, NY, journalZone()) : p.time) ?? "",
+    }));
+  });
+  const setPartial = (i: number, patch: Partial<(typeof partials)[number]>) => setPartials((all) => all.map((p, j) => (j === i ? { ...p, ...patch } : p)));
+  // the rows that hold a price, as numbers
+  const exits = useMemo(
+    () => partials.filter((p) => !Number.isNaN(parseFloat(p.price))).map((p) => ({ price: parseFloat(p.price), qty: parseFloat(p.qty) > 0 ? parseFloat(p.qty) : undefined, time: p.time || undefined })),
+    [partials],
+  );
+  const closed = exits.reduce((s, p) => s + (p.qty ?? 0), 0);
+  const over = parseFloat(quantity) > 0 && closed > parseFloat(quantity);
   const [session, setSession] = useState<Session>(initial?.session ?? prefill?.session ?? "London");
   // Auto-detect session from entry time (ET windows) unless the user manually
   // overrides it. Session is always based on the trade's OPEN time.
@@ -144,19 +144,23 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
   }, []);
   const strategyChips = useMemo(() => knownStrategies(5), []);
 
-  // Profit or loss from the prices (futures only; Partials is always typed by hand)
+  // Profit or loss from the prices (futures only; a Partials trade needs its partial exits listed, or it is typed by hand)
   const calc = useMemo(
-    () => calcPnl(ticker, direction, parseFloat(entryPrice), parseFloat(exitPrice), parseFloat(quantity)),
-    [ticker, direction, entryPrice, exitPrice, quantity],
+    () => calcExits(ticker, direction, parseFloat(entryPrice), parseFloat(exitPrice), parseFloat(quantity), exits),
+    [ticker, direction, entryPrice, exitPrice, quantity, exits],
   );
   useEffect(() => {
-    if (!calc || isEdit || status === "Partials") return;
+    if (!calc || isEdit) return;
+    if (status === "Partials") {
+      if (exits.length && !returnedTouched) setReturned(String(calc.pnl));
+      return;
+    }
     if (!statusTouched) {
       const next: TradeStatus = calc.pnl > 0 ? "Win" : calc.pnl < 0 ? "Loss" : "Break-Even";
       if (next !== status) setStatus(next);
     }
     if (!returnedTouched) setReturned(String(Math.abs(calc.pnl)));
-  }, [calc, isEdit, status, statusTouched, returnedTouched]);
+  }, [calc, exits.length, isEdit, status, statusTouched, returnedTouched]);
 
   // Copy-trading
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -176,6 +180,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
       setDatetime(v.datetime);
       setEntryTime(v.entryTime ?? "");
       setExitTime(v.exitTime ?? "");
+      setPartials((all) => all.map((p) => ({ ...p, time: convertClock(datetime, entryTime || undefined, p.time || undefined, zone, next) ?? "" })));
     }
     setZone(next);
     setJournalZone(next);
@@ -193,6 +198,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
     setReturned("");
     setEntryPrice("");
     setExitPrice("");
+    setPartials([]);
     setQuantity("");
     setNotes("");
     setStatus("Win");
@@ -246,6 +252,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
     if (!ticker.trim()) errors.ticker = "Enter the asset you traded";
     if (Number.isNaN(r) || r < 0) errors.risked = "Enter the amount you risked";
     if (Number.isNaN(ret)) errors.returned = "Enter the result";
+    if (over) errors.quantity = "Partials close more contracts than the size";
     setErrs(errors);
     const bad = Object.keys(errors)[0];
     if (bad) {
@@ -275,7 +282,10 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
       exitPrice: exitPrice.trim() !== "" && !Number.isNaN(parseFloat(exitPrice)) ? parseFloat(exitPrice) : undefined,
       quantity: quantity.trim() !== "" && !Number.isNaN(parseFloat(quantity)) ? parseFloat(quantity) : undefined,
       notes: notes.trim() || undefined,
-      confluences: withStrategyTimeframe((initial ?? prefill)?.confluences, strategy, timeframe),
+      confluences: withPartials(
+        withStrategyTimeframe((initial ?? prefill)?.confluences, strategy, timeframe),
+        exits.map((p) => ({ ...p, time: convertClock(datetime, entryTime || undefined, p.time, zone, NY) })),
+      ),
       emotion,
       chartImage: chartImages[0],
       chartImages: chartImages.length ? chartImages : undefined,
@@ -333,7 +343,7 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
     ? undefined
     : status === "Win" ? Math.abs(retNum) : status === "Loss" ? -Math.abs(retNum) : status === "Break-Even" ? 0 : retNum;
   const rrNow = signedResult !== undefined && riskNum > 0 && countsInRR(status) ? signedResult / riskNum : undefined;
-  const autoShown = !!calc && !returnedTouched && status !== "Partials";
+  const autoShown = !!calc && !returnedTouched && (status !== "Partials" || exits.length > 0);
   const num = (v: string) => (v.trim() !== "" && !Number.isNaN(parseFloat(v)) ? parseFloat(v) : undefined);
   const ticket = (
     <TradeTicket
@@ -466,7 +476,28 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
             </div>
             <div className="space-y-2 sm:col-span-2">
               <Label htmlFor="quantity">Size / Contracts</Label>
-              <Input id="quantity" type="number" inputMode="decimal" step="any" placeholder="e.g. 2" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+              <Input id="quantity" className={bad("quantity")} type="number" inputMode="decimal" step="any" placeholder="e.g. 2" value={quantity} onChange={(e) => { setQuantity(e.target.value); clearErr("quantity"); }} />
+              {err("quantity")}
+            </div>
+            <div className="space-y-2 sm:col-span-2">
+              <Label>Partial exits <span className="font-normal text-muted-foreground">· parts closed before the last exit</span></Label>
+              {partials.map((p, i) => (
+                <div key={i} className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)_minmax(0,1.2fr)_auto] items-center gap-2">
+                  <Input type="number" inputMode="decimal" step="any" placeholder="Price" aria-label={`Partial ${i + 1} price`} value={p.price} onChange={(e) => setPartial(i, { price: e.target.value })} />
+                  <Input type="number" inputMode="decimal" step="any" placeholder="Contracts" aria-label={`Partial ${i + 1} contracts`} value={p.qty} onChange={(e) => { setPartial(i, { qty: e.target.value }); clearErr("quantity"); }} />
+                  {p.time ? (
+                    <TimeField value={p.time} onChange={(v) => { typedTime.current = true; setPartial(i, { time: v }); }} />
+                  ) : (
+                    <Button type="button" variant="outline" className="h-10 w-full" onClick={() => setPartial(i, { time: exitTime || entryTime || "09:30" })}>Add time</Button>
+                  )}
+                  <button type="button" onClick={() => setPartials((all) => all.filter((_, j) => j !== i))} className="rounded-md p-2 text-muted-foreground hover:text-destructive" aria-label={`Remove partial ${i + 1}`}>
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+              <button type="button" onClick={() => setPartials((all) => [...all, { price: "", qty: "", time: "" }])} className={chip(false)}>+ Add partial</button>
+              {over && <p className="text-[0.6875rem] font-medium text-destructive">Partials close more contracts than the size.</p>}
+              {partials.length > 0 && <p className="text-[0.6875rem] text-muted-foreground">Exit Price is where the rest was closed. A partial's time is optional.</p>}
             </div>
           </div>
         </FormSection>
@@ -502,19 +533,19 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
                 onChange={(e) => { setReturned(e.target.value); setReturnedTouched(e.target.value !== ""); clearErr("returned"); }}
               />
               {err("returned")}
-              {calc && status !== "Partials" && (
+              {calc && (status !== "Partials" || exits.length > 0) && (
                 <p className="flex flex-wrap items-center gap-x-1.5 text-[0.6875rem] text-muted-foreground">
                   <span>
-                    {calc.points >= 0 ? "+" : ""}{Math.round(calc.points * 100) / 100} pts × {parseFloat(quantity)} × ${calc.pointValue} = <span className="font-mono text-foreground/90">{ticketMoney(calc.pnl)}</span>
+                    {calc.points >= 0 ? "+" : ""}{Math.round(calc.points * 100) / 100} pts{exits.length ? " avg" : ""} × {parseFloat(quantity) || closed} × ${calc.pointValue} = <span className="font-mono text-foreground/90">{ticketMoney(calc.pnl)}</span>
                   </span>
-                  {String(Math.abs(calc.pnl)) !== returned && (
-                    <button type="button" className="font-semibold text-primary underline-offset-2 hover:underline" onClick={() => { setReturned(String(Math.abs(calc.pnl))); setReturnedTouched(false); if (!isEdit && !statusTouched) setStatus(calc.pnl > 0 ? "Win" : calc.pnl < 0 ? "Loss" : "Break-Even"); }}>
+                  {String(status === "Partials" ? calc.pnl : Math.abs(calc.pnl)) !== returned && (
+                    <button type="button" className="font-semibold text-primary underline-offset-2 hover:underline" onClick={() => { setReturned(String(status === "Partials" ? calc.pnl : Math.abs(calc.pnl))); setReturnedTouched(false); if (!isEdit && !statusTouched) setStatus(calc.pnl > 0 ? "Win" : calc.pnl < 0 ? "Loss" : "Break-Even"); }}>
                       Use
                     </button>
                   )}
                 </p>
               )}
-              {status === "Partials" && <p className="text-[0.6875rem] text-muted-foreground">Partials is entered by hand: positive = banked profit, negative = small net loss.</p>}
+              {status === "Partials" && <p className="text-[0.6875rem] text-muted-foreground">{exits.length ? "Worked out from the partials, or type your own" : "Partials is entered by hand"}: positive = banked profit, negative = small net loss.</p>}
             </div>
           </div>
         </FormSection>

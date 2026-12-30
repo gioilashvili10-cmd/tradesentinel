@@ -24,12 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  computeMetrics,
-  loadTrades,
-  saveTrades,
-  type Trade,
-} from "@/lib/trades";
+import { computeMetrics, loadTrades, saveTrades, type Trade, plainConfluences, tradeTimeframe } from "@/lib/trades";
 import { fmtMoney } from "@/lib/format";
 import { getActiveAccountId, isAllAccounts, setActiveAccountId, onAccountsChange } from "@/lib/accounts";
 import {
@@ -212,7 +207,7 @@ function LogTradePage() {
     if (outcome !== "all") list = list.filter((t) => t.status === outcome);
     if (q) {
       list = list.filter((t) =>
-        [t.ticker, t.notes, t.emotion, t.session, t.direction, t.status, ...(t.confluences || []), ...(t.psychTags || [])]
+        [t.ticker, t.notes, t.emotion, t.session, t.direction, t.status, ...plainConfluences(t), tradeTimeframe(t), ...(t.psychTags || [])]
           .filter(Boolean)
           .some((v) => String(v).toLowerCase().includes(q)),
       );
