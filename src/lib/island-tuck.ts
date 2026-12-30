@@ -1,7 +1,7 @@
 import { setIslandAway } from "@/lib/island-toast";
 
 /**
- * Puts the top bar away while a full window is open: it draws in to a small pill round the mark, then rises out of sight.
+ * Puts the top bar away while a full window or the payment page is open: it draws in to a small pill round the mark, then rises out of sight.
  * Returns the function that brings it back the same way (drop, then open out).
  *
  * Only transform and opacity move. The browser runs those off the main thread, so the movement stays smooth on a slow
@@ -10,19 +10,20 @@ import { setIslandAway } from "@/lib/island-toast";
  */
 let clear: (() => void) | null = null;
 
-export function tuckIsland(): () => void {
+export function tuckIsland(pace = 1): () => void {
   const bar = document.querySelector<HTMLElement>("header .isl");
   const header = bar?.closest("header");
   const row = bar?.querySelector<HTMLElement>(".isl-row");
-  const mark = bar?.querySelector(".isl-brand > :first-child");
-  if (!bar || !header || !row || !mark || !bar.animate) return () => {};
+  // both versions of the mark (for light and dark backgrounds): the stylesheet shows the right one
+  const marks = Array.from(bar?.querySelectorAll(".isl-brand .lm-img") ?? []);
+  if (!bar || !header || !row || !marks.length || !bar.animate) return () => {};
   clear?.();
 
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const pill = document.createElement("div");
   pill.className = "isl isl-pill";
   pill.setAttribute("aria-hidden", "true");
-  pill.appendChild(mark.cloneNode(true));
+  pill.append(...marks.map((m) => m.cloneNode(true)));
   // offset* ignores transforms, so this finds the bar's home even while a page has it hidden
   const place = () => {
     const h = row.offsetHeight + 2 * (row.offsetTop + bar.clientTop);
@@ -36,7 +37,7 @@ export function tuckIsland(): () => void {
     running = [];
   };
   const play = (el: HTMLElement, frames: Keyframe[], ms: number, fill: FillMode, delay = 0) => {
-    const a = el.animate(frames, { duration: calm ? 1 : ms, delay: calm ? 0 : delay, fill });
+    const a = el.animate(frames, { duration: calm ? 1 : ms * pace, delay: calm ? 0 : delay * pace, fill });
     running.push(a);
     return a;
   };
@@ -70,6 +71,8 @@ export function tuckIsland(): () => void {
 
   return () => {
     stop();
+    // the whole app shell is gone (signed out, or off to a public page): nothing to bring back
+    if (!bar.isConnected) return finish();
     // the window is portalled from inside the bar, so pointing at it counted as pointing at the bar
     delete bar.dataset.open;
     setIslandAway(false);

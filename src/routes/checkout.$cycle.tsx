@@ -63,7 +63,7 @@ function CheckoutPage() {
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">(
     cycle === "yearly" ? "yearly" : "monthly",
   );
-  const startedRef = useRef(false);
+  const startedRef = useRef("");
 
   /** Asks the server to prepare the payment page (it attaches the account and the trial terms), then waits for the click. */
   const prepare = async () => {
@@ -82,6 +82,7 @@ function CheckoutPage() {
         createCheckout({ data: { cycle: cycle === "yearly" ? "yearly" : "monthly", affiliate: getAffiliate() } }),
         new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error("Checkout took too long. Please try again.")), 30_000)),
       ]);
+      if (startedRef.current !== cycle) return;
       if (checkout.alreadyActive) {
         toast.info("Your Pro access is already active.");
         navigate({ to: "/settings", search: { tab: "billing" } as never });
@@ -93,14 +94,15 @@ function CheckoutPage() {
       setStatus("ready");
     } catch (e: any) {
       console.error("Checkout error:", e);
+      if (startedRef.current !== cycle) return;
       setError(e?.message || "Could not prepare checkout. Please check your connection and try again.");
       setStatus("error");
     }
   };
 
   useEffect(() => {
-    if (startedRef.current) return;
-    startedRef.current = true;
+    if (startedRef.current === cycle) return;
+    startedRef.current = cycle;
     void prepare();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cycle]);
@@ -148,9 +150,9 @@ function CheckoutPage() {
             <span className="text-[0.875rem] text-muted-foreground">/ {per}</span>
             {billingCycle === "yearly" && <span className="ml-2 rounded-full border border-primary/30 px-2 py-0.5 text-[0.65625rem] font-medium uppercase tracking-[0.14em] text-primary">Save {YEARLY_SAVING_PCT}%</span>}
           </div>
-                    <a href={`/checkout/${otherCycle}`} className="mt-2 inline-block text-[0.78125rem] text-muted-foreground underline decoration-white/20 underline-offset-4 transition-colors hover:text-white">
+                    <Link to="/checkout/$cycle" params={{ cycle: otherCycle }} className="mt-2 inline-block text-[0.78125rem] text-muted-foreground underline decoration-white/20 underline-offset-4 transition-colors hover:text-white">
             {otherCycle === "yearly" ? `Switch to yearly · ${money(PRICES.yearly)} / year (${money(YEARLY_PER_MONTH)} / month)` : `Switch to monthly · ${money(PRICES.monthly)} / month`}
-          </a>
+          </Link>
 
           <ol className="mt-9 space-y-0">
             {steps.map((st, i) => (

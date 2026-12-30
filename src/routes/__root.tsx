@@ -1,5 +1,6 @@
 
 import { BOOT_SCRIPT, runBootVeil, whenBooted } from "@/lib/bootVeil";
+import { tuckIsland } from "@/lib/island-tuck";
 import { LogoMark } from "@/components/LogoMark";
 import { ConnectionError } from "@/components/ConnectionError";
 import { WelcomeFlow } from "@/components/WelcomeFlow";
@@ -472,6 +473,23 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
   // the page that is really on screen (the address changes the moment you click, the page a moment later)
   const shownPath = useRouterState({ select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname });
 
+  // The payment page takes the whole screen: the top bar draws in to the mark and rises away, and on leaving it drops
+  // back and opens out. Messages go to the corner meanwhile (and stay readable for a moment after leaving).
+  const onCheckout = shownPath.startsWith("/checkout");
+  const [cornerToasts, setCornerToasts] = useState(false);
+  useEffect(() => {
+    if (!onCheckout) {
+      const t = window.setTimeout(() => setCornerToasts(false), 7000);
+      return () => window.clearTimeout(t);
+    }
+    setCornerToasts(true);
+    let bringBack = () => {};
+    let wait = 0;
+    // a beat after the page is up, so the movement is seen rather than lost behind the loading cover
+    const off = whenBooted(() => { wait = window.setTimeout(() => { bringBack = tuckIsland(1.35); }, 280); });
+    return () => { off(); window.clearTimeout(wait); bringBack(); };
+  }, [onCheckout]);
+
   // the side docks belong to the dashboard alone; arriving there mounts them, so they make their entrance each time
   const { prefs: layout } = useDisplayPrefs();
   const sideDocks = layout.sideDocks && shownPath.startsWith("/dashboard");
@@ -533,10 +551,11 @@ const AuthedShell = memo(function AuthedShell({ session, pathname }: { session: 
         <div className={`relative z-10 flex min-w-0 flex-1 flex-col overflow-x-clip ${sideDocks ? "sd-room" : ""}`}>
           <SubscriptionGate />
           {/* the island is fixed to the viewport (not sticky): menus lock the body's scroll, which would break sticky and throw the island to the top of the page */}
-          <div className={`h-14 shrink-0 min-[1100px]:h-[4.5rem] ${autoHideIsland ? "isl-spacer-hide" : ""}`} data-isl-spacer aria-hidden />
+          <div className={onCheckout ? "h-0 shrink-0" : `h-14 shrink-0 min-[1100px]:h-[4.5rem] ${autoHideIsland ? "isl-spacer-hide" : ""}`} data-isl-spacer aria-hidden />
           {autoHideIsland && <div className="isl-hot" aria-hidden />}
           {sideDocks && <SideDocks />}
-          <header className={`pointer-events-none fixed inset-x-0 top-0 z-30 flex h-14 min-[1100px]:h-[4.5rem] items-start justify-center px-3 pt-2 ${autoHideIsland ? "isl-hide" : ""}`}>
+          {cornerToasts && <Toaster />}
+          <header inert={onCheckout} className={`pointer-events-none fixed inset-x-0 top-0 z-30 flex h-14 min-[1100px]:h-[4.5rem] items-start justify-center px-3 pt-2 ${autoHideIsland ? "isl-hide" : ""}`}>
             <div
               className="isl pointer-events-auto"
               // Hovering opens the bar fully (data-open); after the pointer leaves it stays open for 2 s, then folds.
