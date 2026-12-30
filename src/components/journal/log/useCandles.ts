@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { fetchWindowBars } from "@/lib/backtest.functions";
 import { supabase } from "@/integrations/supabase/client";
-import { candleKey, loadTradeCandles, suggestSymbol, type CandleResult, type WindowBars } from "@/lib/tradeCandles";
+import { candleKey, loadTradeCandles, suggestOwnTime, suggestSymbol, type CandleResult, type WindowBars } from "@/lib/tradeCandles";
 import type { Trade } from "@/lib/trades";
 
 const token = async () => (await supabase.auth.getSession()).data.session?.access_token;
@@ -36,6 +36,27 @@ export function useSymbolHint(trade: Trade, on: boolean): string | null {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, on]);
   return on && state?.key === key ? state.symbol : null;
+}
+
+/** For a trade whose times miss the candles: the trade with those digits read as the user's own time, or null. */
+export function useTimeHint(trade: Trade, on: boolean): Trade | null {
+  const get = useWindowBars();
+  const key = candleKey(trade);
+  const [state, setState] = useState<{ key: string; fixed: Trade | null } | null>(null);
+  useEffect(() => {
+    if (!on) return;
+    let alive = true;
+    void suggestOwnTime(trade, token, get).then((fixed) => {
+      if (alive) setState({ key, fixed });
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, on]);
+  // the rest of the trade is taken as it is now, not as it was when asked
+  const fixed = on && state?.key === key ? state.fixed : null;
+  return fixed && { ...trade, datetime: fixed.datetime, entryTime: fixed.entryTime, exitTime: fixed.exitTime };
 }
 
 /** The candles of a trade: null while loading (or while `on` is false). */

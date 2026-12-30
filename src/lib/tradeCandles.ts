@@ -11,6 +11,7 @@ import { libraryBars } from "@/lib/backtest/library";
 import { baseIntervalMin, type Bar } from "@/lib/backtest/core";
 import { etToUtc } from "@/lib/news-impact";
 import { fetchCsv, lineSymbol, toMinutes } from "@/lib/tradeLine";
+import { NY, convertTimes, differsFromNY } from "@/lib/journalTime";
 import type { Trade } from "@/lib/trades";
 
 const MIN = 60_000;
@@ -199,6 +200,18 @@ export async function suggestSymbol(trade: Trade, token: () => Promise<string | 
     if (found.ok && !found.off && found.base <= 5) return micro;
   }
   return null;
+}
+
+/**
+ * The logged times miss the candles as New York time: do they fit when the same digits are read on the user's own clock?
+ * Then that is what was typed, and the trade with its times put right is returned. Nothing is changed here.
+ */
+export async function suggestOwnTime(trade: Trade, token: () => Promise<string | undefined>, get?: WindowBars): Promise<Trade | null> {
+  const day = /^\d{4}-\d{2}-\d{2}/.exec(trade.datetime ?? "")?.[0];
+  if (!day || !trade.entryTime || price(trade.entryPrice) === undefined || !differsFromNY(day)) return null;
+  const read = convertTimes(trade, "local", NY);
+  const found = await loadTradeCandles(read, token, get);
+  return found.ok && !found.off && found.base <= 5 ? read : null;
 }
 
 /** Candles of another market over the same stretch as `like`, for indicators that compare markets. */

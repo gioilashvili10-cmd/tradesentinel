@@ -20,6 +20,7 @@ import { loadChartTemplates, saveChartTemplates, type ChartTemplate } from "@/li
 import { rememberDrawStyle } from "@/lib/backtest/drawDefaults";
 import { scriptNeeds, type IndConfig } from "@/lib/backtest/indicators";
 import { readJSON, writeJSON } from "@/lib/backtest/persist";
+import { NY, setJournalZone, useJournalZone } from "@/lib/journalTime";
 import { supabase } from "@/integrations/supabase/client";
 import { nsGet, nsSet } from "@/lib/storage";
 import { toast } from "@/lib/island-toast";
@@ -195,10 +196,15 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
   const inSettings = drawings.find((d) => d.id === drawingSettings);
 
   /* ── look and indicators ── */
+  // the trade form sets the same clock: follow it
+  const journal = useJournalZone();
+  useEffect(() => {
+    setStyle((s) => (s.tz === journal ? s : { ...s, tz: journal }));
+  }, [journal]);
   const restyle = (next: ChartStyle) => {
     setStyle(next);
     writeJSON("ts-log-execmarks-v1", next.execMarks);
-    writeJSON("ts-log-tz-v1", next.tz ?? "America/New_York");
+    setJournalZone(next.tz ?? NY);
     // the rest of the look is shared with the backtester; its own marks switch and time zone stay as they were
     const theirs = readJSON<Partial<ChartStyle>>("ts-backtest-style-v1", {});
     const shared: Partial<ChartStyle> = { ...next };
