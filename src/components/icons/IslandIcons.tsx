@@ -161,10 +161,10 @@ export const IslandAdmin = make("adm", {
 /** the chain the owner picked */
 export const IslandLinks = make("links", { shape: <ChainShape fill="currentColor" /> });
 
-/** Pulse: a speech bubble with a heartbeat through it */
+/** Pulse: a speech bubble with a heartbeat cut through it */
 export const IslandPulse = make("pulse", {
   shape: <path d="M21.6 11.3c0 4.7-4.3 8.4-9.6 8.4-1.2 0-2.4-.2-3.4-.6L3.6 21l1.4-4.1c-1.6-1.5-2.6-3.4-2.6-5.6 0-4.7 4.3-8.4 9.6-8.4s9.6 3.7 9.6 8.4z" />,
-  cut: <path d="M6.2 11.6h2.8l1.6-3.6 2.8 6.8 1.7-3.2h2.9" {...line(1.9)} />,
+  cut: <path d="M6 11.6h2.8l1.7-3.5 2.8 6.6 1.6-3.1H18" {...line(1.9)} />,
 });
 
 export const ISLAND_ICONS: Record<string, ReturnType<typeof make>> = {
