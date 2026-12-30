@@ -131,7 +131,7 @@ function CheckoutPage() {
           <ArrowLeft className="h-4 w-4" /> Back
         </Link>
         <div className="flex items-center gap-4 text-[0.75rem] text-muted-foreground">
-          <span className="hidden items-center gap-1.5 sm:inline-flex"><VerifiedSeal size={15} className="text-white" /> Secure checkout</span>
+          <span className="hidden items-center gap-1.5 sm:inline-flex"><VerifiedSeal size={17} /> Secure checkout</span>
         </div>
       </header>
 
@@ -139,7 +139,7 @@ function CheckoutPage() {
         {/* Plan summary */}
         <section className="lg:sticky lg:top-10 lg:self-start">
           <div className="flex items-center gap-2 text-[0.6875rem] font-medium uppercase tracking-[0.24em] text-primary">
-            Realm Pro <VerifiedSeal size={16} className="text-primary" />
+            Realm Pro <VerifiedSeal size={19} />
           </div>
           <h1 className="mt-4 text-[2rem] font-semibold leading-[1.1] tracking-tight sm:text-[2.6rem]">
             {startsWithTrial ? <>Start your 7-day <span className="text-primary">free trial</span></> : <>Activate <span className="text-primary">Pro</span></>}
@@ -225,7 +225,7 @@ function CheckoutPage() {
           )}
 
           <p className="mt-5 flex items-center justify-center gap-2 text-center text-[0.75rem] text-muted-foreground">
-            <VerifiedSeal size={15} className="text-primary" />
+            <VerifiedSeal size={17} />
             {startsWithTrial
               ? `A card is required, but you won't be charged today. Cancel any time before day ${CARD_TRIAL_DAYS}.`
               : "Billed today. Cancel any time in Settings, 14-day money-back guarantee."}
@@ -240,7 +240,7 @@ function CheckoutPage() {
                         ].map((x) => (
               <div key={x.t} className="bg-black px-4 py-4">
                 <div className="flex items-center gap-2 text-[0.78125rem] font-medium">
-                  <VerifiedSeal size={18} className="text-primary" />
+                  <VerifiedSeal size={20} />
                   {x.t}
                 </div>
                 <p className="mt-1 text-[0.71875rem] leading-relaxed text-muted-foreground">{x.d}</p>

@@ -136,7 +136,7 @@ export function PricingModal({
         <div className="relative px-7 pb-7 pt-10 sm:px-10">
           <DialogHeader className="items-center space-y-0 text-center">
             <div className="pm-in flex items-center gap-2 text-[0.65625rem] font-medium uppercase tracking-[0.3em] text-white/60" style={{ ["--d" as string]: "60ms" }}>
-              Realm Pro <VerifiedSeal size={14} className="text-white/80" />
+              Realm Pro <VerifiedSeal size={16} />
             </div>
             <DialogTitle className="pm-in mt-4 text-[1.75rem] font-semibold leading-tight tracking-[-0.02em]" style={{ ["--d" as string]: "110ms" }}>
               {forced ? "Choose your plan" : "Unlock everything"}
@@ -200,7 +200,7 @@ export function PricingModal({
             {trialEligible ? `No charge until day ${CARD_TRIAL_DAYS}` : "Billed immediately"} · 14-day money-back guarantee
             <br />
             <span className="mt-1.5 inline-flex items-center gap-1.5">
-              <VerifiedSeal size={13} className="text-white/60" /> Secure payment · your card details never touch our servers
+              <VerifiedSeal size={14} /> Secure payment · your card details never touch our servers
             </span>
           </p>
 
