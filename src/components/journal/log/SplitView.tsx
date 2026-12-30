@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEven
 import { Copy, ImageIcon, Info, MoreHorizontal, Pencil, Share2, Tag, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { detectSession, computeMetrics, PSYCH_TAGS, tradePartials, tradeTimeframe, type Trade } from "@/lib/trades";
-import { calcExits, pointValueOf } from "@/lib/tradeCalc";
+import { calcExits } from "@/lib/tradeCalc";
 import { fetchTradeImages } from "@/lib/cloudSync";
 import type { CandleFail } from "@/lib/tradeCandles";
 import { LogChart } from "./LogChart";
@@ -56,16 +56,6 @@ function held(entry?: string, exit?: string): string | null {
   if (a === null || b === null) return null;
   const d = (b - a + 1440) % 1440;
   return d < 60 ? `${d}m` : `${Math.floor(d / 60)}h${d % 60 ? ` ${d % 60}m` : ""}`;
-}
-
-/** The price at which the logged risk would have been lost: entry minus (risk ÷ contracts ÷ point value). */
-function riskPrice(t: Trade): number | undefined {
-  const entry = num(t.entryPrice);
-  const qty = num(t.quantity);
-  const pv = pointValueOf(t.ticker);
-  if (entry === undefined || !qty || !pv || !(t.risked > 0)) return undefined;
-  const dist = t.risked / (qty * pv);
-  return t.direction === "Long" ? entry - dist : entry + dist;
 }
 
 const shots = (t: Trade): string[] => {
@@ -326,7 +316,6 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
             exitT={candles.exitT}
             entry={entry}
             exit={exit}
-            stop={riskPrice(trade)}
             qty={qty}
             off={candles.off}
           />

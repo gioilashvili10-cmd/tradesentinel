@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 import { useServerFn } from "@tanstack/react-start";
 import { Activity, Camera, Maximize2, Minimize2, Minus, PencilRuler, Plus, Redo2, Scan, Settings2, Undo2 } from "lucide-react";
 import { ChartPane, tfLabel } from "@/components/backtest/ChartPane";
-import { DEFAULT_CHART_STYLE, type ChartHandle, type ChartLine, type ChartStyle, type DrawKind, type Drawing, type ExecMark } from "@/components/backtest/ReplayChart";
+import { DEFAULT_CHART_STYLE, type ChartHandle, type ChartStyle, type DrawKind, type Drawing, type ExecMark } from "@/components/backtest/ReplayChart";
 import { DrawStyleBar, DrawToolbar } from "@/components/backtest/DrawToolbar";
 import { DrawSettings } from "@/components/backtest/DrawSettings";
 import { ChartSettings } from "@/components/backtest/ChartSettings";
@@ -39,14 +39,14 @@ interface Props {
   exitT: number | null;
   entry?: number;
   exit?: number;
-  /** where the logged risk would have been hit */
-  stop?: number;
   qty?: number;
   /** the logged price or time is not on these candles */
   off?: "price" | "time";
 }
 
 const FRAMES = [1, 3, 5, 15, 30, 60, 1440];
+/** no price lines on a logged trade: only its executions are marked */
+const NO_LINES: never[] = [];
 /** the colours "Edit chart" shows as automatic on the light site */
 const LIGHT_AUTO = { bg: "#ffffff", textColor: "#26262c", grid: "#f0f0f1", crosshair: "#8a8a8e" };
 const ZONES = [
@@ -83,7 +83,7 @@ function loadStyle(): ChartStyle {
   };
 }
 
-export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, stop, qty, off }: Props) {
+export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, qty, off }: Props) {
   const light = useLightTheme();
   const symbol = chartSymbol(trade.ticker) ?? trade.ticker.toUpperCase();
   const instrument = INSTRUMENTS.find((i) => i.symbol === symbol);
@@ -305,7 +305,6 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
     return out;
     // the partials live in the trade's confluences
   }, [bars, base, entryT, exitT, entry, exit, qty, long, off, decimals, trade.confluences, trade.entryTime, trade.status]);
-  const lines = useMemo<ChartLine[]>(() => (stop === undefined || off ? [] : [{ id: "stop", price: stop, tone: "down", label: "STOP", dashed: true, bare: true }]), [stop, off]);
   const home = useMemo(() => ({ from, to }), [from, to]);
   /* ── menus and full screen ── */
   useEffect(() => {
@@ -478,7 +477,7 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
             locked={locked || !full}
             hidden={hidden}
             drawings={drawings}
-            lines={lines}
+            lines={NO_LINES}
             marks={marks}
             home={home}
             pageScroll={narrow && !full}
