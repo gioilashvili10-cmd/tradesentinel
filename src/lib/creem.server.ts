@@ -47,6 +47,32 @@ const ENV_PRODUCT: Record<PlanKey, string> = {
 
 const productCache = new Map<PlanKey, { id: string; at: number }>();
 
+/** Is this Creem product the one we sell as `key`? Price, period and trial length decide; the name does not matter. */
+function isPlan(p: Record<string, any>, key: PlanKey): boolean {
+  return (
+    Boolean(p?.id) &&
+    String(p.status ?? "active") === "active" &&
+    p.billing_type === "recurring" &&
+    p.billing_period === (key === "yearly" ? "every-year" : "every-month") &&
+    String(p.currency ?? "").toUpperCase() === "USD" &&
+    Number(p.price) === Math.round((key === "yearly" ? PRICES.yearly : PRICES.monthly) * 100) &&
+    (Number(p.trial_period_days) || 0) === (key === "monthly_trial" ? CARD_TRIAL_DAYS : 0)
+  );
+}
+
+/**
+ * The owner wants no product picture on the payment form: Creem shows it above the card fields and has no switch for
+ * that, so the picture is taken off the product itself. Never stops a sale if it fails.
+ */
+async function removeImages(id: string): Promise<void> {
+  try {
+    const res = await creemFetch(`/v1/products/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ image_urls: [] }), signal: AbortSignal.timeout(4_000) });
+    if (!res.ok) console.warn("Creem product picture not removed:", id, res.status, (await res.text()).slice(0, 200));
+  } catch (e) {
+    console.warn("Creem product picture not removed:", id, (e as Error).message);
+  }
+}
+
 /** The Creem product id for one of our three plans. */
 export async function resolveProductId(key: PlanKey): Promise<string> {
   const fixed = process.env[ENV_PRODUCT[key]]?.trim();
@@ -67,20 +93,11 @@ export async function resolveProductId(key: PlanKey): Promise<string> {
     if (!json?.pagination?.next_page) break;
   }
 
-  const wantPeriod = key === "yearly" ? "every-year" : "every-month";
-  const wantCents = Math.round((key === "yearly" ? PRICES.yearly : PRICES.monthly) * 100);
-  const wantTrial = key === "monthly_trial" ? CARD_TRIAL_DAYS : 0;
-  const found = list.find(
-    (p) =>
-      p?.id &&
-      String(p.status ?? "active") === "active" &&
-      p.billing_type === "recurring" &&
-      p.billing_period === wantPeriod &&
-      String(p.currency ?? "").toUpperCase() === "USD" &&
-      Number(p.price) === wantCents &&
-      (Number(p.trial_period_days) || 0) === wantTrial,
-  );
+  const found = list.find((p) => isPlan(p, key));
   if (!found) throw new Error(`The ${key.replace("_", " ")} plan was not found in Creem.`);
+  // one visit cleans all three plans, so whichever is opened next is already without a picture
+  const ours = list.filter((p) => (Object.keys(ENV_PRODUCT) as PlanKey[]).some((k) => isPlan(p, k)));
+  await Promise.all(ours.filter((p) => p.image_url || p.image_urls?.length).map((p) => removeImages(String(p.id))));
   productCache.set(key, { id: String(found.id), at: Date.now() });
   return String(found.id);
 }
