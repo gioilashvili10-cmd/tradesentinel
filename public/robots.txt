@@ -26,5 +26,6 @@ Disallow: /reviews
 Disallow: /trade/
 Disallow: /news
 Disallow: /backtest
+Disallow: /pulse
 
 Sitemap: https://tradesentinel.co/sitemap.xml

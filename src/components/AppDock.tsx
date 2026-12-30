@@ -1,4 +1,5 @@
 import { useLang } from "@/lib/i18n";
+import { PulseMark } from "@/components/pulse/PulseMark";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { GalaxyIcon } from "@/components/icons/GalaxyIcon";
 import { ISLAND_ICONS } from "@/components/icons/IslandIcons";
@@ -15,6 +16,7 @@ const items = [
   { title: "Reviews", url: "/reviews", icon: NotebookPen },
   { title: "Whiteboard", url: "/board", icon: PenTool },
   { title: "Galaxy", url: "/galaxy", icon: GalaxyIcon },
+  { title: "Pulse", url: "/pulse", icon: PulseMark },
 ] as const;
 
 function useNavItems() {
