@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { type ChartHandle, type ChartLine, type ExecMark, type DrawKind, type Drawing, type ChartStyle, DEFAULT_CHART_STYLE } from "@/components/backtest/ReplayChart";
 import { ChartPane, tfLabel } from "@/components/backtest/ChartPane";
 import { IndicatorModal } from "@/components/backtest/IndicatorModal";
+import { IntervalPrompt, typeDigit } from "@/components/backtest/IntervalPrompt";
 import { LayoutIcon, LayoutMenu, dividerSegments, layoutOf, type LayoutId, type SyncState } from "@/components/backtest/layouts";
 import { SymbolSearch } from "@/components/backtest/SymbolSearch";
 import { NwField, NwLabel, NwPanel, NwSection, NwStyles, NwSwitch } from "@/components/backtest/SetupUI";
@@ -1382,7 +1383,7 @@ function BacktestPage() {
       } else if (/^[0-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         // typing "15" quickly: the 2nd digit can arrive before the box has taken focus, so it must add to the first, not replace it
-        setIntervalPrompt((c) => (c === null ? e.key : /^\d{1,3}$/.test(c) ? c + e.key : c));
+        setIntervalPrompt((c) => typeDigit(c, e.key));
       }
     };
     window.addEventListener("keydown", h);
@@ -2454,39 +2455,7 @@ function BacktestPage() {
         });
       }} initialEdit={indEdit} onClose={() => { setIndOpen(false); setIndEdit(null); }} />}
       {editChart && <ChartSettings value={cstyle} onChange={setCstyle} onClose={() => setEditChart(false)} templates={chartTpls} onSaveTemplate={saveChartTpl} onApplyTemplate={applyChartTpl} onDeleteTemplate={deleteChartTpl} />}
-      {intervalPrompt !== null && (() => {
-        // "15" = minutes, "1H", "4h" = hours, "1D" = days, "1W" = weeks, "1M" (capital) = month
-        const m = /^(\d{1,4})([a-zA-Z]?)$/.exec(intervalPrompt);
-        const unit: Record<string, [number, string]> = { "": [1, "minute"], m: [1, "minute"], h: [60, "hour"], H: [60, "hour"], d: [1440, "day"], D: [1440, "day"], w: [10080, "week"], W: [10080, "week"], M: [43200, "month"] };
-        const u = m ? unit[m[2]] : undefined;
-        const n = m ? Number(m[1]) : 0;
-        const mins = m && u && n > 0 ? n * u[0] : null;
-        const label = mins && u ? `${n} ${u[1]}${n === 1 ? "" : "s"}` : null;
-        const submit = () => { if (mins) { changeTf(mins); setIntervalPrompt(null); } else toast.error("Type a number, then m, h, D, W or M."); };
-        return (
-          <div className="bt-prompt-back" onPointerDown={() => setIntervalPrompt(null)}>
-            <form className="bt-prompt" onPointerDown={stop} onSubmit={(e) => { e.preventDefault(); submit(); }}>
-              <div className="bt-prompt-h"><span>Interval</span><span>Enter ↵</span></div>
-              <input autoFocus aria-label="Interval" value={intervalPrompt} spellCheck={false} autoComplete="off" autoCapitalize="off" inputMode="text" name="bt-interval"
-                // the first key that opened this box is already in the field: keep typing AFTER it, never before
-                onFocus={(e) => { const el = e.currentTarget; const n = el.value.length; requestAnimationFrame(() => { try { el.setSelectionRange(n, n); } catch { /* ignore */ } }); }}
-                onChange={(e) => {
-                  const v = e.target.value.replace(/[^0-9a-zA-Z]/g, "");
-                  const digits = (v.match(/^\d{0,4}/)?.[0]) ?? "";
-                  const rest = v.slice(digits.length, digits.length + 1);
-                  setIntervalPrompt(digits + (rest && /[mhdwMHDW]/.test(rest) ? rest : ""));
-                }}
-                onKeyDown={(e) => { if (e.key === "Escape") setIntervalPrompt(null); }} />
-              <div className="bt-prompt-l" style={{ opacity: label ? 0.9 : 0.4 }}>{label ?? "e.g. 5, 15, 1h, 4h, 1D"}</div>
-              <div style={{ display: "flex", gap: 5, marginTop: 10 }}>
-                {["m", "h", "D", "W", "M"].map((x) => (
-                  <button key={x} type="button" className="bt-unit" onClick={() => setIntervalPrompt((cur) => ((cur ?? "").replace(/[^0-9]/g, "") || "1") + x)}>{x}</button>
-                ))}
-              </div>
-            </form>
-          </div>
-        );
-      })()}
+      {intervalPrompt !== null && <IntervalPrompt value={intervalPrompt} onChange={setIntervalPrompt} onClose={() => setIntervalPrompt(null)} onPick={changeTf} />}
       <Styles />
     </div>
   );

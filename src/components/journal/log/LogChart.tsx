@@ -13,9 +13,10 @@ import { DrawStyleBar, DrawToolbar } from "@/components/backtest/DrawToolbar";
 import { DrawSettings } from "@/components/backtest/DrawSettings";
 import { ChartSettings } from "@/components/backtest/ChartSettings";
 import { IndicatorModal } from "@/components/backtest/IndicatorModal";
+import { IntervalPrompt, typeDigit } from "@/components/backtest/IntervalPrompt";
 import { BT_CSS } from "@/components/backtest/btCss";
 import { fetchWindowBars } from "@/lib/backtest.functions";
-import { baseIntervalMin, INSTRUMENTS, type Bar } from "@/lib/backtest/core";
+import { anchorOf, baseIntervalMin, bucketStart, INSTRUMENTS, nextBucketStart, type Bar } from "@/lib/backtest/core";
 import { loadChartTemplates, saveChartTemplates, type ChartTemplate } from "@/lib/backtest/chartTemplates";
 import { rememberDrawStyle } from "@/lib/backtest/drawDefaults";
 import { scriptNeeds, type IndConfig } from "@/lib/backtest/indicators";
@@ -55,6 +56,17 @@ const ZONES = [
   { id: "UTC", name: "UTC" },
 ];
 const token = async () => (await supabase.auth.getSession()).data.session?.access_token;
+const DAY = 86_400_000;
+/**
+ * The trade's own candles reach only a few days around it, which is a handful of 1-hour ones. So each candle size also
+ * loads the days before them from the live source: the size in minutes, and how many days it reaches back.
+ */
+const HISTORY = [
+  { min: 1440, interval: "1d", back: 390 },
+  { min: 60, interval: "1h", back: 90 },
+  { min: 5, interval: "5m", back: 20 },
+  { min: 1, interval: "1m", back: 10 },
+] as const;
 const priceTo = (v: number, digits: number) => v.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const short = (v: number, digits: number) => v.toLocaleString("en-US", { maximumFractionDigits: digits });
 
@@ -101,6 +113,7 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, qt
   const [indOpen, setIndOpen] = useState(false);
   const [indEdit, setIndEdit] = useState<string | null>(null);
   const [editChart, setEditChart] = useState(false);
+  const [typed, setTyped] = useState<string | null>(null); // the interval being typed
   const [tool, setTool] = useState<DrawKind | null>(null);
   const [magnet, setMagnet] = useState(false);
   const [locked, setLocked] = useState(false);
@@ -262,6 +275,43 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, qt
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [needs, bars]);
 
+  /* ── earlier candles for the size on screen ── */
+  const tier = HISTORY.find((h) => tf >= h.min && tf % h.min === 0) ?? HISTORY[HISTORY.length - 1];
+  const [history, setHistory] = useState<Record<string, Bar[]>>({});
+  const historyKey = `${symbol}|${entryT}|${tier.min}`;
+  // only once the trader looks further: the small chart as it opens needs nothing more
+  const wanted = full || picked !== null;
+  useEffect(() => {
+    if (!wanted || history[historyKey]) return;
+    let alive = true;
+    const midnight = Math.floor(entryT / DAY) * DAY;
+    void fetchRef.current({ data: { symbol, interval: tier.interval, from: midnight - tier.back * DAY, to: midnight + DAY } })
+      .then((r) => {
+        if (alive && r.ok && r.bars.length) setHistory((h) => ({ ...h, [historyKey]: r.bars }));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted, historyKey]);
+  // they end where the trade's own candles begin (on a whole candle), and never replace them
+  const [older, own] = useMemo(() => {
+    const more = history[historyKey];
+    if (!more?.length || !bars.length) return [undefined, bars] as const;
+    const anchor = anchorOf(symbol);
+    const start = bucketStart(bars[0].t, tier.min, anchor);
+    // a candle they begin in the middle of comes whole from the history, unless that is the trade's own candle
+    const next = start === bars[0].t ? start : nextBucketStart(bars[0].t, tier.min, anchor);
+    const cut = next <= bucketStart(entryT, tier.min, anchor) ? next : start;
+    const before = more.filter((b) => b.t < cut);
+    return before.length ? ([before, bars.filter((b) => b.t >= cut)] as const) : ([undefined, bars] as const);
+  }, [bars, history, historyKey, symbol, tier.min, entryT]);
+  // the opening view was worked out from the few candles there were: once the earlier ones arrive, take it again
+  useEffect(() => {
+    if (older) chart.current?.resetView();
+  }, [older]);
+
   /* ── the trade on the chart ── */
   const long = trade.direction === "Long";
   const marks = useMemo<ExecMark[]>(() => {
@@ -327,13 +377,31 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, qt
       document.body.style.overflow = overflow;
     };
   }, [full]);
-  const dialog = indOpen || editChart || !!drawingSettings;
+  const dialog = indOpen || editChart || !!drawingSettings || typed !== null;
   // full screen redraws the chart from scratch: nothing is selected on the new one
   useEffect(() => {
     setSelId(null);
     setTool(null);
     setMenu(null);
+    setTyped(null);
   }, [full]);
+  // in the big view, typing a number asks for that candle size, as in the backtester
+  useEffect(() => {
+    if (!full || indOpen || editChart || drawingSettings) return;
+    const digit = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || !/^[0-9]$/.test(e.key)) return;
+      if ((e.target as HTMLElement | null)?.closest?.("input, select, textarea, [contenteditable]")) return;
+      e.preventDefault();
+      setTyped((c) => typeDigit(c, e.key));
+    };
+    window.addEventListener("keydown", digit);
+    return () => window.removeEventListener("keydown", digit);
+  }, [full, indOpen, editChart, drawingSettings]);
+  const pickSize = (minutes: number) => {
+    // bigger candles are made out of the loaded ones: nothing finer than they are
+    if (minutes >= base && minutes % base === 0) setPicked(minutes);
+    else toast.error(`This trade's candles are ${tfLabel(base)}: pick a multiple of that.`);
+  };
   useEffect(() => {
     if (!full || dialog) return;
     const esc = (e: KeyboardEvent) => {
@@ -358,7 +426,7 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, qt
     <div ref={setBox} className={full ? "lc lc-full" : "lc"} data-light={light || undefined} data-narrow={narrow || undefined} onKeyDown={keys}>
       <div className="lc-top" role="toolbar" aria-label="Chart">
         <span className="lc-group" role="group" aria-label="Candle size">
-          {(full ? frames : [...new Set([1, 5, 15, tf])].filter((m) => frames.includes(m)).sort((a, b) => a - b)).map((m) => (
+          {[...new Set(full ? [...frames, tf] : [...[1, 5, 15].filter((m) => frames.includes(m)), tf])].sort((a, b) => a - b).map((m) => (
             <button key={m} type="button" aria-pressed={tf === m} onClick={() => setPicked(m)}>
               {tfLabel(m)}
             </button>
@@ -458,7 +526,8 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, qt
             name={name}
             symbol={symbol}
             decimals={decimals}
-            bars={bars}
+            bars={own}
+            back={older}
             nowT={bars[bars.length - 1].t + 60_000}
             tfMin={tf}
             inds={shownInds}
@@ -550,6 +619,7 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, qt
               ))}
             </div>
           )}
+          {typed !== null && <IntervalPrompt value={typed} onChange={setTyped} onClose={() => setTyped(null)} onPick={pickSize} />}
           {indOpen && <IndicatorModal inds={inds} onChange={keepInds} initialEdit={indEdit} onClose={() => { setIndOpen(false); setIndEdit(null); }} />}
           {editChart && (
             <ChartSettings value={style} auto={light ? LIGHT_AUTO : undefined} onChange={restyle} onClose={() => setEditChart(false)} templates={templates} onSaveTemplate={saveTemplate} onApplyTemplate={applyTemplate} onDeleteTemplate={deleteTemplate} />
