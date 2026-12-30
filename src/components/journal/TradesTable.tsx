@@ -15,6 +15,7 @@ import { ChartModal } from "./ChartModal";
 import { EditTradeModal } from "./EditTradeModal";
 import { TradeDetailsModal } from "./TradeDetailsModal";
 import { fmtMoney } from "@/lib/format";
+import { NY, convertTimes, useJournalZone } from "@/lib/journalTime";
 
 interface Props {
   trades: Trade[];
@@ -61,6 +62,7 @@ export function TradesTable({ trades, onDelete, onUpdate, onDuplicate, onBulkDel
   const [cell, setCell] = useState<EditTarget | null>(null);
   const [confirmBulk, setConfirmBulk] = useState(false);
   const [focusIdx, setFocusIdx] = useState(0);
+  const zone = useJournalZone();
   const rowRefs = useRef<Array<HTMLTableRowElement | null>>([]);
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);
@@ -226,6 +228,7 @@ export function TradesTable({ trades, onDelete, onUpdate, onDuplicate, onBulkDel
               const chartSrc = t.chartImage || t.chartUrl;
               const isSelected = selectedSet.has(t.id);
               const editingField = cell?.id === t.id ? cell.field : null;
+              const shown = convertTimes(t, NY, zone);
               return (
                 <TableRow
                   key={t.id}
@@ -336,11 +339,11 @@ export function TradesTable({ trades, onDelete, onUpdate, onDuplicate, onBulkDel
                     )}
                   </TableCell>
                   <TableCell className="whitespace-nowrap font-mono text-[0.6875rem] text-foreground/80">
-                    {t.entryTime || t.exitTime ? (
+                    {shown.entryTime || shown.exitTime ? (
                       <span className="inline-flex items-center gap-1 rounded border border-border/60 bg-background/60 px-2 py-0.5">
-                        {t.entryTime || "—"}
+                        {shown.entryTime || "—"}
                         <span className="text-muted-foreground">→</span>
-                        {t.exitTime || "—"}
+                        {shown.exitTime || "—"}
                       </span>
                     ) : (
                       <span className="text-muted-foreground">—</span>

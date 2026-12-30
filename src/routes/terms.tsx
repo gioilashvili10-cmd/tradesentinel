@@ -102,9 +102,9 @@ function TermsPage() {
 
       <h2 className="text-xl font-semibold text-foreground">6. Payments & subscriptions</h2>
       <p>
-        Payments for Realm Pro are processed by our payment partner, <strong>Whop</strong>
-        (whop.com). Payment, billing, tax and receipt handling are subject to Whop's own terms, which
-        apply to your purchase alongside these Terms. Paid plans may begin with a free trial where it is
+        Payments for Realm Pro are processed by our payment partner, <strong>Creem</strong>{" "}
+        (creem.io), which acts as the merchant of record for your purchase. Payment, billing, tax and
+        receipt handling are subject to Creem's own terms, which apply to your purchase alongside these Terms. Paid plans may begin with a free trial where it is
         offered at checkout; a payment method is required and the first charge is made when the trial ends,
         unless you cancel before then. Subscriptions renew automatically at the end of each billing period until cancelled. You can
         cancel at any time via the billing portal in your account settings; cancellation takes effect
@@ -171,8 +171,8 @@ function TermsPage() {
             <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary hover:underline">{SUPPORT_EMAIL}</a>.
           </>
         ) : null}{" "}
-        Questions about payments, invoices or refunds can also go directly to Whop at{" "}
-        <a href="https://whop.com" target="_blank" rel="noreferrer" className="text-primary hover:underline">whop.com</a>.
+        Questions about payments, invoices or refunds can also go directly to Creem at{" "}
+        <a href="https://www.creem.io" target="_blank" rel="noreferrer" className="text-primary hover:underline">creem.io</a>.
       </p>
     </LegalPageLayout>
   );

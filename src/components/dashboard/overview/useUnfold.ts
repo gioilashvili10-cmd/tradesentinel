@@ -1,4 +1,5 @@
 import { useLayoutEffect, type RefObject } from "react";
+import { whenBooted } from "@/lib/bootVeil";
 import { queueFilm, releaseScreen, setFilmPlaying, takeFilm } from "@/lib/introFilm";
 import { getActiveUserId } from "@/lib/storage";
 import { playIntro } from "./intro/intro";
@@ -11,10 +12,10 @@ const STEP = 90; // between one card and the next
  * film (intro/) plays before them.
  * Until then CSS keeps a card out of sight (see "arrival" in overview.css).
  */
-export function useUnfold(wrap: RefObject<HTMLElement | null>) {
+export function useUnfold(wrap: RefObject<HTMLElement | null>, still = false) {
   useLayoutEffect(() => {
     const root = wrap.current;
-    if (!root) return;
+    if (!root || still) return; // a still copy (the Appearance preview) must not take the film or wait to be seen
     const cards = Array.from(root.querySelectorAll<HTMLElement>(".db-card"));
     const uid = getActiveUserId();
     const film = !!uid && takeFilm(uid); // queued by onboarding, for a new account only
@@ -46,26 +47,30 @@ export function useUnfold(wrap: RefObject<HTMLElement | null>) {
     };
 
     let intro: ReturnType<typeof playIntro> | null = null;
-    if (film) {
-      setFilmPlaying(true);
+    if (film) setFilmPlaying(true);
+    // on a reload the loading cover is still up: come in when it lifts
+    const cancel = whenBooted(() => {
+      if (!film) {
+        releaseScreen();
+        watch();
+        return;
+      }
       // the film brings the cards in itself; only after a skip do they make their usual entrance
       intro = playIntro(
         (skipped) => (skipped ? watch() : cards.forEach((c) => { c.dataset.unfold = "done"; })),
         () => setFilmPlaying(false),
       );
-    } else {
-      releaseScreen();
-      watch();
-    }
+    });
 
     return () => {
       // torn down before a frame was shown (React's double mount in development): let the next mount play it
-      if (intro && !intro.started()) queueFilm(uid!);
+      cancel();
+      if (film && !intro?.started()) queueFilm(uid!);
       else if (intro) setFilmPlaying(false);
       intro?.stop();
       seen?.disconnect();
       timers.forEach(window.clearTimeout);
       cards.forEach((c) => { if (c.dataset.unfold) c.dataset.unfold = "done"; });
     };
-  }, [wrap]);
+  }, [wrap, still]);
 }

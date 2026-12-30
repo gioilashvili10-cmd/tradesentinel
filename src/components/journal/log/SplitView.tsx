@@ -1,12 +1,13 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKey } from "react";
 import { Copy, ImageIcon, Info, MoreHorizontal, Pencil, Share2, Tag, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { computeMetrics, PSYCH_TAGS, tradeTimeframe, type Trade } from "@/lib/trades";
+import { detectSession, computeMetrics, PSYCH_TAGS, tradeTimeframe, type Trade } from "@/lib/trades";
 import { calcPnl, pointValueOf } from "@/lib/tradeCalc";
 import { fetchTradeImages } from "@/lib/cloudSync";
 import type { CandleFail } from "@/lib/tradeCandles";
 import { LogChart } from "./LogChart";
-import { useCandles, useSymbolHint } from "./useCandles";
+import { useCandles, useSymbolHint, useTimeHint } from "./useCandles";
+import { NY, convertTimes, myCity, setJournalZone, useJournalZone, zoneTag } from "@/lib/journalTime";
 import { TradeDetailsModal } from "@/components/journal/TradeDetailsModal";
 import { EditTradeModal } from "@/components/journal/EditTradeModal";
 
@@ -72,11 +73,12 @@ const shots = (t: Trade): string[] => {
   return list;
 };
 
+const offPrice = (clock: string) => `The logged prices don't match these candles. Check the symbol, the price and the time (${clock}).`;
+const offTime = (clock: string) => `There are no candles at the logged time: the market was closed. Check the date and time (${clock}).`;
 const WHY: Record<CandleFail, string> = {
   no_time: "Log the entry time to see the candles of this trade.",
-  no_symbol: "Candles are available for futures such as NQ, MNQ, ES, CL and GC.",
+  no_symbol: "This symbol isn't recognised. Use a ticker such as MNQ, EURUSD, BTCUSD or AAPL.",
   no_data: "There are no candles available for this day.",
-  mismatch: "The logged prices don't match this symbol's market at that time. Check the symbol, the price and the time (New York).",
 };
 
 /* ───────────── the selected trade ───────────── */
@@ -92,7 +94,12 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
 }) {
   const candles = useCandles(trade);
   const failed = candles && !candles.ok ? candles.reason : null;
-  const hint = useSymbolHint(trade, failed === "mismatch");
+  const off = candles?.ok ? candles.off : undefined;
+  const hint = useSymbolHint(trade, off === "price");
+  const retimed = useTimeHint(trade, off !== undefined);
+  const zone = useJournalZone();
+  const shown = convertTimes(trade, NY, zone);
+  const clock = zone === "local" ? `${myCity()} time` : zone === "UTC" ? "UTC" : "New York";
   const [remote, setRemote] = useState<{ id: string; list: string[] } | null>(null);
   const local = shots(trade);
   const images = local.length ? local : remote?.id === trade.id ? remote.list : [];
@@ -171,8 +178,8 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
         <span className="tl-badge" data-k={trade.direction === "Long" ? "buy" : "sell"}>
           {trade.direction === "Long" ? "BUY" : "SELL"}
         </span>
-        <span className="tl-when" title="Trade date, entry time in New York, time in the trade">
-          {[day(trade.datetime), trade.entryTime ? `${trade.entryTime} ET` : "", duration ?? timeframe ?? ""].filter(Boolean).join(" · ")}
+        <span className="tl-when" title={`Trade date, entry time (${clock}), time in the trade`}>
+          {[day(shown.datetime), shown.entryTime ? `${shown.entryTime} ${zoneTag(zone)}` : "", duration ?? timeframe ?? ""].filter(Boolean).join(" · ")}
         </span>
         <span className="tl-grow" />
         {chartReady && images.length > 0 && (
@@ -256,8 +263,36 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
       {/* a screenshot takes the chart's place: still say why there are no candles */}
       {showShot && failed && (
         <p className="tl-why" role="status">
-          <span>{hint ? `These prices match ${hint}, not ${trade.ticker.toUpperCase()}, at that time. Is the symbol right?` : `No candles. ${WHY[failed]}`}</span>
-          {hint ? (
+          <span>{`No candles. ${WHY[failed]}`}</span>
+          <button type="button" className="tl-btn" onClick={onEdit}>
+            Edit trade
+          </button>
+        </p>
+      )}
+
+      {/* the chart is drawn all the same; say what doesn't agree with it */}
+      {off && (
+        <p className="tl-why" role="status">
+          <span>
+            {hint
+              ? `These prices match ${hint}, not ${trade.ticker.toUpperCase()}, at that time. Is the symbol right?`
+              : retimed
+                ? `At ${trade.entryTime} ${myCity()} time these prices do fit the candles. Was that your own time, not New York's?`
+                : off === "time" ? offTime(clock) : offPrice(clock)}
+          </span>
+          {!hint && retimed ? (
+            <button
+              type="button"
+              className="tl-btn"
+              onClick={() => {
+                setJournalZone("local");
+                onUpdate({ ...retimed, session: detectSession(retimed.entryTime, retimed.datetime) });
+              }}
+              title="The trade's times are saved as the moment you meant"
+            >
+              Yes, my time
+            </button>
+          ) : hint ? (
             <button type="button" className="tl-btn" onClick={() => onUpdate({ ...trade, ticker: hint })} title="Only the symbol changes; the P&L stays as you logged it">
               Change to {hint}
             </button>
@@ -291,16 +326,12 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
             exit={exit}
             stop={riskPrice(trade)}
             qty={qty}
+            off={candles.off}
           />
         ) : (
           <div className="tl-empty">
             <ImageIcon />
-            <p>{hint ? `These prices match ${hint}, not ${trade.ticker.toUpperCase()}, at that time. Is the symbol right?` : WHY[candles.reason]}</p>
-            {hint && (
-              <button type="button" className="tl-btn" onClick={() => onUpdate({ ...trade, ticker: hint })} title="Only the symbol changes; the P&L stays as you logged it">
-                Change to {hint}
-              </button>
-            )}
+            <p>{WHY[candles.reason]}</p>
             <button type="button" className="tl-btn" onClick={onEdit}>
               <Pencil /> Edit trade or add a screenshot
             </button>

@@ -4,10 +4,12 @@ import { Button } from "@/components/ui/button";
 import { countsInRR, loadTrades, saveTrades, tradeStrategy, tradeTimeframe, type Trade } from "@/lib/trades";
 import { loadAccounts } from "@/lib/accounts";
 import { fmtMoney } from "@/lib/format";
+import { NY, convertTimes, useJournalZone } from "@/lib/journalTime";
 import { shareTradeToDiscord } from "@/lib/share-trade";
 import { EditTradeModal } from "@/components/journal/EditTradeModal";
 import { TradeComplianceCard } from "@/components/discipline/TradeComplianceCard";
 import { toast } from "@/lib/island-toast";
+import { SymbolBadge } from "@/components/SymbolBadge";
 import {
   ArrowLeft,
   BarChart3,
@@ -74,7 +76,10 @@ function TradeDetailsPage() {
     return loadAccounts().find((a) => a.id === t.accountId)?.name ?? null;
   }, [t]);
 
-  if (!t) {
+  const zone = useJournalZone();
+  const shown = t && convertTimes(t, NY, zone);
+
+  if (!t || !shown) {
     return (
       <div className="mx-auto max-w-6xl px-6 py-16 text-center animate-fade-in">
         <h2 className="text-2xl font-bold">Trade not found</h2>
@@ -150,9 +155,7 @@ function TradeDetailsPage() {
         </div>
 
         <div className="mx-auto mt-4 flex max-w-6xl items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-violet-400/40 bg-violet-500/15 text-[0.6875rem] font-bold tracking-wide text-violet-300">
-            {t.ticker.slice(0, 3).toUpperCase()}
-          </div>
+          <SymbolBadge symbol={t.ticker} className="sym-lg" />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-xl font-bold tracking-tight">{t.ticker}</h2>
@@ -255,7 +258,7 @@ function TradeDetailsPage() {
                 label="Entry"
                 value={
                   <span className="metric-num text-foreground" style={{ fontWeight: 700 }}>
-                    {combineDateAndTime(t.datetime, t.entryTime)}
+                    {combineDateAndTime(shown.datetime, shown.entryTime)}
                   </span>
                 }
               />
@@ -264,7 +267,7 @@ function TradeDetailsPage() {
                 label="Exit"
                 value={
                   <span className="metric-num text-foreground" style={{ fontWeight: 700 }}>
-                    {t.exitTime ? combineDateAndTime(t.datetime, t.exitTime) : "—"}
+                    {shown.exitTime ? combineDateAndTime(shown.datetime, shown.exitTime) : "—"}
                   </span>
                 }
               />

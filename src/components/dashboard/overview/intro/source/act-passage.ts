@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { outlinePoints } from "./mark";
 import { HOLE, opening, ringGeometry } from "./passage-ring";
 import { disposeScene, type Act, type Stage } from "./studio";
-import { T, clamp, inOut, mix, span, spring } from "./timing";
+import { T, clamp, inOut, mix, span, spring } from "../timing";
 
 const RINGS = 30;
 const END = 52; // how far off the light is

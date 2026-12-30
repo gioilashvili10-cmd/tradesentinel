@@ -40,16 +40,16 @@ function RefundsPage() {
         from your account settings.
       </p>
 
-      <h2 className="text-xl font-semibold text-foreground">7-day money-back guarantee</h2>
+      <h2 className="text-xl font-semibold text-foreground">14-day money-back guarantee</h2>
       <p>
-        We offer a <strong>7-day money-back guarantee</strong> on Realm subscriptions. If
-        you are not satisfied with your purchase, you can request a full refund within 7 days of your
+        We offer a <strong>14-day money-back guarantee</strong> on Realm subscriptions. If
+        you are not satisfied with your purchase, you can request a full refund within 14 days of your
         original order date.
       </p>
 
       <h2 className="text-xl font-semibold text-foreground">How to request a refund</h2>
       <p>
-        Refunds are issued through our payment partner, <strong>Whop</strong>. To request a refund, write to
+        Refunds are issued through our payment partner, <strong>Creem</strong>. To request a refund, write to
         Sentinel Ltd. at the address below{SUPPORT_EMAIL ? <> or email <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary hover:underline">{SUPPORT_EMAIL}</a></> : null}
         {" "}from the email address you used at checkout, and we will arrange the refund.
       </p>
@@ -65,9 +65,9 @@ function RefundsPage() {
         After cancellation, future renewals will not be charged.
       </p>
 
-      <h2 className="text-xl font-semibold text-foreground">After the 7-day refund window</h2>
+      <h2 className="text-xl font-semibold text-foreground">After the 14-day refund window</h2>
       <p>
-        After 7 days, subscriptions are non-refundable for the remainder of the current billing
+        After 14 days, subscriptions are non-refundable for the remainder of the current billing
         period, but you can still cancel at any time to prevent future renewals. You will keep access
         until the end of the period you have already paid for.
       </p>

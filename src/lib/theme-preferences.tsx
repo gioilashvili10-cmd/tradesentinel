@@ -263,10 +263,29 @@ export function canvasPatch(prefs: ThemePrefs, bg: string): Partial<ThemePrefs> 
   return patch;
 }
 
+/**
+ * A change of colours lands all at once. Left alone, everything with a hover transition (buttons, cards, the islands)
+ * would fade to the new colours at its own pace, half the screen in the old theme and half in the new.
+ */
+function snapColours(root: HTMLElement, prefs: ThemePrefs) {
+  const was = (name: string) => root.style.getPropertyValue(name);
+  if (!was("--background")) return; // first paint: nothing to fade from
+  const same =
+    was("--background") === prefs.bgColor &&
+    was("--theme-text-accent") === prefs.textColor &&
+    was("--theme-ui-accent") === prefs.uiAccent &&
+    was("--theme-btn-accent") === prefs.btnAccent &&
+    was("--theme-metric-accent") === prefs.metricAccent;
+  if (same) return;
+  root.classList.add("theme-snap");
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-snap")));
+}
+
 function apply(prefs: ThemePrefs) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
 
+  snapColours(root, prefs);
   root.classList.toggle("no-glow", !prefs.neonGlow);
   root.style.setProperty("--glow", String(prefs.neonGlow ? prefs.glowIntensity / 100 : 0));
   root.classList.toggle("no-grid", !prefs.showGrid);

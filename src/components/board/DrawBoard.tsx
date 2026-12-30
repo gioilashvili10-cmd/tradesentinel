@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useLayoutEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { getActiveUserId, syncedSet } from "@/lib/storage";
 import { boardStamp, downloadBoard, uploadBoard } from "@/lib/boardCloud";
@@ -6,6 +6,8 @@ import { toast } from "@/lib/island-toast";
 import {
   ArrowUpRight,
   BringToFront,
+  ChartCandlestick,
+  FlipVertical2,
   Circle,
   Clipboard,
   Crop,
@@ -83,6 +85,10 @@ import {
   type Size,
   type Tool,
 } from "./geometry";
+import { DEFAULT_CANDLES, STAMPS, buildStamp, dragCandle, isCandle, snapCandles, snapPoint, type Attach, type CandleColors, type CandlePrefs, type Stamp } from "./candles";
+
+/** how close (screen px) the pointer has to be for Ctrl to take hold of a candle */
+const ATTACH_PX = 18;
 
 const DB_NAME = "ts-board";
 const STORE = "kv";
@@ -149,6 +155,7 @@ const TOOLS: { id: Tool; label: string; key: string; icon: typeof Pencil; rotate
   { id: "rect", label: "Rectangle", key: "R", icon: Square },
   { id: "ellipse", label: "Ellipse", key: "O", icon: Circle },
   { id: "text", label: "Text", key: "T", icon: Type },
+  { id: "candle", label: "Candles, swings & FVG", key: "K", icon: ChartCandlestick },
   { id: "capture", label: "Capture area → Review", key: "C", icon: Crop },
 ];
 
@@ -172,7 +179,8 @@ type Drag =
   | { kind: "pinch"; d0: number; z0: number; wx: number; wy: number }
   | { kind: "draw"; ox: number; oy: number; before: Shape[]; raw?: Pt[]; last?: Pt }
   | { kind: "erase"; before: Shape[]; removed: boolean; last: Pt }
-  | { kind: "move"; lastX: number; lastY: number; before: Shape[]; moved: boolean }
+  | { kind: "move"; x0: number; y0: number; orig: Shape[]; before: Shape[]; moved: boolean }
+  | { kind: "stamp"; before: Shape[] }
   | { kind: "resize"; handle: HandleId; before: Shape[]; orig: Shape[]; box: Box; lock: boolean; moved: boolean }
   | { kind: "marquee"; x0: number; y0: number; additive: boolean; base: string[] }
   | { kind: "capture"; x0: number; y0: number }
@@ -192,7 +200,27 @@ const TOOL_CURSOR: Record<Tool, string> = {
   text: "text",
   capture: "crosshair",
   eraser: "cell",
+  candle: "copy",
 };
+
+/** A tiny drawing of a stamp for its button, from the same numbers the board draws. */
+function StampIcon({ stamp, prefs }: { stamp: (typeof STAMPS)[number]; prefs: CandlePrefs }) {
+  const w = stamp.bars.length * 9;
+  return (
+    <svg width={w} height="28" viewBox={`0 0 ${w} 100`} preserveAspectRatio="none" aria-hidden>
+      {stamp.gap && <rect x="2" y={100 - stamp.gap[1]} width={w - 4} height={stamp.gap[1] - stamp.gap[0]} fill="#a855f7" opacity="0.28" />}
+      {stamp.bars.map(([o, h, l, c], i) => {
+        const col = c >= o ? prefs.bull : prefs.bear;
+        return (
+          <g key={i}>
+            <line x1={i * 9 + 4.5} x2={i * 9 + 4.5} y1={100 - h} y2={100 - l} stroke={col.wick} strokeWidth="1.5" />
+            <rect x={i * 9 + 1.5} y={100 - Math.max(o, c)} width="6" height={Math.abs(c - o)} fill={col.body} stroke={col.border} strokeWidth="1" />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
 
 export function DrawBoard() {
   const navigate = useNavigate();
@@ -241,6 +269,9 @@ export function DrawBoard() {
   const [color, setColor] = useState("ink");
   const [size, setSize] = useState<Size>("m");
   const [fill, setFill] = useState(false);
+  const [candles, setCandles] = useState<CandlePrefs>(DEFAULT_CANDLES);
+  const [candleDir, setCandleDir] = useState<"bull" | "bear">("bull");
+  const [candlePart, setCandlePart] = useState<"all" | keyof CandleColors>("all");
   const [dash, setDash] = useState<Dash>("solid");
   const [dark, setDark] = useState(false);
   const [selectedIds, setSelectedState] = useState<string[]>([]);
@@ -255,6 +286,11 @@ export function DrawBoard() {
   selectedRef.current = selectedIds;
   const styleRef = useRef({ color, size, fill, dash, dark });
   styleRef.current = { color, size, fill, dash, dark };
+  const candlesRef = useRef(candles);
+  candlesRef.current = candles;
+  const ghostRef = useRef<Shape[] | null>(null); // the stamp about to be placed
+  const hoverRef = useRef<{ x: number; y: number } | null>(null);
+  const paintRef = useRef(0);
   accentRef.current = prefs.uiAccent;
 
   const requestDraw = useCallback(() => {
@@ -371,6 +407,8 @@ export function DrawBoard() {
   const setTool = useCallback((t: Tool) => {
     setToolState(t);
     toolRef.current = t;
+    ghostRef.current = null;
+    hoverRef.current = null;
     if (t === "highlighter") setColor((c) => (c === "ink" ? "#facc15" : c));
   }, []);
 
@@ -379,13 +417,16 @@ export function DrawBoard() {
     selectedRef.current = ids;
     if (ids.length === 1) {
       const s = shapesRef.current.find((x) => x.id === ids[0]);
-      if (s) {
+      // a candle keeps its colours to itself: they must not become the pen's
+      if (s && s.type !== "candle") {
         setColor(s.color);
         setSize(s.size);
         if (s.type === "rect" || s.type === "ellipse") setFill(s.fill);
         if (s.type !== "image" && s.type !== "text") setDash(s.dash ?? "solid");
       }
     }
+    const picked = shapesRef.current.filter((x) => ids.includes(x.id)).filter(isCandle);
+    if (picked.length && picked.every((c) => c.bull === picked[0].bull)) setCandleDir(picked[0].bull ? "bull" : "bear");
     requestDraw();
   }, [requestDraw]);
 
@@ -411,6 +452,11 @@ export function DrawBoard() {
       drawShape(ctx, s, isDark, imgsRef.current, requestDraw);
     }
     if (draftRef.current) drawShape(ctx, draftRef.current, isDark, imgsRef.current, requestDraw);
+    for (const s of ghostRef.current ?? []) {
+      ctx.globalAlpha = dragRef.current?.kind === "stamp" ? 0.85 : 0.45;
+      drawShape(ctx, s, isDark, imgsRef.current, requestDraw);
+    }
+    ctx.globalAlpha = 1;
 
     const sel = getSelected().filter((s) => s.id !== editingIdRef.current);
     if (sel.length > 0) {
@@ -440,7 +486,7 @@ export function DrawBoard() {
       }
       ctx.lineWidth = 1.5 / cam.z;
       ctx.fillStyle = "#ffffff";
-      for (const h of handlesFor(sel)) {
+      for (const h of handlesFor(sel, 10 / cam.z)) {
         ctx.beginPath();
         if (h.id === "p1" || h.id === "p2" || h.id === "mid") ctx.arc(h.x, h.y, (h.id === "mid" ? 5 : 6) / cam.z, 0, Math.PI * 2);
         else if (typeof ctx.roundRect === "function") ctx.roundRect(h.x - 4.5 / cam.z, h.y - 4.5 / cam.z, 9 / cam.z, 9 / cam.z, 2.5 / cam.z);
@@ -470,9 +516,12 @@ export function DrawBoard() {
     const cv = canvasRef.current;
     if (!wrap || !cv) return;
     const fitHeight = () => {
-      // Fill exactly the space below whatever is above the board (header, banners…).
-      const top = wrap.getBoundingClientRect().top + window.scrollY;
-      wrap.style.height = `${Math.max(320, window.innerHeight - top)}px`;
+      // The board runs under the island (its header's room is taken back exactly), but stays below any banner.
+      const header = document.querySelector<HTMLElement>("[data-isl-spacer]")?.offsetHeight ?? 0;
+      wrap.style.marginTop = "0px";
+      const top = wrap.getBoundingClientRect().top + window.scrollY - header;
+      wrap.style.marginTop = `${-header}px`;
+      wrap.style.height = `${Math.max(320, window.innerHeight - Math.max(0, top))}px`;
     };
     const resize = () => {
       fitHeight();
@@ -501,7 +550,11 @@ export function DrawBoard() {
     try {
       const p = window.localStorage.getItem(PREFS_KEY);
       if (p) {
-        const v = JSON.parse(p) as { dark?: boolean; color?: string; size?: Size; fill?: boolean; dash?: Dash };
+        const v = JSON.parse(p) as { dark?: boolean; color?: string; size?: Size; fill?: boolean; dash?: Dash; candles?: Partial<CandlePrefs> };
+        if (v.candles) {
+          const c = v.candles;
+          setCandles({ ...DEFAULT_CANDLES, ...c, bull: { ...DEFAULT_CANDLES.bull, ...c.bull }, bear: { ...DEFAULT_CANDLES.bear, ...c.bear } });
+        }
         if (typeof v.dark === "boolean") setDark(v.dark);
         if (typeof v.color === "string") setColor(v.color);
         if (v.size && v.size in STROKE_PX) setSize(v.size);
@@ -570,12 +623,12 @@ export function DrawBoard() {
 
   useEffect(() => {
     try {
-      syncedSet(PREFS_KEY, JSON.stringify({ dark, color, size, fill, dash }));
+      syncedSet(PREFS_KEY, JSON.stringify({ dark, color, size, fill, dash, candles }));
     } catch {
       /* ignore */
     }
     requestDraw();
-  }, [dark, color, size, fill, dash, requestDraw]);
+  }, [dark, color, size, fill, dash, candles, requestDraw]);
 
   useEffect(() => {
     requestDraw();
@@ -605,7 +658,7 @@ export function DrawBoard() {
     const sel = getSelected();
     if (sel.length === 0) return null;
     const r = 11 / camRef.current.z;
-    for (const h of handlesFor(sel)) {
+    for (const h of handlesFor(sel, 10 / camRef.current.z)) {
       if (Math.hypot(x - h.x, y - h.y) <= r) return h;
     }
     return null;
@@ -700,6 +753,55 @@ export function DrawBoard() {
     requestDraw();
   };
 
+  // ── the view follows the typing ──
+  const textRef = useRef<HTMLTextAreaElement | null>(null);
+  const typedRef = useRef(false);
+  /** Pans so that the text cursor stays clear of the side panels, the island and the bottom bar. The page never scrolls. */
+  const followCaret = () => {
+    const ed = editingRef.current;
+    const el = textRef.current;
+    if (!ed || !el) return;
+    const cam = camRef.current;
+    const { w, h } = sizeRef.current;
+    const px = fontPx(ed);
+    const lines = ed.text.slice(0, el.selectionStart).split("\n");
+    const last = lines[lines.length - 1];
+    const x = (ed.x + (last ? measureText(last, px).w : 0)) * cam.z + cam.x;
+    const top = (ed.y + (lines.length - 1) * px * LINE_HEIGHT) * cam.z + cam.y;
+    const bottom = top + px * LINE_HEIGHT * cam.z;
+    const right = w - (w >= 900 ? 340 : 24);
+    // coming back to the start of a line, it lands clear of the panels on the left
+    const dx = x > right ? right - x : x < 24 ? (w >= 900 ? 370 : 24) - x : 0;
+    const dy = bottom > h - 150 ? h - 150 - bottom : top < 90 ? 90 - top : 0;
+    if (!dx && !dy) return;
+    camRef.current = { ...cam, x: cam.x + dx, y: cam.y + dy };
+    scheduleSave();
+    requestDraw();
+    bump();
+  };
+  useLayoutEffect(() => {
+    if (!typedRef.current) return; // opening a text does not move the board
+    typedRef.current = false;
+    followCaret();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing?.text]);
+  // the wheel over the text box moves the board and keeps the writing open (Ctrl+wheel would zoom the whole page)
+  const isEditing = editing !== null;
+  useEffect(() => {
+    const el = textRef.current;
+    if (!isEditing || !el) return;
+    const pan = (e: WheelEvent) => {
+      e.preventDefault();
+      if (e.ctrlKey || e.metaKey) return;
+      camRef.current = { ...camRef.current, x: camRef.current.x - e.deltaX, y: camRef.current.y - e.deltaY };
+      scheduleSave();
+      requestDraw();
+      bump();
+    };
+    el.addEventListener("wheel", pan, { passive: false });
+    return () => el.removeEventListener("wheel", pan);
+  }, [isEditing, scheduleSave, requestDraw, bump]);
+
   // ── history ──
   const dropMissingSelection = useCallback(
     (list: Shape[]) => {
@@ -747,8 +849,67 @@ export function DrawBoard() {
     toast("Board cleared", { action: { label: "Undo", onClick: () => undo() } });
   };
 
-  const cloneShapes = (list: Shape[], dx: number, dy: number): Shape[] =>
-    list.map((s) => ({ ...translate(s, dx, dy), id: uid(), ...(s.type === "image" ? { t: Date.now() } : {}) }) as Shape);
+  const cloneShapes = (list: Shape[], dx: number, dy: number): Shape[] => {
+    const groups = new Map<string, string>(); // a copied pattern is its own group, not part of the original's
+    const regroup = (g: string) => groups.get(g) ?? groups.set(g, uid()).get(g)!;
+    return list.map((s) => ({ ...translate(s, dx, dy), id: uid(), ...(s.group ? { group: regroup(s.group) } : {}), ...(s.type === "image" ? { t: Date.now() } : {}) }) as Shape);
+  };
+
+  /** The given shapes together with everything grouped with them. */
+  const withGroups = (ids: string[]) => {
+    const groups = new Set(shapesRef.current.filter((s) => ids.includes(s.id) && s.group).map((s) => s.group));
+    return shapesRef.current.filter((s) => ids.includes(s.id) || (!s.locked && s.group && groups.has(s.group))).map((s) => s.id);
+  };
+
+  // ── candles ──
+  /** With Ctrl held, a point takes hold of the nearest candle's wick or body. */
+  const attachPoint = (x: number, y: number, on: boolean, skip?: ReadonlySet<string>): [number, number] =>
+    on ? snapPoint(x, y, shapesRef.current, candlesRef.current.attach, ATTACH_PX / camRef.current.z, skip) : [x, y];
+
+  const attachShapes = (list: Shape[], on: boolean): Shape[] => {
+    if (!on) return list;
+    const [dx, dy] = snapCandles(list, shapesRef.current, candlesRef.current.attach, ATTACH_PX / camRef.current.z);
+    return dx || dy ? list.map((s) => translate(s, dx, dy)) : list;
+  };
+
+  const stampAt = (x: number, y: number, on: boolean) =>
+    attachShapes(buildStamp(candlesRef.current.stamp, x, y, styleRef.current.size, candlesRef.current), on);
+
+  const refreshGhost = (on: boolean) => {
+    const at = hoverRef.current;
+    if (toolRef.current !== "candle" || !at) return;
+    ghostRef.current = stampAt(at.x, at.y, on);
+    requestDraw();
+  };
+
+  /** A colour picked for candles: it becomes the colour of new ones and repaints the selected ones of that direction. */
+  const paintCandles = (hex: string) => {
+    const patch: Partial<CandleColors> = candlePart === "all" ? { body: hex, border: hex, wick: hex } : { [candlePart]: hex };
+    setCandles((c) => ({ ...c, [candleDir]: { ...c[candleDir], ...patch } }));
+    const ids = selectedRef.current;
+    const mine = (s: Shape) => isCandle(s) && ids.includes(s.id) && s.bull === (candleDir === "bull");
+    if (!shapesRef.current.some(mine)) return;
+    if (Date.now() - paintRef.current > 700) pushHistory(shapesRef.current); // dragging the colour picker is one undo step
+    paintRef.current = Date.now();
+    setShapes(
+      shapesRef.current.map((s) =>
+        mine(s) ? ({ ...s, ...(patch.body ? { color: patch.body } : {}), ...(patch.border ? { border: patch.border } : {}), ...(patch.wick ? { wick: patch.wick } : {}) } as Shape) : s,
+      ),
+    );
+  };
+
+  const flipCandles = () => {
+    const ids = selectedRef.current;
+    pushHistory(shapesRef.current);
+    setShapes(
+      shapesRef.current.map((s) => {
+        if (!isCandle(s) || !ids.includes(s.id)) return s;
+        const c = s.bull ? candlesRef.current.bear : candlesRef.current.bull;
+        return { ...s, bull: !s.bull, color: c.body, border: c.border, wick: c.wick };
+      }),
+    );
+    setCandleDir((d) => (d === "bull" ? "bear" : "bull"));
+  };
 
   const duplicateSelected = useCallback(() => {
     const sel = getSelected();
@@ -861,11 +1022,18 @@ export function DrawBoard() {
 
   const onContextMenu = (e: React.MouseEvent<HTMLCanvasElement>) => {
     e.preventDefault();
-    if (dragRef.current) return;
+    if (dragRef.current || (e.ctrlKey && toolRef.current !== "select")) return; // Ctrl-click on a Mac: attaching, not a menu
+    // with a tool in hand the right button only puts it down; the menu belongs to Select
+    if (toolRef.current !== "select") {
+      setMenu(null);
+      setTool("select");
+      requestDraw();
+      return;
+    }
     const p = toWorld(e);
     const hit = hitTop(p.x, p.y);
     const lockedHit = hit ? null : hitTop(p.x, p.y, undefined, true);
-    if (hit && !selectedRef.current.includes(hit.id)) selectIds([hit.id]);
+    if (hit && !selectedRef.current.includes(hit.id)) selectIds(withGroups([hit.id]));
     else if (!hit && selectedRef.current.length) selectIds([]);
     setMenu({ sx: p.sx, sy: p.sy, wx: p.x, wy: p.y, lockedId: lockedHit?.id ?? null });
   };
@@ -960,6 +1128,7 @@ export function DrawBoard() {
       before.map((s) => {
         if (!ids.includes(s.id)) return s;
         const next = { ...s } as Shape;
+        if (next.type === "candle") return next;
         if (patch.color !== undefined && next.type !== "image") next.color = patch.color;
         if (patch.size !== undefined) {
           next.size = patch.size;
@@ -1085,6 +1254,7 @@ export function DrawBoard() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Shift") refreshPenForShift(true);
+      if (e.key === "Control" || e.key === "Meta") refreshGhost(true);
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.isContentEditable)) return;
       const mod = e.ctrlKey || e.metaKey;
@@ -1153,7 +1323,7 @@ export function DrawBoard() {
         fitToContent();
         return;
       }
-      const map: Record<string, Tool> = { v: "select", h: "hand", p: "pen", d: "pen", m: "highlighter", e: "eraser", l: "line", a: "arrow", r: "rect", o: "ellipse", t: "text", c: "capture" };
+      const map: Record<string, Tool> = { v: "select", h: "hand", p: "pen", d: "pen", m: "highlighter", e: "eraser", l: "line", a: "arrow", r: "rect", o: "ellipse", t: "text", c: "capture", k: "candle" };
       if (e.key === "?") {
         setHelp((h) => !h);
         return;
@@ -1170,6 +1340,7 @@ export function DrawBoard() {
     };
     const onKeyUp = (e: KeyboardEvent) => {
       if (e.key === "Shift") refreshPenForShift(false);
+      if (e.key === "Control" || e.key === "Meta") refreshGhost(false);
       if (e.key === " ") {
         spaceRef.current = false;
         if (canvasRef.current) canvasRef.current.style.cursor = TOOL_CURSOR[toolRef.current];
@@ -1189,6 +1360,7 @@ export function DrawBoard() {
     const d = dragRef.current;
     if (d && (d.kind === "move" || d.kind === "resize" || d.kind === "erase")) shapesRef.current = d.before;
     draftRef.current = null;
+    ghostRef.current = null;
     marqueeRef.current = null;
     dragRef.current = null;
   };
@@ -1222,6 +1394,7 @@ export function DrawBoard() {
     const cam = camRef.current;
     const t = toolRef.current;
 
+    if (e.pointerType === "mouse" && e.button === 2) return; // handled by onContextMenu
     if (e.button === 1 || spaceRef.current || t === "hand") {
       cv.setPointerCapture(e.pointerId);
       cv.style.cursor = "grabbing";
@@ -1233,7 +1406,14 @@ export function DrawBoard() {
 
     const st = styleRef.current;
     const before = shapesRef.current;
+    const ctrl = e.ctrlKey || e.metaKey;
+    const [ax, ay] = t === "line" || t === "arrow" || t === "rect" || t === "ellipse" ? attachPoint(p.x, p.y, ctrl) : [p.x, p.y];
     switch (t) {
+      case "candle":
+        hoverRef.current = { x: p.x, y: p.y };
+        dragRef.current = { kind: "stamp", before };
+        ghostRef.current = stampAt(p.x, p.y, ctrl);
+        break;
       case "pen":
       case "highlighter": {
         const raw: Pt[] = [[p.x, p.y]];
@@ -1255,13 +1435,13 @@ export function DrawBoard() {
         break;
       case "line":
       case "arrow":
-        draftRef.current = { id: uid(), type: t, x1: p.x, y1: p.y, x2: p.x, y2: p.y, color: st.color, size: st.size, dash: st.dash };
-        dragRef.current = { kind: "draw", ox: p.x, oy: p.y, before };
+        draftRef.current = { id: uid(), type: t, x1: ax, y1: ay, x2: ax, y2: ay, color: st.color, size: st.size, dash: st.dash };
+        dragRef.current = { kind: "draw", ox: ax, oy: ay, before };
         break;
       case "rect":
       case "ellipse":
-        draftRef.current = { id: uid(), type: t, x: p.x, y: p.y, w: 0, h: 0, fill: st.fill, color: st.color, size: st.size, dash: st.dash };
-        dragRef.current = { kind: "draw", ox: p.x, oy: p.y, before };
+        draftRef.current = { id: uid(), type: t, x: ax, y: ay, w: 0, h: 0, fill: st.fill, color: st.color, size: st.size, dash: st.dash };
+        dragRef.current = { kind: "draw", ox: ax, oy: ay, before };
         break;
       case "text": {
         // The editor opens on pointer-up, otherwise the browser's mousedown focus change would blur it at once.
@@ -1304,10 +1484,11 @@ export function DrawBoard() {
         if (hit) {
           const already = selectedRef.current.includes(hit.id);
           if (e.shiftKey) {
-            selectIds(already ? selectedRef.current.filter((id) => id !== hit.id) : [...selectedRef.current, hit.id]);
+            const piece = withGroups([hit.id]);
+            selectIds(already ? selectedRef.current.filter((id) => !piece.includes(id)) : [...selectedRef.current, ...piece]);
             break; // shift-click only edits the selection
           }
-          if (!already) selectIds([hit.id]);
+          if (!already) selectIds(withGroups([hit.id]));
           let baseBefore = before;
           if (e.altKey) {
             // Alt-drag duplicates: drag the copies, leave the originals in place.
@@ -1316,7 +1497,7 @@ export function DrawBoard() {
             selectIds(copies.map((c) => c.id));
             baseBefore = before;
           }
-          dragRef.current = { kind: "move", lastX: p.x, lastY: p.y, before: baseBefore, moved: e.altKey };
+          dragRef.current = { kind: "move", x0: p.x, y0: p.y, orig: getSelected(), before: baseBefore, moved: e.altKey };
         } else {
           const base = e.shiftKey ? selectedRef.current : [];
           if (!e.shiftKey) selectIds([]);
@@ -1349,6 +1530,13 @@ export function DrawBoard() {
     }
 
     if (!d) {
+      if (toolRef.current === "candle" && !spaceRef.current && e.pointerType === "mouse") {
+        const p = toWorld(e);
+        hoverRef.current = { x: p.x, y: p.y };
+        ghostRef.current = stampAt(p.x, p.y, e.ctrlKey || e.metaKey);
+        requestDraw();
+        return;
+      }
       // hover feedback in select mode
       if (cv && toolRef.current === "select" && !spaceRef.current && e.pointerType === "mouse") {
         const p = toWorld(e);
@@ -1358,7 +1546,12 @@ export function DrawBoard() {
       return;
     }
     const p = toWorld(e);
+    const ctrl = e.ctrlKey || e.metaKey;
     switch (d.kind) {
+      case "stamp":
+        hoverRef.current = { x: p.x, y: p.y };
+        ghostRef.current = stampAt(p.x, p.y, ctrl);
+        break;
       case "pan":
         camRef.current = { ...camRef.current, x: d.cx + (p.sx - d.sx), y: d.cy + (p.sy - d.sy) };
         break;
@@ -1378,12 +1571,12 @@ export function DrawBoard() {
             dr.x2 = sx;
             dr.y2 = sy;
           } else {
-            dr.x2 = p.x;
-            dr.y2 = p.y;
+            [dr.x2, dr.y2] = attachPoint(p.x, p.y, ctrl);
           }
         } else if (dr.type === "rect" || dr.type === "ellipse") {
-          let w = p.x - d.ox;
-          let h = p.y - d.oy;
+          const [qx, qy] = attachPoint(p.x, p.y, ctrl);
+          let w = qx - d.ox;
+          let h = qy - d.oy;
           if (e.shiftKey) {
             const m = Math.max(Math.abs(w), Math.abs(h));
             w = Math.sign(w || 1) * m;
@@ -1411,14 +1604,13 @@ export function DrawBoard() {
         break;
       }
       case "move": {
-        const dx = p.x - d.lastX;
-        const dy = p.y - d.lastY;
-        if (dx !== 0 || dy !== 0) {
-          const ids = selectedRef.current;
-          d.lastX = p.x;
-          d.lastY = p.y;
+        const dx = p.x - d.x0;
+        const dy = p.y - d.y0;
+        if (dx !== 0 || dy !== 0 || d.moved) {
+          // always from where the drag began, so attaching can let go again
+          const next = new Map(attachShapes(d.orig.map((s) => translate(s, dx, dy)), ctrl).map((s) => [s.id, s] as const));
           d.moved = true;
-          shapesRef.current = shapesRef.current.map((s) => (ids.includes(s.id) ? translate(s, dx, dy) : s));
+          shapesRef.current = shapesRef.current.map((s) => next.get(s.id) ?? s);
         }
         break;
       }
@@ -1426,7 +1618,13 @@ export function DrawBoard() {
         const { handle, box, orig } = d;
         d.moved = true;
         let next: Shape[];
-        if (handle === "mid") {
+        if (handle === "hi" || handle === "lo" || handle === "bt" || handle === "bb" || handle === "cw") {
+          const c = orig[0];
+          if (!isCandle(c)) break;
+          const y = handle === "cw" ? p.y : attachPoint(p.x, p.y, ctrl, new Set([c.id]))[1];
+          const moved = dragCandle(c, handle, p.x, y, candlesRef.current);
+          next = shapesRef.current.map((s) => (s.id === c.id ? moved : s));
+        } else if (handle === "mid") {
           const l = orig[0];
           if (l.type !== "line" && l.type !== "arrow") break;
           const c = lineCurve(l);
@@ -1438,18 +1636,19 @@ export function DrawBoard() {
           const l = orig[0];
           if (l.type !== "line" && l.type !== "arrow") break;
           const other: Pt = handle === "p1" ? [l.x2, l.y2] : [l.x1, l.y1];
-          const target: Pt = e.shiftKey ? snapEnd(other, [p.x, p.y], 15) : [p.x, p.y];
+          const target: Pt = e.shiftKey ? snapEnd(other, [p.x, p.y], 15) : attachPoint(p.x, p.y, ctrl);
           const moved: Shape =
             handle === "p1" ? { ...l, x1: target[0], y1: target[1] } : { ...l, x2: target[0], y2: target[1] };
           next = shapesRef.current.map((s) => (s.id === l.id ? moved : s));
         } else {
           const MIN = 8 / camRef.current.z;
+          const [px, py] = attachPoint(p.x, p.y, ctrl, new Set(orig.map((s) => s.id)));
           let nw = box.w;
           let nh = box.h;
-          if (handle.includes("e")) nw = Math.max(MIN, p.x - box.x);
-          if (handle.includes("w")) nw = Math.max(MIN, box.x + box.w - p.x);
-          if (handle.includes("s")) nh = Math.max(MIN, p.y - box.y);
-          if (handle.includes("n")) nh = Math.max(MIN, box.y + box.h - p.y);
+          if (handle.includes("e")) nw = Math.max(MIN, px - box.x);
+          if (handle.includes("w")) nw = Math.max(MIN, box.x + box.w - px);
+          if (handle.includes("s")) nh = Math.max(MIN, py - box.y);
+          if (handle.includes("n")) nh = Math.max(MIN, box.y + box.h - py);
           if (d.lock) {
             const u = Math.max(nw / Math.max(box.w, 1e-6), nh / Math.max(box.h, 1e-6));
             nw = box.w * u;
@@ -1502,6 +1701,16 @@ export function DrawBoard() {
       case "pan":
         scheduleSave();
         break;
+      case "stamp": {
+        // stays on the candle tool, so a series can be laid down click by click
+        const list = ghostRef.current;
+        ghostRef.current = null;
+        if (list) {
+          pushHistory(d.before);
+          setShapes([...shapesRef.current, ...list]);
+        }
+        break;
+      }
       case "draw": {
         const dr = draftRef.current;
         draftRef.current = null;
@@ -1558,7 +1767,7 @@ export function DrawBoard() {
         marqueeRef.current = null;
         if (mq && (mq.w * camRef.current.z > 3 || mq.h * camRef.current.z > 3)) {
           const hit = shapesRef.current.filter((s) => !s.locked && boxesOverlap(mq, boxOf(s))).map((s) => s.id);
-          selectIds(d.additive ? Array.from(new Set([...d.base, ...hit])) : hit);
+          selectIds(withGroups(d.additive ? Array.from(new Set([...d.base, ...hit])) : hit));
         }
         break;
       }
@@ -1569,6 +1778,11 @@ export function DrawBoard() {
   const onDoubleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (toolRef.current !== "select") return;
     const p = toWorld(e);
+    const piece = hitTop(p.x, p.y);
+    if (piece && (piece.group || piece.type === "candle")) {
+      selectIds([piece.id]); // one piece of a pattern, to change it alone
+      return;
+    }
     const hit = hitTop(p.x, p.y, "text");
     if (hit) startEdit(hit, p.x, p.y);
   };
@@ -1584,10 +1798,11 @@ export function DrawBoard() {
     c.height = Math.max(1, Math.round((u.h + pad * 2) * scale));
     const ctx = c.getContext("2d");
     if (!ctx) return Promise.resolve(null);
-    ctx.fillStyle = dark ? "#0b0b0d" : "#ffffff";
+    const night = styleRef.current.dark;
+    ctx.fillStyle = night ? "#0b0b0d" : "#ffffff";
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.setTransform(scale, 0, 0, scale, (pad - u.x) * scale, (pad - u.y) * scale);
-    for (const s of list) drawShape(ctx, s, dark, imgsRef.current, () => {});
+    for (const s of list) drawShape(ctx, s, night, imgsRef.current, () => {});
     return new Promise((resolve) => c.toBlob((b) => resolve(b), "image/png"));
   };
 
@@ -1599,10 +1814,11 @@ export function DrawBoard() {
     c.height = Math.max(1, Math.round(box.h * scale));
     const ctx = c.getContext("2d");
     if (!ctx) return null;
-    ctx.fillStyle = dark ? "#0b0b0d" : "#ffffff";
+    const night = styleRef.current.dark;
+    ctx.fillStyle = night ? "#0b0b0d" : "#ffffff";
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.setTransform(scale, 0, 0, scale, -box.x * scale, -box.y * scale);
-    for (const s of list) drawShape(ctx, s, dark, imgsRef.current, () => {});
+    for (const s of list) drawShape(ctx, s, night, imgsRef.current, () => {});
     let url = c.toDataURL("image/webp", 0.9);
     if (!url.startsWith("data:image/webp")) url = c.toDataURL("image/jpeg", 0.9);
     return url;
@@ -1722,9 +1938,13 @@ export function DrawBoard() {
   const boxTool = tool === "rect" || tool === "ellipse";
   const showFill = boxTool || kinds.has("rect") || kinds.has("ellipse");
   const strokeTool = tool === "pen" || tool === "highlighter" || tool === "line" || tool === "arrow" || boxTool;
-  const showDash = strokeTool || [...kinds].some((k) => k !== "text" && k !== "image");
+  const candleCtx = tool === "candle" || kinds.has("candle");
+  const showDash = !candleCtx && (strokeTool || [...kinds].some((k) => k !== "text" && k !== "image"));
   const showStyle = tool !== "hand" && tool !== "eraser" && (tool !== "select" || hasSel);
-  const isEmpty = shapesRef.current.length === 0 && !editing && !draftRef.current;
+  const isEmpty = shapesRef.current.length === 0 && !editing && !draftRef.current && tool !== "candle";
+  const showAttach = candleCtx || ((strokeTool || hasSel) && shapesRef.current.some(isCandle));
+  const candleNow = candles[candleDir][candlePart === "all" ? "body" : candlePart];
+  const seg = (on: boolean) => `h-8 rounded-lg text-[0.6875rem] font-semibold transition-all ${on ? "bg-primary/20 text-primary" : "text-foreground/70 hover:text-foreground"}`;
   const cam = camRef.current;
   const glass = dark
     ? "border border-foreground/10 bg-background/95 shadow-[0_1.125rem_3.125rem_-1.375rem_rgba(0,0,0,0.9)]"
@@ -1742,23 +1962,24 @@ export function DrawBoard() {
   return (
     <div
       ref={wrapRef}
-      className="relative -mt-14 h-[100dvh] w-full touch-none select-none overflow-hidden"
+      className="relative h-[100dvh] w-full touch-none select-none overflow-clip"
+      // the board has its own light or dark, whatever the app's theme: the floating panels and their text follow the board
       style={
-        dark
-          ? { background: "#0b0b0d" }
-          : ({
-              background: "#ffffff",
-              // light board: flip the theme tokens locally so the floating panels read dark-on-white
-              "--foreground": "#1d1d1f",
-              "--background": "#ffffff",
-              "--muted-foreground": "rgba(29,29,31,0.6)",
-              "--color-foreground": "#1d1d1f",
-              "--color-background": "#ffffff",
-              "--color-muted-foreground": "rgba(29,29,31,0.6)",
-              // the app forces every text node to the user's global text colour; re-point it for the white board
-              "--theme-text-accent": "#1d1d1f",
-              "--theme-text-rgb": "29, 29, 31",
-            } as React.CSSProperties)
+        {
+          background: dark ? "#0b0b0d" : "#ffffff",
+          color: dark ? "#f5f5f7" : "#1d1d1f",
+          "--foreground": dark ? "#f5f5f7" : "#1d1d1f",
+          "--background": dark ? "#0b0b0d" : "#ffffff",
+          "--muted-foreground": dark ? "rgba(245,245,247,0.6)" : "rgba(29,29,31,0.6)",
+          "--color-foreground": dark ? "#f5f5f7" : "#1d1d1f",
+          "--color-background": dark ? "#0b0b0d" : "#ffffff",
+          "--color-muted-foreground": dark ? "rgba(245,245,247,0.6)" : "rgba(29,29,31,0.6)",
+          // the app forces text and numbers to the user's own colours; re-point both, or they vanish on the board
+          "--theme-text-accent": dark ? "#f5f5f7" : "#1d1d1f",
+          "--theme-text-rgb": dark ? "245, 245, 247" : "29, 29, 31",
+          "--theme-metric-accent": dark ? "#f5f5f7" : "#1d1d1f",
+          "--theme-metric-rgb": dark ? "245, 245, 247" : "29, 29, 31",
+        } as React.CSSProperties
       }
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
@@ -1777,6 +1998,12 @@ export function DrawBoard() {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        onPointerLeave={() => {
+          if (dragRef.current || !ghostRef.current) return;
+          ghostRef.current = null;
+          hoverRef.current = null;
+          requestDraw();
+        }}
         onDoubleClick={onDoubleClick}
         onContextMenu={onContextMenu}
       />
@@ -1784,10 +2011,18 @@ export function DrawBoard() {
       {/* inline text editor */}
       {editing && (
         <textarea
+          ref={textRef}
           autoFocus
+          wrap="off"
           value={editing.text}
           spellCheck={false}
-          onChange={(e) => setEditing({ ...editing, text: e.target.value })}
+          onChange={(e) => {
+            typedRef.current = true;
+            setEditing({ ...editing, text: e.target.value });
+          }}
+          onKeyUp={(e) => {
+            if (/^(Arrow|Home|End|Page)/.test(e.key)) followCaret();
+          }}
           onBlur={() => finishEdit()}
           onKeyDown={(e) => {
             e.stopPropagation();
@@ -1796,7 +2031,7 @@ export function DrawBoard() {
               finishEdit();
             }
           }}
-          className="absolute resize-none overflow-hidden border-0 bg-transparent p-0 outline-none"
+          className="absolute resize-none overflow-hidden whitespace-pre border-0 bg-transparent p-0 outline-none"
           style={{
             left: editing.x * cam.z + cam.x,
             top: editing.y * cam.z + cam.y,
@@ -1853,10 +2088,29 @@ export function DrawBoard() {
 
       {/* top-right: style panel */}
       {showStyle && (
-        <div className={`absolute right-4 top-[3.75rem] w-[13.25rem] space-y-3 rounded-2xl p-3 ${glass}`}>
+        <div className={`absolute right-4 top-[3.75rem] max-h-[calc(100%-9.5rem)] w-[13.25rem] space-y-3 overflow-y-auto rounded-2xl p-3 ${glass}`}>
+          {candleCtx && (
+            <div className="space-y-1.5">
+              <div className="grid grid-cols-2 gap-1 rounded-xl bg-foreground/[0.05] p-1">
+                {(["bull", "bear"] as const).map((d) => (
+                  <button key={d} type="button" aria-pressed={candleDir === d} onClick={() => setCandleDir(d)} className={`flex items-center justify-center gap-1.5 ${seg(candleDir === d)}`}>
+                    <span className="h-2.5 w-2.5 rounded-sm border border-foreground/20" style={{ background: candles[d].body }} />
+                    {d === "bull" ? "Bullish" : "Bearish"}
+                  </button>
+                ))}
+              </div>
+              <div className="grid grid-cols-4 gap-1 rounded-xl bg-foreground/[0.05] p-1">
+                {(["all", "body", "border", "wick"] as const).map((k) => (
+                  <button key={k} type="button" aria-pressed={candlePart === k} onClick={() => setCandlePart(k)} className={`capitalize ${seg(candlePart === k)}`}>
+                    {k}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="grid grid-cols-4 gap-2">
             {PALETTE.map((c) => {
-              const active = color === c.hex || (color === "ink" && c.hex === (dark ? "#ffffff" : "#000000"));
+              const active = candleCtx ? candleNow === c.hex : color === c.hex || (color === "ink" && c.hex === (dark ? "#ffffff" : "#000000"));
               return (
                 <button
                   key={c.key}
@@ -1864,7 +2118,7 @@ export function DrawBoard() {
                   title={c.name}
                   aria-label={c.name}
                   aria-pressed={active}
-                  onClick={() => applyStyle({ color: c.hex })}
+                  onClick={() => (candleCtx ? paintCandles(c.hex) : applyStyle({ color: c.hex }))}
                   className={`flex h-8 w-full items-center justify-center rounded-lg transition-all active:scale-90 ${active ? "bg-foreground/[0.12]" : "hover:bg-foreground/[0.07]"}`}
                 >
                   <span className="h-[1.125rem] w-[1.125rem] rounded-full border border-foreground/20" style={{ background: resolveColor(c.hex, dark) }} />
@@ -1872,6 +2126,13 @@ export function DrawBoard() {
               );
             })}
           </div>
+          {candleCtx && (
+            <label className="flex h-9 cursor-pointer items-center justify-between rounded-xl bg-foreground/[0.05] px-3 text-xs font-semibold text-foreground/75">
+              Any colour
+              <input type="color" value={candleNow} onChange={(e) => paintCandles(e.target.value)} className="h-6 w-9 cursor-pointer rounded border-0 bg-transparent p-0" />
+            </label>
+          )}
+          {(!candleCtx || tool === "candle") && (
           <div className="grid grid-cols-4 gap-1 rounded-xl bg-foreground/[0.05] p-1">
             {SIZES.map((s) => (
               <button
@@ -1885,6 +2146,24 @@ export function DrawBoard() {
               </button>
             ))}
           </div>
+          )}
+          {showAttach && (
+            <div>
+              <div className="px-1 pb-1 text-[0.625rem] font-semibold uppercase tracking-wider opacity-55">Hold Ctrl to attach to</div>
+              <div className="grid grid-cols-2 gap-1 rounded-xl bg-foreground/[0.05] p-1">
+                {(["wick", "body"] as const).map((a: Attach) => (
+                  <button key={a} type="button" aria-pressed={candles.attach === a} onClick={() => setCandles((c) => ({ ...c, attach: a }))} className={`capitalize ${seg(candles.attach === a)}`}>
+                    {a}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {kinds.has("candle") && (
+            <button type="button" onClick={flipCandles} className="flex h-9 w-full items-center justify-center gap-2 rounded-xl bg-foreground/[0.05] text-xs font-semibold text-foreground/75 hover:text-foreground">
+              <FlipVertical2 className="h-4 w-4" /> Flip bullish / bearish
+            </button>
+          )}
           {showDash && (
             <div className="grid grid-cols-3 gap-1 rounded-xl bg-foreground/[0.05] p-1">
               {DASHES.map((d) => (
@@ -1902,7 +2181,7 @@ export function DrawBoard() {
               ))}
             </div>
           )}
-          {showFill && (
+          {showFill && !candleCtx && (
             <button
               type="button"
               aria-pressed={fill}
@@ -1970,6 +2249,26 @@ export function DrawBoard() {
         onCapture={() => void captureLatest()}
       />
 
+      {/* candle stamps: what a click on the board puts down */}
+      {tool === "candle" && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-[5.5rem] flex justify-center px-3">
+          <div className={`pointer-events-auto flex max-w-full items-stretch gap-1 overflow-x-auto rounded-2xl p-1.5 ${glass}`}>
+            {STAMPS.map((st) => (
+              <button
+                key={st.id}
+                type="button"
+                aria-pressed={candles.stamp === st.id}
+                onClick={() => setCandles((c) => ({ ...c, stamp: st.id as Stamp }))}
+                className={`flex shrink-0 flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-[0.625rem] font-semibold transition-all active:scale-95 ${candles.stamp === st.id ? "bg-primary/15 shadow-[inset_0_0_0_1px_rgba(var(--theme-ui-rgb),0.3)]" : "text-foreground/70 hover:bg-foreground/[0.07]"}`}
+              >
+                <StampIcon stamp={st} prefs={candles} />
+                <span className="whitespace-nowrap">{st.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* bottom: toolbar */}
       <div className="bd-tools pointer-events-none absolute inset-x-0 bottom-6 flex justify-center px-3">
         <div className={`pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-2xl p-1.5 ${glass}`}>
@@ -2036,6 +2335,9 @@ export function DrawBoard() {
                 ["L / A / R / O / T", "Line / Arrow / Rectangle / Ellipse / Text"],
                 ["S", "Add the latest chart image to your active review"],
                 ["C", "Capture any area into a Review"],
+                ["K", "Candles, swing points and fair value gaps"],
+                ["Hold Ctrl", "Attach to a candle's wick or body"],
+                ["Double-click", "Select one candle of a pattern"],
                 ["Shift", "Straighten a pen stroke · lock aspect ratio"],
                 ["Alt + drag", "Duplicate while dragging"],
                 ["Ctrl C / X / V / D", "Copy / Cut / Paste / Duplicate"],
@@ -2045,7 +2347,7 @@ export function DrawBoard() {
                 ["Arrows", "Nudge (Shift = ×10)"],
                 ["0 / 1", "Fit to content (or selection)"],
                 ["F", "Full screen"],
-                ["Right-click", "Context menu (paste, lock, export…)"],
+                ["Right-click", "Put the tool down; with Select, the menu (paste, lock, export…)"],
                 ["Scroll / Ctrl+Scroll", "Pan / Zoom · pinch on touch"],
               ] as const).map(([k, d]) => (
                 <div key={k} className="contents">

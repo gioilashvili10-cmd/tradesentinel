@@ -207,7 +207,7 @@ export function RecapShareDialog({ trades, open, onClose }: Props) {
       `\`Avg R\` ${stats.avgRR >= 0 ? "+" : ""}${stats.avgRR.toFixed(2)}R`,
       `\`Best day\` ${stats.bestDayLabel} ${fmtMoney(stats.bestDayPnl)}`,
       `\`Discipline\` ${stats.dayStreak} day${stats.dayStreak === 1 ? "" : "s"} following risk rules`,
-      `— tracked with tradesentinel.co`,
+      `— tracked with realmjournal.app`,
     ];
     try {
       await navigator.clipboard.writeText(lines.join("\n"));

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Session } from "@/lib/auth";
+import { whenBooted } from "@/lib/bootVeil";
 import { FILM_DONE, isFilmPlaying, isFilmQueued } from "@/lib/introFilm";
 import { WELCOME_FLOW_FROM, isWelcomePending } from "@/lib/welcome";
 
@@ -75,7 +76,7 @@ export function WelcomeBack({ session }: { session: Session }) {
       window.addEventListener(FILM_DONE, greet, { once: true });
       return () => window.removeEventListener(FILM_DONE, greet);
     }
-    greet();
+    return whenBooted(greet);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

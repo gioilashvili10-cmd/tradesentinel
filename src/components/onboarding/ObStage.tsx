@@ -14,35 +14,24 @@ const PATH = (() => {
 })();
 
 // how strongly each opening shows, from the one just passed (index 0) to the farthest
-const SHOW = [0, 0.4, 0.75, 1, 0.9, 0.75, 0.6, 0.45, 0.3, 0];
+const SHOW = [0, 0.45, 1, 0.85, 0.6, 0.35, 0];
 
+/* Each opening is a layer of its own that is only moved and resized, and only when the question changes: nothing
+   here repaints the screen while the person reads, which a modest computer would feel. */
 export function ObRings({ depth, rushing }: { depth: number; rushing: boolean }) {
   return (
     <div className={`ob-rings ${rushing ? "is-rushing" : ""}`} aria-hidden>
-      <svg viewBox="-500 -500 1000 1000" preserveAspectRatio="xMidYMid slice">
-        <defs>
-          <linearGradient id="ob-lip" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#fff" stopOpacity=".55" />
-            <stop offset=".5" stopColor="#fff" stopOpacity=".06" />
-            <stop offset="1" stopColor="#fff" stopOpacity=".28" />
-          </linearGradient>
-          <linearGradient id="ob-lip-mint" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#2fe0a8" stopOpacity=".08" />
-            <stop offset="1" stopColor="#2fe0a8" stopOpacity=".9" />
-          </linearGradient>
-        </defs>
-        <g className="ob-turning">
-          {SHOW.map((show, n) => {
-            const i = depth - 1 + n; // an opening keeps its number as we move past it
-            return (
-              <g key={i} style={{ transform: `rotate(${i * 17}deg) scale(${(7.2 * Math.pow(0.69, n)).toFixed(3)})`, opacity: show }}>
-                <path className="ob-body" d={PATH} vectorEffect="non-scaling-stroke" />
-                <path className="ob-lip" d={PATH} vectorEffect="non-scaling-stroke" stroke={`url(#${i % 3 === 0 ? "ob-lip-mint" : "ob-lip"})`} />
-              </g>
-            );
-          })}
-        </g>
-      </svg>
+      {SHOW.map((show, n) => {
+        const i = depth - 1 + n; // an opening keeps its number as we move past it
+        return (
+          <div key={i} className="ob-ringlayer" style={{ transform: `rotate(${i * 17}deg) scale(${(7 * Math.pow(0.63, n)).toFixed(3)})`, opacity: show }}>
+            <svg viewBox="-500 -500 1000 1000">
+              <path className="ob-body" d={PATH} />
+              <path className={`ob-lip ${i % 3 === 0 ? "is-mint" : ""}`} d={PATH} />
+            </svg>
+          </div>
+        );
+      })}
     </div>
   );
 }

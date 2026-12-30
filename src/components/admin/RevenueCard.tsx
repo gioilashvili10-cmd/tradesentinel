@@ -144,7 +144,7 @@ export function RevenueCard() {
           ) : (
             <div className="adm-note">
               <b>Live payments are not available yet</b>
-              <p>{data && !data.payments.ok ? data.payments.error : "No answer from Whop."}</p>
+              <p>{data && !data.payments.ok ? data.payments.error : "No answer from Creem."}</p>
               <p>The monthly figure above is counted from your live memberships at list price.</p>
             </div>
           )}
@@ -152,7 +152,7 @@ export function RevenueCard() {
           <div className="adm-stats">
             {calc && (
               <>
-                <div><span>After Whop fees</span><b>{usd(calc.net)}</b></div>
+                <div><span>Without tax</span><b>{usd(calc.net)}</b></div>
                 <div><span>Refunded</span><b>{calc.refunded > 0 ? `−${usd(calc.refunded)}` : "$0.00"}</b></div>
                 <div><span>Payments</span><b>{calc.count}</b></div>
               </>

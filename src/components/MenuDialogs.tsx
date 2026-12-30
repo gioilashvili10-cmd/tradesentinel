@@ -68,7 +68,7 @@ function FeedbackForm({ kind, userId, onDone }: { kind: FeedbackKind; userId: st
 const NAME_RE = /^[A-Za-z0-9_.-]{2,40}$/;
 const NAME_KEY = "ts:aff-mine";
 
-/** Sales are tracked by Whop: a link carrying `?a=<Whop username>` is what the site passes on at checkout. */
+/** Sales are tracked by Creem: a link carrying `?a=<Creem affiliate code>` is what the site passes on at checkout. */
 function AffiliateLink() {
   const [name, setName] = useState(() => { try { return localStorage.getItem(NAME_KEY) ?? ""; } catch { return ""; } });
   const [copied, setCopied] = useState(false);
@@ -89,11 +89,11 @@ function AffiliateLink() {
     <div className="grid gap-3">
       <DialogHeader>
         <DialogTitle>Affiliate</DialogTitle>
-        <DialogDescription>Enter your Whop username to get your link. Sales made through it are tracked to you.</DialogDescription>
+        <DialogDescription>Enter your Creem affiliate code to get your link. Sales made through it are tracked to you.</DialogDescription>
       </DialogHeader>
       <Input
-        aria-label="Whop username"
-        placeholder="Your Whop username"
+        aria-label="Creem affiliate code"
+        placeholder="Your Creem affiliate code"
         value={name}
         maxLength={41}
         onChange={(e) => { setName(e.target.value); setCopied(false); try { syncedSet(NAME_KEY, e.target.value); } catch { /* storage blocked */ } }}
@@ -105,7 +105,7 @@ function AffiliateLink() {
         </div>
       )}
       <p className="text-xs text-muted-foreground">
-        Commission is paid through Whop, once you have been added as an affiliate there. <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="underline">Ask us on Discord</a> to be added.
+        Commission is paid through Creem, once you have been added as an affiliate there. <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="underline">Ask us on Discord</a> to be added.
       </p>
     </div>
   );

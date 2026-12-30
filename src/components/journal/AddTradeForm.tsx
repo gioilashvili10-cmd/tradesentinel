@@ -38,6 +38,7 @@ import { calcPnl } from "@/lib/tradeCalc";
 import { ChartUpload } from "./ChartUpload";
 import { DateTimePickerField } from "./DateTimePickerField";
 import { TimeField } from "./TimeField";
+import { NY, convertTimes, journalZone, myCity, setJournalZone } from "@/lib/journalTime";
 
 interface Props {
   /** When provided, the form pre-fills with this trade and submits as an update. */
@@ -65,10 +66,19 @@ const EMOTIONS: Emotion[] = ["Patient", "Disciplined", "Confident", "FOMO", "Anx
 export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, submitLabel }: Props) {
   const isEdit = !!initial;
 
+  // the clock the times are typed in; saved trades are New York time and are only shown converted
+  const [zone, setZone] = useState(journalZone);
+  const [opened] = useState(() => {
+    const from = initial ?? prefill;
+    return convertTimes(
+      { datetime: from?.datetime ?? localNowIso(), entryTime: from?.entryTime, exitTime: from?.exitTime },
+      NY,
+      journalZone(),
+    );
+  });
+  const typedTime = useRef(false);
 
-  const [datetime, setDatetime] = useState(
-    () => initial?.datetime ?? prefill?.datetime ?? localNowIso(),
-  );
+  const [datetime, setDatetime] = useState(opened.datetime);
   const [ticker, setTicker] = useState(initial?.ticker ?? prefill?.ticker ?? "");
   const [direction, setDirection] = useState<Direction>(initial?.direction ?? prefill?.direction ?? "Long");
   const [status, setStatus] = useState<TradeStatus>(initial?.status ?? prefill?.status ?? "Win");
@@ -92,8 +102,8 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
   const [chartImages, setChartImages] = useState<string[]>(
     initial?.chartImages ?? (initial?.chartImage ? [initial.chartImage] : prefill?.chartImages ?? (prefill?.chartImage ? [prefill.chartImage] : [])),
   );
-  const [entryTime, setEntryTime] = useState(initial?.entryTime ?? prefill?.entryTime ?? "");
-  const [exitTime, setExitTime] = useState(initial?.exitTime ?? prefill?.exitTime ?? "");
+  const [entryTime, setEntryTime] = useState(opened.entryTime ?? "");
+  const [exitTime, setExitTime] = useState(opened.exitTime ?? "");
   const [session, setSession] = useState<Session>(initial?.session ?? prefill?.session ?? "London");
   // Auto-detect session from entry time (ET windows) unless the user manually
   // overrides it. Session is always based on the trade's OPEN time.
@@ -102,9 +112,9 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
   const [sessionAuto, setSessionAuto] = useState(true);
   useEffect(() => {
     if (!sessionAuto) return;
-    const detected = detectSession(entryTime || undefined, datetime);
-    setSession(detected);
-  }, [entryTime, datetime, sessionAuto]);
+    const ny = convertTimes({ datetime, entryTime: entryTime || undefined }, zone, NY);
+    setSession(detectSession(ny.entryTime, ny.datetime));
+  }, [entryTime, datetime, sessionAuto, zone]);
   const [psychTags, setPsychTags] = useState<string[]>(initial?.psychTags ?? prefill?.psychTags ?? []);
   const [tagInput, setTagInput] = useState("");
   const [chartUrl, setChartUrl] = useState(initial?.chartUrl ?? prefill?.chartUrl ?? "");
@@ -157,7 +167,22 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
     setAccounts(loadAccounts().filter((a) => !a.archived));
   }, []);
 
+  const zoneName = zone === "local" ? myCity() : zone === "UTC" ? "UTC" : "New York";
+  /** Times just typed keep their digits (they were typed on that clock); saved ones are converted to it. */
+  function pickZone(next: string) {
+    if (next === zone) return;
+    if (!typedTime.current) {
+      const v = convertTimes({ datetime, entryTime: entryTime || undefined, exitTime: exitTime || undefined }, zone, next);
+      setDatetime(v.datetime);
+      setEntryTime(v.entryTime ?? "");
+      setExitTime(v.exitTime ?? "");
+    }
+    setZone(next);
+    setJournalZone(next);
+  }
+
   function reset() {
+    typedTime.current = false;
     setTicker("");
     setStrategy("");
     setTimeframe("");
@@ -238,8 +263,9 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
     else if (status === "Partials") signed = ret;
     else signed = 0;
 
+    const saved = convertTimes({ datetime, entryTime: entryTime || undefined, exitTime: exitTime || undefined }, zone, NY);
     const base: Omit<Trade, "id" | "accountId"> = {
-      datetime,
+      datetime: saved.datetime,
       ticker: ticker.trim().toUpperCase(),
       direction,
       status,
@@ -253,8 +279,8 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
       emotion,
       chartImage: chartImages[0],
       chartImages: chartImages.length ? chartImages : undefined,
-      entryTime: entryTime || undefined,
-      exitTime: exitTime || undefined,
+      entryTime: saved.entryTime,
+      exitTime: saved.exitTime,
       session,
       psychTags: psychTags.length ? psychTags : undefined,
       chartUrl: chartUrl.trim() || undefined,
@@ -414,13 +440,21 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
         {/* 2 · Execution */}
         <FormSection n={2} icon={<Gauge className="h-4 w-4" />} title="Execution" delay={60}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="entryTime">Entry Time (New York)</Label>
-              <TimeField id="entryTime" value={entryTime} onChange={setEntryTime} />
+            <div className="space-y-2 sm:col-span-2">
+              <Label>Times are in</Label>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Time zone of the times">
+                {[["America/New_York", "New York"], ["local", `My time · ${myCity()}`], ...(zone === "UTC" ? [["UTC", "UTC"]] : [])].map(([id, name]) => (
+                  <button key={id} type="button" aria-pressed={zone === id} onClick={() => pickZone(id)} className={chip(zone === id)}>{name}</button>
+                ))}
+              </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="exitTime">Exit Time (New York)</Label>
-              <TimeField id="exitTime" value={exitTime} onChange={setExitTime} />
+              <Label htmlFor="entryTime">Entry Time ({zoneName})</Label>
+              <TimeField id="entryTime" value={entryTime} onChange={(v) => { typedTime.current = true; setEntryTime(v); }} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="exitTime">Exit Time ({zoneName})</Label>
+              <TimeField id="exitTime" value={exitTime} onChange={(v) => { typedTime.current = true; setExitTime(v); }} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="entryPrice">Entry Price</Label>

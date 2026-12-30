@@ -114,7 +114,10 @@ export const BT_CSS = `
       .bt-hide-sm{display:inline}.bt-symname,.bt-tbtn span{white-space:nowrap}
       @media (max-width:760px){.bt-hide-sm,.bt-clock,.bt-bal,.bt-bottom .bt-sep{display:none}.bt-symname{max-width:5.25rem;overflow:hidden;text-overflow:ellipsis}.bt-bottom input.ctl{width:3.25rem !important}.bt-panel{position:absolute;right:3.75rem;top:3rem;bottom:3.5rem;z-index:50;width:min(21.25rem,calc(100vw - 7.5rem))}.bt-bottom{gap:0.3125rem;padding:0 0.5rem}.bt-buy,.bt-sell{padding:0 0.75rem}}
       .bt-modal-back{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.6);backdrop-filter:blur(0.375rem);display:flex;align-items:center;justify-content:center;padding:1rem}
-      .bt-modal{width:40rem;max-width:100%;max-height:82vh;display:flex;flex-direction:column;overflow:hidden;background:#0b0b0d;border:1px solid rgba(255,255,255,.12);border-radius:1.125rem}
+      .bt-modal{width:40rem;max-width:100%;max-height:82vh;display:flex;flex-direction:column;overflow:hidden;background:#0b0b0d;color:#f1f2f4;border:1px solid rgba(255,255,255,.12);border-radius:1.125rem}
+      .bt-modal :is(.bt-srow,.bt-srow div,.bt-srow span:not([style*="color"]),.bt-tbtn){color:inherit !important}
+      .bt-modal button[aria-pressed=false]:not(.bt-srow){color:#f1f2f4 !important}
+      .bt-modal input::placeholder{color:rgba(241,242,244,.5) !important}
       .bt-modal-head{display:flex;align-items:flex-start;justify-content:space-between;padding:1.25rem 1.25rem 0.875rem}
       .bt-search{display:flex;align-items:center;gap:0.625rem;height:2.625rem;padding:0 0.75rem;border:1px solid rgba(255,255,255,.22);border-radius:0.75rem}
       .bt-modal-body{overflow-y:auto;padding:0.5rem 1.25rem 1.25rem}

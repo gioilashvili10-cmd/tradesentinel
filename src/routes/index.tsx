@@ -34,7 +34,7 @@ const FAQ: { q: string; a: string }[] = [
             },
             {
               q: "How does billing work?",
-              a: "Payments are processed securely by our payment partner, Whop. You'll receive a receipt by email, and the final price, including any applicable taxes, is shown before you confirm.",
+              a: "Payments are processed securely by our payment partner, Creem. You'll receive a receipt by email, and the final price, including any applicable taxes, is shown before you confirm.",
             },
             {
               q: "Do you offer refunds?",

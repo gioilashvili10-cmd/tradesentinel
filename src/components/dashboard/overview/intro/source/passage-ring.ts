@@ -3,7 +3,7 @@
  * held apart from the rest (attribute aEdge) so that each copy can be open or shut by its own amount.
  */
 import * as THREE from "three";
-import { radiusAt } from "./outline";
+import { radiusAt } from "../outline";
 
 const AROUND = 140;
 const LIP = 0.55; // how far in the edge is rounded

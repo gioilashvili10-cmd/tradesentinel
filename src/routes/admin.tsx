@@ -1,40 +1,10 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { flushSync } from "react-dom";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Activity,
-  AlertTriangle,
-  ArrowUpRight,
-  Ban,
-  CalendarPlus,
-  Clock,
-  CreditCard,
-  MailWarning,
-  Moon,
-  Sun,
-  UserMinus,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Crown,
-  Download,
-  Eye,
-  Gift,
-  Loader2,
-  MoreHorizontal,
-  RefreshCw,
-  RotateCcw,
-  Search,
-  ShieldAlert,
-  ShieldCheck,
-  ShieldOff,
-  Sparkles,
-  Trash2,
-  UserX,
-  Users,
-  Wrench,
+  Activity, AlertTriangle, ArrowUpRight, Ban, CalendarPlus, Clock, CreditCard, MailWarning, Moon, Sun, UserMinus, ChevronDown, ChevronLeft, ChevronRight, Crown, Download, Eye, Gift, Loader2, MoreHorizontal, RefreshCw, RotateCcw, Search, ShieldAlert, ShieldCheck, ShieldOff, Sparkles, Trash2, UserX, Users, Wrench, ArrowDown, ArrowUp, Copy, X,
 } from "lucide-react";
 import { adminListUsers, adminSetRole, adminDeleteUser, adminSetBan, adminUsersActivity } from "@/lib/admin.functions";
 import { UserDetailSheet } from "@/components/admin/UserDetailSheet";
@@ -70,6 +40,10 @@ import { AdminIntro } from "@/components/admin/AdminIntro";
 import { RevenueCard } from "@/components/admin/RevenueCard";
 import { FeedbackInbox } from "@/components/admin/FeedbackInbox";
 import { AdmAreaChart, AdmDonut, AdmHeat, AdmKpi } from "@/components/admin/AdmUi";
+import { ADMIN_SECTIONS, AdminShell, sectionFromHash, type AdminSection } from "@/components/admin/AdminShell";
+import { CommandPalette, type Command } from "@/components/admin/CommandPalette";
+import { Cohorts, Funnel, LatestActivity, SignInMethods } from "@/components/admin/Insights";
+import "@/components/admin/admin-shell.css";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -204,8 +178,20 @@ function AdminPage() {
   const [confirmRole, setConfirmRole] = useState<{ id: string; label: string; grant: boolean } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [detailUserId, setDetailUserId] = useState<string | null>(null);
-  const [toolsOpen, setToolsOpen] = useState(false);
-  const [usersOpen, setUsersOpen] = useState(false);
+  // One section at a time; the choice lives in the address (#users) so a reload or a shared link lands on it.
+  const [section, setSectionState] = useState<AdminSection>(() => (typeof window === "undefined" ? "overview" : sectionFromHash(window.location.hash)));
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const setSection = useCallback((id: AdminSection) => {
+    setSectionState(id);
+    window.history.replaceState(window.history.state, "", id === "overview" ? window.location.pathname + window.location.search : `#${id}`);
+    window.scrollTo({ top: 0 });
+  }, []);
+  useEffect(() => {
+    const onHash = () => setSectionState(sectionFromHash(window.location.hash));
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
   const [, tick] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
   const tableRef = useRef<HTMLDivElement>(null);
@@ -215,18 +201,20 @@ function AdminPage() {
     const t = window.setInterval(() => tick((n) => n + 1), 30_000);
     return () => window.clearInterval(t);
   }, []);
-  // "/" jumps to the search box
+  // Ctrl/⌘ K opens search from anywhere; "/" jumps to the users search box.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPaletteOpen((o) => !o); return; }
       const el = e.target as HTMLElement | null;
       if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
       if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)) return;
       e.preventDefault();
-      searchRef.current?.focus();
+      setSection("users");
+      window.setTimeout(() => searchRef.current?.focus(), 30);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [setSection]);
 
   const users = usersQ.data?.users ?? [];
 
@@ -326,7 +314,7 @@ function AdminPage() {
   const activityQ = useQuery({
     queryKey: ["admin-activity", pageIds.join(",")],
     queryFn: () => activityFn({ data: { userIds: pageIds } }),
-    enabled: ready && isAdmin && usersOpen && pageIds.length > 0,
+    enabled: ready && isAdmin && section === "users" && pageIds.length > 0,
     staleTime: 60_000,
   });
   const act = activityQ.data;
@@ -382,10 +370,10 @@ function AdminPage() {
     }
   }
 
-  function exportCsv() {
+  function exportCsv(list: typeof filtered = filtered) {
     const rows = [
       ["email", "name", "username", "plan", "trial_ends", "status", "provider", "joined", "last_sign_in", "role"],
-      ...filtered.map((u) => [
+      ...list.map((u) => [
         u.email,
         u.fullName ?? "",
         u.username ?? "",
@@ -413,8 +401,22 @@ function AdminPage() {
     setPlan(p);
     setStatus(s);
     setSearch("");
-    setUsersOpen(true);
-    window.setTimeout(() => tableRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
+    setSection("users");
+  }
+
+  // ── selection ──
+  const chosen = users.filter((u) => selected.has(u.id));
+  const pageAllOn = pageUsers.length > 0 && pageUsers.every((u) => selected.has(u.id));
+  function toggleOne(id: string) {
+    setSelected((cur) => { const next = new Set(cur); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  }
+  function togglePage() {
+    setSelected((cur) => { const next = new Set(cur); for (const u of pageUsers) { if (pageAllOn) next.delete(u.id); else next.add(u.id); } return next; });
+  }
+  async function copyEmails(list: typeof filtered) {
+    const text = list.map((u) => u.email).filter(Boolean).join(", ");
+    try { await navigator.clipboard.writeText(text); toast.success(`Copied ${list.length} email${list.length === 1 ? "" : "s"}.`); }
+    catch { toast.error("The browser blocked copying."); }
   }
 
   // One intro element in the same place for both the waiting screen and the page, so it keeps playing across the switch.
@@ -458,48 +460,63 @@ function AdminPage() {
     { id: "lifetime", label: "Lifetime", n: m.lifetime },
   ];
   const filtersOn = plan !== "all" || status !== "all" || search.trim() !== "";
+  const commands: Command[] = [
+    ...ADMIN_SECTIONS.map((x) => ({ id: `go-${x.id}`, label: `Go to ${x.label}`, hint: x.sub, run: () => setSection(x.id) })),
+    { id: "pastdue", label: "Show failed payments", hint: `${m.pastDue} users`, run: () => showRows("all", "pastdue") },
+    { id: "trialending", label: "Show trials ending in 48h", hint: `${m.trialEndingSoon} users`, run: () => showRows("all", "trialending") },
+    { id: "unverified", label: "Show unverified emails", hint: `${m.unverified} users`, run: () => showRows("all", "unverified") },
+    { id: "refresh", label: "Refresh data", run: () => void refresh() },
+    { id: "export", label: "Export the filtered users to CSV", hint: `${filtered.length} rows`, run: () => exportCsv() },
+    { id: "theme", label: dark ? "Switch to light theme" : "Switch to dark theme", run: () => { const next = !dark; try { localStorage.setItem("essence:adm-mode", next ? "dark" : "light"); } catch { /* storage blocked */ } setDark(next); } },
+  ];
   const updatedAt = usersQ.dataUpdatedAt ? new Date(usersQ.dataUpdatedAt).toISOString() : null;
 
   return (
     <>
     {intro}
-    <div className="adm mx-auto w-full max-w-[87.5rem] space-y-5 rounded-[1.75rem] p-4 sm:p-7">
-      {/* ───────────── header ───────────── */}
-      <header className="adm-head">
-        <div>
-          <h1>Admin</h1>
-          <p>Track users, plans and revenue across Realm.</p>
-        </div>
-        <div className="adm-head-actions">
-          <span className="adm-live">
-            <i className={cn(usersQ.isFetching && "is-busy")} />
-            {usersQ.isFetching ? "Updating…" : updatedAt ? `Updated ${ago(updatedAt)}` : "—"}
-          </span>
-          <button type="button" role="switch" aria-checked={dark} className="adm-switch" onClick={toggleMode} aria-label="Dark mode" title={dark ? "Switch to light" : "Switch to dark"}>
-            <span className="adm-switch-bg" aria-hidden><Sun /><Moon /></span>
-            <span className="adm-switch-knob" aria-hidden><Sun className="k-sun" /><Moon className="k-moon" /></span>
-          </button>
-          <Button size="sm" variant="outline" className="adm-btn" onClick={() => void refresh()} disabled={usersQ.isFetching}>
-            <RefreshCw className={cn("mr-1.5 h-3.5 w-3.5", usersQ.isFetching && "animate-spin")} /> Refresh
-          </Button>
-          <Button size="sm" variant="outline" className="adm-btn" onClick={exportCsv} disabled={filtered.length === 0}>
-            <Download className="mr-1.5 h-3.5 w-3.5" /> Export CSV
-          </Button>
-          <Button
-            size="sm"
-            className="adm-btn adm-btn-dark"
-            onClick={() => {
-              setToolsOpen(true);
-              window.setTimeout(() => document.getElementById("admin-tools")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
-            }}
-          >
-            <Gift className="mr-1.5 h-3.5 w-3.5" /> Grant access
-          </Button>
-        </div>
-      </header>
+    <div className="adm mx-auto w-full max-w-[96rem] rounded-[1.75rem] p-3 sm:p-5">
+      <AdminShell
+        section={section}
+        onSection={setSection}
+        counts={{ users: m.total, overview: attention.reduce((t, a) => t + (a.s === "pastdue" || a.s === "trialending" ? a.n : 0), 0) }}
+        onSearch={() => setPaletteOpen(true)}
+        footer={
+          <>
+            <span className="adm-live">
+              <i className={cn(usersQ.isFetching && "is-busy")} />
+              {usersQ.isFetching ? "Updating…" : updatedAt ? `Updated ${ago(updatedAt)}` : "—"}
+            </span>
+            <button type="button" role="switch" aria-checked={dark} className="adm-switch" onClick={toggleMode} aria-label="Dark mode" title={dark ? "Switch to light" : "Switch to dark"}>
+              <span className="adm-switch-bg" aria-hidden><Sun /><Moon /></span>
+              <span className="adm-switch-knob" aria-hidden><Sun className="k-sun" /><Moon className="k-moon" /></span>
+            </button>
+          </>
+        }
+        actions={
+          <>
+            <Button size="sm" variant="outline" className="adm-btn" onClick={() => void refresh()} disabled={usersQ.isFetching}>
+              <RefreshCw className={cn("mr-1.5 h-3.5 w-3.5", usersQ.isFetching && "animate-spin")} /> Refresh
+            </Button>
+            <Button size="sm" variant="outline" className="adm-btn" onClick={() => exportCsv()} disabled={filtered.length === 0}>
+              <Download className="mr-1.5 h-3.5 w-3.5" /> Export CSV
+            </Button>
+            <Button size="sm" className="adm-btn adm-btn-dark" onClick={() => setSection("tools")}>
+              <Gift className="mr-1.5 h-3.5 w-3.5" /> Grant access
+            </Button>
+          </>
+        }
+      >
+        {usersQ.error && section !== "users" && (
+          <div className="adm-card adm-empty">
+            <AlertTriangle className="mx-auto mb-3 h-5 w-5 text-destructive" />
+            <div className="text-destructive">{usersQ.error instanceof Error ? usersQ.error.message : "Failed to load users."}</div>
+            <button type="button" className="adm-btn adm-reveal mt-4" onClick={() => void usersQ.refetch()}><RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Try again</button>
+          </div>
+        )}
 
-      {/* ───────────── KPI cards ───────────── */}
-      <section aria-label="Overview" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        {section === "overview" && (
+          <>
+            <section aria-label="Key numbers" className="admx-kpis">
         <AdmKpi
           label="Total users"
           value={m.total.toLocaleString("en-US")}
@@ -530,57 +547,8 @@ function AdminPage() {
           icon={<Crown className="h-4 w-4" />}
           sub={`${m.conv.toFixed(1)}% of users${m.lifetime ? ` · ${m.lifetime} lifetime` : ""}`}
         />
-      </section>
-
-      {/* ───────────── revenue + plans ───────────── */}
-      <section className="grid gap-4 lg:grid-cols-[1.55fr_1fr]">
-        <RevenueCard />
-
-        <div className="adm-card">
-          <div className="adm-card-head">
-            <h2>Plans</h2>
-          </div>
-          <AdmDonut segs={segs} total={m.total} centerLabel="Total users" onPick={(k) => showRows(k as PlanFilter, "all")} />
-          <div className="adm-foot">
-            <span>Sign-in</span>
-            {m.providers.map(([p, n]) => (
-              <span key={p} className="adm-tag capitalize">{p} <b>{n}</b></span>
-            ))}
-            <span className="ml-auto">Card trial used <b>{m.trialUsed}</b></span>
-          </div>
-        </div>
-      </section>
-
-      {/* ───────────── sign-ups + activity ───────────── */}
-      <section className="grid gap-4 lg:grid-cols-[1.55fr_1fr]">
-        <div className="adm-card">
-          <div className="adm-card-head">
-            <h2>Sign-ups</h2>
-            <span className="adm-chip">Last 30 days</span>
-          </div>
-          <div className="adm-big">
-            <b>{m.new30}</b>
-            <span className="adm-pill"><ArrowUpRight className="h-3 w-3" />{m.new7} this week</span>
-          </div>
-          <AdmAreaChart
-            label="Sign-ups per day, last 30 days"
-            points={m.days.map((d) => ({ label: new Date(d.a).toLocaleDateString(undefined, { month: "short", day: "numeric" }), v: d.n }))}
-            fmtTick={(v) => String(v)}
-            fmtTip={(v) => `${v} ${v === 1 ? "sign-up" : "sign-ups"}`}
-          />
-        </div>
-
-        <div className="adm-card">
-          <div className="adm-card-head">
-            <h2>User activity</h2>
-            <span className="adm-chip">Last sign-ins</span>
-          </div>
-          <AdmHeat stamps={users.map((u) => u.lastSignInAt)} />
-        </div>
-      </section>
-
-      {/* ───────────── needs attention ───────────── */}
-      <section>
+            </section>
+            <div className="admx-two">
         <div className="adm-card">
           <div className="adm-card-head">
             <h2>Needs attention</h2>
@@ -598,34 +566,44 @@ function AdminPage() {
             ))}
           </div>
         </div>
-      </section>
-
-      <FeedbackInbox />
-
-      {/* ───────────── users ───────────── */}
-      <div ref={tableRef} className="adm-card adm-card-flush scroll-mt-4">
-        <div className="adm-users-head">
-          <div className="adm-users-id">
-            <span className="adm-users-ic"><Users className="h-[1.125rem] w-[1.125rem]" /></span>
-            <div>
-              <h2>Users</h2>
-              <p>{m.total.toLocaleString("en-US")} total · {m.verified} verified · {m.dau} active today</p>
+              <LatestActivity users={users} onUser={setDetailUserId} />
             </div>
+            <div className="admx-two">
+        <div className="adm-card">
+          <div className="adm-card-head">
+            <h2>Sign-ups</h2>
+            <span className="adm-chip">Last 30 days</span>
           </div>
-          <button
-            type="button"
-            className="adm-btn adm-btn-dark adm-reveal"
-            aria-expanded={usersOpen}
-            aria-controls="admin-users-panel"
-            onClick={() => setUsersOpen((v) => !v)}
-          >
-            {usersOpen ? "Hide users" : "Show users"}
-            <ChevronDown className={cn("ml-1.5 h-4 w-4 transition-transform duration-300", usersOpen && "rotate-180")} />
-          </button>
+          <div className="adm-big">
+            <b>{m.new30}</b>
+            <span className="adm-pill"><ArrowUpRight className="h-3 w-3" />{m.new7} this week</span>
+          </div>
+          <AdmAreaChart
+            label="Sign-ups per day, last 30 days"
+            points={m.days.map((d) => ({ label: new Date(d.a).toLocaleDateString(undefined, { month: "short", day: "numeric" }), v: d.n }))}
+            fmtTick={(v) => String(v)}
+            fmtTip={(v) => `${v} ${v === 1 ? "sign-up" : "sign-ups"}`}
+          />
         </div>
+        <div className="adm-card">
+          <div className="adm-card-head">
+            <h2>Plans</h2>
+          </div>
+          <AdmDonut segs={segs} total={m.total} centerLabel="Total users" onPick={(k) => showRows(k as PlanFilter, "all")} />
+          <div className="adm-foot">
+            <span>Sign-in</span>
+            {m.providers.map(([p, n]) => (
+              <span key={p} className="adm-tag capitalize">{p} <b>{n}</b></span>
+            ))}
+            <span className="ml-auto">Card trial used <b>{m.trialUsed}</b></span>
+          </div>
+        </div>
+            </div>
+          </>
+        )}
 
-        <div id="admin-users-panel" className={cn("adm-collapse", usersOpen && "is-open")}>
-          <div className="adm-collapse-in">
+        {section === "users" && (
+          <div ref={tableRef} className="adm-card adm-card-flush">
             <div className="adm-users-bar">
               <div className="adm-bar-row">
                 <div className="adm-seg" role="tablist" aria-label="Plan">
@@ -710,13 +688,14 @@ function AdminPage() {
                 <table className="adm-users">
                   <thead>
                     <tr>
-                      <th>User</th>
+                      <th className="w-8"><input type="checkbox" className="admx-check" aria-label="Select everyone on this page" checked={pageAllOn} onChange={togglePage} /></th>
+                      <th aria-sort={sort === "name" ? "ascending" : "none"}><button type="button" className="admx-sort" onClick={() => setSort(sort === "name" ? "joined-desc" : "name")}>User {sort === "name" && <ArrowUp />}</button></th>
                       <th>Plan</th>
                       <th>Status</th>
                       <th className="is-r hidden md:table-cell">Trades</th>
                       <th className="is-r hidden md:table-cell">Accts</th>
-                      <th className="hidden lg:table-cell">Joined</th>
-                      <th>Last seen</th>
+                      <th className="hidden lg:table-cell" aria-sort={sort === "joined-desc" ? "descending" : sort === "joined-asc" ? "ascending" : "none"}><button type="button" className="admx-sort" onClick={() => setSort(sort === "joined-desc" ? "joined-asc" : "joined-desc")}>Joined {sort === "joined-desc" ? <ArrowDown /> : sort === "joined-asc" ? <ArrowUp /> : null}</button></th>
+                      <th aria-sort={sort === "seen-desc" ? "descending" : sort === "seen-asc" ? "ascending" : "none"}><button type="button" className="admx-sort" onClick={() => setSort(sort === "seen-desc" ? "seen-asc" : "seen-desc")}>Last seen {sort === "seen-desc" ? <ArrowDown /> : sort === "seen-asc" ? <ArrowUp /> : null}</button></th>
                       <th className="hidden xl:table-cell">Last trade</th>
                       <th className="w-12" />
                     </tr>
@@ -729,7 +708,10 @@ function AdminPage() {
                       const online = !!u.lastSignInAt && Date.now() - new Date(u.lastSignInAt).getTime() < DAY;
                       const tone = u.isBanned ? "is-bad" : u.emailConfirmed ? "" : "is-warn";
                       return (
-                        <tr key={u.id} onClick={() => setDetailUserId(u.id)}>
+                        <tr key={u.id} onClick={() => setDetailUserId(u.id)} className={cn(selected.has(u.id) && "admx-row-on")}>
+                          <td onClick={(e) => e.stopPropagation()}>
+                            <input type="checkbox" className="admx-check" aria-label={`Select ${u.email}`} checked={selected.has(u.id)} onChange={() => toggleOne(u.id)} />
+                          </td>
                           <td>
                             <div className="adm-user">
                               <div className={cn("adm-avatar", u.isLifetime ? "is-life" : u.isPaid && "is-pro")}>{initials(u.fullName, u.email)}</div>
@@ -790,6 +772,9 @@ function AdminPage() {
                               <DropdownMenuContent align="end" className="w-48">
                                 <DropdownMenuItem onClick={() => setDetailUserId(u.id)}>
                                   <Eye className="mr-2 h-3.5 w-3.5" /> View details
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => void copyEmails([u])}>
+                                  <Copy className="mr-2 h-3.5 w-3.5" /> Copy email
                                 </DropdownMenuItem>
                                 <DropdownMenuItem disabled={isMe && userIsAdmin} onClick={() => setConfirmRole({ id: u.id, label: u.email, grant: !userIsAdmin })}>
                                   {userIsAdmin ? <ShieldOff className="mr-2 h-3.5 w-3.5" /> : <ShieldAlert className="mr-2 h-3.5 w-3.5" />}
@@ -858,31 +843,88 @@ function AdminPage() {
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ───────────── tools ───────────── */}
-      <section id="admin-tools" className="scroll-mt-4 space-y-3">
-        <button
-          onClick={() => setToolsOpen((v) => !v)}
-          aria-expanded={toolsOpen}
-          className="flex w-full items-center gap-2.5 rounded-xl border border-border/60 bg-card/50 px-4 py-3 text-left transition-colors hover:border-primary/30"
-        >
-          <Wrench className="h-4 w-4 text-muted-foreground" />
-          <div className="flex-1">
-            <div className="text-sm font-medium">Access &amp; maintenance</div>
-            <div className="text-[0.6875rem] text-muted-foreground">Grant Pro by email · whitelist · move old photos to Storage</div>
-          </div>
-          <ChevronDown className={cn("h-4 w-4 text-muted-foreground transition-transform", toolsOpen && "rotate-180")} />
-        </button>
-        {toolsOpen && (
-          <div className="space-y-3">
-            <ManageUserAccess />
-            <PhotoMigration />
+            {chosen.length > 0 && (
+              <div className="admx-bulk" role="region" aria-label="Selected users">
+                <span><b>{chosen.length}</b> selected</span>
+                <button type="button" onClick={() => void copyEmails(chosen)}><Copy /> Copy emails</button>
+                <button type="button" onClick={() => exportCsv(chosen)}><Download /> Export</button>
+                <button type="button" onClick={() => setSelected(new Set())}><X /> Clear</button>
+              </div>
+            )}
           </div>
         )}
-      </section>
+
+        {section === "revenue" && (
+          <div className="admx-two">
+            <RevenueCard />
+        <div className="adm-card">
+          <div className="adm-card-head">
+            <h2>Plans</h2>
+          </div>
+          <AdmDonut segs={segs} total={m.total} centerLabel="Total users" onPick={(k) => showRows(k as PlanFilter, "all")} />
+          <div className="adm-foot">
+            <span>Sign-in</span>
+            {m.providers.map(([p, n]) => (
+              <span key={p} className="adm-tag capitalize">{p} <b>{n}</b></span>
+            ))}
+            <span className="ml-auto">Card trial used <b>{m.trialUsed}</b></span>
+          </div>
+        </div>
+          </div>
+        )}
+
+        {section === "insights" && (
+          <>
+            <div className="admx-two admx-even">
+              <Funnel users={users} />
+              <SignInMethods users={users} />
+            </div>
+            <Cohorts users={users} />
+            <div className="admx-two">
+        <div className="adm-card">
+          <div className="adm-card-head">
+            <h2>Sign-ups</h2>
+            <span className="adm-chip">Last 30 days</span>
+          </div>
+          <div className="adm-big">
+            <b>{m.new30}</b>
+            <span className="adm-pill"><ArrowUpRight className="h-3 w-3" />{m.new7} this week</span>
+          </div>
+          <AdmAreaChart
+            label="Sign-ups per day, last 30 days"
+            points={m.days.map((d) => ({ label: new Date(d.a).toLocaleDateString(undefined, { month: "short", day: "numeric" }), v: d.n }))}
+            fmtTick={(v) => String(v)}
+            fmtTip={(v) => `${v} ${v === 1 ? "sign-up" : "sign-ups"}`}
+          />
+        </div>
+        <div className="adm-card">
+          <div className="adm-card-head">
+            <h2>User activity</h2>
+            <span className="adm-chip">Last sign-ins</span>
+          </div>
+          <AdmHeat stamps={users.map((u) => u.lastSignInAt)} />
+        </div>
+            </div>
+          </>
+        )}
+
+        {section === "feedback" && <FeedbackInbox />}
+
+        {section === "tools" && (
+          <>
+            <ManageUserAccess />
+            <PhotoMigration />
+          </>
+        )}
+      </AdminShell>
+
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        commands={commands}
+        users={users.map((u) => ({ id: u.id, email: u.email, name: u.fullName || u.username, plan: u.isLifetime ? "Lifetime" : u.hasGrantedPro ? "Granted" : u.isPaid ? "Pro" : u.welcomeState === "active" ? "Trial" : "Free" }))}
+        onUser={setDetailUserId}
+      />
 
       {/* ───────────── dialogs ───────────── */}
       <AlertDialog open={!!confirmDelete} onOpenChange={(o) => !o && setConfirmDelete(null)}>

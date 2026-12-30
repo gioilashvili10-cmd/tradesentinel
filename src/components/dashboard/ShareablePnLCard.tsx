@@ -74,7 +74,7 @@ function ChillCard({ dark, displayName, handle, todayPnl, totalBalance, showBala
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           {showUsername && <span style={{ fontWeight: 600, color: dim(0.7), letterSpacing: "0.02em" }}>{displayName}</span>}
           {showUsername && <span style={{ fontFamily: MONO, fontSize: "1.25rem" }}>@{handle}</span>}
-          {!showUsername && <span style={{ fontWeight: 600, color: dim(0.6) }}>tradesentinel.co</span>}
+          {!showUsername && <span style={{ fontWeight: 600, color: dim(0.6) }}>realmjournal.app</span>}
         </div>
         <div style={{ fontFamily: MONO, fontSize: "1.25rem" }}>
           {new Date().toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
@@ -253,7 +253,7 @@ export const ShareablePnLCard = forwardRef<HTMLDivElement, Props>(function Share
           paddingTop: 24,
         }}
       >
-        <div style={{ fontWeight: 700, color: "#e6ffee" }}>tradesentinel.co</div>
+        <div style={{ fontWeight: 700, color: "#e6ffee" }}>realmjournal.app</div>
         <div style={{ fontFamily: "'JetBrains Mono',monospace" }}>
           {new Date().toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
         </div>

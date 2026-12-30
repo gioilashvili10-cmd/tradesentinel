@@ -31,9 +31,9 @@ export function setFilmPlaying(value: boolean) {
   if (!value) window.dispatchEvent(new Event(FILM_DONE));
 }
 
-/** Fetches the film's code while the questions are still on screen, so it starts the moment they are over. */
+/** Downloads the film while the questions are still on screen, so it starts the moment they are over. */
 export function preloadFilm() {
-  void import("@/components/dashboard/overview/intro/scene").catch(() => {});
+  void import("@/components/dashboard/overview/intro/video").then((m) => m.fetchFilm()).catch(() => {});
 }
 
 let hold: HTMLElement | null = null;

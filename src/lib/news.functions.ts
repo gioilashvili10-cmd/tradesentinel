@@ -242,7 +242,8 @@ const QUOTES: Array<{ id: string; sym: string; label: string; name: string; kind
   { id: "vix", sym: "^VIX", label: "VIX", name: "Volatility", kind: "index" },
   { id: "dxy", sym: "DX-Y.NYB", label: "DXY", name: "US Dollar", kind: "index" },
   { id: "tnx", sym: "^TNX", label: "10Y", name: "Yield", kind: "yield" },
-  { id: "gold", sym: "GC=F", label: "GOLD", name: "Gold", kind: "index" },
+  { id: "gold", sym: "GC=F", label: "GC", name: "Gold", kind: "index" },
+  { id: "cl", sym: "CL=F", label: "CL", name: "Crude Oil", kind: "index" },
   // the megacaps that move the Nasdaq
   { id: "nvda", sym: "NVDA", label: "NVDA", name: "Nvidia", kind: "stock" },
   { id: "aapl", sym: "AAPL", label: "AAPL", name: "Apple", kind: "stock" },

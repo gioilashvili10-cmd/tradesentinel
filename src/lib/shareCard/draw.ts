@@ -557,6 +557,8 @@ function drawFooterRow(ctx: Ctx, spec: CardSpec, S: number, g: FootGeom, footer:
     x += text(ctx, S, spec.handle, x, cy + 1, { font, color: "rgba(255,255,255,0.85)", base: "middle", shadow: true }) + gap;
     x += text(ctx, S, "|", x, cy + 1, { font, color: "rgba(255,255,255,0.35)", base: "middle", shadow: true }) + gap;
   }
+  /* the site is a quiet signature: fainter than the handle beside it */
+  ctx.globalAlpha = footer * 0.5;
   ctx.save();
   if (SHADOWS) {
     ctx.shadowColor = "rgba(0,0,0,0.65)";
@@ -566,7 +568,7 @@ function drawFooterRow(ctx: Ctx, spec: CardSpec, S: number, g: FootGeom, footer:
   drawGlobe(ctx, x, cy - fs / 2, fs);
   ctx.restore();
   x += fs + gap * 0.4;
-  text(ctx, S, "tradesentinel.co", x, cy + 1, { font, color: "rgba(255,255,255,0.85)", base: "middle", shadow: true });
+  text(ctx, S, "realmjournal.app", x, cy + 1, { font, color: "rgba(255,255,255,0.85)", base: "middle", shadow: true });
   ctx.restore();
 }
 
@@ -713,7 +715,7 @@ function paintPnl(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (typeof TH
   const gFig = px(landscape ? 26 : 38);
   // the signature sits bottom-centre; when the site on the left would touch it, it moves up a row
   const sigFs = px(30);
-  const siteW = sigFs + px(20) * 0.4 + measure(ctx, "tradesentinel.co", `600 ${sigFs}px ${FONT}`, 0);
+  const siteW = sigFs + px(20) * 0.4 + measure(ctx, "realmjournal.app", `600 ${sigFs}px ${FONT}`, 0);
   const sig = brandParts(ctx, spec, px, p);
   const sigRoom = W / 2 - sig.width / 2 - (padX + siteW) >= px(36);
   const sigLift = sig.parts.length && !sigRoom ? px(58) : 0;

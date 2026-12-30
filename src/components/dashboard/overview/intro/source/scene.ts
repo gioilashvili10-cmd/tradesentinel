@@ -1,6 +1,9 @@
 /**
  * The film's pictures, each one a function of the second it is drawn at (intro.ts runs the clock). Two halves,
  * act-mark.ts (the mark, opening) and act-passage.ts (inside it); this puts whichever is on screen through the finish.
+ *
+ * The site does not run this: the film plays as video (public/intro/film-*), drawn from here frame by frame at 60 a
+ * second (scene.ts render(t), t from 0 to T.cut + 0.22). Change something here and the videos need drawing again.
  */
 import * as THREE from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
@@ -12,7 +15,7 @@ import { createOpening } from "./act-mark";
 import { createPassage } from "./act-passage";
 import { FINISH } from "./shaders";
 import { createStage, glow } from "./studio";
-import { T } from "./timing";
+import { T } from "../timing";
 
 export function createScene(canvas: HTMLCanvasElement, accent: string) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });

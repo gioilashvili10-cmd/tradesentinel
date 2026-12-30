@@ -6,6 +6,8 @@ import { loadAccounts } from "@/lib/accounts";
 import { fmtMoney } from "@/lib/format";
 import { shareTradeToDiscord } from "@/lib/share-trade";
 import { TradeShareDialog } from "./TradeShareDialog";
+import { NY, convertTimes, useJournalZone, zoneTag } from "@/lib/journalTime";
+import { SymbolBadge } from "@/components/SymbolBadge";
 import {
   ArrowLeft,
   Download,
@@ -127,6 +129,8 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
     return () => window.removeEventListener("keydown", onKey, true);
   }, [lightboxIndex, images.length]);
 
+  const zone = useJournalZone();
+
   if (!trade) return null;
   const t = trade;
   const rr = t.risked > 0 && countsInRR(t.status) ? t.returned / t.risked : 0;
@@ -152,7 +156,8 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
   const price = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: 2 });
   const rText = rr ? `${signed(rr)}R` : "—";
   const onRisk = t.risked > 0 ? (t.returned / t.risked) * 100 : null;
-  const times = t.entryTime || t.exitTime ? `${t.entryTime ?? "—"} → ${t.exitTime ?? "—"}` : "Times not logged";
+  const shown = convertTimes(t, NY, zone);
+  const times = shown.entryTime || shown.exitTime ? `${shown.entryTime ?? "—"} → ${shown.exitTime ?? "—"} ${zoneTag(zone)}` : "Times not logged";
   const prices = t.entryPrice !== undefined && t.exitPrice !== undefined ? `${price(t.entryPrice)} → ${price(t.exitPrice)}` : "Prices not logged";
   const confluences = plainConfluences(t);
 
@@ -224,7 +229,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
           {/* Ticker header */}
           <div className="tdn-wrap tdn-id">
             <div className="tdn-coin" aria-hidden>
-              <span>{t.ticker.slice(0, 3).toUpperCase()}</span>
+              <SymbolBadge symbol={t.ticker} className="sym-lg" />
             </div>
             <div className="min-w-0">
               <div className="tdn-name">
@@ -264,7 +269,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
           {/* Entry → exit in a groove */}
           {(t.entryTime || t.exitTime || t.entryPrice !== undefined) && (
             <section className="tdn-card tdn-tape rise-in" style={{ animationDelay: "60ms" }}>
-              <TapeEnd label="Entry" time={t.entryTime} price={t.entryPrice} />
+              <TapeEnd label="Entry" time={shown.entryTime} price={t.entryPrice} />
               <div className="tdn-track" data-tone={tone}>
                 <span className="tdn-groove"><i /></span>
                 <span className="tdn-knob tdn-knob-in" />
@@ -273,7 +278,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                   {duration}{moved !== null ? ` · ${signed(moved)} pts` : ""}
                 </span>
               </div>
-              <TapeEnd label="Exit" time={t.exitTime} price={t.exitPrice} right />
+              <TapeEnd label="Exit" time={shown.exitTime} price={t.exitPrice} right />
             </section>
           )}
 
@@ -382,7 +387,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                     <span key={i} style={{ width: 1 + (c.charCodeAt(0) % 3), height: `${55 + (c.charCodeAt(0) % 5) * 11}%` }} />
                   ))}
                 </div>
-                <div className="tdn-mut tdn-brand">TRADESENTINEL.CO</div>
+                <div className="tdn-mut tdn-brand">REALMJOURNAL.APP</div>
               </div>
             </aside>
           </div>

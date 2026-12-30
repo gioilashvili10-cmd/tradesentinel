@@ -219,7 +219,7 @@ export const RecapCard = forwardRef<HTMLDivElement, Props>(function RecapCard(
             paddingTop: 22,
           }}
         >
-          <div style={{ fontWeight: 700, color: "#e6ffee" }}>tradesentinel.co</div>
+          <div style={{ fontWeight: 700, color: "#e6ffee" }}>realmjournal.app</div>
           <div>
             {new Date().toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
           </div>

@@ -15,7 +15,7 @@ const ICONS: Record<(typeof LINK_ICONS)[number], Glyph> = {
 /** One drawing per platform: its logo outline, its picture, or (when we have neither) its first letter. */
 const logo = (p: Platform): Glyph => {
   if (p.img) return ({ className }) => <img src={p.img} alt="" className={className} draggable={false} />;
-  if (p.path) return ({ className }) => <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden><path d={p.path} /></svg>;
+  if (p.path) return ({ className }) => <svg viewBox={p.box ?? "0 0 24 24"} fill="currentColor" className={className} aria-hidden><path d={p.path} /></svg>;
   if (p.key === "p-linkedin") return Linkedin;
   if (p.key === "p-slack") return Slack;
   return ({ className }) => (

@@ -14,22 +14,22 @@ import { DrawSettings } from "@/components/backtest/DrawSettings";
 import { ChartSettings } from "@/components/backtest/ChartSettings";
 import { IndicatorModal } from "@/components/backtest/IndicatorModal";
 import { BT_CSS } from "@/components/backtest/btCss";
-import { fetchBacktestBars } from "@/lib/backtest.functions";
-import { INSTRUMENTS, type Bar } from "@/lib/backtest/core";
+import { fetchWindowBars } from "@/lib/backtest.functions";
+import { baseIntervalMin, INSTRUMENTS, type Bar } from "@/lib/backtest/core";
 import { loadChartTemplates, saveChartTemplates, type ChartTemplate } from "@/lib/backtest/chartTemplates";
 import { rememberDrawStyle } from "@/lib/backtest/drawDefaults";
 import { scriptNeeds, type IndConfig } from "@/lib/backtest/indicators";
 import { readJSON, writeJSON } from "@/lib/backtest/persist";
+import { NY, setJournalZone, useJournalZone } from "@/lib/journalTime";
 import { supabase } from "@/integrations/supabase/client";
 import { nsGet, nsSet } from "@/lib/storage";
 import { toast } from "@/lib/island-toast";
-import { loadCompanionBars } from "@/lib/tradeCandles";
-import { lineSymbol } from "@/lib/tradeLine";
+import { chartSymbol, loadCompanionBars } from "@/lib/tradeCandles";
 import type { Trade } from "@/lib/trades";
 
 interface Props {
   trade: Trade;
-  /** 1-minute candles, days beyond the trade on both sides */
+  /** candles far beyond the trade on both sides: 1-minute, or coarser for old trades */
   bars: Bar[];
   /** the stretch of time the chart opens on */
   from: number;
@@ -41,9 +41,11 @@ interface Props {
   /** where the logged risk would have been hit */
   stop?: number;
   qty?: number;
+  /** the logged price or time is not on these candles */
+  off?: "price" | "time";
 }
 
-const FRAMES = [1, 3, 5, 15, 30, 60];
+const FRAMES = [1, 3, 5, 15, 30, 60, 1440];
 /** the colours "Edit chart" shows as automatic on the light site */
 const LIGHT_AUTO = { bg: "#ffffff", textColor: "#26262c", grid: "#f0f0f1", crosshair: "#8a8a8e" };
 const ZONES = [
@@ -52,8 +54,8 @@ const ZONES = [
   { id: "UTC", name: "UTC" },
 ];
 const token = async () => (await supabase.auth.getSession()).data.session?.access_token;
-const price2 = (v: number) => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const short = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: 2 });
+const priceTo = (v: number, digits: number) => v.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const short = (v: number, digits: number) => v.toLocaleString("en-US", { maximumFractionDigits: digits });
 
 /** True while the site shows its light canvas. */
 function useLightTheme() {
@@ -80,12 +82,13 @@ function loadStyle(): ChartStyle {
   };
 }
 
-export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, stop, qty }: Props) {
+export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, stop, qty, off }: Props) {
   const light = useLightTheme();
-  const symbol = lineSymbol(trade.ticker) ?? trade.ticker.toUpperCase();
+  const symbol = chartSymbol(trade.ticker) ?? trade.ticker.toUpperCase();
   const instrument = INSTRUMENTS.find((i) => i.symbol === symbol);
   const name = instrument?.name ?? trade.ticker.toUpperCase();
-  const decimals = instrument?.decimals ?? 2;
+  // forex moves in the fourth and fifth decimal (third for yen pairs), and so do very cheap coins and shares
+  const decimals = symbol.endsWith("=X") ? (symbol.includes("JPY") ? 3 : 5) : (instrument?.decimals ?? ((entry ?? bars[0].c) < 10 ? 4 : 2));
 
   const [box, setBox] = useState<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(0);
@@ -120,10 +123,13 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
 
   const narrow = width > 0 && width < 560;
   // the small chart stays bare: the tools come out with the pencil, or in full screen
-  const rail = railOn ?? (full && !narrow);
+  const rail = full && (railOn ?? !narrow); // the small chart is for looking: every tool is in the big view
   // candles thinner than about 4px lose their bodies: the opening size follows the trade's length and the chart's width
   const room = Math.max(40, ((width || 800) - 74 - (rail ? 40 : 0)) / 4.5);
-  const tf = picked ?? FRAMES.find((m) => (to - from) / 60_000 / m <= room) ?? 15;
+  // only the sizes these candles can build: nothing finer than they are
+  const base = useMemo(() => baseIntervalMin(bars), [bars]);
+  const frames = useMemo(() => FRAMES.filter((m) => m >= base && m % base === 0 && (m < 1440 || base >= 1440)), [base]);
+  const tf = picked ?? frames.find((m) => (to - from) / 60_000 / m <= room) ?? (frames.includes(15) ? 15 : frames[0]);
 
   /* ── drawings, kept with the trade ── */
   const key = `ts-log-draw-${trade.id}`;
@@ -190,10 +196,15 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
   const inSettings = drawings.find((d) => d.id === drawingSettings);
 
   /* ── look and indicators ── */
+  // the trade form sets the same clock: follow it
+  const journal = useJournalZone();
+  useEffect(() => {
+    setStyle((s) => (s.tz === journal ? s : { ...s, tz: journal }));
+  }, [journal]);
   const restyle = (next: ChartStyle) => {
     setStyle(next);
     writeJSON("ts-log-execmarks-v1", next.execMarks);
-    writeJSON("ts-log-tz-v1", next.tz ?? "America/New_York");
+    setJournalZone(next.tz ?? NY);
     // the rest of the look is shared with the backtester; its own marks switch and time zone stay as they were
     const theirs = readJSON<Partial<ChartStyle>>("ts-backtest-style-v1", {});
     const shared: Partial<ChartStyle> = { ...next };
@@ -224,17 +235,19 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
   };
 
   // indicators that compare markets need the other market's candles over the same stretch
-  const needs = useMemo(() => scriptNeeds(inds).filter((s) => s !== symbol), [inds, symbol]);
-  const fetchRecent = useServerFn(fetchBacktestBars);
-  const fetchRef = useRef(fetchRecent);
-  fetchRef.current = fetchRecent;
+  // indicators belong to the big view: the small chart stays clean (they are kept, and come back when it is enlarged)
+  const shownInds = useMemo(() => (full ? inds : []), [full, inds]);
+  const needs = useMemo(() => scriptNeeds(shownInds).filter((s) => s !== symbol), [shownInds, symbol]);
+  const fetchWindow = useServerFn(fetchWindowBars);
+  const fetchRef = useRef(fetchWindow);
+  fetchRef.current = fetchWindow;
   const day = (trade.datetime ?? "").slice(0, 10);
   useEffect(() => {
     let alive = true;
     for (const sy of needs) {
       if (others[sy]) continue;
-      void loadCompanionBars(sy, bars, day, token, async (s, range) => {
-        const r = await fetchRef.current({ data: { symbol: s, range } });
+      void loadCompanionBars(sy, bars, day, token, async (s, interval, a, b) => {
+        const r = await fetchRef.current({ data: { symbol: s, interval, from: a, to: b } });
         return r.ok ? r.bars : null;
       })
         .then((got) => {
@@ -259,12 +272,17 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
       }
       return found.c;
     };
-    const mark = (t: number, p: number, buy: boolean): ExecMark => ({ t, price: p, side: buy ? "buy" : "sell", label: `${buy ? "Buy" : "Sell"}${qty ? ` ${qty}` : ""} @ ${short(p)}`, ...(qty ? { size: qty } : {}) });
-    const out = [mark(entryT, entry ?? near(entryT), long)];
-    if (exitT !== null) out.push(mark(exitT, exit ?? near(exitT), !long));
+    const mark = (t: number, p: number, buy: boolean): ExecMark => ({ t, price: p, side: buy ? "buy" : "sell", label: `${buy ? "Buy" : "Sell"}${qty ? ` ${qty}` : ""} @ ${short(p, decimals)}`, ...(qty ? { size: qty } : {}) });
+    // a price that is nowhere near the candles would be off the screen: the mark stays on the candle, the label says what was logged
+    const put = (t: number, logged: number | undefined, buy: boolean): ExecMark => {
+      const m = mark(t, logged ?? near(t), buy);
+      return off ? { ...m, price: near(t) } : m;
+    };
+    const out = [put(entryT, entry, long)];
+    if (exitT !== null) out.push(put(exitT, exit, !long));
     return out;
-  }, [bars, entryT, exitT, entry, exit, qty, long]);
-  const lines = useMemo<ChartLine[]>(() => (stop === undefined ? [] : [{ id: "stop", price: stop, tone: "down", label: "STOP", dashed: true, bare: true }]), [stop]);
+  }, [bars, entryT, exitT, entry, exit, qty, long, off, decimals]);
+  const lines = useMemo<ChartLine[]>(() => (stop === undefined || off ? [] : [{ id: "stop", price: stop, tone: "down", label: "STOP", dashed: true, bare: true }]), [stop, off]);
   const home = useMemo(() => ({ from, to }), [from, to]);
   /* ── menus and full screen ── */
   useEffect(() => {
@@ -291,6 +309,8 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
   // full screen redraws the chart from scratch: nothing is selected on the new one
   useEffect(() => {
     setSelId(null);
+    setTool(null);
+    setMenu(null);
   }, [full]);
   useEffect(() => {
     if (!full || dialog) return;
@@ -303,7 +323,7 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
   }, [full, dialog, tool, selected, menu]);
 
   const keys = (e: React.KeyboardEvent) => {
-    if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z") return;
+    if (!full || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z") return;
     e.preventDefault();
     if (e.shiftKey) redo();
     else undo();
@@ -316,7 +336,7 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
     <div ref={setBox} className={full ? "lc lc-full" : "lc"} data-light={light || undefined} data-narrow={narrow || undefined} onKeyDown={keys}>
       <div className="lc-top" role="toolbar" aria-label="Chart">
         <span className="lc-group" role="group" aria-label="Candle size">
-          {(full ? FRAMES : [...new Set([1, 5, 15, tf])].sort((a, b) => a - b)).map((m) => (
+          {(full ? frames : [...new Set([1, 5, 15, tf])].filter((m) => frames.includes(m)).sort((a, b) => a - b)).map((m) => (
             <button key={m} type="button" aria-pressed={tf === m} onClick={() => setPicked(m)}>
               {tfLabel(m)}
             </button>
@@ -332,11 +352,11 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
             </button>
           </>
         )}
-        <button type="button" aria-pressed={rail} onClick={() => setRailOn(!rail)} title="Drawing tools" aria-label="Drawing tools">
-          <PencilRuler />
-        </button>
-        {(full || rail) && (
+        {full && (
           <>
+            <button type="button" aria-pressed={rail} onClick={() => setRailOn(!rail)} title="Drawing tools" aria-label="Drawing tools">
+              <PencilRuler />
+            </button>
             <button type="button" onClick={undo} title="Undo (Ctrl+Z)" aria-label="Undo">
               <Undo2 />
             </button>
@@ -382,8 +402,9 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
             </button>
           </>
         )}
-        <button type="button" className="lc-max" onClick={() => setFull((f) => !f)} title={full ? "Exit full screen (Esc)" : "Full screen"} aria-label={full ? "Exit full screen" : "Full screen"}>
+        <button type="button" className="lc-max" onClick={() => setFull((f) => !f)} data-cta={full ? undefined : true} title={full ? "Exit full screen (Esc)" : "Draw, add indicators and edit the chart"} aria-label={full ? "Exit full screen" : "Full screen"}>
           {full ? <Minimize2 /> : <Maximize2 />}
+          {!full && <span>Full screen</span>}
         </button>
       </div>
 
@@ -418,7 +439,7 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
             bars={bars}
             nowT={bars[bars.length - 1].t + 60_000}
             tfMin={tf}
-            inds={inds}
+            inds={shownInds}
             onInds={keepInds}
             onEditInd={(id) => {
               setIndEdit(id);
@@ -431,7 +452,7 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
             syncCross={false}
             tool={tool}
             magnet={magnet}
-            locked={locked}
+            locked={locked || !full}
             hidden={hidden}
             drawings={drawings}
             lines={lines}
@@ -443,7 +464,9 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
             onDrawings={change}
             onToolDone={() => setTool(null)}
             onSelect={setSelId}
-            onContext={(x, y, _price, drawing) => setMenu({ x, y, drawing })}
+            onContext={(x, y, _price, drawing) => {
+              if (full) setMenu({ x, y, drawing });
+            }}
           />
           {selected && !hidden && (
             <div className="lc-style lc-dark">
@@ -462,7 +485,7 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
               />
             </div>
           )}
-          {full && hover && <div className="lc-read">{`O ${price2(hover.o)}  H ${price2(hover.h)}  L ${price2(hover.l)}  C ${price2(hover.c)}`}</div>}
+          {full && hover && <div className="lc-read">{`O ${priceTo(hover.o, decimals)}  H ${priceTo(hover.h, decimals)}  L ${priceTo(hover.l, decimals)}  C ${priceTo(hover.c, decimals)}`}</div>}
         </div>
       </div>
     </div>
@@ -484,7 +507,7 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, st
                   ]
                 : [
                     ["Edit chart…", () => setEditChart(true)],
-                    ["Indicators…", () => setIndOpen(true)],
+                    ...(full ? [["Indicators…", () => setIndOpen(true)]] : []),
                     ["Back to the trade", () => chart.current?.resetView()],
                     ["Show all data", () => chart.current?.fitAll()],
                     ["Remove drawings", () => { change([]); setSelId(null); }],

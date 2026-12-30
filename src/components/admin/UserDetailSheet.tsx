@@ -343,7 +343,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
             <AlertDialogDescription>
               {act === "ban" && "They are signed out and can't use the app until you restore access."}
               {act === "admin" && (isAdmin ? "They lose access to the admin panel." : "They get full access to the admin panel, including deleting users.")}
-              {act === "delete" && <>This permanently removes <span className="font-semibold text-foreground">{d?.email}</span> and their data. It cannot be undone{activeSub ? ", and the Whop subscription is NOT cancelled — revoke access first" : ""}.</>}
+              {act === "delete" && <>This permanently removes <span className="font-semibold text-foreground">{d?.email}</span> and their data. It cannot be undone{activeSub ? ", and a paid subscription is NOT cancelled — revoke access first" : ""}.</>}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {act === "ban" && <Input placeholder="Reason (optional)" value={banReason} maxLength={500} onChange={(e) => setBanReason(e.target.value)} />}

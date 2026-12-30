@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { BookmarkPlus, Check, Trash2 } from "lucide-react";
+import { PaletteFan } from "@/components/settings/PaletteFan";
 import { toast } from "@/lib/island-toast";
+import { cn } from "@/lib/utils";
 import { useThemePreferences, type ThemePrefs } from "@/lib/theme-preferences";
-import { applyDisplayPrefs, getDisplayPrefs, type DisplayPrefs } from "@/lib/display-prefs";
+import { applyDisplayPrefs, getDisplayPrefs, useDisplayPrefs, type DisplayPrefs } from "@/lib/display-prefs";
 import { nsGet, nsSet } from "@/lib/storage";
 import { supabase } from "@/integrations/supabase/client";
 import { localUser } from "@/lib/current-user";
@@ -44,6 +46,7 @@ const newId = () =>
 
 export function SavedThemes() {
   const { prefs, setPrefs } = useThemePreferences();
+  const { prefs: look } = useDisplayPrefs();
   const [presets, setPresets] = useState<Preset[]>(() => (typeof window === "undefined" ? [] : loadLocal()));
   const [name, setName] = useState("");
   const [userId, setUserId] = useState<string | null>(null);
@@ -169,6 +172,11 @@ export function SavedThemes() {
     });
   };
 
+  /** Whether the colours on screen are this theme's. */
+  const inUse = (p: Preset) =>
+    (["uiAccent", "metricAccent", "negColor", "textColor", "bgColor"] as const).every((k) => prefs[k].toLowerCase() === String(p.prefs[k]).toLowerCase()) &&
+    (!p.prefs.display || p.prefs.display.pnlInk === look.pnlInk);
+
   return (
     <div className="space-y-3">
       <div>
@@ -196,23 +204,24 @@ export function SavedThemes() {
       {presets.length === 0 ? (
         <p className="text-xs text-muted-foreground">No saved themes yet.</p>
       ) : (
-        <div className="grid gap-2 sm:grid-cols-2">
-          {presets.map((p) => (
-            <div key={p.id} className="flex items-center gap-3 rounded-xl border border-border/40 p-2.5">
-              <div className="flex -space-x-1.5">
-                {[p.prefs.uiAccent, p.prefs.metricAccent, p.prefs.negColor, p.prefs.bgColor].map((c, i) => (
-                  <span key={i} className="h-5 w-5 rounded-full border border-border" style={{ background: c }} />
-                ))}
+        <div className="grid gap-2.5">
+          {presets.map((p) => {
+            const on = inUse(p);
+            return (
+              <div key={p.id} className={cn("aps-tile aps-palette aps-mine", on && "is-on")}>
+                <div className="aps-palette-name">
+                  <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                  {on && <i><Check /></i>}
+                  <button type="button" onClick={() => void remove(p)} disabled={busy} aria-label={`Delete ${p.name}`} className="aps-mine-del rounded-lg p-1.5 text-destructive hover:bg-destructive/15 disabled:opacity-50">
+                    <Trash2 />
+                  </button>
+                </div>
+                <PaletteFan colours={[p.prefs.uiAccent, p.prefs.metricAccent, p.prefs.negColor, p.prefs.bgColor].filter(Boolean)} />
+                {/* the whole tile applies the theme; it lies over everything but the delete button */}
+                <button type="button" onClick={() => applyPreset(p)} aria-label={`Apply ${p.name}`} aria-pressed={on} className="aps-mine-apply" />
               </div>
-              <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{p.name}</span>
-              <button type="button" onClick={() => applyPreset(p)} aria-label={`Apply ${p.name}`} className="rounded-lg p-1.5 text-primary hover:bg-primary/15">
-                <Check className="h-4 w-4" />
-              </button>
-              <button type="button" onClick={() => void remove(p)} disabled={busy} aria-label={`Delete ${p.name}`} className="rounded-lg p-1.5 text-destructive hover:bg-destructive/15 disabled:opacity-50">
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

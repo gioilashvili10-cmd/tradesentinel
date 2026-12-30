@@ -38,7 +38,7 @@ import { Route as TradingJournalAlternativesRouteImport } from './routes/trading
 import { Route as ApiBarsRouteImport } from './routes/api/bars'
 import { Route as CheckoutCycleRouteImport } from './routes/checkout.$cycle'
 import { Route as TradeIdRouteImport } from './routes/trade.$id'
-import { Route as ApiPublicWhopWebhookRouteImport } from './routes/api/public/whop/webhook'
+import { Route as ApiPublicCreemWebhookRouteImport } from './routes/api/public/creem/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -186,9 +186,9 @@ const TradeIdRoute = TradeIdRouteImport.update({
   path: '/trade/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicWhopWebhookRoute = ApiPublicWhopWebhookRouteImport.update({
-  id: '/api/public/whop/webhook',
-  path: '/api/public/whop/webhook',
+const ApiPublicCreemWebhookRoute = ApiPublicCreemWebhookRouteImport.update({
+  id: '/api/public/creem/webhook',
+  path: '/api/public/creem/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -222,7 +222,7 @@ export interface FileRoutesByFullPath {
   '/api/bars': typeof ApiBarsRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
-  '/api/public/whop/webhook': typeof ApiPublicWhopWebhookRoute
+  '/api/public/creem/webhook': typeof ApiPublicCreemWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -254,7 +254,7 @@ export interface FileRoutesByTo {
   '/api/bars': typeof ApiBarsRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
-  '/api/public/whop/webhook': typeof ApiPublicWhopWebhookRoute
+  '/api/public/creem/webhook': typeof ApiPublicCreemWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -287,7 +287,7 @@ export interface FileRoutesById {
   '/api/bars': typeof ApiBarsRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
-  '/api/public/whop/webhook': typeof ApiPublicWhopWebhookRoute
+  '/api/public/creem/webhook': typeof ApiPublicCreemWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -321,7 +321,7 @@ export interface FileRouteTypes {
     | '/api/bars'
     | '/checkout/$cycle'
     | '/trade/$id'
-    | '/api/public/whop/webhook'
+    | '/api/public/creem/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -353,7 +353,7 @@ export interface FileRouteTypes {
     | '/api/bars'
     | '/checkout/$cycle'
     | '/trade/$id'
-    | '/api/public/whop/webhook'
+    | '/api/public/creem/webhook'
   id:
     | '__root__'
     | '/'
@@ -385,7 +385,7 @@ export interface FileRouteTypes {
     | '/api/bars'
     | '/checkout/$cycle'
     | '/trade/$id'
-    | '/api/public/whop/webhook'
+    | '/api/public/creem/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -418,7 +418,7 @@ export interface RootRouteChildren {
   ApiBarsRoute: typeof ApiBarsRoute
   CheckoutCycleRoute: typeof CheckoutCycleRoute
   TradeIdRoute: typeof TradeIdRoute
-  ApiPublicWhopWebhookRoute: typeof ApiPublicWhopWebhookRoute
+  ApiPublicCreemWebhookRoute: typeof ApiPublicCreemWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -626,11 +626,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TradeIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/whop/webhook': {
-      id: '/api/public/whop/webhook'
-      path: '/api/public/whop/webhook'
-      fullPath: '/api/public/whop/webhook'
-      preLoaderRoute: typeof ApiPublicWhopWebhookRouteImport
+    '/api/public/creem/webhook': {
+      id: '/api/public/creem/webhook'
+      path: '/api/public/creem/webhook'
+      fullPath: '/api/public/creem/webhook'
+      preLoaderRoute: typeof ApiPublicCreemWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -666,7 +666,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBarsRoute: ApiBarsRoute,
   CheckoutCycleRoute: CheckoutCycleRoute,
   TradeIdRoute: TradeIdRoute,
-  ApiPublicWhopWebhookRoute: ApiPublicWhopWebhookRoute,
+  ApiPublicCreemWebhookRoute: ApiPublicCreemWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

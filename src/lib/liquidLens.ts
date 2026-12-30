@@ -15,12 +15,13 @@
 // whether red / green / blue bend differently (split: the rainbow fringe, at three times the drawing cost)
 const LOOKS: Record<string, { rim: number; bend: number; split: number }> = {
   liquid: { rim: 36, bend: 28, split: 0.09 },
-  droplet: { rim: 34, bend: -20, split: 0 }, // negative: the edge magnifies what is under the card, with nothing to mirror in from outside
+  droplet: { rim: 34, bend: -9, split: 0 }, // negative: the edge magnifies what is under the card. Past about a quarter of the rim it smears the photo into stripes
 };
 const CARDS = ":is(.premium-card,.dashboard-widget,.glass-card)";
 const SCOPE = Object.keys(LOOKS).map((k) => `html[data-cards="${k}"] ${CARDS}:not(.cs-stage *), .cs-stage[data-cards="${k}"] ${CARDS}`).join(", ");
-const MAX_W = 760;
-const MAX_H = 420;
+// every card of the dashboard, the widest ones included, gets the lens; only something page-sized is left plain
+const MAX_W = 1800;
+const MAX_H = 900;
 const NS = "http://www.w3.org/2000/svg";
 
 export function lensSupported(): boolean {
@@ -90,10 +91,12 @@ function buildFilter(id: string, w: number, h: number, look: (typeof LOOKS)[stri
     for (const k in attrs) e.setAttribute(k, attrs[k]);
     f.appendChild(e);
   };
-  add("feImage", { href: mapUri(w, h, Math.min(look.rim, h * 0.3) /* a short card keeps a calm middle */, radius), x: "0", y: "0", width: String(w), height: String(h), preserveAspectRatio: "none", result: "m" });
+  const rim = Math.min(look.rim, h * 0.3); // a short card keeps a calm middle
+  const pull = look.bend < 0 ? Math.max(look.bend, -rim * 0.28) : look.bend;
+  add("feImage", { href: mapUri(w, h, rim, radius), x: "0", y: "0", width: String(w), height: String(h), preserveAspectRatio: "none", result: "m" });
   const bend = (result: string, scale: number) => add("feDisplacementMap", { in: "SourceGraphic", in2: "m", scale: String(scale), xChannelSelector: "R", yChannelSelector: "G", result });
   if (!look.split) {
-    bend("d", 2 * look.bend);
+    bend("d", 2 * pull);
     return f;
   }
   // the three colour channels bend by slightly different amounts: the rainbow fringe of real glass

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { CaseSensitive, Check, Image as ImageIcon, LayoutGrid, Layers, Loader2, Palette, Pipette, RotateCcw, X } from "lucide-react";
+import { CaseSensitive, Check, Image as ImageIcon, Layers, Loader2, Palette, Pipette, RotateCcw, X } from "lucide-react";
 import { ProGate } from "@/components/ProGate";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { AppearancePreview } from "@/components/settings/AppearancePreview";
 import { BackgroundMediaSection } from "@/components/settings/BackgroundMediaSection";
 import { CardStyles, NumberFonts } from "@/components/settings/DisplaySection";
+import { PaletteFan } from "@/components/settings/PaletteFan";
 import { SavedThemes } from "@/components/settings/SavedThemes";
 import { clearAppBg, setAppBgQuality, setAppBgTemplate, setAppBgUrl, updateAppBg, useAppBg } from "@/lib/app-background";
 import { tuckIsland } from "@/lib/island-tuck";
@@ -25,6 +26,10 @@ const calm = { appGradient: true, neonGlow: false, glowIntensity: 12, showGrid: 
 
 const PALETTES: Curated[] = [
   { id: "classic", name: "Realm Classic (Default)", look: FROST_LOOK, ink: "green", dots: ["#1f7161", "#2a8c78", "#e9eef5", "#202a3a", "#0f1522"] },
+  {
+    id: "cobalt", name: "Cobalt", ink: "black", dots: ["#000000", "#0a0a0a", "#f3f3f3", "#1e5bff", "#ffffff", "#525252", "#003fa3"],
+    look: { uiAccent: "#1e5bff", metricAccent: "#ffffff", btnAccent: "#1e5bff", negColor: "#f0707a", textColor: "#f3f3f3", bgColor: "#0a0a0a", bgAscent: "#0a0a0a", bgDescent: "#000000", ...calm },
+  },
   {
     id: "obsidian", name: "Midnight Obsidian", ink: "violet", dots: ["#818cf8", "#4f46e5", "#22d3ee", "#1b1e2e", "#07080c"],
     look: { uiAccent: "#818cf8", metricAccent: "#e8eaf6", btnAccent: "#4f46e5", negColor: "#f0707a", textColor: "#dfe2f0", bgColor: "#07080c", bgAscent: "#121426", bgDescent: "#050609", ...calm },
@@ -104,29 +109,7 @@ function Segments<T extends string>({ label, value, options, onChange }: { label
   );
 }
 
-/** The photo backdrop, one switch. It never throws away a background the trader uploaded without asking first. */
-function SnowSwitch() {
-  const bg = useAppBg();
-  const on = bg.kind !== "none" && bg.source === "template" && bg.template === "snow";
-  const own = bg.kind !== "none" && bg.source === "file";
-  const [asking, setAsking] = useState(false);
-  const change = (next: boolean) => {
-    if (!next) { setAsking(false); void clearAppBg(); return; }
-    if (own && !asking) { setAsking(true); return; }
-    setAsking(false);
-    setAppBgTemplate("snow");
-  };
-  return (
-    <Line title="Background" desc={asking ? <span className="aps-warn">This removes your uploaded background. Press again to confirm.</span> : "Snow panorama behind the app"}>
-      <span className="flex shrink-0 items-center gap-2 text-[0.75rem] font-medium">
-        {on ? "On" : "Off"}
-        <Switch checked={on} onCheckedChange={change} aria-label="Snow panorama background" />
-      </span>
-    </Line>
-  );
-}
-
-/** Roundness, frost, shadow and the backdrop: the controls that shape every card. */
+/** How round the corners of every card are. */
 function CardShape() {
   const { prefs: look, update } = useDisplayPrefs();
   const { prefs: theme } = useThemePreferences();
@@ -140,15 +123,6 @@ function CardShape() {
           <output>{look.cardRadius ? `${look.cardRadius}px` : "Auto"}</output>
         </div>
       </Line>
-      <Line title="Glass & frost" desc="Solid, frosted or glass">
-        <div className="aps-slide">
-          <Slider min={0} max={100} step={5} value={[look.cardFrost]} onValueChange={(v) => update({ cardFrost: v[0] })} aria-label="Glass and frost" />
-          <output>{look.cardFrost}%</output>
-        </div>
-      </Line>
-      <Line title="Card shadow depth">
-        <Segments label="Card shadow depth" value={look.cardDepth} onChange={(cardDepth) => update({ cardDepth })} options={[{ id: "flat", name: "Flat" }, { id: "subtle", name: "Subtle" }, { id: "elevated", name: "Elevated" }]} />
-      </Line>
     </>
   );
 }
@@ -161,7 +135,7 @@ function ColoursSection() {
   return (
     <>
       <p className="aps-note">Curated palettes</p>
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid gap-2.5">
         {PALETTES.map((p) => {
           const on = look.pnlInk === p.ink && PALETTE_KEYS.every((k) => prefs[k].toLowerCase() === p.look[k].toLowerCase()) && prefs.appGradient === p.look.appGradient;
           return (
@@ -170,7 +144,7 @@ function ColoursSection() {
                 <span className="truncate">{p.name}</span>
                 {on && <i><Check /></i>}
               </span>
-              <span className="aps-palette-dots">{p.dots.map((c) => <i key={c} style={{ background: c }} />)}</span>
+              <PaletteFan colours={p.dots} />
             </button>
           );
         })}
@@ -178,7 +152,6 @@ function ColoursSection() {
 
       <h4 className="aps-sub">Card style & design</h4>
       <CardShape />
-      <SnowSwitch />
 
       <h4 className="aps-sub">Fine-tune colours</h4>
       <Colour title="Interface" desc="Outlines, chart frames, navigation" value={prefs.uiAccent} presets={ACCENTS} onChange={(uiAccent) => setPrefs({ uiAccent })} />
@@ -203,23 +176,6 @@ function CardsSection() {
   );
 }
 
-function LayoutSection() {
-  const { prefs: look, update } = useDisplayPrefs();
-  return (
-    <>
-      <Line title="Density" desc="Size of text, cards and spacing">
-        <Segments label="Density" value={look.density} onChange={(density) => update({ density })} options={[{ id: "compact", name: "Compact" }, { id: "comfortable", name: "Default" }, { id: "spacious", name: "Spacious" }]} />
-      </Line>
-      <Line title="Dashboard side panels" desc="The two panels at the screen edges">
-        <Switch checked={look.sideDocks} onCheckedChange={(sideDocks) => update({ sideDocks })} aria-label="Dashboard side panels" />
-      </Line>
-      <Line title="Keep the top bar open" desc="Show every page icon without hovering">
-        <Switch checked={look.barOpen} onCheckedChange={(barOpen) => update({ barOpen })} aria-label="Keep the top bar open" />
-      </Line>
-    </>
-  );
-}
-
 function TypeSection() {
   const { prefs: look, update } = useDisplayPrefs();
   return (
@@ -235,9 +191,15 @@ function TypeSection() {
 
 function EffectsSection() {
   const { prefs, setPrefs } = useThemePreferences();
+  const { prefs: look, update } = useDisplayPrefs();
   return (
     <>
-      <SnowSwitch />
+      <Line title="Dashboard side panels" desc="The two panels at the screen edges">
+        <Switch checked={look.sideDocks} onCheckedChange={(sideDocks) => update({ sideDocks })} aria-label="Dashboard side panels" />
+      </Line>
+      <Line title="Keep the top bar open" desc="Show every page icon without hovering">
+        <Switch checked={look.barOpen} onCheckedChange={(barOpen) => update({ barOpen })} aria-label="Keep the top bar open" />
+      </Line>
       <Line title="Performance mode" desc="Stops ambient motion and blur. This device only.">
         <Switch checked={prefs.perfMode} onCheckedChange={(perfMode) => setPrefs({ perfMode })} aria-label="Performance mode" />
       </Line>
@@ -257,9 +219,8 @@ function EffectsSection() {
 const SECTIONS = [
   { id: "colours", name: "Color Palettes", icon: Palette, body: ColoursSection },
   { id: "cards", name: "Card Styles & Depth", icon: Layers, body: CardsSection },
-  { id: "layout", name: "Layout & Density", icon: LayoutGrid, body: LayoutSection },
   { id: "type", name: "Typography & Numbers", icon: CaseSensitive, body: TypeSection },
-  { id: "effects", name: "Background & Effects", icon: ImageIcon, body: EffectsSection },
+  { id: "effects", name: "Background & Layout", icon: ImageIcon, body: EffectsSection },
 ] as const;
 
 /* ---------- the side island ---------- */

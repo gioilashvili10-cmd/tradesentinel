@@ -65,7 +65,7 @@ function PrivacyPage() {
         </li>
       </ul>
       <p>
-        Payment-card details are collected directly by our payment partner, Whop, and are not
+        Payment-card details are collected directly by our payment partner, Creem, and are not
         stored by Sentinel Ltd.
       </p>
 
@@ -97,7 +97,7 @@ function PrivacyPage() {
           (application hosting, database, storage, and email delivery).
         </li>
         <li>
-          <strong>Whop</strong>, our payment partner, for payments, subscription management and
+          <strong>Creem</strong>, our payment partner, for payments, subscription management and
           receipts.
         </li>
         <li>
