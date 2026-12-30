@@ -505,7 +505,7 @@ function drawSeal(ctx: Ctx, cx: number, cy: number, size: number, kind: "lifetim
 }
 
 interface BrandGeom { W: number; padX: number; padTop: number; brandH: number; px: (n: number) => number; /** 1 = the trade card; the P&L card runs smaller */ k?: number }
-interface FootGeom { H: number; padX: number; padBottom: number; footH: number; px: (n: number) => number; /** the P&L card keeps the handle out of the footer */ siteOnly?: boolean }
+interface FootGeom { H: number; padX: number; padBottom: number; footH: number; px: (n: number) => number }
 
 /** Logo, name and (optionally) the date: the top row of every card. */
 function drawBrandRow(ctx: Ctx, spec: CardSpec, S: number, g: BrandGeom, brand: number, p = 1) {
@@ -542,9 +542,8 @@ function drawBrandRow(ctx: Ctx, spec: CardSpec, S: number, g: BrandGeom, brand: 
   ctx.restore();
 }
 
-/** Handle and site: the bottom row of every card. */
-function drawFooterRow(ctx: Ctx, spec: CardSpec, S: number, g: FootGeom, footer: number) {
-  const o = spec.options;
+/** The site: the bottom row of every card. */
+function drawFooterRow(ctx: Ctx, S: number, g: FootGeom, footer: number) {
   const { H, padX, padBottom, footH, px } = g;
   ctx.save();
   ctx.globalAlpha = footer;
@@ -553,11 +552,7 @@ function drawFooterRow(ctx: Ctx, spec: CardSpec, S: number, g: FootGeom, footer:
   const cy = H - padBottom - footH / 2;
   const gap = px(20);
   let x = padX;
-  if (o.showUsername && !g.siteOnly) {
-    x += text(ctx, S, spec.handle, x, cy + 1, { font, color: "rgba(255,255,255,0.85)", base: "middle", shadow: true }) + gap;
-    x += text(ctx, S, "|", x, cy + 1, { font, color: "rgba(255,255,255,0.35)", base: "middle", shadow: true }) + gap;
-  }
-  /* the site is a quiet signature: fainter than the handle beside it */
+  /* the site is a quiet signature */
   ctx.globalAlpha = footer * 0.5;
   ctx.save();
   if (SHADOWS) {
@@ -754,7 +749,7 @@ function paintPnl(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (typeof TH
   // the date mirrors the site: same row, same distance from the edge
   if (o.showDate && d.range) drawDateChip(ctx, S, d.range, W - padX, H - padBottom - footH / 2, px, footer);
 
-  drawFooterRow(ctx, spec, S, { H, padX, padBottom, footH, px, siteOnly: true }, footer);
+  drawFooterRow(ctx, S, { H, padX, padBottom, footH, px }, footer);
 
   // signature, bottom centre
   if (sig.parts.length) {
@@ -975,7 +970,7 @@ function paintForeground(ctx: Ctx, spec: CardSpec, p: number, S: number, th: (ty
     ctx.restore();
   });
 
-  drawFooterRow(ctx, spec, S, { H, padX, padBottom, footH, px }, footer);
+  drawFooterRow(ctx, S, { H, padX, padBottom, footH, px }, footer);
 }
 
 /**
