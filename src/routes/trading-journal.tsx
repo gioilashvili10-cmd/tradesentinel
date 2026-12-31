@@ -43,7 +43,7 @@ function Page() {
       <p>
         The free plan has unlimited trades, up to {FREE_ACCOUNT_LIMIT} accounts, analytics, calendar, trade reviews, share cards and
         cloud sync, with no card required. Realm+ adds unlimited accounts, the discipline checklist, the session breakdown and the
-        appearance studio for {money(PRICES.monthly)} per month or {money(PRICES.yearly)} per year.
+        appearance studio for {money(PRICES.monthly)} per month.
       </p>
       <h2 className="text-xl font-semibold text-foreground">How trades get in</h2>
       <p>

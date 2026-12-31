@@ -129,7 +129,7 @@ export function LegalPageLayout({ title, subtitle, icon, lastUpdated = "July 19,
 
         {/* Footer mini */}
         <footer className="mt-12 flex flex-wrap items-center justify-center gap-6 text-xs text-muted-foreground">
-          <span>© {new Date().getFullYear()} Sentinel Ltd.</span>
+          <span>© {new Date().getUTCFullYear()} Sentinel Ltd.</span>
           <Link to="/terms" className="hover:text-primary">Terms</Link>
           <Link to="/privacy" className="hover:text-primary">Privacy</Link>
           <Link to="/refunds" className="hover:text-primary">Refunds</Link>

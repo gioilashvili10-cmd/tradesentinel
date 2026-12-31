@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { PRICES } from "@/lib/billing";
+import { PRICES, OLD_YEARLY_PRICE } from "@/lib/billing";
 
 export type RevenueDay = { d: string; gross: number; net: number; refunded: number; n: number };
 export type RevenueResult = {
@@ -38,7 +38,7 @@ export const adminRevenue = createServerFn({ method: "POST" })
       if (s.status === "past_due") pastDue++;
       if (s.price_id === "pro_yearly") yearly++; else monthly++;
     }
-    const mrr = { mrr: monthly * PRICES.monthly + (yearly * PRICES.yearly) / 12, monthly, yearly, trialing, pastDue };
+    const mrr = { mrr: monthly * PRICES.monthly + (yearly * OLD_YEARLY_PRICE) / 12, monthly, yearly, trialing, pastDue };
 
     if (!data?.force && cache && Date.now() - cache.at < TTL) return { payments: cache.payments, mrr, asOf: new Date(cache.at).toISOString() };
 

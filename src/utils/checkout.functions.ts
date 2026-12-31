@@ -4,8 +4,6 @@ import { CARD_TRIAL_DAYS, CARD_TRIAL_FROM } from "@/lib/billing";
 import { SUPPORT_EMAIL } from "@/lib/legal";
 import { SITE_URL, creemFetch, creemOn, resolveProductId, type PlanKey } from "@/lib/creem.server";
 
-type CheckoutCycle = "monthly" | "yearly";
-
 const addDays = (iso: string | null | undefined, days: number) => {
   if (!iso) return null;
   const time = new Date(iso).getTime();
@@ -60,9 +58,10 @@ async function creemCheckout(key: PlanKey, userId: string, email: string | undef
  */
 export const createCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { cycle: CheckoutCycle; affiliate?: string | null }) => data)
+  .inputValidator((data: { cycle: string; affiliate?: string | null }) => data)
   .handler(async ({ data, context }) => {
-    if (data.cycle !== "monthly" && data.cycle !== "yearly") throw new Error("Invalid checkout plan.");
+    // a tab left open from before could still ask for the yearly plan: never charge it something else
+    if (data.cycle !== "monthly") throw new Error("The yearly plan is no longer offered. Please reload the page.");
 
     const [{ data: profile, error: profileError }, { data: subs, error: subError }] = await Promise.all([
       context.supabase.from("profiles").select("has_used_trial, subscription_tier, pro_access_until, created_at").eq("id", context.userId).maybeSingle(),
@@ -79,15 +78,15 @@ export const createCheckout = createServerFn({ method: "POST" })
     const proUntil = profile?.pro_access_until ? new Date(profile.pro_access_until).getTime() : null;
     const manual = profile?.subscription_tier === "lifetime_pro" || Boolean(proUntil && Number.isFinite(proUntil) && proUntil > Date.now());
     const alreadyActive = Boolean(manual || (subs ?? []).some(hasActiveAccess));
-    if (alreadyActive) return { alreadyActive: true as const, url: null, startsWithTrial: false, billingCycle: data.cycle };
+    if (alreadyActive) return { alreadyActive: true as const, url: null, startsWithTrial: false };
 
-    // The free trial (card required) is for new accounts that never had a subscription; the yearly plan has none.
+    // The free trial (card required) is for new accounts that never had a subscription.
     const createdMs = profile?.created_at ? new Date(profile.created_at).getTime() : 0;
-    const trialEligible = data.cycle === "monthly" && !profile?.has_used_trial && (subs ?? []).length === 0 && createdMs >= CARD_TRIAL_FROM;
-    const key: PlanKey = data.cycle === "yearly" ? "yearly" : trialEligible ? "monthly_trial" : "monthly";
+    const trialEligible = !profile?.has_used_trial && (subs ?? []).length === 0 && createdMs >= CARD_TRIAL_FROM;
+    const key: PlanKey = trialEligible ? "monthly_trial" : "monthly";
     const affiliate = typeof data.affiliate === "string" && /^[A-Za-z0-9_.-]{2,40}$/.test(data.affiliate) ? data.affiliate : undefined;
     if (!creemOn()) throw new Error(`Payments are not available right now. Please try again later, or write to ${SUPPORT_EMAIL}.`);
     const email = typeof context.claims.email === "string" ? context.claims.email : undefined;
     const url = await creemCheckout(key, context.userId, email, affiliate);
-    return { alreadyActive: false as const, url, startsWithTrial: key === "monthly_trial", billingCycle: data.cycle };
+    return { alreadyActive: false as const, url, startsWithTrial: key === "monthly_trial" };
   });

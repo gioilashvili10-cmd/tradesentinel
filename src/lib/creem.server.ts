@@ -7,7 +7,7 @@ import { PRICES, CARD_TRIAL_DAYS } from "@/lib/billing";
  */
 export const SITE_URL = (process.env.SITE_URL || "https://tradesentinel.co").replace(/\/+$/, "");
 
-export type PlanKey = "monthly_trial" | "monthly" | "yearly";
+export type PlanKey = "monthly_trial" | "monthly";
 
 const base = () => (process.env.CREEM_API_URL || "https://api.creem.io").replace(/\/+$/, "");
 
@@ -42,7 +42,6 @@ export async function creemFetch(path: string, init?: RequestInit): Promise<Resp
 const ENV_PRODUCT: Record<PlanKey, string> = {
   monthly_trial: "CREEM_PRODUCT_MONTHLY_TRIAL",
   monthly: "CREEM_PRODUCT_MONTHLY",
-  yearly: "CREEM_PRODUCT_YEARLY",
 };
 
 const productCache = new Map<PlanKey, { id: string; at: number }>();
@@ -53,9 +52,9 @@ function isPlan(p: Record<string, any>, key: PlanKey): boolean {
     Boolean(p?.id) &&
     String(p.status ?? "active") === "active" &&
     p.billing_type === "recurring" &&
-    p.billing_period === (key === "yearly" ? "every-year" : "every-month") &&
+    p.billing_period === "every-month" &&
     String(p.currency ?? "").toUpperCase() === "USD" &&
-    Number(p.price) === Math.round((key === "yearly" ? PRICES.yearly : PRICES.monthly) * 100) &&
+    Number(p.price) === Math.round(PRICES.monthly * 100) &&
     Number(p.trial_period_days) > 0 === (key === "monthly_trial")
   );
 }
@@ -96,7 +95,7 @@ async function tidyProduct(p: Record<string, any>): Promise<void> {
   }
 }
 
-/** The Creem product id for one of our three plans. */
+/** The Creem product id for one of our two plans. */
 export async function resolveProductId(key: PlanKey): Promise<string> {
   const fixed = process.env[ENV_PRODUCT[key]]?.trim();
   if (fixed) return fixed;
@@ -121,7 +120,7 @@ export async function resolveProductId(key: PlanKey): Promise<string> {
   const found = candidates.find((p) => key === "monthly_trial" && Number(p.trial_period_days) === CARD_TRIAL_DAYS) ?? candidates[0];
   if (!found) throw new Error(`The ${key.replace("_", " ")} plan was not found in Creem.`);
   if (key === "monthly_trial" && Number(found.trial_period_days) !== CARD_TRIAL_DAYS) await setTrialDays(String(found.id));
-  // one visit cleans all three plans, so whichever is opened next is already clean
+  // one visit cleans both plans, so whichever is opened next is already clean
   const ours = list.filter((p) => (Object.keys(ENV_PRODUCT) as PlanKey[]).some((k) => isPlan(p, k)));
   await Promise.all(ours.map(tidyProduct));
   productCache.set(key, { id: String(found.id), at: Date.now() });

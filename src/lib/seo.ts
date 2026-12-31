@@ -46,7 +46,6 @@ export const softwareLd = {
   offers: [
     { "@type": "Offer", name: `Free (up to ${FREE_ACCOUNT_LIMIT} accounts)`, price: "0", priceCurrency: "USD" },
     { "@type": "Offer", name: "Realm+ Monthly", price: String(PRICES.monthly), priceCurrency: "USD" },
-    { "@type": "Offer", name: "Realm+ Yearly", price: String(PRICES.yearly), priceCurrency: "USD" },
   ],
 };
 

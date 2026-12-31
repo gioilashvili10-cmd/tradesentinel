@@ -43,7 +43,7 @@ export function useCountUp(target: number, run: boolean, ms = 1100) {
 /** Parts of the page that get the blur-in reveal automatically (inside <main> only). */
 const AUTO_REVEAL = [
   ".es-sec h2", ".es-sec h3", ".es-sec .lead", ".es-sec .es-eyebrow",
-  ".es-card", ".es-plan", ".es-step", ".es-pillar", ".es-also", ".es-guar", ".es-cycle",
+  ".es-card", ".es-plan", ".es-step", ".es-pillar", ".es-also", ".es-guar",
   ".es-an-copy", ".es-an-vis", ".es-show .es-wrap > *",
 ].join(",");
 

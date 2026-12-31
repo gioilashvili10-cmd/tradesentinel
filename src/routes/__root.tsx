@@ -119,12 +119,11 @@ function hasDataHere(uid: string): boolean {
   try { return localStorage.getItem(bootedKey(uid)) === "1"; } catch { return false; }
 }
 
-function getPendingCheckoutCycle(): "monthly" | "yearly" | null {
+function getPendingCheckoutCycle(): "monthly" | null {
   if (typeof window === "undefined") return null;
   try {
     const pending = sessionStorage.getItem("ts:postAuthCheckout");
-    if (pending === "pro_yearly") return "yearly";
-    if (pending === "pro_monthly") return "monthly";
+    if (pending === "pro_monthly" || pending === "pro_yearly") return "monthly";
   } catch {}
   return null;
 }

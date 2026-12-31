@@ -3,16 +3,11 @@
 export type BillingEnv = "live";
 export const getBillingEnvironment = (): BillingEnv => "live";
 
-export const PRICES = {
-  monthly: 29.99,
-  yearly: 269.99,
-} as const;
+/** Per month. `monthly` is Realm+, the plan on sale; `elite` is Realm Elite, shown on the homepage and not sold yet. */
+export const PRICES = { monthly: 29.99, elite: 49.99 } as const;
 
-/** What the yearly plan costs per month, shown next to the price. */
-export const YEARLY_PER_MONTH = Math.round((PRICES.yearly / 12) * 100) / 100;
-
-/** The yearly plan's saving against twelve monthly payments, in whole percent. */
-export const YEARLY_SAVING_PCT = Math.round((1 - PRICES.yearly / (PRICES.monthly * 12)) * 100);
+/** No longer sold. Kept so that a yearly subscription bought earlier is still counted right in the admin revenue. */
+export const OLD_YEARLY_PRICE = 269.99;
 
 /**
  * From this moment new accounts no longer get the card-less welcome trial: their free days start when they add a card (Realm+ monthly only).

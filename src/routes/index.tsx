@@ -14,7 +14,7 @@ const FAQ: { q: string; a: string }[] = [
             },
             {
               q: "How much does Realm cost?",
-              a: `Realm is free to start. The free plan (unlimited trades and up to ${FREE_ACCOUNT_LIMIT} accounts), analytics, calendar, reviews and share cards need no card. Realm+ adds unlimited accounts, the discipline checklist, the session breakdown and the appearance studio. Realm+ is ${money(PRICES.monthly)}/month or ${money(PRICES.yearly)}/year, and you can cancel any time. New accounts can try the monthly plan free for ${CARD_TRIAL_DAYS} days (a card is required, and nothing is charged until the trial ends). The final price, including any taxes for your region, is shown in the checkout before you confirm.`,
+              a: `Realm is free to start. The free plan (unlimited trades and up to ${FREE_ACCOUNT_LIMIT} accounts), analytics, calendar, reviews and share cards need no card. Realm+ adds unlimited accounts, the discipline checklist, the session breakdown and the appearance studio. Realm+ is ${money(PRICES.monthly)}/month, and you can cancel any time. New accounts can try it free for ${CARD_TRIAL_DAYS} days (a card is required, and nothing is charged until the trial ends). The final price, including any taxes for your region, is shown in the checkout before you confirm.`,
             },
             {
               q: "Which markets and instruments does it support?",
@@ -104,8 +104,8 @@ function Landing() {
         sessionStorage.removeItem("ts:oauth-return");
         pending = sessionStorage.getItem("ts:postAuthCheckout");
       } catch {}
-      if (pending === "pro_monthly" || pending === "pro_yearly") {
-        navigate({ to: "/checkout/$cycle", params: { cycle: pending === "pro_yearly" ? "yearly" : "monthly" } });
+      if (pending === "pro_monthly" || pending === "pro_yearly") { // yearly: an old pick, no longer sold
+        navigate({ to: "/checkout/$cycle", params: { cycle: "monthly" } });
         window.setTimeout(() => { try { sessionStorage.removeItem("ts:postAuthCheckout"); } catch {} }, 1000);
       } else {
         navigate({ to: "/dashboard" });
@@ -131,9 +131,9 @@ function Landing() {
     return () => { sub.subscription.unsubscribe(); window.clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const [pendingPlan, setPendingPlan] = useState<"pro_monthly" | "pro_yearly" | null>(null);
+  const [pendingPlan, setPendingPlan] = useState<"pro_monthly" | null>(null);
 
-  const startTrial = async (priceId: "pro_monthly" | "pro_yearly") => {
+  const startTrial = async (priceId: "pro_monthly") => {
     const session = getSession();
     if (!session) {
       try { sessionStorage.setItem("ts:postAuthCheckout", priceId); } catch {}
@@ -141,8 +141,7 @@ function Landing() {
       return;
     }
     setPendingPlan(priceId);
-    const cycle = priceId === "pro_yearly" ? "yearly" : "monthly";
-    navigate({ to: "/checkout/$cycle", params: { cycle } });
+    navigate({ to: "/checkout/$cycle", params: { cycle: "monthly" } });
   };
 
   const goStart = () => {

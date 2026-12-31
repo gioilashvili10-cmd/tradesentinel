@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, ArrowLeft, Check, Loader2, RefreshCw } from "lucide-react";
 import { mount } from "@creem_io/embed";
@@ -6,11 +6,15 @@ import { Button } from "@/components/ui/button";
 import { VerifiedSeal } from "@/components/VerifiedSeal";
 import { createCheckout } from "@/utils/checkout.functions";
 import { getAffiliate } from "@/lib/affiliate";
-import { PRICES, YEARLY_PER_MONTH, YEARLY_SAVING_PCT, CARD_TRIAL_DAYS, money } from "@/lib/billing";
+import { PRICES, CARD_TRIAL_DAYS, money } from "@/lib/billing";
 import { getSession } from "@/lib/auth";
 import { toast } from "@/lib/island-toast";
 
 export const Route = createFileRoute("/checkout/$cycle")({
+  // only the monthly plan is sold: an old yearly link lands on it
+  beforeLoad: ({ params }) => {
+    if (params.cycle !== "monthly") throw redirect({ to: "/checkout/$cycle", params: { cycle: "monthly" }, replace: true });
+  },
   head: () => ({
     meta: [
       { name: "robots", content: "noindex" },
@@ -54,23 +58,18 @@ function CreemForm({ url }: { url: string }) {
 }
 
 function CheckoutPage() {
-  const { cycle } = Route.useParams();
   const navigate = useNavigate();
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = useState<string>("");
   const [payUrl, setPayUrl] = useState<string | null>(null);
   const [startsWithTrial, setStartsWithTrial] = useState(false);
-  const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">(
-    cycle === "yearly" ? "yearly" : "monthly",
-  );
-  const startedRef = useRef("");
+  const startedRef = useRef(false);
 
   /** Asks the server to prepare the payment page (it attaches the account and the trial terms), then waits for the click. */
   const prepare = async () => {
-    const priceKey = cycle === "yearly" ? "pro_yearly" : "pro_monthly";
     const session = getSession();
     if (!session) {
-      try { sessionStorage.setItem("ts:postAuthCheckout", priceKey); } catch {}
+      try { sessionStorage.setItem("ts:postAuthCheckout", "pro_monthly"); } catch {}
       toast.error("Please sign in first.");
       navigate({ to: "/auth" });
       return;
@@ -79,47 +78,42 @@ function CheckoutPage() {
     setError("");
     try {
       const checkout = await Promise.race([
-        createCheckout({ data: { cycle: cycle === "yearly" ? "yearly" : "monthly", affiliate: getAffiliate() } }),
+        createCheckout({ data: { cycle: "monthly", affiliate: getAffiliate() } }),
         new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error("Checkout took too long. Please try again.")), 30_000)),
       ]);
-      if (startedRef.current !== cycle) return;
       if (checkout.alreadyActive) {
         toast.info("Your Realm+ access is already active.");
         navigate({ to: "/settings", search: { tab: "billing" } as never });
         return;
       }
       setStartsWithTrial(checkout.startsWithTrial);
-      setBillingCycle(checkout.billingCycle);
       setPayUrl(checkout.url);
       setStatus("ready");
     } catch (e: any) {
       console.error("Checkout error:", e);
-      if (startedRef.current !== cycle) return;
       setError(e?.message || "Could not prepare checkout. Please check your connection and try again.");
       setStatus("error");
     }
   };
 
   useEffect(() => {
-    if (startedRef.current === cycle) return;
-    startedRef.current = cycle;
+    if (startedRef.current) return;
+    startedRef.current = true;
     void prepare();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cycle]);
+  }, []);
 
   const retry = () => {
     void prepare();
   };
 
-  const price = money(billingCycle === "yearly" ? PRICES.yearly : PRICES.monthly);
-  const per = billingCycle === "yearly" ? "year" : "month";
-  const otherCycle = billingCycle === "yearly" ? "monthly" : "yearly";
+  const price = money(PRICES.monthly);
   const steps = startsWithTrial
     ? [
         { k: "Today", t: "Free trial starts", d: "Full Realm+ access. $0.00 charged." },
-        { k: `Day ${CARD_TRIAL_DAYS}`, t: `${price} / ${per}`, d: "First charge. Cancel any time before it." },
+        { k: `Day ${CARD_TRIAL_DAYS}`, t: `${price} / month`, d: "First charge. Cancel any time before it." },
       ]
-    : [{ k: "Today", t: `${price} / ${per}`, d: "Billed now. Cancel any time in settings." }];
+    : [{ k: "Today", t: `${price} / month`, d: "Billed now. Cancel any time in settings." }];
   const INCLUDED = ["Unlimited trades & accounts", "Reviews, analytics & session breakdown", "Premium share cards", "Priority support"];
 
   return (
@@ -147,13 +141,8 @@ function CheckoutPage() {
 
           <div className="mt-8 flex items-baseline gap-2">
             <span className="metric-num tabular-nums leading-none" style={{ fontSize: "3.6rem", fontWeight: 200, letterSpacing: "-0.04em" }}>{price}</span>
-            <span className="text-[0.875rem] text-muted-foreground">/ {per}</span>
-            {billingCycle === "yearly" && <span className="ml-2 rounded-full border border-primary/30 px-2 py-0.5 text-[0.65625rem] font-medium uppercase tracking-[0.14em] text-primary">Save {YEARLY_SAVING_PCT}%</span>}
+            <span className="text-[0.875rem] text-muted-foreground">/ month</span>
           </div>
-                    <Link to="/checkout/$cycle" params={{ cycle: otherCycle }} className="mt-2 inline-block text-[0.78125rem] text-muted-foreground underline decoration-white/20 underline-offset-4 transition-colors hover:text-white">
-            {otherCycle === "yearly" ? `Switch to yearly · ${money(PRICES.yearly)} / year (${money(YEARLY_PER_MONTH)} / month)` : `Switch to monthly · ${money(PRICES.monthly)} / month`}
-          </Link>
-
           <ol className="mt-9 space-y-0">
             {steps.map((st, i) => (
               <li key={st.k} className="relative flex gap-4 pb-6 last:pb-0">

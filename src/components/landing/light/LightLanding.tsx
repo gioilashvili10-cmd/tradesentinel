@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Compass } from "lucide-react";
-import { CARD_TRIAL_DAYS, PRICES, YEARLY_PER_MONTH, YEARLY_SAVING_PCT, money } from "@/lib/billing";
+import { CARD_TRIAL_DAYS, PRICES, money } from "@/lib/billing";
 import {
   DashboardPreview, DisciplineVisual, DistributionVisual, JournalVisual, MiniCalendar, ReviewVisual,
   SessionVisual, SetupVisual, ShareVisual, WinRing,
@@ -18,7 +18,7 @@ import { HeroArt } from "./HeroArt";
 import { SUPPORT_EMAIL } from "@/lib/legal";
 
 export interface FaqItem { q: string; a: string }
-export type PlanId = "pro_monthly" | "pro_yearly";
+export type PlanId = "pro_monthly";
 
 interface Props {
   signedIn: boolean;
@@ -45,26 +45,6 @@ function go(id: string) {
   scrollToId(id, -84); // Lenis glide (falls back to the browser's smooth scroll)
 }
 
-/** Eases a displayed number toward `target`, so switching billing period counts instead of jumping. */
-function useTween(target: number, ms = 600) {
-  const [v, setV] = useState(target);
-  const from = useRef(target);
-  useEffect(() => {
-    if (reducedMotion()) { from.current = target; setV(target); return; }
-    const a = from.current, t0 = performance.now();
-    let raf = 0;
-    const tick = (now: number) => {
-      const p = Math.min(1, (now - t0) / ms);
-      const cur = a + (target - a) * (1 - Math.pow(1 - p, 4));
-      from.current = cur; setV(cur);
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [target, ms]);
-  return v;
-}
-
 export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onStart, onLogin, onStartTrial }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState(false);
@@ -77,7 +57,6 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-  const [cycle, setCycle] = useState<"monthly" | "yearly">("monthly");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [secOpen, setSecOpen] = useState(false);
   const secRef = useRef<HTMLDivElement>(null);
@@ -94,7 +73,6 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
     document.addEventListener("keydown", onKey);
     return () => { cancelAnimationFrame(raf); document.removeEventListener("pointerdown", onDown); document.removeEventListener("keydown", onKey); };
   }, [secOpen]);
-  const proShown = useTween(cycle === "monthly" ? PRICES.monthly : PRICES.yearly);
 
   // page-level switches: light canvas for the whole document, reveal hiding only while motion is allowed
   useLayoutEffect(() => {
@@ -122,24 +100,9 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
   const [anRef, anSeen] = useInView<HTMLDivElement>(0.3);
 
   const jump = (id: string) => { setMenu(false); go(id); };
-  const whole = Math.floor(proShown + 0.0001);
-  const cents = String(Math.min(99, Math.max(0, Math.round((proShown - whole) * 100)))).padStart(2, "0");
-  const planId: PlanId = cycle === "monthly" ? "pro_monthly" : "pro_yearly";
-  const loading = pendingPlan === planId;
-  // both periods are laid out on top of each other and only one is shown, so the card never changes size on the switch
-  // (a size change makes the garland around it rebuild)
-  const proPlans = [
-    {
-      id: "monthly",
-      sub: `${CARD_TRIAL_DAYS}-day free trial for new accounts (card required). Cancel anytime.`,
-      features: ["Everything in Free", "Unlimited accounts", "Discipline checklist & streaks", "Session breakdown & appearance studio"],
-    },
-    {
-      id: "yearly",
-      sub: `Equivalent to ${money(YEARLY_PER_MONTH)}/month, billed once a year.`,
-      features: ["Everything in Realm+ Monthly", "Early access to new features", `Save ${money(Math.round((PRICES.monthly * 12 - PRICES.yearly) * 100) / 100)} vs monthly`],
-    },
-  ];
+  const loading = pendingPlan === "pro_monthly";
+  const [whole, cents] = PRICES.monthly.toFixed(2).split(".");
+  const [eliteWhole, eliteCents] = PRICES.elite.toFixed(2).split(".");
 
   return (
     <div className="es" ref={root}>
@@ -307,13 +270,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
             <div className="es-head es-price-head">
               <span className="es-eyebrow" data-rv><i />Pricing</span>
               <h2 id="es-pr" data-rv>Cheaper than <em className="ser">one bad trade.</em></h2>
-              <p className="lead" data-rv>Start free, with no card. When you want more, try Realm+ for {CARD_TRIAL_DAYS} days on the monthly plan, then continue or cancel any time.</p>
-            </div>
-            <div className="es-cycle" data-rv>
-              <div className="es-seg" role="tablist" aria-label="Billing period" data-cycle={cycle}>
-                <button role="tab" aria-selected={cycle === "monthly"} className={cycle === "monthly" ? "is-on" : ""} onClick={() => setCycle("monthly")}>Monthly</button>
-                <button role="tab" aria-selected={cycle === "yearly"} className={cycle === "yearly" ? "is-on" : ""} onClick={() => setCycle("yearly")}>Yearly <em>Save {YEARLY_SAVING_PCT}%</em></button>
-              </div>
+              <p className="lead" data-rv>Start free, with no card. When you want more, try Realm+ free for {CARD_TRIAL_DAYS} days, then continue or cancel any time.</p>
             </div>
             <div className="es-plans" data-rv>
               <div className="es-plan">
@@ -327,15 +284,23 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
               </div>
               <div className="es-plan is-pro" style={{ position: "relative" }}>
                 <Garland />
-                <div className="es-plan-top"><span>Realm+</span>{/* kept in place but unseen on monthly, so the card does not change size */}<span className={`es-badge${cycle === "yearly" ? " is-on" : ""}`} style={cycle === "yearly" ? undefined : { visibility: "hidden" }}>Best value · Save {YEARLY_SAVING_PCT}%</span></div>
-                <div className="es-amt"><b>${whole}<small>.{cents}</small></b><span>/ {cycle === "monthly" ? "mo" : "yr"}</span>{cycle === "yearly" && <s>{money(PRICES.monthly * 12)}</s>}</div>
-                <div className="es-stack">
-                  {proPlans.map((p) => <p key={p.id} className={`es-plan-sub ${p.id === cycle ? "es-swap" : "es-off"}`}>{p.sub}</p>)}
-                </div>
-                <div className="es-stack">
-                  {proPlans.map((p) => <ul key={p.id} className={p.id === cycle ? "es-swap" : "es-off"}>{p.features.map((f) => <li key={f}><Tick />{f}</li>)}</ul>)}
-                </div>
-                <button className="es-btn es-btn-dark es-btn-block" disabled={loading} onClick={() => onStartTrial(planId)}>{loading ? "Opening checkout…" : "Get Realm+"}</button>
+                <div className="es-plan-top"><span>Realm+</span></div>
+                <div className="es-amt"><b>${whole}<small>.{cents}</small></b><span>/ mo</span></div>
+                <p className="es-plan-sub">{CARD_TRIAL_DAYS}-day free trial for new accounts (card required). Cancel anytime.</p>
+                <ul>
+                  {["Everything in Free", "Unlimited accounts", "Discipline checklist & streaks", "Session breakdown & appearance studio"].map((f) => <li key={f}><Tick />{f}</li>)}
+                </ul>
+                <button className="es-btn es-btn-dark es-btn-block" disabled={loading} onClick={() => onStartTrial("pro_monthly")}>{loading ? "Opening checkout…" : "Get Realm+"}</button>
+              </div>
+              {/* announced, not sold yet: no promises beyond Realm+, and no way to pay for it */}
+              <div className="es-plan">
+                <div className="es-plan-top"><span>Realm Elite</span></div>
+                <div className="es-amt"><b>${eliteWhole}<small>.{eliteCents}</small></b><span>/ mo</span></div>
+                <p className="es-plan-sub">The plan above Realm+. Not on sale yet.</p>
+                <ul>
+                  <li><Tick />Everything in Realm+</li>
+                </ul>
+                <button className="es-btn es-btn-light es-btn-block" disabled>Coming soon</button>
               </div>
             </div>
             <div className="es-guar-wrap" ref={secRef}>
@@ -449,7 +414,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
             <strong>Disclaimer:</strong> Realm is an analytical and educational software tool. We do not provide financial advice, investment advice, trading signals, or broker services. Trading financial markets involves high risk, and users are solely responsible for their trading decisions. Past performance does not guarantee future results. Figures, charts and trades shown on this page are sample data for illustration, not real results.
           </p>
           <div className="es-copy">
-            <span>© {new Date().getFullYear()} Sentinel Ltd. Realm: trade with discipline.</span>
+            <span>© {new Date().getUTCFullYear()} Sentinel Ltd. Realm: trade with discipline.</span>
             <span>Sentinel Ltd., Aghmasheneblis 44, Kobuleti, Georgia. Payments are processed by Creem. Support: <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></span>
           </div>
         </div>

@@ -13,8 +13,7 @@ import { VerifiedSeal } from "@/components/VerifiedSeal";
 import { useSubscription } from "@/hooks/useSubscription";
 import { getSession } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
-import { PRICES, YEARLY_PER_MONTH, YEARLY_SAVING_PCT, CARD_TRIAL_DAYS, money } from "@/lib/billing";
-import { cn } from "@/lib/utils";
+import { PRICES, CARD_TRIAL_DAYS, money } from "@/lib/billing";
 import { toast } from "@/lib/island-toast";
 
 const FEATURES = [
@@ -25,9 +24,7 @@ const FEATURES = [
   "Priority support",
 ];
 
-type Cycle = "monthly" | "yearly";
-
-// Calm, premium motion: one soft rise-and-fade for the card, the content follows in a quiet stagger, the plan switch glides.
+// Calm, premium motion: one soft rise-and-fade for the card, the content follows in a quiet stagger.
 // NOTE: the dialog is centred by the CSS `translate` property (Tailwind v4). These keyframes must only animate an offset via `transform`;
 // re-applying -50% here stacks on top of it and throws the card to the top-left.
 const PM_CSS = `
@@ -37,16 +34,7 @@ const PM_CSS = `
 @keyframes pm-card-out{to{opacity:0;transform:translateY(0.375rem)}}
 .pm-in{opacity:0;animation:pm-rise .5s cubic-bezier(.2,.7,.2,1) var(--d,0ms) forwards}
 @keyframes pm-rise{from{opacity:0;transform:translateY(0.5rem)}to{opacity:1;transform:none}}
-.pm-swap{animation:pm-swap .28s ease-out both}
-@keyframes pm-swap{from{opacity:0;transform:translateY(0.25rem)}to{opacity:1;transform:none}}
-.pm-seg{position:relative;display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:16.25rem;padding:0.1875rem;border-radius:62.4375rem;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.03)}
-.pm-thumb{position:absolute;top:0.1875rem;bottom:0.1875rem;left:0.1875rem;width:calc(50% - 0.1875rem);border-radius:62.4375rem;transition:transform .38s cubic-bezier(.4,0,.2,1)}
-.pm-tab{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:0.375rem;padding:0.5rem 0.625rem;font-size:0.78125rem;font-weight:500;color:rgba(255,255,255,.55);transition:color .25s}
-.pm-tab:hover{color:#fff}
-.pm-tab[data-on]{color:var(--theme-btn-ink,#fff);text-shadow:0 1px 1px rgba(0,0,0,.3)}
-.pm-save{font-size:0.625rem;font-weight:600;color:rgba(255,255,255,.7);transition:color .25s}
-.pm-tab[data-on] .pm-save{color:rgba(255,255,255,.85)}
-@media (prefers-reduced-motion:reduce){.pm-card,.pm-in,.pm-swap{animation:none!important;opacity:1!important}.pm-thumb{transition:none}}
+@media (prefers-reduced-motion:reduce){.pm-card,.pm-in{animation:none!important;opacity:1!important}}
 `;
 
 export function PricingModal({
@@ -61,7 +49,6 @@ export function PricingModal({
 }) {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const [pickedCycle, setCycle] = useState<Cycle>("yearly");
   const sub = useSubscription();
   const session = getSession();
 
@@ -78,14 +65,14 @@ export function PricingModal({
     }
   }, [sub.hasAccess, onOpenChange]);
 
-  const handleCheckout = async (cycle: Cycle) => {
+  const handleCheckout = async () => {
     if (!session) {
       toast.error("Please sign in to subscribe.");
       return;
     }
     setLoading(true);
     if (!forced) onOpenChange(false);
-    navigate({ to: "/checkout/$cycle", params: { cycle } });
+    navigate({ to: "/checkout/$cycle", params: { cycle: "monthly" } });
   };
 
   if (sub.isPro && !forced) {
@@ -115,12 +102,9 @@ export function PricingModal({
       }
     : {};
 
-  // The server puts returning users (trial already used) on monthly Realm+ only, so never offer them yearly.
-  const cycle: Cycle = pickedCycle;
-  const yearly = cycle === "yearly";
-  const trialEligible = sub.cardTrialEligible && !yearly;
-  const price = money(yearly ? PRICES.yearly : PRICES.monthly);
-  const cta = loading ? null : trialEligible ? `Start ${CARD_TRIAL_DAYS}-day free trial` : yearly ? `Subscribe · ${price} / year` : `Subscribe · ${price} / month`;
+  const trialEligible = sub.cardTrialEligible;
+  const price = money(PRICES.monthly);
+  const cta = loading ? null : trialEligible ? `Start ${CARD_TRIAL_DAYS}-day free trial` : `Subscribe · ${price} / month`;
 
   return (
     <Dialog open={open} onOpenChange={forced ? () => {} : onOpenChange}>
@@ -153,26 +137,14 @@ export function PricingModal({
             </DialogDescription>
           </DialogHeader>
 
-          {/* billing period */}
-            <div role="tablist" aria-label="Billing period" className="pm-in pm-seg mx-auto mt-8" style={{ ["--d" as string]: "210ms" }}>
-              <span aria-hidden className="pm-thumb" style={{ transform: yearly ? "translateX(100%)" : "translateX(0)" }} />
-              {(["monthly", "yearly"] as const).map((c) => (
-                <button key={c} type="button" role="tab" aria-selected={cycle === c} onClick={() => setCycle(c)} className="pm-tab" data-on={cycle === c ? "1" : undefined}>
-                  {c === "monthly" ? "Monthly" : "Yearly"}
-                  {c === "yearly" && <span className="pm-save">−{YEARLY_SAVING_PCT}%</span>}
-                </button>
-              ))}
-            </div>
-
           {/* price */}
-          <div className={cn("pm-in text-center", trialEligible ? "mt-9" : "mt-8")} style={{ ["--d" as string]: "260ms" }}>
-            <div key={cycle} className="pm-swap flex items-baseline justify-center gap-2">
-              {yearly && <span className="metric-num text-[0.9375rem] text-white/35 line-through decoration-white/25">{money(PRICES.monthly * 12)}</span>}
+          <div className="pm-in mt-9 text-center" style={{ ["--d" as string]: "210ms" }}>
+            <div className="flex items-baseline justify-center gap-2">
               <span className="metric-num tabular-nums leading-none" style={{ fontSize: "4.4rem", fontWeight: 200, letterSpacing: "-0.05em" }}>{price}</span>
-              <span className="text-[0.875rem] text-white/45">/ {yearly ? "year" : "month"}</span>
+              <span className="text-[0.875rem] text-white/45">/ month</span>
             </div>
             <div className="mt-2.5 text-[0.78125rem] text-white/45">
-              {yearly ? `That's ${money(YEARLY_PER_MONTH)} a month, billed once a year` : "Billed monthly"}
+              Billed monthly
               {trialEligible ? " · after your free trial, card required" : ""}
             </div>
           </div>
@@ -187,7 +159,7 @@ export function PricingModal({
           </ul>
 
           <Button
-            onClick={() => handleCheckout(cycle)}
+            onClick={() => handleCheckout()}
             disabled={loading}
             className="pm-in btn-3d-ring mt-9 h-12 w-full rounded-full text-[0.875rem] font-semibold active:scale-[0.985]"
             style={{ ["--d" as string]: "560ms" }}
