@@ -11,6 +11,7 @@ import { scrollToId, startSmoothScroll } from "../motion/smooth";
 import { PnlClips } from "./PnlClips";
 import { Platforms } from "./Platforms";
 import { Garland } from "./Garland";
+import { Gifts } from "./Gifts";
 import { Snowfall } from "../Snowfall";
 import { VerifiedSeal } from "@/components/VerifiedSeal";
 import "./light.css";
@@ -293,7 +294,8 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
                 <button className="es-btn es-btn-dark es-btn-block" disabled={loading} onClick={() => onStartTrial("pro_monthly")}>{loading ? "Opening checkout…" : "Get Realm+"}</button>
               </div>
               {/* announced, not sold yet: no promises beyond Realm+, and no way to pay for it */}
-              <div className="es-plan">
+              <div className="es-plan is-elite" style={{ position: "relative" }}>
+                <Gifts />
                 <div className="es-plan-top"><span>Realm Elite</span></div>
                 <div className="es-amt"><b>${eliteWhole}<small>.{eliteCents}</small></b><span>/ mo</span></div>
                 <p className="es-plan-sub">The plan above Realm+. Not on sale yet.</p>
