@@ -298,7 +298,7 @@ function LogTradePage() {
       />
 
       <div
-        className={`relative mx-auto w-full max-w-7xl px-4 py-5 pb-28 sm:px-6 md:pb-8 transition-all duration-500 ease-out ${
+        className={`relative mx-auto w-full ${view === "split" ? "max-w-[100rem]" : "max-w-7xl"} px-4 py-5 pb-28 sm:px-6 md:pb-8 transition-all duration-500 ease-out ${
           mounted
             ? "opacity-100 translate-y-0"
             : "opacity-0 translate-y-4"
@@ -368,6 +368,7 @@ function LogTradePage() {
                 onDelete={handleDeleteTrade}
                 onUpdate={handleUpdateTrade}
                 onDuplicate={handleDuplicateTrade}
+                onViewAll={() => changeView("list")}
               />
             )}
           </div>

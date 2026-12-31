@@ -1,10 +1,12 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKey } from "react";
-import { Copy, ImageIcon, Info, MoreHorizontal, Pencil, Share2, Tag, Trash2 } from "lucide-react";
+import { ArrowRight, Copy, ImageIcon, Info, MoreHorizontal, Pencil, Share2, Tag, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { detectSession, computeMetrics, PSYCH_TAGS, tradePartials, tradeTimeframe, type Trade } from "@/lib/trades";
-import { calcExits } from "@/lib/tradeCalc";
+import { detectSession, computeMetrics, plainConfluences, PSYCH_TAGS, tradePartials, tradeStrategy, tradeTimeframe, type Trade } from "@/lib/trades";
+import { calcExits, pointValueOf } from "@/lib/tradeCalc";
+import { INSTRUMENTS } from "@/lib/backtest/core";
+import { reviewForTrade } from "@/lib/discipline";
 import { fetchTradeImages } from "@/lib/cloudSync";
-import type { CandleFail } from "@/lib/tradeCandles";
+import { chartSymbol, type CandleFail } from "@/lib/tradeCandles";
 import { LogChart } from "./LogChart";
 import { useCandles, useSymbolHint, useTimeHint } from "./useCandles";
 import { NY, convertTimes, myCity, setJournalZone, useJournalZone, zoneTag } from "@/lib/journalTime";
@@ -25,6 +27,8 @@ interface Props {
   onDelete: (id: string) => void;
   onUpdate: (t: Trade) => void;
   onDuplicate: (t: Trade) => void;
+  /** the whole log as a table */
+  onViewAll: () => void;
 }
 
 const day = (iso: string) => {
@@ -45,6 +49,9 @@ const money = (n: number, signed = true) => {
   return `${sign}$${Math.abs(r).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 const price = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: 2 });
+/** A price in the levels list: always with cents, forex with its own decimals. */
+const level = (v: number) => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: v < 10 ? 5 : 2 });
+const signed = (v: number) => `${v > 0 ? "+" : ""}${level(Math.round(v * 100) / 100)} pts`;
 
 function held(entry?: string, exit?: string): string | null {
   const mins = (v?: string) => {
@@ -93,13 +100,11 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
   const [remote, setRemote] = useState<{ id: string; list: string[] } | null>(null);
   const local = shots(trade);
   const images = local.length ? local : remote?.id === trade.id ? remote.list : [];
-  const [mode, setMode] = useState<"chart" | "shot">("chart");
   const [sure, setSure] = useState(false);
   const [tagOpen, setTagOpen] = useState(false);
   const [custom, setCustom] = useState("");
 
   useEffect(() => {
-    setMode("chart");
     setSure(false);
     setTagOpen(false);
   }, [trade.id]);
@@ -141,15 +146,17 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
   const tags = trade.psychTags ?? [];
   const partials = tradePartials(trade);
   const calc = entry !== undefined ? calcExits(trade.ticker, trade.direction, entry, exit ?? NaN, qty ?? NaN, partials) : undefined;
-  // the numbers behind the result, on hover of the P&L
-  const facts = [
-    `Risk ${money(trade.risked, false)}`,
-    calc ? `${calc.points > 0 ? "+" : ""}${price(Math.round(calc.points * 100) / 100)} pts` : "",
-    qty ? `${qty} contract${qty === 1 ? "" : "s"}` : "",
-    partials.length ? `${partials.length} partial${partials.length === 1 ? "" : "s"}` : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  // the ticker is written beside it: no need for the "(MNQ)" the instrument list ends its names with
+  const name = INSTRUMENTS.find((i) => i.symbol === chartSymbol(trade.ticker))?.name.replace(/\s*\([^)]*\)$/, "");
+  const long = trade.direction === "Long";
+  const pv = pointValueOf(trade.ticker);
+  // the log has no stop field: where the logged risk would have been lost, when size and point value are known
+  const riskPts = entry !== undefined && qty && pv && trade.risked > 0 ? trade.risked / (qty * pv) : undefined;
+  const stop = riskPts !== undefined ? entry! + (long ? -riskPts : riskPts) : undefined;
+  const strategy = tradeStrategy(trade);
+  const chips = [...plainConfluences(trade).slice(1), ...tags];
+  const review = reviewForTrade(trade.id);
+  const rules = review ? review.followedRuleIds.length + review.brokenRuleIds.length : 0;
 
   const toggleTag = (tag: string) => onUpdate({ ...trade, psychTags: tags.includes(tag) ? tags.filter((x) => x !== tag) : [...tags, tag] });
   const addCustom = () => {
@@ -160,38 +167,26 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
     setCustom("");
   };
 
-  const chartReady = candles?.ok === true;
-  const showShot = images.length > 0 && (mode === "shot" || (candles !== null && !chartReady));
+  // a screenshot takes the chart's place only when there are no candles to draw
+  const showShot = images.length > 0 && candles !== null && !candles.ok;
 
   return (
-    <section className="tl-panel tl-selected" aria-label="Selected trade">
-      <header className="tl-symbol">
-        <b>{trade.ticker.toUpperCase()}</b>
-        <span className="tl-badge" data-k={trade.direction === "Long" ? "buy" : "sell"}>
-          {trade.direction === "Long" ? "BUY" : "SELL"}
-        </span>
-        <span className="tl-when" title={`Trade date, entry time (${clock}), time in the trade`}>
-          {[day(shown.datetime), shown.entryTime ? `${shown.entryTime} ${zoneTag(zone)}` : "", duration ?? timeframe ?? ""].filter(Boolean).join(" · ")}
-        </span>
-        <span className="tl-grow" />
-        {chartReady && images.length > 0 && (
-          <span className="tl-switch" role="group" aria-label="Chart or screenshot">
-            <button type="button" aria-pressed={mode === "chart"} onClick={() => setMode("chart")}>
-              Chart
-            </button>
-            <button type="button" aria-pressed={mode === "shot"} onClick={() => setMode("shot")}>
-              Screenshot
-            </button>
-          </span>
-        )}
-        <span className="tl-result" title={facts}>
-          <strong className={`tl-pnl ${tone(trade.returned)}`}>{money(trade.returned)}</strong>
-          {r !== null && <small className="tl-mut">{fmtR(r)}</small>}
+    <>
+    <aside className="tl-panel tl-info" aria-label="Trade details">
+      <header className="tl-id">
+        <div>
+          <h2>
+            <b>{trade.ticker.toUpperCase()}</b>
+            {name && <span> • {name}</span>}
+          </h2>
+          <p className="tl-mut" title={`Trade date and entry time (${clock})`}>
+            {[day(shown.datetime), shown.entryTime ? `${shown.entryTime} ${zoneTag(zone)}` : ""].filter(Boolean).join(" · ")}
+          </p>
+        </div>
+        <span className="tl-badge" data-k={long ? "buy" : "sell"}>
+          {long ? "BUY" : "SELL"}
         </span>
         <div className="tl-actions">
-          <button type="button" onClick={onShare} aria-label="Share" title="Share">
-            <Share2 />
-          </button>
           <span className="tl-tagwrap">
             <DropdownMenu onOpenChange={(open) => !open && setSure(false)}>
               <DropdownMenuTrigger asChild>
@@ -200,6 +195,9 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="min-w-[11rem]">
+                <DropdownMenuItem onSelect={onShare}>
+                  <Share2 /> Share
+                </DropdownMenuItem>
                 <DropdownMenuItem onSelect={onDetails}>
                   <Info /> Details
                 </DropdownMenuItem>
@@ -252,6 +250,128 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
         </div>
       </header>
 
+      <div className="tl-hero">
+        <strong className={tone(trade.returned)}>{money(trade.returned)}</strong>
+        <p>
+          {r !== null && <span className={tone(r)}>{fmtR(r)}</span>}
+          <span className="tl-mut">{trade.status}</span>
+        </p>
+      </div>
+
+      <dl className="tl-levels">
+        {entry !== undefined && (
+          <div>
+            <dt>Entry</dt>
+            <dd>{level(entry)}</dd>
+          </div>
+        )}
+        {partials.map((x, i) => (
+          <div key={i}>
+            <dt>Partial {partials.length > 1 ? i + 1 : ""}</dt>
+            <dd>
+              {level(x.price)}
+              {x.qty ? <small className="tl-mut">{x.qty} contract{x.qty === 1 ? "" : "s"}</small> : null}
+            </dd>
+          </div>
+        ))}
+        {exit !== undefined && (
+          <div>
+            <dt>Exit</dt>
+            <dd>
+              {level(exit)}
+              {calc ? <small className={tone(calc.points)}>{signed(calc.points)}</small> : null}
+            </dd>
+          </div>
+        )}
+        {stop !== undefined && (
+          <div title="Worked out from the risk you logged, the size and the point value">
+            <dt>Stop (from risk)</dt>
+            <dd>
+              {level(stop)}
+              <small className="tl-neg">{signed(-riskPts!)}</small>
+            </dd>
+          </div>
+        )}
+        {trade.risked > 0 && (
+          <div>
+            <dt>Risk</dt>
+            <dd>
+              {money(trade.risked, false)}
+              {r !== null && <small className="tl-mut">{fmtR(r)} realized</small>}
+            </dd>
+          </div>
+        )}
+        {qty !== undefined && (
+          <div>
+            <dt>Contracts</dt>
+            <dd>{price(qty)}</dd>
+          </div>
+        )}
+      </dl>
+
+      <dl className="tl-trio">
+        <div>
+          <dt>Duration</dt>
+          <dd>{duration ?? timeframe ?? "—"}</dd>
+        </div>
+        <div>
+          <dt>Setup</dt>
+          <dd title={strategy}>{strategy ?? "—"}</dd>
+        </div>
+        <div>
+          <dt>Session</dt>
+          <dd>{trade.session ?? "—"}</dd>
+        </div>
+      </dl>
+
+      {(rules > 0 || typeof trade.narrativeCorrect === "boolean" || trade.emotion) && (
+        <dl className="tl-review">
+          {rules > 0 && (
+            <div className="tl-rules">
+              <dt>Discipline</dt>
+              <dd>{review!.followedRuleIds.length}/{rules} rules</dd>
+              <i aria-hidden>
+                <b style={{ width: `${(review!.followedRuleIds.length / rules) * 100}%` }} />
+              </i>
+            </div>
+          )}
+          {typeof trade.narrativeCorrect === "boolean" && (
+            <div>
+              <dt>Narrative</dt>
+              <dd className={trade.narrativeCorrect ? "tl-pos" : "tl-neg"}>{trade.narrativeCorrect ? "Correct" : "Wrong"}</dd>
+            </div>
+          )}
+          {trade.emotion && (
+            <div>
+              <dt>Emotion</dt>
+              <dd>{trade.emotion}</dd>
+            </div>
+          )}
+        </dl>
+      )}
+
+      {chips.length > 0 && (
+        <div className="tl-chiplist">
+          {chips.map((c) => (
+            <span key={c}>{c}</span>
+          ))}
+        </div>
+      )}
+
+      {trade.notes && (
+        <button type="button" className="tl-note" onClick={onDetails} title={trade.notes}>
+          {trade.notes}
+        </button>
+      )}
+
+      {images.length > 0 && !showShot && (
+        <button type="button" className="tl-thumb" onClick={onDetails} aria-label="Open the screenshot in full details">
+          <img src={images[0]} alt={`${trade.ticker} chart screenshot`} />
+        </button>
+      )}
+    </aside>
+
+    <section className="tl-panel tl-selected" aria-label="Trade chart">
       {/* a screenshot takes the chart's place: still say why there are no candles */}
       {showShot && failed && (
         <p className="tl-why" role="status">
@@ -318,6 +438,7 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
             exit={exit}
             qty={qty}
             off={candles.off}
+            onShare={onShare}
           />
         ) : (
           <div className="tl-empty">
@@ -330,18 +451,14 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
         )}
       </div>
 
-      {trade.notes && (
-        <button type="button" className="tl-note" onClick={onDetails} title={trade.notes}>
-          {trade.notes}
-        </button>
-      )}
     </section>
+    </>
   );
 }
 
 /* ───────────── the feed ───────────── */
 
-function Feed({ trades, all, selected, onSelect, sort, onSort }: { trades: Trade[]; all: Trade[]; selected: string; onSelect: (id: string) => void; sort: FeedSort; onSort: (s: FeedSort) => void }) {
+function Feed({ trades, all, selected, onSelect, sort, onSort, onViewAll }: { trades: Trade[]; all: Trade[]; selected: string; onSelect: (id: string) => void; sort: FeedSort; onSort: (s: FeedSort) => void; onViewAll: () => void }) {
   // the current account's totals, in one line
   const m = useMemo(() => computeMetrics(all), [all]);
   const [count, setCount] = useState(24);
@@ -375,10 +492,13 @@ function Feed({ trades, all, selected, onSelect, sort, onSort }: { trades: Trade
   return (
     <section className="tl-panel tl-feed" aria-label="Trades">
       <header>
-        <p className="tl-total">
-          <strong className={tone(m.netPnL)}>{money(m.netPnL)}</strong>
-          <span className="tl-mut">{m.winRate.toFixed(0)}% win</span>
-        </p>
+        <div>
+          <h3>Recent trades ({trades.length})</h3>
+          <p className="tl-total">
+            <strong className={tone(m.netPnL)}>{money(m.netPnL)}</strong>
+            <span className="tl-mut">{m.winRate.toFixed(0)}% win</span>
+          </p>
+        </div>
         <select value={sort} onChange={(e) => onSort(e.target.value as FeedSort)} aria-label="Sort by">
           <option value="date">Date</option>
           <option value="pnl">P&amp;L</option>
@@ -391,7 +511,9 @@ function Feed({ trades, all, selected, onSelect, sort, onSort }: { trades: Trade
           return (
             <button key={t.id} data-id={t.id} type="button" className="tl-row" aria-pressed={t.id === selected} onClick={() => onSelect(t.id)}>
               <span className="tl-who">
-                <b>{t.ticker.toUpperCase()} {t.direction === "Long" ? "Buy" : "Sell"}</b>
+                <b>
+                  {t.ticker.toUpperCase()} • <span className={t.direction === "Long" ? "tl-pos" : "tl-neg"}>{t.direction === "Long" ? "Buy" : "Sell"}</span>
+                </b>
                 <span className="tl-mut">{day(t.datetime)}</span>
               </span>
               <span className="tl-amount">
@@ -403,11 +525,14 @@ function Feed({ trades, all, selected, onSelect, sort, onSort }: { trades: Trade
         })}
         {more && <div ref={setEnd} className="tl-end" />}
       </div>
+      <button type="button" className="tl-all" onClick={onViewAll}>
+        View all {trades.length} {trades.length === 1 ? "trade" : "trades"} <ArrowRight />
+      </button>
     </section>
   );
 }
 
-export function SplitView({ trades, all, sort, onSort, onDelete, onUpdate, onDuplicate }: Props) {
+export function SplitView({ trades, all, sort, onSort, onDelete, onUpdate, onDuplicate, onViewAll }: Props) {
   const [picked, setPicked] = useState<string>("");
   const [details, setDetails] = useState(false);
   const [editing, setEditing] = useState<Trade | null>(null);
@@ -421,8 +546,7 @@ export function SplitView({ trades, all, sort, onSort, onDelete, onUpdate, onDup
     if (window.matchMedia("(max-width: 1023px)").matches) left.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   return (
-    <div className="tl-split">
-      <div className="tl-left" ref={left}>
+    <div className="tl-split" ref={left}>
         <Selected
           trade={trade}
           onDetails={() => setDetails(true)}
@@ -432,9 +556,8 @@ export function SplitView({ trades, all, sort, onSort, onDelete, onUpdate, onDup
           onUpdate={onUpdate}
           onDuplicate={() => onDuplicate(trade)}
         />
-      </div>
       <div className="tl-right">
-        <Feed trades={trades} all={all} selected={trade.id} onSelect={select} sort={sort} onSort={onSort} />
+        <Feed trades={trades} all={all} selected={trade.id} onSelect={select} sort={sort} onSort={onSort} onViewAll={onViewAll} />
       </div>
 
       <TradeDetailsModal trade={details ? trade : null} onClose={() => setDetails(false)} onEdit={(t) => setEditing(t)} onDelete={onDelete} />

@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useServerFn } from "@tanstack/react-start";
-import { Activity, Camera, Maximize2, Minimize2, Minus, PencilRuler, Plus, Redo2, Scan, Settings2, Undo2 } from "lucide-react";
+import { Activity, Camera, Maximize2, Minimize2, Minus, PencilRuler, Plus, Redo2, Scan, Settings2, Undo2, Share2 } from "lucide-react";
 import { ChartPane, tfLabel } from "@/components/backtest/ChartPane";
 import { DEFAULT_CHART_STYLE, type ChartHandle, type ChartStyle, type DrawKind, type Drawing, type ExecMark } from "@/components/backtest/ReplayChart";
 import { DrawStyleBar, DrawToolbar } from "@/components/backtest/DrawToolbar";
@@ -43,9 +43,12 @@ interface Props {
   qty?: number;
   /** the logged price or time is not on these candles */
   off?: "price" | "time";
+  onShare?: () => void;
 }
 
-const FRAMES = [1, 3, 5, 15, 30, 60, 1440];
+const FRAMES = [1, 3, 5, 15, 30, 60, 240, 1440];
+/** the sizes on the small chart's bar: bigger ones are made out of the loaded candles, with older ones fetched */
+const SMALL_FRAMES = [1, 5, 15, 30, 60, 240, 1440];
 /** no price lines on a logged trade: only its executions are marked */
 const NO_LINES: never[] = [];
 /** the colours "Edit chart" shows as automatic on the light site */
@@ -95,7 +98,7 @@ function loadStyle(): ChartStyle {
   };
 }
 
-export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, qty, off }: Props) {
+export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, qty, off, onShare }: Props) {
   const light = useLightTheme();
   const symbol = chartSymbol(trade.ticker) ?? trade.ticker.toUpperCase();
   const instrument = INSTRUMENTS.find((i) => i.symbol === symbol);
@@ -426,7 +429,7 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, qt
     <div ref={setBox} className={full ? "lc lc-full" : "lc"} data-light={light || undefined} data-narrow={narrow || undefined} onKeyDown={keys}>
       <div className="lc-top" role="toolbar" aria-label="Chart">
         <span className="lc-group" role="group" aria-label="Candle size">
-          {[...new Set(full ? [...frames, tf] : [...[1, 5, 15].filter((m) => frames.includes(m)), tf])].sort((a, b) => a - b).map((m) => (
+          {[...new Set(full ? [...frames, ...(1440 % base === 0 ? [1440] : []), tf] : [...SMALL_FRAMES.filter((m) => m >= base && m % base === 0), tf])].sort((a, b) => a - b).map((m) => (
             <button key={m} type="button" aria-pressed={tf === m} onClick={() => setPicked(m)}>
               {tfLabel(m)}
             </button>
@@ -494,8 +497,13 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, qt
         )}
         <button type="button" className="lc-max" onClick={() => setFull((f) => !f)} data-cta={full ? undefined : true} title={full ? "Exit full screen (Esc)" : "Draw, add indicators and edit the chart"} aria-label={full ? "Exit full screen" : "Full screen"}>
           {full ? <Minimize2 /> : <Maximize2 />}
-          {!full && <span>Full screen</span>}
+          {!full && <span className="lc-word">Full screen</span>}
         </button>
+        {!full && onShare && (
+          <button type="button" onClick={onShare} title="Share" aria-label="Share">
+            <Share2 />
+          </button>
+        )}
       </div>
 
       <div className="lc-body">
