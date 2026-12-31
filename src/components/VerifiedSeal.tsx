@@ -13,6 +13,12 @@ function scallop(r: number): string {
   return `M${pts.join("L")}Z`;
 }
 
+/** Rim (light to shade) and dish colours. Blue is the share card's own; green marks the promises under the checkout. */
+const TONES = {
+  blue: { rim: ["#b9e0ff", "#2f8cf5", "#0a47b8"], dish: ["#1f7cf0", "#3d9bff"] },
+  green: { rim: ["#c4f8d8", "#22b85a", "#0b6330"], dish: ["#169c49", "#35cf72"] },
+} as const;
+
 const R = 11.6;
 const RIM = scallop(R);
 const DISH = scallop(R * 0.8);
@@ -20,23 +26,24 @@ const at = (dx: number, dy: number) => `${(12 + R * dx).toFixed(2)} ${(12 + R * 
 const CHECK = `M${at(-0.34, 0.02)}L${at(-0.08, 0.28)}L${at(0.38, -0.24)}`;
 
 /**
- * The "verified" seal as a small 3D object, the same one the share card draws (lib/shareCard/draw.ts): a bevelled blue rim
+ * The "verified" seal as a small 3D object, the same one the share card draws (lib/shareCard/draw.ts): a bevelled rim
  * lit from the top-left, a dish lit from the other side, a glossy highlight, a white check and a soft shadow.
  */
-export function VerifiedSeal({ className, size = 20 }: { className?: string; size?: number }) {
+export function VerifiedSeal({ className, size = 20, tone = "blue" }: { className?: string; size?: number; tone?: keyof typeof TONES }) {
+  const c = TONES[tone];
   // every seal carries its own gradients: a shared id would break when the first one on the page is hidden
   const id = `seal${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} className={cn("shrink-0 overflow-visible [filter:drop-shadow(0_1px_1.5px_rgba(0,0,0,0.45))]", className)} aria-hidden="true">
       <defs>
         <linearGradient id={`${id}r`} gradientUnits="userSpaceOnUse" x1={12 - R} y1={12 - R} x2={12 + R} y2={12 + R}>
-          <stop offset="0" stopColor="#b9e0ff" />
-          <stop offset="0.5" stopColor="#2f8cf5" />
-          <stop offset="1" stopColor="#0a47b8" />
+          <stop offset="0" stopColor={c.rim[0]} />
+          <stop offset="0.5" stopColor={c.rim[1]} />
+          <stop offset="1" stopColor={c.rim[2]} />
         </linearGradient>
         <linearGradient id={`${id}f`} gradientUnits="userSpaceOnUse" x1={12 - R * 0.7} y1={12 - R * 0.7} x2={12 + R * 0.7} y2={12 + R * 0.7}>
-          <stop offset="0" stopColor="#1f7cf0" />
-          <stop offset="1" stopColor="#3d9bff" />
+          <stop offset="0" stopColor={c.dish[0]} />
+          <stop offset="1" stopColor={c.dish[1]} />
         </linearGradient>
         <linearGradient id={`${id}g`} gradientUnits="userSpaceOnUse" x1="12" y1={12 - R} x2="12" y2={12 + R * 0.1}>
           <stop offset="0" stopColor="#fff" stopOpacity="0.5" />

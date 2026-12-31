@@ -240,7 +240,7 @@ function CheckoutPage() {
                         ].map((x) => (
               <div key={x.t} className="bg-black px-4 py-4">
                 <div className="flex items-center gap-2 text-[0.78125rem] font-medium">
-                  <VerifiedSeal size={20} />
+                  <VerifiedSeal size={20} tone="green" />
                   {x.t}
                 </div>
                 <p className="mt-1 text-[0.71875rem] leading-relaxed text-muted-foreground">{x.d}</p>
