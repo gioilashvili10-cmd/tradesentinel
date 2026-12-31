@@ -119,7 +119,7 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
               You have {FREE_ACCOUNT_LIMIT} accounts
             </DialogTitle>
             <DialogDescription className="mt-3 text-[0.84375rem] leading-relaxed text-muted-foreground">
-              The free plan includes up to {FREE_ACCOUNT_LIMIT} active accounts. Archive one you no longer trade (it keeps its trades), or move to Pro for unlimited accounts.
+              The free plan includes up to {FREE_ACCOUNT_LIMIT} active accounts. Archive one you no longer trade (it keeps its trades), or move to Realm+ for unlimited accounts.
             </DialogDescription>
           </DialogHeader>
           <div className="mt-6 flex flex-col gap-2.5 sm:flex-row-reverse">
@@ -127,7 +127,7 @@ export function CreateAccountDialog({ open, onOpenChange }: { open: boolean; onO
               className="flex-1 font-semibold"
               onClick={() => { onOpenChange(false); navigate({ to: "/checkout/$cycle", params: { cycle: "monthly" } }); }}
             >
-              See Pro
+              See Realm+
               <ArrowRight className="ml-1.5 h-4 w-4" />
             </Button>
             <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>Not now</Button>

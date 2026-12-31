@@ -403,7 +403,7 @@ export function AppearanceDialog({ open, onOpenChange }: { open: boolean; onOpen
         >
           <ProGate
             title="Appearance studio"
-            blurb="Colours, backgrounds, fonts, card styles and saved looks. Included in Pro."
+            blurb="Colours, backgrounds, fonts, card styles and saved looks. Included in Realm+."
             className="aps-locked"
           >
             <AppearanceWindow onClose={close} cancelRef={cancelRef} />

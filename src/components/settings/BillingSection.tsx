@@ -31,8 +31,8 @@ import { cn } from "@/lib/utils";
 
 
 function planLabel(priceId?: string | null) {
-  if (priceId === "pro_yearly" || priceId === "pro_yearly_no_trial") return "Pro — Yearly";
-  if (priceId === "pro_monthly" || priceId === "pro_monthly_no_trial") return "Pro — Monthly";
+  if (priceId === "pro_yearly" || priceId === "pro_yearly_no_trial") return "Realm+ — Yearly";
+  if (priceId === "pro_monthly" || priceId === "pro_monthly_no_trial") return "Realm+ — Monthly";
   return null;
 }
 
@@ -122,8 +122,8 @@ export function BillingSection() {
   const plan = planLabel(sub.priceId);
   const displayPlan =
     sub.isLifetime
-      ? "Pro — Lifetime"
-      : plan || (sub.isPro || sub.isWelcomeTrial ? "Pro" : "Free");
+      ? "Realm+ — Lifetime"
+      : plan || (sub.isPro || sub.isWelcomeTrial ? "Realm+" : "Free");
   const meta = statusMeta(sub);
   const Icon = meta.icon;
 
@@ -135,7 +135,7 @@ export function BillingSection() {
       ? "Trial ends & first charge"
       : "Next billing date";
   const canStartCheckout = !sub.hasAccess && !sub.isLifetime;
-  const checkoutLabel = sub.isWelcomeTrial ? "Continue with Pro" : sub.welcomeTrialEnded ? "Continue with Pro" : "Upgrade to Pro";
+  const checkoutLabel = sub.isWelcomeTrial ? "Continue with Realm+" : sub.welcomeTrialEnded ? "Continue with Realm+" : "Upgrade to Realm+";
 
   return (
     <section className="rounded-2xl border border-border/60 bg-card/60 p-6 shadow-[0_0_0_1px_rgba(255,255,255,0.02)] backdrop-blur">
@@ -193,8 +193,8 @@ export function BillingSection() {
             <div className="mt-4 flex items-start gap-2 rounded-xl border border-primary/20 bg-primary/[0.06] p-3 text-xs text-foreground/90">
               <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <span>
-                You're on your free 7-day Pro trial. No card is on file and nothing will be charged.
-                After <strong>{formatDate(sub.welcomeTrialEnd)}</strong> you can continue with Pro or stay on the free plan. Your Realm stays either way.
+                You're on your free Realm+ trial. No card is on file and nothing will be charged.
+                After <strong>{formatDate(sub.welcomeTrialEnd)}</strong> you can continue with Realm+ or stay on the free plan. Your Realm stays either way.
               </span>
             </div>
           )}
@@ -203,7 +203,7 @@ export function BillingSection() {
             <div className="mt-4 flex items-start gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs text-muted-foreground">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <span>
-                Your free trial ended. You're on the free plan. Backtesting, the discipline page, session breakdown and the appearance studio need Pro.
+                Your free trial ended. You're on the free plan. Backtesting, the discipline page, session breakdown and the appearance studio need Realm+.
               </span>
             </div>
           )}
@@ -223,7 +223,7 @@ export function BillingSection() {
             <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-400/30 bg-amber-500/[0.08] p-3 text-xs text-amber-100/90">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
               <span>
-                We couldn't process your last payment. Update your billing method to keep Pro
+                We couldn't process your last payment. Update your billing method to keep Realm+
                 access.
               </span>
             </div>
@@ -234,7 +234,7 @@ export function BillingSection() {
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <span>
                 Your subscription is set to cancel on{" "}
-                <strong>{formatDate(sub.currentPeriodEnd)}</strong>. You keep full Pro access
+                <strong>{formatDate(sub.currentPeriodEnd)}</strong>. You keep full Realm+ access
                 until then.
               </span>
             </div>
@@ -300,13 +300,13 @@ export function BillingSection() {
               <AlertDialogHeader>
                 <AlertDialogTitle>Cancel your subscription?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Your Pro access will remain active until{" "}
+                  Your Realm+ access will remain active until{" "}
                   <strong>{formatDate(sub.currentPeriodEnd)}</strong>. After that, premium
                   features will lock. Your trades and accounts are never deleted.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel disabled={cancelBusy}>Keep Pro</AlertDialogCancel>
+                <AlertDialogCancel disabled={cancelBusy}>Keep Realm+</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={(e) => {
                     e.preventDefault();

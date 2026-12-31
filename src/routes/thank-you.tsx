@@ -22,7 +22,7 @@ export const Route = createFileRoute("/thank-you")({
 });
 
 function ThankYouPage() {
-  // The payment confirmation reaches us a moment after the redirect: re-read the plan a few times so Pro shows up on its own.
+  // The payment confirmation reaches us a moment after the redirect: re-read the plan a few times so Realm+ shows up on its own.
   useEffect(() => {
     refreshSubscriptionState();
     const timers = [1500, 4000, 9000, 20000].map((ms) => window.setTimeout(refreshSubscriptionState, ms));
@@ -40,7 +40,7 @@ function ThankYouPage() {
           </div>
         </div>
 
-        <div className="mt-8 text-[0.6875rem] font-medium uppercase tracking-[0.26em] text-primary">Welcome to Pro</div>
+        <div className="mt-8 text-[0.6875rem] font-medium uppercase tracking-[0.26em] text-primary">Welcome to Realm+</div>
         <h1 className="mt-3 text-[2.1rem] font-semibold leading-tight tracking-tight sm:text-[2.6rem]">You're all set.</h1>
         <p className="mx-auto mt-4 max-w-sm text-[0.875rem] leading-relaxed text-muted-foreground">
           Your account is active. Log your trades, review your week and build your edge with the numbers behind it.

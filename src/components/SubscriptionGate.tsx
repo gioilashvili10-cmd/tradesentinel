@@ -47,7 +47,7 @@ export function SubscriptionGate() {
   // when the user asks for it (Upgrade button) or hits a free-plan limit.
   const forcedPaywall = false;
 
-  // End of the card-less welcome trial: ask once whether to continue with Pro or stay on the free plan.
+  // End of the card-less welcome trial: ask once whether to continue with Realm+ or stay on the free plan.
   // Wait until this account's synced settings have arrived, so a dialog already dismissed on another device never flashes here.
   const uid = getSession()?.userId ?? null;
   const [kvReady, setKvReady] = useState(false);
@@ -144,7 +144,7 @@ export function SubscriptionGate() {
         <div className="relative flex flex-wrap items-center gap-3 border-b border-primary/25 bg-primary/[0.06] px-4 py-2.5 text-xs backdrop-blur-md sm:text-sm">
           <Sparkles className="h-4 w-4 shrink-0 text-primary" />
           <span className="min-w-0 flex-1">
-            Your free Pro trial ends in {sub.welcomeDaysLeft} day{sub.welcomeDaysLeft === 1 ? "" : "s"}. No card was needed, and nothing is charged.
+            Your free Realm+ trial ends in {sub.welcomeDaysLeft} day{sub.welcomeDaysLeft === 1 ? "" : "s"}. No card was needed, and nothing is charged.
           </span>
           <button onClick={() => setPricingOpen(true)} className="btn-3d inline-flex items-center rounded-full px-3.5 py-1 text-xs font-semibold">
             See plans

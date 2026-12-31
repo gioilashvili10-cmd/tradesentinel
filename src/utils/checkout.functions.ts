@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { CARD_TRIAL_FROM } from "@/lib/billing";
+import { CARD_TRIAL_DAYS, CARD_TRIAL_FROM } from "@/lib/billing";
 import { SUPPORT_EMAIL } from "@/lib/legal";
 import { SITE_URL, creemFetch, creemOn, resolveProductId, type PlanKey } from "@/lib/creem.server";
 
@@ -12,9 +12,9 @@ const addDays = (iso: string | null | undefined, days: number) => {
   return Number.isFinite(time) ? new Date(time + days * 86_400_000).toISOString() : null;
 };
 
-/** Pro access that is still running: active, trialing, past due, or cancelled but paid until the period end. */
+/** Realm+ access that is still running: active, trialing, past due, or cancelled but paid until the period end. */
 function hasActiveAccess(sub: { status: string | null; next_billed_at: string | null; current_period_end: string | null; current_period_start: string | null }) {
-  const end = sub.next_billed_at ?? sub.current_period_end ?? (sub.status === "trialing" ? addDays(sub.current_period_start, 7) : null);
+  const end = sub.next_billed_at ?? sub.current_period_end ?? (sub.status === "trialing" ? addDays(sub.current_period_start, CARD_TRIAL_DAYS) : null);
   const endTime = end ? new Date(end).getTime() : null;
   const withinPeriod = endTime === null || (Number.isFinite(endTime) && endTime > Date.now());
   if ((sub.status === "active" || sub.status === "trialing" || sub.status === "past_due") && withinPeriod) return true;
@@ -81,7 +81,7 @@ export const createCheckout = createServerFn({ method: "POST" })
     const alreadyActive = Boolean(manual || (subs ?? []).some(hasActiveAccess));
     if (alreadyActive) return { alreadyActive: true as const, url: null, startsWithTrial: false, billingCycle: data.cycle };
 
-    // The 7-day trial (card required) is for new accounts that never had a subscription; the yearly plan has none.
+    // The free trial (card required) is for new accounts that never had a subscription; the yearly plan has none.
     const createdMs = profile?.created_at ? new Date(profile.created_at).getTime() : 0;
     const trialEligible = data.cycle === "monthly" && !profile?.has_used_trial && (subs ?? []).length === 0 && createdMs >= CARD_TRIAL_FROM;
     const key: PlanKey = data.cycle === "yearly" ? "yearly" : trialEligible ? "monthly_trial" : "monthly";

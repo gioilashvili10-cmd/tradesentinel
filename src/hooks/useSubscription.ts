@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { localUser } from "@/lib/current-user";
-import { CARD_TRIAL_FROM, getBillingEnvironment } from "@/lib/billing";
+import { CARD_TRIAL_FROM, getBillingEnvironment, CARD_TRIAL_DAYS } from "@/lib/billing";
 import { getSession } from "@/lib/auth";
 import { WELCOME_TRIAL_DAYS, welcomeTrialEndMs } from "@/lib/welcome-trial";
 
@@ -44,15 +44,15 @@ export type SubscriptionState = {
   isExpired: boolean;
   /** Whole days until currentPeriodEnd (null if unknown / no upcoming renewal). */
   daysRemaining: number | null;
-  /** Can use Pro features right now: paid / granted Pro / lifetime / admin, or inside the card-less welcome trial. */
+  /** Can use Realm+ features right now: paid / granted Realm+ / lifetime / admin, or inside the card-less welcome trial. */
   hasProFeatures: boolean;
   /** Inside the card-less welcome trial (not paying). */
   isWelcomeTrial: boolean;
-  /** The welcome trial is over and the account is not Pro: show the "continue or stay free" choice. */
+  /** The welcome trial is over and the account is not Realm+: show the "continue or stay free" choice. */
   welcomeTrialEnded: boolean;
   welcomeTrialEnd: string | null;
   welcomeDaysLeft: number | null;
-  /** A new account that has never subscribed: its monthly plan starts with a 7-day trial (card required). */
+  /** A new account that has never subscribed: its monthly plan starts with a free trial (card required). */
   cardTrialEligible: boolean;
   loading: boolean;
   refresh: () => void;
@@ -68,7 +68,7 @@ type Base = Omit<SubscriptionState, "refresh" | "hasProFeatures" | "isWelcomeTri
   stale?: boolean;
 };
 
-/** Last known state, so a page that mounts a new hook instance does not flash a loading screen over a Pro feature. */
+/** Last known state, so a page that mounts a new hook instance does not flash a loading screen over a Realm+ feature. */
 let lastBase: Base | null = null;
 
 /** Also kept on the device, so a fresh visit starts from the last known plan instead of a spinner (the server still decides
@@ -192,7 +192,7 @@ export function useSubscription(): SubscriptionState {
         return;
       }
 
-      // Treat profile-level Pro as active only when it has a future expiry or is lifetime.
+      // Treat profile-level Realm+ as active only when it has a future expiry or is lifetime.
       // Paid access comes from the subscriptions table below.
       const effectiveTier: SubscriptionState["tier"] = tempExpired || tier === "pro" ? "free" : tier;
 
@@ -216,7 +216,7 @@ export function useSubscription(): SubscriptionState {
       const status = (sub?.status as string) ?? null;
       const fallbackTrialEnd =
         status === "trialing" && sub?.current_period_start
-          ? addDays(sub.current_period_start, 7)
+          ? addDays(sub.current_period_start, CARD_TRIAL_DAYS)
           : null;
       const fallbackPaidEnd =
         (status === "active" || status === "past_due") && sub?.current_period_start

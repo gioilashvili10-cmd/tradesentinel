@@ -15,7 +15,7 @@ const W = 640, H = 400, PL = 54, PR = 18, PT = 34, PB = 46;
 const CHAPTERS = [
   { n: "01", k: "Log", t: "Every trade, on the record.", d: "Entry, exit, size, R and a screenshot. It takes seconds, and it is all still there a year from now." },
   { n: "02", k: "Review", t: "Find the leak.", d: "Win rate, average R and profit factor, split by setup and session. A revenge-trading stretch is obvious the moment you see it." },
-  { n: "03", k: "Replay", t: "Rehearse the edge.", d: "Step through real candles, set a stop and a target, and test an idea before it costs you a cent. Included in Pro." },
+  { n: "03", k: "Replay", t: "Rehearse the edge.", d: "Step through real candles, set a stop and a target, and test an idea before it costs you a cent. Included in Realm+." },
 ];
 
 const SYMS = ["MNQ", "ES", "NQ", "MES", "CL", "GC", "MNQ"];

@@ -72,7 +72,7 @@ export const FeatureTrack = memo(function FeatureTrack({ items, also }: { items:
             <article key={f.n} className="lp-hs-panel">
               <span className="lp-hs-num lp-disp" aria-hidden>{f.n}</span>
               <div className="lp-hs-card">
-                <div className="lp-index-top"><span className="lp-mono lp-faint">{f.n}</span>{f.pro && <span className="lp-mono lp-tag">Pro</span>}</div>
+                <div className="lp-index-top"><span className="lp-mono lp-faint">{f.n}</span>{f.pro && <span className="lp-mono lp-tag">Realm+</span>}</div>
                 <div className="lp-hs-glyph"><Glyph name={f.g} /></div>
                 <h3 className="lp-disp lp-bright">{f.t}</h3>
                 <p className="lp-dim">{f.d}</p>

@@ -137,7 +137,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
     {
       id: "yearly",
       sub: `Equivalent to ${money(YEARLY_PER_MONTH)}/month, billed once a year.`,
-      features: ["Everything in Pro Monthly", "Early access to new features", `Save ${money(Math.round((PRICES.monthly * 12 - PRICES.yearly) * 100) / 100)} vs monthly`],
+      features: ["Everything in Realm+ Monthly", "Early access to new features", `Save ${money(Math.round((PRICES.monthly * 12 - PRICES.yearly) * 100) / 100)} vs monthly`],
     },
   ];
 
@@ -307,7 +307,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
             <div className="es-head es-price-head">
               <span className="es-eyebrow" data-rv><i />Pricing</span>
               <h2 id="es-pr" data-rv>Cheaper than <em className="ser">one bad trade.</em></h2>
-              <p className="lead" data-rv>Start free, with no card. When you want more, try Pro for {CARD_TRIAL_DAYS} days on the monthly plan, then continue or cancel any time.</p>
+              <p className="lead" data-rv>Start free, with no card. When you want more, try Realm+ for {CARD_TRIAL_DAYS} days on the monthly plan, then continue or cancel any time.</p>
             </div>
             <div className="es-cycle" data-rv>
               <div className="es-seg" role="tablist" aria-label="Billing period" data-cycle={cycle}>
@@ -327,7 +327,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
               </div>
               <div className="es-plan is-pro" style={{ position: "relative" }}>
                 <Garland />
-                <div className="es-plan-top"><span>Pro</span>{/* kept in place but unseen on monthly, so the card does not change size */}<span className={`es-badge${cycle === "yearly" ? " is-on" : ""}`} style={cycle === "yearly" ? undefined : { visibility: "hidden" }}>Best value · Save {YEARLY_SAVING_PCT}%</span></div>
+                <div className="es-plan-top"><span>Realm+</span>{/* kept in place but unseen on monthly, so the card does not change size */}<span className={`es-badge${cycle === "yearly" ? " is-on" : ""}`} style={cycle === "yearly" ? undefined : { visibility: "hidden" }}>Best value · Save {YEARLY_SAVING_PCT}%</span></div>
                 <div className="es-amt"><b>${whole}<small>.{cents}</small></b><span>/ {cycle === "monthly" ? "mo" : "yr"}</span>{cycle === "yearly" && <s>{money(PRICES.monthly * 12)}</s>}</div>
                 <div className="es-stack">
                   {proPlans.map((p) => <p key={p.id} className={`es-plan-sub ${p.id === cycle ? "es-swap" : "es-off"}`}>{p.sub}</p>)}
@@ -335,7 +335,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
                 <div className="es-stack">
                   {proPlans.map((p) => <ul key={p.id} className={p.id === cycle ? "es-swap" : "es-off"}>{p.features.map((f) => <li key={f}><Tick />{f}</li>)}</ul>)}
                 </div>
-                <button className="es-btn es-btn-dark es-btn-block" disabled={loading} onClick={() => onStartTrial(planId)}>{loading ? "Opening checkout…" : "Get Pro"}</button>
+                <button className="es-btn es-btn-dark es-btn-block" disabled={loading} onClick={() => onStartTrial(planId)}>{loading ? "Opening checkout…" : "Get Realm+"}</button>
               </div>
             </div>
             <div className="es-guar-wrap" ref={secRef}>
@@ -353,7 +353,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
                     <li><b>Handled by Creem.</b> Payments are processed by our payment partner, Creem. They handle the transaction and send your receipt.</li>
                     <li><b>Your card never touches us.</b> Card details go straight into the payment partner's checkout. We never see or store them.</li>
                     <li><b>14-day money-back guarantee.</b> Request a full refund within 14 days of your order. It goes back to your original payment method, with no questions about trading results.</li>
-                    <li><b>Cancel any time.</b> From your account settings, and you keep access until the end of the period you paid for. New accounts try Pro free for {CARD_TRIAL_DAYS} days: a card is required, nothing is charged during the trial, and cancelling before it ends costs nothing.</li>
+                    <li><b>Cancel any time.</b> From your account settings, and you keep access until the end of the period you paid for. New accounts try Realm+ free for {CARD_TRIAL_DAYS} days: a card is required, nothing is charged during the trial, and cancelling before it ends costs nothing.</li>
                     <li><b>Your Realm stays private.</b> Encrypted in transit, isolated per account with row-level access control. We do not sell personal data and use no advertising cookies or cross-site tracking.</li>
                   </ul>
                   <p className="es-sec-pop-foot">Run by Sentinel Ltd. · <Link to="/terms">Terms</Link> · <Link to="/privacy">Privacy</Link> · <Link to="/refunds">Refunds</Link></p>

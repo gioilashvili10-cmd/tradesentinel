@@ -37,12 +37,12 @@ function Page() {
         <li>Profit and loss, win rate and average R.</li>
         <li>A calendar of your monthly profit and loss.</li>
         <li>Trade reviews.</li>
-        <li>With Pro: a discipline checklist with streaks, and a breakdown by trading session.</li>
+        <li>With Realm+: a discipline checklist with streaks, and a breakdown by trading session.</li>
       </ul>
       <h2 className="text-xl font-semibold text-foreground">Price</h2>
       <p>
         The free plan has unlimited trades, up to {FREE_ACCOUNT_LIMIT} accounts, analytics, calendar, trade reviews, share cards and
-        cloud sync, with no card required. Pro adds unlimited accounts, the discipline checklist, the session breakdown and the
+        cloud sync, with no card required. Realm+ adds unlimited accounts, the discipline checklist, the session breakdown and the
         appearance studio for {money(PRICES.monthly)} per month or {money(PRICES.yearly)} per year.
       </p>
       <h2 className="text-xl font-semibold text-foreground">How trades get in</h2>

@@ -6,7 +6,7 @@ import { PRICES } from "@/lib/billing";
 import { cn } from "@/lib/utils";
 
 /**
- * The panel shown where a Pro feature is locked (the free plan, or after the welcome trial ends): a pale card floating over a soft,
+ * The panel shown where a Realm+ feature is locked (the free plan, or after the welcome trial ends): a pale card floating over a soft,
  * blurred field, with a raised black key to unlock. `compact` fits inside a dashboard card; the default fills a page.
  */
 export function ProLock({
@@ -23,7 +23,7 @@ export function ProLock({
   className?: string;
 }) {
   const sub = useSubscription();
-  const cta = sub.welcomeTrialEnded ? "Continue with Pro" : "Unlock Pro";
+  const cta = sub.welcomeTrialEnded ? "Continue with Realm+" : "Unlock Realm+";
   const fieldRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const tiltRef = useRef<HTMLDivElement>(null);
@@ -85,7 +85,7 @@ export function ProLock({
               <div aria-hidden className="pg-glare" />
               <div aria-hidden className="pg-medal-shadow" />
               <div aria-hidden className="pg-medal"><Lock className="h-[1.0625rem] w-[1.0625rem]" strokeWidth={2.3} /></div>
-              <span className="pg-chip"><Gem className="h-3 w-3" strokeWidth={2.2} />Pro</span>
+              <span className="pg-chip"><Gem className="h-3 w-3" strokeWidth={2.2} />Realm+</span>
               <h3 className={cn("pg-title mt-4 w-fit max-w-full font-semibold tracking-tight", compact ? "text-[1.3125rem]" : "text-[1.625rem]")} style={{ ["--d" as string]: "120ms" }}>{title}</h3>
               <p className="pg-blurb mt-2 text-[0.90625rem] leading-relaxed" style={{ ["--d" as string]: "260ms" }}>{blurb}</p>
               {points && points.length > 0 && !compact && (
@@ -110,7 +110,7 @@ export function ProLock({
 }
 
 /**
- * Wraps a Pro feature: Pro, lifetime, admin and the card-less welcome trial see the content;
+ * Wraps a Realm+ feature: Realm+, lifetime, admin and the card-less welcome trial see the content;
  * everyone else sees the lock. While the plan is still loading nothing flashes either way.
  */
 export function ProGate({

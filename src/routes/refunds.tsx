@@ -32,9 +32,9 @@ function RefundsPage() {
         Realm subscriptions.
       </p>
 
-      <h2 className="text-xl font-semibold text-foreground">7-day free trial</h2>
+      <h2 className="text-xl font-semibold text-foreground">14-day free trial</h2>
       <p>
-        New accounts can try the monthly Pro plan free for <strong>7 days</strong>. A payment method is
+        New accounts can try the monthly Realm+ plan free for <strong>14 days</strong>. A payment method is
         required to start the trial, nothing is charged during it, and you can cancel before it ends to
         pay nothing. When the trial ends the first monthly payment is taken. You can cancel at any time
         from your account settings.

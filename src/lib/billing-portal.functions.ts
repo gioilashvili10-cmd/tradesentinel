@@ -18,7 +18,7 @@ export const openBillingPortal = createServerFn({ method: "POST" })
       .limit(1)
       .maybeSingle();
     if (error) throw new Error(error.message);
-    if (!sub?.paddle_subscription_id) throw new Error("No subscription found. Start a Pro plan first.");
+    if (!sub?.paddle_subscription_id) throw new Error("No subscription found. Start a Realm+ plan first.");
 
     if (!isCreemCustomer(sub.paddle_customer_id)) throw new Error(`This subscription cannot be managed here. Please write to ${SUPPORT_EMAIL}.`);
 

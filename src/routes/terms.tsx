@@ -102,7 +102,7 @@ function TermsPage() {
 
       <h2 className="text-xl font-semibold text-foreground">6. Payments & subscriptions</h2>
       <p>
-        Payments for Realm Pro are processed by our payment partner, <strong>Creem</strong>{" "}
+        Payments for Realm+ are processed by our payment partner, <strong>Creem</strong>{" "}
         (creem.io), which acts as the merchant of record for your purchase. Payment, billing, tax and
         receipt handling are subject to Creem's own terms, which apply to your purchase alongside these Terms. Paid plans may begin with a free trial where it is
         offered at checkout; a payment method is required and the first charge is made when the trial ends,

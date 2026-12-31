@@ -109,7 +109,7 @@ export const adminListUsers = createServerFn({ method: "GET" })
           proAccessUntil: proUntil,
           hasUsedTrial: Boolean(p?.has_used_trial),
           ...(() => {
-            // card-less 7-day welcome trial (same rule as the app): accounts that never paid, were never granted Pro and are not admins
+            // card-less 7-day welcome trial (same rule as the app): accounts that never paid, were never granted Realm+ and are not admins
             const isAdminUser = (rolesByUser.get(u.id) ?? []).includes("admin");
             const eligible = !isPaid && !isLifetime && !isAdminUser && !s && !proUntil;
             const end = eligible ? welcomeTrialEndMs(u.created_at) : null;

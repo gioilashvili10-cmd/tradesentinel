@@ -14,7 +14,7 @@ const FAQ: { q: string; a: string }[] = [
             },
             {
               q: "How much does Realm cost?",
-              a: `Realm is free to start. The free plan (unlimited trades and up to ${FREE_ACCOUNT_LIMIT} accounts), analytics, calendar, reviews and share cards need no card. Pro adds unlimited accounts, the discipline checklist, the session breakdown and the appearance studio. Pro is ${money(PRICES.monthly)}/month or ${money(PRICES.yearly)}/year, and you can cancel any time. New accounts can try the monthly plan free for ${CARD_TRIAL_DAYS} days (a card is required, and nothing is charged until the trial ends). The final price, including any taxes for your region, is shown in the checkout before you confirm.`,
+              a: `Realm is free to start. The free plan (unlimited trades and up to ${FREE_ACCOUNT_LIMIT} accounts), analytics, calendar, reviews and share cards need no card. Realm+ adds unlimited accounts, the discipline checklist, the session breakdown and the appearance studio. Realm+ is ${money(PRICES.monthly)}/month or ${money(PRICES.yearly)}/year, and you can cancel any time. New accounts can try the monthly plan free for ${CARD_TRIAL_DAYS} days (a card is required, and nothing is charged until the trial ends). The final price, including any taxes for your region, is shown in the checkout before you confirm.`,
             },
             {
               q: "Which markets and instruments does it support?",
@@ -22,7 +22,7 @@ const FAQ: { q: string; a: string }[] = [
             },
             {
               q: "Can I cancel my subscription anytime?",
-              a: "Yes. You can cancel your Pro subscription at any time from Settings → Billing. You keep Pro access until the end of your current billing period, and all your logged trades stay safe in your account.",
+              a: "Yes. You can cancel your Realm+ subscription at any time from Settings → Billing. You keep Realm+ access until the end of your current billing period, and all your logged trades stay safe in your account.",
             },
             {
               q: "What happens to my data if I cancel or downgrade?",

@@ -42,7 +42,7 @@ export const grantProAccess = createServerFn({ method: "POST" })
     if (profile?.id) {
       // a shorter grant must never replace a lifetime one
       if (profile.subscription_tier === "lifetime_pro" && data.duration !== "lifetime") {
-        throw new Error("This user already has Lifetime Pro. Revoke it first if you really want a temporary grant.");
+        throw new Error("This user already has Lifetime Realm+. Revoke it first if you really want a temporary grant.");
       }
       const { error } = await supabaseAdmin
         .from("profiles")

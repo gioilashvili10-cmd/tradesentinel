@@ -47,7 +47,7 @@ export function ManageUserAccess() {
     onSuccess: (res) => {
       const label = DURATION_LABEL[res.duration as Duration];
       if (res.status === "granted") {
-        toast.success(`${label} Pro granted to ${res.email}`);
+        toast.success(`${label} Realm+ granted to ${res.email}`);
       } else {
         toast.success(`${res.email} whitelisted — activates on signup`);
       }
@@ -77,9 +77,9 @@ export function ManageUserAccess() {
           <Crown className="h-5 w-5" />
         </div>
         <div>
-          <h2 className="text-base font-semibold">Grant Pro access</h2>
+          <h2 className="text-base font-semibold">Grant Realm+ access</h2>
           <p className="text-xs text-muted-foreground">
-            Grant Pro access for a fixed duration or lifetime. Lifetime also whitelists new emails.
+            Grant Realm+ access for a fixed duration or lifetime. Lifetime also whitelists new emails.
           </p>
         </div>
       </div>
@@ -121,7 +121,7 @@ export function ManageUserAccess() {
           {grantMut.isPending ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            `Grant ${DURATION_LABEL[duration]} Pro`
+            `Grant ${DURATION_LABEL[duration]} Realm+`
           )}
         </Button>
       </form>

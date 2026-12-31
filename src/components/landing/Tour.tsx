@@ -15,7 +15,7 @@ const TABS: Tab[] = [
     id: "analytics", label: "Analytics",
     title: <>Find the <em>leak.</em></>,
     body: "Every setup, session and mood ranked in real R and real dollars, so what pays and what bleeds stops being a feeling.",
-    bullets: ["Equity curve, win rate, profit factor and average R", "Performance by setup, weekday and tag", "Session breakdown (Pro)", "Weekly and monthly reviews to close the loop"],
+    bullets: ["Equity curve, win rate, profit factor and average R", "Performance by setup, weekday and tag", "Session breakdown (Realm+)", "Weekly and monthly reviews to close the loop"],
     vis: <VisAnalytics />,
   },
   {
@@ -50,7 +50,7 @@ export function Tour() {
         {TABS.map((x, k) => (
           <button key={x.id} role="tab" aria-selected={k === i} className={`lp-tab lp-mono ${k === i ? "is-on" : ""}`} onClick={() => setI(k)}>
             <span className="lp-faint">{String(k + 1).padStart(2, "0")}</span> {x.label}
-            {x.pro && <sup>Pro</sup>}
+            {x.pro && <sup>Realm+</sup>}
           </button>
         ))}
       </div>
@@ -63,7 +63,7 @@ export function Tour() {
               <li key={b} className="lp-dim"><i aria-hidden />{b}</li>
             ))}
           </ul>
-          {t.pro && <p className="lp-mono lp-faint lp-tour-pro">Included in Pro · 7-day free trial for new accounts</p>}
+          {t.pro && <p className="lp-mono lp-faint lp-tour-pro">Included in Realm+ · 14-day free trial on the monthly plan</p>}
         </div>
         <div className="lp-stage lp-tilt">
           <i className="lp-corner tl" /><i className="lp-corner tr" /><i className="lp-corner bl" /><i className="lp-corner br" />

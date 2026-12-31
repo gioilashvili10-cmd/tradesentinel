@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { CARD_TRIAL_DAYS } from "@/lib/billing";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { getBillingEnvironment } from "@/lib/billing";
@@ -66,6 +67,7 @@ async function syncSubscription(sub: any, eventMeta: Record<string, unknown>) {
 
   const periodStart: string | null = sub.current_period_start_date ?? null;
   let periodEnd: string | null = sub.current_period_end_date ?? null;
+  if (status === "trialing" && !periodEnd && periodStart) periodEnd = new Date(new Date(periodStart).getTime() + CARD_TRIAL_DAYS * 86_400_000).toISOString();
   // Over now (cancelled at once, unpaid, paused): access must not run on to the end of a period that will not be paid.
   if (status === "canceled" && (!periodEnd || new Date(periodEnd).getTime() > Date.now())) periodEnd = new Date().toISOString();
   const yearly = meta.plan === "yearly" || sub.product?.billing_period === "every-year";

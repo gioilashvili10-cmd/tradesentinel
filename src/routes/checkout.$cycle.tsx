@@ -14,10 +14,10 @@ export const Route = createFileRoute("/checkout/$cycle")({
   head: () => ({
     meta: [
       { name: "robots", content: "noindex" },
-      { title: "Secure Checkout — Realm Pro" },
-      { name: "description", content: "Complete your Realm Pro subscription securely with supported payment methods." },
-      { property: "og:title", content: "Secure Checkout — Realm Pro" },
-      { property: "og:description", content: "Complete your Realm Pro subscription securely with supported payment methods." },
+      { title: "Secure Checkout — Realm+" },
+      { name: "description", content: "Complete your Realm+ subscription securely with supported payment methods." },
+      { property: "og:title", content: "Secure Checkout — Realm+" },
+      { property: "og:description", content: "Complete your Realm+ subscription securely with supported payment methods." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -84,7 +84,7 @@ function CheckoutPage() {
       ]);
       if (startedRef.current !== cycle) return;
       if (checkout.alreadyActive) {
-        toast.info("Your Pro access is already active.");
+        toast.info("Your Realm+ access is already active.");
         navigate({ to: "/settings", search: { tab: "billing" } as never });
         return;
       }
@@ -116,7 +116,7 @@ function CheckoutPage() {
   const otherCycle = billingCycle === "yearly" ? "monthly" : "yearly";
   const steps = startsWithTrial
     ? [
-        { k: "Today", t: "Free trial starts", d: "Full Pro access. $0.00 charged." },
+        { k: "Today", t: "Free trial starts", d: "Full Realm+ access. $0.00 charged." },
         { k: `Day ${CARD_TRIAL_DAYS}`, t: `${price} / ${per}`, d: "First charge. Cancel any time before it." },
       ]
     : [{ k: "Today", t: `${price} / ${per}`, d: "Billed now. Cancel any time in settings." }];
@@ -139,10 +139,10 @@ function CheckoutPage() {
         {/* Plan summary */}
         <section className="lg:sticky lg:top-10 lg:self-start">
           <div className="flex items-center gap-2 text-[0.6875rem] font-medium uppercase tracking-[0.24em] text-primary">
-            Realm Pro <VerifiedSeal size={19} />
+            Realm+ <VerifiedSeal size={19} />
           </div>
           <h1 className="mt-4 text-[2rem] font-semibold leading-[1.1] tracking-tight sm:text-[2.6rem]">
-            {startsWithTrial ? <>Start your 7-day <span className="text-primary">free trial</span></> : <>Activate <span className="text-primary">Pro</span></>}
+            {startsWithTrial ? <>Start your {CARD_TRIAL_DAYS}-day <span className="text-primary">free trial</span></> : <>Activate <span className="text-primary">Realm+</span></>}
           </h1>
 
           <div className="mt-8 flex items-baseline gap-2">

@@ -127,7 +127,7 @@ function WelcomeInner({ session }: { session: Session }) {
 
             {sub.isWelcomeTrial && (
               <div className="wl-in mt-5 text-[0.71875rem] tracking-[0.04em]" style={{ animationDelay: "1200ms" }}>
-                <span style={{ opacity: 0.45 }}>7 days of Pro are on us. No card needed.</span>
+                <span style={{ opacity: 0.45 }}>Realm+ is on us for now. No card needed.</span>
               </div>
             )}
 

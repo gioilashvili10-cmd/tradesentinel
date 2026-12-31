@@ -60,7 +60,7 @@ function Glow() {
   );
 }
 
-/** Shown once, right after the account is created: the 7-day Pro trial (no card) has started. */
+/** Shown once, right after the account is created: the card-less Realm+ trial has started. */
 export function WelcomeTrialDialog({ open, onClose, endDate, onPlans }: { open: boolean; onClose: () => void; endDate: string | null; onPlans: () => void }) {
   const end = endDate ? new Date(endDate).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "day 7";
   return (
@@ -69,10 +69,10 @@ export function WelcomeTrialDialog({ open, onClose, endDate, onPlans }: { open: 
         <Glow />
         <div className="tsd-body relative px-7 pb-7 pt-9 text-center sm:px-9">
           <div className="tsd-in mx-auto inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-3.5 py-1.5 text-[0.65625rem] font-medium uppercase tracking-[0.24em] text-white/80" style={{ animationDelay: "0ms" }}>
-            <Sparkles className="h-3 w-3" /> Pro trial · No card
+            <Sparkles className="h-3 w-3" /> Realm+ trial · No card
           </div>
           <DialogTitle className="tsd-in tsd-title mt-5 text-[1.75rem] font-semibold leading-[1.12] tracking-[-0.025em] text-white" style={{ animationDelay: "70ms" }}>
-            Your 7 days of Pro<br />have started
+            Your free Realm+ trial<br />has started
           </DialogTitle>
           <DialogDescription className="tsd-in tsd-desc mx-auto mt-3 max-w-[20.625rem] text-[0.8125rem] leading-relaxed text-white/55" style={{ animationDelay: "130ms" }}>
             Everything is unlocked until <span className="font-medium text-white/90">{end}</span>. Nothing is charged and no card is on file.
@@ -103,7 +103,7 @@ export function WelcomeTrialDialog({ open, onClose, endDate, onPlans }: { open: 
             Start exploring <ArrowRight className="h-4 w-4" />
           </button>
           <button type="button" onClick={onPlans} className="tsd-in tsd-alt mt-3 text-[0.78125rem] text-white/45 underline decoration-white/15 underline-offset-4 transition-colors hover:text-white/80" style={{ animationDelay: "560ms" }}>
-            See Pro plans
+            See Realm+ plans
           </button>
         </div>
       </DialogContent>
@@ -111,7 +111,7 @@ export function WelcomeTrialDialog({ open, onClose, endDate, onPlans }: { open: 
   );
 }
 
-/** Shown once when the 7 days are over: continue with Pro, or stay on the free plan. */
+/** Shown once when that trial is over: continue with Realm+, or stay on the free plan. */
 export function TrialEndedDialog({ open, onContinue, onStayFree }: { open: boolean; onContinue: () => void; onStayFree: () => void }) {
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onStayFree(); }}>
@@ -122,16 +122,16 @@ export function TrialEndedDialog({ open, onContinue, onStayFree }: { open: boole
             <Clock className="h-3 w-3" /> Trial ended
           </div>
           <DialogTitle className="tsd-in tsd-title mt-5 text-[1.75rem] font-semibold leading-[1.12] tracking-[-0.025em] text-white" style={{ animationDelay: "70ms" }}>
-            Keep Pro, or stay free
+            Keep Realm+, or stay free
           </DialogTitle>
           <DialogDescription className="tsd-in tsd-desc mx-auto mt-3 max-w-[20.625rem] text-[0.8125rem] leading-relaxed text-white/55" style={{ animationDelay: "130ms" }}>
-            Your 7-day trial is over. Your Realm and all your data stay either way.
+            Your free trial is over. Your Realm and all your data stay either way.
           </DialogDescription>
 
           <div className="tsd-plans mt-6 grid gap-2.5 text-left">
             <div className="tsd-in rounded-2xl border border-white/20 bg-white/[0.06] p-4" style={{ animationDelay: "190ms" }}>
               <div className="flex items-baseline justify-between">
-                <span className="text-[0.84375rem] font-semibold text-white">Pro</span>
+                <span className="text-[0.84375rem] font-semibold text-white">Realm+</span>
                 <span className="text-[0.78125rem] text-white/60"><span className="font-semibold text-white">{money(PRICES.monthly)}</span> / month</span>
               </div>
               <ul className="mt-3 grid gap-1.5">
@@ -155,7 +155,7 @@ export function TrialEndedDialog({ open, onContinue, onStayFree }: { open: boole
             className="tsd-in tsd-cta mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white text-[0.875rem] font-semibold text-black transition-[background-color,transform] duration-200 hover:bg-white/90 active:scale-[0.985]"
             style={{ animationDelay: "320ms" }}
           >
-            Continue with Pro <ArrowRight className="h-4 w-4" />
+            Continue with Realm+ <ArrowRight className="h-4 w-4" />
           </button>
           <button type="button" onClick={onStayFree} className="tsd-in tsd-alt mt-3 text-[0.78125rem] text-white/50 underline decoration-white/15 underline-offset-4 transition-colors hover:text-white/85" style={{ animationDelay: "360ms" }}>
             Stay on the free plan

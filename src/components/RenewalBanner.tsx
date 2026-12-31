@@ -36,14 +36,14 @@ export function RenewalBanner({ onRenew }: { onRenew?: () => void }) {
   const days = sub.daysRemaining ?? 0;
 
   const message = showPastDue
-    ? "Your last payment failed. Update your billing to keep Pro access."
+    ? "Your last payment failed. Update your billing to keep Realm+ access."
     : showExpired
-      ? "Your Pro subscription has expired. Renew now to unlock premium features."
+      ? "Your Realm+ subscription has expired. Renew now to unlock premium features."
       : sub.isTrialing
         ? `Your free trial ends in ${days} day${days === 1 ? "" : "s"}. You'll be charged automatically unless canceled.`
         : sub.cancelAtPeriodEnd
-          ? `Your Pro subscription ends in ${days} day${days === 1 ? "" : "s"}. Reactivate to keep access.`
-          : `Your Pro subscription renews in ${days} day${days === 1 ? "" : "s"}. Manage billing anytime.`;
+          ? `Your Realm+ subscription ends in ${days} day${days === 1 ? "" : "s"}. Reactivate to keep access.`
+          : `Your Realm+ subscription renews in ${days} day${days === 1 ? "" : "s"}. Manage billing anytime.`;
 
   return (
     <div
@@ -64,7 +64,7 @@ export function RenewalBanner({ onRenew }: { onRenew?: () => void }) {
             onClick={onRenew}
             className="btn-3d inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold"
           >
-            Renew Pro
+            Renew Realm+
           </button>
         ) : null}
         <button

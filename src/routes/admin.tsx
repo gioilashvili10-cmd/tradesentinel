@@ -257,7 +257,7 @@ function AdminPage() {
       trialEndingSoon,
       free: users.length - lifetime - paid - granted - trial,
       conv: users.length ? ((lifetime + paid) / users.length) * 100 : 0,
-      // of everyone whose free week is over (or who paid), how many chose Pro
+      // of everyone whose free week is over (or who paid), how many chose Realm+
       trialConv: trialEnded + paid + lifetime > 0 ? ((paid + lifetime) / (trialEnded + paid + lifetime)) * 100 : 0,
       suspended: users.filter((u) => u.isBanned).length,
       unverified: users.filter((u) => !u.emailConfirmed).length,
@@ -438,7 +438,7 @@ function AdminPage() {
   const segs = [
     { key: "free" as const, label: "Free", n: m.free },
     { key: "trial" as const, label: "Trial", n: m.trial },
-    { key: "pro" as const, label: "Pro", n: m.paid },
+    { key: "pro" as const, label: "Realm+", n: m.paid },
     { key: "granted" as const, label: "Granted", n: m.granted },
     { key: "lifetime" as const, label: "Lifetime", n: m.lifetime },
   ];
@@ -455,7 +455,7 @@ function AdminPage() {
     { id: "all", label: "All", n: m.total },
     { id: "free", label: "Free", n: m.free },
     { id: "trial", label: "Trial", n: m.trial },
-    { id: "pro", label: "Pro", n: m.paid },
+    { id: "pro", label: "Realm+", n: m.paid },
     { id: "granted", label: "Granted", n: m.granted },
     { id: "lifetime", label: "Lifetime", n: m.lifetime },
   ];
@@ -538,7 +538,7 @@ function AdminPage() {
           label="On free trial"
           value={m.trial}
           icon={<Sparkles className="h-4 w-4" />}
-          sub={m.trialEndingSoon ? `${m.trialEndingSoon} ending within 48h` : `trial → Pro ${m.trialConv.toFixed(0)}%`}
+          sub={m.trialEndingSoon ? `${m.trialEndingSoon} ending within 48h` : `trial → Realm+ ${m.trialConv.toFixed(0)}%`}
         />
         <AdmKpi
           dark
@@ -729,7 +729,7 @@ function AdminPage() {
                             {u.isLifetime ? (
                               <span className="adm-badge is-life"><Crown />Lifetime</span>
                             ) : u.isPaid ? (
-                              <span className="adm-badge is-pro"><Sparkles />{u.hasGrantedPro ? "Granted" : u.subStatus === "trialing" ? "Card trial" : "Pro"}</span>
+                              <span className="adm-badge is-pro"><Sparkles />{u.hasGrantedPro ? "Granted" : u.subStatus === "trialing" ? "Card trial" : "Realm+"}</span>
                             ) : u.welcomeState === "active" ? (
                               <>
                                 <span className="adm-badge is-trial"><Sparkles />Trial</span>
@@ -922,7 +922,7 @@ function AdminPage() {
         open={paletteOpen}
         onOpenChange={setPaletteOpen}
         commands={commands}
-        users={users.map((u) => ({ id: u.id, email: u.email, name: u.fullName || u.username, plan: u.isLifetime ? "Lifetime" : u.hasGrantedPro ? "Granted" : u.isPaid ? "Pro" : u.welcomeState === "active" ? "Trial" : "Free" }))}
+        users={users.map((u) => ({ id: u.id, email: u.email, name: u.fullName || u.username, plan: u.isLifetime ? "Lifetime" : u.hasGrantedPro ? "Granted" : u.isPaid ? "Realm+" : u.welcomeState === "active" ? "Trial" : "Free" }))}
         onUser={setDetailUserId}
       />
 
@@ -1004,7 +1004,7 @@ function AdminPage() {
             <AlertDialogTitle>{confirmRole?.grant ? "Make this user an admin?" : "Remove admin rights?"}</AlertDialogTitle>
             <AlertDialogDescription>
               {confirmRole?.grant
-                ? <>An admin can see every user, grant or revoke Pro, suspend and delete accounts. Give it only to people you fully trust: <span className="font-semibold text-foreground">{confirmRole?.label}</span>.</>
+                ? <>An admin can see every user, grant or revoke Realm+, suspend and delete accounts. Give it only to people you fully trust: <span className="font-semibold text-foreground">{confirmRole?.label}</span>.</>
                 : <><span className="font-semibold text-foreground">{confirmRole?.label}</span> will lose access to this panel.</>}
             </AlertDialogDescription>
           </AlertDialogHeader>

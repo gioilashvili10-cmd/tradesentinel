@@ -318,7 +318,7 @@ export function OnboardingFlow({ session, restart, test = false, onLeave }: { se
                 <button type="button" className="ob-link" onClick={() => setCreateOpen(true)}>
                   Add your trading account first
                 </button>
-                {sub.isWelcomeTrial && <p className="ob-note">7 days of Pro are on us. No card needed.</p>}
+                {sub.isWelcomeTrial && <p className="ob-note">Realm+ is on us for now. No card needed.</p>}
               </div>
             )}
           </section>

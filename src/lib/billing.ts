@@ -15,12 +15,12 @@ export const YEARLY_PER_MONTH = Math.round((PRICES.yearly / 12) * 100) / 100;
 export const YEARLY_SAVING_PCT = Math.round((1 - PRICES.yearly / (PRICES.monthly * 12)) * 100);
 
 /**
- * From this moment new accounts no longer get the card-less 7-day welcome trial: their 7 days start when they add a card.
+ * From this moment new accounts no longer get the card-less welcome trial: their free days start when they add a card (Realm+ monthly only).
  * Accounts created before it keep what they had.
  */
 export const CARD_TRIAL_FROM = Date.parse("2026-11-27T07:00:00Z");
 /** Most active (non-archived) trading accounts on the free plan. The database enforces the same number. */
 export const FREE_ACCOUNT_LIMIT = 3;
-export const CARD_TRIAL_DAYS = 7;
+export const CARD_TRIAL_DAYS = 14;
 
 export const money = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;

@@ -104,7 +104,7 @@ export function UserMenu({ session }: Props) {
     };
   }, [session.avatarUrl, session.userId]);
 
-  const planLabel = isPro ? (tier === "lifetime_pro" ? "Lifetime" : "Pro") : isWelcomeTrial ? `Trial · ${welcomeDaysLeft ?? 0}d` : "Free";
+  const planLabel = isPro ? (tier === "lifetime_pro" ? "Lifetime" : "Realm+") : isWelcomeTrial ? `Trial · ${welcomeDaysLeft ?? 0}d` : "Free";
 
   const item =
     "group/item gap-3 rounded-lg px-2.5 py-2 text-[0.8125rem] font-medium text-foreground/85 transition-colors focus:bg-foreground/[.06] focus:text-foreground";
@@ -211,14 +211,14 @@ export function UserMenu({ session }: Props) {
               e.preventDefault();
               setOpen(false);
               if (isPro) {
-                toast.success(tier === "lifetime_pro" ? "Lifetime Pro — enjoy!" : "You're on Pro.");
+                toast.success(tier === "lifetime_pro" ? "Lifetime Realm+ — enjoy!" : "You're on Realm+.");
               } else {
                 triggerRenewFlow();
               }
             }}
           >
             <span className={chip}>{isPro ? <Crown className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}</span>
-            <span className="flex-1">{isPro ? "Manage Pro" : isWelcomeTrial ? "Upgrade to Pro" : "Upgrade to Pro"}</span>
+            <span className="flex-1">{isPro ? "Manage Realm+" : isWelcomeTrial ? "Upgrade to Realm+" : "Upgrade to Realm+"}</span>
             {isPro ? (
               <span className="text-[0.625rem] font-medium uppercase tracking-wider text-muted-foreground/70">Active</span>
             ) : null}

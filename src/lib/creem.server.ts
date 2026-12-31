@@ -3,7 +3,7 @@ import { PRICES, CARD_TRIAL_DAYS } from "@/lib/billing";
 /**
  * Creem (payments) — server side only. Checkout opens once BOTH secrets are set in the server environment:
  * CREEM_API_KEY and CREEM_WEBHOOK_SECRET. The keys never reach the browser.
- * Products are looked up by price + period + trial days, so no product ids need to be copied around.
+ * Products are looked up by price + period + trial or not, so no product ids need to be copied around.
  */
 export const SITE_URL = (process.env.SITE_URL || "https://tradesentinel.co").replace(/\/+$/, "");
 
@@ -16,7 +16,7 @@ const apiKey = () => process.env.CREEM_API_KEY?.trim() ?? "";
 export function creemOn(): boolean {
   const key = apiKey();
   if (!key || !process.env.CREEM_WEBHOOK_SECRET?.trim()) return false;
-  // A test-mode key must never open the live site: a free test purchase would hand out real Pro access.
+  // A test-mode key must never open the live site: a free test purchase would hand out real Realm+ access.
   return !key.startsWith("creem_test_") || Boolean(process.env.CREEM_API_URL);
 }
 
@@ -47,7 +47,7 @@ const ENV_PRODUCT: Record<PlanKey, string> = {
 
 const productCache = new Map<PlanKey, { id: string; at: number }>();
 
-/** Is this Creem product the one we sell as `key`? Price, period and trial length decide; the name does not matter. */
+/** Is this Creem product the one we sell as `key`? Price, period and whether it has a trial decide; the name does not matter. */
 function isPlan(p: Record<string, any>, key: PlanKey): boolean {
   return (
     Boolean(p?.id) &&
@@ -56,20 +56,43 @@ function isPlan(p: Record<string, any>, key: PlanKey): boolean {
     p.billing_period === (key === "yearly" ? "every-year" : "every-month") &&
     String(p.currency ?? "").toUpperCase() === "USD" &&
     Number(p.price) === Math.round((key === "yearly" ? PRICES.yearly : PRICES.monthly) * 100) &&
-    (Number(p.trial_period_days) || 0) === (key === "monthly_trial" ? CARD_TRIAL_DAYS : 0)
+    Number(p.trial_period_days) > 0 === (key === "monthly_trial")
   );
 }
 
+const patchProduct = (id: string, change: Record<string, unknown>) =>
+  creemFetch(`/v1/products/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(change), signal: AbortSignal.timeout(4_000) });
+
 /**
- * The owner wants no product picture on the payment form: Creem shows it above the card fields and has no switch for
- * that, so the picture is taken off the product itself. Never stops a sale if it fails.
+ * The trial length the site promises (CARD_TRIAL_DAYS) is written onto the Creem product, so it is set in one place.
+ * If that fails the sale stops: charging sooner than the page says is worse than not selling.
  */
-async function removeImages(id: string): Promise<void> {
-  try {
-    const res = await creemFetch(`/v1/products/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ image_urls: [] }), signal: AbortSignal.timeout(4_000) });
-    if (!res.ok) console.warn("Creem product picture not removed:", id, res.status, (await res.text()).slice(0, 200));
-  } catch (e) {
-    console.warn("Creem product picture not removed:", id, (e as Error).message);
+async function setTrialDays(id: string): Promise<void> {
+  const res = await patchProduct(id, { trial_period_days: CARD_TRIAL_DAYS });
+  const body = await res.text();
+  const days = res.ok ? Number((JSON.parse(body) as { trial_period_days?: number }).trial_period_days) : NaN;
+  if (days !== CARD_TRIAL_DAYS) {
+    console.error("Creem trial length not changed:", id, res.status, body.slice(0, 240));
+    throw new Error("The free trial could not be set up. Please try again later.");
+  }
+}
+
+/**
+ * The owner wants no product picture and no description on the payment form: Creem shows both above the card fields and
+ * has no switch for that, so they are taken off the product itself. Never stops a sale if it fails.
+ */
+async function tidyProduct(p: Record<string, any>): Promise<void> {
+  const changes: Record<string, unknown>[] = [];
+  if (p.image_url || p.image_urls?.length) changes.push({ image_urls: [] });
+  if (String(p.description ?? "").trim()) changes.push({ description: "" });
+  // one at a time: Creem refusing one of them must not keep the other on the form
+  for (const change of changes) {
+    try {
+      const res = await patchProduct(String(p.id), change);
+      if (!res.ok) console.warn("Creem product not tidied:", p.id, Object.keys(change)[0], res.status, (await res.text()).slice(0, 200));
+    } catch (e) {
+      console.warn("Creem product not tidied:", p.id, (e as Error).message);
+    }
   }
 }
 
@@ -93,11 +116,14 @@ export async function resolveProductId(key: PlanKey): Promise<string> {
     if (!json?.pagination?.next_page) break;
   }
 
-  const found = list.find((p) => isPlan(p, key));
+  const candidates = list.filter((p) => isPlan(p, key));
+  // with several trial products, the one that already has the right length
+  const found = candidates.find((p) => key === "monthly_trial" && Number(p.trial_period_days) === CARD_TRIAL_DAYS) ?? candidates[0];
   if (!found) throw new Error(`The ${key.replace("_", " ")} plan was not found in Creem.`);
-  // one visit cleans all three plans, so whichever is opened next is already without a picture
+  if (key === "monthly_trial" && Number(found.trial_period_days) !== CARD_TRIAL_DAYS) await setTrialDays(String(found.id));
+  // one visit cleans all three plans, so whichever is opened next is already clean
   const ours = list.filter((p) => (Object.keys(ENV_PRODUCT) as PlanKey[]).some((k) => isPlan(p, k)));
-  await Promise.all(ours.filter((p) => p.image_url || p.image_urls?.length).map((p) => removeImages(String(p.id))));
+  await Promise.all(ours.map(tidyProduct));
   productCache.set(key, { id: String(found.id), at: Date.now() });
   return String(found.id);
 }

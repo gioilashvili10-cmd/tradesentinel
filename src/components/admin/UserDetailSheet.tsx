@@ -130,10 +130,10 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
   let planName = "Free";
   let planNote = "No subscription";
   if (d) {
-    if (isLifetime) { planName = "Lifetime Pro"; planNote = "No end date"; }
-    else if (hasTempPro) { planName = "Pro · granted"; planNote = `Until ${day(proUntil)}`; }
+    if (isLifetime) { planName = "Lifetime Realm+"; planNote = "No end date"; }
+    else if (hasTempPro) { planName = "Realm+ · granted"; planNote = `Until ${day(proUntil)}`; }
     else if (activeSub) {
-      planName = "Pro · paid";
+      planName = "Realm+ · paid";
       planNote = `${activeSub.cancel_at_period_end ? "Ends" : "Renews"} ${day(activeSub.next_billed_at ?? activeSub.current_period_end)}`;
     } else if (trialActive && wEnd) { planName = "Free trial"; planNote = `Ends ${day(wEnd)} · ${daysLeft(wEnd)} day(s) left`; }
     else if (trialEnded && wEnd) { planNote = `Trial ended ${day(wEnd)}`; }
@@ -214,7 +214,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
                       </SelectContent>
                     </Select>
                     <Button size="sm" className="h-9 px-4" onClick={() => (grantDuration === "lifetime" ? setConfirm("lifetime") : grantMut.mutate())} disabled={grantMut.isPending}>
-                      {grantMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Grant Pro"}
+                      {grantMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Grant Realm+"}
                     </Button>
                   </div>
                 </div>
@@ -318,7 +318,7 @@ export function UserDetailSheet({ userId, open, onOpenChange }: { userId: string
       <AlertDialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{confirm === "revoke" ? "Revoke Pro access?" : "Grant Lifetime Pro?"}</AlertDialogTitle>
+            <AlertDialogTitle>{confirm === "revoke" ? "Revoke Realm+ access?" : "Grant Lifetime Realm+?"}</AlertDialogTitle>
             <AlertDialogDescription>
               {confirm === "revoke"
                 ? "The user goes back to the Free plan right away, and any active paid subscription is cancelled immediately."

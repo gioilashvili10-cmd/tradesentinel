@@ -64,7 +64,6 @@ export function PricingModal({
   const [pickedCycle, setCycle] = useState<Cycle>("yearly");
   const sub = useSubscription();
   const session = getSession();
-  // New accounts get 7 days free on the monthly plan (card required); the yearly plan has no trial.
 
   // Never leave the spinner running: reset it whenever the dialog closes, and
   // the moment access is confirmed (webhook landed) close the dialog outright.
@@ -94,12 +93,12 @@ export function PricingModal({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-sm border-white/10 bg-background/95 p-8 text-center backdrop-blur-xl">
           <DialogHeader className="items-center text-center">
-            <div className="text-[0.6875rem] font-medium uppercase tracking-[0.24em] text-primary">Pro</div>
-            <DialogTitle className="mt-2 text-2xl font-semibold tracking-tight">You're on Pro</DialogTitle>
+            <div className="text-[0.6875rem] font-medium uppercase tracking-[0.24em] text-primary">Realm+</div>
+            <DialogTitle className="mt-2 text-2xl font-semibold tracking-tight">You're on Realm+</DialogTitle>
             <DialogDescription className="mt-1">
               {sub.isLifetime
                 ? "Lifetime access — all premium features unlocked forever."
-                : "Your Pro subscription is active. Thanks for supporting Realm."}
+                : "Your Realm+ subscription is active. Thanks for supporting Realm."}
             </DialogDescription>
           </DialogHeader>
         </DialogContent>
@@ -116,7 +115,7 @@ export function PricingModal({
       }
     : {};
 
-  // The server puts returning users (trial already used) on monthly Pro only, so never offer them yearly.
+  // The server puts returning users (trial already used) on monthly Realm+ only, so never offer them yearly.
   const cycle: Cycle = pickedCycle;
   const yearly = cycle === "yearly";
   const trialEligible = sub.cardTrialEligible && !yearly;
@@ -136,7 +135,7 @@ export function PricingModal({
         <div className="relative px-7 pb-7 pt-10 sm:px-10">
           <DialogHeader className="items-center space-y-0 text-center">
             <div className="pm-in flex items-center gap-2 text-[0.65625rem] font-medium uppercase tracking-[0.3em] text-white/60" style={{ ["--d" as string]: "60ms" }}>
-              Realm Pro <VerifiedSeal size={16} />
+              Realm+ <VerifiedSeal size={16} />
             </div>
             <DialogTitle className="pm-in mt-4 text-[1.75rem] font-semibold leading-tight tracking-[-0.02em]" style={{ ["--d" as string]: "110ms" }}>
               {forced ? "Choose your plan" : "Unlock everything"}
@@ -144,12 +143,12 @@ export function PricingModal({
             <DialogDescription className="pm-in mt-2.5 max-w-[20rem] text-[0.8125rem] leading-relaxed text-white/55" style={{ ["--d" as string]: "160ms" }}>
               {forced
                 ? sub.cardTrialEligible
-                  ? "A Pro plan is required to open your Realm. Start with 7 days free on the monthly plan."
-                  : "A Pro plan is required to open your Realm."
+                  ? `Realm+ is required to open your Realm. Start with ${CARD_TRIAL_DAYS} days free on the monthly plan.`
+                  : "Realm+ is required to open your Realm."
                 : trialEligible
-                  ? "7 days free. Cancel any time."
+                  ? `${CARD_TRIAL_DAYS} days free. Cancel any time.`
                   : sub.welcomeTrialEnded
-                  ? "Your free trial ended. Continue with Pro, or stay on the free plan."
+                  ? "Your free trial ended. Continue with Realm+, or stay on the free plan."
                   : "Everything unlocked. Cancel any time."}
             </DialogDescription>
           </DialogHeader>
@@ -174,7 +173,7 @@ export function PricingModal({
             </div>
             <div className="mt-2.5 text-[0.78125rem] text-white/45">
               {yearly ? `That's ${money(YEARLY_PER_MONTH)} a month, billed once a year` : "Billed monthly"}
-              {trialEligible ? " · after your free week, card required" : ""}
+              {trialEligible ? " · after your free trial, card required" : ""}
             </div>
           </div>
 
