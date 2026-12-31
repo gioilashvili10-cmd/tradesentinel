@@ -254,27 +254,47 @@ const QUOTES: Array<{ id: string; sym: string; label: string; name: string; kind
   { id: "tsla", sym: "TSLA", label: "TSLA", name: "Tesla", kind: "stock" },
 ];
 
-async function oneQuote(q: (typeof QUOTES)[number]): Promise<Quote | null> {
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(q.sym)}?range=1d&interval=5m&includePrePost=true`;
+type YahooChart = { meta?: Record<string, number | undefined>; timestamp?: number[]; indicators?: { quote?: Array<{ close?: (number | null)[] }> } };
+type Point = { t: number; c: number };
+
+async function yahooChart(sym: string, range: "1d" | "5d"): Promise<YahooChart | null> {
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=${range}&interval=5m&includePrePost=true`;
   const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" }, signal: AbortSignal.timeout(12_000) });
   if (!res.ok) return null;
-  const json = (await res.json()) as {
-    chart?: { result?: Array<{ meta?: Record<string, number | undefined>; timestamp?: number[]; indicators?: { quote?: Array<{ close?: (number | null)[] }> } }> };
-  };
-  const r = json.chart?.result?.[0];
-  if (!r?.meta) return null;
+  const json = (await res.json()) as { chart?: { result?: YahooChart[] } };
+  return json.chart?.result?.[0] ?? null;
+}
+
+function points(r: YahooChart): Point[] {
   const ts = r.timestamp ?? [];
-  const closes = r.indicators?.quote?.[0]?.close ?? [];
-  const pts: Array<{ t: number; c: number }> = [];
-  closes.forEach((c, i) => {
+  const pts: Point[] = [];
+  (r.indicators?.quote?.[0]?.close ?? []).forEach((c, i) => {
     if (c != null && Number.isFinite(c) && c > 0 && ts[i]) pts.push({ t: ts[i] * 1000, c });
   });
+  return pts;
+}
+
+/** The last 24 hours that traded, out of the past few days: what the line shows while "today" has no candles. */
+async function lastTraded(sym: string): Promise<Point[]> {
+  const r = await yahooChart(sym, "5d").catch(() => null);
+  const all = r ? points(r) : [];
+  const newest = all[all.length - 1]?.t ?? 0;
+  return all.filter((p) => p.t > newest - 24 * 3_600_000);
+}
+
+async function oneQuote(q: (typeof QUOTES)[number]): Promise<Quote | null> {
+  const r = await yahooChart(q.sym, "1d");
+  if (!r?.meta) return null;
+  const pts = points(r);
+  // the source sometimes has the price but no candles for the day yet (or at all): the line must not go blank
+  const line = pts.length >= 2 ? pts : await lastTraded(q.sym);
   const price = r.meta.regularMarketPrice ?? pts[pts.length - 1]?.c;
   const prev = r.meta.chartPreviousClose ?? r.meta.previousClose;
   if (!price || !prev || !(price > 0) || !(prev > 0)) return null;
   const vals = pts.map((p) => p.c);
-  const step = Math.max(1, Math.ceil(vals.length / 40));
-  const spark = vals.filter((_, i) => i % step === 0 || i === vals.length - 1);
+  const drawn = line.map((p) => p.c);
+  const step = Math.max(1, Math.ceil(drawn.length / 40));
+  const spark = drawn.filter((_, i) => i % step === 0 || i === drawn.length - 1);
   const hi = Math.max(r.meta.regularMarketDayHigh ?? 0, ...vals, price);
   const lo = Math.min(r.meta.regularMarketDayLow ?? Infinity, ...vals, price);
   return {
@@ -288,7 +308,7 @@ async function oneQuote(q: (typeof QUOTES)[number]): Promise<Quote | null> {
     hi,
     lo,
     spark,
-    ts: pts[pts.length - 1]?.t ?? (r.meta.regularMarketTime ? r.meta.regularMarketTime * 1000 : Date.now()),
+    ts: line[line.length - 1]?.t ?? (r.meta.regularMarketTime ? r.meta.regularMarketTime * 1000 : Date.now()),
   };
 }
 
