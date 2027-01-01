@@ -295,6 +295,7 @@ export function LightLanding({ signedIn, faq, freeAccountLimit, pendingPlan, onS
               </div>
               {/* announced, not sold yet: no promises beyond Realm+, and no way to pay for it */}
               <div className="es-plan is-elite" style={{ position: "relative" }}>
+                <Garland />
                 <Gifts />
                 <div className="es-plan-top"><span>Realm Elite</span></div>
                 <div className="es-amt"><b>${eliteWhole}<small>.{eliteCents}</small></b><span>/ mo</span></div>
