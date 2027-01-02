@@ -1,7 +1,7 @@
 /**
  * A new account's first sight of the dashboard: light slides over the Realm mark, its middle opens like a door, we fly
  * through it down openings of its own shape in the same matte black, and straight on into the dashboard, whose pieces
- * come at us out of the far end while the mark unrolls into the top bar (ending.ts). A click or any key skips it.
+ * come at us out of the far end while the mark unrolls into the top bar (ending.ts). A click skips it, and only a click: keys are how people zoom or go full screen while it plays.
  * The 3D part is a video (video.ts); what happens on the page itself is done live.
  */
 import { releaseScreen } from "@/lib/introFilm";
@@ -43,7 +43,6 @@ export function playIntro(onArrive: (skipped: boolean) => void, onDone: () => vo
     over = true;
     cancelAnimationFrame(frame);
     timers.forEach(window.clearTimeout);
-    window.removeEventListener("keydown", skip, true);
     ending.dispose();
     root.remove();
     video.pause();
@@ -57,8 +56,7 @@ export function playIntro(onArrive: (skipped: boolean) => void, onDone: () => vo
     arrive(true);
     onDone();
   };
-  root.addEventListener("pointerdown", skip);
-  window.addEventListener("keydown", skip, true);
+  root.addEventListener("click", skip); // the main button or a tap
   timers.push(window.setTimeout(() => { if (!started) skip(); }, LOAD_LIMIT));
 
   // The clock is the video's own until the ending begins, so the two cannot drift; from there it is the page's.
