@@ -46,6 +46,12 @@ export const IslandDashboard = make("dash", {
   ),
 });
 
+/** a pie with one slice drawn out of it */
+export const IslandStatistics = make("stats", {
+  shape: <path d="M11 4.6A8.4 8.4 0 1 0 19.4 13H11z" />,
+  over: <path d="M14 2.8A7.4 7.4 0 0 1 21.2 10H14z" {...ink(1.2)} fill="currentColor" />,
+});
+
 /** one big pencil */
 export const IslandLog = make("log", {
   shape: <path d="M15 4.1a3 3 0 0 1 4.3 0l.7.7a3 3 0 0 1 0 4.3L9.7 19.4 4 21a.8.8 0 0 1-1-1l1.6-5.7z" />,
@@ -170,6 +176,7 @@ export const IslandPulse = make("pulse", {
 export const ISLAND_ICONS: Record<string, ReturnType<typeof make>> = {
   "/pulse": IslandPulse,
   "/dashboard": IslandDashboard,
+  "/statistics": IslandStatistics,
   "/log": IslandLog,
   "/calendar": IslandCalendar,
   "/news": IslandNews,

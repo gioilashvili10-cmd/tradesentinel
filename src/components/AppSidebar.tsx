@@ -5,7 +5,7 @@ import { GalaxyIcon } from "@/components/icons/GalaxyIcon";
 import { memo, useMemo } from "react";
 import {
   CalendarDays, Newspaper, FlaskConical,
-  LayoutDashboard,
+  ChartPie, LayoutDashboard,
   ListChecks,
 
   PencilLine,
@@ -28,6 +28,7 @@ import {
 
 const items = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
+  { title: "Statistics", url: "/statistics", icon: ChartPie },
   { title: "Log Trade", url: "/log", icon: PencilLine },
   { title: "Calendar", url: "/calendar", icon: CalendarDays },
   { title: "News", url: "/news", icon: Newspaper },

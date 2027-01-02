@@ -4,11 +4,12 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { GalaxyIcon } from "@/components/icons/GalaxyIcon";
 import { ISLAND_ICONS } from "@/components/icons/IslandIcons";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { CalendarDays, Newspaper, FlaskConical, LayoutDashboard, ListChecks, NotebookPen, PencilLine, PenTool, ShieldCheck } from "lucide-react";
+import { CalendarDays, Newspaper, FlaskConical, ChartPie, LayoutDashboard, ListChecks, NotebookPen, PencilLine, PenTool, ShieldCheck } from "lucide-react";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 
 const items = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
+  { title: "Statistics", url: "/statistics", icon: ChartPie },
   { title: "Log Trade", url: "/log", icon: PencilLine },
   { title: "Calendar", url: "/calendar", icon: CalendarDays },
   { title: "News", url: "/news", icon: Newspaper },

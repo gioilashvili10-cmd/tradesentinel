@@ -34,6 +34,7 @@ const D: Record<string, { ka: string; ru: string }> = {
   "Log Trade": { ka: "ტრეიდის ჩაწერა", ru: "Записать сделку" },
   "Calendar": { ka: "კალენდარი", ru: "Календарь" },
   "News": { ka: "სიახლეები", ru: "Новости" },
+  "Statistics": { ka: "სტატისტიკა", ru: "Статистика" },
   "Backtest": { ka: "ბექტესტი", ru: "Бэктест" },
   "Discipline": { ka: "დისციპლინა", ru: "Дисциплина" },
   "Reviews": { ka: "მიმოხილვები", ru: "Обзоры" },

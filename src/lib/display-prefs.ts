@@ -20,9 +20,10 @@ export const NUM_FONTS: { id: NumFontId; name: string; stack: string | null; wei
   { id: "fraunces", name: "Fraunces", stack: '"Fraunces", "Times New Roman", serif', weight: 600 },
 ];
 
-export type PageKey = "dashboard" | "log" | "calendar" | "discipline" | "reviews" | "trade";
+export type PageKey = "dashboard" | "statistics" | "log" | "calendar" | "discipline" | "reviews" | "trade";
 export const PAGES: { key: PageKey; label: string; path: string }[] = [
   { key: "dashboard", label: "Dashboard", path: "/dashboard" },
+  { key: "statistics", label: "Statistics", path: "/statistics" },
   { key: "log", label: "Log Trade", path: "/log" },
   { key: "calendar", label: "Calendar", path: "/calendar" },
   { key: "discipline", label: "Discipline", path: "/discipline" },

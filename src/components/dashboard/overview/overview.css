@@ -77,6 +77,13 @@ html.light-canvas .db-wrap .premium-card.db-card { --card-shadow-hover: var(--ca
 @container (min-width: 64rem) {
   .db-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.48fr) minmax(0, 1fr); grid-template-areas: "radar traj play" "news recent recent"; }
 }
+/* the statistics page: the same cards without the news and the recent trades */
+@container (min-width: 44rem) {
+  .db-grid.db-grid-stats { grid-template-areas: "traj traj" "radar play"; }
+}
+@container (min-width: 64rem) {
+  .db-grid.db-grid-stats { grid-template-areas: "radar traj play"; }
+}
 /* beside another card, a long list of strategies scrolls inside the playbook and does not make the row taller */
 @container (min-width: 44rem) {
   .db-play .db-strats { flex: 1 1 0; min-height: 7.25rem; overflow-y: auto; align-content: start; scrollbar-width: thin; }

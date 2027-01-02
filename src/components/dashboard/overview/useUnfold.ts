@@ -11,14 +11,15 @@ const STEP = 90; // between one card and the next
  * Brings the dashboard in: the cards rise in, each as it first comes into view; for a brand-new account the opening
  * film (intro/) plays before them.
  * Until then CSS keeps a card out of sight (see "arrival" in overview.css).
+ * `opening: false` for other pages that show these cards: the film belongs to the dashboard and stays queued for it.
  */
-export function useUnfold(wrap: RefObject<HTMLElement | null>, still = false) {
+export function useUnfold(wrap: RefObject<HTMLElement | null>, still = false, opening = true) {
   useLayoutEffect(() => {
     const root = wrap.current;
     if (!root || still) return; // a still copy (the Appearance preview) must not take the film or wait to be seen
     const cards = Array.from(root.querySelectorAll<HTMLElement>(".db-card"));
     const uid = getActiveUserId();
-    const film = !!uid && takeFilm(uid); // queued by onboarding, for a new account only
+    const film = opening && !!uid && takeFilm(uid); // queued by onboarding, for a new account only
     if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       cards.forEach((c) => { c.dataset.unfold = "done"; });
       releaseScreen();
@@ -72,5 +73,5 @@ export function useUnfold(wrap: RefObject<HTMLElement | null>, still = false) {
       timers.forEach(window.clearTimeout);
       cards.forEach((c) => { if (c.dataset.unfold) c.dataset.unfold = "done"; });
     };
-  }, [wrap, still]);
+  }, [wrap, still, opening]);
 }
