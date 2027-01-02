@@ -298,14 +298,14 @@ function LogTradePage() {
       />
 
       <div
-        className={`relative mx-auto w-full ${view === "split" ? "max-w-[100rem]" : "max-w-7xl"} px-4 py-5 pb-28 sm:px-6 md:pb-8 transition-all duration-500 ease-out ${
+        className={`relative mx-auto w-full ${view === "split" ? "max-w-[112rem] lg:!px-3" : "max-w-7xl"} px-4 py-5 pb-28 sm:px-6 md:pb-8 transition-all duration-500 ease-out ${
           mounted
             ? "opacity-100 translate-y-0"
             : "opacity-0 translate-y-4"
         }`}
       >
         {/* Header: title, outcome filters, search and the view switch */}
-        <div className="tl tl-top" data-grid={view === "grid" || undefined}>
+        <div className="tl tl-top" data-grid={view === "grid" || undefined} data-split={view === "split" || undefined}>
           <div className="tl-titlerow">
             <h1>
               Trade Log <span>• {trades.length} {view === "grid" ? (trades.length === 1 ? "Entry" : "Entries") : trades.length === 1 ? "trade" : "trades"}</span>

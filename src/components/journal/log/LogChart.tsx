@@ -141,8 +141,8 @@ export function LogChart({ trade, bars, from, to, entryT, exitT, entry, exit, qt
   const narrow = width > 0 && width < 560;
   // the small chart stays bare: the tools come out with the pencil, or in full screen
   const rail = full && (railOn ?? !narrow); // the small chart is for looking: every tool is in the big view
-  // candles thinner than about 4px lose their bodies: the opening size follows the trade's length and the chart's width
-  const room = Math.max(40, ((width || 800) - 74 - (rail ? 40 : 0)) / 4.5);
+  // candles under about 7px are hard to read: the opening size follows the trade's length and the chart's width
+  const room = Math.max(40, ((width || 800) - 74 - (rail ? 40 : 0)) / 7);
   // only the sizes these candles can build: nothing finer than they are
   const base = useMemo(() => baseIntervalMin(bars), [bars]);
   const frames = useMemo(() => FRAMES.filter((m) => m >= base && m % base === 0 && (m < 1440 || base >= 1440)), [base]);
