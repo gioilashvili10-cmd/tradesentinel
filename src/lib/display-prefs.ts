@@ -49,21 +49,13 @@ export const SCORE_STYLES: { id: ScoreStyle; name: string; hint: string }[] = [
   { id: "minimal", name: "Minimal", hint: "Type + hairlines" },
 ];
 
-export type CardStyle = "crystal" | "droplet" | "frost" | "glass" | "liquid" | "obsidian" | "aurora" | "quiet" | "clean" | "solid" | "outline" | "elevated" | "tinted";
+export type CardStyle = "elevated" | "crystal" | "droplet";
+/** The look everyone has until they pick another one. It is also where a choice that no longer exists falls back to. */
+export const DEFAULT_CARD_STYLE: CardStyle = "elevated";
 export const CARD_STYLES: { id: CardStyle; name: string; hint: string }[] = [
+  { id: "elevated", name: "Classic", hint: "Lit edge, depth" },
   { id: "crystal", name: "Crystal", hint: "Frosted glass, hairline edge" },
   { id: "droplet", name: "Droplet", hint: "Clear water, bends the photo" },
-  { id: "frost", name: "Frosted", hint: "Glass over your photo" },
-  { id: "glass", name: "Glass", hint: "Themed glow" },
-  { id: "liquid", name: "Liquid", hint: "iOS liquid glass" },
-  { id: "obsidian", name: "Obsidian", hint: "Polished stone" },
-  { id: "aurora", name: "Aurora", hint: "Light bleed" },
-  { id: "quiet", name: "Quiet", hint: "Minimal, no lines" },
-  { id: "clean", name: "Clean", hint: "Flat hairline" },
-  { id: "solid", name: "Solid", hint: "Soft filled tile" },
-  { id: "elevated", name: "Elevated", hint: "Lit edge, depth" },
-  { id: "outline", name: "Outline", hint: "Line only" },
-  { id: "tinted", name: "Tinted", hint: "Theme whisper" },
 ];
 
 /** How much a card moves when the pointer is over it. "soft" is the calm default. */
@@ -78,7 +70,7 @@ export type CardDepth = "flat" | "subtle" | "elevated";
 export type Density = "compact" | "comfortable" | "spacious";
 
 export interface DisplayPrefs {
-  /** Surface of every card: themed glass (default) or flat clean. */
+  /** Surface of every card. */
   cardStyle: CardStyle;
   /** Hover animation of cards. */
   cardMotion: CardMotion;
@@ -107,8 +99,8 @@ export interface DisplayPrefs {
 export type PnlInk = "green" | "violet" | "black"; // "violet" is shown as Indigo
 
 const KEY = "ts:display-prefs:v1";
-/* Default look for everyone who has not chosen their own: solid tiles, still cards, badge win rate, segment tiles, radar score. */
-const DEFAULTS: DisplayPrefs = { cardFrost: 0, cardDepth: "subtle", density: "comfortable", sideDocks: true, barOpen: false, numFontAll: "default", numFonts: {}, winRateStyle: "badge", statStyle: "segments", cardStyle: "solid", cardMotion: "off", scoreStyle: "radar", pnlInk: "green" };
+/* Default look for everyone who has not chosen their own: classic cards, no hover movement, badge win rate, segment tiles, radar score. */
+const DEFAULTS: DisplayPrefs = { cardFrost: 0, cardDepth: "subtle", density: "comfortable", sideDocks: true, barOpen: false, numFontAll: "default", numFonts: {}, winRateStyle: "badge", statStyle: "segments", cardStyle: DEFAULT_CARD_STYLE, cardMotion: "off", scoreStyle: "radar", pnlInk: "green" };
 const EVT = "ts:display-prefs-change";
 
 const fontIds = new Set(NUM_FONTS.map((f) => f.id));

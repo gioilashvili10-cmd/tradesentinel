@@ -92,14 +92,13 @@ export function DisplayPrefsApplier() {
   }, []);
 
   // Liquid glass: real edge refraction (Chromium browsers only; elsewhere it stays the plain frosted look).
-  const lens = ["liquid", "droplet"].includes(prefs.cardStyle) || pathname.startsWith("/settings");
+  const lens = prefs.cardStyle === "droplet" || pathname.startsWith("/settings");
   useEffect(() => (lens ? startLiquidLens() : undefined), [lens]);
 
   // Layout effect: the look is on <html> before the browser paints, so nothing flashes in the default style first.
   useLayoutEffect(() => {
     const root = document.documentElement;
-    if (prefs.cardStyle !== "glass") root.setAttribute("data-cards", prefs.cardStyle);
-    else root.removeAttribute("data-cards");
+    root.setAttribute("data-cards", prefs.cardStyle);
     root.setAttribute("data-motion", prefs.cardMotion);
     root.classList.toggle("pnl-ink-black", prefs.pnlInk === "black");
     root.classList.toggle("pnl-ink-violet", prefs.pnlInk === "violet");

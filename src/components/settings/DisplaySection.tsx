@@ -1,6 +1,6 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MetricCard } from "@/components/journal/MetricCard";
-import { CARD_MOTIONS, CARD_STYLES, NUM_FONTS, PAGES, useDisplayPrefs, type NumFontId, type PageKey } from "@/lib/display-prefs";
+import { CARD_MOTIONS, CARD_STYLES, DEFAULT_CARD_STYLE, NUM_FONTS, PAGES, useDisplayPrefs, type NumFontId, type PageKey } from "@/lib/display-prefs";
 import { cn } from "@/lib/utils";
 
 /** Appearance window: number fonts, card styles and card animation. */
@@ -76,10 +76,13 @@ export function CardStyles() {
           const on = prefs.cardStyle === c.id;
           return (
             <button key={c.id} type="button" onClick={() => update({ cardStyle: c.id })} aria-pressed={on} className={cn("aps-tile", on && "is-on")}>
-              <div className="cs-stage pointer-events-none" data-cards={c.id === "glass" ? undefined : c.id}>
+              <div className="cs-stage pointer-events-none" data-cards={c.id}>
                 <MetricCard label="Net P/L" value="$4,820" sub="All-time" tone="positive" />
               </div>
-              <span className="aps-tile-name">{c.name}</span>
+              <span className="aps-tile-name">
+                {c.name}
+                {c.id === DEFAULT_CARD_STYLE && <small className="ml-1.5 text-[0.6875rem] font-medium opacity-55">Default</small>}
+              </span>
             </button>
           );
         })}
