@@ -257,8 +257,8 @@ const QUOTES: Array<{ id: string; sym: string; label: string; name: string; kind
 type YahooChart = { meta?: Record<string, number | undefined>; timestamp?: number[]; indicators?: { quote?: Array<{ close?: (number | null)[] }> } };
 type Point = { t: number; c: number };
 
-async function yahooChart(sym: string, range: "1d" | "5d"): Promise<YahooChart | null> {
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=${range}&interval=5m&includePrePost=true`;
+async function yahooChart(sym: string, range: "1d" | "5d" | "1mo", interval: "5m" | "60m" = "5m", host = "query1"): Promise<YahooChart | null> {
+  const url = `https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=${range}&interval=${interval}&includePrePost=true`;
   const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" }, signal: AbortSignal.timeout(12_000) });
   if (!res.ok) return null;
   const json = (await res.json()) as { chart?: { result?: YahooChart[] } };
@@ -274,12 +274,20 @@ function points(r: YahooChart): Point[] {
   return pts;
 }
 
-/** The last 24 hours that traded, out of the past few days: what the line shows while "today" has no candles. */
+/**
+ * The latest stretch that traded, however long ago: what the line shows while "today" has no candles.
+ * Counted in candles, not hours: over a weekend or holiday the source can add one lone price stamped long after the last
+ * session, and "the 24 hours before the newest point" would then hold nothing else. The second try (longer range, other
+ * host) is for when the first comes back empty or is refused.
+ */
 async function lastTraded(sym: string): Promise<Point[]> {
-  const r = await yahooChart(sym, "5d").catch(() => null);
-  const all = r ? points(r) : [];
-  const newest = all[all.length - 1]?.t ?? 0;
-  return all.filter((p) => p.t > newest - 24 * 3_600_000);
+  const tries = [["5d", "5m", "query1", 288], ["1mo", "60m", "query2", 120]] as const;
+  for (const [range, interval, host, count] of tries) {
+    const r = await yahooChart(sym, range, interval, host).catch(() => null);
+    const pts = r ? points(r) : [];
+    if (pts.length >= 2) return pts.slice(-count);
+  }
+  return [];
 }
 
 async function oneQuote(q: (typeof QUOTES)[number]): Promise<Quote | null> {
@@ -324,7 +332,12 @@ export const getMarketPulse = createServerFn({ method: "GET" })
     const settled = await Promise.allSettled(QUOTES.map((q) => oneQuote(q)));
     const fresh = settled.map((s) => (s.status === "fulfilled" ? s.value : null));
     // keep the last good value for any symbol that failed this round, so one flaky request never blanks a row
-    const quotes = QUOTES.map((q, i) => fresh[i] ?? qCache?.quotes.find((x) => x.id === q.id) ?? null).filter((x): x is Quote => !!x);
+    const quotes = QUOTES.map((q, i) => {
+      const next = fresh[i], old = qCache?.quotes.find((x) => x.id === q.id);
+      // a round that got the price but no candles keeps the line already drawn
+      if (next && next.spark.length < 2 && old && old.spark.length >= 2) return { ...next, spark: old.spark };
+      return next ?? old ?? null;
+    }).filter((x): x is Quote => !!x);
     if (!quotes.length) return { ok: false as const, error: "quotes_unavailable" as const };
     qCache = { at: now, quotes };
     return { ok: true as const, quotes, at: now };
