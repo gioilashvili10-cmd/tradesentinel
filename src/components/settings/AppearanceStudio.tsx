@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type CSSProperties, type MutableRefObject,
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { CaseSensitive, Check, Image as ImageIcon, Layers, Loader2, Palette, Pipette, RotateCcw, X } from "lucide-react";
 import { ProGate } from "@/components/ProGate";
-import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { AppearancePreview } from "@/components/settings/AppearancePreview";
 import { BackgroundMediaSection } from "@/components/settings/BackgroundMediaSection";
@@ -13,8 +12,8 @@ import { clearAppBg, setAppBgQuality, setAppBgTemplate, setAppBgUrl, updateAppBg
 import { tuckIsland } from "@/lib/island-tuck";
 import { createPortal } from "react-dom";
 import { Toaster } from "@/components/ui/sonner";
-import { CARD_RADIUS, applyDisplayPrefs, getDisplayPrefs, saveDisplayPrefs, useDisplayDirty, useDisplayPrefs, type DisplayPrefs } from "@/lib/display-prefs";
-import { CLASSIC_DARK_LOOK, FROST_LOOK, canvasPatch, luminance, useThemePreferences, type ThemePrefs } from "@/lib/theme-preferences";
+import { applyDisplayPrefs, getDisplayPrefs, saveDisplayPrefs, useDisplayDirty, useDisplayPrefs, type DisplayPrefs } from "@/lib/display-prefs";
+import { CLASSIC_DARK_LOOK, FROST_LOOK, canvasPatch, useThemePreferences, type ThemePrefs } from "@/lib/theme-preferences";
 import { cn } from "@/lib/utils";
 import "./appearance-studio.css";
 
@@ -109,24 +108,6 @@ function Segments<T extends string>({ label, value, options, onChange }: { label
   );
 }
 
-/** How round the corners of every card are. */
-function CardShape() {
-  const { prefs: look, update } = useDisplayPrefs();
-  const { prefs: theme } = useThemePreferences();
-  // where the thumb rests while untouched: the light look rounds its cards far more than the dark one
-  const own = luminance(theme.bgColor) > 0.45 ? 32 : 14;
-  return (
-    <>
-      <Line title="Card corner roundness" desc={`${CARD_RADIUS.min}px to ${CARD_RADIUS.max}px`}>
-        <div className="aps-slide">
-          <Slider min={CARD_RADIUS.min} max={CARD_RADIUS.max} step={1} value={[look.cardRadius || own]} onValueChange={(v) => update({ cardRadius: v[0] })} aria-label="Card corner roundness" />
-          <output>{look.cardRadius ? `${look.cardRadius}px` : "Auto"}</output>
-        </div>
-      </Line>
-    </>
-  );
-}
-
 /* ---------- sections ---------- */
 
 function ColoursSection() {
@@ -150,9 +131,6 @@ function ColoursSection() {
         })}
       </div>
 
-      <h4 className="aps-sub">Card style & design</h4>
-      <CardShape />
-
       <h4 className="aps-sub">Fine-tune colours</h4>
       <Colour title="Interface" desc="Outlines, chart frames, navigation" value={prefs.uiAccent} presets={ACCENTS} onChange={(uiAccent) => setPrefs({ uiAccent })} />
       <Colour title="Buttons" desc="Main action buttons" value={prefs.btnAccent} presets={BUTTONS} onChange={(btnAccent) => setPrefs({ btnAccent })} />
@@ -168,12 +146,7 @@ function ColoursSection() {
 }
 
 function CardsSection() {
-  return (
-    <>
-      <CardShape />
-      <CardStyles />
-    </>
-  );
+  return <CardStyles />;
 }
 
 function TypeSection() {

@@ -103,14 +103,7 @@ export function DisplayPrefsApplier() {
     root.setAttribute("data-motion", prefs.cardMotion);
     root.classList.toggle("pnl-ink-black", prefs.pnlInk === "black");
     root.classList.toggle("pnl-ink-violet", prefs.pnlInk === "violet");
-    // Card shape and depth: nothing is set at the default value, so the app's own look stays exactly as designed.
-    if (prefs.cardRadius) {
-      root.setAttribute("data-radius", "");
-      root.style.setProperty("--card-radius", `${prefs.cardRadius / 16}rem`);
-    } else {
-      root.removeAttribute("data-radius");
-      root.style.removeProperty("--card-radius");
-    }
+    // Card depth: nothing is set at the default value, so the app's own look stays exactly as designed.
     if (prefs.cardFrost > 0) {
       root.setAttribute("data-frost", "");
       root.style.setProperty("--card-frost", String(prefs.cardFrost / 100));

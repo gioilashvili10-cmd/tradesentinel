@@ -176,7 +176,7 @@ export function startLiquidLens(): () => void {
   let raf = 0;
   const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; scan(); }); };
   const mo = new MutationObserver(schedule);
-  mo.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-cards", "data-radius"] });
+  mo.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-cards"] });
   scan();
 
   return () => {

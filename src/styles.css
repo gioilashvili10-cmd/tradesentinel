@@ -6683,10 +6683,11 @@ html body .tdn .tdn-rows dt { color: var(--n-mute) !important; }
   .tdn-track { order: 3; flex: 1 0 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .tdn-key { transition: none; } }
-/* ==================== APPEARANCE → card shape, frost, depth and density ====================
+/* ==================== APPEARANCE → card frost, depth and density ====================
    Set on <html> by DisplayPrefsApplier only when the value differs from the app's own look. The `#_` inside :is() lifts
    these above the per-card-style rules without changing what they match. */
-html[data-radius] :is(.premium-card, .dashboard-widget, .glass-card, .tg-card, #_) { border-radius: var(--card-radius) !important; }
+/* The dashboard's cards are always fully rounded (the Appearance preview draws the same shell). */
+.dashboard-shell :is(.premium-card, .dashboard-widget, .glass-card, .tg-card, #_#_) { border-radius: 2rem !important; }
 html[data-frost] :is(.premium-card, .dashboard-widget, .glass-card, .tg-card, #_):not(.cs-stage *) {
   background: color-mix(in srgb, rgb(var(--bg-elev-rgb)) calc(100% - var(--card-frost) * 70%), transparent) !important;
   border-color: rgba(var(--tint-rgb), 0.09) !important;
@@ -6750,7 +6751,7 @@ html[data-cards="frost"][data-cards] :is(.premium-card, .dashboard-widget, .glas
   --card-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), 0 .625rem 1.5rem -.5rem var(--fr-shade), 0 .125rem .4375rem rgba(20, 26, 40, .12);
   --card-shadow-hover: var(--card-shadow); box-shadow: var(--card-shadow) !important;
 }
-html[data-cards="frost"][data-cards]:not([data-radius]) :is(.premium-card, .dashboard-widget, .glass-card):not(.cs-stage *), .cs-stage[data-cards="frost"] :is(.premium-card, .dashboard-widget, .glass-card) { border-radius: 1.125rem !important; }
+html[data-cards="frost"][data-cards] :is(.premium-card, .dashboard-widget, .glass-card):not(.cs-stage *), .cs-stage[data-cards="frost"] :is(.premium-card, .dashboard-widget, .glass-card) { border-radius: 1.125rem !important; }
 html[data-cards="frost"] :is(.premium-card, .dashboard-widget, .glass-card):not(.cs-stage *)::before, html[data-cards="frost"] .premium-card:not(.cs-stage *)::after,
 .cs-stage[data-cards="frost"] .premium-card::before, .cs-stage[data-cards="frost"] .premium-card::after { display: none; }
 .cs-stage[data-cards="frost"] { border-radius: .875rem; padding: .375rem; background: radial-gradient(60% 70% at 20% 85%, #8b96a8 0%, transparent 70%), radial-gradient(70% 60% at 85% 20%, #b9c3d3 0%, transparent 70%), linear-gradient(160deg, #e9edf3, #c5cdda); }
@@ -6821,8 +6822,8 @@ html[data-cards="droplet"][data-cards] :is(.premium-card, .dashboard-widget, .gl
 /* round corners (not the squircle of the other styles, which looks much tighter at the same radius) */
 html[data-cards="crystal"][data-cards] :is(.premium-card, .dashboard-widget, .glass-card, #_):not(.cs-stage *), .cs-stage[data-cards="crystal"] :is(.premium-card, .dashboard-widget, .glass-card, #_),
 html[data-cards="droplet"][data-cards] :is(.premium-card, .dashboard-widget, .glass-card, #_):not(.cs-stage *), .cs-stage[data-cards="droplet"] :is(.premium-card, .dashboard-widget, .glass-card, #_) { corner-shape: round !important; }
-html[data-cards="crystal"][data-cards]:not([data-radius]) :is(.premium-card, .dashboard-widget, .glass-card, #_):not(.cs-stage *), .cs-stage[data-cards="crystal"] :is(.premium-card, .dashboard-widget, .glass-card, #_) { border-radius: 1.75rem !important; }
-html[data-cards="droplet"][data-cards]:not([data-radius]) :is(.premium-card, .dashboard-widget, .glass-card, #_):not(.cs-stage *), .cs-stage[data-cards="droplet"] :is(.premium-card, .dashboard-widget, .glass-card, #_) { border-radius: 2.5rem !important; }
+html[data-cards="crystal"][data-cards] :is(.premium-card, .dashboard-widget, .glass-card, #_):not(.cs-stage *), .cs-stage[data-cards="crystal"] :is(.premium-card, .dashboard-widget, .glass-card, #_) { border-radius: 1.75rem !important; }
+html[data-cards="droplet"][data-cards] :is(.premium-card, .dashboard-widget, .glass-card, #_):not(.cs-stage *), .cs-stage[data-cards="droplet"] :is(.premium-card, .dashboard-widget, .glass-card, #_) { border-radius: 2.5rem !important; }
 html[data-cards="crystal"][data-cards] :is(.premium-card, .dashboard-widget, .glass-card, #_):not(.cs-stage *)::after, .cs-stage[data-cards="crystal"] :is(.premium-card, .dashboard-widget, .glass-card, #_)::after,
 html[data-cards="droplet"][data-cards] :is(.premium-card, .dashboard-widget, .glass-card, #_):not(.cs-stage *)::after, .cs-stage[data-cards="droplet"] :is(.premium-card, .dashboard-widget, .glass-card, #_)::after { display: none !important; }
 /* the rim: a ring one pixel wide, cut out of two gradients */
