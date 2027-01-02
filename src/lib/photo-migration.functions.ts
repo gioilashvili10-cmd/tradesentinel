@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { PHOTO_EXT as EXT, sha256Hex } from "./photo-core";
+import type { PhotoMode } from "./photo-server-core";
 
 /**
  * One-time mover (admin only): old photos stored as base64 text in the database -> files in the private `trade-images` bucket.
@@ -7,7 +9,6 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
  * pointed at the new file (`sb:<path>`). The old data is never deleted here: it stays in the backup table until the owner confirms.
  */
 const BUCKET = "trade-images";
-const EXT: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" };
 
 async function adminClient(userId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -17,18 +18,21 @@ async function adminClient(userId: string) {
   return supabaseAdmin as any;
 }
 
-async function uploadInline(admin: any, ownerId: string, dataUrl: string): Promise<string> {
+async function uploadInline(admin: any, ownerId: string, dataUrl: string, mode: PhotoMode): Promise<string> {
   const comma = dataUrl.indexOf(",");
   const mime = dataUrl.slice(5, comma).split(";")[0] || "image/jpeg";
   const ext = EXT[mime];
   if (!ext) throw new Error(`Unsupported image type ${mime}`);
   const bytes = Buffer.from(dataUrl.slice(comma + 1), "base64");
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-  let hex = "";
-  for (const b of digest) hex += b.toString(16).padStart(2, "0");
-  const path = `${ownerId}/${hex.slice(0, 40)}.${ext}`;
-  const { error } = await admin.storage.from(BUCKET).upload(path, bytes, { contentType: mime, upsert: true });
-  if (error) throw new Error(`upload: ${error.message}`);
+  const [{ storePhoto }, stores] = await Promise.all([import("./photo-server-core"), import("./photo-stores.server")]);
+  const sha256 = await sha256Hex(bytes);
+  const path = `${ownerId}/${sha256.slice(0, 40)}.${ext}`;
+  try {
+    // same storage rules as a normal upload
+    await storePhoto({ key: path, bytes, type: mime, sha256, mode, supabase: stores.supabasePhotos(admin), r2: stores.r2Photos() });
+  } catch (e) {
+    throw new Error(`upload: ${(e as Error).message}`);
+  }
   return `sb:${path}`;
 }
 
@@ -56,12 +60,12 @@ export const photoMigrationStatus = createServerFn({ method: "GET" })
 
 type RowResult = { ok: boolean; error?: string };
 
-async function moveTrade(admin: any, row: any): Promise<RowResult> {
+async function moveTrade(admin: any, row: any, mode: PhotoMode): Promise<RowResult> {
   try {
     const list: string[] = Array.isArray(row.chart_images) && row.chart_images.length > 0 ? row.chart_images : [row.chart_image];
     // the photos of one trade upload side by side
     const next = await Promise.all(
-      list.map((v) => (typeof v === "string" && v.startsWith("data:") ? uploadInline(admin, row.user_id, v) : Promise.resolve(v))),
+      list.map((v) => (typeof v === "string" && v.startsWith("data:") ? uploadInline(admin, row.user_id, v, mode) : Promise.resolve(v))),
     );
     await backupMany(admin, [
       { tbl: "trades", row_id: row.id, column_name: "chart_image", old_value: row.chart_image },
@@ -75,9 +79,9 @@ async function moveTrade(admin: any, row: any): Promise<RowResult> {
   }
 }
 
-async function moveShot(admin: any, row: any): Promise<RowResult> {
+async function moveShot(admin: any, row: any, mode: PhotoMode): Promise<RowResult> {
   try {
-    const ref = await uploadInline(admin, row.user_id, row.image);
+    const ref = await uploadInline(admin, row.user_id, row.image, mode);
     await backupMany(admin, [{ tbl: "analysis_shots", row_id: row.id, column_name: "image", old_value: row.image }]);
     const { error } = await admin.from("analysis_shots").update({ image: ref }).eq("id", row.id);
     if (error) throw new Error(error.message);
@@ -89,6 +93,8 @@ async function moveShot(admin: any, row: any): Promise<RowResult> {
 
 /** Cloudflare allows ~50 outgoing requests per call, so each call moves only as many rows as fit in a budget of 40. */
 const BUDGET = 40;
+/** Requests one photo costs in each storage mode. */
+const COST: Record<PhotoMode, number> = { supabase: 1, r2: 2, dual: 3 };
 const inlineCount = (r: any) =>
   (Array.isArray(r.chart_images) && r.chart_images.length > 0 ? r.chart_images : [r.chart_image]).filter((v: unknown) => typeof v === "string" && v.startsWith("data:")).length;
 
@@ -96,6 +102,8 @@ export const photoMigrationBatch = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const admin = await adminClient(context.userId);
+    const { currentMode } = await import("./photo-stores.server");
+    const mode = currentMode();
     let used = 4; // the sign-in check, the admin check and the first reads
     let movedTrades = 0;
     let movedShots = 0;
@@ -110,10 +118,11 @@ export const photoMigrationBatch = createServerFn({ method: "POST" })
       if (trades && trades.length > 0) {
         const fit: any[] = [];
         for (const r of trades) {
-          const need = inlineCount(r) + 2;
+          const need = inlineCount(r) * COST[mode] + 2;
           if (fit.length === 0 || used + need <= BUDGET) { fit.push(r); used += need; }
         }
-        const res: RowResult[] = await Promise.all(fit.map((r) => moveTrade(admin, r)));
+        // a trade with very many photos would pass the request limit with two writes each: Supabase only, and the R2 copy tool takes them later
+        const res: RowResult[] = await Promise.all(fit.map((r) => moveTrade(admin, r, mode === "dual" && inlineCount(r) > 10 ? "supabase" : mode)));
         for (const r of res) { if (r.ok) movedTrades++; else errors.push(r.error ?? "failed"); }
         continue;
       }
@@ -121,9 +130,9 @@ export const photoMigrationBatch = createServerFn({ method: "POST" })
       used++;
       if (sErr) throw new Error(sErr.message);
       if (shots && shots.length > 0) {
-        const fit = shots.slice(0, Math.max(1, Math.floor((BUDGET - used) / 3)));
-        used += fit.length * 3;
-        const res: RowResult[] = await Promise.all(fit.map((r: any) => moveShot(admin, r)));
+        const fit = shots.slice(0, Math.max(1, Math.floor((BUDGET - used) / (COST[mode] + 2))));
+        used += fit.length * (COST[mode] + 2);
+        const res: RowResult[] = await Promise.all(fit.map((r: any) => moveShot(admin, r, mode)));
         for (const r of res) { if (r.ok) movedShots++; else errors.push(r.error ?? "failed"); }
         continue;
       }

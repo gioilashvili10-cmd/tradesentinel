@@ -1,3 +1,4 @@
+import { TradeImage } from "@/components/journal/TradeImage";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Trade } from "@/lib/trades";
@@ -152,7 +153,7 @@ function Card({ trade: t, index, onOpen, onEdit, onDelete, onUpdate, onDuplicate
       </header>
 
       <button type="button" className="tg-chart" onClick={onOpen} aria-label={`Open ${t.ticker} trade details`}>
-        {src && broken !== src ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(src)} /> : <ImageIcon />}
+        {src && broken !== src ? <TradeImage src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(src)} /> : <ImageIcon />}
       </button>
 
       <footer className="tg-foot">

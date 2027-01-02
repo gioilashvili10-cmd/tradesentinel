@@ -36,6 +36,7 @@ import { Route as ThankYouRouteImport } from './routes/thank-you'
 import { Route as TradingJournalRouteImport } from './routes/trading-journal'
 import { Route as TradingJournalAlternativesRouteImport } from './routes/trading-journal-alternatives'
 import { Route as ApiBarsRouteImport } from './routes/api/bars'
+import { Route as ApiPhotosRouteImport } from './routes/api/photos'
 import { Route as CheckoutCycleRouteImport } from './routes/checkout.$cycle'
 import { Route as TradeIdRouteImport } from './routes/trade.$id'
 import { Route as ApiPublicCreemWebhookRouteImport } from './routes/api/public/creem/webhook'
@@ -176,6 +177,11 @@ const ApiBarsRoute = ApiBarsRouteImport.update({
   path: '/api/bars',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPhotosRoute = ApiPhotosRouteImport.update({
+  id: '/api/photos',
+  path: '/api/photos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CheckoutCycleRoute = CheckoutCycleRouteImport.update({
   id: '/checkout/$cycle',
   path: '/checkout/$cycle',
@@ -220,6 +226,7 @@ export interface FileRoutesByFullPath {
   '/trading-journal': typeof TradingJournalRoute
   '/trading-journal-alternatives': typeof TradingJournalAlternativesRoute
   '/api/bars': typeof ApiBarsRoute
+  '/api/photos': typeof ApiPhotosRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
   '/api/public/creem/webhook': typeof ApiPublicCreemWebhookRoute
@@ -252,6 +259,7 @@ export interface FileRoutesByTo {
   '/trading-journal': typeof TradingJournalRoute
   '/trading-journal-alternatives': typeof TradingJournalAlternativesRoute
   '/api/bars': typeof ApiBarsRoute
+  '/api/photos': typeof ApiPhotosRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
   '/api/public/creem/webhook': typeof ApiPublicCreemWebhookRoute
@@ -285,6 +293,7 @@ export interface FileRoutesById {
   '/trading-journal': typeof TradingJournalRoute
   '/trading-journal-alternatives': typeof TradingJournalAlternativesRoute
   '/api/bars': typeof ApiBarsRoute
+  '/api/photos': typeof ApiPhotosRoute
   '/checkout/$cycle': typeof CheckoutCycleRoute
   '/trade/$id': typeof TradeIdRoute
   '/api/public/creem/webhook': typeof ApiPublicCreemWebhookRoute
@@ -319,6 +328,7 @@ export interface FileRouteTypes {
     | '/trading-journal'
     | '/trading-journal-alternatives'
     | '/api/bars'
+    | '/api/photos'
     | '/checkout/$cycle'
     | '/trade/$id'
     | '/api/public/creem/webhook'
@@ -351,6 +361,7 @@ export interface FileRouteTypes {
     | '/trading-journal'
     | '/trading-journal-alternatives'
     | '/api/bars'
+    | '/api/photos'
     | '/checkout/$cycle'
     | '/trade/$id'
     | '/api/public/creem/webhook'
@@ -383,6 +394,7 @@ export interface FileRouteTypes {
     | '/trading-journal'
     | '/trading-journal-alternatives'
     | '/api/bars'
+    | '/api/photos'
     | '/checkout/$cycle'
     | '/trade/$id'
     | '/api/public/creem/webhook'
@@ -416,6 +428,7 @@ export interface RootRouteChildren {
   TradingJournalRoute: typeof TradingJournalRoute
   TradingJournalAlternativesRoute: typeof TradingJournalAlternativesRoute
   ApiBarsRoute: typeof ApiBarsRoute
+  ApiPhotosRoute: typeof ApiPhotosRoute
   CheckoutCycleRoute: typeof CheckoutCycleRoute
   TradeIdRoute: typeof TradeIdRoute
   ApiPublicCreemWebhookRoute: typeof ApiPublicCreemWebhookRoute
@@ -612,6 +625,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBarsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/photos': {
+      id: '/api/photos'
+      path: '/api/photos'
+      fullPath: '/api/photos'
+      preLoaderRoute: typeof ApiPhotosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/checkout/$cycle': {
       id: '/checkout/$cycle'
       path: '/checkout/$cycle'
@@ -664,6 +684,7 @@ const rootRouteChildren: RootRouteChildren = {
   TradingJournalRoute: TradingJournalRoute,
   TradingJournalAlternativesRoute: TradingJournalAlternativesRoute,
   ApiBarsRoute: ApiBarsRoute,
+  ApiPhotosRoute: ApiPhotosRoute,
   CheckoutCycleRoute: CheckoutCycleRoute,
   TradeIdRoute: TradeIdRoute,
   ApiPublicCreemWebhookRoute: ApiPublicCreemWebhookRoute,

@@ -32,6 +32,7 @@ const NS_EXACT = new Set([
   "ts-log-execmarks-v1",
   "ts-log-tz-v1",
   "ts-log-inds-v1",
+  "ts-photo-cleanup-v1",
 ]);
 const NS_PREFIX = ["ts-backtest-draw-", "ts-log-draw-"];
 /** Device-wide keys (plain localStorage). */
@@ -80,6 +81,7 @@ const DEVICE_COPY = new Set([
 const UNION = new Set([
   "ts-backtest-chart-tpl-v1", "ts-backtest-drawdef-v1", "ts-backtest-inddef-v1",
   "ts.customColors", "bt.favTools", "bt.favTf", "ts-analyses-pins-v1", "ts-folder-names-v1", "ts-review-graph-pos-v2",
+  "ts-photo-cleanup-v1",
 ]);
 const UNION_PREFIX = ["bt.drawTpl.", "ts-backtest-draw-", "ts-log-draw-"];
 /** The only keys the app ever removes: everything else is kept here even if its row on the account is gone. */

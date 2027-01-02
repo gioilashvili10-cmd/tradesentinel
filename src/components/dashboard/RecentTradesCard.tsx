@@ -1,3 +1,4 @@
+import { TradeImage } from "@/components/journal/TradeImage";
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowDownRight, ArrowUpRight, BarChart3 } from "lucide-react";
@@ -64,7 +65,7 @@ export function RecentTradesCard({ trades }: { trades: Trade[] }) {
               >
                 <span className="rt-thumb relative block h-9 w-14 overflow-hidden rounded-md border border-border/60 bg-muted/20 md:w-16">
                   {img ? (
-                    <img src={img} alt="" loading="lazy" className="h-full w-full object-cover" />
+                    <TradeImage src={img} alt="" loading="lazy" className="h-full w-full object-cover" />
                   ) : (
                     <span className="grid h-full w-full place-items-center text-muted-foreground/60"><BarChart3 className="h-4 w-4" /></span>
                   )}

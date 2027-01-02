@@ -12,7 +12,8 @@ import type { Trade } from "./trades";
 
 const KEY = "trading-journal-trades-v1";
 
-const imageMem = new Map<string, { chartImage?: string; chartImages?: string[] }>();
+type Images = { chartImage?: string; chartImages?: string[]; imageKeys?: string[] };
+const imageMem = new Map<string, Images>();
 
 function isInline(v?: string) {
   return !!v && v.startsWith("data:");
@@ -21,24 +22,23 @@ function isInline(v?: string) {
 function slim(t: Trade): Trade {
   const hasInline = isInline(t.chartImage) || (t.chartImages ?? []).some(isInline);
   if (!hasInline) return t;
-  imageMem.set(t.id, { chartImage: t.chartImage, chartImages: t.chartImages });
-  const images = (t.chartImages ?? []).filter((v) => !isInline(v));
-  return {
-    ...t,
-    chartImage: isInline(t.chartImage) ? undefined : t.chartImage,
-    chartImages: images.length ? images : undefined,
-  };
+  imageMem.set(t.id, { chartImage: t.chartImage, chartImages: t.chartImages, imageKeys: t.imageKeys });
+  // all or nothing: a shortened list would look complete and could be saved over the full one. A copy without the
+  // pictures must not claim to have had them either, or saving it would remove them.
+  return { ...t, chartImage: undefined, chartImages: undefined, imageKeys: undefined, hasImages: true };
 }
 
 /**
  * Store screenshots fetched on demand (they are deliberately excluded from the
  * bulk trade list query, which used to ship tens of megabytes on every load).
  */
-export function setTradeImages(
-  id: string,
-  imgs: { chartImage?: string; chartImages?: string[] },
-) {
+export function setTradeImages(id: string, imgs: Images) {
   imageMem.set(id, imgs);
+}
+
+/** Drop the in-memory screenshots of a trade, so they are read again. */
+export function forgetTradeImages(id: string) {
+  imageMem.delete(id);
 }
 
 /** Screenshots already fetched for this trade in this session, if any. */
@@ -52,9 +52,9 @@ export function hydrateTradeImages(list: Trade[]): Trade[] {
   return list.map((t) => {
     const mem = imageMem.get(t.id);
     if (!mem) return t;
-    const hasImages = isInline(t.chartImage) || (t.chartImages ?? []).some(isInline);
-    if (hasImages) return t;
-    return { ...t, chartImage: mem.chartImage ?? t.chartImage, chartImages: mem.chartImages ?? t.chartImages };
+    // a trade that already lists screenshots (pictures or references) keeps its own list; an empty list means "removed"
+    if (t.chartImage || t.chartImages) return t;
+    return { ...t, chartImage: mem.chartImage ?? t.chartImage, chartImages: mem.chartImages ?? t.chartImages, imageKeys: mem.imageKeys };
   });
 }
 

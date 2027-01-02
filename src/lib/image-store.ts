@@ -4,7 +4,8 @@
 // trade edited on another device is re-fetched while unchanged ones never are.
 
 type Imgs = { chartImage?: string; chartImages?: string[] };
-type Entry = { id: string; stamp: string; imgs: Imgs };
+/** `stored`: the database values these pictures were loaded from (references, or fingerprints of old inline photos). */
+type Entry = { id: string; stamp: string; imgs: Imgs; stored?: string[] };
 
 const DB = "ts-trade-images";
 const STORE = "images";

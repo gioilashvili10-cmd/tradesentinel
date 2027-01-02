@@ -3,6 +3,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+/** Buckets where each user has their own folder. `market-data` is shared and never touched. */
+const USER_BUCKETS = ["trade-images", "avatars", "bio-media", "social-images"];
+
 async function assertAdmin(userId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin
@@ -295,8 +298,25 @@ export const adminDeleteUser = createServerFn({ method: "POST" })
     if (data.userId === context.userId) {
       throw new Error("You cannot delete your own account from here.");
     }
+    // an admin's account may own shared market data files, which must not be swept away with it
+    const { data: adminRole, error: roleErr } = await admin.from("user_roles").select("role").eq("user_id", data.userId).eq("role", "admin").maybeSingle();
+    if (roleErr) throw new Error(roleErr.message);
+    if (adminRole) throw new Error("This account is an admin. Remove the admin role first, then delete it.");
+
+    // Files go first: Supabase does not delete a user who still owns Storage files. If anything cannot be removed the
+    // account stays, and running the deletion again finishes the job.
+    const [{ purgeAccountFiles }, stores] = await Promise.all([import("./photo-server-core"), import("./photo-stores.server")]);
+    try {
+      await purgeAccountFiles(
+        data.userId,
+        USER_BUCKETS.map((name) => ({ name, store: stores.folderStore(admin, name) })),
+        stores.r2Photos(),
+      );
+    } catch (e) {
+      throw new Error(`The account was not deleted, its files could not all be removed: ${(e as Error).message}`);
+    }
     const { error } = await admin.auth.admin.deleteUser(data.userId);
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(`The files were removed but the account was not (run the deletion again): ${error.message}`);
     return { ok: true };
   });
 

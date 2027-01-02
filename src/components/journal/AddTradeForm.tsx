@@ -288,7 +288,8 @@ export function AddTradeForm({ initial, prefill, onAdd, onUpdate, onAddMulti, su
       ),
       emotion,
       chartImage: chartImages[0],
-      chartImages: chartImages.length ? chartImages : undefined,
+      // [] (not undefined) tells the sync that the user removed every screenshot of an existing trade
+      chartImages: chartImages.length ? chartImages : initial?.chartImage || initial?.chartImages?.length ? [] : undefined,
       entryTime: saved.entryTime,
       exitTime: saved.exitTime,
       session,

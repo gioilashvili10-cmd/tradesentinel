@@ -1,3 +1,4 @@
+import { TradeImage } from "@/components/journal/TradeImage";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -299,8 +300,8 @@ function TradeDetailsPage() {
                 </span>
               </div>
               <div className="bg-black/80 p-2 sm:p-3">
-                <img
-                  src={t.chartImage || t.chartUrl}
+                <TradeImage
+                  src={t.chartImage || t.chartUrl || ""}
                   alt={`${t.ticker} chart screenshot`}
                   className="max-h-[32.5rem] w-full rounded-lg object-contain"
                 />

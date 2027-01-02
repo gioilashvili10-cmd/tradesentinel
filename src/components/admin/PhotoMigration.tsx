@@ -4,9 +4,20 @@ import { Loader2, ImageDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { photoMigrationBatch, photoMigrationStatus } from "@/lib/photo-migration.functions";
+import { PhotoStorageR2 } from "./PhotoStorageR2";
+
+/** The photo tools: old inline photos into file storage, then file storage into R2. */
+export function PhotoMigration() {
+  return (
+    <div className="space-y-4">
+      <InlinePhotoMover />
+      <PhotoStorageR2 />
+    </div>
+  );
+}
 
 /** Admin: moves old base64 photos to Storage, a few rows at a time. Nothing is deleted; the old values are kept in a backup table. */
-export function PhotoMigration() {
+function InlinePhotoMover() {
   const statusFn = useServerFn(photoMigrationStatus);
   const batchFn = useServerFn(photoMigrationBatch);
   const [state, setState] = useState<{ trades: number; shots: number; backedUp: number } | null>(null);

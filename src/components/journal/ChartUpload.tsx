@@ -1,3 +1,4 @@
+import { TradeImage } from "@/components/journal/TradeImage";
 import { useEffect, useRef, useState } from "react";
 import { fileToCompressedBase64 } from "@/lib/trades";
 import { ClipboardPaste, ImagePlus, Loader2, X } from "lucide-react";
@@ -77,7 +78,7 @@ export function ChartUpload({ value, onChange }: Props) {
               key={i}
               className="group relative aspect-video overflow-hidden rounded-lg border border-border/60 bg-black/40"
             >
-              <img src={src} alt={`Chart ${i + 1}`} className="h-full w-full object-cover" />
+              <TradeImage src={src} alt={`Chart ${i + 1}`} className="h-full w-full object-cover" />
               <button
                 type="button"
                 onClick={() => removeAt(i)}

@@ -1,3 +1,4 @@
+import { TradeImage } from "@/components/journal/TradeImage";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -261,7 +262,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
             </div>
             {images[0] && (
               <button type="button" onClick={() => setLightboxIndex(0)} className="tdn-screen" aria-label="Expand chart screenshot">
-                <img src={images[0]} alt={`${t.ticker} chart screenshot`} />
+                <TradeImage src={images[0]} alt={`${t.ticker} chart screenshot`} />
                 <span className="tdn-zoom" aria-hidden><Maximize2 /></span>
               </button>
             )}
@@ -335,7 +336,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
                 <div className="tdn-shots rise-in" style={{ animationDelay: "100ms" }}>
                   {images.slice(1).map((src, i) => (
                     <button key={i} type="button" onClick={() => setLightboxIndex(i + 1)} className="tdn-card tdn-shot" aria-label={`Expand chart screenshot ${i + 2}`}>
-                      <img src={src} alt="" loading="lazy" />
+                      <TradeImage src={src} alt="" loading="lazy" />
                       <span>#{i + 2}</span>
                     </button>
                   ))}
@@ -466,7 +467,7 @@ export function TradeDetailsModal({ trade, onClose, onEdit, onDelete }: Props) {
               </span>
             </>
           )}
-          <img
+          <TradeImage
             src={images[lightboxIndex]}
             alt="Trade chart full preview"
             onClick={(e) => e.stopPropagation()}

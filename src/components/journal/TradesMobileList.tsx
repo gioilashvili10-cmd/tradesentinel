@@ -6,6 +6,7 @@ import { countsInRR, type Trade } from "@/lib/trades";
 import { Copy, ImageIcon, Pencil, Trash2, TrendingDown, TrendingUp, X } from "lucide-react";
 import { TradeDetailsModal } from "./TradeDetailsModal";
 import { EditTradeModal } from "./EditTradeModal";
+import { TradeImage } from "./TradeImage";
 
 interface Props {
   trades: Trade[];
@@ -70,7 +71,7 @@ export function TradesMobileList({ trades, onDelete, onUpdate, onDuplicate, onBu
                 >
                   <span className="grid h-10 w-14 shrink-0 place-items-center overflow-hidden rounded-md border border-border/60 bg-muted/30">
                     {chartSrc ? (
-                      <img src={chartSrc} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                      <TradeImage src={chartSrc} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                     ) : (
                       <ImageIcon className="h-3.5 w-3.5 text-muted-foreground/50" />
                     )}

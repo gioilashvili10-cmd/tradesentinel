@@ -4,13 +4,15 @@
 // Supabase upsert/delete; failures are surfaced to the user via toast.
 // A realtime channel + window-focus refetch keep every browser in sync.
 
-import { externalize, externalizeList, resolveImage, resolveImages } from "@/lib/photo-storage";
+import { externalizeList, resolveImage, resolveImages } from "@/lib/photo-storage";
+import { hasUnresolved, mergeStored, photoKey, storedList, type TradeImageSet } from "@/lib/photo-refs";
+import { queueCleanup, runCleanup } from "@/lib/photo-cleanup";
 import { supabase } from "@/integrations/supabase/client";
 import { localUser } from "@/lib/current-user";
 import { toast } from "@/lib/island-toast";
 import { nsGet, nsSet } from "./storage";
 import { readStoredImages, writeStoredImages } from "./image-store";
-import { cacheTrades, getTradeImages, hydrateTradeImages, readCachedTrades, setTradeImages } from "./trade-cache";
+import { cacheTrades, forgetTradeImages, getTradeImages, hydrateTradeImages, readCachedTrades, setTradeImages } from "./trade-cache";
 import type { Account, AccountType } from "./accounts";
 
 /** Mirror of ALL_ACCOUNTS_ID; duplicated to avoid a circular import. */
@@ -354,28 +356,48 @@ function markImageFlags(trades: Trade[], ids: Set<string>): Trade[] {
   );
 }
 
-/** A row's photos as the app uses them: Storage references (`sb:…`) become `data:` strings, old inline photos pass through. */
-async function imagesFromRow(row: { chart_image: string | null; chart_images: string[] | null }): Promise<{ chartImage?: string; chartImages?: string[] }> {
-  const list = row.chart_images && row.chart_images.length > 0 ? await resolveImages(row.chart_images) : [];
-  const first = list[0] ?? (row.chart_image ? await resolveImage(row.chart_image) : null) ?? undefined;
-  return { chartImage: first || undefined, chartImages: list.length > 0 ? list : undefined };
+/** Screenshots that are in memory AND completely loaded. A set with a failed photo is read again. */
+function loadedImages(tradeId: string): TradeImageSet | undefined {
+  const imgs = getTradeImages(tradeId);
+  return imgs && !hasUnresolved(imgs) ? imgs : undefined;
 }
+
+/**
+ * A row's photos as the app uses them: Storage references (`sb:…`) become `data:` strings, old inline photos pass through.
+ * A photo that cannot be read stays in its place as the reference itself.
+ */
+async function imagesFromRow(row: { chart_image: string | null; chart_images: string[] | null }): Promise<TradeImageSet> {
+  const list = row.chart_images && row.chart_images.length > 0 ? await resolveImages(row.chart_images) : [];
+  const first = list[0] ?? (row.chart_image ? (await resolveImage(row.chart_image)) || row.chart_image : undefined);
+  return { chartImage: first || undefined, chartImages: list.length > 0 ? list : undefined, imageKeys: storedList(row).map(photoKey) };
+}
+
+/** The screenshot list the database holds for a trade right now. Empty for a trade it does not have yet. Throws if unreadable. */
+async function readStoredList(tradeId: string): Promise<string[]> {
+  const { data, error } = await supabase.from("trades").select("chart_image,chart_images").eq("id", tradeId).maybeSingle();
+  if (error) throw error;
+  return data ? storedList(data as { chart_image: string | null; chart_images: string[] | null }) : [];
+}
+
+/** Cache entries written before references were protected may be missing photos, so they are not trusted any more. */
+const cacheStamp = (tradeId: string) => {
+  const s = imageStamps.get(tradeId);
+  return s ? `v2:${s}` : undefined;
+};
 
 /**
  * Download the screenshots for a single trade. Cached in memory for the rest of
  * the session so reopening a trade doesn't refetch.
  */
-export async function fetchTradeImages(
-  tradeId: string,
-): Promise<{ chartImage?: string; chartImages?: string[] }> {
-  const cached = getTradeImages(tradeId);
+export async function fetchTradeImages(tradeId: string): Promise<TradeImageSet> {
+  const cached = loadedImages(tradeId);
   if (cached) return cached;
   const { data, error } = await supabase
     .from("trades")
     .select("chart_image,chart_images")
     .eq("id", tradeId)
     .maybeSingle();
-  if (error || !data) return {};
+  if (error || !data) return getTradeImages(tradeId) ?? {};
   const row = data as { chart_image: string | null; chart_images: string[] | null };
   const imgs = await imagesFromRow(row);
   setTradeImages(tradeId, imgs);
@@ -398,15 +420,15 @@ const IMAGE_CONCURRENCY = 8;
 async function hydrateImagesInBackground(ids: string[]) {
   if (typeof window === "undefined" || ids.length === 0) return;
   const token = ++hydrationToken;
-  let pending = ids.filter((id) => !getTradeImages(id));
+  let pending = ids.filter((id) => !loadedImages(id));
   // Serve unchanged screenshots from the device instead of the database.
   const stored = await readStoredImages(pending);
   if (token !== hydrationToken) return;
   let restored = 0;
   pending = pending.filter((id) => {
     const e = stored.get(id);
-    if (!e || e.stamp !== imageStamps.get(id)) return true;
-    setTradeImages(id, e.imgs);
+    if (!e || e.stamp !== cacheStamp(id) || !e.stored || hasUnresolved(e.imgs)) return true;
+    setTradeImages(id, { ...e.imgs, imageKeys: e.stored });
     syncedImages.set(id, imgFp(e.imgs.chartImage, e.imgs.chartImages));
     restored++;
     return false;
@@ -438,9 +460,13 @@ async function hydrateImagesInBackground(ids: string[]) {
         chart_images: string[] | null;
       }[]) {
         const imgs = await imagesFromRow(row);
+        const values = storedList(row);
         setTradeImages(row.id, imgs);
-        const stamp = imageStamps.get(row.id);
-        if (stamp) void writeStoredImages([{ id: row.id, stamp, imgs }]);
+        const stamp = cacheStamp(row.id);
+        // only a complete set is kept on the device; an incomplete one is read again next time
+        if (stamp && !hasUnresolved(imgs)) {
+          void writeStoredImages([{ id: row.id, stamp, imgs, stored: values.map(photoKey) }]);
+        }
         // Already in the cloud: a later save must not upload these again.
         syncedImages.set(row.id, imgFp(imgs.chartImage, imgs.chartImages));
       }
@@ -535,6 +561,7 @@ export async function pullFromCloud(userId: string) {
 
     setupRealtime(userId);
     setupFocusRefetch();
+    setTimeout(() => void runCleanup(), 20_000); // well after loading; does nothing when the queue is empty
   } finally {
     window.dispatchEvent(new Event("ts-trades-change"));
     window.dispatchEvent(new Event("ts-accounts-change"));
@@ -639,6 +666,29 @@ export async function pushAccounts(list: Account[]) {
   }
 }
 
+/** After photos were put back into a saved trade, load the full list and show it. */
+async function showRestored(trade: Trade) {
+  forgetTradeImages(trade.id);
+  const imgs = await fetchTradeImages(trade.id);
+  if (!imgs.chartImage && !imgs.chartImages?.length) return;
+  const next = { ...trade, ...imgs, hasImages: undefined };
+  pendingTrades.set(trade.id, { trade: next, confirmedAt: Date.now() });
+  const cached = readCachedTrades();
+  if (cached) cacheTrades(cached.map((t) => (t.id === trade.id ? { ...t, ...imgs } : t)));
+  window.dispatchEvent(new Event("ts-trades-change"));
+}
+
+/** The stored screenshots of trades about to be deleted. A failed read only means their files are not cleaned up now. */
+async function screenshotsOf(ids: string[]): Promise<string[]> {
+  const refs: string[] = [];
+  for (let i = 0; i < ids.length; i += 50) {
+    const { data, error } = await supabase.from("trades").select("chart_image,chart_images").in("id", ids.slice(i, i + 50));
+    if (error) console.error("read screenshots before delete", error);
+    for (const row of (data ?? []) as { chart_image: string | null; chart_images: string[] | null }[]) refs.push(...storedList(row));
+  }
+  return refs;
+}
+
 /**
  * Push trades to cloud. Only trades that actually changed are uploaded (and
  * screenshots only when they changed), so a save is a tiny request instead of
@@ -667,9 +717,11 @@ export async function pushTrades(list: Trade[]) {
     const row = tradeToRow(t, userId);
     const sig = fieldsSig(row);
     const hasLocalImages = !!row.chart_image || (row.chart_images?.length ?? 0) > 0;
-    const fp = hasLocalImages ? imgFp(t.chartImage, t.chartImages) : "";
+    // an empty list (not a missing one) means the user removed every screenshot
+    const cleared = !hasLocalImages && Array.isArray(t.chartImages) && t.chartImages.length === 0;
+    const fp = hasLocalImages ? imgFp(t.chartImage, t.chartImages) : cleared ? "cleared" : "";
     const fieldsChanged = syncedFields.get(t.id) !== sig;
-    const imagesChanged = hasLocalImages && syncedImages.get(t.id) !== fp;
+    const imagesChanged = (hasLocalImages || cleared) && syncedImages.get(t.id) !== fp;
     if (fieldsChanged || imagesChanged) {
       changes.push({ trade: t, row, sig, writeImages: imagesChanged, fp });
       pendingTrades.set(t.id, { trade: t, confirmedAt: null });
@@ -740,15 +792,34 @@ export async function pushTrades(list: Trade[]) {
       ];
       for (const group of groups) {
         // Photos go to Storage first; the row then keeps only their short references.
-        const payload = await Promise.all(
-          group.map(async (c) => {
-            if (!c.writeImages) return (({ chart_image: _a, chart_images: _b, ...rest }) => rest)(c.row);
-            const list = c.row.chart_images && c.row.chart_images.length > 0
-              ? await externalizeList(userId, c.row.chart_images)
-              : c.row.chart_image ? [await externalize(userId, c.row.chart_image)] : [];
-            return { ...c.row, chart_image: list[0] ?? null, chart_images: list };
-          }),
-        );
+        let payload: object[];
+        // stored photos the user's copy never had, put back into the list (a screenshot group holds one trade)
+        let restored = false;
+        // stored photos the user removed in this save
+        let dropped: string[] = [];
+        // what the user's copy holds once it is uploaded
+        let held: string[] = [];
+        try {
+          payload = await Promise.all(
+            group.map(async (c) => {
+              if (!c.writeImages) return (({ chart_image: _a, chart_images: _b, ...rest }) => rest)(c.row);
+              const next = await externalizeList(userId, storedList(c.row));
+              const before = await readStoredList(c.trade.id);
+              const list = mergeStored(next, before, new Set(c.trade.imageKeys ?? []));
+              held = next.map(photoKey);
+              restored = list.length > next.length;
+              dropped = before.filter((v) => !list.includes(v));
+              return { ...c.row, chart_image: list[0] ?? null, chart_images: list };
+            }),
+          );
+        } catch (e) {
+          // not knowing what is stored, writing the list could drop photos: keep it pending and try again on the next save
+          console.error("push trades: could not read the stored screenshots", e);
+          toast.error("Couldn't save the screenshots yet. They will be retried on the next save.");
+          continue;
+        }
+        // queued before the row changes; the server keeps any file that is still used
+        await queueCleanup(dropped);
         const { error } = await supabase.from("trades").upsert(payload as never);
         if (error) {
           console.error("push trades upsert", error);
@@ -760,15 +831,19 @@ export async function pushTrades(list: Trade[]) {
           syncedFields.set(c.trade.id, c.sig);
           if (c.writeImages) {
             syncedImages.set(c.trade.id, c.fp);
+            // this very copy now has these stored screenshots, so removing one of them later is a real removal
+            c.trade.imageKeys = held;
             // Keep the screenshots in memory so they never blink out after a refetch.
-            setTradeImages(c.trade.id, { chartImage: c.trade.chartImage, chartImages: c.trade.chartImages });
+            setTradeImages(c.trade.id, { chartImage: c.trade.chartImage, chartImages: c.trade.chartImages, imageKeys: held });
           }
           pendingTrades.set(c.trade.id, { trade: c.trade, confirmedAt: now });
         }
+        if (restored) await showRestored(group[0].trade);
       }
     }
 
     if (toDelete.length > 0) {
+      await queueCleanup(await screenshotsOf(toDelete));
       const { error } = await supabase.from("trades").delete().in("id", toDelete);
       if (error) { console.error("push trades delete", error); toast.error(`Cloud delete failed: ${error.message}`); }
     }

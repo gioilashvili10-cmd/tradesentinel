@@ -7,6 +7,7 @@
  * the `analyses` / `analysis_shots` tables when available.
  */
 import { externalize, resolveImage } from "@/lib/photo-storage";
+import { queueCleanup } from "@/lib/photo-cleanup";
 import { ns, nsGet, nsSet } from "./storage";
 import { supabase } from "@/integrations/supabase/client";
 import { addDays, isMissingTable, setCloudStatus, toKey, userId } from "./reviews";
@@ -48,6 +49,8 @@ export const STATUS_ORDER: AnalysisStatus[] = ["in_progress", "correct", "incorr
 const KEY = "ts-analyses-v1";
 const DEL = "ts-analyses-del-v1";
 const SYNCED = "ts-analysis-shots-synced-v1";
+/** Screenshots removed on this device whose cloud row is not confirmed gone yet (`<analysis id>:<shot id>`). */
+const REMOVED = "ts-analysis-shots-removed-v1";
 /** Analyses that the cloud confirmed having (this device). */
 const KNOWN = "ts-analyses-known-v1";
 const ACTIVE = "ts-analysis-active-v1";
@@ -234,6 +237,30 @@ type SRow = { id: string; analysis_id: string; position: number; caption: string
 
 const asStatus = (s: string): AnalysisStatus => (STATUS_ORDER.includes(s as AnalysisStatus) ? (s as AnalysisStatus) : "in_progress");
 
+/** The stored file references of these cloud rows are queued for cleanup before the rows go. */
+async function queueShotFiles(uid: string, column: "id" | "analysis_id", ids: string[]) {
+  const { data, error } = await supabase.from("analysis_shots").select("image").eq("user_id", uid).in(column, ids);
+  if (error) return;
+  await queueCleanup(((data ?? []) as { image: string | null }[]).map((r) => r.image));
+}
+
+/**
+ * Deletes the cloud rows of screenshots the user removed here. Only those: a row this device does not know about belongs
+ * to another device and is never touched.
+ */
+async function deleteRemovedShots(uid: string): Promise<void> {
+  const removed = readList(REMOVED);
+  if (removed.length === 0) return;
+  const ids = removed.map((e) => e.slice(e.indexOf(":") + 1));
+  await queueShotFiles(uid, "id", ids);
+  const { error } = await supabase.from("analysis_shots").delete().eq("user_id", uid).in("id", ids);
+  if (error) {
+    console.error("Failed to remove screenshot", error);
+    return;
+  }
+  writeList(REMOVED, readList(REMOVED).filter((e) => !removed.includes(e)));
+}
+
 async function pushAnalysis(a: Analysis): Promise<boolean> {
   const uid = await userId();
   if (!uid) {
@@ -268,10 +295,7 @@ async function pushAnalysis(a: Analysis): Promise<boolean> {
     if (row.image) synced.add(s.id);
   }
   writeList(SYNCED, [...synced]);
-  // drop screenshots that were removed locally
-  const keep = a.shots.map((s) => s.id);
-  const del = supabase.from("analysis_shots").delete().eq("analysis_id", a.id).eq("user_id", uid);
-  await (keep.length ? del.not("id", "in", `(${keep.join(",")})`) : del);
+  await deleteRemovedShots(uid);
   return true;
 }
 
@@ -350,6 +374,7 @@ export async function deleteShot(analysisId: string, shotId: string): Promise<vo
   const cur = readStore()[analysisId];
   if (!cur) return;
   void idbDel(imgKey(analysisId, shotId));
+  writeList(REMOVED, [...new Set([...readList(REMOVED), `${analysisId}:${shotId}`])]);
   await persist(commit({ ...cur, shots: cur.shots.filter((s) => s.id !== shotId) }));
 }
 
@@ -365,6 +390,7 @@ export async function deleteAnalysis(id: string): Promise<void> {
     writeList(DEL, [...new Set([...readList(DEL), id])]);
     return;
   }
+  await queueShotFiles(uid, "analysis_id", [id]);
   const { error } = await supabase.from("analyses").delete().eq("id", id).eq("user_id", uid);
   if (error && !isMissingTable(error)) writeList(DEL, [...new Set([...readList(DEL), id])]);
 }
@@ -392,12 +418,15 @@ export async function pullAnalysesFromCloud(): Promise<void> {
   if (!uid) return;
   const pendingDel = new Set(readList(DEL));
   if (pendingDel.size) {
+    await queueShotFiles(uid, "analysis_id", [...pendingDel]);
     const { error } = await supabase.from("analyses").delete().in("id", [...pendingDel]).eq("user_id", uid);
     if (!error) {
       writeList(DEL, []);
       pendingDel.clear();
     }
   }
+  await deleteRemovedShots(uid);
+  const stillRemoved = new Set(readList(REMOVED).map((e) => e.slice(e.indexOf(":") + 1)));
   const [{ data: aRows, error }, { data: sRows, error: sError }] = await Promise.all([
     supabase.from("analyses").select("id,name,status,day,bias,notes,result,created_at,updated_at").eq("user_id", uid),
     supabase.from("analysis_shots").select("id,analysis_id,position,caption,created_at").eq("user_id", uid).order("position"),
@@ -409,6 +438,7 @@ export async function pullAnalysesFromCloud(): Promise<void> {
   }
   const shotsBy = new Map<string, Shot[]>();
   for (const r of (sRows ?? []) as SRow[]) {
+    if (stillRemoved.has(r.id)) continue; // removed here, the cloud has not caught up
     shotsBy.set(r.analysis_id, [...(shotsBy.get(r.analysis_id) ?? []), { id: r.id, caption: r.caption ?? "", createdAt: r.created_at }]);
   }
   const store = readStore();
@@ -426,7 +456,16 @@ export async function pullAnalysesFromCloud(): Promise<void> {
     if (!l || new Date(c.updatedAt) > new Date(l.updatedAt)) {
       store[r.id] = c;
       c.shots.forEach((s) => synced.add(s.id)); // cloud already has these images
-    } else if (new Date(c.updatedAt) < new Date(l.updatedAt)) toPush.push(l);
+    } else {
+      // a screenshot added on another device may be missing here even though this copy is as new: show it, keep it
+      const here = new Set(l.shots.map((x) => x.id));
+      const extra = c.shots.filter((x) => !here.has(x.id));
+      if (extra.length) {
+        store[r.id] = { ...l, shots: [...l.shots, ...extra] };
+        extra.forEach((s) => synced.add(s.id));
+      }
+      if (new Date(c.updatedAt) < new Date(l.updatedAt)) toPush.push(store[r.id]);
+    }
     // Screenshots this device has that the cloud has no row for (e.g. the account moved to a new database): forget that
     // they were "synced" so the next push uploads the images again instead of leaving them only in this browser.
     if (!sError) {
@@ -505,6 +544,8 @@ const writeSrc = (m: Record<string, string>) => { try { localStorage.setItem(SRC
 export async function replaceShotImage(analysisId: string, shotId: string, image: string): Promise<boolean> {
   const cur = readStore()[analysisId];
   if (!cur || !cur.shots.some((s) => s.id === shotId)) return false;
+  const uid = await userId();
+  if (uid) await queueShotFiles(uid, "id", [shotId]); // the old picture; kept if the new one turns out to be the same file
   await idbPut(imgKey(analysisId, shotId), image);
   writeList(SYNCED, readList(SYNCED).filter((x) => x !== shotId)); // force re-upload of the new picture
   const a = commit({ ...cur });

@@ -1,3 +1,4 @@
+import { isStoredRef } from "@/lib/photo-refs";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -204,7 +205,8 @@ export function TradeShareDialog({ trade: tradeIn, pnl = null, open, onClose }: 
   useEffect(() => () => previewAudioRef.current?.pause(), []);
   // The chart screenshot as a data URL: a canvas that has drawn a remote image cannot be exported
   const [chartData, setChartData] = useState<string | null>(null);
-  const chartUrl = trade?.chartImages?.[0] || trade?.chartImage || null;
+  // a screenshot that failed to load is still only its storage reference, which cannot be drawn
+  const chartUrl = [...(trade?.chartImages ?? []), trade?.chartImage].find((v) => !!v && !isStoredRef(v)) || null;
   useEffect(() => {
     let alive = true;
     setChartData(null);

@@ -1,3 +1,4 @@
+import { TradeImage } from "@/components/journal/TradeImage";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKey } from "react";
 import { ArrowRight, Copy, ImageIcon, Info, MoreHorizontal, Pencil, Share2, Tag, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -366,7 +367,7 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
 
       {images.length > 0 && !showShot && (
         <button type="button" className="tl-thumb" onClick={onDetails} aria-label="Open the screenshot in full details">
-          <img src={images[0]} alt={`${trade.ticker} chart screenshot`} />
+          <TradeImage src={images[0]} alt={`${trade.ticker} chart screenshot`} />
         </button>
       )}
     </aside>
@@ -419,7 +420,7 @@ function Selected({ trade, onDetails, onEdit, onShare, onDelete, onUpdate, onDup
       <div className="tl-stage">
         {showShot ? (
           <button type="button" className="tl-shot" onClick={onDetails} aria-label="Open the screenshot in full details">
-            <img src={images[0]} alt={`${trade.ticker} chart screenshot`} />
+            <TradeImage src={images[0]} alt={`${trade.ticker} chart screenshot`} />
           </button>
         ) : candles === null ? (
           <div className="tl-empty" role="status">

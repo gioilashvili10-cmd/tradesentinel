@@ -163,6 +163,11 @@ export interface Trade {
    * yet. Images are fetched per trade on demand instead of in the list query.
    */
   hasImages?: boolean;
+  /**
+   * Which stored screenshots this copy of the trade was loaded with (see `photo-refs`). Saving can only remove those:
+   * a screenshot this copy never had is kept.
+   */
+  imageKeys?: string[];
   entryTime?: string;
   exitTime?: string;
   session?: Session;
