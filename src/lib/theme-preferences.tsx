@@ -88,6 +88,13 @@ function markLookOwner(userId: string) {
     /* storage unavailable */
   }
 }
+function lookOwner(): string | null {
+  try {
+    return window.localStorage.getItem(OWNER_KEY);
+  } catch {
+    return null;
+  }
+}
 /** "1" while local appearance edits have not reached the cloud yet (never let a cloud read overwrite them). */
 const UNSYNCED_KEY = "ts:theme-prefs:unsynced";
 
@@ -133,6 +140,21 @@ function normalizePrefs(input?: Partial<ThemePrefs> | null): ThemePrefs {
     showGrid: Boolean(next.showGrid),
     perfMode: Boolean(next.perfMode),
   };
+}
+
+/**
+ * Signing out puts the device back into Realm Classic. A look belongs to an account: the sign-in page, and whoever signs
+ * in next, must not inherit it. The account's own look comes back from the cloud when it signs in again.
+ * Performance Mode stays as it is, being a choice about this computer.
+ */
+export function clearLocalThemePrefs() {
+  cacheLook({ ...DEFAULTS, perfMode: read().perfMode });
+  setUnsynced(false);
+  try {
+    window.localStorage.removeItem(OWNER_KEY);
+  } catch {
+    /* storage unavailable */
+  }
 }
 
 /** True when the user has already made an explicit Performance Mode choice. */
@@ -538,7 +560,12 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
     }
     retriesRef.current = 0;
     setLoadedFor(userId);
-    if (!error) markLookOwner(userId);
+    if (!error) {
+      // edits another account left unsent on this device are not this account's to receive
+      const owner = lookOwner();
+      if (owner && owner !== userId) setUnsynced(false);
+      markLookOwner(userId);
+    }
 
     if (error) {
       console.error("theme preferences load failed", error);
@@ -569,7 +596,14 @@ export function ThemePreferencesProvider({ children, userId }: { children: React
       setSaveState("saved");
       setSaveError(null);
     } else {
-      setSavedPrefs(null);
+      // This account has never picked a look, so it wears Realm Classic, not whatever this device was last dressed in.
+      // (An empty answer only counts once the request really went out as this account.)
+      const { data: auth } = await supabase.auth.getSession();
+      if (auth.session?.user.id !== userId || seqRef.current !== seqAtStart) return;
+      const next = { ...DEFAULTS, perfMode: prefsRef.current.perfMode };
+      setState(next);
+      cacheLook(next);
+      setSavedPrefs(next);
       setSaveState("idle");
       setSaveError(null);
     }

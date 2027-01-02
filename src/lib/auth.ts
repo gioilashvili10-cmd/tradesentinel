@@ -3,6 +3,7 @@
 // the `ts-session-v1` localStorage key whose `userId` keys all per-user data.
 
 import { supabase } from "@/integrations/supabase/client";
+import { clearLocalThemePrefs } from "@/lib/theme-preferences";
 import { isAllowedSignupEmail, isDisposableEmail, DISPOSABLE_EMAIL_MESSAGE, SIGNUP_REFUSED_MESSAGE } from "@/lib/disposable-email";
 
 export interface Session {
@@ -369,6 +370,8 @@ export async function logout() {
     }
   } catch { /* storage blocked */ }
   writeCachedSession(null);
+  // back to Realm Classic, so the next account here does not inherit this one's colours
+  clearLocalThemePrefs();
   // A clean page load drops every in-memory leftover of the old session.
   if (typeof window !== "undefined") window.location.replace("/auth");
 }
