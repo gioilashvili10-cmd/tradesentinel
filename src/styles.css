@@ -6696,8 +6696,11 @@ html body .tdn .tdn-rows dt { color: var(--n-mute) !important; }
 /* ==================== APPEARANCE → card frost, depth and density ====================
    Set on <html> by DisplayPrefsApplier only when the value differs from the app's own look. The `#_` inside :is() lifts
    these above the per-card-style rules without changing what they match. */
-/* The dashboard's cards are always fully rounded (the Appearance preview draws the same shell). */
-.dashboard-shell :is(.premium-card, .dashboard-widget, .glass-card, .tg-card, #_#_) { border-radius: 2rem !important; }
+/* The dashboard's cards are always fully rounded (the Appearance preview draws the same shell), and so are the samples of
+   the default style under Settings. A true circle arc: the app's squircle corners make the same radius look about half as round. */
+.dashboard-shell :is(.premium-card, .dashboard-widget, .glass-card, .tg-card, #_#_),
+.cs-stage[data-cards="elevated"] :is(.premium-card, #_#_),
+html[data-cards="elevated"] .mo-stage :is(.premium-card, #_#_) { border-radius: 2rem !important; corner-shape: round !important; }
 html[data-frost] :is(.premium-card, .dashboard-widget, .glass-card, .tg-card, #_):not(.cs-stage *) {
   background: color-mix(in srgb, rgb(var(--bg-elev-rgb)) calc(100% - var(--card-frost) * 70%), transparent) !important;
   border-color: rgba(var(--tint-rgb), 0.09) !important;
