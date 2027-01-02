@@ -140,7 +140,7 @@ function CheckoutPage() {
           </h1>
 
           <div className="mt-8 flex items-baseline gap-2">
-            <span className="metric-num tabular-nums leading-none" style={{ fontSize: "3.6rem", fontWeight: 200, letterSpacing: "-0.04em" }}>{price}</span>
+            <span className="checkout-price tabular-nums leading-none">{price.split(".")[0]}<span>.{price.split(".")[1]}</span></span>
             <span className="text-[0.875rem] text-muted-foreground">/ month</span>
           </div>
           <ol className="mt-9 space-y-0">

@@ -6867,3 +6867,9 @@ html[data-boot="on"] body *, html[data-boot="on"] body *::before, html[data-boot
 .firm-mark > .firm-ink { display: none; }
 html.light-canvas .firm-mark > .firm-own { display: none; }
 html.light-canvas .firm-mark > .firm-ink { display: block; }
+
+/* The checkout's price: figures pressed out of the page, as on the homepage's price cards, with the cents smaller and
+   paler. A light edge up and to the left and a shade down and to the right, tuned for dark and for light themes. */
+html .checkout-price { font-size: 3.6rem; font-weight: 600; letter-spacing: -0.06em; text-shadow: -1px -1px 1px rgba(255, 255, 255, .3), 2px 2px 2px rgba(0, 0, 0, .9), 4px 5px 10px rgba(0, 0, 0, .65) !important; }
+html .checkout-price > span { font-size: .55em; opacity: .55; }
+html.light-canvas .checkout-price { text-shadow: 1px 1px 1px rgba(255, 255, 255, .95), -1px -1px 1px rgba(143, 151, 184, .45), 3px 4px 8px rgba(143, 151, 184, .35) !important; }
